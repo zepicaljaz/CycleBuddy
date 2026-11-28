@@ -52,6 +52,37 @@ async function fetchCover(file: string, grids: DemGridInfo[]): Promise<CoverGrid
   return parts?.map(({ info, data }) => ({ ...info, data })) ?? null;
 }
 
+type TrackTerrain = NonNullable<NonNullable<Route['def']['track']>['terrain']>;
+
+function gridsFor(t: TrackTerrain): Promise<DemGrid[] | null> {
+  let p = cache.get(t.file);
+  if (!p) {
+    p = fetchGrids(t.file, t.grids).catch(() => null);
+    cache.set(t.file, p);
+  }
+  return p;
+}
+
+function coverFor(c: NonNullable<TrackTerrain['cover']>): Promise<CoverGrid[] | null> {
+  let p = coverCache.get(c.file);
+  if (!p) {
+    p = fetchCover(c.file, c.grids).catch(() => null);
+    coverCache.set(c.file, p);
+  }
+  return p;
+}
+
+/**
+ * Perf: starts fetching a real road's height grids and land cover (about 1 MB) as soon as the
+ * road is picked in a menu, so the ride's loading screen does not wait for the download.
+ * Same cache as loadRouteTerrain; calling it again, or for a road without grids, costs nothing.
+ */
+export function prefetchTerrain(t: TrackTerrain | undefined): void {
+  if (!t) return;
+  void gridsFor(t);
+  if (t.cover) void coverFor(t.cover);
+}
+
 /**
  * Loads the real terrain for a track route onto `route.terrain`, and its land
  * cover onto `route.cover` when the track has one. A missing or broken cover file
@@ -62,22 +93,8 @@ export async function loadRouteTerrain(route: Route): Promise<void> {
   const t = route.def.track?.terrain;
   if (!t) return;
   const jobs: Promise<void>[] = [];
-  if (!route.terrain) {
-    let p = cache.get(t.file);
-    if (!p) {
-      p = fetchGrids(t.file, t.grids).catch(() => null);
-      cache.set(t.file, p);
-    }
-    jobs.push(p.then((g) => void (route.terrain = g)));
-  }
+  if (!route.terrain) jobs.push(gridsFor(t).then((g) => void (route.terrain = g)));
   const c = t.cover;
-  if (c && !route.cover) {
-    let p = coverCache.get(c.file);
-    if (!p) {
-      p = fetchCover(c.file, c.grids).catch(() => null);
-      coverCache.set(c.file, p);
-    }
-    jobs.push(p.then((g) => void (route.cover = g)));
-  }
+  if (c && !route.cover) jobs.push(coverFor(c).then((g) => void (route.cover = g)));
   await Promise.all(jobs);
 }

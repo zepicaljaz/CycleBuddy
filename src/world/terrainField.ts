@@ -45,6 +45,9 @@ const MED_CELL = 100;
 const MED_SIGMA = 380;
 const HASH_CELL = 32;
 
+/** Closest point on the road to a query point, its distance and the road elevation there. */
+type Foot = { x: number; z: number; d: number; elev: number };
+
 interface Tile {
   dist: Float32Array;
   esum: Float32Array;
@@ -1254,6 +1257,9 @@ export class TerrainField {
     return lerp(h, top, mask);
   }
 
+  /** Scratch feet for footInto in the bank search (never held across a call to another search). */
+  private readonly footA: Foot = { x: 0, z: 0, d: 0, elev: 0 };
+  private readonly footB: Foot = { x: 0, z: 0, d: 0, elev: 0 };
   /** otherLeg cache: road sample, then the 1 m cell the query sits in. -1 means none. */
   private readonly legCache = new Map<number, number>();
   private readonly bankCache = new Map<number, number>();
@@ -1308,7 +1314,11 @@ export class TerrainField {
     const n = this.n;
     const cx = Math.floor(x / HASH_CELL);
     const cz = Math.floor(z / HASH_CELL);
-    const here = this.foot(i, x, z);
+    const here = this.footInto(i, x, z, this.footA);
+    const hereX = here.x, hereZ = here.z, hereD = here.d;
+    // A sample further than this from the point cannot have its foot within 80 m.
+    const far = 80 + this.longestStep();
+    const far2 = far * far;
     let best = -1;
     // The closest other sample is often a wiggle of this same bend. The leg
     // that matters is the one this point actually sits between.
@@ -1318,6 +1328,9 @@ export class TerrainField {
         const arr = this.hash.get(key(cx + dx, cz + dz));
         if (!arr) continue;
         for (const j of arr) {
+          const ddx = this.rx[j] - x;
+          const ddz = this.rz[j] - z;
+          if (ddx * ddx + ddz * ddz > far2) continue;
           let along = Math.abs(j - i);
           if (along > n / 2) along = n - along;
           const dy = Math.abs(this.ry[j] - this.ry[i]);
@@ -1326,11 +1339,11 @@ export class TerrainField {
           // skip the ones that have not actually climbed.
           if (along < 16 && dy < 8) continue;
           if (dy < 2.5) continue;
-          const there = this.foot(j, x, z);
+          const there = this.footInto(j, x, z, this.footB);
           if (there.d > 80) continue;
-          const sep = Math.hypot(here.x - there.x, here.z - there.z);
+          const sep = Math.hypot(hereX - there.x, hereZ - there.z);
           if (sep < 6.5 || sep > 100) continue;
-          const slack = here.d + there.d - sep;
+          const slack = hereD + there.d - sep;
           if (slack > 20) continue;
           const score = slack * 3 + sep;
           if (score < bestScore) {
@@ -1368,7 +1381,7 @@ export class TerrainField {
           const ddx = this.rx[i] - x;
           const ddz = this.rz[i] - z;
           if (ddx * ddx + ddz * ddz > reach2) continue;
-          const f = this.foot(i, x, z);
+          const f = this.footInto(i, x, z, this.footA);
           if (f.d > reach) continue;
           const rise = Math.max(0, f.d - verge) * 0.9;
           const extra = Math.max(0, f.d - 60) * 2;
@@ -1396,13 +1409,22 @@ export class TerrainField {
   }
 
   /** Closest point on the road segment through sample i. */
-  private foot(i: number, x: number, z: number): { x: number; z: number; d: number; elev: number } {
+  private foot(i: number, x: number, z: number): Foot {
+    return this.footInto(i, x, z, { x: 0, z: 0, d: 0, elev: 0 });
+  }
+
+  /**
+   * foot() into a caller's scratch object. Perf: the hairpin bank search calls it for every road
+   * sample within ~100 m of every new 1 m cell (half of a cold near chunk's build went to the two
+   * small objects it allocated per call).
+   */
+  private footInto(i: number, x: number, z: number, out: Foot): Foot {
     let px = this.rx[i];
     let pz = this.rz[i];
     let elev = this.ry[i];
     let best = Math.hypot(x - px, z - pz);
     const n = this.n;
-    for (const o of [-1, 1]) {
+    for (let o = -1; o <= 1; o += 2) {
       const j = (i + o + n) % n;
       const vx = this.rx[j] - this.rx[i];
       const vz = this.rz[j] - this.rz[i];
@@ -1419,7 +1441,25 @@ export class TerrainField {
         elev = this.ry[i] + (this.ry[j] - this.ry[i]) * t;
       }
     }
-    return { x: px, z: pz, d: best, elev };
+    out.x = px;
+    out.z = pz;
+    out.d = best;
+    out.elev = elev;
+    return out;
+  }
+
+  /** Longest step between neighbouring road samples: foot(j).d is at least |p - sample j| minus this. */
+  private maxStep = -1;
+  private longestStep(): number {
+    if (this.maxStep < 0) {
+      let m = 0;
+      for (let k = 0; k < this.n; k++) {
+        const j = (k + 1) % this.n;
+        m = Math.max(m, Math.hypot(this.rx[j] - this.rx[k], this.rz[j] - this.rz[k]));
+      }
+      this.maxStep = m;
+    }
+    return this.maxStep;
   }
 
   /**
@@ -1506,7 +1546,7 @@ export class TerrainField {
           const ddx = this.rx[i] - x;
           const ddz = this.rz[i] - z;
           if (ddx * ddx + ddz * ddz > reach2) continue;
-          const f = this.foot(i, x, z);
+          const f = this.footInto(i, x, z, this.footA);
           if (f.d <= limit && f.elev < cap) cap = f.elev;
         }
       }

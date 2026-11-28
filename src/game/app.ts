@@ -3,7 +3,7 @@ import { bluetoothSupported, DeviceManager, type DeviceStatus } from '../ble/dev
 import { ROUTES, getRouteDef } from '../routes/definitions';
 import { REAL_RIDE, RIDE_REGIONS, rideRegion } from '../routes/regions';
 import { getRoute, riddenClimbs, routeStarts, type Climb, type Route } from '../routes/route';
-import { loadRouteTerrain } from '../routes/real/terrain';
+import { loadRouteTerrain, prefetchTerrain } from '../routes/real/terrain';
 import { preloadPropAssets } from '../world/propAssets';
 import type { Difficulty, RouteDef } from '../routes/types';
 import { deleteAccountRide, publishRide, syncAccountRides } from '../storage/accountRides';
@@ -48,7 +48,7 @@ import { summarizeSamples } from './recorder';
 import { sound } from '../audio/sound';
 import { REAL_CLIMB_MAP, REAL_CLIMBS } from '../routes/real/data';
 import type { RealClimb } from '../routes/real/types';
-import { allTracksReady, ensureAllTracks, ensureTrack, realClimbRoute, realRoadClimbs, realRoadDifficulty, realRoadStats, trackReady } from '../routes/real/build';
+import { allTracksReady, ensureAllTracks, ensureTrack, hasRealRoad, realClimbRoute, realRoadClimbs, realRoadDifficulty, realRoadStats, trackReady } from '../routes/real/build';
 import { drawRoadbook } from '../ui/roadbook';
 import { HOME_KEYS, homeHtml } from './homeView';
 import { bindProRace, loadChoice, proRaceHtml } from './proRaceView';
@@ -1175,7 +1175,22 @@ export class App {
     return `${wkg.toFixed(1)} W/kg · ${watts}\u00a0W`;
   }
 
+  /**
+   * Perf: fetches what a ride on this road needs (track, height grids, land cover, tree and rock
+   * models) while the rider is still choosing, so Start only builds the world. All of it is cached;
+   * calling it again for the same road costs nothing.
+   */
+  private prefetchRide(id: string): void {
+    void preloadPropAssets();
+    const c = REAL_CLIMB_MAP.get(id);
+    if (!c || !hasRealRoad(id)) return;
+    void ensureTrack(id)
+      .then(() => prefetchTerrain(realClimbRoute(c).track?.terrain))
+      .catch(() => undefined);
+  }
+
   private bindFree() {
+    if (this.freeRegion) this.prefetchRide(this.selectedRoute);
     $$('[data-region]', this.panel).forEach((el) =>
       el.addEventListener('click', () => {
         const id = el.dataset.region;
@@ -1221,6 +1236,7 @@ export class App {
         if ((ev.target as HTMLElement).closest('[data-reverse]')) return;
         if (this.selectedRoute === id) return;
         this.selectedRoute = id;
+        this.prefetchRide(id);
         this.startIndex = 0;
         $$('[data-route]', this.panel).forEach((x) => x.classList.toggle('selected', x.dataset.route === id));
         this.paintStarts();
