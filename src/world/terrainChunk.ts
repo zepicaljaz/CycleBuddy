@@ -429,9 +429,18 @@ export class ChunkBuilder {
     };
 
     // Hairpin banks refine the grid, so the buffers grow instead of being counted up front.
-    const positions: number[] = [];
-    const normals: number[] = [];
-    const colors: number[] = [];
+    // Perf: typed buffers that double when full (a near chunk on a hairpin road is ~180k triangles;
+    // number[] pushes and a per-triangle array were a measurable part of its build).
+    let cap = Math.max(4096, segs * segs * 2 * 9 * 2);
+    let positions = new Float32Array(cap);
+    let normals = new Float32Array(cap);
+    let colors = new Float32Array(cap);
+    let len = 0;
+    const grow = (a: Float32Array, n: number) => {
+      const b = new Float32Array(n);
+      b.set(a);
+      return b;
+    };
 
     const faceColor = (cx: number, cy: number, cz: number, ny: number, aoV: number, jitter: number): RGB =>
       this.faceColor(cx, cy, cz, ny, aoV, jitter);
@@ -450,12 +459,21 @@ export class ChunkBuilder {
       const l = Math.hypot(nx, ny, nz) || 1;
       nx /= l; ny /= l; nz /= l;
       const c = faceColor((ax + bx + cx) / 3, (ay + by + cy) / 3, (az + bz + cz) / 3, ny, aoV, jitter);
-      const verts = [ax, ay, az, bx, by, bz, cx, cy, cz];
-      for (let k = 0; k < 3; k++) {
-        positions.push(verts[k * 3], verts[k * 3 + 1], verts[k * 3 + 2]);
-        normals.push(nx, ny, nz);
-        colors.push(c[0], c[1], c[2]);
+      if (len + 9 > cap) {
+        cap *= 2;
+        positions = grow(positions, cap);
+        normals = grow(normals, cap);
+        colors = grow(colors, cap);
       }
+      const o = len;
+      positions[o] = ax; positions[o + 1] = ay; positions[o + 2] = az;
+      positions[o + 3] = bx; positions[o + 4] = by; positions[o + 5] = bz;
+      positions[o + 6] = cx; positions[o + 7] = cy; positions[o + 8] = cz;
+      for (let k = 0; k < 9; k += 3) {
+        normals[o + k] = nx; normals[o + k + 1] = ny; normals[o + k + 2] = nz;
+        colors[o + k] = c[0]; colors[o + k + 1] = c[1]; colors[o + k + 2] = c[2];
+      }
+      len += 9;
       if (ay < minY) minY = ay;
       if (by < minY) minY = by;
       if (cy < minY) minY = cy;
@@ -465,11 +483,7 @@ export class ChunkBuilder {
     };
 
     // Same diagonal as TerrainField.groundMesh, so props sit on the face the rider sees.
-    const drawQuad = (wx: number, wz: number, q: number, aoV: number) => {
-      const h00 = field.heightAt(wx, wz);
-      const h10 = field.heightAt(wx + q, wz);
-      const h01 = field.heightAt(wx, wz + q);
-      const h11 = field.heightAt(wx + q, wz + q);
+    const drawQuad = (wx: number, wz: number, q: number, aoV: number, h00: number, h10: number, h01: number, h11: number) => {
       const gx = Math.floor(wx / q);
       const gz = Math.floor(wz / q);
       const lx = wx - x0;
@@ -492,6 +506,9 @@ export class ChunkBuilder {
       const at = (t: number) => field.heightAt(ax + (bx - ax) * t, az + (bz - az) * t);
       const coarseH: number[] = [];
       for (let k = 0; k <= coarse; k++) coarseH.push(at(k / coarse));
+      // Perf: the fine side's heights once (they were sampled twice, for the test and the ribbon).
+      const fineH = new Float64Array(fine + 1);
+      for (let k = 0; k <= fine; k++) fineH[k] = at(k / fine);
       const coarseAt = (k: number) => {
         const u = (k / fine) * coarse;
         const i = Math.min(coarse - 1, Math.floor(u + 1e-9));
@@ -499,7 +516,7 @@ export class ChunkBuilder {
         return coarseH[i] * (1 - f) + coarseH[Math.min(coarse, i + 1)] * f;
       };
       let deviate = 0;
-      for (let k = 1; k < fine; k++) deviate = Math.max(deviate, Math.abs(at(k / fine) - coarseAt(k)));
+      for (let k = 1; k < fine; k++) deviate = Math.max(deviate, Math.abs(fineH[k] - coarseAt(k)));
       if (deviate < 0.08) return;
       for (let k = 0; k < fine; k++) {
         const t0 = k / fine;
@@ -508,8 +525,8 @@ export class ChunkBuilder {
         const zA = az + (bz - az) * t0;
         const xB = ax + (bx - ax) * t1;
         const zB = az + (bz - az) * t1;
-        const y0 = at(t0);
-        const y1 = at(t1);
+        const y0 = fineH[k];
+        const y1 = fineH[k + 1];
         const c0 = coarseAt(k);
         const c1 = coarseAt(k + 1);
         pushTri(xA - x0, y0, zA - z0, xB - x0, y1, zB - z0, xA - x0, c0, zA - z0, 0.92, 0.35);
@@ -517,6 +534,7 @@ export class ChunkBuilder {
       }
     };
 
+    let sub_h = new Float64Array(0);
     // Positions are chunk-local (relative to x0/z0) to keep float precision.
     for (let j = 0; j < segs; j++) {
       for (let i = 0; i < segs; i++) {
@@ -526,8 +544,16 @@ export class ChunkBuilder {
         if (sub < step - 1e-3) {
           const n = Math.max(1, Math.round(step / sub));
           const q = step / n;
+          // Perf: each corner of the refined cell is sampled once and shared by the quads around it
+          // (heightAt is ~20 us on a real road; four calls per quad was most of a near chunk's build).
+          const m = n + 1;
+          if (sub_h.length < m * m) sub_h = new Float64Array(m * m);
+          for (let jj = 0; jj <= n; jj++) for (let ii = 0; ii <= n; ii++) sub_h[jj * m + ii] = field.heightAt(wx + ii * q, wz + jj * q);
           for (let jj = 0; jj < n; jj++) {
-            for (let ii = 0; ii < n; ii++) drawQuad(wx + ii * q, wz + jj * q, q, 0.92);
+            for (let ii = 0; ii < n; ii++) {
+              const o = jj * m + ii;
+              drawQuad(wx + ii * q, wz + jj * q, q, 0.92, sub_h[o], sub_h[o + 1], sub_h[o + m], sub_h[o + m + 1]);
+            }
           }
           const seam = (ox: number, oz: number, ax: number, az: number, bx: number, bz: number) => {
             const nb = field.meshStep(wx + ox * step, wz + oz * step, step);
@@ -575,9 +601,9 @@ export class ChunkBuilder {
 
     return {
       id: req.id,
-      positions: Float32Array.from(positions),
-      normals: Float32Array.from(normals),
-      colors: Float32Array.from(colors),
+      positions: positions.slice(0, len),
+      normals: normals.slice(0, len),
+      colors: colors.slice(0, len),
       props: this.scatterProps(req),
       minY,
       maxY,
