@@ -5,13 +5,13 @@ import {
   EffectComposer,
   EffectPass,
   HueSaturationEffect,
+  KernelSize,
   RenderPass,
   SMAAEffect,
   ToneMappingEffect,
   ToneMappingMode,
   VignetteEffect,
 } from 'postprocessing';
-import { N8AOPostPass } from 'n8ao';
 import type { AtmospherePreset } from './atmosphere';
 import type { TerrainQuality } from './terrain';
 
@@ -39,38 +39,57 @@ export interface QualitySettings {
   pixelRatio: number;
   shadowMapSize: number;
   shadowExtent: number;
-  ao: boolean;
-  aoHalfRes: boolean;
   bloom: boolean;
   terrain: TerrainQuality;
 }
 
+// Perf: no screen-space AO pass in any preset (2026-11-29). It cost ~2 ms a frame at 1x, does not
+// work with the reversed depth buffer, and the ground and trees carry their AO in vertex colours.
 export const QUALITY: Record<GraphicsQuality, QualitySettings> = {
   low: {
-    label: 'Low', pixelRatio: 1, shadowMapSize: 1024, shadowExtent: 60, ao: false, aoHalfRes: true, bloom: false,
-    terrain: { viewDistance: 6000, splitDistance: 900, lod0Distance: 300, treeDensity: 0.6 },
+    label: 'Low', pixelRatio: 1, shadowMapSize: 1024, shadowExtent: 60, bloom: false,
+    terrain: { viewDistance: 6000, splitDistance: 900, lod0Distance: 300, treeDensity: 0.6, propNearDistance: 80 },
   },
   medium: {
-    label: 'Medium', pixelRatio: 1.25, shadowMapSize: 2048, shadowExtent: 90, ao: true, aoHalfRes: true, bloom: true,
-    terrain: { viewDistance: 9000, splitDistance: 1200, lod0Distance: 450, treeDensity: 0.8 },
+    label: 'Medium', pixelRatio: 1.25, shadowMapSize: 2048, shadowExtent: 90, bloom: true,
+    terrain: { viewDistance: 9000, splitDistance: 1200, lod0Distance: 450, treeDensity: 0.8, propNearDistance: 120 },
   },
   high: {
-    label: 'High', pixelRatio: 1.5, shadowMapSize: 4096, shadowExtent: 110, ao: true, aoHalfRes: true, bloom: true,
-    terrain: { viewDistance: 12000, splitDistance: 1500, lod0Distance: 600, treeDensity: 1 },
+    label: 'High', pixelRatio: 1.5, shadowMapSize: 4096, shadowExtent: 110, bloom: true,
+    terrain: { viewDistance: 12000, splitDistance: 1500, lod0Distance: 600, treeDensity: 1, propNearDistance: 180 },
   },
   ultra: {
-    label: 'Ultra', pixelRatio: 2, shadowMapSize: 4096, shadowExtent: 130, ao: true, aoHalfRes: false, bloom: true,
-    terrain: { viewDistance: 15000, splitDistance: 1800, lod0Distance: 750, treeDensity: 1.2 },
+    label: 'Ultra', pixelRatio: 2, shadowMapSize: 4096, shadowExtent: 130, bloom: true,
+    terrain: { viewDistance: 15000, splitDistance: 1800, lod0Distance: 750, treeDensity: 1.2, propNearDistance: 300 },
   },
 };
 
 /**
  * What the frame budget gives up, in this order, once dynamic resolution is already at
- * its floor (1 device pixel per CSS pixel): AO, then the 4096² shadow map (to 2048²),
- * then bloom. Only steps the chosen preset has are used; nothing ever goes above it.
+ * its floor (1 device pixel per CSS pixel): the 4096² shadow map (to 2048²), then bloom.
+ * Only steps the chosen preset has are used; nothing ever goes above it.
  */
-type Step = 'ao' | 'shadows' | 'bloom';
-const STEP_ORDER: readonly Step[] = ['ao', 'shadows', 'bloom'];
+type Step = 'shadows' | 'bloom';
+const STEP_ORDER: readonly Step[] = ['shadows', 'bloom'];
+
+/**
+ * Perf: reversed depth (float depth, 1 at the near plane) where the browser has EXT_clip_control.
+ * It keeps the precision a 0.3 m to 40 km frustum needs, like the logarithmic depth buffer, but
+ * without writing gl_FragDepth in every fragment shader, which turns off early depth testing
+ * (and hidden-surface removal on Apple GPUs): forests were shading every leaf behind the first.
+ * GPU time per frame on the reference laptop (Stelvio forest, 1x, no AO): 18.1 → 15.2 ms.
+ * Browsers without the extension keep the logarithmic depth buffer.
+ */
+function hasClipControl(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    const ok = !!gl?.getExtension('EXT_clip_control');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return ok;
+  } catch {
+    return false;
+  }
+}
 const STEP_SHADOW_SIZE = 2048;
 
 /** WebGL renderer + cinematic post-processing chain. */
@@ -78,7 +97,8 @@ export class Graphics {
   readonly renderer: THREE.WebGLRenderer;
   private composer: EffectComposer;
   private renderPass: RenderPass;
-  private aoPass: N8AOPostPass | null = null;
+  /** The renderer uses a reversed float depth buffer (else logarithmic depth). */
+  readonly reversedDepth: boolean;
   private bloom: BloomEffect;
   private hueSat: HueSaturationEffect;
   private toneMapping: ToneMappingEffect;
@@ -100,6 +120,12 @@ export class Graphics {
   adaptive = false;
   private scale = 1;
   private frameMs: number[] = [];
+  /**
+   * Perf: the display's frame interval, so a 120 Hz screen aims at 120 fps (8.3 ms) and a 60 Hz one
+   * at 60. The shortest 10th-percentile frame of any 1 s window so far (frames are never shorter
+   * than the refresh), never under 6 ms (165 Hz). Starts at 60 Hz and resets with the quality.
+   */
+  private vsyncMs = 1000 / 60;
   private lastFrameAt = 0;
   private windowStart = 0;
   private goodSince = 0;
@@ -120,12 +146,9 @@ export class Graphics {
   private levelBlockUntil = 0;
   /** The light whose shadow map size the shadows step changes (the sun), set with the quality. */
   private shadowLight: THREE.DirectionalLight | null = null;
-  /**
-   * Perf: a menu panel covers most of the canvas (App sets it). AO and bloom are left out of
-   * the chain (the AO pass is kept, so closing the panel brings it back without a rebuild).
-   */
+  /** Perf: a menu panel covers most of the canvas (App sets it). Bloom is left out of the chain. */
   private liteMenu = false;
-  /** Pass chain needs reassembling (AO in or out, bloom pass swap), without rebuilding AO. */
+  /** Pass chain needs reassembling (bloom pass swap). */
   private effectsDirty = false;
 
   constructor(
@@ -133,6 +156,8 @@ export class Graphics {
     private scene: THREE.Scene,
     private camera: THREE.PerspectiveCamera,
   ) {
+    const reversed = hasClipControl();
+    this.reversedDepth = reversed;
     this.renderer = new THREE.WebGLRenderer({
       canvas,
       antialias: false,
@@ -141,8 +166,10 @@ export class Graphics {
       powerPreference: 'high-performance',
       // Near is 0.3 m and far is 40 km. A normal depth buffer spends its
       // precision on the bike, so a window a few centimetres proud of a wall
-      // flickers once the building is a few hundred metres away.
-      logarithmicDepthBuffer: true,
+      // flickers once the building is a few hundred metres away. Reversed
+      // float depth fixes that cheaply; log depth is the fallback (hasClipControl).
+      reversedDepthBuffer: reversed,
+      logarithmicDepthBuffer: !reversed,
     });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -157,7 +184,9 @@ export class Graphics {
     this.renderPass = new RenderPass(scene, camera);
     // Mipmap bloom spreads one bright window or wave into a black frame. The
     // smaller blur stays finite, so a glint stays a glint.
-    this.bloom = new BloomEffect({ intensity: 0.6, luminanceThreshold: 0.82, luminanceSmoothing: 0.2, mipmapBlur: false });
+    // Perf: blurred at a quarter of the resolution with the medium kernel (was half, large): the
+    // same soft glow at a quarter of the blur's pixels.
+    this.bloom = new BloomEffect({ intensity: 0.6, luminanceThreshold: 0.82, luminanceSmoothing: 0.2, mipmapBlur: false, resolutionScale: 0.25, kernelSize: KernelSize.MEDIUM });
     this.hueSat = new HueSaturationEffect({ saturation: 0.12 });
     this.toneMapping = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
     this.contrast = new BrightnessContrastEffect({ brightness: 0.0, contrast: 0.06 });
@@ -189,10 +218,6 @@ export class Graphics {
     return i >= 0 && i < this.level;
   }
 
-  private useAo(): boolean {
-    return this.quality.ao && !this.liteMenu && !this.dropped('ao');
-  }
-
   private useBloom(): boolean {
     return this.quality.bloom && !this.liteMenu && !this.dropped('bloom');
   }
@@ -212,7 +237,7 @@ export class Graphics {
     light.shadow.map = null;
   }
 
-  /** Menus behind a covering panel: AO and bloom off. Coming back is instant (no rebuild). */
+  /** Menus behind a covering panel: bloom off. Coming back is instant (no rebuild). */
   set lite(on: boolean) {
     if (on === this.liteMenu) return;
     this.liteMenu = on;
@@ -227,58 +252,25 @@ export class Graphics {
 
   /** The quality actually drawn, for the `?perf` overlay: the preset and what the frame budget took off. */
   qualityLabel(): string {
-    const off = this.steps.slice(0, this.level).map((s) => (s === 'shadows' ? `shadows ${STEP_SHADOW_SIZE}` : `${s === 'ao' ? 'AO' : 'bloom'} off`));
-    if (this.liteMenu) off.push('menu: AO, bloom off');
+    const off: string[] = this.steps.slice(0, this.level).map((s) => (s === 'shadows' ? `shadows ${STEP_SHADOW_SIZE}` : 'bloom off'));
+    if (this.liteMenu) off.push('menu: bloom off');
     return off.length ? `${this.quality.label} (${off.join(', ')})` : this.quality.label;
   }
 
   private rebuildPasses() {
     this.passesDirty = false;
-    // removeAllPasses does not dispose anything. The render and effect passes are
-    // reused; only the AO pass holds the old scene, so only it is thrown away.
+    // removeAllPasses does not dispose anything; the render and effect passes are reused.
     this.composer.removeAllPasses();
-    this.aoPass?.dispose();
-    this.aoPass = null;
     this.renderPass.mainScene = this.scene;
     this.renderPass.mainCamera = this.camera;
-    // The AO pass exists whenever the preset has AO, even while a step or a menu leaves it
-    // out of the chain, so putting it back costs nothing.
-    if (this.quality.ao) {
-      const w = this.canvas.clientWidth || window.innerWidth;
-      const h = this.canvas.clientHeight || window.innerHeight;
-      this.aoPass = new N8AOPostPass(this.scene, this.camera, w, h);
-      const c = this.aoPass.configuration;
-      c.aoRadius = 3;
-      c.distanceFalloff = 1.5;
-      // A near-black occlusion tint turned a shaded red or dark green into pure black
-      // once the sun was low. Yellow and white stayed visible because they are brighter.
-      // The tint now only darkens, and Golden Hour adds a fill light for the rest.
-      c.intensity = 0.75;
-      c.halfRes = this.quality.aoHalfRes;
-      c.aoSamples = this.quality.aoHalfRes ? 12 : 16;
-      c.denoiseSamples = 8;
-      c.color = new THREE.Color(0xc8b6a6);
-      c.gammaCorrection = false;
-      // A wall grazing the camera used to flood the frame with the dark AO colour.
-      const bias = c as typeof c & { biasOffset: number; biasMultiplier: number };
-      bias.biasOffset = 0.05;
-      bias.biasMultiplier = 0.35;
-      // The constructor already looked for water and turned on a second scene
-      // pass that clears to black. Turning the flag off after the fact is what
-      // actually disables it; auto-detect alone comes too late.
-      const ao = this.aoPass as N8AOPostPass & { autoDetectTransparency: boolean };
-      ao.autoDetectTransparency = false;
-      ao.configuration.transparencyAware = false;
-    }
     this.assemble();
   }
 
-  /** Puts the chain together from the passes that exist: render, AO when used, effects. */
+  /** Puts the chain together: render, then the effects (with or without bloom). */
   private assemble() {
     this.effectsDirty = false;
     this.composer.removeAllPasses();
     this.composer.addPass(this.renderPass);
-    if (this.aoPass && this.useAo()) this.composer.addPass(this.aoPass);
     const effects = this.effectPass();
     effects.mainCamera = this.camera;
     effects.mainScene = this.scene;
@@ -298,13 +290,19 @@ export class Graphics {
       this.levelBlockUntil = 0;
     }
     this.quality = q;
+    if (shadowLight && this.reversedDepth) {
+      // With reversed depth three applies the shadow bias the other way round: the sun's
+      // -0.0004 (towards the light) shadowed whole sunlit walls. Same size, other sign.
+      shadowLight.shadow.bias = Math.abs(shadowLight.shadow.bias);
+    }
     if (shadowLight) this.shadowLight = shadowLight;
-    this.steps = STEP_ORDER.filter((s) => (s === 'ao' ? q.ao : s === 'bloom' ? q.bloom : q.shadowMapSize > STEP_SHADOW_SIZE));
+    this.steps = STEP_ORDER.filter((s) => (s === 'bloom' ? q.bloom : q.shadowMapSize > STEP_SHADOW_SIZE));
     this.level = Math.min(this.level, this.steps.length);
     this.badAtFloor = 0;
     this.applyShadowSize(true);
     this.scale = 1;
     this.ceilingUntil = 0;
+    this.vsyncMs = 1000 / 60;
     this.applyPixelRatio();
     this.passesDirty = true;
     this.resize();
@@ -332,9 +330,10 @@ export class Graphics {
   }
 
   /**
-   * One frame drawn. Over each 1 s window the median frame time decides: above 20 ms
-   * (under 50 fps) the scale drops a step; at or under 17.5 ms (a 60 Hz display keeping up)
-   * for 4 s it climbs a step. A climb that has to come back within 6 s caps the scale there for 60 s.
+   * One frame drawn. Over each 1 s window the median frame time decides, against the display's
+   * frame interval (`vsyncMs`): over 1.2 intervals (20 ms at 60 Hz, 10 ms at 120 Hz) the scale
+   * drops a step; at or under 1.05 intervals (keeping up) for 4 s it climbs a step. A climb that
+   * has to come back within 6 s caps the scale there for 60 s.
    */
   private adapt(now: number): void {
     const dt = this.lastFrameAt ? now - this.lastFrameAt : 0;
@@ -350,10 +349,13 @@ export class Graphics {
     if (now - this.windowStart < 1000) return;
     const sorted = this.frameMs.sort((a, b) => a - b);
     const median = sorted[sorted.length >> 1];
+    if (sorted.length >= 20) this.vsyncMs = Math.max(6, Math.min(this.vsyncMs, sorted[Math.floor(sorted.length * 0.1)]));
     this.frameMs.length = 0;
     this.windowStart = now;
     const before = this.targetRatio();
-    if (median > 20 && this.atFloor()) {
+    const slow = median > this.vsyncMs * 1.2;
+    const keepingUp = median <= this.vsyncMs * 1.05;
+    if (slow && this.atFloor()) {
       // Resolution has nothing left to give: after 3 s like this, drop the next effect.
       this.goodSince = 0;
       this.badAtFloor++;
@@ -365,7 +367,7 @@ export class Graphics {
       return;
     }
     this.badAtFloor = 0;
-    if (median <= 17.5 && this.level > 0 && now >= this.levelBlockUntil) {
+    if (keepingUp && this.level > 0 && now >= this.levelBlockUntil) {
       // Effects come back before resolution climbs, the last one dropped first.
       if (!this.goodSince) this.goodSince = now;
       if (now - this.goodSince >= 10000) {
@@ -375,14 +377,14 @@ export class Graphics {
       }
       return;
     }
-    if (median > 20) {
+    if (slow) {
       this.goodSince = 0;
       if (now - this.lastStepUp < 6000) {
         this.ceiling = this.scale - 0.1;
         this.ceilingUntil = now + 60000;
       }
       this.scale = Math.max(0.3, this.scale - 0.1);
-    } else if (median <= 17.5) {
+    } else if (keepingUp) {
       if (!this.goodSince) this.goodSince = now;
       const cap = now < this.ceilingUntil ? this.ceiling : 1;
       if (now - this.goodSince >= 4000 && this.scale < cap - 1e-6) {
@@ -394,7 +396,7 @@ export class Graphics {
     if (this.targetRatio() !== before) {
       this.applyPixelRatio();
       this.resize();
-    } else if (median > 20) this.scale = Math.max(this.scale, this.floorScale());
+    } else if (slow) this.scale = Math.max(this.scale, this.floorScale());
   }
 
   /** The scale at which the ratio reaches its floor; going lower changes nothing. */

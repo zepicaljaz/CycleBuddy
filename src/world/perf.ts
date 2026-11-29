@@ -3,7 +3,7 @@ import type { Graphics } from './graphics';
 
 /**
  * Developer overlay, on only with `?perf` in the URL: frame rate, frame time,
- * draw calls and triangles for the whole frame (shadow, AO and post passes
+ * draw calls and triangles for the whole frame (shadow and post passes
  * included), live GPU geometries and textures, and the JS heap where the
  * browser reports it.
  */

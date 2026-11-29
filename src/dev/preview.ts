@@ -311,9 +311,6 @@ const api = {
   pause(p = true) {
     paused = p;
   },
-  ao(on: boolean) {
-    graphics.setQuality({ ...QUALITY.ultra, ao: on });
-  },
   scene,
   camera,
   graphics,

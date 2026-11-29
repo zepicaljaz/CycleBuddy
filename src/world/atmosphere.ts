@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { setSkyLight, skyLit } from './skyLight';
 import { cloud } from './models';
 import { mulberry32 } from '../util/math';
 
@@ -119,6 +120,36 @@ function linearToSrgb(x: number): number {
   return x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
 }
 
+/**
+ * Linear sky radiance in direction `d` (unit vector), the same sky the shader draws, clipped to
+ * 1 per channel as the 8-bit environment image stores it.
+ */
+function skyRadiance(preset: AtmospherePreset, sun: THREE.Vector3): (d: THREE.Vector3, out: THREE.Color) => void {
+  const zenith = new THREE.Color(preset.zenith);
+  const horizon = new THREE.Color(preset.horizon);
+  const ground = new THREE.Color(preset.hemiGround);
+  const glow = new THREE.Color(preset.sunGlow);
+  return (d, out) => {
+    const up = Math.min(1, Math.max(-1, d.y));
+    const skyT = Math.pow(Math.max(up, 0), 0.45);
+    const below = smoothstep(0, -0.25, up);
+    let r = horizon.r + (zenith.r - horizon.r) * skyT;
+    let g = horizon.g + (zenith.g - horizon.g) * skyT;
+    let b = horizon.b + (zenith.b - horizon.b) * skyT;
+    r += (ground.r - r) * below;
+    g += (ground.g - g) * below;
+    b += (ground.b - b) * below;
+    const s = Math.max(d.x * sun.x + d.y * sun.y + d.z * sun.z, 0);
+    const disc = smoothstep(0.9996, 0.9996 + 0.0006, s);
+    const glowAmt = Math.pow(s, 8) * 0.35 + Math.pow(s, 64) * 0.6 + disc * 6;
+    out.setRGB(
+      Math.min(1, Math.max(0, r + glow.r * glowAmt)),
+      Math.min(1, Math.max(0, g + glow.g * glowAmt)),
+      Math.min(1, Math.max(0, b + glow.b * glowAmt)),
+    );
+  };
+}
+
 /** Same sky the shader draws, as a texture the environment map can be built from. */
 function skyImage(preset: AtmospherePreset, sun: THREE.Vector3): THREE.CanvasTexture {
   const w = 512;
@@ -130,38 +161,21 @@ function skyImage(preset: AtmospherePreset, sun: THREE.Vector3): THREE.CanvasTex
   if (!ctx) throw new Error('sky image');
   const img = ctx.createImageData(w, h);
   const data = img.data;
-  const zenith = new THREE.Color(preset.zenith);
-  const horizon = new THREE.Color(preset.horizon);
-  const ground = new THREE.Color(preset.hemiGround);
-  const glow = new THREE.Color(preset.sunGlow);
+  const radiance = skyRadiance(preset, sun);
+  const d = new THREE.Vector3();
+  const c = new THREE.Color();
   for (let y = 0; y < h; y++) {
     // Canvas top is up. Equirectangular v = 1 is +Y, and a canvas texture is flipped on upload.
     const v = 1 - (y + 0.5) / h;
     const dirY = Math.sin((v - 0.5) * Math.PI);
     const cosLat = Math.cos(Math.asin(Math.min(1, Math.max(-1, dirY))));
-    const up = Math.min(1, Math.max(-1, dirY));
-    const skyT = Math.pow(Math.max(up, 0), 0.45);
-    const below = smoothstep(0, -0.25, up);
     for (let x = 0; x < w; x++) {
       const lon = ((x + 0.5) / w - 0.5) * Math.PI * 2;
-      const dx = Math.cos(lon) * cosLat;
-      const dz = Math.sin(lon) * cosLat;
-      let r = horizon.r + (zenith.r - horizon.r) * skyT;
-      let g = horizon.g + (zenith.g - horizon.g) * skyT;
-      let b = horizon.b + (zenith.b - horizon.b) * skyT;
-      r += (ground.r - r) * below;
-      g += (ground.g - g) * below;
-      b += (ground.b - b) * below;
-      const s = Math.max(dx * sun.x + dirY * sun.y + dz * sun.z, 0);
-      const disc = smoothstep(0.9996, 0.9996 + 0.0006, s);
-      const glowAmt = Math.pow(s, 8) * 0.35 + Math.pow(s, 64) * 0.6 + disc * 6;
-      r += glow.r * glowAmt;
-      g += glow.g * glowAmt;
-      b += glow.b * glowAmt;
+      radiance(d.set(Math.cos(lon) * cosLat, dirY, Math.sin(lon) * cosLat), c);
       const i = (y * w + x) * 4;
-      data[i] = Math.min(255, Math.round(linearToSrgb(Math.max(0, r)) * 255));
-      data[i + 1] = Math.min(255, Math.round(linearToSrgb(Math.max(0, g)) * 255));
-      data[i + 2] = Math.min(255, Math.round(linearToSrgb(Math.max(0, b)) * 255));
+      data[i] = Math.round(linearToSrgb(c.r) * 255);
+      data[i + 1] = Math.round(linearToSrgb(c.g) * 255);
+      data[i + 2] = Math.round(linearToSrgb(c.b) * 255);
       data[i + 3] = 255;
     }
   }
@@ -181,7 +195,7 @@ export class Atmosphere {
   readonly sunDir = new THREE.Vector3();
   preset: AtmospherePreset = ATMOSPHERES.golden;
   private skyMat: THREE.ShaderMaterial;
-  private cloudMat: THREE.MeshStandardMaterial;
+  private cloudMat: THREE.MeshLambertMaterial;
   private envTarget: THREE.WebGLRenderTarget | null = null;
 
   constructor(private scene: THREE.Scene, cloudAltitude: number, center: THREE.Vector3) {
@@ -220,7 +234,7 @@ export class Atmosphere {
     this.setShadowExtent(110);
     scene.add(this.sun, this.sun.target, this.hemi, this.fill);
 
-    this.cloudMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, emissive: 0x222222 });
+    this.cloudMat = skyLit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x222222 }));
     const count = 70;
     this.clouds = new THREE.InstancedMesh(cloud(), this.cloudMat, count);
     const rng = mulberry32(42);
@@ -292,6 +306,8 @@ export class Atmosphere {
     tex.dispose();
     this.scene.environment = this.envTarget.texture;
     this.scene.environmentIntensity = preset.envIntensity;
+    // The same sky's diffuse light for the Lambert (matte) materials, which skip the env map.
+    setSkyLight(skyRadiance(preset, this.sunDir), preset.envIntensity);
   }
 
   /** Shadow map and environment map. Meshes and their materials go with the scene. */

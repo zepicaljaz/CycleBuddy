@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { skyLit } from './skyLight';
 
 /**
  * Shared surface types. Every model part names one of these, and all geometry carries
@@ -44,11 +45,14 @@ export function material(kind: MatKind): THREE.Material {
 
 function create(kind: MatKind): THREE.Material {
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
+  // Perf: matte surfaces (roughness 0.86+) are Lambert lit by the sky's harmonics instead of the
+  // env map (skyLight.ts); their specular was a few percent. Shiny kinds keep the PBR material.
+  const matte = (env = 1, o: THREE.MeshLambertMaterialParameters = {}) => skyLit(new THREE.MeshLambertMaterial({ vertexColors: true, ...o }), env);
   switch (kind) {
     case 'matte':
-      return std({ roughness: 0.86, metalness: 0 });
+      return matte(1);
     case 'rough':
-      return std({ roughness: 0.96, metalness: 0, envMapIntensity: 0.6 });
+      return matte(0.6);
     case 'gloss':
       return std({ roughness: 0.42, metalness: 0.05 });
     case 'paint':
@@ -69,12 +73,12 @@ function create(kind: MatKind): THREE.Material {
     case 'cloth':
       return std({ roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
     case 'foliage':
-      return std({ roughness: 0.92, metalness: 0, envMapIntensity: 0.55 });
+      return matte(0.55);
     case 'ground':
       // Laid a few centimetres over the terrain or road; the offset keeps it from flickering.
-      return std({ roughness: 0.95, metalness: 0, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+      return matte(0.4, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     case 'marks':
-      return std({ roughness: 0.8, metalness: 0, envMapIntensity: 0.4, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -10 });
+      return matte(0.4, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -10 });
   }
 }
 

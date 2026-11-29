@@ -150,7 +150,7 @@ function frame(now: number) {
   const done = terrain.ready && terrain.progress >= 1 && terrain.inflight.size === 0;
   stable = done ? stable + 1 : 0;
   if (!readyAt && ((stable >= STABLE_FRAMES && elapsed > MIN_MS) || elapsed > TIMEOUT_MS)) readyAt = now;
-  // A few more frames after the last chunk so shadows and AO have caught up.
+  // A few more frames after the last chunk so shadows have caught up.
   if (readyAt && !win.__viewReady && ++settled > 10) {
     win.__viewInfo = {
       id, km, look, s,
