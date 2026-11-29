@@ -682,7 +682,11 @@ export class ChunkBuilder {
     }
     const d = this.field.roadDistance(cx, cz);
     if (d < ROAD_HALF_WIDTH + 3.5) {
-      const near = smoothstep(ROAD_HALF_WIDTH + 3.5, ROAD_HALF_WIDTH + 1, d) * 0.8;
+      // Not between the legs of a hairpin. There the bank rises or falls within a few
+      // metres of the asphalt, and the tan, blended across flat-shaded faces several metres
+      // wide, read as a see-through road with the hillside under it (Vršič, Nov 2026). The
+      // road's own gravel strip still edges it. Fades with the bank, so a bend has no seam.
+      const near = smoothstep(ROAD_HALF_WIDTH + 3.5, ROAD_HALF_WIDTH + 1, d) * 0.8 * (1 - this.field.hairpinWeight(cx, cz));
       if (sc.screeLine != null && cy > sc.screeLine + 15) mix(col, GRAVEL, near * 0.35, col);
       else mix(col, pal.verge, near, col);
     }

@@ -1612,6 +1612,13 @@ export class TerrainField {
     return cap - 0.3;
   }
 
+  /** How strongly the bank between two hairpin legs shapes the ground here (0 elsewhere). */
+  hairpinWeight(x: number, z: number): number {
+    const n = this.nearestRoad(x, z);
+    if (!n) return 0;
+    return this.pairBank(x, z, n.d, n.i, n.elev)?.w ?? 0;
+  }
+
   /**
    * Height of the bank between two hairpin legs, and how strongly it replaces
    * the ordinary shelf. Null when this point is not between two legs.

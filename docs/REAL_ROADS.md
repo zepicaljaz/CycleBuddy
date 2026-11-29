@@ -287,6 +287,14 @@ is built. They are in `TerrainField`, so a new road gets them on its own.
   fine mesh still uses 2.5 m, but `pairBank` now fades in from 1.5 to 3.5 m of rise.
   Still open: where the nearest road changes from one that has a pair to one that
   has none (the summit loop's neck, three pieces of road within 25 m), a 3 m step.
+- A see-through road edge in hairpins (Vršič 16 and 18, Nov 2026). The worn verge tint
+  (`waterAndVerge` in `terrainChunk.ts`) painted the bank between the legs; blended
+  across big flat-shaded faces it read as a translucent road over the hillside. It now
+  fades out with `hairpinWeight` (the pair bank's weight). Under it was a real gap:
+  `shoulderReach` trims the gravel strip to nothing where another leg is close, and the
+  ground falls ~0.7 m at the asphalt edge there, so a low camera saw under the road.
+  `buildRoad` now adds an earth bank along the outermost edge (`SKIRT_OUT` 0.3 m out,
+  `SKIRT_DOWN` 1.2 m down); on ordinary roadsides it sits under the grass.
 - `terrainField.test.ts` checks the first two with the real height grids loaded
   (the hairpin tests above run without them).
 

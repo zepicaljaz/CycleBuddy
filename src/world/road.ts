@@ -77,7 +77,11 @@ const C = {
   asphaltAlt: new THREE.Color(0x666462),
   line: new THREE.Color(0xe9e6dc),
   verge: new THREE.Color(0x8d8064),
+  skirt: new THREE.Color(0x6f6450),
 };
+/** The bank at the road's outer edge: this far out and this far down. */
+const SKIRT_OUT = 0.3;
+const SKIRT_DOWN = 1.2;
 
 /** Builds the road surface as a set of 1 km meshes (for frustum culling). */
 export function buildRoad(route: Route): THREE.Group {
@@ -134,12 +138,18 @@ export function buildRoad(route: Route): THREE.Group {
       const l1 = shoulder.left[j];
       const r0 = shoulder.right[i];
       const r1 = shoulder.right[j];
+      // The edge of the road: a short bank from the outermost edge down into the ground.
+      // Inside a hairpin there is no gravel strip (the other leg is too close) and the
+      // ground falls ~0.7 m at the asphalt edge; without this the road was a slab you could
+      // see under. Elsewhere it sits under the grass.
+      span(-l0 - SKIRT_OUT, -l0, -l1 - SKIRT_OUT, -l1, drop(l0) - SKIRT_DOWN, drop(l0), drop(l1) - SKIRT_DOWN, drop(l1), C.skirt);
       span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge);
       span(-H, -H + 0.14, -H, -H + 0.14, 0, 0, 0, 0, C.line);
       span(-H + 0.14, 0, -H + 0.14, 0, 0, 0, 0, 0, C.asphalt);
       span(0, H - 0.14, 0, H - 0.14, 0, 0, 0, 0, C.asphaltAlt);
       span(H - 0.14, H, H - 0.14, H, 0, 0, 0, 0, C.line);
       span(H, r0, H, r1, 0, drop(r0), 0, drop(r1), C.verge);
+      span(r0, r0 + SKIRT_OUT, r1, r1 + SKIRT_OUT, drop(r0), drop(r0) - SKIRT_DOWN, drop(r1), drop(r1) - SKIRT_DOWN, C.skirt);
       // dashed centre line: 3 m dash every 9 m
       const sMeters = i * ROUTE_DS;
       if (sMeters % 9 < 4) {

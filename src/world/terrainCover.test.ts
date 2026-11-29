@@ -375,13 +375,12 @@ describe('land cover', () => {
 
   describe('roads without cover look exactly as before', () => {
     // Chunk colours and props of the generated look. A deliberate change to it updates these
-    // numbers (last: 2026-11-29, the rock-cut bank fades out instead of stopping at 45 m, and the
-    // hairpin bank fades in with the rise).
+    // numbers (last: 2026-11-30, no worn verge tint on a hairpin bank).
     const cases: { name: string; route: () => Route; s: number; picks: number[][]; props: number; p: number }[] = [
       {
         name: 'alpine (generated)',
         route: () => new Route(ROUTES.find((r) => r.id === 'alpine')!),
-        s: 4763448.7614794,
+        s: 4334717.577067563,
         picks: [
           [0.06529995799064636, 0.13093940913677216, 0.03011326864361763],
           [0.0458698645234108, 0.09370778501033783, 0.021487746387720108],
@@ -398,7 +397,7 @@ describe('land cover', () => {
           const def = realClimbRoute(REAL_CLIMB_MAP.get('stelvio-prato')!);
           return new Route({ ...def, scenery: { ...def.scenery, treeline: 2050, snowline: 2850, rockTone: undefined } });
         },
-        s: 17071151.821031597,
+        s: 17071684.79380231,
         picks: [
           [0.2439509779214859, 0.21777144074440002, 0.1604863405227661],
           [0.19778938591480255, 0.22899891436100006, 0.057069823145866394],
