@@ -1045,7 +1045,7 @@ export class ChunkBuilder {
     }
     if (cls === LandCover.meadow) {
       if (h < treeline && tree(0.03 * (1 - smoothstep(0.7, 1.0, tan)))) return;
-      if (req.propDetail === 0 && this.nearCliff(x, z)) this.boulder(out, req, x, z, d, ground, r1, r2, r3, 0.12, true);
+      if (req.propDetail === 0 && this.nearCliff(x, z)) this.boulder(out, req, x, z, d, ground, r1, r2, r3, 0.12, 'foot');
       return;
     }
     if (cls === LandCover.scrub) {
@@ -1055,17 +1055,19 @@ export class ChunkBuilder {
         out.push(lx, ground.y - 0.15 - sink * 0.5, lz, scale, r1 * Math.PI * 2, PROP_SCRUB);
         return;
       }
-      if (req.propDetail === 0 && this.nearCliff(x, z)) this.boulder(out, req, x, z, d, ground, r1, r2, r3, 0.12, true);
+      if (req.propDetail === 0 && this.nearCliff(x, z)) this.boulder(out, req, x, z, d, ground, r1, r2, r3, 0.12, 'foot');
       return;
     }
     if (req.propDetail !== 0) return;
-    if (cls === LandCover.rock) this.boulder(out, req, x, z, d, ground, r1, r2, r3, this.nearCliff(x, z) ? 0.2 : 0.07, false);
+    if (cls === LandCover.rock) this.boulder(out, req, x, z, d, ground, r1, r2, r3, this.nearCliff(x, z) ? 0.2 : 0.07, 'rock');
     else if (cls === LandCover.scree) {
-      this.boulder(out, req, x, z, d, ground, r1, r2, r3, this.nearCliff(x, z) ? 0.25 : 0.12, false);
+      // Open scree is rubble: stones, not boulders. Blocks only where a cliff drops them.
+      const cliff = this.nearCliff(x, z);
+      this.boulder(out, req, x, z, d, ground, r1, r2, r3, cliff ? 0.25 : 0.12, cliff ? 'rock' : 'stone');
       this.screePatch(out, req, x, z, d, ground, r1, r2, r3);
     }
     // On the face itself a few: a boulder does not stay on a wall.
-    else if (cls === LandCover.cliff && ground.slope < 1.3) this.boulder(out, req, x, z, d, ground, r1, r2, r3, 0.04, false);
+    else if (cls === LandCover.cliff && ground.slope < 1.3) this.boulder(out, req, x, z, d, ground, r1, r2, r3, 0.04, 'rock');
   }
 
   /**
@@ -1154,17 +1156,19 @@ export class ChunkBuilder {
 
   /**
    * One boulder with probability `chance` (taken from the top of r3, so it
-   * never competes with a tree roll). Bigger at a cliff foot. It is sunk by a
+   * never competes with a tree roll). `foot`: at a cliff foot, 2-6 m. `rock`: on
+   * bare rock or scree under a cliff, 1.5-4.5 m. `stone`: on open scree, 0.3-1.2 m (scree is rubble; a field
+   * of 5 m blocks read wrong on Ventoux's summit). It is sunk by a
    * fraction of its own size that grows with the slope, so the downhill edge
    * does not hang in the air (the model is about 1.4 wide and 0.8 tall per unit
    * of scale). It keeps its whole width off the asphalt.
    */
   private boulder(
     out: number[], req: ChunkRequest, x: number, z: number, d: number,
-    ground: { y: number; slope: number }, r1: number, r2: number, r3: number, chance: number, foot: boolean,
+    ground: { y: number; slope: number }, r1: number, r2: number, r3: number, chance: number, size: 'foot' | 'rock' | 'stone',
   ): void {
     if (r3 <= 1 - chance) return;
-    const scale = foot ? 0.8 + r2 * 1.8 : 0.6 + r2 * 1.4;
+    const scale = size === 'foot' ? 0.8 + r2 * 1.8 : size === 'rock' ? 0.6 + r2 * 1.4 : 0.13 + r2 * 0.35;
     if (d < ROAD_HALF_WIDTH + 2 + 1.4 * scale) return;
     const sink = scale * (0.2 + 0.85 * Math.min(ground.slope, 0.8));
     out.push(x - req.x0, ground.y - sink, z - req.z0, scale, r1 * Math.PI * 2, 2);
