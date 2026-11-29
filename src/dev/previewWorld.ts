@@ -80,7 +80,53 @@ const api = {
   pause(p = true) {
     paused = p;
   },
+  /**
+   * Uncapped cost of one frame in ms: draws the current view `n` times back to back and waits for
+   * the GPU to finish (a 1-pixel read), so the display's refresh rate does not hide anything. Run
+   * it twice; the first run can include shader compiles. `preview.bench()` in the console.
+   */
+  bench(n = 30): number {
+    const g = world.graphicsRef;
+    const px = new Uint8Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const t0 = performance.now();
+    for (let i = 0; i < n; i++) g.render(0);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return Math.round(((performance.now() - t0) / n) * 100) / 100;
+  },
+  /**
+   * Frame cost over `ms`: frames per second, GPU ms per frame (timer queries, where the browser
+   * has them; on a Mac they read about one refresh interval once frames keep up, so use `bench`),
+   * CPU ms per frame (world.update including the render call), draw calls, triangles.
+   * `await preview.measure()` in the console; see docs/PERFORMANCE.md.
+   */
+  measure(ms = 2500): Promise<{ fps: number; gpu: number | null; cpu: number; calls: number; tris: number; dpr: number }> {
+    const sum = { gpu: 0, gpuN: 0, cpu: 0, calls: 0, tris: 0, n: 0 };
+    meter = sum;
+    const t0 = performance.now();
+    return new Promise((done) => {
+      const tick = () => {
+        if (performance.now() - t0 < ms) return void requestAnimationFrame(tick);
+        meter = null;
+        const n = Math.max(1, sum.n);
+        const r = (v: number) => Math.round(v * 100) / 100;
+        done({
+          fps: r((sum.n * 1000) / (performance.now() - t0)),
+          gpu: sum.gpuN ? r(sum.gpu / sum.gpuN) : null,
+          cpu: r(sum.cpu / n),
+          calls: Math.round(sum.calls / n),
+          tris: Math.round(sum.tris / n),
+          dpr: world.graphicsRef.pixelRatio,
+        });
+      };
+      requestAnimationFrame(tick);
+    });
+  },
 };
+let meter: { gpu: number; gpuN: number; cpu: number; calls: number; tris: number; n: number } | null = null;
+const gl = world.graphicsRef.renderer.getContext() as WebGL2RenderingContext;
+const timer = gl.getExtension('EXT_disjoint_timer_query_webgl2') as { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null;
+const queries: WebGLQuery[] = [];
 (window as unknown as { preview: typeof api }).preview = api;
 
 window.addEventListener('resize', () => world.resize());
@@ -106,7 +152,28 @@ function frame(now: number) {
   const info = world.graphicsRef.renderer.info;
   info.autoReset = false;
   info.reset();
+  const q = meter && timer ? gl.createQuery() : null;
+  if (q && timer) gl.beginQuery(timer.TIME_ELAPSED_EXT, q);
+  const t0 = performance.now();
   world.update(paused ? 0 : dt, s, lead.lat, poses, riders);
+  if (meter) {
+    meter.cpu += performance.now() - t0;
+    meter.calls += info.render.calls;
+    meter.tris += info.render.triangles;
+    meter.n++;
+  }
+  if (q && timer) {
+    gl.endQuery(timer.TIME_ELAPSED_EXT);
+    queries.push(q);
+  }
+  while (queries.length && gl.getQueryParameter(queries[0], gl.QUERY_RESULT_AVAILABLE)) {
+    const done = queries.shift()!;
+    if (meter && timer && !gl.getParameter(timer.GPU_DISJOINT_EXT)) {
+      meter.gpu += gl.getQueryParameter(done, gl.QUERY_RESULT) / 1e6;
+      meter.gpuN++;
+    }
+    gl.deleteQuery(done);
+  }
   hud.textContent = `${route.def.id}  s ${s.toFixed(0)} / ${route.length.toFixed(0)}  calls ${info.render.calls}  tris ${info.render.triangles}  fps ${fps.toFixed(0)}`;
   requestAnimationFrame(frame);
 }

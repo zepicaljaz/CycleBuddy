@@ -56,9 +56,14 @@ export interface RiderPose {
   ring?: 'team' | 'yellow' | 'green' | 'polka' | 'pink' | 'red';
 }
 
-/** Riders closer than this to the camera get the detailed models, up to NEAR_MAX of them. */
-const NEAR = 30;
-const NEAR_MAX = 16;
+/**
+ * Riders closer than this to the camera get the detailed models, up to NEAR_MAX of them.
+ * Perf: was 30 m and 16 riders. A detailed rider is ~30k triangles (drawn twice with its shadow),
+ * the mid model ~6.7k; past ~15 m behind a bunch the mid model looks the same at chase-camera size.
+ * In a 20-rider bunch (chase camera) 16 riders were detailed; now 8, about 0.2 ms a frame less.
+ */
+const NEAR = 15;
+const NEAR_MAX = 8;
 /** Beyond this, the far models. */
 const MID = 70;
 

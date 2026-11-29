@@ -701,7 +701,7 @@ export class App {
   /**
    * Perf: behind a glass panel that covers most of the screen (career, settings, plans,
    * analytics on a laptop) the scene is blurred and 82 % dimmed, so it draws at 10 fps
-   * with AO and bloom off (`Graphics.lite`). No panel is opaque (the CSS is a translucent
+   * with bloom off (`Graphics.lite`). No panel is opaque (the CSS is a translucent
    * glass with a backdrop blur, and the margins show the scene), so it never stops entirely.
    */
   private static readonly COVERED_FRAME_MS = 1000 / 10;
