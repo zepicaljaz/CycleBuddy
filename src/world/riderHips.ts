@@ -5,6 +5,7 @@ import { clip, ellipsoid, isosurface, smax, smin, soup } from './isosurface';
 import { keepShared, material, type MatKind, type Model } from './materials';
 import { FOOT_Z, HIP, LEG_Z, THIGH } from './riderBody';
 import { capped, ellipse, JERSEY_HEM, SPINE, stationsAt, table, torsoField, type Station } from './riderTorso';
+import { skyLit } from './skyLight';
 
 /*
  * Pelvis, seat and both thighs down to the knee as one skinned piece.
@@ -250,14 +251,26 @@ const HIP_POSITION = /* glsl */ `
 `;
 
 function bent<T extends THREE.Material>(m: T): T {
-  m.onBeforeCompile = (shader) => {
+  // Runs after any patch the material already has (the sky light on Lambert surfaces, skyLight.ts).
+  const prev = m.onBeforeCompile;
+  const prevKey = m.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? prev.toString() : m.customProgramCacheKey();
+  m.onBeforeCompile = (shader, renderer) => {
+    prev.call(m, shader, renderer);
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${HIP_PARS}`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${HIP_NORMAL}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${HIP_POSITION}`);
   };
-  m.customProgramCacheKey = () => 'rider-hips';
+  m.customProgramCacheKey = () => `rider-hips|${prevKey}`;
   return keepShared(m);
+}
+
+/**
+ * A copy of a shared surface. `clone()` drops `onBeforeCompile`, so a Lambert surface gets its sky
+ * light (skyLit, matte's env intensity 1) again; without it the thighs would be darker than the arms.
+ */
+function relit(m: THREE.Material): THREE.Material {
+  return m instanceof THREE.MeshLambertMaterial ? skyLit(m.clone(), 1) : m.clone();
 }
 
 let mats: { surfaces: Partial<Record<MatKind, THREE.Material>>; depth: THREE.MeshDepthMaterial } | null = null;
@@ -266,7 +279,7 @@ let mats: { surfaces: Partial<Record<MatKind, THREE.Material>>; depth: THREE.Mes
 export function hipMaterials(): { surfaces: Partial<Record<MatKind, THREE.Material>>; depth: THREE.MeshDepthMaterial } {
   if (!mats) {
     mats = {
-      surfaces: { cloth: bent(material('cloth').clone()), matte: bent(material('matte').clone()) },
+      surfaces: { cloth: bent(material('cloth').clone()), matte: bent(relit(material('matte'))) },
       depth: bent(new THREE.MeshDepthMaterial()),
     };
   }
