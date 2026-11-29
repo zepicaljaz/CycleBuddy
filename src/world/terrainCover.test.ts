@@ -180,6 +180,24 @@ describe('land cover', () => {
       expect(top[0] + top[1] + top[2]).toBeGreaterThan(low[0] + low[1] + low[2]);
     });
 
+    it('a built chunk colours each face by the cover at its own world position', () => {
+      // Chunk positions are local to the chunk; colour has to be looked up in world space. Built at
+      // x0 = 512, the chunk spans rock (512-800) and forest (800-1024).
+      const res = covered.build({ id: 1, x0: 512, z0: 0, size: 512, segs: 64, treeSpacing: 0, propDetail: 1, treeScale: 1 });
+      const sum = { rock: [0, 0, 0, 0], forest: [0, 0, 0, 0] };
+      for (let i = 0; i < res.positions.length; i += 9) {
+        const x = 512 + (res.positions[i] + res.positions[i + 3] + res.positions[i + 6]) / 3;
+        const z = (res.positions[i + 2] + res.positions[i + 5] + res.positions[i + 8]) / 3;
+        if (z < 100) continue; // away from the road along z = 0
+        const bin = x > 530 && x < 780 ? sum.rock : x > 820 && x < 1000 ? sum.forest : null;
+        if (!bin) continue;
+        for (let ch = 0; ch < 3; ch++) bin[ch] += res.colors[i + ch];
+        bin[3]++;
+      }
+      const avg = (b: number[]) => [b[0] / b[3], b[1] / b[3], b[2] / b[3]];
+      expect(greenness(avg(sum.forest))).toBeGreaterThan(greenness(avg(sum.rock)) * 2);
+    });
+
     it('a road bank is not rock unless the cover says rock (class)', () => {
       // Points 20-30 m from the road: the cut bank, triangle normal at the 0.9 pitch.
       for (const x of [200, 1000]) {
@@ -356,18 +374,18 @@ describe('land cover', () => {
   });
 
   describe('roads without cover look exactly as before', () => {
-    // Chunk colours and props captured before land cover existed. A deliberate
-    // change to the generated look updates these numbers.
+    // Chunk colours and props of the generated look. A deliberate change to it updates these
+    // numbers (last: 2026-11-29, colours in world space, alpine zones, 64 m slope for rock).
     const cases: { name: string; route: () => Route; s: number; picks: number[][]; props: number; p: number }[] = [
       {
         name: 'alpine (generated)',
         route: () => new Route(ROUTES.find((r) => r.id === 'alpine')!),
-        s: 7663973.89861929,
+        s: 4816809.928365044,
         picks: [
-          [0.1347961276769638, 0.23072940111160278, 0.04511648416519165],
-          [0.10305887460708618, 0.17961056530475616, 0.0346304327249527],
-          [0.13048729300498962, 0.22180649638175964, 0.0435057133436203],
-          [0.14844515919685364, 0.22837400436401367, 0.046440090984106064],
+          [0.06529995799064636, 0.13093940913677216, 0.03011326864361763],
+          [0.0458698645234108, 0.09370778501033783, 0.021487746387720108],
+          [0.06390906870365143, 0.12813976407051086, 0.02949656918644905],
+          [0.060487933456897736, 0.12222117185592651, 0.028240688145160675],
         ],
         props: 14466,
         p: 247859601.1001467,
@@ -379,12 +397,12 @@ describe('land cover', () => {
           const def = realClimbRoute(REAL_CLIMB_MAP.get('stelvio-prato')!);
           return new Route({ ...def, scenery: { ...def.scenery, treeline: 2050, snowline: 2850, rockTone: undefined } });
         },
-        s: 25001975.50206583,
+        s: 17552072.714979213,
         picks: [
-          [0.3422800600528717, 0.3490237891674042, 0.1291351616382599],
-          [0.2504339814186096, 0.2319052815437317, 0.1665416955947876],
-          [0.3821331858634949, 0.39812812209129333, 0.11817038059234619],
-          [0.2967285215854645, 0.2827840745449066, 0.17272992432117462],
+          [0.2439509779214859, 0.21777144074440002, 0.1604863405227661],
+          [0.19778938591480255, 0.22899891436100006, 0.057069823145866394],
+          [0.2582937777042389, 0.22841860353946686, 0.1661209762096405],
+          [0.215322807431221, 0.2105882614850998, 0.1216597631573677],
         ],
         props: 804,
         p: 17093006.733493228,

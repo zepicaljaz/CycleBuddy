@@ -40,9 +40,9 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 |---|---|---|---|
 | `spruce_a` | 202 / 72 | 10.5 m, 5.1 m wide | Norway spruce, eight dense dark drooping tiers, branch tips to the ground |
 | `spruce_b` | 170 / 72 | 11.6 m, 3.4 m wide | Narrow high-altitude spruce, green from 0.65 m |
-| `larch` | 170 / 72 | 10.4 m, 4.4 m wide | Light yellow-green whorls from 1.2 m, a little trunk between them |
+| `larch` | 150 / 72 | 10.4 m, 4.2 m wide | Soft yellow-green cone from 1.2 m: overlapping drooping tiers, no trunk between them |
 | `mugo` | 160 / 60 | 1.9 m tall, 3.5 m wide | Dwarf mountain pine mound (scrub) |
-| `scots_pine` | 156 / 76 | 11.1 m | Orange upper trunk, layered lopsided crown over the upper half (from ~5.5 m) |
+| `scots_pine` | 140 / 68 | 10.9 m | Orange upper trunk, one irregular flat-topped crown of touching clumps over the upper third |
 | `aleppo_pine` | 128 / 32 | 8.9 m, 9 m wide | Mediterranean umbrella pine |
 | `cypress` | 106 / 30 | 11.2 m, 2 m wide | Italian columnar cypress |
 | `beech` | 168 / 68 | 11.6 m | Grey trunk, fresh-green crown from ~3 m, widest low down |
@@ -78,6 +78,9 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
   to the ground, larch from ~1.2 m, beech from ~3 m, Scots pine over the upper half. A
   long bare trunk reads as a lollipop from the saddle. The code-built fallbacks in
   `models.ts` (home page, previews) follow the same rule.
+- **A crown is one mass** (playtest, Nov 2026: "some trees, what the hell is that"). Tiers
+  overlap (each taller than the gap to the next) and droop; clumps touch. Flat whorls with
+  trunk between them read as stacked umbrellas, separate clumps on bare limbs as clouds.
 
 - **Budgets** (checked by `src/world/propAssets.test.ts`): trees 100-300 triangles and a
   `<name>_far` at most half of that (aim for 40 %); boulders, scree and cliffs 30-150;

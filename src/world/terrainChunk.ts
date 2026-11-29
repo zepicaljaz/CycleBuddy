@@ -84,23 +84,23 @@ interface Palette {
 const BIOMES: Record<Biome, Palette> = {
   alpine: {
     grassLow: srgb(0x6f9a3a),
-    grassHigh: srgb(0xa8ac5c),
-    forest: srgb(0x4c7431),
-    rock: srgb(0x8e877d),
-    rockDark: srgb(0x6a635b),
-    scree: srgb(0xc4bcae),
+    grassHigh: srgb(0x8f9c4e),
+    forest: srgb(0x36592c),
+    rock: srgb(0x7f776c),
+    rockDark: srgb(0x5a534a),
+    scree: srgb(0x968d80),
     snow: srgb(0xeef3f8),
     sand: srgb(0xdcc994),
     verge: srgb(0x8f7f62),
     seabed: srgb(0x5d7d6e),
   },
   limestone: {
-    grassLow: srgb(0x8a9644),
-    grassHigh: srgb(0xc6b56a),
-    forest: srgb(0x3d6840),
-    rock: srgb(0xd4c6a8),
-    rockDark: srgb(0xa89878),
-    scree: srgb(0xe6dcc6),
+    grassLow: srgb(0x7f9a44),
+    grassHigh: srgb(0x98a052),
+    forest: srgb(0x355e38),
+    rock: srgb(0xc4bdae),
+    rockDark: srgb(0x958d80),
+    scree: srgb(0xd3ccbd),
     snow: srgb(0xeef3f8),
     sand: srgb(0xe6d2a2),
     verge: srgb(0xb5a078),
@@ -148,17 +148,54 @@ type RGB = [number, number, number];
 
 /**
  * Rock colours by the road's real rock (SceneryDef.rockTone): rock, rockDark, scree. 'pale' is the
- * limestone set; 'grey' a cooler mid grey for schist and granite (Galibier's calc-schists, the
+ * limestone and dolomite set (pale grey with a little warmth, not cream); 'grey' a grey-brown for schist and granite (Galibier's calc-schists, the
  * Tourmalet's Palaeozoic schists); 'dark' for black shale.
  */
 const ROCK_TONES: Record<RockTone, [RGB, RGB, RGB]> = {
-  pale: [srgb(0xd4c6a8), srgb(0xa89878), srgb(0xe6dcc6)],
-  grey: [srgb(0x7f7d79), srgb(0x5a5855), srgb(0xa6a39d)],
+  pale: [srgb(0xc4bdae), srgb(0x958d80), srgb(0xd3ccbd)],
+  grey: [srgb(0x6f685f), srgb(0x4b463f), srgb(0x857d72)],
   dark: [srgb(0x5c5a58), srgb(0x3c3a39), srgb(0x84817c)],
 };
 
 /** Dry high-alpine grass, late summer (see coverColor). */
-const ALPINE_DRY = srgb(0x8c8660);
+const ALPINE_DRY = srgb(0x7d7650);
+/** Bare glacier ice where it is too steep for snow. */
+const ICE = srgb(0x9fb4c4);
+
+/**
+ * Spacing of the shape lattice: the mountain's curvature and aspect are read over 32 and 64 m,
+ * on a world-aligned grid, so every mesh size (8 m beside the rider, 64 m far) and both sides
+ * of a chunk edge see the same ridges and hollows.
+ */
+const SHAPE_STEP = 32;
+
+/**
+ * The large shape of the ground at a point. curv: mean of the neighbours minus the point over
+ * the distance (32 and 64 m, averaged), positive in hollows and gullies, negative on ridges and
+ * crests; about ±0.3 on a sharp 30° ridge. north: how much the slope faces north (-z), the
+ * normal's -z component (0 flat, up to ~0.7 on a 45° north face; negative facing south).
+ */
+interface Shape {
+  curv: number;
+  north: number;
+  /** Up component of the ground's normal over 64 m (1 flat): the large slope, without the small bumps. */
+  ny: number;
+}
+
+const NODE: Shape = { curv: 0, north: 0, ny: 1 };
+/** Shape at a lattice node from its height, the four neighbours at 1 step and at 2 steps (W, E, N = -z, S = +z). */
+function shapeNode(h: number, w1: number, e1: number, n1: number, s1: number, w2: number, e2: number, n2: number, s2: number): Shape {
+  const S = SHAPE_STEP;
+  const lap1 = (w1 + e1 + n1 + s1) / 4 - h;
+  const lap2 = (w2 + e2 + n2 + s2) / 4 - h;
+  NODE.curv = 0.5 * (lap1 / S + lap2 / (2 * S));
+  const gx = (e1 - w1) / (2 * S);
+  const gz = (s1 - n1) / (2 * S);
+  const len = Math.sqrt(1 + gx * gx + gz * gz);
+  NODE.north = gz / len;
+  NODE.ny = 1 / len;
+  return NODE;
+}
 
 const TONED = new Map<string, Palette>();
 /** The biome's palette with the road's rock tone, cached per biome and tone. */
@@ -216,6 +253,11 @@ export class ChunkBuilder {
   private readonly grass: RGB = [0, 0, 0];
   private readonly dry: RGB = [0, 0, 0];
   private readonly part: RGB = [0, 0, 0];
+  private readonly bare: RGB = [0, 0, 0];
+  private readonly rockTmp: RGB = [0, 0, 0];
+  private readonly shapeOut: Shape = { curv: 0, north: 0, ny: 1 };
+  /** Curvature, aspect and large slope on a SHAPE_STEP lattice over the chunk being built (prepareShape). */
+  private lattice: { gx0: number; gz0: number; gx1: number; gz1: number; curv: Float32Array; north: Float32Array; ny: Float32Array } | null = null;
   private readonly coverW = new Float32Array(10);
   /** Land-cover class that decided the last faceColor (LandCover), or for a road without cover 4 on rock and 0 elsewhere. For tests. */
   lastKind = 0;
@@ -245,16 +287,15 @@ export class ChunkBuilder {
   }
 
   /**
-   * Colour from the land-cover map: what is really there. Rock where the map
-   * says rock or cliff, pale stone on scree, snow on glacier. Meadow and scrub
-   * stay green on ordinary slopes; on the steepest ground (the DEM over 25 m
-   * steeper than about 35°, fully grey from about 50°) and on steep cuts beside
-   * the road at hairpins (the face itself steeper than about 40°), the rock
-   * shows through, as it does in the mountains: grass does not hold there. The
-   * forest floor greys less, its trees stay. Above a road's screeLine (Ventoux)
-   * the thin grass and krummholz are pale gravel, as the bare summit is.
-   * Each class of the four surrounding nodes is mixed by distance, so a class
-   * edge is a short blend and not a 25 m staircase.
+   * Colour from the land-cover map: what is really there, with the mountain's own shape on top.
+   * The map's classes decide the base (forest floor, scrub, turf, rock, scree, cliff, glacier).
+   * WorldCover calls thin high turf "grassland" up to the summits, so above the treeline the
+   * turf breaks up with height (alpineCover): first on ridges, steep ground and north faces,
+   * last in south-facing hollows, and what shows through is rock or scree by steepness and shape
+   * (bareColor). Snow lies above the road's snowline, lower on north faces and in hollows.
+   * Above a road's screeLine (Ventoux) the thin grass and krummholz are pale gravel.
+   * Each class of the four surrounding nodes is mixed by distance, so a class edge is a short
+   * blend and not a 25 m staircase.
    */
   private coverColor(cx: number, cy: number, cz: number, nyC: number, ny: number, aoV: number, jitter: number): RGB {
     const sc = this.field.scenery;
@@ -264,13 +305,11 @@ export class ChunkBuilder {
     const w = this.coverW;
     const col = this.col;
     const part = this.part;
-    const grass = mix(pal.grassLow, pal.grassHigh, smoothstep(sc.treeline - 900, sc.treeline + 150, cy), this.grass);
-    // High alpine grass is thin and dry by late summer: from 150 m above the treeline it fades
-    // towards an olive brown, up to 55 % 650 m up. The Galibier and Stelvio tops were a fresh
-    // yellow-green lawn at 2,600 m. Not on desert (no treeline grass there).
-    if (biome !== 'desert') mix(grass, ALPINE_DRY, 0.55 * smoothstep(sc.treeline + 150, sc.treeline + 650, cy), grass);
+    const shape = this.shapeAt(cx, cz);
+    const grass = this.grassColor(pal, cx, cy, cz, biome, shape.north);
     const steep = smoothstep(0.7, 0.45, nyC);
     const patch = n.noise(cx / 16, cz / 16) * 0.5 + 0.5;
+    const bare = this.bareColor(pal, cx, cy, cz, nyC, shape.curv, patch, this.bare);
     col[0] = col[1] = col[2] = 0;
     let best = 0;
     let kind = 0;
@@ -283,22 +322,25 @@ export class ChunkBuilder {
       }
       switch (k) {
         case LandCover.forest:
-          mix(grass, pal.forest, 0.72, part);
+          // The floor of a closed wood is in the canopy's shade: close to the trees' own green, so
+          // a wooded slope reads as one dark canopy and not as trees pinned on a lawn. Above the
+          // treeline the map's "tree cover" is krummholz (dwarf pine, alder): scrub ground.
+          mix(grass, pal.forest, 0.86, part);
+          if (cy > sc.treeline - 150) mix(part, mix(grass, scrubColor(pal), 0.75, this.rockTmp), smoothstep(sc.treeline - 150, sc.treeline + 50, cy), part);
           break;
         case LandCover.scrub:
           mix(grass, scrubColor(pal), 0.75, part);
           break;
         case LandCover.rock:
-          mix(pal.rock, pal.rockDark, 0.15 + steep * 0.6, part);
+          mix(bare, this.rockColor(pal, cx, cy, cz, nyC, shape.curv, this.tmp), 0.75, part);
           break;
         case LandCover.scree:
           if (sc.screeLine != null) mix(GRAVEL, GRAVEL_DARK, patch * 0.55, part);
           else {
             mix(pal.scree, pal.rock, patch * 0.35, part);
-            // WorldCover's "bare / sparse vegetation" below ~35 deg is stony ground with grass in it, not a
-            // clean stone sheet: soft 40 m patches of dry grass (up to 45 %). Galibier at 2,300 m read
-            // as one pale slab. Ventoux (screeLine, the gravel branch above) stays bare, as it is.
-            const tuft = smoothstep(0.35, 0.75, n.noise(cx / 40 + 7, cz / 40) * 0.5 + 0.5) * 0.45;
+            // Below the alpine zone "bare / sparse vegetation" is stony ground with grass in it, not a
+            // clean stone sheet: soft 40 m patches of dry grass, fewer the higher it is.
+            const tuft = smoothstep(0.35, 0.75, n.noise(cx / 40 + 7, cz / 40) * 0.5 + 0.5) * 0.45 * (1 - smoothstep(sc.treeline + 200, sc.treeline + 700, cy));
             const dry = this.dry;
             dry[0] = grass[0] * 0.95;
             dry[1] = grass[1] * 0.82;
@@ -307,12 +349,12 @@ export class ChunkBuilder {
           }
           break;
         case LandCover.cliff:
-          mix(pal.rock, pal.rockDark, 0.55 + steep * 0.45, part);
+          this.rockColor(pal, cx, cy, cz, nyC, shape.curv, part);
+          mix(part, pal.rockDark, 0.35 + steep * 0.3, part);
           break;
         case LandCover.glacier:
-          part[0] = pal.snow[0];
-          part[1] = pal.snow[1];
-          part[2] = pal.snow[2];
+          // Ice shows blue-grey where it is too steep to hold snow (seracs, crevassed falls).
+          mix(pal.snow, ICE, smoothstep(0.85, 0.6, nyC) * 0.6, part);
           break;
         default:
           // Meadow, and also water and built-up: rivers and lakes have their own
@@ -336,34 +378,33 @@ export class ChunkBuilder {
       gravel = smoothstep(sc.screeLine - 30, sc.screeLine + 150, cy) * (open * 0.85 + w[LandCover.forest] * 0.7);
       if (gravel > 0) mix(col, mix(GRAVEL, GRAVEL_DARK, patch * 0.55, this.tmp), gravel, col);
     }
-    // Steep ground shows its rock. DEM steepness over 25 m for the mountains (stable at every
-    // mesh size), the face's own normal for steep cuts beside the road. Lower down, where grass
-    // and woods hold on steeper ground, a little less.
+    // Where the vegetation on the map gives way to the bare mountain: high up, on steep ground,
+    // on ridges. Woods hold on steeper ground than turf; a steep cut beside the road at a hairpin
+    // (the face itself steeper than about 40°) shows rock whatever the map says.
     let rocky = 0;
-    if (vegW > 0) {
-      const rise = smoothstep(sc.treeline - 900, sc.treeline - 150, cy);
-      const demSteep = smoothstep(0.84, 0.64, nyC) * (0.55 + 0.45 * rise);
-      const cut = ny < 0.78 && this.field.roadDistance(cx, cz) < 40 ? smoothstep(0.78, 0.55, ny) : 0;
-      rocky = Math.min(0.92, Math.max(demSteep, cut) * (0.7 + 0.6 * patch)) * (open + 0.45 * w[LandCover.forest]) * (1 - gravel);
-      if (rocky > 0) mix(col, mix(pal.rock, pal.rockDark, 0.25 + steep * 0.4, this.tmp), rocky, col);
+    if (vegW > 0 && biome !== 'desert') {
+      const turfKeep = this.alpineCover(cx, cy, cz, nyC, shape, false);
+      const woodKeep = this.alpineCover(cx, cy, cz, nyC, shape, true);
+      const cut = ny < 0.78 && this.field.roadDistance(cx, cz) < 40 ? smoothstep(0.78, 0.55, ny) * (0.7 + 0.6 * patch) : 0;
+      const lose = Math.min(0.95, Math.max(1 - turfKeep, cut)) * open + Math.min(0.95, Math.max(1 - woodKeep, cut * 0.6)) * w[LandCover.forest];
+      rocky = lose * (1 - gravel);
+      if (rocky > 0) mix(col, bare, rocky, col);
     }
-    const bare = w[LandCover.rock] + w[LandCover.scree] + w[LandCover.cliff];
-    // Seasonal snow above the snowline only settles on bare ground that is not too steep.
-    const snowLine = sc.snowline + n.noise(cx / 500, cz / 500) * 140;
-    const snow = biome === 'desert' ? 0 : smoothstep(snowLine - 40, snowLine + 60, cy) * smoothstep(0.45, 0.7, nyC) * bare;
+    const bareW = w[LandCover.rock] + w[LandCover.scree] + w[LandCover.cliff];
+    const snow = biome === 'desert' ? 0 : this.snowCover(cx, cy, cz, nyC, shape) * Math.min(1, bareW + w[LandCover.glacier] + rocky + 0.35 * open);
     mix(col, pal.snow, snow, col);
     this.waterAndVerge(col, pal, cx, cy, cz);
     // Slope darkens vegetation a little (a steep wood is in its own shade); it never turns it grey.
-    const veg = Math.max(0, 1 - bare - w[LandCover.glacier] - rocky - gravel);
+    const veg = Math.max(0, 1 - bareW - w[LandCover.glacier] - rocky - gravel);
     const slopeShade = 1 - 0.12 * smoothstep(0.92, 0.62, nyC) * veg;
-    const shade = aoV * (0.94 + jitter * 0.12) * (1 - snow * 0.05) * slopeShade;
+    const shade = aoV * (0.94 + jitter * 0.12) * (1 - snow * 0.05) * slopeShade * this.shapeShade(shape.curv, snow);
     col[0] *= shade;
     col[1] *= shade;
     col[2] *= shade;
     return col;
   }
 
-  /** The generated look: treeline, forest noise, slope rock. Used where there is no land-cover data. */
+  /** The generated look: treeline, forest noise, slope rock, the same alpine zones above the trees. Used where there is no land-cover data. */
   private generatedColor(cx: number, cy: number, cz: number, ny: number, aoV: number, jitter: number): RGB {
     const field = this.field;
     const sc = field.scenery;
@@ -373,9 +414,12 @@ export class ChunkBuilder {
     const biome = sc.biome ?? 'alpine';
     const pal = paletteFor(sc);
     const arid = biome === 'desert';
+    const shape = this.shapeAt(cx, cz);
     const treeline = sc.treeline + n.noise(cx / 700, cz / 700) * 120;
-    const alt = smoothstep(sc.treeline - 900, sc.treeline + 150, cy);
-    mix(pal.grassLow, pal.grassHigh, alt, col);
+    this.grassColor(pal, cx, cy, cz, biome, shape.north);
+    col[0] = this.grass[0];
+    col[1] = this.grass[1];
+    col[2] = this.grass[2];
     const forestN = n.fbm(cx / 850, cz / 850, 2);
     if (arid) {
       const dune = n.noise(cx / 160, cz / 160) * 0.5 + 0.5;
@@ -385,37 +429,248 @@ export class ChunkBuilder {
       let forest = smoothstep(1 - sc.forestDensity * 1.25, 1.1 - sc.forestDensity, forestN * 0.5 + 0.5) * (1 - smoothstep(treeline - 120, treeline + 40, cy));
       if (cover === 'pasture') forest = 0;
       else if (cover === 'wood') forest = Math.max(forest, 0.82);
-      mix(col, pal.forest, forest * 0.75, col);
+      mix(col, pal.forest, forest * 0.85, col);
     }
-    const aboveTree = smoothstep(treeline + 100, treeline + 450, cy);
-    const barren = aboveTree * smoothstep(-0.2, 0.4, n.noise(cx / 400, cz / 400));
-    // A low treeline usually means bare scree above the woods. Pasture stays grass;
-    // the steep faces still pick up rock further down.
-    const paleScree = !sc.pasture && sc.mountainHeight > 1000 && sc.treeline < 1700;
-    const gravelHere = sc.screeLine != null;
-    mix(col, gravelHere ? GRAVEL : paleScree ? pal.scree : pal.rock, barren * (sc.pasture ? 0.18 : 0.85), col);
+    const patch = n.noise(cx / 16, cz / 16) * 0.5 + 0.5;
+    const screeAt = sc.screeLine;
+    const onScree = screeAt != null && cy > screeAt - 25;
+    // Above the trees the turf breaks up into rock and scree with height, as on the land-cover roads.
+    let alpine = 0;
+    if (!arid) {
+      alpine = 1 - this.alpineCover(cx, cy, cz, 1, shape, false);
+      if (sc.pasture) alpine *= 0.25;
+      if (alpine > 0) {
+        const paleScree = !sc.pasture && sc.mountainHeight > 1000 && sc.treeline < 1700;
+        const bare = this.bareColor(pal, cx, cy, cz, Math.min(ny, 0.95), shape.curv, patch, this.bare);
+        if (paleScree) mix(bare, pal.scree, 0.5, bare);
+        mix(col, screeAt != null ? GRAVEL : bare, alpine * 0.9, col);
+      }
+    }
     // Loose gravel takes over across a short band. Steep faces stay that colour
     // instead of turning into dark rock. The patch keeps a rubble slope from
     // reading as one flat sheet of snow.
-    const screeAt = sc.screeLine;
     if (screeAt != null) {
-      const patch = n.noise(cx / 16, cz / 16) * 0.5 + 0.5;
       mix(GRAVEL, GRAVEL_DARK, patch * 0.55, tmp);
       mix(col, tmp, smoothstep(screeAt - 25, screeAt + 30, cy), col);
     }
-    const onScree = screeAt != null && cy > screeAt - 25;
-    const rocky = smoothstep(0.86, 0.68, ny) * (arid ? 1.15 : 1) * (onScree ? 0.28 : 1);
+    // Rock from about 31° (fully at 47°) up high and on cuts beside the road; lower down woods and
+    // turf hold on 35-40° slopes, so the rock starts later there (about 39°, fully at 53°).
+    const nearRoad = field.roadDistance(cx, cz) < 40;
+    // Height for the rock rule from the real ground where there is one, so a face gets the same class
+    // at every mesh size (a 64 m triangle's centre sits metres off the 8 m one's).
+    const dem = field.demAt(cx, cz);
+    const demW = dem.w;
+    const yRef = demW > 0 ? lerp(cy, dem.h, demW) : cy;
+    const low = arid || nearRoad ? 0 : 1 - smoothstep(treeline - 700, treeline - 100, yRef);
+    // Away from the road, generated ground (no DEM) is judged by its slope over 64 m: an 8 m facet
+    // of the small bumps on a 30° wooded slope is not a cliff. Cuts beside the road keep the face's own.
+    if (!nearRoad && !arid && demW <= 0) ny = Math.max(ny, Math.min(1, shape.ny + 0.04));
+    const rocky = smoothstep(lerp(0.86, 0.78, low), lerp(0.68, 0.6, low), ny) * (arid ? 1.15 : 1) * (onScree ? 0.28 : 1);
     this.lastKind = rocky >= 0.5 ? LandCover.rock : 0;
-    mix(col, mix(pal.rock, pal.rockDark, smoothstep(0.7, 0.45, ny), tmp), Math.min(1, rocky), col);
-    const snowLine = sc.snowline + n.noise(cx / 500, cz / 500) * 140;
-    const snow = arid ? 0 : smoothstep(snowLine - 40, snowLine + 60, cy) * smoothstep(0.45, 0.7, ny);
+    mix(col, arid ? mix(pal.rock, pal.rockDark, smoothstep(0.7, 0.45, ny), tmp) : this.rockColor(pal, cx, cy, cz, ny, shape.curv, tmp), Math.min(1, rocky), col);
+    const snow = arid ? 0 : this.snowCover(cx, cy, cz, ny, shape);
     mix(col, pal.snow, snow, col);
     this.waterAndVerge(col, pal, cx, cy, cz);
-    const shade = aoV * (0.94 + jitter * 0.12) * (1 - snow * 0.05);
+    const shade = aoV * (0.94 + jitter * 0.12) * (1 - snow * 0.05) * (arid ? 1 : this.shapeShade(shape.curv, snow));
     col[0] *= shade;
     col[1] *= shade;
     col[2] *= shade;
     return col;
+  }
+
+  /**
+   * Turf colour: lush in the valley, yellow-green at the treeline, and thin and dry above it
+   * (late summer). Sunny south faces are a touch drier, shady north faces a touch greener.
+   * Written to this.grass.
+   */
+  private grassColor(pal: Palette, cx: number, cy: number, cz: number, biome: Biome, north: number): RGB {
+    const sc = this.field.scenery;
+    const grass = mix(pal.grassLow, pal.grassHigh, smoothstep(sc.treeline - 900, sc.treeline + 150, cy), this.grass);
+    if (biome === 'desert') return grass;
+    // High alpine grass is thin and dry by late summer: from 150 m above the treeline it fades
+    // towards an olive brown, up to 70 % 600 m up.
+    mix(grass, ALPINE_DRY, 0.7 * smoothstep(sc.treeline + 50, sc.treeline + 600, cy) + 0.08 * Math.max(0, -north), grass);
+    // Meadow patchiness at 70 m: lusher swales and drier knolls, so a lawn is not one flat green.
+    const lush = this.noise.noise(cx / 70 + 13, cz / 70 - 5) * 0.5 + 0.5;
+    const k = 0.93 + 0.12 * lush + 0.05 * Math.max(0, north);
+    grass[0] *= k * (1.04 - 0.08 * lush);
+    grass[1] *= k;
+    grass[2] *= k * (0.96 + 0.04 * lush);
+    return grass;
+  }
+
+  /**
+   * How much of the ground holds vegetation (1 = all of it) where the map says turf or wood,
+   * from altitude above the treeline, steepness and the mountain's shape:
+   * - Closed turf reaches about 200 m above the treeline, broken turf up to about 800 m, then
+   *   it is rock and scree (the subnival zone) with the odd green patch. Rock knolls break
+   *   through the turf from just below the treeline.
+   * - South faces hold it up to ~180 m higher and north faces lose it lower (sun, snow cover).
+   *   Ridges and crests (convex) are blown bare first; hollows keep their soil longest.
+   * - Turf does not hold on very steep ground: from about 40° the rock shows, from about 55° it
+   *   is all rock. Lower down it holds on steeper ground, and woods steeper still.
+   * nyC is the ground's steepness (DEM where the road has one).
+   */
+  private alpineCover(cx: number, cy: number, cz: number, nyC: number, shape: Shape, wood: boolean): number {
+    const sc = this.field.scenery;
+    const n = this.noise;
+    const tl = sc.treeline + n.noise(cx / 700, cz / 700) * 120;
+    const yEff = cy + 180 * shape.north - clamp(shape.curv * 900, -220, 220) + n.fbm(cx / 120, cz / 120, 2) * 140;
+    let high = wood ? 1 : 1 - smoothstep(tl + 200, tl + 800, yEff);
+    // Rock outcrops break through the turf from just below the treeline up: knolls and steps where
+    // the soil is thin, more of them on convex ground.
+    if (!wood) {
+      const knoll = smoothstep(0.6, 0.82, n.fbm(cx / 90 + 31, cz / 90 - 17, 2) * 0.5 + 0.5 + Math.max(0, -shape.curv) * 0.8);
+      high *= 1 - 0.7 * knoll * smoothstep(tl - 50, tl + 400, cy);
+    }
+    // Lower down (valley and forest belt) vegetation holds on steeper ground.
+    const low = 1 - smoothstep(tl - 900, tl - 100, cy);
+    const lo = wood ? 0.5 : lerp(0.66, 0.58, low);
+    const hi = wood ? 0.7 : lerp(0.86, 0.78, low);
+    const steepKeep = smoothstep(lo, hi, nyC);
+    const keep = high * steepKeep;
+    if (keep >= 1 || keep <= 0) return keep;
+    // Patches, not a blend: broken turf is green turf and grey stone side by side, not one
+    // olive-grey. A 50 m noise field against the fraction kept, with a soft edge.
+    const tn = clamp(n.fbm(cx / 50 - 9, cz / 50 + 23, 3) * 0.85 + 0.5, 0, 1);
+    return 1 - smoothstep(keep - 0.12, keep + 0.12, tn);
+  }
+
+  /**
+   * The bare mountain where nothing grows: rock on steep ground and crests, scree (paler, loose)
+   * on the gentler slopes and in the gullies below them, with patches of each in the other.
+   */
+  private bareColor(pal: Palette, cx: number, cy: number, cz: number, nyC: number, curv: number, patch: number, out: RGB): RGB {
+    const n = this.noise;
+    const steepness = smoothstep(0.88, 0.62, nyC);
+    const blocks = n.noise(cx / 55 - 3, cz / 55 + 11) * 0.5 + 0.5;
+    const rockiness = clamp(steepness * 1.15 + Math.max(0, -curv) * 2.2 - Math.max(0, curv) * 1.6 + (blocks - 0.5) * 0.7, 0, 1);
+    const rock = this.rockColor(pal, cx, cy, cz, nyC, curv, this.rockTmp);
+    mix(pal.scree, pal.rock, 0.25 + patch * 0.35, out);
+    // Debris fans of different age and rock: fresher paler tongues, older darker lichen-covered ones.
+    const fan = n.noise(cx / 120 + 5, cz / 120 - 8);
+    const k = 1 + fan * 0.12;
+    out[0] *= k;
+    out[1] *= k;
+    out[2] *= k * (1 - 0.03 * fan);
+    return mix(out, rock, rockiness, out);
+  }
+
+  /**
+   * Rock face colour: the road's rock tone, darker the steeper it is, with faint horizontal strata
+   * every 10-15 m, dark water streaks down the gullies and a warmer weathered tone on the ledges.
+   */
+  private rockColor(pal: Palette, cx: number, cy: number, cz: number, nyC: number, curv: number, out: RGB): RGB {
+    const n = this.noise;
+    const steep = smoothstep(0.8, 0.45, nyC);
+    mix(pal.rock, pal.rockDark, 0.15 + steep * 0.55, out);
+    const band = Math.sin(cy / 6.5 + n.noise(cx / 260, cz / 260) * 4) * 0.5 + 0.5;
+    const streak = smoothstep(0.03, 0.2, curv) * steep;
+    const ledge = smoothstep(0.75, 0.9, nyC) * 0.08;
+    const k = (0.94 + band * 0.1) * (1 - 0.22 * streak);
+    out[0] *= k * (1 + ledge);
+    out[1] *= k * (1 + ledge * 0.6);
+    out[2] *= k;
+    return out;
+  }
+
+  /**
+   * Snow cover (0..1): above the road's snowline on ground not too steep to hold it, the line
+   * lower on north faces and in hollows; and late-lying patches a few hundred metres below it
+   * in north-facing hollows, as in late summer.
+   */
+  private snowCover(cx: number, cy: number, cz: number, nyC: number, shape: Shape): number {
+    const sc = this.field.scenery;
+    const n = this.noise;
+    const line = sc.snowline + n.noise(cx / 500, cz / 500) * 140 - 220 * Math.max(0, shape.north) + 120 * Math.max(0, -shape.north) - clamp(shape.curv * 1200, -150, 250);
+    // Snow holds up to about 55-60°, so steep peaks still carry it on their faces.
+    const holds = smoothstep(0.4, 0.68, nyC);
+    const field = smoothstep(line - 40, line + 60, cy);
+    const lingering = smoothstep(line - 380, line - 200, cy) * smoothstep(0.06, 0.18, shape.curv) * smoothstep(0.05, 0.25, shape.north) * smoothstep(0.1, 0.4, n.noise(cx / 90, cz / 90));
+    return Math.max(field, lingering) * holds;
+  }
+
+  /**
+   * Shade from the large shape: gullies and hollows a little darker, crests a little lighter, so a
+   * mountainside shows its ribs and couloirs from far off, where the mesh is too coarse to.
+   */
+  private shapeShade(curv: number, snow: number): number {
+    return 1 - clamp(curv * 0.9, -0.08, 0.12) * (1 - snow * 0.6);
+  }
+
+  /** Terrain shape at a point, from the chunk's lattice (or sampled when there is none). */
+  private shapeAt(x: number, z: number): Shape {
+    const out = this.shapeOut;
+    const S = SHAPE_STEP;
+    const fx = x / S;
+    const fz = z / S;
+    const gx = Math.floor(fx);
+    const gz = Math.floor(fz);
+    const tx = fx - gx;
+    const tz = fz - gz;
+    const L = this.lattice;
+    if (L && gx >= L.gx0 && gz >= L.gz0 && gx + 1 <= L.gx1 && gz + 1 <= L.gz1) {
+      const W = L.gx1 - L.gx0 + 1;
+      const i = (gz - L.gz0) * W + (gx - L.gx0);
+      const a = (1 - tx) * (1 - tz), b = tx * (1 - tz), c = (1 - tx) * tz, d = tx * tz;
+      out.curv = L.curv[i] * a + L.curv[i + 1] * b + L.curv[i + W] * c + L.curv[i + W + 1] * d;
+      out.north = L.north[i] * a + L.north[i + 1] * b + L.north[i + W] * c + L.north[i + W + 1] * d;
+      out.ny = L.ny[i] * a + L.ny[i + 1] * b + L.ny[i + W] * c + L.ny[i + W + 1] * d;
+      return out;
+    }
+    // No lattice here (a single face asked outside a build): the same nodes, sampled.
+    let curv = 0;
+    let north = 0;
+    let ny = 0;
+    for (let k = 0; k < 4; k++) {
+      const nx = gx + (k & 1);
+      const nz = gz + (k >> 1);
+      const wgt = (k & 1 ? tx : 1 - tx) * (k >> 1 ? tz : 1 - tz);
+      if (wgt <= 0) continue;
+      const h = (di: number, dj: number) => this.groundH((nx + di) * S, (nz + dj) * S);
+      const node = shapeNode(h(0, 0), h(-1, 0), h(1, 0), h(0, -1), h(0, 1), h(-2, 0), h(2, 0), h(0, -2), h(0, 2));
+      curv += node.curv * wgt;
+      north += node.north * wgt;
+      ny += node.ny * wgt;
+    }
+    out.curv = curv;
+    out.north = north;
+    out.ny = ny;
+    return out;
+  }
+
+  /** Ground height for the shape lattice: the real ground where the road has it, else the field. */
+  private groundH(x: number, z: number): number {
+    const d = this.field.demAt(x, z);
+    return d.w >= 0.999 ? d.h : this.field.heightAt(x, z);
+  }
+
+  /** Builds the shape lattice (SHAPE_STEP, world-aligned) over a chunk and one node around it. */
+  private prepareShape(x0: number, z0: number, size: number): void {
+    const S = SHAPE_STEP;
+    const gx0 = Math.floor(x0 / S) - 1;
+    const gz0 = Math.floor(z0 / S) - 1;
+    const gx1 = Math.ceil((x0 + size) / S) + 1;
+    const gz1 = Math.ceil((z0 + size) / S) + 1;
+    const W = gx1 - gx0 + 1;
+    const H = gz1 - gz0 + 1;
+    // Heights with two more nodes around for the wide curvature.
+    const HW = W + 4;
+    const hh = new Float32Array(HW * (H + 4));
+    for (let j = 0; j < H + 4; j++) for (let i = 0; i < HW; i++) hh[j * HW + i] = this.groundH((gx0 - 2 + i) * S, (gz0 - 2 + j) * S);
+    const curv = new Float32Array(W * H);
+    const north = new Float32Array(W * H);
+    const nyA = new Float32Array(W * H);
+    for (let j = 0; j < H; j++) {
+      for (let i = 0; i < W; i++) {
+        const o = (j + 2) * HW + (i + 2);
+        const node = shapeNode(hh[o], hh[o - 1], hh[o + 1], hh[o - HW], hh[o + HW], hh[o - 2], hh[o + 2], hh[o - 2 * HW], hh[o + 2 * HW]);
+        curv[j * W + i] = node.curv;
+        north[j * W + i] = node.north;
+        nyA[j * W + i] = node.ny;
+      }
+    }
+    this.lattice = { gx0, gz0, gx1, gz1, curv, north, ny: nyA };
   }
 
   /** Lake shore sand and seabed, and the worn verge beside the asphalt. Same for both looks. */
@@ -437,6 +692,7 @@ export class ChunkBuilder {
     const { x0, z0, size, segs } = req;
     const field = this.field;
     const step = size / segs;
+    this.prepareShape(x0, z0, size);
     const W = segs + 3; // includes a one-vertex border for curvature
     const H = new Float32Array(W * W);
     let minY = Infinity;
@@ -473,8 +729,11 @@ export class ChunkBuilder {
       return b;
     };
 
+    // Positions are chunk-local; colour is decided in world space (land cover, road distance,
+    // noise). Passing the local centre read every chunk's cover from the 512 m square at the
+    // origin, which is why mapped rock and scree came out green.
     const faceColor = (cx: number, cy: number, cz: number, ny: number, aoV: number, jitter: number): RGB =>
-      this.faceColor(cx, cy, cz, ny, aoV, jitter);
+      this.faceColor(cx + x0, cy, cz + z0, ny, aoV, jitter);
 
     const pushTri = (
       ax: number, ay: number, az: number,

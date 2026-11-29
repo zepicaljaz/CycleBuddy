@@ -93,21 +93,24 @@ def spruce_b(far=False):
 
 
 def larch(far=False):
-    """European larch: light yellow-green whorls from about 1.2 m up, a straight
-    leader, and a little trunk showing between the whorls. Reads lighter and airier
-    than spruce, but as a full crown, not a pole with a few branches."""
+    """European larch in summer: a narrow, open cone of soft yellow-green, branches drooping
+    from about 1.2 m up. The tiers overlap (each is taller than the gap to the next) and
+    droop at the tips, so the crown reads as one feathery cone. Short, wide, flat whorls with
+    trunk between them read as a stack of umbrellas (playtest, Nov 2026: "what is that")."""
     m = C.Model('larch_far' if far else 'larch', 103)
-    greens = [C.hex_rgb(h) for h in (0x6f8f3e, 0x739340, 0x779741, 0x7d9b46, 0x83a04b, 0x88a650, 0x8eab55, 0x93b05a)]
-    light = foliage_light(up=0.1, down=0.2)
+    greens = [C.hex_rgb(h) for h in (0x5f7f38, 0x63843a, 0x68893d, 0x6d8e40, 0x729343, 0x779846, 0x7c9c4a)]
+    # Gentle top/underside contrast: a hard light top over a dark underside is what made
+    # every whorl read as a separate disc.
+    light = foliage_light(up=0.05, down=0.08, gradient=(1.2, 10.4, 0.1))
     if far:
-        trunk(m, 4, 0.3, 0.06, 0, 10.2, TRUNK, cap=False)
-        tiers = [(1.2, 2.2, 2.25), (3.6, 2.0, 1.75), (5.9, 1.8, 1.2), (8.0, 2.2, 0.6)]
-        tier_stack(m, tiers, 4, greens[::2], droop_k=0.22, wobble=0.25, light=light)
+        trunk(m, 4, 0.3, 0.08, 0, 2.0, TRUNK, cap=False)
+        tiers = [(1.2, 3.6, 2.15), (3.4, 3.4, 1.6), (5.6, 3.2, 1.05), (7.6, 2.8, 0.5)]
+        tier_stack(m, tiers, 4, greens[::2], droop_k=0.38, wobble=0.22, light=light)
     else:
-        trunk(m, 5, 0.3, 0.05, 0, 10.4, TRUNK, cap=False)
-        tiers = [(1.2, 1.1, 2.3), (2.25, 1.05, 2.1), (3.3, 1.0, 1.88), (4.35, 0.95, 1.64),
-                 (5.4, 0.9, 1.38), (6.4, 0.85, 1.1), (7.4, 0.85, 0.8), (8.4, 1.6, 0.45)]
-        tier_stack(m, tiers, 5, greens, droop_k=0.22, wobble=0.3, light=light)
+        trunk(m, 5, 0.3, 0.08, 0, 2.0, TRUNK, cap=False)
+        tiers = [(1.2, 2.6, 2.25), (2.5, 2.5, 1.98), (3.8, 2.4, 1.7), (5.05, 2.3, 1.4),
+                 (6.25, 2.2, 1.08), (7.4, 2.1, 0.75), (8.4, 2.0, 0.42)]
+        tier_stack(m, tiers, 5, greens, droop_k=0.38, wobble=0.25, light=light)
     return m
 
 
@@ -137,31 +140,30 @@ def mugo(far=False):
 
 
 def scots_pine(far=False):
-    """Scots pine: a bare trunk going orange near the top, a slight lean, and a
-    layered blue-green crown over the upper half, lopsided to one side."""
+    """Scots pine: a straight trunk going orange near the top, a slight lean, and one
+    irregular, flat-topped blue-green crown over the upper third: overlapping clumps
+    around the trunk, lopsided to one side. Separate small clumps on bare limbs read as
+    clouds or a bonsai, so the clumps touch and the crown is one mass."""
     m = C.Model('scots_pine_far' if far else 'scots_pine', 105)
-    crown = [C.hex_rgb(h) for h in (0x355a3a, 0x3b6240, 0x416a42, 0x38603d)]
-    light = foliage_light(up=0.08, down=0.2)
+    crown = [C.hex_rgb(h) for h in (0x34573a, 0x395e3e, 0x3e6541, 0x375b3c)]
+    light = foliage_light(up=0.06, down=0.14)
     lean = (0.04, 0.03)
     n = 4 if far else 5
-    trunk(m, n, 0.32, 0.22, 0, 3.6, TRUNK, tilt=lean)
     top = C.xform([(0, 0, 3.6)], tilt=lean)[0]
-    trunk(m, n, 0.22, 0.12, 3.6, 9.6, PINE_BARK_TOP, tilt=lean, offset=(0, 0, 0))
-    # Clumps from about 5.5 m up: the lowest ones wide and to the sides, the top one small.
-    clumps = [((0.2, 0.1, 9.4), 2.3, 0.75), ((-1.2, 0.6, 7.4), 2.0, 0.6), ((1.1, -0.6, 6.4), 1.8, 0.55)] if far else [
-        ((0.3, 0.1, 10.3), 1.7, 0.55), ((-1.4, 0.8, 9.2), 1.6, 0.5), ((1.5, -0.8, 8.6), 1.6, 0.5),
-        ((0.4, 1.3, 7.5), 1.7, 0.5), ((-1.2, -0.9, 6.7), 1.6, 0.5), ((1.3, 0.5, 6.0), 1.5, 0.45)]
+    if far:
+        # One open trunk (the crown hides its top): keeps the far model inside its 70-triangle budget.
+        trunk(m, n, 0.32, 0.12, 0, 9.4, PINE_BARK_TOP, tilt=lean, cap=False)
+    else:
+        trunk(m, n, 0.32, 0.22, 0, 3.6, TRUNK, tilt=lean)
+        trunk(m, n, 0.22, 0.12, 3.6, 9.4, PINE_BARK_TOP, tilt=lean, offset=(0, 0, 0))
+    # (centre, radius, vertical squash): a broad lower ring and a flatter cap, all overlapping.
+    clumps = [((0.0, 0.0, 9.2), 2.1, 0.8), ((-0.7, 0.5, 7.8), 1.9, 0.75), ((0.8, -0.4, 7.4), 1.8, 0.75)] if far else [
+        ((0.1, 0.1, 9.9), 1.5, 0.75), ((-0.9, 0.5, 9.0), 1.6, 0.72), ((1.0, -0.4, 8.7), 1.6, 0.72),
+        ((0.3, 1.0, 7.8), 1.5, 0.72), ((-0.8, -0.7, 7.4), 1.5, 0.7), ((0.9, 0.5, 6.8), 1.35, 0.68)]
     for i, ((x, y, z), r, flat) in enumerate(clumps):
-        v, f = C.blob(m.rng, r, (1.35, 1.2, flat), wobble=0.22, flat_bottom=0.3)
+        v, f = C.blob(m.rng, r, (1.2, 1.1, flat), wobble=0.2, flat_bottom=0.45)
         k = (z - 3.6) / 6.0  # follow the lean up the trunk
-        m.add(C.xform(v, rot_z=m.rng.random() * 6, offset=(x + top[0] * 2.3 * k, y + top[1] * 2.3 * k, z)), f, crown[i % len(crown)], jitter=0.07, colour_fn=light)
-    if not far:
-        # Two bare limbs reaching into the lower side clumps.
-        for (dx, dy, z0, z1) in ((-1.3, 0.6, 6.0, 7.2), (1.3, 0.5, 5.2, 6.1)):
-            v, f = C.frustum(4, 0.09, 0.05, 0, 1, m.rng, cap_top=False)
-            length = math.sqrt(dx * dx + dy * dy + (z1 - z0) ** 2)
-            pitch = math.acos((z1 - z0) / length)
-            m.add(C.xform(v, scale=(1, 1, length), tilt=(0, pitch), rot_z=math.atan2(dy, dx), offset=(top[0] * 2, top[1] * 2, z0)), f, PINE_BARK_TOP, jitter=0.05)
+        m.add(C.xform(v, rot_z=m.rng.random() * 6, offset=(x + top[0] * 2.3 * k, y + top[1] * 2.3 * k, z)), f, crown[i % len(crown)], jitter=0.06, colour_fn=light)
     return m
 
 

@@ -7,6 +7,7 @@ import { loadRouteTerrain } from '../routes/real/terrain';
 import type { TimeOfDay } from '../world/atmosphere';
 import { BRAND_IDS } from '../world/bikes';
 import type { GraphicsQuality } from '../world/graphics';
+import { preloadPropAssets } from '../world/propAssets';
 import { DEFAULT_COLORS, type RiderPose } from '../world/riders';
 import { planTowns } from '../world/scenery';
 import { World, type CameraMode } from '../world/world';
@@ -20,7 +21,8 @@ const requested = params.get('route') ?? 'lake';
 const climb = REAL_CLIMB_MAP.get(requested);
 if (climb) await ensureTrack(climb.id); // real-road tracks load on demand
 const route = getRoute(climb ? realClimbRoute(climb) : getRouteDef(requested));
-await loadRouteTerrain(route);
+// The Blender trees, rocks and landmarks, as in a ride (without them the world shows the code-built fallbacks).
+await Promise.all([loadRouteTerrain(route), preloadPropAssets()]);
 const names = params.get('names') === 'race' ? { dir: 1 as const } : undefined;
 const world = new World(route, canvas, null, (params.get('q') as GraphicsQuality) || 'ultra', (params.get('time') as TimeOfDay) || 'noon', { roadWriting: names });
 world.cameraMode = (params.get('cam') as CameraMode) || 'chase';
