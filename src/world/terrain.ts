@@ -183,11 +183,14 @@ const SCREE = ['scree_patch_a', 'scree_patch_b'];
 export const isRockProp = (type: number) => type === 2 || type === 4 || type === 5;
 
 /**
- * Instance tint for rock props by the road's real rock. The Blender rocks are a pale limestone
- * grey; instance colour multiplies it, so schist reads a cooler mid grey and shale dark.
+ * Instance tint for rock props by the road's real rock. The Blender rocks are a mid limestone
+ * grey; instance colour multiplies it, so pale limestone matches the pale ground rock, schist
+ * reads a cooler mid grey and shale dark.
  */
 export const ROCK_TINT: Record<NonNullable<SceneryDef['rockTone']>, [number, number, number]> = {
-  pale: [1.04, 1.02, 0.96],
+  // The Blender limestone (0x9d978c) brought up to the pale ground rock (0xc4bdae, about 1.6x in
+  // linear light), a shade darker so a block still reads against the ground it lies on.
+  pale: [1.45, 1.42, 1.36],
   grey: [0.72, 0.72, 0.74],
   dark: [0.5, 0.5, 0.52],
 };

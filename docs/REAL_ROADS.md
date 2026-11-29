@@ -478,7 +478,10 @@ data section; this is what the terrain does with it.
   odd lone tree below the treeline. Scrub gets the Blender `mugo` in prop slot 3
   (`PROP_SCRUB`; `scrubGeom` is the fallback). Boulders only on rock, scree and
   cliff faces under ~52°, plus the ground within 25 m of a cliff node (the cliff
-  foot, bigger and denser). They keep their whole width off the asphalt and sink
+  foot, bigger and denser). Open scree away from cliffs gets stones of
+  0.3-1.2 m instead (scree is rubble; Ventoux's summit read as a field of
+  5 m blocks). Pale-limestone roads tint the mid-grey Blender rocks up to the
+  pale ground rock (`ROCK_TINT.pale`). They keep their whole width off the asphalt and sink
   by 20-88 % of their size with the slope so the downhill edge does not float.
   Glacier, water and built-up stay empty.
 - **Cliff faces** (`PROP_CLIFF`, slot 4, `cliff_face_a`–`c`): on cliff cells
