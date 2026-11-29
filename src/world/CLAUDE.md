@@ -56,7 +56,7 @@ A real landmark that OpenStreetMap maps (hut, chapel, shrine) goes through `land
 `npm run dev:local`, then `/preview.html?scene=<name>`: riders, cars, buildings, farm, spectators, fences, hotel, modern, restaurant, waterfront. Riders: `&brand=<id>` one bike, `&lod=1|2` far models, `&crank=<rad>` or `preview.crank(a)` in the console holds the pedals (`preview.crank()` pedals again), `preview.cam(x, y, z, lx, ly, lz)` places the camera. `?scene=world&route=<id>&q=ultra&time=noon&cam=chase&riders=6` loads a whole world. `&still` pauses.
 
 ## Tests
-- `npx vitest run src/world/terrainField.test.ts` (road sits on terrain, lakes, tree seating, hairpin banks per real road; slow-ish)
+- `npx vitest run src/world/terrainField.test.ts` (road sits on terrain, lakes, tree seating, hairpin banks per real road, and with the real height grids: no step 40-60 m out, no teeth on Ventoux's summit; slow-ish)
 - `npx vitest run src/world/terrainCover.test.ts src/routes/real/sceneryHints.test.ts` (land cover: colours, props by class, cliffs face downhill and keep off the road, scree only on scree, dwarf pine above the treeline, hints valid and sourced; pins roads without cover)
 - `npx vitest run src/world/landmarks.test.ts src/world/propAssets.test.ts` (mapped landmarks: sources, placement, model budgets; ~2 min)
 - `npx vitest run src/world/realTowns.test.ts` (real towns: extent, building count no bigger than OSM, before/after table; slow, ~3 min)

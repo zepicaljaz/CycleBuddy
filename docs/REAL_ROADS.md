@@ -140,6 +140,11 @@ Built with `node scripts/real-track/build.mjs ventoux`. Same rules as Vršič, w
   where the trees stop past Chalet Reynard. From there the ground and the bank beside
   the road are that stone, a light grey rather than the pale scree colour, and the grass
   tufts stop. The forest floor below is unchanged.
+- The summit road at the published 1,903 m runs 10-18 m above the height grids, which
+  round the top off; near the road the ground follows the road, so this only shows
+  further out. The top loop hangs
+  23 m over the road 30 m below the last bend, so the ground between them is a steep
+  bank (a balloon is symmetric about the road, so swinging it the other way does not move it).
 - The transmitter stands off the asphalt on the north side of the finish: a concrete
   tower with the red and white mast. It is kept on the summit bench. Further north the
   terrain grid drops below the road.
@@ -259,6 +264,31 @@ is built. They are in `TerrainField`, so a new road gets them on its own.
   to cover two hash cells, or a road 35 m away is missed and the nearest sample
   jumps to the terrace on the other side. Do not paper over the fin with a
   vertical skirt.
+- A ragged step 45-50 m from every real road (found Nov 2026: 260-1,400 jumps
+  of over 3 m in one metre per road, up to 20 m). `roadCut` only sees road
+  samples within its reach and was 0 past it, while the bank it drives was meant
+  to fade out to 120 m. The cut now fades by the exact road distance between
+  `CUT_FADE` (30 m) and `CUT_FADE_END` (45 m), inside `CUT_REACH` (50 m), and the
+  shoulder (`verge`) narrows with the same fade, linearly. `roadCut` is cached on a
+  2 m lattice and blended between the four nearest points: a plain lookup is a
+  stair, and through the verge each tread steps the bank.
+- A row of teeth where the cut is weak (Ventoux's bare summit). The shoulder's own
+  0.9 floor starts at `verge`, the shared wedges started at `clear`, 11 m further
+  out, and lifted the ground back by up to 10 m there. The wedges now start at
+  `CONE_VERGE`, the narrowest shoulder, for every point, so they never undercut a
+  floor and do not change when the nearest road does. The cache holds that one
+  verge and shifts by 0.9 per metre for a wider one. The clamp fades in with the
+  overlap instead of switching at 1 m, and where the wedges cross it holds the
+  ground between them; picking the cap or the floor by which side the ground was
+  on flipped it by the whole gap.
+- A hairpin bank that switched on in one metre. `legPair` needs the two legs 2.5 m
+  apart in height, and where they differ by about that much (outside Ventoux's
+  summit loop) the bank jumped from nothing to 70-96 % weight: an 8 m step. The
+  fine mesh still uses 2.5 m, but `pairBank` now fades in from 1.5 to 3.5 m of rise.
+  Still open: where the nearest road changes from one that has a pair to one that
+  has none (the summit loop's neck, three pieces of road within 25 m), a 3 m step.
+- `terrainField.test.ts` checks the first two with the real height grids loaded
+  (the hairpin tests above run without them).
 
 ## Krvavec from Grad to Plaža
 

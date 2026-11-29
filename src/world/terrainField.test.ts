@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROUTES } from '../routes/definitions';
+import { splitGrids } from '../routes/real/terrain';
 import { getRoute, ROUTE_DS, Route } from '../routes/route';
 import { ensureAllTracks, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
@@ -37,6 +38,42 @@ function cpuMs(): number {
   if (!proc) return performance.now();
   const { user, system } = proc.cpuUsage();
   return (user + system) / 1000;
+}
+
+// The test runs in Node; the browser types the project compiles with don't know `fs`.
+const fs = (globalThis as unknown as { process: { getBuiltinModule(m: string): { readFileSync(u: URL): Uint8Array } } }).process.getBuiltinModule('node:fs');
+
+/** A real road with its height grids, as the game builds it once they have loaded. */
+function realField(id: string): { route: Route; field: TerrainField } {
+  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
+  const t = route.def.track!.terrain!;
+  const raw = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));
+  const words = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);
+  const dem = splitGrids(words, t.grids)!.map(({ info, data }) => ({ ...info, data, scale: 0.1 }));
+  return { route, field: new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, dem }) };
+}
+
+/**
+ * Walks out from the road, 1 m at a time, to the next carriageway or `to` metres, and
+ * collects the height change of each metre from `from` metres out.
+ */
+function steps(route: Route, field: TerrainField, i: number, side: number, from: number, to: number): number[] {
+  const rx = -route.tz[i] * side;
+  const rz = route.tx[i] * side;
+  const out: number[] = [];
+  let prev = NaN;
+  let prevD = 0;
+  for (let o = from; o <= to; o += 1) {
+    const x = route.x[i] + rx * o;
+    const z = route.z[i] + rz * o;
+    const rd = field.roadDistance(x, z);
+    if (o > from + 1 && rd < prevD - 0.4) break;
+    prevD = rd;
+    const h = field.heightAt(x, z);
+    if (!Number.isNaN(prev)) out.push(h - prev);
+    prev = h;
+  }
+  return out;
 }
 
 describe('terrain field', () => {
@@ -195,6 +232,45 @@ describe('terrain field', () => {
       expect(y).toBeCloseTo(ground.y - base - sink, 2);
       expect(y).toBeLessThanOrEqual(ground.y);
     }
+  });
+
+  // The rock cut used to stop dead where roadCut stopped finding road samples (45 m out),
+  // and the bank with it: a ragged step 45-50 m from every real road, 260-1,400 of them
+  // per road, up to 20 m in one metre.
+  for (const id of ['ventoux-bedoin', 'stelvio-prato']) {
+    it(`${id}: with real ground, the bank fades out instead of stepping 45 m from the road`, () => {
+      const { route, field } = realField(id);
+      let jumps = 0;
+      for (let i = 0; i < route.count; i += 6) {
+        for (const side of [-1, 1]) for (const dh of steps(route, field, i, side, 40, 60)) if (Math.abs(dh) > 3) jumps++;
+      }
+      // Before: Ventoux 276, Stelvio 1,876. After: 30 and 200 (stacked hairpins, where
+      // the nearest leg flips, are most of what is left).
+      expect(jumps).toBeLessThan(id === 'stelvio-prato' ? 300 : 100);
+    });
+  }
+
+  it('ventoux-bedoin: the bare summit has no row of teeth beside the road', () => {
+    // Where the cut is weak the shoulder slopes away from 6 m out, and the 0.9 wedges
+    // started at 18 m: the ground jumped back up by ~8 m there, every other grid point.
+    // Checked out to 20 m. Further out, at the neck of the summit loop, three pieces of
+    // road meet and the hairpin bank still steps where the nearest one changes.
+    const { route, field } = realField('ventoux-bedoin');
+    let worst = 0;
+    let at = 0;
+    for (let s = 21300; s <= 21460; s += 4) {
+      const i = Math.round(s / ROUTE_DS);
+      for (const side of [-1, 1]) {
+        for (const dh of steps(route, field, i, side, ROAD_HALF_WIDTH + 2, 20)) {
+          if (dh > worst) {
+            worst = dh;
+            at = s;
+          }
+        }
+      }
+    }
+    // Before: 9.3 m. After: 2.8 m, at the loop neck.
+    expect(worst, `ground steps up beside the summit road at ${at} m`).toBeLessThan(3.5);
   });
 
   for (const id of ['alpe-dhuez-bourg-doisans', 'vrsic-kranjska-gora', 'stelvio-prato', 'ventoux-bedoin', 'tourmalet-luz', 'angliru-la-vega', 'galibier-valloire', 'giau-selva', 'krvavec-cerklje']) {
