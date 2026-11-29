@@ -44,6 +44,21 @@ const COARSE_SIGMA = 1300;
 const MED_CELL = 100;
 const MED_SIGMA = 380;
 const HASH_CELL = 32;
+/**
+ * The rock cut's bank fades out between CUT_FADE and CUT_FADE_END metres from the road.
+ * It used to stop dead where `roadCut` stopped finding samples (45 m): the bank dropped
+ * by up to 20 m in one metre, a ragged step beside every real road.
+ */
+const CUT_FADE = 30;
+const CUT_FADE_END = 45;
+/** `roadCut` averages road samples within this distance; past CUT_FADE_END so the fade never meets it. */
+const CUT_REACH = 50;
+/** Two legs this far apart in height are a hairpin pair: fine mesh, full bank (legPair). */
+const PAIR_MIN_RISE = 2.5;
+/** The pair bank fades in from this rise to PAIR_MIN_RISE + 1 m. */
+const PAIR_FADE_RISE = 1.5;
+/** Where the 0.9 wedges of every carriageway start: the bare shoulder, the narrowest verge. */
+const CONE_VERGE = ROAD_HALF_WIDTH + 2.4;
 
 /** Closest point on the road to a query point, its distance and the road elevation there. */
 type Foot = { x: number; z: number; d: number; elev: number };
@@ -1097,7 +1112,11 @@ export class TerrainField {
     }
 
     let shaped = natural;
-    const cut = roadI >= 0 ? this.roadCut(x, z) : 0;
+    // The cut blended across the carriageways in range, faded out by the exact distance
+    // (roadCut's 2 m cache would turn a fade into stairs).
+    const cutNear = roadI >= 0 ? this.roadCut(x, z) : 0;
+    const cutFade = 1 - smoothstep(CUT_FADE, CUT_FADE_END, d);
+    const cut = cutNear * cutFade;
     // The near terrain grid is 8 m. The bank has to start far enough out that a
     // triangle covering the asphalt stays flat, or the slope cuts through the road.
     // A hairpin's other leg is closer than that. pairBank joins the two legs with
@@ -1143,7 +1162,9 @@ export class TerrainField {
     let verge = ROAD_HALF_WIDTH + 2.4;
     let pitched = h;
     if (roadI >= 0 && d < 160) {
-      verge = lerp(ROAD_HALF_WIDTH + 2.4, clear, smoothstep(0, 0.35, cut));
+      // The shoulder narrows with the same fade, linearly: through smoothstep(0, 0.35, cut)
+      // it would lose 11 m in the last few metres of the fade.
+      verge = lerp(ROAD_HALF_WIDTH + 2.4, clear, smoothstep(0, 0.35, cutNear) * cutFade);
       const own = roadElev - 0.3 + Math.max(0, d - verge) * 0.9;
       // A lower road's cone is only an upper bound past this road's own verge.
       // Inside the verge it punches a hole through the shoulder: the rail's
@@ -1171,13 +1192,23 @@ export class TerrainField {
     // pair of feet is chosen. Every nearby road owns a 0.9 wedge. The ground
     // stays inside the overlap, which is continuous. A stack closer than that
     // pitch has no overlap; the bank is allowed to be steeper there.
-    if (roadI >= 0 && d > clear && d < 150) {
-      const hi = this.coneCap(x, z, clear);
-      const lo = this.coneFloor(x, z, clear);
-      if (lo <= hi + 1) {
+    // The wedges start at the narrowest shoulder, the same for every point, so they do
+    // not change when the nearest road does. They used to start at `clear`: where the
+    // cut is weak this road's own floor starts nearer, at `verge`, and the wedge lifted
+    // the ground back by up to 10 m at `clear`, which the 8 m grid drew as a row of
+    // teeth (Ventoux's summit). From the narrowest shoulder they never undercut the floor.
+    if (roadI >= 0 && d > CONE_VERGE && d < 150) {
+      const hi = this.coneCap(x, z, CONE_VERGE);
+      const lo = this.coneFloor(x, z, CONE_VERGE);
+      // Fade the clamp out as the wedges stop overlapping. Switching it off at a
+      // fixed gap flipped neighbouring grid points between clamped and free. Where
+      // the wedges cross (floor above cap) hold the ground between the two: picking
+      // one by which side of the cap the ground is on flipped it by the gap.
+      const k = 1 - smoothstep(1, 5, lo - hi);
+      if (k > 0) {
         const t = smoothstep(70, 150, d);
-        if (h > hi) h = lerp(hi, h, t);
-        else if (h < lo) h = lerp(lo, h, t);
+        const held = Math.min(Math.max(h, Math.min(lo, hi)), Math.max(lo, hi));
+        h = lerp(h, lerp(held, h, t), k);
       }
     }
     // The nearest carriageway can be the one above this lane. Hold the ground
@@ -1274,13 +1305,35 @@ export class TerrainField {
    * metres where two hairpin legs meet and one of them is cut harder.
    */
   private roadCut(x: number, z: number): number {
-    const ck = (Math.round(x * 0.5) + 100000) * 400000 + (Math.round(z * 0.5) + 100000);
+    // Cached on a 2 m lattice and blended between its four nearest points: the plain
+    // lookup was a stair of 2 m treads, and through the verge each tread stepped the
+    // bank by up to 2 m.
+    const fx = x * 0.5;
+    const fz = z * 0.5;
+    const ix = Math.floor(fx);
+    const iz = Math.floor(fz);
+    const tx = fx - ix;
+    const tz = fz - iz;
+    const a = this.roadCutAt(ix, iz);
+    const b = this.roadCutAt(ix + 1, iz);
+    const c = this.roadCutAt(ix, iz + 1);
+    const d = this.roadCutAt(ix + 1, iz + 1);
+    return lerp(lerp(a, b, tx), lerp(c, d, tx), tz);
+  }
+
+  /** The cut blend at lattice point (ix, iz) of the 2 m roadCut lattice. */
+  private roadCutAt(ix: number, iz: number): number {
+    const ck = (ix + 100000) * 400000 + (iz + 100000);
     const hit = this.cutCache.get(ck);
     if (hit !== undefined) return hit;
+    const x = ix * 2;
+    const z = iz * 2;
     const cx = Math.floor(x / HASH_CELL);
     const cz = Math.floor(z / HASH_CELL);
     let csum = 0;
     let wsum = 0;
+    // The two hash cells either side reach at least 64 m, past CUT_REACH. heightAt fades
+    // the result out by the exact road distance before the reach ends.
     for (let dz = -2; dz <= 2; dz++) {
       for (let dx = -2; dx <= 2; dx++) {
         const arr = this.hash.get(key(cx + dx, cz + dz));
@@ -1289,7 +1342,7 @@ export class TerrainField {
           const ddx = this.rx[i] - x;
           const ddz = this.rz[i] - z;
           const d2 = ddx * ddx + ddz * ddz;
-          if (d2 > 45 * 45) continue;
+          if (d2 > CUT_REACH * CUT_REACH) continue;
           const w = 1 / (16 + d2);
           csum += this.cut[i] * w;
           wsum += w;
@@ -1363,10 +1416,15 @@ export class TerrainField {
    * higher bend becomes the nearest one.
    */
   private coneCap(x: number, z: number, verge: number): number {
-    const slot = verge > 10 ? 1 : 0;
-    const ck = ((Math.round(x) + 100000) * 400000 + (Math.round(z) + 100000)) * 2 + slot;
+    // Cached once, from CONE_VERGE. Callers pass a wider verge only for a point already
+    // past it, so every carriageway in the min is past it too, and widening the verge
+    // lowers each cap by the same 0.9 per metre: shift the cached value. (A cache slot
+    // per verge, rounded, stepped the bank wherever the verge varies.)
+    const shift = Math.max(0, verge - CONE_VERGE) * 0.9;
+    const ck = (Math.round(x) + 100000) * 400000 + (Math.round(z) + 100000);
     const hit = this.coneCache.get(ck);
-    if (hit !== undefined) return hit;
+    if (hit !== undefined) return hit - shift;
+    verge = CONE_VERGE;
     const reach = 85;
     const reach2 = reach * reach;
     let cap = Infinity;
@@ -1397,15 +1455,14 @@ export class TerrainField {
     if (!Number.isFinite(floor)) floor = -1e9;
     this.coneCache.set(ck, cap);
     this.coneFloorCache.set(ck, floor);
-    return cap;
+    return cap - shift;
   }
 
   /** Highest 0.9 floor of the carriageways near this point. Filled with coneCap. */
   private coneFloor(x: number, z: number, verge: number): number {
-    const slot = verge > 10 ? 1 : 0;
-    const ck = ((Math.round(x) + 100000) * 400000 + (Math.round(z) + 100000)) * 2 + slot;
-    this.coneCap(x, z, verge);
-    return this.coneFloorCache.get(ck) ?? -1e9;
+    const ck = (Math.round(x) + 100000) * 400000 + (Math.round(z) + 100000);
+    this.coneCap(x, z, CONE_VERGE);
+    return (this.coneFloorCache.get(ck) ?? -1e9) + Math.max(0, verge - CONE_VERGE) * 0.9;
   }
 
   /** Closest point on the road segment through sample i. */
@@ -1466,7 +1523,7 @@ export class TerrainField {
    * The two carriageways of a hairpin, when the point sits in the ground between
    * them. `shelf` is how far the flat verge reaches before the bank starts.
    */
-  private legPair(x: number, z: number, roadI: number): {
+  private legPair(x: number, z: number, roadI: number, minRise = PAIR_MIN_RISE): {
     sep: number;
     rise: number;
     shelf: number;
@@ -1489,8 +1546,9 @@ export class TerrainField {
     // above Valloire come back about 50 m apart.
     if (sep < 6.5 || sep > 100) return null;
     const rise = Math.abs(a.elev - b.elev);
-    // A low terrace still lifts an 8 m triangle across the lane. 2.5 m is enough.
-    if (rise < 2.5) return null;
+    // A low terrace still lifts an 8 m triangle across the lane. 2.5 m is enough
+    // for the fine mesh; the bank itself fades in below that (pairBank).
+    if (rise < minRise) return null;
     const slack = a.d + b.d - sep;
     // A wide bend sits off the straight line between its feet, so the gap
     // between the two distances is a few metres even in the middle of the bank.
@@ -1564,7 +1622,7 @@ export class TerrainField {
    */
   private pairBank(x: number, z: number, d: number, roadI: number, roadElev: number): { h: number; w: number } | null {
     if (d > 70) return null;
-    const pair = this.legPair(x, z, roadI);
+    const pair = this.legPair(x, z, roadI, PAIR_FADE_RISE);
     if (!pair) return null;
     // A few metres of slack is the bend sitting off the straight line between
     // its feet. Fading there lets the nearest-road shelf show through, and that
@@ -1580,7 +1638,11 @@ export class TerrainField {
     // 75 m stacks (the open bends) stay on the slope. The weight is already
     // gone before the search stops finding the pair, so the cutoff is not a step.
     const far = smoothstep(72, 96, pair.sep);
-    const w = (1 - far) * (1 - smoothstep(slack0, slack1, pair.slack));
+    // Fade in with the rise as well. Off below 2.5 m and full above it, the bank
+    // switched on in one metre where two legs differ by about that much (outside
+    // Ventoux's summit loop, an 8 m step).
+    const low = smoothstep(PAIR_FADE_RISE, PAIR_MIN_RISE + 1, pair.rise);
+    const w = (1 - far) * low * (1 - smoothstep(slack0, slack1, pair.slack));
     if (w < 0.02) return null;
     const toeEnd = Math.min(pair.sep - pair.shelf, pair.shelf + pair.rise / 0.9);
     const crest = Math.max(pair.shelf + 0.8, toeEnd);
