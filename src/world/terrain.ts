@@ -86,12 +86,13 @@ const QUAD = 2;
 
 /**
  * Perf: a tree for distant forests (beyond about 1.1 km, where a tree is a few pixels): a
- * 4-sided pyramid for conifers (4 triangles) or an 8-triangle double pyramid for broadleaf crowns
- * and scrub, sized and coloured from the model's simple version. The simple models are 70-ish
- * triangles; far forests drew about a million of them for a frame on Stelvio.
+ * 4-sided pyramid for conifers (4 triangles), an 8-triangle double pyramid on a 6-triangle trunk for
+ * broadleaf trees, or the double pyramid on the ground for scrub. All of them stand on the ground,
+ * sized and coloured from the model's simple version. The simple models are 70-ish triangles; far
+ * forests drew about a million of them for a frame on Stelvio.
  */
 const DISTANT = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
-function distantProp(geom: THREE.BufferGeometry, conifer: boolean): THREE.BufferGeometry {
+function distantProp(geom: THREE.BufferGeometry, kind: 'conifer' | 'broadleaf' | 'scrub'): THREE.BufferGeometry {
   let out = DISTANT.get(geom);
   if (out) return out;
   const pos = geom.getAttribute('position');
@@ -100,34 +101,51 @@ function distantProp(geom: THREE.BufferGeometry, conifer: boolean): THREE.Buffer
   const box = geom.boundingBox!;
   const h = box.max.y;
   const r = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.42;
-  // Foliage colour: the mean of the vertices in the upper part (trunks are below).
+  // Foliage colour: the mean of the vertices in the upper part; trunk colour from the lower part.
   const col = geom.getAttribute('color');
-  const c = [0, 0, 0];
-  let n = 0;
-  for (let i = 0; i < pos.count; i++) {
-    if (pos.getY(i) < h * 0.35 || !col) continue;
-    c[0] += col.getX(i);
-    c[1] += col.getY(i);
-    c[2] += col.getZ(i);
-    n++;
-  }
-  const [cr, cg, cb] = n ? [c[0] / n, c[1] / n, c[2] / n] : meanColor(geom);
-  const tris: number[][] = [];
-  const ring = (y: number, rad: number) => [0, 1, 2, 3].map((k) => [Math.cos((k + 0.5) * Math.PI / 2) * rad, y, Math.sin((k + 0.5) * Math.PI / 2) * rad]);
-  if (conifer) {
-    const base = ring(h * 0.1, r);
-    for (let k = 0; k < 4; k++) tris.push([0, h, 0], base[(k + 1) % 4], base[k]);
+  const mean = (lo: number, hi: number): [number, number, number] | null => {
+    if (!col) return null;
+    const c = [0, 0, 0];
+    let n = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i);
+      if (y < lo || y > hi) continue;
+      c[0] += col.getX(i);
+      c[1] += col.getY(i);
+      c[2] += col.getZ(i);
+      n++;
+    }
+    return n ? [c[0] / n, c[1] / n, c[2] / n] : null;
+  };
+  const leaf = mean(h * 0.35, h) ?? meanColor(geom);
+  const bark = mean(0, h * 0.15) ?? [0.3, 0.22, 0.15];
+  const tris: { v: number[][]; c: number[] }[] = [];
+  const ring = (y: number, rad: number, n = 4) => Array.from({ length: n }, (_, k) => [Math.cos(((k + 0.5) * Math.PI * 2) / n) * rad, y, Math.sin(((k + 0.5) * Math.PI * 2) / n) * rad]);
+  // Everything starts at the ground (y 0): a crown hanging over nothing reads as a floating tree.
+  if (kind === 'conifer') {
+    const base = ring(0, r);
+    for (let k = 0; k < 4; k++) tris.push({ v: [[0, h, 0], base[(k + 1) % 4], base[k]], c: leaf });
   } else {
-    const mid = ring(h * 0.6, r);
+    const low = kind === 'scrub' ? 0 : h * 0.3;
+    const mid = ring(low + (h - low) * 0.5, r);
     for (let k = 0; k < 4; k++) {
-      tris.push([0, h, 0], mid[(k + 1) % 4], mid[k]);
-      tris.push([0, h * 0.22, 0], mid[k], mid[(k + 1) % 4]);
+      tris.push({ v: [[0, h, 0], mid[(k + 1) % 4], mid[k]], c: leaf });
+      tris.push({ v: [[0, low, 0], mid[k], mid[(k + 1) % 4]], c: leaf });
+    }
+    if (kind === 'broadleaf') {
+      // A 3-sided trunk from the ground into the crown (6 triangles).
+      const a = ring(0, r * 0.14, 3);
+      const b = ring(low + (h - low) * 0.3, r * 0.1, 3);
+      for (let k = 0; k < 3; k++) {
+        const k1 = (k + 1) % 3;
+        tris.push({ v: [a[k], b[k1], a[k1]], c: bark });
+        tris.push({ v: [a[k], b[k], b[k1]], c: bark });
+      }
     }
   }
-  const positions = new Float32Array(tris.length * 3);
-  tris.forEach((v, i) => positions.set(v, i * 3));
-  const colors = new Float32Array(tris.length * 3);
-  for (let i = 0; i < tris.length; i++) colors.set([cr, cg, cb], i * 3);
+  const positions = new Float32Array(tris.length * 9);
+  const colors = new Float32Array(tris.length * 9);
+  tris.forEach((t, i) => t.v.forEach((v, j) => { positions.set(v, i * 9 + j * 3); colors.set(t.c, i * 9 + j * 3); }));
   out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   out.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -250,7 +268,7 @@ export function propGeomsFor(biome: Biome, trees?: SceneryDef['trees']): { detai
   };
   const simple = level(true);
   // Rocks, cliffs and scree keep their simple models: few of them, and their shape is the point.
-  const distant = simple.map((slot, type) => (type === 0 || type === 1 || type === SCRUB_TYPE ? slot.map((g) => distantProp(g, type === 0 && biome !== 'desert')) : slot));
+  const distant = simple.map((slot, type) => (type === 0 || type === 1 || type === SCRUB_TYPE ? slot.map((g) => distantProp(g, type === 0 && biome !== 'desert' ? 'conifer' : type === SCRUB_TYPE ? 'scrub' : 'broadleaf')) : slot));
   return { detailed: level(false), simple, distant };
 }
 
