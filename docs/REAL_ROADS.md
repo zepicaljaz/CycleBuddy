@@ -294,8 +294,12 @@ Built with `node scripts/real-track/build.mjs madeleine`. Same rules as Vršič,
   the ride comes back down this road and can climb it again.
 - Towns, from the OpenStreetMap buildings (`buildings.mjs`), measured from the valley end:
   La Chambre (houses to about 1.0 km), Saint-Martin-sur-la-Chambre (1.0-2.0 km), La Côte
-  (about 3.5-3.7 km, 772 m, the point labelled on the drawing), l'Épalud (about 10.4-10.7 km)
-  and Saint-François-Longchamp, the resort street, 13.5-14.6 km. The pass is not a town.
+  (about 3.5-3.7 km, 772 m, the point labelled on the drawing), Maisons Puges (4.5-4.8 km,
+  14 buildings), Montoudras (5.2-5.4 km, 27), Le Planet (9.4-9.5 km, 25), l'Épalud (about
+  10.4-10.7 km), Saint-François-Longchamp, the resort street, 13.5-14.6 km, and Les Perelles
+  above it (15.1-15.4 km, 32). The four hamlets were added on 30 Nov 2026: each is an
+  OpenStreetMap hamlet node 10-29 m off the D 213 with houses along the road, and without a
+  town their houses were not drawn. The pass is not a town.
   OpenStreetMap's La Banquise 2000 and Le Chalet d'Augustine stand beside it
   (`landmarks.mjs`), and the summit parking is the OpenStreetMap polygon beside the pass.
 - Land cover is the usual `cover.mjs` grid, OpenStreetMap then ESA WorldCover. The first
