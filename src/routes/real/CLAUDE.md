@@ -30,7 +30,7 @@ Three levels of "real":
 ## Rules
 - Gradients only from published profiles, with `sources` on the entry. Never invent or "smooth in" a gradient. Road gradient on a real road comes from the profile, never from the terrain data.
 - A climb must pass `checkClimb`: km gradients present, each within -15..30 %, and their gain within 8 % of the published `gain`.
-- The start line sits directly below the climbing. A profile that opens under about 3 %, or a climb timed further up, gets `timedFromKm` (km along the profile, at a break in it): hill climb and Free ride time from there, the road, gradients and road furniture stay. A recognised start (race and record times) wins over the 3 % rule: Mont Ventoux, from the Bédoin roundabout, is the one exception to `data.test.ts`'s 3 % over the first 500 m. See `docs/REAL_ROADS.md` → "Where the timed climb starts".
+- The start line sits directly below the climbing. A profile that opens under about 3 %, or a climb timed further up, gets `timedFromKm` (km along the profile, at a break in it): hill climb and Free ride time from there, the road, gradients and road furniture stay. The rule wins over a recognised start (decided Nov 2026: Ventoux is timed 1.29 km above the Bédoin roundabout): `data.test.ts` needs 3 % over the first 500 m. See `docs/REAL_ROADS.md` → "Where the timed climb starts".
 - On the built `Route`, `climb.start` is the timed line and `climb.foot` the bottom of the published profile. Measure road facts (profile, towns, bends) from `foot`.
 - No race trademarks as product names. Stages say what they were modelled on in `inspiredBy`.
 - New data source: credit it in `ATTRIBUTION.md` in the same commit.

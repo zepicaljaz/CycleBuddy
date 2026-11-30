@@ -44,8 +44,7 @@ describe('real climb data', () => {
   });
 
   it('starts every timed climb directly below the climbing', () => {
-    // Ventoux is timed from the Bédoin roundabout, where its recognised climb starts, gentle first kilometre and all.
-    for (const c of REAL_CLIMBS.filter((c) => c.id !== 'ventoux-bedoin')) {
+    for (const c of REAL_CLIMBS) {
       const route = getRoute(realClimbRoute(c));
       const climb = route.climbs.find((x) => x.id === c.id)!;
       // No flat opening: at least 3 % over the first 500 m from the start line.
@@ -54,13 +53,9 @@ describe('real climb data', () => {
     }
   });
 
-  it('times the recognised climbs where they are timed', () => {
-    const timed = (id: string) => getRoute(realClimbRoute(REAL_CLIMBS.find((c) => c.id === id)!)).climbs[0];
-    // Ventoux from the roundabout at the edge of Bédoin: 21.3 km.
-    expect(timed('ventoux-bedoin').start).toBe(timed('ventoux-bedoin').foot);
-    expect(timed('ventoux-bedoin').length).toBeGreaterThan(21_000);
-    // Grossglockner from the Ferleiten toll gate (1,115-1,145 m): about 12.5 km to Fuscher Törl.
-    const glockner = timed('grossglockner-fusch');
+  it('times Grossglockner from the Ferleiten toll gate', () => {
+    // The toll gate is at 1,115-1,145 m, about 12.5 km below Fuscher Törl.
+    const glockner = getRoute(realClimbRoute(REAL_CLIMBS.find((c) => c.id === 'grossglockner-fusch')!)).climbs[0];
     expect(glockner.startElevation).toBeGreaterThan(1100);
     expect(glockner.startElevation).toBeLessThan(1180);
     expect(Math.abs(glockner.length - 12_450)).toBeLessThan(150);

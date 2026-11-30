@@ -30,7 +30,7 @@ describe('timed start lines on the real roads', () => {
     ['vrsic-kranjska-gora', 0],
     ['alpe-dhuez-bourg-doisans', 700],
     ['stelvio-prato', 1000],
-    ['ventoux-bedoin', 0],
+    ['ventoux-bedoin', 1290],
     ['krvavec-cerklje', 310],
     ['tourmalet-luz', 0],
     ['galibier-valloire', 0],
