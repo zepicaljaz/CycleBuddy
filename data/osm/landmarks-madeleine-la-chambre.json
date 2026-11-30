@@ -1,0 +1,1005 @@
+{
+ "query": "[out:json][timeout:60];(nwr[\"tourism\"~\"^(alpine_hut|wilderness_hut)$\"](45.35627,6.29614,45.43757,6.37907);nwr[\"building\"=\"hut\"][\"name\"](45.35627,6.29614,45.43757,6.37907);nwr[\"amenity\"=\"restaurant\"](45.35627,6.29614,45.43757,6.37907);nwr[\"historic\"~\"^(wayside_shrine|wayside_cross)$\"](45.35627,6.29614,45.43757,6.37907);nwr[\"name\"~\"Ruska kapelica\"](45.35627,6.29614,45.43757,6.37907););out tags geom;",
+ "osm3s": {
+  "timestamp_osm_base": "2026-11-30T20:20:02Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 1545018854,
+   "lat": 45.4166961,
+   "lon": 6.3629191,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "french",
+    "name": "Crêperie du Val Blanc"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1545018883,
+   "lat": 45.4166718,
+   "lon": 6.3636631,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "pizza;regional",
+    "name": "Le Gabrio",
+    "outdoor_seating": "yes",
+    "takeaway": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1545018899,
+   "lat": 45.4166408,
+   "lon": 6.3628998,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "grill",
+    "name": "Le Dahut"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1545018900,
+   "lat": 45.4168373,
+   "lon": 6.3629394,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "pizza",
+    "name": "La Table de Fanny"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2458089347,
+   "lat": 45.366231,
+   "lon": 6.3165268,
+   "tags": {
+    "addr:housenumber": "80",
+    "addr:street": "impasse du four",
+    "amenity": "restaurant",
+    "cuisine": "french",
+    "name": "Le Clocher des Pères",
+    "phone": "+33479599806",
+    "stars": "1",
+    "website": "www.chambre-d-hote-maurienne-le-clocher-des-peres.fr"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2665535831,
+   "lat": 45.4213021,
+   "lon": 6.3637938,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "regional",
+    "name": "La Grange",
+    "source": "knowledge"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2665535849,
+   "lat": 45.4180937,
+   "lon": 6.3628696,
+   "tags": {
+    "addr:city": "Saint-François-Longchamp",
+    "addr:postcode": "73130",
+    "amenity": "restaurant",
+    "bar": "yes",
+    "cuisine": "regional",
+    "name": "Le 1650"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2665536032,
+   "lat": 45.4212769,
+   "lon": 6.3631204,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "regional",
+    "name": "La Louche Percée"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3039640863,
+   "lat": 45.4135125,
+   "lon": 6.3235839,
+   "tags": {
+    "historic": "wayside_cross",
+    "name": "Croix du Grand Praz"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3287581562,
+   "lat": 45.3806549,
+   "lon": 6.3459944,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3287581563,
+   "lat": 45.3718034,
+   "lon": 6.335287,
+   "tags": {
+    "historic": "wayside_shrine"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4020511042,
+   "lat": 45.3655496,
+   "lon": 6.3634143,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4075251335,
+   "lat": 45.4183728,
+   "lon": 6.363273,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Le Chamois"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4075251339,
+   "lat": 45.418623,
+   "lon": 6.3638042,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "pizza",
+    "name": "Le Troll Gourmand"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4075251341,
+   "lat": 45.4212638,
+   "lon": 6.363259,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "pizza",
+    "name": "Le P'tit Savoyard"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6174690590,
+   "lat": 45.4153855,
+   "lon": 6.3589562,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "L'alambix"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6174703185,
+   "lat": 45.4152456,
+   "lon": 6.3586964,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Le Longes bar"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6210067011,
+   "lat": 45.4356111,
+   "lon": 6.3748466,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Les 2 Mazots",
+    "opening_hours": "week 22-43 Mo-Su 08:30-18:00; week 44-21 Mo-Su 09:30-17:00",
+    "outdoor_seating": "yes",
+    "phone": "+33 4 79 59 10 01"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6765776986,
+   "lat": 45.3603457,
+   "lon": 6.2986516,
+   "tags": {
+    "addr:housenumber": "493",
+    "addr:postcode": "73130",
+    "amenity": "restaurant",
+    "cuisine": "snack;pizza",
+    "name": "L'Alternative",
+    "opening_hours": "We-Sa 10:00-14:00,17:30-21:00",
+    "survey:date": "2026-04-28"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7552025809,
+   "lat": 45.3705287,
+   "lon": 6.3113082,
+   "tags": {
+    "historic": "wayside_shrine"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7704424567,
+   "lat": 45.3602757,
+   "lon": 6.3007222,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7712919514,
+   "lat": 45.3650927,
+   "lon": 6.3120847,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "name": "Croix des Rameaux",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7713441476,
+   "lat": 45.4026093,
+   "lon": 6.3616033,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7721944533,
+   "lat": 45.3719645,
+   "lon": 6.3609868,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7810973580,
+   "lat": 45.3739095,
+   "lon": 6.3330965,
+   "tags": {
+    "historic": "wayside_cross",
+    "name": "Croix de Champfol"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8266127290,
+   "lat": 45.3637118,
+   "lon": 6.2969685,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "french",
+    "name": "Auberge du Boulodrome",
+    "opening_hours": "Mo-Tu 09:00-14:00; We-Sa 09:00-21:00; Su off",
+    "opening_hours:kitchen": "Mo-Tu 09:00-14:00; We-Sa 09:00-14:00,19:00-21:00; Su off",
+    "operator": "Marie-Pierre et Benoît",
+    "outdoor_seating": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8565792391,
+   "lat": 45.3697467,
+   "lon": 6.3263443,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8910300585,
+   "lat": 45.3592702,
+   "lon": 6.3600883,
+   "tags": {
+    "historic": "wayside_cross",
+    "source": "IGN - 09/2020"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9579678981,
+   "lat": 45.3742576,
+   "lon": 6.3331696,
+   "tags": {
+    "historic": "wayside_cross",
+    "name": "Croix de Champfol"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9643555817,
+   "lat": 45.4212785,
+   "lon": 6.363576,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Au plancher des vaches"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9963311520,
+   "lat": 45.3711268,
+   "lon": 6.3120282,
+   "tags": {
+    "historic": "wayside_cross",
+    "survey:date": "2022-08-17"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10844290305,
+   "lat": 45.3563678,
+   "lon": 6.3293427,
+   "tags": {
+    "historic": "wayside_cross",
+    "survey:date": "2023-04-26"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11607346910,
+   "lat": 45.3711524,
+   "lon": 6.3120827,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12012358182,
+   "lat": 45.4187476,
+   "lon": 6.3642978,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "La banquise 1650"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12012403672,
+   "lat": 45.4230178,
+   "lon": 6.3610219,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "La Pérelle"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12014388145,
+   "lat": 45.4178814,
+   "lon": 6.3629727,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Le Galta"
+   }
+  },
+  {
+   "type": "way",
+   "id": 184835904,
+   "bounds": {
+    "minlat": 45.400258,
+    "minlon": 6.3372936,
+    "maxlat": 45.4003961,
+    "maxlon": 6.3374924
+   },
+   "geometry": [
+    {
+     "lat": 45.4003757,
+     "lon": 6.3373461
+    },
+    {
+     "lat": 45.400365,
+     "lon": 6.3372936
+    },
+    {
+     "lat": 45.4003381,
+     "lon": 6.3373047
+    },
+    {
+     "lat": 45.4003429,
+     "lon": 6.3373284
+    },
+    {
+     "lat": 45.400258,
+     "lon": 6.3373635
+    },
+    {
+     "lat": 45.4002842,
+     "lon": 6.3374924
+    },
+    {
+     "lat": 45.4003961,
+     "lon": 6.3374462
+    },
+    {
+     "lat": 45.4003757,
+     "lon": 6.3373461
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Le Chalet d'Augustine",
+    "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2012",
+    "wheelchair": "limited"
+   }
+  },
+  {
+   "type": "way",
+   "id": 184836031,
+   "bounds": {
+    "minlat": 45.418716,
+    "minlon": 6.364022,
+    "maxlat": 45.418969,
+    "maxlon": 6.364457
+   },
+   "geometry": [
+    {
+     "lat": 45.418774,
+     "lon": 6.364049
+    },
+    {
+     "lat": 45.418716,
+     "lon": 6.364391
+    },
+    {
+     "lat": 45.418822,
+     "lon": 6.364427
+    },
+    {
+     "lat": 45.41882,
+     "lon": 6.364436
+    },
+    {
+     "lat": 45.418873,
+     "lon": 6.364454
+    },
+    {
+     "lat": 45.418874,
+     "lon": 6.364445
+    },
+    {
+     "lat": 45.418908,
+     "lon": 6.364457
+    },
+    {
+     "lat": 45.418911,
+     "lon": 6.364431
+    },
+    {
+     "lat": 45.418933,
+     "lon": 6.364439
+    },
+    {
+     "lat": 45.418935,
+     "lon": 6.364429
+    },
+    {
+     "lat": 45.418927,
+     "lon": 6.364426
+    },
+    {
+     "lat": 45.418969,
+     "lon": 6.364181
+    },
+    {
+     "lat": 45.418931,
+     "lon": 6.364168
+    },
+    {
+     "lat": 45.418941,
+     "lon": 6.364101
+    },
+    {
+     "lat": 45.418826,
+     "lon": 6.364059
+    },
+    {
+     "lat": 45.418827,
+     "lon": 6.36405
+    },
+    {
+     "lat": 45.418831,
+     "lon": 6.364026
+    },
+    {
+     "lat": 45.418823,
+     "lon": 6.364023
+    },
+    {
+     "lat": 45.418822,
+     "lon": 6.364031
+    },
+    {
+     "lat": 45.418796,
+     "lon": 6.364022
+    },
+    {
+     "lat": 45.41879,
+     "lon": 6.364056
+    },
+    {
+     "lat": 45.418774,
+     "lon": 6.364049
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "residential",
+    "name": "Le Cheval Noir",
+    "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2012"
+   }
+  },
+  {
+   "type": "way",
+   "id": 184836529,
+   "bounds": {
+    "minlat": 45.408257,
+    "minlon": 6.346813,
+    "maxlat": 45.408527,
+    "maxlon": 6.3471057
+   },
+   "geometry": [
+    {
+     "lat": 45.408493,
+     "lon": 6.3471057
+    },
+    {
+     "lat": 45.408527,
+     "lon": 6.3470465
+    },
+    {
+     "lat": 45.4085245,
+     "lon": 6.3469701
+    },
+    {
+     "lat": 45.4083612,
+     "lon": 6.3468433
+    },
+    {
+     "lat": 45.408311,
+     "lon": 6.346813
+    },
+    {
+     "lat": 45.408257,
+     "lon": 6.346952
+    },
+    {
+     "lat": 45.408493,
+     "lon": 6.3471057
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Le Slalom",
+    "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2012"
+   }
+  },
+  {
+   "type": "way",
+   "id": 184935009,
+   "bounds": {
+    "minlat": 45.4347264,
+    "minlon": 6.3749592,
+    "maxlat": 45.4349167,
+    "maxlon": 6.3752672
+   },
+   "geometry": [
+    {
+     "lat": 45.4347264,
+     "lon": 6.3751495
+    },
+    {
+     "lat": 45.4347596,
+     "lon": 6.3751933
+    },
+    {
+     "lat": 45.4348157,
+     "lon": 6.3752672
+    },
+    {
+     "lat": 45.4349167,
+     "lon": 6.3751116
+    },
+    {
+     "lat": 45.4348011,
+     "lon": 6.3749592
+    },
+    {
+     "lat": 45.4347656,
+     "lon": 6.3750138
+    },
+    {
+     "lat": 45.4347919,
+     "lon": 6.3750485
+    },
+    {
+     "lat": 45.4347264,
+     "lon": 6.3751495
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "ele": "2000",
+    "name": "La Banquise 2000 - Chalet de la Madeleine",
+    "opening_hours": "week 22-43 Su-Tu 09:30-18:00; week 22-43 We-Sa 09:30-20:30; week 44-21 Mo-Su 11:00-15:00",
+    "outdoor_seating": "yes",
+    "phone": "+33 4 79 59 10 60",
+    "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2012",
+    "website": "https://www.labanquise2000.fr/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 198809267,
+   "bounds": {
+    "minlat": 45.372656,
+    "minlon": 6.34487,
+    "maxlat": 45.372851,
+    "maxlon": 6.345094
+   },
+   "geometry": [
+    {
+     "lat": 45.372802,
+     "lon": 6.34496
+    },
+    {
+     "lat": 45.372851,
+     "lon": 6.344909
+    },
+    {
+     "lat": 45.372835,
+     "lon": 6.344874
+    },
+    {
+     "lat": 45.372777,
+     "lon": 6.344932
+    },
+    {
+     "lat": 45.372724,
+     "lon": 6.34487
+    },
+    {
+     "lat": 45.372656,
+     "lon": 6.344994
+    },
+    {
+     "lat": 45.372743,
+     "lon": 6.345094
+    },
+    {
+     "lat": 45.37275,
+     "lon": 6.345084
+    },
+    {
+     "lat": 45.372741,
+     "lon": 6.345075
+    },
+    {
+     "lat": 45.372749,
+     "lon": 6.345063
+    },
+    {
+     "lat": 45.372764,
+     "lon": 6.34508
+    },
+    {
+     "lat": 45.372792,
+     "lon": 6.345032
+    },
+    {
+     "lat": 45.372775,
+     "lon": 6.345012
+    },
+    {
+     "lat": 45.372789,
+     "lon": 6.344989
+    },
+    {
+     "lat": 45.372807,
+     "lon": 6.345007
+    },
+    {
+     "lat": 45.372821,
+     "lon": 6.344981
+    },
+    {
+     "lat": 45.372802,
+     "lon": 6.34496
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "email": "hotel-le-beausejour@orange.fr",
+    "name": "Hôtel Restaurant Le Beauséjour",
+    "rooms": "7",
+    "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2012",
+    "tourism": "hotel",
+    "url": "http://www.hotel-le-beausejour.fr/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 198809756,
+   "bounds": {
+    "minlat": 45.3707794,
+    "minlon": 6.355518,
+    "maxlat": 45.3709279,
+    "maxlon": 6.3556798
+   },
+   "geometry": [
+    {
+     "lat": 45.370909,
+     "lon": 6.355518
+    },
+    {
+     "lat": 45.3708022,
+     "lon": 6.3555557
+    },
+    {
+     "lat": 45.3707794,
+     "lon": 6.3555638
+    },
+    {
+     "lat": 45.3707949,
+     "lon": 6.3556527
+    },
+    {
+     "lat": 45.3707851,
+     "lon": 6.3556562
+    },
+    {
+     "lat": 45.3707892,
+     "lon": 6.3556798
+    },
+    {
+     "lat": 45.3708001,
+     "lon": 6.355676
+    },
+    {
+     "lat": 45.3707994,
+     "lon": 6.355672
+    },
+    {
+     "lat": 45.3709279,
+     "lon": 6.3556266
+    },
+    {
+     "lat": 45.370909,
+     "lon": 6.355518
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "regional",
+    "name": "Auberge du Grand Coin",
+    "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2012"
+   }
+  },
+  {
+   "type": "way",
+   "id": 257707078,
+   "bounds": {
+    "minlat": 45.4131228,
+    "minlon": 6.3707316,
+    "maxlat": 45.4132615,
+    "maxlon": 6.3709264
+   },
+   "geometry": [
+    {
+     "lat": 45.4131597,
+     "lon": 6.3709264
+    },
+    {
+     "lat": 45.4131228,
+     "lon": 6.3707858
+    },
+    {
+     "lat": 45.4132246,
+     "lon": 6.3707316
+    },
+    {
+     "lat": 45.4132615,
+     "lon": 6.3708722
+    },
+    {
+     "lat": 45.4131597,
+     "lon": 6.3709264
+    }
+   ],
+   "tags": {
+    "alt_name": "La Bercherie du Soleil",
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "regional",
+    "name": "La bergerie du Soleil",
+    "outdoor_seating": "yes",
+    "source": "bing"
+   }
+  },
+  {
+   "type": "way",
+   "id": 825361093,
+   "bounds": {
+    "minlat": 45.4070089,
+    "minlon": 6.310866,
+    "maxlat": 45.4070685,
+    "maxlon": 6.3109258
+   },
+   "geometry": [
+    {
+     "lat": 45.4070685,
+     "lon": 6.3108719
+    },
+    {
+     "lat": 45.4070116,
+     "lon": 6.310866
+    },
+    {
+     "lat": 45.4070089,
+     "lon": 6.3109201
+    },
+    {
+     "lat": 45.4070654,
+     "lon": 6.3109258
+    },
+    {
+     "lat": 45.4070685,
+     "lon": 6.3108719
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "name": "Annexe \"nid douillet\"",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 825361094,
+   "bounds": {
+    "minlat": 45.4069728,
+    "minlon": 6.3104699,
+    "maxlat": 45.4071802,
+    "maxlon": 6.3108133
+   },
+   "geometry": [
+    {
+     "lat": 45.4071755,
+     "lon": 6.3105416
+    },
+    {
+     "lat": 45.4070261,
+     "lon": 6.3104699
+    },
+    {
+     "lat": 45.4069981,
+     "lon": 6.3105865
+    },
+    {
+     "lat": 45.4070959,
+     "lon": 6.310633
+    },
+    {
+     "lat": 45.4070783,
+     "lon": 6.3107067
+    },
+    {
+     "lat": 45.4069923,
+     "lon": 6.3106657
+    },
+    {
+     "lat": 45.4069728,
+     "lon": 6.3107471
+    },
+    {
+     "lat": 45.4071102,
+     "lon": 6.3108133
+    },
+    {
+     "lat": 45.4071153,
+     "lon": 6.3107908
+    },
+    {
+     "lat": 45.4071309,
+     "lon": 6.3107982
+    },
+    {
+     "lat": 45.4071602,
+     "lon": 6.3106756
+    },
+    {
+     "lat": 45.4071673,
+     "lon": 6.3106789
+    },
+    {
+     "lat": 45.4071802,
+     "lon": 6.3106258
+    },
+    {
+     "lat": 45.407158,
+     "lon": 6.3106151
+    },
+    {
+     "lat": 45.4071755,
+     "lon": 6.3105416
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "capacity": "39",
+    "ele": "1680",
+    "name": "Refuge du lac de la Grande Léchère",
+    "ref:refuges.info": "4351",
+    "shower": "yes",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 828493843,
+   "bounds": {
+    "minlat": 45.4067328,
+    "minlon": 6.3114554,
+    "maxlat": 45.4067792,
+    "maxlon": 6.3115147
+   },
+   "geometry": [
+    {
+     "lat": 45.406762,
+     "lon": 6.3115147
+    },
+    {
+     "lat": 45.4067792,
+     "lon": 6.3114841
+    },
+    {
+     "lat": 45.4067504,
+     "lon": 6.3114554
+    },
+    {
+     "lat": 45.4067328,
+     "lon": 6.3114853
+    },
+    {
+     "lat": 45.406762,
+     "lon": 6.3115147
+    }
+   ],
+   "tags": {
+    "building": "shed",
+    "ele": "1700",
+    "name": "Cabanon du Lac de la Grande Léchère",
+    "ref:refuges.info": "4359",
+    "tourism": "wilderness_hut"
+   }
+  }
+ ]
+}

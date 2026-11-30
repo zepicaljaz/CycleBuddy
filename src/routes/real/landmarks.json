@@ -221,5 +221,44 @@
    "z": 1046.1,
    "road": 4.3
   }
+ ],
+ "madeleine-la-chambre": [
+  {
+   "kind": "shrine",
+   "name": "Wayside cross",
+   "osm": "node/7704424567",
+   "cross": true,
+   "lat": 45.3602757,
+   "lon": 6.3007222,
+   "x": -3205.4,
+   "z": 4259.3,
+   "road": 6.5
+  },
+  {
+   "kind": "hut",
+   "name": "Le Chalet d'Augustine",
+   "osm": "way/184835904",
+   "lat": 45.4003371,
+   "lon": 6.3373678,
+   "length": 13,
+   "width": 12.4,
+   "angle": 1.289,
+   "x": -344.2,
+   "z": -195.4,
+   "road": 64
+  },
+  {
+   "kind": "hut",
+   "name": "La Banquise 2000 - Chalet de la Madeleine",
+   "osm": "way/184935009",
+   "lat": 45.4347967,
+   "lon": 6.3751062,
+   "length": 17.5,
+   "width": 16.6,
+   "angle": -0.824,
+   "x": 2602.3,
+   "z": -4027.1,
+   "road": 19.8
+  }
  ]
 }
