@@ -3,7 +3,7 @@ import type { Route } from '../routes/route';
 import { clamp, mulberry32, randRange, smoothstep } from '../util/math';
 import type { RiderColors } from '../world/riders';
 import { assignWindSlots, awardRoadFeatures, climbDrain, climbPeers, climbRating, decideRoad, FILE_SPACING, FILE_WIDTH, isProtectedRider, overTheTop, prepareCrests, ROAD_GROUP_M, sealGroupTimes, shapeRoad, stageStrength, staminaPlace, teamTempoRank, terrainWkg, tickEnergy, tickRoadReserve, trialFactor, TT_GAP, ttStartOrder, type EnergyPlace, type RoadBody, type RoadOrders, type RoadPlan, type RoadStarter, type WindSlot } from './road';
-import { climbEffortWatts, hillClimbWattsPerKilo } from './climbers';
+import { climbEffortWatts, fadeFactor, hillClimbFades, hillClimbWattsPerKilo, type Fade } from './climbers';
 import { NATIONS, TEAMS, teamColors } from './names';
 import { bestClimbers, riderName } from '../career/roster';
 import { teamById, teamKit } from '../career/teams';
@@ -62,6 +62,8 @@ export interface Racer {
   free?: number;
   /** Same speed with no draft, so a teammate sitting in the wheels is not treated as faster. */
   open: number;
+  /** Hill-climbs only: this rider loses power near the top. Undefined for one who holds their effort. */
+  fade?: Fade;
   /** Free-ride pacer who stays just ahead of the player. */
   buddy: boolean;
   /** Road-race ratings. Null on a hill-climb or a free ride. */
@@ -180,6 +182,9 @@ const ROLLOUT_M = 300;
  */
 const MOMENTUM_M_S = 1;
 
+/** Metres between the split times a hill-climb keeps for its live gaps. */
+const SPLIT_M = 20;
+
 /** Simulates all riders (player included) with the same physics. */
 export class RideSim {
   readonly racers: Racer[] = [];
@@ -204,6 +209,8 @@ export class RideSim {
   private windSlot = new Map<Racer, WindSlot>();
   private sheltered = new Set<number>();
   private peerAt: ((grade: number) => number) | null = null;
+  /** Hill-climbs only: each rider's own time at every SPLIT_M past the start line. */
+  private splits = new Map<Racer, number[]>();
   paceOn = false;
   paceWkg = 3.5;
   waitOn = false;
@@ -323,6 +330,9 @@ export class RideSim {
       racer.pace = 1;
       this.racers.push(racer);
     });
+    // Drawn after the field, so the start list and its efforts do not depend on who fades.
+    const fades = hillClimbFades(field.length, rng);
+    for (const racer of this.racers) if (!racer.isPlayer) racer.fade = fades[racer.id - 1];
   }
 
   /**
@@ -909,6 +919,7 @@ export class RideSim {
         // Hill-climbs start in rows. Each rider is timed from their own crossing of the start line.
         if (!this.opts.road) r.officialTime = r.finishTime - (r.startTime ?? 0);
       }
+      if (!this.opts.road && isFinite(this.opts.finishS)) this.noteSplits(r, prevAlong, along, finishAlong, dt);
       if (!(holding && (r.isPlayer || r.buddy))) this.steer(r, dt);
     }
     if (this.opts.road) {
@@ -919,6 +930,51 @@ export class RideSim {
       sealGroupTimes(this.racers, this.opts.road.timeTrial);
     }
     if (!holding) this.regroupBuddy(dt);
+  }
+
+  private noteSplits(r: Racer, prevAlong: number, along: number, finishAlong: number, dt: number): void {
+    if (r.startTime === null) return;
+    let marks = this.splits.get(r);
+    if (!marks) this.splits.set(r, (marks = [0]));
+    const end = Math.min(along, finishAlong);
+    for (let mark = marks.length * SPLIT_M; mark <= end; mark += SPLIT_M) {
+      const frac = along > prevAlong ? clamp((mark - prevAlong) / (along - prevAlong), 0, 1) : 1;
+      marks.push(this.time - dt + dt * frac - r.startTime);
+    }
+  }
+
+  /**
+   * Hill-climb time gap: how long `rider` has taken to get where they are, less how long `leader`
+   * took to get to that same point. Both are timed from their own start crossing, as in the result,
+   * so nobody's speed or power at this moment moves it. Negative when the rider got there sooner.
+   * Null until both have crossed the start line.
+   */
+  splitGap(leader: Racer, rider: Racer): number | null {
+    if (leader.officialTime != null && rider.officialTime != null) return rider.officialTime - leader.officialTime;
+    if (leader.startTime === null || rider.startTime === null) return null;
+    const taken = rider.officialTime ?? this.time - rider.startTime;
+    return taken - this.timeAt(leader, this.alongCourse(rider));
+  }
+
+  /** Metres past the start line, stopping at the finish. */
+  private alongCourse(r: Racer): number {
+    const dir = this.raceDir();
+    const finish = (this.opts.finishS - this.opts.startS) * dir;
+    return r.finishTime != null ? finish : clamp((r.s - this.opts.startS) * dir, 0, finish);
+  }
+
+  /** The rider's own time when they were `along` metres up the course, which they have already reached. */
+  private timeAt(r: Racer, along: number): number {
+    const marks = this.splits.get(r) ?? [0];
+    const k = Math.floor(along / SPLIT_M);
+    if (k + 1 < marks.length) return marks[k] + (marks[k + 1] - marks[k]) * (along / SPLIT_M - k);
+    // Past the last split: between it and where the rider is now.
+    const last = marks.length - 1;
+    const from = last * SPLIT_M;
+    const to = this.alongCourse(r);
+    const now = r.officialTime ?? this.time - (r.startTime ?? 0);
+    if (to <= from) return marks[last];
+    return marks[last] + (now - marks[last]) * clamp((along - from) / (to - from), 0, 1);
   }
 
   private updateWBal(r: Racer, dt: number) {
@@ -1107,15 +1163,17 @@ export class RideSim {
       return;
     }
     const remaining = this.opts.finishS - r.s;
-    // Hold the chosen effort the whole climb. Easing off to sit in a wheel is what
-    // bunched the field at the slow end and left a gap to the few riders up the road.
+    // Hold the chosen effort the whole climb, unless the legs go near the top. Easing off
+    // to sit in a wheel is what bunched the field at the slow end and left a gap to the
+    // few riders up the road.
+    const effort = r.ftp * fadeFactor(r.fade, (r.s - this.opts.startS) / (this.opts.finishS - this.opts.startS));
     if (remaining < 100 && remaining > 0) {
       r.mode = 'sprint';
-      r.targetPower = r.ftp * 1.15;
+      r.targetPower = effort * 1.15;
       return;
     }
     r.mode = 'steady';
-    r.targetPower = r.ftp;
+    r.targetPower = effort;
   }
 
   private pickPassingLane(r: Racer) {
@@ -1304,8 +1362,12 @@ export class RideSim {
     r.lat += clamp(dl, -rate * dt, rate * dt);
   }
 
-  /** Fast-forwards AI riders until everyone has finished (player keeps their result or DNF). */
-  simulateToEnd(maxSeconds = 4 * 3600): void {
+  /**
+   * Fast-forwards AI riders until everyone has finished (player keeps their result or DNF).
+   * A hill-climb gets longer: a blown-up rider on a 25 km climb can be hours behind, and
+   * anyone cut off is given a guessed time that puts them far too high.
+   */
+  simulateToEnd(maxSeconds = (this.opts.road ? 4 : 12) * 3600): void {
     if (!isFinite(this.opts.finishS)) return;
     const dt = 0.5;
     const playerFinished = this.player.finishTime !== null;
