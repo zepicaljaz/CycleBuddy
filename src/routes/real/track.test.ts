@@ -1217,6 +1217,17 @@ describe('Passo di Gavia from Ponte di Legno on its real road', () => {
     for (let i = 1; i < along.length; i++) expect(along[i]).toBeGreaterThan(along[i - 1]);
   });
 
+  it("passes the hamlet of Sant'Apollonia at the salite.ch mark (km 5.5, 5.88 km of road)", () => {
+    const towns = planTowns(route);
+    expect(towns.map((t) => t.name)).toEqual(['Ponte di Legno', "Sant'Apollonia"]);
+    const hamlet = towns[1];
+    // Its houses stand on the road from about 5,820 m to 5,980 m (src/routes/real/towns/).
+    expect(hamlet.s0).toBeGreaterThan(5700);
+    expect(hamlet.s1).toBeLessThan(6100);
+    expect(hamlet.s0).toBeLessThan(5880);
+    expect(hamlet.s1).toBeGreaterThan(5880);
+  });
+
   it('draws Lago Nero and Lago Bianco off the road and the parking at the pass', () => {
     const places = track.places!;
     expect(places.lakes.map((l) => l.name)).toEqual(['Lago Nero', 'Lago Bianco']);

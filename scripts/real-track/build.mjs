@@ -286,7 +286,12 @@ const CONFIGS = {
     minRadius: 0,
     // No published numbered series. Signs count up from the foot, on the sharp bends only.
     hairpins: 'up',
-    towns: [{ name: 'Ponte di Legno', fromM: 0, toM: 1054 }],
+    // Sant'Apollonia: OSM hamlet node 6721959292, 18 m from the road at about 5,890 m; its
+    // church, hotel and a dozen houses stand on the road from about 5,820 m to 6,070 m.
+    towns: [
+      { name: 'Ponte di Legno', fromM: 0, toM: 1054 },
+      { name: "Sant'Apollonia", fromM: 5800, toM: 6100 },
+    ],
   },
   madeleine: {
     id: 'madeleine-la-chambre',
