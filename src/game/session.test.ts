@@ -8,7 +8,7 @@ import type { Profile } from '../storage/types';
 import { DEFAULT_COLORS } from '../world/riders';
 import { RideSession } from './session';
 
-await Promise.all([ensureTrack('tourmalet-luz'), ensureTrack('ventoux-bedoin')]);
+await Promise.all([ensureTrack('tourmalet-luz'), ensureTrack('alpe-dhuez-bourg-doisans')]);
 
 const devices = {
   currentPower: () => 250,
@@ -56,9 +56,9 @@ describe('Free ride climb timing', () => {
   });
 
   it('starts the clock on the hill climb start line, not at the foot of the road', () => {
-    const route = real('ventoux-bedoin');
+    const route = real('alpe-dhuez-bourg-doisans');
     const line = route.climbs[0].start;
-    expect(line).toBeGreaterThan(1200);
+    expect(line).toBeGreaterThan(600);
     // Rolling in from 60 m below the line: nothing is timed until the line, then it is.
     const short = freeRide(route, line - 60, 2);
     expect(short.startTime).toBeNull();

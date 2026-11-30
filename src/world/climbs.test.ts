@@ -26,7 +26,7 @@ function path(legs: { straight?: number; turnDeg?: number; radius?: number }[]):
 }
 
 const climbOver = (route: Route): Climb =>
-  ({ start: 0, end: (route.count - 1) * ROUTE_DS, length: (route.count - 1) * ROUTE_DS }) as Climb;
+  ({ start: 0, foot: 0, end: (route.count - 1) * ROUTE_DS, length: (route.count - 1) * ROUTE_DS }) as Climb;
 
 describe('findHairpins', () => {
   it('finds tight switchbacks and numbers them down to 1 at the top', () => {

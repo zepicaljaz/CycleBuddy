@@ -82,21 +82,31 @@ terrain error, loop closure and hairpin count.
 
 The start line sits directly below the climbing, in the hill climb race and in Free ride
 alike: both read `climb.start`. Where a published profile opens on a flat or gentle
-stretch (under about 3 %), the climb is timed from a break in that profile further up:
-`timedFromKm` in `src/routes/real/climbs.json`. The road, its gradients and its signs stay
-as published; only the start line, and the length, climbing and average measured from it,
-move. `data.test.ts` fails for a climb that gains under 3 % over the first 500 m from its
-line. Times saved over the old distance are listed in Analytics but not counted as a best.
+stretch (under about 3 %), or the climb is timed further up, it is timed from a break in
+that profile: `timedFromKm` in `src/routes/real/climbs.json`. A recognised start (where
+race and record times are taken) wins over the 3 % rule: Mont Ventoux is timed from the
+Bédoin roundabout. The road, its gradients, signs, kilometre stones and walls stay as
+published; only the start line, and the length, climbing and average measured from it,
+move. `data.test.ts` fails for any other climb that gains under 3 % over the first 500 m
+from its line. Times saved over the old distance are listed in Analytics but not counted
+as a best.
 
-| Climb | Timed from | Published opening it skips | Timed climb |
+| Climb | Timed from | What is below the line | Timed climb |
 |---|---|---|---|
 | Vršič | the Pišnica bridge (profile foot) | about 1.5 km of road before the profile | 9.1 km, 761 m |
 | Alpe d'Huez | km 0.7 | -2 % to 1 % | 13.9 km, 1,111 m |
 | Passo dello Stelvio | km 1.0 | 1.8 % | 24.2 km, 1,824 m |
-| Mont Ventoux | km 1.29 | 0.6 %, a 200 m ramp, 1.4 % | 20.0 km, 1,565 m |
+| Mont Ventoux | km 0, the Bédoin roundabout | nothing: the recognised start | 21.3 km, 1,589 m |
 | Krvavec | km 0.31 | 1.6 % | 14.9 km, 1,158 m |
-| Großglockner (generated road) | km 2 | 2.1 % | 17.7 km, 1,552 m |
+| Großglockner (generated road) | km 7.19, the Ferleiten toll gate | 7.2 km from Fusch, 2 % to 10 % | 12.5 km, 1,246 m |
 | Lagos de Covadonga (generated road) | km 5 | 1 % to 2.4 % | 11.1 km, 936 m |
+
+Starts checked against (Nov 2026): [Ventoux, fr.wikipedia](https://fr.wikipedia.org/wiki/Cyclisme_au_mont_Ventoux)
+(roundabout at 309 m, 21.4 km); Großglockner from Ferleiten,
+[a 2017 report of the hill climb's short course](https://team-bikeworks.at/glocknerkoenig-classic-und-glocknerkoenig-light/)
+(1,115 m, 12.5 km to Fuscher Törl); Vršič, the cols-cyclisme profile from the bridge (the
+amateur race times 11 km from Kranjska Gora, below where our road begins). Lagos de
+Covadonga is not settled: La Vuelta's figure is quoted as 12.5 km with no start named.
 
 ## Alpe d'Huez
 

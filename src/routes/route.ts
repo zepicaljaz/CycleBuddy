@@ -22,7 +22,7 @@ export interface Climb {
   inspiredBy: string;
   /** Where the climb is timed from, in both ride modes. Its length, gain and grades are measured from here. */
   start: number;
-  /** Where the climb's road begins. At or before `start`; the walls above its drops run from here. */
+  /** Where the climb's road begins, at or before `start`. Hairpin signs, kilometre stones, walls and fences run from here. */
   foot: number;
   end: number;
   length: number;

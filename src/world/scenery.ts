@@ -497,8 +497,8 @@ function cullFences(cells: FenceCell[], eye: THREE.Vector3, range = FENCE_RANGE,
 function climbAt(route: Route, s: number): number {
   for (let i = 0; i < route.climbs.length; i++) {
     const c = route.climbs[i];
-    const lo = Math.min(c.start, c.end);
-    const hi = Math.max(c.start, c.end);
+    const lo = Math.min(c.foot, c.end);
+    const hi = Math.max(c.foot, c.end);
     if (s >= lo && s <= hi) return i;
   }
   return -1;
