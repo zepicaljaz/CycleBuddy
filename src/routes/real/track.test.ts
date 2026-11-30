@@ -1471,7 +1471,17 @@ describe('Tre Cime di Lavaredo from Misurina on its real road', () => {
   it('uses the OpenStreetMap line of the SP 49 and the toll road', () => {
     expect(hasRealRoad(c.id)).toBe(true);
     expect(track.hairpins).toBe('up');
-    expect(planTowns(route)).toEqual([]);
+  });
+
+  it('builds Misurina from its mapped houses along the lake road, below the climb', () => {
+    const towns = planTowns(route);
+    expect(towns.map((t) => t.name)).toEqual(['Misurina']);
+    const [town] = towns;
+    // OpenStreetMap's houses on the lake road: about 105-969 m (buildings.mjs).
+    expect(town.s0).toBeGreaterThan(50);
+    expect(town.s1).toBeLessThan(climb.start);
+    expect(town.real).toBeDefined();
+    expect(town.real!.front.length).toBeGreaterThan(20);
   });
 
   it('keeps the published start, summit and gain', () => {

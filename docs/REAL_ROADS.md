@@ -391,21 +391,35 @@ Built with `node scripts/real-track/build.mjs trecime`. Same rules as Vršič, w
   1,875 m.
 - Parking: only the lots within 25 m of the road or the loop (`lotMaxDistance`), among them
   Rifugio Auronzo P1 and the lay-bys along the toll road. P2-P4, further off, are left out.
-- No generated town: Misurina is a few hotels on the east side of the lake road, and a
-  generated street put apartment blocks on the shore. `landmarks.mjs` adds Rifugio Auronzo,
+- Misurina is a town only as its OpenStreetMap houses (`buildings.mjs`; a generated street
+  put apartment blocks on the shore): the hotels and houses along the lake road, 105-969 m
+  from the valley end, 60 buildings, 37 houses, 27 on the street front, so it is built as a
+  village of houses and yards (29 in the game). Through the middle of the street the lake
+  meets the road on the right, and the street-front houses there are all on the left. Albergo Dolomiti at
+  the junction and the campsite are outside the street. `landmarks.mjs` adds Rifugio Auronzo,
   Ristorante Alla Baita by the campsite and a wayside cross at the foot. The hut stands inside
   the one-way loop, whose lane runs along its south wall; at its mapped size (27 × 23 m) it
   has no room beside a 7.6 m road, so it is drawn a step smaller (`planLandmarks` tries
-  smaller down to 0.75 before leaving a hut out; here 1.05, about 22 × 16 m).
+  smaller down to 0.75 before leaving a hut out; here 1.05, about 22 × 16 m). The toll booth
+  is not drawn: the game has no model for it.
 - There is no published numbered hairpin series. Signs count up from the foot on the sharp
   bends; the builder finds 10 bends over 120°. The bends stay as mapped (`minRadius: 0`).
-- Land cover is ESA WorldCover only: every Overpass server answered 502/504 or timed out on
-  the land-cover query when this was built, so `cover.mjs --no-osm` (`terrain.cover.sources`
-  says so). Run `node scripts/real-track/cover.mjs tre-cime-misurina` later to add the
-  OpenStreetMap layer (woods, mugo pine, scree and bare rock are mapped well here). Near grid:
-  forest 55 %, meadow 28 %, scree 9 %, rock 8 %. The treeline (2,100 m) is where that grid's
-  forest ends along this road: 90 % of the forest cells are below 2,025 m, 95 % below
-  2,090 m, the value the first branch used. The rock is pale dolomite (`rockTone`), like Giau.
+- Land cover is the usual `cover.mjs` grid, OpenStreetMap then ESA WorldCover. The first build
+  was WorldCover only (Overpass down); on 1 Dec 2026 the one-query answer still timed out on
+  every server, so the same query was fetched from maps.mail.ru in 3 × 3 tiles (the slow ones
+  again in 2 × 2), merged by element id into `data/cover-cache/osm/tre-cime-misurina.json`,
+  and `cover.mjs` built from that cache. OSM decides 93 % of the near grid: forest 45 %, rock
+  19 %, mugo scrub 14 %, meadow 11 %, scree 10 %. By height: 68 % forest at 1,600-1,800 m,
+  59 % at 1,800-2,000 m (21 % mugo), 14 % at 2,000-2,200 m (rock 27 %, mugo 29 %), none above;
+  within 800 m of the hut 50 % rock and scree, 19 % mugo, 29 % grass (WorldCover alone had
+  59 % grass and 8 % forest there). The treeline (2,000 m) is where that forest ends: 90 % of
+  the forest cells within 4 km are below 1,975 m, 95 % below 2,020 m. No `screeLine`: the
+  stone at the top is mapped, so the grass between it stays grass.
+- Scenery hints (`climbs.json`, sourced in `sceneryNote`): pale dolomite (`rockTone`), the
+  Dolomia Principale of the Tre Cime; trees larch, larch and the high-altitude `spruce_b`
+  (the Drei Zinnen park's lower slopes are larch, spruce and mountain pine woods and larch
+  meadows; the mountain pine is the `mugo` on scrub cells); snowline 3,000 m, the snow line
+  given for the Alps. The retaining walls are limestone and cream (`stone.ts`), like Giau.
 
 ## One road up and down
 
@@ -845,7 +859,7 @@ data section; this is what the terrain does with it.
   `broadleaves` for slot 1; Blender names, a name twice is twice as common)
   replaces the biome's set. Ventoux: holm oak, beech, larch, spruce_b for the
   Atlas cedar; Vršič: beech, larch, some spruce; Stelvio: larch, spruce_b for
-  stone pine; Alpe d'Huez: mostly larch. Each road's `sceneryNote` cites the
+  stone pine; Alpe d'Huez: mostly larch; Tre Cime: larch, some spruce_b. Each road's `sceneryNote` cites the
   source; `sceneryHints.test.ts` checks the names exist and reach the route.
 - **Treeline.** Cover wins over `treeline` wherever it is known, except that
   forest above it grows dwarf pine (above). Roads without cover still need the

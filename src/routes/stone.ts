@@ -25,6 +25,7 @@ const ROADS: Record<string, readonly WallStone[]> = {
   'galibier-valloire': ['grey', 'slate', 'rust'], // grey calc-schist, quartzite, flysch
   'madeleine-la-chambre': ['slate', 'slate', 'grey'], // Aalenian clay shales with limier bands
   'giau-selva': ['limestone', 'cream'], // dolomite
+  'tre-cime-misurina': ['limestone', 'cream'], // dolomite (Dolomia Principale)
   'angliru-la-vega': ['limestone', 'mossy', 'grey'],
   'krvavec-cerklje': ['limestone', 'mossy', 'grey'],
   'sa-calobra': ['cream', 'limestone', 'ochre'],

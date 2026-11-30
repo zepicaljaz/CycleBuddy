@@ -134,10 +134,12 @@ describe('real land cover', () => {
 
   it('Tre Cime: woods round Misurina, open ground and stone at the hut', () => {
     expect(shares('tre-cime-misurina', (_x, _z, h) => h > 1700 && h < 1900).share(1)).toBeGreaterThan(0.6);
-    // WorldCover only (no OSM layer yet): it calls much of the stony ground by the hut grass.
+    // With the OpenStreetMap layer the hut stands in rock and scree with mugo pine below
+    // (WorldCover alone called 59 % of it grass and 8 % forest).
     const hut = shares('tre-cime-misurina', within(summit('tre-cime-misurina'), 800));
-    expect(hut.share(1)).toBeLessThan(0.12);
-    expect(hut.share(4, 5)).toBeGreaterThan(0.25);
+    expect(hut.share(1)).toBeLessThan(0.03);
+    expect(hut.share(4, 5)).toBeGreaterThan(0.4);
+    expect(hut.share(3)).toBeGreaterThan(0.1);
   });
 
   it('Angliru: meadows and woods', () => {

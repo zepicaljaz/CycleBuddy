@@ -358,9 +358,11 @@ const CONFIGS = {
     minRadius: 0,
     // No published numbered series. Signs count up from the foot, on the sharp bends only.
     hairpins: 'up',
-    // No generated town. Misurina is a few hotels on the east side of the lake road; a
-    // generated street put apartment blocks along the shore, some on the lake side.
-    towns: [],
+    // Misurina: the hotels and houses along the lake road (section 0) up to Albergo
+    // Dolomiti at the junction with Via Monte Piana. Built only from its OpenStreetMap
+    // houses (buildings.mjs); a generated street put apartment blocks on the shore.
+    // The campsite at Alla Baita, 1.5 km in, is not part of it.
+    towns: [{ name: 'Misurina', fromM: 0, toM: 1150 }],
   },
 };
 
@@ -500,6 +502,36 @@ if (cfg.leadIn && cfg.places) {
 }
 const L = cum.at(-1);
 
+// The real one-way loop at the top (`loopBack`): way ids in riding order from `to` back
+// onto the line. The ride goes round it to rejoin the road, instead of a balloon turn.
+let back = null;
+if (cfg.loopBack) {
+  const byId = new Map(ways.map((w) => [w.id, w]));
+  let at = cfg.to;
+  const backLL = [cfg.to];
+  for (const id of cfg.loopBack) {
+    const w = byId.get(id);
+    if (!w) throw new Error('loop way missing: ' + id);
+    const g = key(w.geometry[0]) === key(at) ? w.geometry : key(w.geometry.at(-1)) === key(at) ? [...w.geometry].reverse() : null;
+    if (!g) throw new Error(`loop way ${id} does not continue from the previous one`);
+    if (w.tags?.oneway === 'yes' && g !== w.geometry) throw new Error(`loop rides one-way ${id} the wrong way`);
+    backLL.push(...g.slice(1));
+    at = g.at(-1);
+  }
+  const end = toXZ(at);
+  let join = 0, bestJ = Infinity;
+  line.forEach((p, i) => { const d = Math.hypot(p.x - end.x, p.z - end.z); if (d < bestJ) { bestJ = d; join = i; } });
+  if (bestJ > 3) throw new Error(`loop ends ${bestJ.toFixed(1)} m off the road`);
+  // Round the car-park corners like the road; both ends sit exactly on the line.
+  const pts = resample(blur(resample(backLL.map(toXZ), 1), 2.5), 1);
+  pts[0] = { ...line.at(-1) };
+  pts.push({ ...line[join] });
+  back = { pts, join };
+  let len = 0;
+  for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);
+  console.log(`loop back: ${len.toFixed(0)} m from the end of the road, rejoins it ${(L - cum[join]).toFixed(0)} m below the end`);
+}
+
 // ---------------------------------------------------------------- elevation
 const lineBox = { south: 90, north: -90, west: 180, east: -180 };
 for (const p of ll) {
@@ -594,6 +626,15 @@ for (let i = 1; i < line.length; i++) y.push(y[i - 1] + gs[i - 1] * (cum[i] - cu
 const drift = cfg.summitElevation - y[i1];
 for (let i = i0; i < line.length; i++) y[i] += drift * Math.min(1, (cum[i] - s0) / climbLen);
 console.log(`road elevation: start ${y[i0].toFixed(0)} m, summit ${y[i1].toFixed(0)} m, DEM along the climb off by ${(Math.sqrt(line.slice(i0, i1).reduce((a, p, k) => a + (y[i0 + k] - demRoad[i0 + k]) ** 2, 0) / (i1 - i0))).toFixed(1)} m (rms)`);
+// The loop back has no published profile: it runs evenly from the summit down to where it
+// rejoins the road. It is not part of the timed climb.
+if (back) {
+  const d = [0];
+  for (let k = 1; k < back.pts.length; k++) d.push(d[k - 1] + Math.hypot(back.pts[k].x - back.pts[k - 1].x, back.pts[k].z - back.pts[k - 1].z));
+  const ya = y.at(-1), yb = y[back.join];
+  back.y = d.map((v) => ya + ((yb - ya) * v) / d.at(-1));
+  console.log(`loop back: ${ya.toFixed(0)} m to ${yb.toFixed(0)} m, ${(((ya - yb) / d.at(-1)) * 100).toFixed(1)} % down`);
+}
 
 // ---------------------------------------------------------------- the loop: up, turn, back down, turn
 // A balloon loop at each end, so the descent is the same road back.
@@ -614,17 +655,23 @@ function balloon(at, heading, side, radius) {
   return pts;
 }
 const headingAt = (i, back) => Math.atan2(line[i].z - line[i - back].z, line[i].x - line[i - back].x);
-const topEnd = cfg.balloonAtEnd ? line.length - 1 : Math.min(line.length - 1, i1 + 40);
-const topLoop = balloon(line[topEnd], headingAt(topEnd, 8), 1, 16);
+const topEnd = cfg.balloonAtEnd || back ? line.length - 1 : Math.min(line.length - 1, i1 + 40);
+const topLoop = back ? null : balloon(line[topEnd], headingAt(topEnd, 8), 1, 16);
 const botLoop = balloon(line[0], headingAt(8, 8) + Math.PI, 1, 16);
 const err = (lp, at) => Math.hypot(lp.at(-1).x - at.x, lp.at(-1).z - at.z).toFixed(2);
-console.log(`balloon closure error: top ${err(topLoop, line[topEnd])} m, bottom ${err(botLoop, line[0])} m`);
+console.log(`balloon closure error: top ${back ? 'real loop' : err(topLoop, line[topEnd])} m, bottom ${err(botLoop, line[0])} m`);
 
 const loop = [];
 const push = (p, yy, sec) => loop.push({ x: p.x, z: p.z, y: yy, sec });
 for (let i = 0; i <= topEnd; i++) push(line[i], y[i], i < i0 ? 0 : i <= i1 ? 1 : 2);
-for (const p of topLoop) push(p, y[topEnd], 2);
-for (let i = topEnd - 1; i >= 1; i--) push(line[i], y[i], 2);
+if (back) {
+  // Round the real loop to where it rejoins the road, then down the same road.
+  for (let k = 1; k < back.pts.length - 1; k++) push(back.pts[k], back.y[k], 2);
+  for (let i = back.join; i >= 1; i--) push(line[i], y[i], 2);
+} else {
+  for (const p of topLoop) push(p, y[topEnd], 2);
+  for (let i = topEnd - 1; i >= 1; i--) push(line[i], y[i], 2);
+}
 for (const p of botLoop.slice(0, -1)) push(p, y[0], 2);
 
 // Every 4 m on straights, every metre or so in bends (no more than 4° between points).
@@ -679,6 +726,7 @@ const coarse = grid(demCoarse, COARSE_KM, 100);
 {
   const samples = [];
   for (let i = 0; i < line.length; i += 8) samples.push({ x: line[i].x, z: line[i].z, r: y[i] - demRoad[i] });
+  for (let k = 0; back && k < back.pts.length; k += 8) samples.push({ x: back.pts[k].x, z: back.pts[k].z, r: back.y[k] - demAtXZ(back.pts[k].x, back.pts[k].z) });
   const H = 100;
   const hash = new Map();
   for (const s of samples) { const k = `${Math.floor(s.x / H)},${Math.floor(s.z / H)}`; if (!hash.has(k)) hash.set(k, []); hash.get(k).push(s); }
@@ -811,6 +859,7 @@ if (cfg.places) {
     const ring = projectRing(lot.ring);
     let shore = Infinity;
     for (let i = 0; i < line.length; i += 2) shore = Math.min(shore, ringDistance(line[i].x, line[i].z, ring));
+    for (let k = 0; back && k < back.pts.length; k += 2) shore = Math.min(shore, ringDistance(back.pts[k].x, back.pts[k].z, ring));
     // A lot is paved level with the road beside it, so with `lotMaxDistance` only lots that touch the road are kept.
     if (cfg.lotMaxDistance != null && shore > cfg.lotMaxDistance) {
       console.log(`lot ${lot.name}: road ${shore.toFixed(1)} m, too far, left out`);
