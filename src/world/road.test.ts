@@ -4,8 +4,8 @@ import { ROUTES } from '../routes/definitions';
 import { ensureAllTracks, hasRealRoad, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMBS } from '../routes/real/data';
 import { excerptRoute, getRoute, Route, ROUTE_DS } from '../routes/route';
-import { isBigClimb, paintAt, planRoadPaint } from './climbs';
-import { buildRoad, roadPatch, shoulderReach } from './road';
+import { isBigClimb, paintAt, placeRoadPaint, planRoadPaint } from './climbs';
+import { buildRoad, ON_ROAD_DEPTH, ROAD_DEPTH, roadPatch, shoulderReach } from './road';
 import { ROAD_HALF_WIDTH } from './terrainField';
 
 // Real-road tracks load on demand in the game (routes/real/build.ts); these tests build them synchronously.
@@ -166,14 +166,35 @@ describe('a real road is drawn once', () => {
         expect(bare / n).toBeLessThan(0.03);
       });
 
+      it('never folds over itself in a tight bend', () => {
+        let down = 0;
+        for (const mesh of buildRoad(route).children as THREE.Mesh[]) {
+          const pos = mesh.geometry.getAttribute('position');
+          const col = mesh.geometry.getAttribute('color');
+          for (let v = 0; v < pos.count; v += 3) {
+            // Asphalt and lines are the greys and whites; gravel and earth are browns, redder than blue.
+            if (col.getX(v) > col.getZ(v) * 1.2) continue;
+            const ux = pos.getX(v + 1) - pos.getX(v);
+            const uz = pos.getZ(v + 1) - pos.getZ(v);
+            const wx = pos.getX(v + 2) - pos.getX(v);
+            const wz = pos.getZ(v + 2) - pos.getZ(v);
+            // Twice the triangle's area seen from above, negative when it faces down.
+            if (uz * wx - ux * wz < -0.02) down++;
+          }
+        }
+        expect(down).toBe(0);
+      });
+
       it('has every painted name lying on top of the asphalt', () => {
         let checked = 0;
         let wrong = 0;
+        let hidden = 0;
         for (const big of route.climbs.filter(isBigClimb)) {
-          for (const paint of planRoadPaint(big.start + 30, big.end - 25, route.def.seed + Math.round(big.start), 'ride')) {
+          for (const paint of placeRoadPaint(route, planRoadPaint(big.start + 30, big.end - 25, route.def.seed + Math.round(big.start), 'ride'))) {
             const at = paintAt(route, paint);
             const polygons = roadPatch(route, at.s - paint.length / 2, at.s + paint.length / 2, at.lat - paint.width / 2, at.lat + paint.width / 2, 0.045);
             let area = 0;
+            let buried = 0;
             for (const poly of polygons) {
               for (let k = 1; k + 1 < poly.length; k++) {
                 const [a, b, c] = [poly[0], poly[k], poly[k + 1]];
@@ -190,14 +211,53 @@ describe('a real road is drawn once', () => {
                 checked++;
                 const gap = y - Math.max(...under.map((u) => u.y));
                 if (gap < 0.03 || gap > 0.06) wrong++;
+                // Road above the paint hides that much of the word.
+                if (gap < 0) buried -= flat;
               }
             }
             expect(area, 'the whole word is painted').toBeCloseTo(paint.length * paint.width, 3);
+            if (buried > area * 0.03) hidden++;
           }
         }
         expect(checked).toBeGreaterThan(200);
         expect(wrong / checked).toBeLessThan(0.002);
+        expect(hidden, 'words partly under the asphalt').toBe(0);
       });
+    });
+  }
+});
+
+describe('names where they can be read', () => {
+  for (const { id, route } of roads) {
+    it(`${id}: no word is squashed in a tight bend, and hardly any is left out`, () => {
+      for (const kind of ['ride', 'race'] as const) {
+        let planned = 0;
+        let placed = 0;
+        let tightest = 1;
+        for (const climb of route.climbs.filter(isBigClimb)) {
+          const plan = planRoadPaint(climb.start + 30, climb.end - 25, route.def.seed + Math.round(climb.start), kind);
+          const words = placeRoadPaint(route, plan);
+          planned += plan.length;
+          placed += words.length;
+          words.forEach((paint, n) => {
+            for (const other of words.slice(0, n)) expect(Math.abs(other.s - paint.s), 'two words on one spot').toBeGreaterThan((other.length + paint.length) / 2);
+            const at = paintAt(route, paint);
+            for (const poly of roadPatch(route, at.s - paint.length / 2, at.s + paint.length / 2, at.lat - paint.width / 2, at.lat + paint.width / 2, 0)) {
+              let drawn = 0;
+              let flat = 0;
+              for (let k = 1; k + 1 < poly.length; k++) {
+                const [a, b, c] = [poly[0], poly[k], poly[k + 1]];
+                drawn += Math.abs((b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z)) / 2;
+                flat += Math.abs((b.s - a.s) * (c.lat - a.lat) - (b.lat - a.lat) * (c.s - a.s)) / 2;
+              }
+              // A sliver says nothing about how the letters look.
+              if (flat > 0.2) tightest = Math.min(tightest, drawn / flat);
+            }
+          });
+        }
+        expect(tightest, `${kind}: how far the most squashed part of a word is squeezed`).toBeGreaterThan(0.4);
+        expect(placed / planned, `${kind}: words kept`).toBeGreaterThan(0.95);
+      }
     });
   }
 });
@@ -229,6 +289,11 @@ describe('other ways round a real road', () => {
       return sum;
     }, 0);
     expect(area).toBeCloseTo(16, 3);
+  });
+
+  it('draws paint further toward the camera than the road it lies on', () => {
+    expect(ON_ROAD_DEPTH.polygonOffsetFactor).toBeLessThan(ROAD_DEPTH.polygonOffsetFactor);
+    expect(ON_ROAD_DEPTH.polygonOffsetUnits).toBeLessThanOrEqual(ROAD_DEPTH.polygonOffsetUnits);
   });
 
   it('leaves generated loops as they were', () => {

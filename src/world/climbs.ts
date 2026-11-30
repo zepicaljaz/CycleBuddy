@@ -3,7 +3,7 @@ import type { Climb, Route } from '../routes/route';
 import { ROUTE_DS } from '../routes/route';
 import { mulberry32 } from '../util/math';
 import { keepShared } from './materials';
-import { roadPatch } from './road';
+import { ON_ROAD_DEPTH, ROAD_SEGMENT, roadPatch } from './road';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 
 /**
@@ -626,16 +626,17 @@ function graffitiAtlas(): THREE.CanvasTexture {
 }
 
 /**
- * Paint lying on the asphalt. The log depth buffer ignores polygonOffset, so the
- * paint sits 4.5 cm above the road, cut along the road's own triangles so that no
- * part of a word dips under it in a bend.
+ * Paint lying on the asphalt, cut along the road's own triangles so that no part of a
+ * word dips under it in a bend. It sits 4.5 cm above the road (the log depth buffer
+ * ignores polygonOffset) and is offset past the road's own polygonOffset (the
+ * reversed depth buffer does not).
  */
 export function graffitiMesh(route: Route, list: RoadPaint[]): THREE.Mesh {
   const pos: number[] = [];
   const nor: number[] = [];
   const uv: number[] = [];
   const index: number[] = [];
-  for (const g of list) {
+  for (const g of placeRoadPaint(route, list)) {
     const col = g.word % WORD_COLS;
     const row = Math.floor(g.word / WORD_COLS);
     const u0 = (col * 512 + 4) / ATLAS_W;
@@ -670,11 +671,49 @@ export function graffitiMesh(route: Route, list: RoadPaint[]): THREE.Mesh {
   geom.setIndex(index);
   geom.normalizeNormals();
   geom.computeBoundingSphere();
-  graffitiMaterial ??= keepShared(new THREE.MeshStandardMaterial({ map: graffitiAtlas(), alphaTest: 0.45, roughness: 0.8 }));
+  graffitiMaterial ??= keepShared(new THREE.MeshStandardMaterial({ map: graffitiAtlas(), alphaTest: 0.45, roughness: 0.8, ...ON_ROAD_DEPTH }));
   const mesh = new THREE.Mesh(geom, graffitiMaterial);
   mesh.name = 'road-graffiti';
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/** A bend tighter than this radius squashes the inside of a word until it cannot be read. */
+const PAINT_MIN_RADIUS = 10;
+/** A word in such a bend slides this far at a time, up to `PAINT_REACH`, to open road. */
+const PAINT_SLIDE = 4;
+const PAINT_REACH = 32;
+
+/** Whether every road segment under a word bends no tighter than `PAINT_MIN_RADIUS`. */
+function openRoad(route: Route, s: number, length: number): boolean {
+  const step = ROAD_SEGMENT / ROUTE_DS;
+  for (let at = Math.floor((s - length / 2) / ROAD_SEGMENT) * ROAD_SEGMENT; at < s + length / 2; at += ROAD_SEGMENT) {
+    const a = Math.floor(route.wrap(at) / ROAD_SEGMENT) * step;
+    const b = (a + step) % route.count;
+    // The turn between the segment's two ends: that is what squeezes the asphalt on the inside.
+    const turn = Math.abs(Math.atan2(route.tx[a] * route.tz[b] - route.tz[a] * route.tx[b], route.tx[a] * route.tx[b] + route.tz[a] * route.tz[b]));
+    if (turn > ROAD_SEGMENT / PAINT_MIN_RADIUS) return false;
+  }
+  return true;
+}
+
+/**
+ * The planned words where they can be read: one that falls in a tight bend moves to the
+ * nearest open road that no other word has, and is left out if there is none close.
+ */
+export function placeRoadPaint(route: Route, list: RoadPaint[]): RoadPaint[] {
+  const out: RoadPaint[] = [];
+  for (const paint of list) {
+    for (let k = 0; k <= (2 * PAINT_REACH) / PAINT_SLIDE; k++) {
+      // 0, 4 m back, 4 m on, 8 m back, ...
+      const s = paint.s + Math.ceil(k / 2) * PAINT_SLIDE * (k % 2 ? -1 : 1);
+      if (!openRoad(route, s, paint.length)) continue;
+      if (out.some((other) => Math.abs(other.s - s) < (other.length + paint.length) / 2 + 0.5)) continue;
+      out.push({ ...paint, s });
+      break;
+    }
+  }
+  return out;
 }
 
 /**

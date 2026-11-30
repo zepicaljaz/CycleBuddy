@@ -7,6 +7,8 @@ const PIECE_LENGTH = 1000;
 const STEP = 2; // route samples per road segment (4 m)
 const HASH_CELL = 32;
 const H = ROAD_HALF_WIDTH;
+/** Length of one drawn road segment, metres. */
+export const ROAD_SEGMENT = STEP * ROUTE_DS;
 /** The asphalt's height over the route samples. */
 const LIFT = 0.02;
 /** Width of the painted edge lines. */
@@ -96,6 +98,13 @@ const C = {
   verge: new THREE.Color(0x8d8064),
   skirt: new THREE.Color(0x6f6450),
 };
+/**
+ * The road is drawn a little toward the camera so the ground cannot show through it.
+ * Anything painted on it must be drawn further toward the camera still, or the road
+ * covers it at a distance and on a slope, whatever height it is lifted to.
+ */
+export const ROAD_DEPTH = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
+export const ON_ROAD_DEPTH = { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 };
 /** The bank at the road's outer edge: this far out and this far down. */
 const SKIRT_OUT = 0.3;
 const SKIRT_DOWN = 1.2;
@@ -130,6 +139,62 @@ function segmentEnd(route: Route, i: number): number {
   const piece = Math.round(PIECE_LENGTH / ROUTE_DS);
   const j = Math.min(i + STEP, (Math.floor(i / piece) + 1) * piece, route.count);
   return j >= route.count ? 0 : j;
+}
+
+const reaches = new WeakMap<Route, { left: Float32Array; right: Float32Array }>();
+
+/**
+ * How far each side of the asphalt reaches from the centre line. In a bend tighter than
+ * half the road's width, the two ends of a segment cross before they get to the edge, and
+ * the road folds over itself: a dark flap on the inside that hides whatever is painted
+ * there. Those ends stop just short of where they cross. Everywhere else it is `H`.
+ */
+function asphaltReach(route: Route): { left: Float32Array; right: Float32Array } {
+  let reach = reaches.get(route);
+  if (reach) return reach;
+  const n = route.count;
+  reach = { left: new Float32Array(n).fill(H), right: new Float32Array(n).fill(H) };
+  // Drawing one end in can fold the segment beside it, so look again until none do.
+  for (let pass = 0, folded = true; folded && pass < 6; pass++) {
+    folded = false;
+    for (let i = 0; i < n; i += STEP) {
+      const j = segmentEnd(route, i);
+      const dx = route.x[j] - route.x[i];
+      const dz = route.z[j] - route.z[i];
+      // The two ends of a piece cut from a road are not joined.
+      if (j === 0 && Math.hypot(dx, dz) > 24) continue;
+      const [ax, az] = rightVector(route, i);
+      const [bx, bz] = rightVector(route, j);
+      // How far forward the segment's centre line goes, seen from either end.
+      const ahead = dx * route.tx[i] + dz * route.tz[i];
+      const aheadFar = dx * route.tx[j] + dz * route.tz[j];
+      if (ahead <= 0 || aheadFar <= 0) continue;
+      for (const side of [-1, 1]) {
+        const arr = side < 0 ? reach.left : reach.right;
+        // The far edge point must stay ahead of the near end's cross-section...
+        const back = side * (bx * route.tx[i] + bz * route.tz[i]);
+        if (ahead + back * arr[j] < 0) {
+          arr[j] = (ahead / -back) * 0.98;
+          folded = true;
+        }
+        // ...and the near edge point behind the far end's.
+        const forth = side * (ax * route.tx[j] + az * route.tz[j]);
+        if (aheadFar - forth * arr[i] < 0) {
+          arr[i] = (aheadFar / forth) * 0.98;
+          folded = true;
+        }
+      }
+    }
+  }
+  reaches.set(route, reach);
+  return reach;
+}
+
+/** A sideways offset as drawn at sample `i`: unchanged, or pressed in where the road is tight. */
+function drawnLat(route: Route, i: number, lat: number): number {
+  const reach = asphaltReach(route);
+  const most = lat < 0 ? reach.left[i] : reach.right[i];
+  return most >= H ? lat : Math.sign(lat) * Math.min(1, Math.abs(lat) / H) * most;
 }
 
 export interface RoadPoint {
@@ -186,7 +251,8 @@ export function roadPatch(route: Route, s0: number, s1: number, lat0: number, la
           const across = (v - a) / (b - a);
           const corner = (idx: number, lat: number) => {
             const [rx, rz] = rightVector(route, idx);
-            return [route.x[idx] + rx * lat, route.y[idx] + LIFT + lift, route.z[idx] + rz * lat];
+            const out = drawnLat(route, idx, lat);
+            return [route.x[idx] + rx * out, route.y[idx] + LIFT + lift, route.z[idx] + rz * out];
           };
           // Weights of the triangle's three corners.
           const tri = half > 0
@@ -210,9 +276,7 @@ export function buildRoad(route: Route): THREE.Group {
     roughness: 0.95,
     metalness: 0,
     envMapIntensity: 0.4,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -4,
+    ...ROAD_DEPTH,
   });
 
   const cells = roadCells(route);
@@ -245,7 +309,8 @@ export function buildRoad(route: Route): THREE.Group {
       if (retraced(route, i) && retraced(route, j)) continue;
       const at = (idx: number, lat: number, dy: number) => {
         const [rx, rz] = rightVector(route, idx);
-        return [route.x[idx] + rx * lat - ox, route.y[idx] + LIFT + dy, route.z[idx] + rz * lat - oz];
+        const out = drawnLat(route, idx, lat);
+        return [route.x[idx] + rx * out - ox, route.y[idx] + LIFT + dy, route.z[idx] + rz * out - oz];
       };
       // Where a turnaround loop crosses its own neck, nothing of one arm is painted
       // across the other's asphalt, and both are one grey so the overlap cannot show.

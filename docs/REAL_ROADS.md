@@ -219,6 +219,18 @@ Now (`src/routes/retrace.ts`):
 - Painted names are cut along the road's own triangles (`roadPatch` in `road.ts`), so no
   letter dips under the asphalt in a bend. This goes for generated roads too.
 
+Three more things hid names or spoiled the tightest bends, found by looking at the game:
+
+- The road is drawn toward the camera with a polygon offset (`ROAD_DEPTH`), so paint
+  lifted 4.5 cm still vanished a few dozen metres ahead and on steep bits. Anything
+  painted on the asphalt uses `ON_ROAD_DEPTH` as well as a lift. A height check alone
+  cannot catch this.
+- Where a bend is tighter than half the road's width (11 segments on four real roads) the
+  asphalt folded over on the inside. `asphaltReach` draws the inner edge in to where the
+  segment's ends would cross.
+- A word across a bend under 10 m radius is squashed on the inside until it cannot be
+  read. `placeRoadPaint` (`climbs.ts`) slides it up to 32 m to open road, or drops it.
+
 `src/world/road.test.ts` holds all of it on every real road.
 
 ## Hairpins and the ground mesh
