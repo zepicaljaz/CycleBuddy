@@ -199,5 +199,27 @@
    "z": -1084.2,
    "road": 31.1
   }
+ ],
+ "gavia-ponte-di-legno": [
+  {
+   "kind": "shrine",
+   "name": "Wayside shrine",
+   "osm": "node/4751824798",
+   "lat": 46.2825743,
+   "lon": 10.5187109,
+   "x": 1166.7,
+   "z": 2721.1,
+   "road": 4.7
+  },
+  {
+   "kind": "shrine",
+   "name": "Wayside shrine",
+   "osm": "node/5075424033",
+   "lat": 46.297638,
+   "lon": 10.5063586,
+   "x": 217.9,
+   "z": 1046.1,
+   "road": 4.3
+  }
  ]
 }

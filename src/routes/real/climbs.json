@@ -334,6 +334,9 @@
  {
   "id": "gavia-ponte-di-legno",
   "name": "Passo di Gavia",
+  "treeline": 2100,
+  "snowline": 2950,
+  "sceneryNote": "Treeline measured, not published: the forest of the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 4 km of the SS 300) ends at about 2,100 m (90 % of forest cells below 2,050 m, 95 % below 2,140 m). Snowline 2,950 m is a game setting for seasonal snow on bare ground, not measured. Land cover, where a road has it, wins over these.",
   "side": "Ponte di Legno",
   "country": "Italy",
   "region": "Lombardy (Valcamonica, Brescia)",

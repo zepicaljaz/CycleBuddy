@@ -8,6 +8,7 @@
 //   node scripts/real-track/build.mjs galibier
 //   node scripts/real-track/build.mjs giau
 //   node scripts/real-track/build.mjs krvavec
+//   node scripts/real-track/build.mjs gavia
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -251,6 +252,40 @@ const CONFIGS = {
       { name: 'Ambrož pod Krvavcem', fromM: 8600, toM: 9600 },
     ],
   },
+  gavia: {
+    id: 'gavia-ponte-di-legno',
+    climbId: 'gavia-ponte-di-legno',
+    // SS 300 from its start in Ponte di Legno to the pass. The Bormio side is not in this file.
+    osm: 'data/osm/gavia-ss300.json',
+    // Ponte di Legno centre, on Via Quattro Novembre 54 m from the village node. The
+    // salite.ch profile starts in the village (1,258 m) and is 1,296 m at km 1, where
+    // the streets reach the SS 300 (Via Trento). The shortest legal way through the
+    // one-way streets is 1,054 m. The SS 300 south of that junction, down from the
+    // SS 42, is not part of the climb and is not in the file.
+    from: { lat: 46.2589979, lon: 10.5082438 },
+    // SS 300 vertex beside OSM node 828125656 (mountain_pass, ele 2621). The road stops here.
+    to: { lat: 46.3434797, lon: 10.4873336 },
+    climbStart: { lat: 46.2589979, lon: 10.5082438 },
+    summit: { lat: 46.3434797, lon: 10.4873336 },
+    startElevation: 1258,
+    summitElevation: 2621,
+    places: 'data/osm/gavia-places.json',
+    // Parking is levelled to the road beside it; a lot further off is left out.
+    lotMaxDistance: 25,
+    // The marks printed on the salite.ch chart, pinned where they are on the road.
+    // Above Sant'Apollonia OSM and the chart agree to within metres. Below it the
+    // road is 0.4 km longer than the chart, so that stretch is a little gentler.
+    anchors: [
+      { name: 'SS 300 at Via Trento (1,296 m)', km: 1, at: { lat: 46.2640344, lon: 10.5171869 } },
+      { name: "Sant'Apollonia (1,584 m)", km: 5.5, at: { lat: 46.2966, lon: 10.5065 } },
+      { name: 'tunnel, lower portal (2,332 m)', km: 14.2, at: { lat: 46.3274032, lon: 10.48947 } },
+      { name: 'tunnel, upper portal (2,377 m)', km: 14.7, at: { lat: 46.3321316, lon: 10.4888726 } },
+    ],
+    minRadius: 0,
+    // No published numbered series. Signs count up from the foot, on the sharp bends only.
+    hairpins: 'up',
+    towns: [{ name: 'Ponte di Legno', fromM: 0, toM: 1054 }],
+  },
 };
 
 const cfg = CONFIGS[process.argv[2]];
@@ -444,12 +479,33 @@ const i0 = cum.findIndex((c) => c >= s0);
 const i1 = cum.findIndex((c) => c >= s1 - 0.5);
 const shift = cfg.startElevation - demSmooth[i0];
 for (let i = 0; i <= i0; i++) yAt[i] = s0 > 0 ? demSmooth[i] + shift * (cum[i] / s0) : cfg.startElevation;
+// Published marks pinned to the line (`anchors`): [profile km, metres along the road].
+// Without anchors the profile is stretched evenly. With them, each stretch between two
+// marks is stretched on its own, and its grades are scaled so the published elevation
+// at every mark is kept.
+const marks = [[0, s0]];
+for (const a of cfg.anchors ?? []) {
+  const p = toXZ(a.at);
+  let bestA = Infinity, at = 0;
+  line.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bestA) { bestA = d; at = cum[i]; } });
+  if (bestA > 40) throw new Error(`anchor ${a.name} is ${bestA.toFixed(0)} m off the road`);
+  console.log(`anchor ${a.name}: profile km ${a.km} at ${((at - s0) / 1000).toFixed(2)} km of road (${bestA.toFixed(0)} m off)`);
+  marks.push([a.km, at]);
+}
+marks.push([segs.at(-1)[1], s1]);
+for (let k = 1; k < marks.length; k++) if (!(marks[k][0] > marks[k - 1][0] && marks[k][1] > marks[k - 1][1])) throw new Error('anchors out of order');
+const profileKm = (s) => {
+  let k = 1;
+  while (k < marks.length - 1 && s > marks[k][1]) k++;
+  const [ka, sa] = marks[k - 1], [kb, sb] = marks[k];
+  return { km: ka + ((kb - ka) * (s - sa)) / (sb - sa), stretch: ((kb - ka) * 1000) / (sb - sa) };
+};
 let elev = cfg.startElevation;
 let seg = 0;
 for (let i = i0 + 1; i < line.length; i++) {
-  const km = (cum[i] - s0) / scale / 1000;
+  const { km, stretch } = cfg.anchors ? profileKm(cum[i]) : { km: (cum[i] - s0) / scale / 1000, stretch: 1 };
   while (seg < segs.length - 1 && km > segs[seg][1]) seg++;
-  const g = i <= i1 ? segs[seg][2] / 100 : 0;
+  const g = i <= i1 ? (segs[seg][2] / 100) * stretch : 0;
   elev += g * (cum[i] - cum[i - 1]);
   yAt[i] = elev;
 }
@@ -648,6 +704,26 @@ if (cfg.places) {
       shore = Math.min(shore, d);
       if (d < 40) near.push(y[i]);
     }
+    if (lake.offRoad) {
+      // Not beside the road: the water sits on the terrain grid. Over a lake the
+      // elevation data is the flat water surface, so a low percentile of the grid
+      // inside the outline is the surface, a little under the shore.
+      const hs = [];
+      const bx0 = Math.min(...ring.x), bx1 = Math.max(...ring.x), bz0 = Math.min(...ring.z), bz1 = Math.max(...ring.z);
+      for (let gz = Math.ceil((bz0 - fine.z0) / fine.cell); fine.z0 + gz * fine.cell <= bz1; gz++) {
+        for (let gx = Math.ceil((bx0 - fine.x0) / fine.cell); fine.x0 + gx * fine.cell <= bx1; gx++) {
+          const x = fine.x0 + gx * fine.cell, z = fine.z0 + gz * fine.cell;
+          if (gx < 0 || gz < 0 || gx >= fine.w || gz >= fine.h || !insideRing(x, z, ring)) continue;
+          hs.push(fine.data[gz * fine.w + gx]);
+        }
+      }
+      if (hs.length < 3) throw new Error(`${lake.name}: too few terrain cells inside the outline`);
+      hs.sort((a, b) => a - b);
+      const level = Math.round((hs[Math.floor(hs.length * 0.25)] - 0.3) * 10) / 10;
+      console.log(`lake ${lake.name}: ${shore.toFixed(0)} m from the road, water ${level.toFixed(1)} m on the terrain (OSM ele ${lake.ele ?? '?'}, ${hs.length} cells)`);
+      lakes.push({ name: lake.name, level, ...ring });
+      continue;
+    }
     if (!near.length) throw new Error(`${lake.name} is not beside the road`);
     near.sort((a, b) => a - b);
     const level = Math.round((near[Math.floor(near.length / 2)] - 0.8) * 10) / 10;
@@ -659,6 +735,11 @@ if (cfg.places) {
     const ring = projectRing(lot.ring);
     let shore = Infinity;
     for (let i = 0; i < line.length; i += 2) shore = Math.min(shore, ringDistance(line[i].x, line[i].z, ring));
+    // A lot is paved level with the road beside it, so with `lotMaxDistance` only lots that touch the road are kept.
+    if (cfg.lotMaxDistance != null && shore > cfg.lotMaxDistance) {
+      console.log(`lot ${lot.name}: road ${shore.toFixed(1)} m, too far, left out`);
+      continue;
+    }
     if (lot.viewpoint) {
       const p = toXZ(lot.viewpoint);
       const d = ringDistance(p.x, p.z, ring);

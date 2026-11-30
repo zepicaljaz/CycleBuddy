@@ -1,0 +1,784 @@
+{
+ "query": "[out:json][timeout:60];(nwr[\"tourism\"~\"^(alpine_hut|wilderness_hut)$\"](46.25646,10.48053,46.34613,10.52410);nwr[\"building\"=\"hut\"][\"name\"](46.25646,10.48053,46.34613,10.52410);nwr[\"amenity\"=\"restaurant\"](46.25646,10.48053,46.34613,10.52410);nwr[\"historic\"~\"^(wayside_shrine|wayside_cross)$\"](46.25646,10.48053,46.34613,10.52410);nwr[\"name\"~\"Ruska kapelica\"](46.25646,10.48053,46.34613,10.52410););out tags geom;",
+ "osm3s": {
+  "timestamp_osm_base": "2026-11-30T19:50:26Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 828198439,
+   "lat": 46.2884979,
+   "lon": 10.5221481,
+   "tags": {
+    "addr:city": "Ponte di Legno",
+    "addr:hamlet": "Pezzo",
+    "addr:housenumber": "39",
+    "addr:postcode": "25056",
+    "addr:street": "Via Ercavallo",
+    "amenity": "restaurant",
+    "contact:phone": "+39 0364 92153",
+    "contact:website": "https://www.dagiusy.com/",
+    "cuisine": "regional",
+    "name": "Ristorante Pizzeria Da Giusy"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1844003994,
+   "lat": 46.259351,
+   "lon": 10.5098639,
+   "tags": {
+    "addr:city": "Ponte di Legno",
+    "addr:housenumber": "3",
+    "addr:postcode": "25056",
+    "addr:street": "Via Sant'Antonio",
+    "amenity": "restaurant",
+    "check_date": "2025-07-17",
+    "contact:facebook": "https://www.facebook.com/ristabia",
+    "contact:phone": "+39 0364 91406",
+    "cuisine": "italian",
+    "name": "Ristorante Pizzeria Al Tabià",
+    "opening_hours": "Fr-We 09:00-14:30,18:00-22:00; Th 07:00-14:30,18:00-22:00"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1844004000,
+   "lat": 46.2608228,
+   "lon": 10.5098177,
+   "tags": {
+    "addr:city": "Ponte di Legno",
+    "addr:housenumber": "23",
+    "addr:postcode": "25056",
+    "addr:street": "Corso Trieste",
+    "amenity": "restaurant",
+    "contact:phone": "+39 036491713",
+    "contact:website": "http://www.pensionesantangela.com",
+    "cuisine": "regional",
+    "internet_access": "wlan",
+    "internet_access:fee": "no",
+    "motorcycle_friendly": "customary",
+    "name": "Pensione Trattoria Sant'Angela",
+    "opening_hours": "Mo-Su 12:30-14:00,19:30-21:00",
+    "rooms": "26",
+    "smoking": "outside",
+    "tourism": "guest_house"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2412974879,
+   "lat": 46.3429242,
+   "lon": 10.4879735,
+   "tags": {
+    "amenity": "place_of_worship",
+    "artwork_subject": "Madonna",
+    "artwork_type": "statue",
+    "denomination": "roman_catholic",
+    "historic": "wayside_shrine",
+    "name": "Madonna delle Vette",
+    "religion": "christian",
+    "tourism": "artwork"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3740006340,
+   "lat": 46.3014958,
+   "lon": 10.5008357,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3740006346,
+   "lat": 46.3018555,
+   "lon": 10.500553,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4751824717,
+   "lat": 46.2622531,
+   "lon": 10.5129217,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4751824733,
+   "lat": 46.2665028,
+   "lon": 10.5166254,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4751824792,
+   "lat": 46.2821582,
+   "lon": 10.5180122,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4751824798,
+   "lat": 46.2825743,
+   "lon": 10.5187109,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4751824849,
+   "lat": 46.2895361,
+   "lon": 10.5168379,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5075061941,
+   "lat": 46.3068082,
+   "lon": 10.4948205,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5075393931,
+   "lat": 46.3073497,
+   "lon": 10.4939089,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5075424033,
+   "lat": 46.297638,
+   "lon": 10.5063586,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5075424035,
+   "lat": 46.3002427,
+   "lon": 10.5034166,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5849495816,
+   "lat": 46.2572597,
+   "lon": 10.4885414,
+   "tags": {
+    "addr:housenumber": "5",
+    "addr:street": "Via Castello",
+    "amenity": "restaurant",
+    "name": "Pōta Hamburgheria Pizzeria"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6117051545,
+   "lat": 46.2605201,
+   "lon": 10.5099436,
+   "tags": {
+    "amenity": "restaurant",
+    "check_date": "2025-07-17",
+    "name": "Bar Ristorante Al Nazionale"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6117051550,
+   "lat": 46.2601733,
+   "lon": 10.508784,
+   "tags": {
+    "addr:city": "Ponte di Legno",
+    "addr:housenumber": "21",
+    "addr:postcode": "25056",
+    "addr:street": "Corso Milano",
+    "amenity": "restaurant",
+    "check_date": "2026-11-24",
+    "name": "La Brasa",
+    "payment:cash": "yes",
+    "payment:contactless": "yes",
+    "payment:satispay": "yes",
+    "phone": "+39036491512"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6590217967,
+   "lat": 46.2967494,
+   "lon": 10.5062944,
+   "tags": {
+    "addr:city": "Ponte di Legno",
+    "addr:housenumber": "39",
+    "addr:postcode": "25056",
+    "addr:street": "Strada Provinciale del Passo Gavia",
+    "amenity": "restaurant",
+    "contact:website": "http://www.osteriapietrarossa.it/",
+    "name": "Osteria Al Pietra Rossa",
+    "opening_hours": "Mo-Th 09:00-17:00; Fr-Su 09:30-21:30"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6700943292,
+   "lat": 46.2891724,
+   "lon": 10.5181291,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6704015790,
+   "lat": 46.2754846,
+   "lon": 10.5192991,
+   "tags": {
+    "addr:city": "Ponte di Legno",
+    "addr:housenumber": "7;9",
+    "addr:postcode": "25056",
+    "addr:street": "Strada Provinciale del Passo Gavia",
+    "amenity": "restaurant",
+    "contact:phone": "+39 336 330952",
+    "name": "Ristorante Al Mulino",
+    "operator": "Franceschetti Massimo",
+    "ref:vatin": "IT02309540983"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6704348755,
+   "lat": 46.2570078,
+   "lon": 10.5240199,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6715828503,
+   "lat": 46.2766838,
+   "lon": 10.5179635,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "memorial:name": "C. Carettoni",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6715828509,
+   "lat": 46.2752544,
+   "lon": 10.5180097,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Ristorante Albergo Frigidolfo",
+    "ref:tobacco": "3",
+    "tobacco": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6715990504,
+   "lat": 46.259605,
+   "lon": 10.5122209,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Ristorante El Volt"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6720983950,
+   "lat": 46.2600338,
+   "lon": 10.5060672,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6721410275,
+   "lat": 46.2690638,
+   "lon": 10.5166452,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6721959220,
+   "lat": 46.2889794,
+   "lon": 10.5209206,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6721959242,
+   "lat": 46.2918529,
+   "lon": 10.5148655,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6721959297,
+   "lat": 46.2834508,
+   "lon": 10.5206869,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6721959324,
+   "lat": 46.2738269,
+   "lon": 10.5170264,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "name": "Santella della Beata Vergine di Ardesio",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6749553688,
+   "lat": 46.2879152,
+   "lon": 10.5216132,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6749553791,
+   "lat": 46.2860089,
+   "lon": 10.5212452,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6749553792,
+   "lat": 46.2846391,
+   "lon": 10.5218258,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian",
+    "start_date": "1951"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6778962368,
+   "lat": 46.2884194,
+   "lon": 10.5228746,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6807264483,
+   "lat": 46.2907492,
+   "lon": 10.5201951,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "material": "wood",
+    "religion": "christian",
+    "start_date": "2016"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6807509884,
+   "lat": 46.2570546,
+   "lon": 10.5167236,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7726683245,
+   "lat": 46.2591256,
+   "lon": 10.4976659,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7726902306,
+   "lat": 46.2689683,
+   "lon": 10.5131811,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7726902310,
+   "lat": 46.2646396,
+   "lon": 10.5057447,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7726902324,
+   "lat": 46.2614066,
+   "lon": 10.4974379,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7726902340,
+   "lat": 46.2602624,
+   "lon": 10.4909885,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7726902362,
+   "lat": 46.2578126,
+   "lon": 10.4908115,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7726902363,
+   "lat": 46.2584821,
+   "lon": 10.490676,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7726902364,
+   "lat": 46.258535,
+   "lon": 10.4908852,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9983398533,
+   "lat": 46.2611492,
+   "lon": 10.4863468,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11971824009,
+   "lat": 46.2568628,
+   "lon": 10.4887908,
+   "tags": {
+    "addr:housenumber": "11",
+    "addr:street": "Via Cesare Battisti",
+    "amenity": "restaurant",
+    "contact:email": "belotti@agriturismobelotti.it",
+    "contact:phone": "+39 0364 91850",
+    "contact:website": "https://www.agriturismobelotti.it",
+    "name": "Agriturismo Belotti",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13026512620,
+   "lat": 46.2602356,
+   "lon": 10.5090582,
+   "tags": {
+    "addr:housenumber": "15",
+    "addr:street": "Corso Milano",
+    "amenity": "restaurant",
+    "name": "Pota Mountain Burger",
+    "phone": "+393311331896",
+    "website": "https://potaburger.com"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14085483691,
+   "lat": 46.2942281,
+   "lon": 10.5100485,
+   "tags": {
+    "historic": "wayside_cross",
+    "material": "wood"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14246441401,
+   "lat": 46.2598934,
+   "lon": 10.5097838,
+   "tags": {
+    "amenity": "restaurant",
+    "check_date": "2026-10-03",
+    "name": "Il Postaccio"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14411428480,
+   "lat": 46.2600368,
+   "lon": 10.5088066,
+   "tags": {
+    "addr:city": "Ponte di Legno",
+    "addr:housenumber": "3",
+    "addr:postcode": "25056",
+    "addr:street": "Via Amba Uork",
+    "amenity": "restaurant",
+    "name": "La Brasa",
+    "payment:cash": "yes",
+    "payment:contactless": "yes",
+    "payment:satispay": "yes",
+    "phone": "+39036491512"
+   }
+  },
+  {
+   "type": "way",
+   "id": 825368709,
+   "bounds": {
+    "minlat": 46.258657,
+    "minlon": 10.489241,
+    "maxlat": 46.2587149,
+    "maxlon": 10.4893118
+   },
+   "geometry": [
+    {
+     "lat": 46.2587014,
+     "lon": 10.489241
+    },
+    {
+     "lat": 46.2587149,
+     "lon": 10.4892779
+    },
+    {
+     "lat": 46.2586705,
+     "lon": 10.4893118
+    },
+    {
+     "lat": 46.258657,
+     "lon": 10.4892749
+    },
+    {
+     "lat": 46.2587014,
+     "lon": 10.489241
+    }
+   ],
+   "tags": {
+    "building": "wayside_shrine",
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "way",
+   "id": 844661715,
+   "bounds": {
+    "minlat": 46.2633619,
+    "minlon": 10.5145589,
+    "maxlat": 46.2634755,
+    "maxlon": 10.5147024
+   },
+   "geometry": [
+    {
+     "lat": 46.2633823,
+     "lon": 10.5145589
+    },
+    {
+     "lat": 46.2634755,
+     "lon": 10.5146648
+    },
+    {
+     "lat": 46.2634551,
+     "lon": 10.5147024
+    },
+    {
+     "lat": 46.2633619,
+     "lon": 10.5145966
+    },
+    {
+     "lat": 46.2633823,
+     "lon": 10.5145589
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "La Briciola"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1529034599,
+   "bounds": {
+    "minlat": 46.2567866,
+    "minlon": 10.4999923,
+    "maxlat": 46.2569566,
+    "maxlon": 10.5002696
+   },
+   "geometry": [
+    {
+     "lat": 46.2569566,
+     "lon": 10.5002228
+    },
+    {
+     "lat": 46.2569221,
+     "lon": 10.5002451
+    },
+    {
+     "lat": 46.2569197,
+     "lon": 10.5002374
+    },
+    {
+     "lat": 46.2569173,
+     "lon": 10.5002297
+    },
+    {
+     "lat": 46.256879,
+     "lon": 10.5002544
+    },
+    {
+     "lat": 46.2568548,
+     "lon": 10.5002696
+    },
+    {
+     "lat": 46.2567866,
+     "lon": 10.5000537
+    },
+    {
+     "lat": 46.2568121,
+     "lon": 10.5000376
+    },
+    {
+     "lat": 46.2568823,
+     "lon": 10.4999923
+    },
+    {
+     "lat": 46.2569566,
+     "lon": 10.5002228
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "contact:city": "Ponte di Legno",
+    "contact:housenumber": "54",
+    "contact:phone": "+39 0364 900041",
+    "contact:postcode": "25056",
+    "contact:street": "Via Roma",
+    "indoor": "area",
+    "level": "1",
+    "name": "Al Maniero",
+    "outdoor_seating": "yes",
+    "ref:vatin": "IT04619030986",
+    "smoking": "outside",
+    "website": "https://albergoalmaniero.it/"
+   }
+  }
+ ]
+}

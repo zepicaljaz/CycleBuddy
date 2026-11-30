@@ -25,6 +25,7 @@ const ROADS = [
   'galibier-valloire',
   'giau-selva',
   'krvavec-cerklje',
+  'gavia-ponte-di-legno',
 ];
 
 const TRACKS = import.meta.glob('./tracks/*.json', { eager: true, import: 'default' }) as Record<string, Track>;
@@ -113,6 +114,13 @@ describe('real land cover', () => {
     const s = shares('tourmalet-luz', (_x, _z, h) => h > 1600 && h < 2100);
     expect(s.share(2, 3)).toBeGreaterThan(0.6);
     expect(s.share(4, 5, 6)).toBeLessThan(0.15);
+  });
+
+  it('Passo di Gavia: woods low down, no forest at the pass', () => {
+    expect(shares('gavia-ponte-di-legno', (_x, _z, h) => h > 1300 && h < 1700).share(1)).toBeGreaterThan(0.6);
+    const pass = shares('gavia-ponte-di-legno', within(summit('gavia-ponte-di-legno'), 1500));
+    expect(pass.share(1)).toBeLessThan(0.05);
+    expect(pass.share(2, 4, 5, 6, 7, 8)).toBeGreaterThan(0.8);
   });
 
   it('Angliru: meadows and woods', () => {
