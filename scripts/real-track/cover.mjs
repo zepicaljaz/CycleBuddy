@@ -100,6 +100,8 @@ out geom;`;
         method: 'POST',
         headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded' },
         body: 'data=' + encodeURIComponent(q),
+        // A server that stops answering would otherwise hang the build forever.
+        signal: AbortSignal.timeout(180000),
       });
       const text = await res.text();
       if (!res.ok) throw new Error(`${res.status} ${text.slice(0, 120)}`);
