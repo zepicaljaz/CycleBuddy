@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { getRouteDef } from '../routes/definitions';
+import { getRouteDef, ROUTES } from '../routes/definitions';
 import { ensureAllTracks, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
 import { splitGrids } from '../routes/real/terrain';
 import { getRoute, ROUTE_DS, type Route } from '../routes/route';
-import { buildRetainingWalls } from './retainingWallMesh';
-import { hairpinZone, planRetainingWalls, type RetainingWalls } from './retainingWalls';
+import { REAL_CLIMBS } from '../routes/real/data';
+import { STONE_ROADS, WALL_STONES, wallStones } from '../routes/stone';
+import { buildRetainingWalls, stoneOf } from './retainingWallMesh';
+import { bendMiddles, hairpinZone, planRetainingWalls, type RetainingWalls } from './retainingWalls';
 import { buildRaceCrowd, standAt } from './scenery';
 import { ChunkBuilder } from './terrainChunk';
 import { ROAD_HALF_WIDTH, TerrainField } from './terrainField';
@@ -45,11 +47,11 @@ function build(id: string): Built {
   return b;
 }
 
-const ROADS = ['vrsic-kranjska-gora', 'stelvio-prato', 'alpe-dhuez-bourg-doisans', 'alpine', 'calobra'];
+const ROADS = ['vrsic-kranjska-gora', 'stelvio-prato', 'alpe-dhuez-bourg-doisans', 'giau-selva', 'alpine'];
 
 describe('retaining walls', () => {
   it('stand on hairpin roads, real and generated, and not on flat ones', () => {
-    for (const id of ROADS) expect(build(id).walls.count, id).toBeGreaterThan(30);
+    for (const id of ROADS) expect(build(id).walls.count, id).toBeGreaterThan(id === 'alpine' ? 5 : 20);
     expect(build('lake').walls.count).toBe(0);
     expect(hairpinZone(build('lake').route).some((v) => v === 1)).toBe(false);
   });
@@ -113,7 +115,7 @@ describe('retaining walls', () => {
           if (field.heightAt(n.x - n.nx * 0.2, n.z - n.nz * 0.2) > n.low + 0.3) poking++;
         }
       }
-      expect(checked).toBeGreaterThan(20);
+      expect(checked).toBeGreaterThan(10);
       expect(poking / checked).toBeLessThan(0.02);
       const zone = hairpinZone(route);
       let moved = 0;
@@ -143,6 +145,47 @@ describe('retaining walls', () => {
     });
   }
 
+  it('only on steep banks beside the road, at a bend', () => {
+    for (const id of ROADS) {
+      const { route, bare, walls } = build(id);
+      const bends = bendMiddles(route);
+      for (const run of walls.runs) {
+        if (run.tier > 0) continue;
+        expect(run.bend).toBeLessThan(bends.length);
+        // The slope over the first three metres behind the face, at its typical node.
+        const slopes = run.nodes
+          .map((n) => Math.abs(bare.heightAt(n.x - n.nx * 3.4, n.z - n.nz * 3.4) - bare.heightAt(n.x - n.nx * 0.2, n.z - n.nz * 0.2)) / 3.2)
+          .sort((a, b) => a - b);
+        expect(slopes[slopes.length >> 1], `${id} bend ${run.bend}`).toBeGreaterThan(0.45);
+        const far = run.nodes.map((n) => bare.roadDistance(n.x, n.z)).sort((a, b) => a - b);
+        expect(far[far.length >> 1]).toBeLessThan(run.kind === 'cut' ? 19 : 14);
+        // No stub in the grass.
+        const a = run.nodes[0];
+        const b = run.nodes[run.nodes.length - 1];
+        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(4);
+      }
+    }
+  });
+
+  it('are built of the stone of their road, the same at every wall of a hairpin', () => {
+    const ids = new Set([...ROUTES.map((r) => r.id), ...REAL_CLIMBS.map((c) => c.id)]);
+    for (const id of STONE_ROADS) expect(ids, id).toContain(id);
+    const seen = new Set<string>();
+    for (const def of [...ROUTES, ...REAL_CLIMBS.map((c) => realClimbRoute(c))]) {
+      const stones = wallStones(def);
+      expect(stones.length).toBeGreaterThan(1);
+      const picked = new Set(Array.from({ length: 60 }, (_, bend) => stoneOf(stones, bend, def.seed)));
+      // Every stone on the list turns up, and nothing else.
+      expect([...picked].sort()).toEqual([...new Set(stones)].sort());
+      for (const s of picked) seen.add(s);
+    }
+    expect([...seen].sort()).toEqual([...WALL_STONES].sort());
+    expect(wallStones(realClimbRoute(REAL_CLIMB_MAP.get('ventoux-bedoin')!))).toContain('cream');
+    const { walls } = build('vrsic-kranjska-gora');
+    const lower = walls.runs.find((r) => r.tier === 0 && walls.runs.some((o) => o.tier === 1 && o.bend === r.bend))!;
+    expect(stoneOf(['grey', 'slate'], lower.bend, 1)).toBe(stoneOf(['grey', 'slate'], lower.bend, 1));
+  });
+
   it('nobody stands on the steep bank between two legs', () => {
     const { field, walls } = build('vrsic-kranjska-gora');
     const run = walls.runs.find((r) => r.kind === 'cut' && r.nodes.length > 30)!;
@@ -156,7 +199,7 @@ describe('retaining walls', () => {
   it('nothing grows on a wall', () => {
     const { route, field, walls } = build('alpine');
     const builder = new ChunkBuilder(field, route.def.seed);
-    const n = walls.runs[10].nodes[4];
+    const n = walls.runs[walls.count >> 1].nodes[4];
     const size = 256;
     const x0 = Math.floor(n.x / size) * size;
     const z0 = Math.floor(n.z / size) * size;
@@ -185,7 +228,7 @@ describe('retaining walls', () => {
   it('draw as finite, outward-facing meshes in small cells, with stones streamed and freed', () => {
     const { walls } = build('vrsic-kranjska-gora');
     const grass: [number, number, number] = [0.1, 0.3, 0.05];
-    const built = buildRetainingWalls(walls, () => grass);
+    const built = buildRetainingWalls(walls, () => grass, (bend) => WALL_STONES[bend % WALL_STONES.length]);
     expect(built.tris.core).toBeGreaterThan(1000);
     expect(built.tris.bench).toBeGreaterThan(500);
     const upFront = built.group.children.length;
@@ -217,7 +260,7 @@ describe('retaining walls', () => {
   });
 
   it('is the same plan every time', () => {
-    const { route, bare, walls } = build('calobra');
+    const { route, bare, walls } = build('alpine');
     const again = planRetainingWalls(route, bare);
     expect(again.count).toBe(walls.count);
     expect(again.underlay()).toEqual(walls.underlay());

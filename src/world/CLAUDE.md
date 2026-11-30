@@ -17,7 +17,7 @@ Everything drawn in a ride or behind the menus. Three.js, low-poly, vertex colou
 - `props.ts`: `Props` = a `StaticBatch(240)` + tree clearings + animated updaters (only within `UPDATE_RANGE` 1500 m); shared prop models.
 - `scenery.ts`, `site.ts`, `settlement.ts`, `buildings.ts`: roadside, towns and the `Site` placement helper (`at`, `ground`, `free`, `occupy`, `solid`). Real towns (`TownSpan.real`, from `routes/real/towns/`) put a house at each mapped one; under `REAL_VILLAGE` street-front houses they are houses and yards only (`buildRealVillage`). Generated towns keep the full street.
 - `climbs.ts`, `fences.ts`, `spectators.ts`: climb furniture, hairpin fences, crowds.
-- `retainingWalls.ts` (the plan: no three.js), `retainingWallMesh.ts` (the drawing): stone walls on the steep banks of tight hairpins, every route. Rules: `docs/REAL_ROADS.md` → "Retaining walls". Planned in `buildScenery` after everything built and before the clearings; `field.setWalls` tucks the ground under them. Per 96 m cell a `core` mesh (plain face, shadow, far look; darker `jointMat` when its stones show) and a `bench`; the `stones` are built in `update`, a few panels a frame, and freed past 420 m.
+- `retainingWalls.ts` (the plan: no three.js), `retainingWallMesh.ts` (the drawing): stone walls on the steep banks of tight hairpins, every route, built of the road's own stone (`src/routes/stone.ts`). Rules: `docs/REAL_ROADS.md` → "Retaining walls". Planned in `buildScenery` after everything built and before the clearings; `field.setWalls` tucks the ground under them. Per 96 m cell a `core` mesh (plain face, shadow, far look; darker `jointMat` when its stones show) and a `bench`; the `stones` are built in `update`, a few panels a frame, and freed past 420 m.
 - `riders.ts`, `riderBody.ts`, `bikes.ts`, `riderPick.ts`: instanced riders with three detail levels; mouse picking without raycasts.
   - `riderTorso.ts`: the torso's centre line and section tables (the jersey is lofted from them), and `torsoField`, the same torso as a distance field so the shorts and sleeves can blend into it.
   - `riderArms.ts`: sleeves and bare arms, static with the body. Each sleeve is the jersey's torso and a tapered upper arm blended and meshed by `isosurface.ts` (deltoid and armpit fillet; the part inside the jersey is dropped), cut at the hem with the cuff band split off for the accent colour. Each bare arm is one sweep from inside the sleeve round the elbow to the fingertips, flattening into the hand. `riderArms.test.ts` checks the hem, the cuff, no gap at the jersey, the mirror and the joints.
@@ -54,7 +54,7 @@ A real landmark that OpenStreetMap maps (hut, chapel, shrine) goes through `land
 4. Landmarks need the prop models (`preloadPropAssets`): rides and `?scene=road` have them, the home page and route previews do not, and simply show no landmarks.
 
 ## Dev preview
-`npm run dev:local`, then `/preview.html?scene=<name>`: riders, cars, buildings, farm, spectators, fences, hotel, modern, restaurant, waterfront. Riders: `&brand=<id>` one bike, `&lod=1|2` far models, `&crank=<rad>` or `preview.crank(a)` in the console holds the pedals (`preview.crank()` pedals again), `preview.cam(x, y, z, lx, ly, lz)` places the camera. `?scene=world&route=<id>&q=ultra&time=noon&cam=chase&riders=6` loads a whole world. `&still` pauses.
+`npm run dev:local`, then `/preview.html?scene=<name>`: riders, cars, buildings, farm, spectators, fences, walls (every kind of stone), hotel, modern, restaurant, waterfront. Riders: `&brand=<id>` one bike, `&lod=1|2` far models, `&crank=<rad>` or `preview.crank(a)` in the console holds the pedals (`preview.crank()` pedals again), `preview.cam(x, y, z, lx, ly, lz)` places the camera. `?scene=world&route=<id>&q=ultra&time=noon&cam=chase&riders=6` loads a whole world. `&still` pauses.
 
 ## Tests
 - `npx vitest run src/world/terrainField.test.ts` (road sits on terrain, lakes, tree seating, hairpin banks per real road, and with the real height grids: no step 40-60 m out, no teeth on Ventoux's summit; slow-ish)
@@ -64,7 +64,7 @@ A real landmark that OpenStreetMap maps (hut, chapel, shrine) goes through `land
 - `npx vitest run src/world/climbs.test.ts src/world/fences.test.ts src/world/traffic.test.ts src/world/convoy.test.ts src/world/riderPick.test.ts`
 - `npx vitest run src/world/riderHips.test.ts src/world/riderArms.test.ts` (rider shorts, thighs and arms: mesh, weights, jersey cover, stretch through the stroke, sleeve hem and no gap at the shoulder; a second or two)
 - `npx vitest run src/world/riderHead.test.ts` (head: triangle budgets, outward faces, no flipped shell face, helmet clears skull/hair/ears and sits close, lens off the face, glasses touch the nose and the head, straps on the skin with their tops under the shell; under a second)
-- `npx vitest run src/world/retainingWalls.test.ts` (walls: off every lane, tier heights, feet in the ground, ground behind the face, no crowd or trees on them, camera, meshes; ~12 s)
+- `npx vitest run src/world/retainingWalls.test.ts` (walls: off every lane, tier heights, feet in the ground, ground behind the face, no crowd or trees on them, only on steep banks, stone per road, camera, meshes; ~12 s)
 - Rendering has no tests: look at it in the preview, and check `/play?perf` (fps, draw calls, triangles) for perf work.
 
 ## Quality and shadows (perf)

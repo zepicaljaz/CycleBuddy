@@ -18,21 +18,27 @@ const H = ROAD_HALF_WIDTH;
 /** Road samples between two rays (a ray every 4 m of road). */
 const STRIDE = 2;
 /** Coarse look for a bank before a ray is followed metre by metre: most road has none. */
-const PROBE = [8, 11.5, 15, 18.5, 22];
+const PROBE = [8, 11.5, 15, 18.5, 21.5];
 /** The turn that makes a bend a tight hairpin: this many radians within 2 x BEND_REACH samples. */
-const BEND_TURN = 1.75;
+const BEND_TURN = 2.2;
 const BEND_REACH = 15;
 /** The walls run on this far (samples) along the legs from the bend. */
 const BEND_PAD = 14;
 /** Another leg this close, and this much higher or lower, makes a stacked road. */
-const STACK_NEAR = 36;
+const STACK_NEAR = 30;
 const STACK_RISE = 2.2;
+/** A leg this far out along a ray makes its bank one between two legs, as they fan apart after the bend. */
+const TIER_NEAR = 44;
 /** A stacked leg counts this far (samples) from a tight bend: the switchback, not the whole climb. */
 const STACK_PAD = 45;
 /** Rays start this far from the centre line, step by RAY_STEP and look for a bank out to TOE_MAX. */
 const RAY_FROM = H + 1;
 const RAY_STEP = 1;
-const TOE_MAX = 21;
+const TOE_MAX = 19.9;
+/** Past this distance a bank between two legs has to be steeper still (STEEP_FAR). */
+const TOE_NEAR = 12.5;
+/** A bank with no road above or below it counts only right beside this one. */
+const TOE_OPEN = 9.5;
 /** A bank is steeper than this (rise over run, over two ray steps). */
 const STEEP = 0.45;
 /** It ends where the slope stays under this. */
@@ -49,10 +55,29 @@ const OPEN_TIERS = 1;
 const FILL_TIERS = 1;
 /** The wall stops this far below the crest, so a strip of the natural slope meets the road above. */
 const CREST_GAP = 0.4;
-const MIN_RISE = 1.5;
+const MIN_RISE = 2;
+/**
+ * How steep a bank must be (rise over run over its first 3 m of height) to need holding up.
+ * Between stacked legs about 36 degrees (44 when it starts well off the road); on an open hillside
+ * 42, and 3 m high. A ray a little under that
+ * (LOOSE) does not break a wall whose other rays pass.
+ */
+const STEEP_STACKED = 0.72;
+const STEEP_FAR = 0.9;
+/** ...and at least this high. */
+const RISE_FAR = 4;
+const STEEP_OPEN = 0.9;
+const RISE_OPEN = 3;
+const LOOSE = 0.75;
+/** Share of a bank's rays that must pass. */
+const STEEP_SHARE = 0.6;
 const MIN_WALL = 0.75;
 /** A run needs this many rays and this much height somewhere, or it is not worth building. */
 const MIN_NODES = 4;
+/** A bank of fewer rays than this (20 m of road) is no hairpin wall: a stub in the grass. */
+const MIN_RAYS = 6;
+/** The same for a bank that starts well off the road, where only a long wall looks meant. */
+const MIN_RAYS_FAR = 9;
 const MIN_PEAK = 1.3;
 /** The face keeps this far off every centre line (the guardrail stands at H + 0.78). */
 const FACE_CLEAR = H + 1.05;
@@ -94,6 +119,8 @@ export interface WallRun {
   tier: number;
   /** Route sample of the first ray, for stable random looks. */
   seed: number;
+  /** Which hairpin it belongs to (counting along the road): its walls share one stone. */
+  bend: number;
   nodes: WallNode[];
 }
 
@@ -115,6 +142,20 @@ interface Ray {
   /** Largest distance from the centre line before neighbouring rays cross (inside of a bend). */
   limit: number;
   kind: 'cut' | 'fill';
+  /** Another carriageway lies above (cut) or below (fill), past the bank. */
+  tiered: boolean;
+  steep: number;
+}
+
+/** The bank is steep enough to need a wall. */
+function needsWall(r: Ray): boolean {
+  const high = !r.tiered ? RISE_OPEN : r.toe > TOE_NEAR ? RISE_FAR : 0;
+  return r.rise >= high && r.steep >= steepFor(r.tiered, r.toe);
+}
+
+function steepFor(tiered: boolean, toe: number): number {
+  if (!tiered) return STEEP_OPEN;
+  return toe > TOE_NEAR ? STEEP_FAR : STEEP_STACKED;
 }
 
 const key = (ix: number, iz: number) => (ix + 32768) * 65536 + (iz + 32768);
@@ -130,6 +171,9 @@ class RoadGrid {
       else this.cells.set(k, [i]);
     }
   }
+  /** Height of the road at the last answer of `distance`. */
+  lastY = 0;
+
   distance(x: number, z: number): number {
     const cx = Math.floor(x / 11);
     const cz = Math.floor(z / 11);
@@ -142,7 +186,10 @@ class RoadGrid {
           const ex = this.route.x[i] - x;
           const ez = this.route.z[i] - z;
           const d2 = ex * ex + ez * ez;
-          if (d2 < best) best = d2;
+          if (d2 < best) {
+            best = d2;
+            this.lastY = this.route.y[i];
+          }
         }
       }
     }
@@ -166,6 +213,30 @@ function turnAt(route: Route, i: number, reach: number): number {
   return t;
 }
 
+/** Every other sample in the middle of a tight bend. */
+function bendSamples(route: Route): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < route.count; i += 2) if (Math.abs(turnAt(route, i, BEND_REACH)) >= BEND_TURN) out.push(i);
+  return out;
+}
+
+/** The middle sample of each tight bend, along the road. */
+export function bendMiddles(route: Route): number[] {
+  const out: number[] = [];
+  let first = -1;
+  let last = -1;
+  const all = bendSamples(route);
+  for (const i of [...all, Infinity]) {
+    if (first >= 0 && i - last > 12) {
+      out.push((first + last) >> 1);
+      first = -1;
+    }
+    if (first < 0) first = i;
+    last = i;
+  }
+  return out;
+}
+
 /**
  * 1 on every sample that belongs to a tight hairpin: the bend itself, the start of its legs, and
  * any road with another leg stacked just above or below it. The ride back down a real road runs on
@@ -174,8 +245,7 @@ function turnAt(route: Route, i: number, reach: number): number {
 export function hairpinZone(route: Route): Uint8Array {
   const n = route.count;
   const zone = new Uint8Array(n);
-  const bend: number[] = [];
-  for (let i = 0; i < n; i += 2) if (Math.abs(turnAt(route, i, BEND_REACH)) >= BEND_TURN) bend.push(i);
+  const bend = bendSamples(route);
   const near = new Uint8Array(n);
   const mark = (out: Uint8Array, pad: number) => {
     let done = 0;
@@ -323,11 +393,29 @@ function castRay(route: Route, field: TerrainField, roads: RoadGrid, i: number, 
   if (crest < 0) crest = hs.length - 1;
   const rise = dir * (hs[crest] - hs[toe]);
   if (rise < MIN_RISE) return null;
+  // How steep its first metres of height are.
+  const want = Math.min(3, rise * 0.8);
+  let reach = toe + 0.5;
+  for (let k = toe + 1; k <= crest; k++) {
+    const h = dir * (hs[k] - hs[toe]);
+    if (h < want) continue;
+    const before = dir * (hs[k - 1] - hs[toe]);
+    reach = Math.max(toe + 0.5, k - 1 + (want - before) / Math.max(1e-6, h - before));
+    break;
+  }
+  const steep = want / ((reach - toe) * RAY_STEP);
+  // Another leg further out than the ray was followed.
+  let tiered = stacked;
+  for (let u = RAY_FROM + hs.length * RAY_STEP; !tiered && u < TIER_NEAR; u += 3) {
+    if (roads.distance(x0 + ox * u, z0 + oz * u) < H + 2 && dir * (roads.lastY - y0) > 1.8) tiered = true;
+  }
+  if (RAY_FROM + toe * RAY_STEP > (tiered ? TOE_MAX : TOE_OPEN)) return null;
+  if (steep < steepFor(tiered, RAY_FROM + toe * RAY_STEP) * LOOSE) return null;
   // Inside of a bend the rays meet at its centre.
   const turn = turnAt(route, i, 4);
   const inside = turn * side > 0;
   const radius = Math.abs(turn) > 1e-3 ? (8 * ROUTE_DS) / Math.abs(turn) : 1e6;
-  return { i, ox, oz, hs, toe: RAY_FROM + toe * RAY_STEP, toeY: hs[toe], rise, run: Math.max(0.5, (crest - toe) * RAY_STEP), crest: RAY_FROM + crest * RAY_STEP, crestY: hs[crest], stacked, limit: inside ? radius * 0.82 : 1e6, kind: dir > 0 ? 'cut' : 'fill' };
+  return { i, ox, oz, hs, toe: RAY_FROM + toe * RAY_STEP, toeY: hs[toe], rise, run: Math.max(0.5, (crest - toe) * RAY_STEP), crest: RAY_FROM + crest * RAY_STEP, crestY: hs[crest], stacked, limit: inside ? radius * 0.82 : 1e6, kind: dir > 0 ? 'cut' : 'fill', tiered, steep };
 }
 
 /** Gaussian-ish smoothing with an optional running minimum or maximum first. */
@@ -479,6 +567,7 @@ export class RetainingWalls {
 
 export function planRetainingWalls(route: Route, field: TerrainField, blocked: Blocked = () => false): RetainingWalls {
   const zone = hairpinZone(route);
+  const bends = bendMiddles(route);
   const roads = new RoadGrid(route);
   const runs: WallRun[] = [];
   const claims = new Claims();
@@ -488,7 +577,7 @@ export function planRetainingWalls(route: Route, field: TerrainField, blocked: B
     for (let i = 0; i < route.count; i += STRIDE) {
       const ray = zone[i] ? castRay(route, field, roads, i, side) : null;
       // A wall below the road only where nothing else is down there: the road below owns that bank.
-      if (ray && (ray.kind === 'cut' || !ray.stacked)) rays[side].set(i, ray);
+      if (ray && (ray.kind === 'cut' || !ray.tiered)) rays[side].set(i, ray);
     }
   }
   for (const kind of ['cut', 'fill'] as const) {
@@ -496,7 +585,9 @@ export function planRetainingWalls(route: Route, field: TerrainField, blocked: B
       let bank: Ray[] = [];
       let gap = 0;
       const flush = () => {
-        if (bank.length >= MIN_NODES) buildRuns(route, field, roads, bank, kind, blocked, claims, runs);
+        if (isWall(bank)) {
+          buildRuns(route, field, roads, bank, kind, blocked, claims, runs, nearestBend(bends, bank[bank.length >> 1].i));
+        }
         bank = [];
         gap = 0;
       };
@@ -514,6 +605,20 @@ export function planRetainingWalls(route: Route, field: TerrainField, blocked: B
     }
   }
   return new RetainingWalls(runs);
+}
+
+/** Long enough, and steep enough over enough of its length. */
+function isWall(bank: Ray[]): boolean {
+  let toe = 0;
+  for (const r of bank) toe += r.toe / bank.length;
+  return bank.length >= (toe > TOE_NEAR ? MIN_RAYS_FAR : MIN_RAYS) && bank.filter(needsWall).length >= bank.length * STEEP_SHARE;
+}
+
+/** Index of the bend nearest along the road. */
+function nearestBend(bends: number[], i: number): number {
+  let best = 0;
+  for (let k = 1; k < bends.length; k++) if (Math.abs(bends[k] - i) < Math.abs(bends[best] - i)) best = k;
+  return best;
 }
 
 /** Keeps walls of different banks out of each other: 1.5 m cells, owned by one bank. */
@@ -536,7 +641,7 @@ class Claims {
   }
 }
 
-function buildRuns(route: Route, field: TerrainField, roads: RoadGrid, rays: Ray[], kind: 'cut' | 'fill', blocked: Blocked, claims: Claims, out: WallRun[]): void {
+function buildRuns(route: Route, field: TerrainField, roads: RoadGrid, rays: Ray[], kind: 'cut' | 'fill', blocked: Blocked, claims: Claims, out: WallRun[], bend: number): void {
   const n = rays.length;
   const toe = smooth(rays.map((r) => r.toe), 2, kind === 'cut' ? 'min' : null);
   const toeY = smooth(rays.map((r) => r.toeY), 2);
@@ -634,7 +739,7 @@ function buildRuns(route: Route, field: TerrainField, roads: RoadGrid, rays: Ray
         if (line.length >= MIN_NODES && peak >= MIN_PEAK) {
           let part = 0;
           for (const piece of offTheRoad(roads, densify(line))) {
-            out.push({ kind, tier, seed: rays[start].i * 2 + (tier + 1) * 7919 + part++ * 104729, nodes: piece });
+            out.push({ kind, tier, seed: rays[start].i * 2 + (tier + 1) * 7919 + part++ * 104729, bend, nodes: piece });
             for (const p of piece) for (let d = -0.6; d <= p.depth; d += 1.2) claims.take(p.x - p.nx * d, p.z - p.nz * d, bank);
           }
         } else for (let j = start; j < k; j++) next[j] = null;

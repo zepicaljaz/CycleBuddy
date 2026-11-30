@@ -17,6 +17,9 @@ import { addCrowdMotion } from '../world/models';
 import { alpineHotel } from '../world/alpineHotel';
 import { modernHotel } from '../world/modernHotel';
 import { alpineRestaurant } from '../world/alpineRestaurant';
+import { WALL_STONES } from '../routes/stone';
+import { buildRetainingWalls } from '../world/retainingWallMesh';
+import { RetainingWalls, type WallRun } from '../world/retainingWalls';
 import { fencePost, fenceSpan, guardrailBeam, guardrailPost, stoneWall, woodPost, woodRails } from '../world/fences';
 import { buildSpectator, SPECTATOR_LOOKS, type SpectatorKind } from '../world/spectators';
 
@@ -254,6 +257,26 @@ scenes.fences = () => {
   controls.target.set(4.6, 0.6, 0);
   camera.position.set(4.6, 1.7, 7.4);
   return () => undefined;
+};
+
+/** Every kind of retaining-wall stone (routes/stone.ts), one short wall each, two rows. */
+scenes.walls = () => {
+  const runs: WallRun[] = WALL_STONES.map((_, i) => {
+    const x0 = -21 + (i % 6) * 7.2;
+    const z = i < 6 ? -9 : 0;
+    return {
+      kind: 'cut',
+      tier: 0,
+      seed: i * 97 + 5,
+      bend: i,
+      nodes: Array.from({ length: 4 }, (_n, k) => ({ x: x0 + k * 2, z, nx: 0, nz: 1, top: 3.2, low: 0, base: -0.4, depth: 2, lip: NaN, lipY: NaN })),
+    };
+  });
+  const walls = buildRetainingWalls(new RetainingWalls(runs), () => [0.12, 0.25, 0.06], (bend) => WALL_STONES[bend]);
+  scene.add(walls.group);
+  controls.target.set(0, 1.5, -4);
+  camera.position.set(0, 8, 26);
+  return () => walls.update(camera.position);
 };
 
 scenes.hotel = () => {

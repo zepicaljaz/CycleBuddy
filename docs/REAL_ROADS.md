@@ -303,10 +303,19 @@ is built. They are in `TerrainField`, so a new road gets them on its own.
 Since Nov 2026 the steep banks of tight hairpins are covered by stone walls, on every route. The
 rules above still hold: the ground stays a slope, and the walls are a mesh of their own.
 
-- **Where** (`hairpinZone`): a bend of 100° or more within 60 m, 28 m either side of it, and the legs
-  within 90 m that run along another leg 2.2-26 m above or below and at most 36 m away. The ride back
+- **Where** (`hairpinZone`): a bend of 126° or more within 60 m, 28 m either side of it, and the legs
+  within 90 m that run along another leg 2.2-26 m above or below and at most 30 m away. The ride back
   down a real road is the same line and is skipped. A ray goes out from the road every 4 m on both
-  sides and finds the first steep bank (`castRay`). No bank, no wall.
+  sides and finds the first steep bank (`castRay`).
+- **Only where the ground needs it** (`needsWall`, `isWall`): the bank's first 3 m of height must be
+  steep, about 36° between two legs when it starts beside the road, 42° and 4 m high when it starts
+  12-20 m out, 42° and 3 m high with a toe within 9.5 m on an open hillside. At least 60 % of the rays
+  must pass, over 20 m of road (32 m when it starts well off the road). The first version asked for 24°
+  within 21 m and put walls on gentle slopes and below the road: Vršič 74 walls, now 16; Stelvio 113, now 47.
+  Generated worlds have wide verges and legs that fan out, so few of their bends qualify.
+- **Stone** (`src/routes/stone.ts`): eleven kinds, from light limestone to dark basalt. Each road lists
+  the rock of its own hills (no source was found for the walls themselves); one hairpin is one kind.
+  `preview.html?scene=walls` shows them all.
 - **Shape** (`buildRuns`): a tier's face stands where the slope reaches the tier's foot, and a level
   bench runs back from its top until the slope swallows it, so the staircase always covers the slope.
   Tiers are 3.7 m (5.6 m where the bank is too steep for a bench), two at most between stacked legs,

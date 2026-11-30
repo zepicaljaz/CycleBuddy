@@ -1,12 +1,13 @@
 import * as THREE from 'three';
+import type { WallStone } from '../routes/stone';
 import { mulberry32 } from '../util/math';
 import { keepShared } from './materials';
 import type { RetainingWalls, WallNode, WallRun } from './retainingWalls';
 import { skyLit } from './skyLight';
 
 /**
- * Draws the planned retaining walls (retainingWalls.ts): rough coursed stone in browns, terracotta
- * and grey, angular capstones, and a grass bench behind each tier.
+ * Draws the planned retaining walls (retainingWalls.ts): rough coursed stone in the colours of the
+ * road's own rock (routes/stone.ts), angular capstones, and a grass bench behind each tier.
  *
  * Three meshes per 96 m map cell:
  * - `core`: the plain face and cap, mottled stone by stone. It is the far look, casts the shadow,
@@ -36,16 +37,41 @@ const BATTER = 0.1;
 /** The core sits this far behind the face line; stones reach out in front of it. */
 const CORE_IN = 0.05;
 
-const STONE_HEX = [
-  0x8d705c, 0x9a7b64, 0x7b6152, 0xa58871, 0x86705f, 0x93786a, 0x6f5a4d, 0xa17660, 0x8c6a56, 0x9c8f82, 0x857c73, 0x77706a, 0xb0957d, 0x7f6858,
-];
-const CAP_HEX = [0xa39482, 0x94877a, 0xb1a18d, 0x8b7d70, 0xa08a76];
+interface Masonry {
+  stones: [number, number, number][];
+  caps: [number, number, number][];
+}
+
 const linear = (hex: number): [number, number, number] => {
   const c = new THREE.Color(hex);
   return [c.r, c.g, c.b];
 };
-const STONES = STONE_HEX.map(linear);
-const CAPS = CAP_HEX.map(linear);
+const masonry = (stones: number[], caps: number[]): Masonry => ({ stones: stones.map(linear), caps: caps.map(linear) });
+
+/** Colours of each kind of stone. Which road is built of which: routes/stone.ts. */
+const MASONRY: Record<WallStone, Masonry> = {
+  limestone: masonry([0xa09e98, 0x97948e, 0xa8a6a0, 0x8c8a84, 0x9b978e, 0x86847f, 0xaeaca5, 0x939088, 0x7f7c78, 0xa49e93], [0xaba8a2, 0xa09c95, 0xb1afa8]),
+  cream: masonry([0xaca28e, 0xa0957f, 0xb5ac9a, 0x978b74, 0xa59a82, 0x8e836d, 0xb1a691, 0x9c9484, 0x8a7f6f], [0xb4ab99, 0xa99f89, 0xb9b1a2]),
+  grey: masonry([0x8d8a83, 0x9b988f, 0x7d7a73, 0xa6a298, 0x868279, 0x757169, 0x948e82, 0x6b6862, 0x9d978b], [0xaba79c, 0x9c988e, 0xb4afa3]),
+  granite: masonry([0x8d8984, 0x9a958f, 0x7f7c77, 0xa49f98, 0x726f6b, 0x93857b, 0xa6998f, 0x837f7d, 0x958d88], [0xaaa39d, 0x9e9792, 0xb2aba3]),
+  slate: masonry([0x5f6262, 0x6c6f6d, 0x535757, 0x767875, 0x4a4d4d, 0x656662, 0x80817c, 0x5b5c5b, 0x6b685f], [0x7d7f7b, 0x70726f, 0x898984]),
+  basalt: masonry([0x4c4945, 0x57534e, 0x413e3a, 0x645f58, 0x3a3835, 0x6c655d, 0x504a44, 0x5b5751], [0x6b655f, 0x5f5a54, 0x756e63]),
+  brown: masonry(
+    [0x8d705c, 0x9a7b64, 0x7b6152, 0xa58871, 0x86705f, 0x93786a, 0x6f5a4d, 0xa17660, 0x8c6a56, 0x9c8f82, 0x857c73, 0x77706a, 0xb0957d, 0x7f6858],
+    [0xa39482, 0x94877a, 0xb1a18d, 0x8b7d70, 0xa08a76],
+  ),
+  rust: masonry([0x7d6a5c, 0x8a7a6c, 0x6f665f, 0x94806c, 0x7a756f, 0x85695a, 0x6a6058, 0x9c8b7a, 0x837e78, 0x8f8880], [0x968a7e, 0x887d73, 0xa1968a]),
+  ochre: masonry([0xa58a5d, 0xb2986a, 0x987c51, 0xbba276, 0x8c724c, 0xaa916d, 0x9c8764, 0xb4a07d], [0xb49e76, 0xa8916a, 0xbeab86]),
+  redstone: masonry([0x995944, 0xa6654e, 0x884c3a, 0xaf7259, 0x7c4335, 0x9c6350, 0xb28068, 0x8f5c4a], [0xab7762, 0x9d6854, 0xb78570]),
+  mossy: masonry([0x847f61, 0x918b69, 0x757259, 0x9f9573, 0x6e6c4f, 0x8a7d5e, 0x796d4f, 0x93896e, 0x7e7b55], [0xa19876, 0x928c6a, 0x8b885f]),
+};
+
+/** The stone of one hairpin: the same every time, spread over the road's list. */
+export function stoneOf(stones: readonly WallStone[], bend: number, seed: number): WallStone {
+  const rng = mulberry32(seed * 131 + bend * 7561 + 3);
+  rng();
+  return stones[Math.floor(rng() * stones.length)];
+}
 
 export type GroundColor = (x: number, y: number, z: number) => readonly [number, number, number];
 
@@ -102,6 +128,7 @@ interface Job {
   face: Face;
   panel: Panel;
   seed: number;
+  look: Masonry;
 }
 
 interface Cell {
@@ -219,8 +246,8 @@ function panels(face: Face, rng: () => number): Panel[] {
   return list;
 }
 
-/** Bakes the plan. `ground` gives the colour of level ground at a point. */
-export function buildRetainingWalls(walls: RetainingWalls, ground: GroundColor): WallMeshes {
+/** Bakes the plan. `ground` gives the colour of level ground at a point, `stone` what a hairpin's walls are built of. */
+export function buildRetainingWalls(walls: RetainingWalls, ground: GroundColor, stone: (bend: number) => WallStone): WallMeshes {
   const cells = new Map<string, Cell & { bufs: CellBufs }>();
   const entry = (x: number, z: number) => {
     const ix = Math.floor(x / CELL);
@@ -242,12 +269,13 @@ export function buildRetainingWalls(walls: RetainingWalls, ground: GroundColor):
     const rng = mulberry32(run.seed * 31 + 17);
     const face = new Face(run);
     const list = panels(face, rng);
+    const look = MASONRY[stone(run.bend)];
     for (const panel of list) {
       face.at((panel.s0 + panel.s1) / 2, P);
-      entry(P.x, P.z).jobs.push({ face, panel, seed: Math.floor(rng() * 1e9) });
+      entry(P.x, P.z).jobs.push({ face, panel, seed: Math.floor(rng() * 1e9), look });
     }
     // The core goes in the cell its stones go in: it turns dark when they show.
-    core(face, rng, (s) => {
+    core(face, look, rng, (s) => {
       let panel = list[0];
       for (const p of list) if (s >= p.s0) panel = p;
       face.at((panel.s0 + panel.s1) / 2, P);
@@ -412,11 +440,11 @@ function block(
 
 function layStones(job: Job, buf: Buf): void {
   const rng = mulberry32(job.seed);
-  stoneCourses(job.face, job.panel, rng, buf);
-  capstones(job.face, job.panel, rng, buf);
+  stoneCourses(job.face, job.panel, job.look, rng, buf);
+  capstones(job.face, job.panel, job.look, rng, buf);
 }
 
-function stoneCourses(face: Face, p: Panel, rng: () => number, buf: Buf): void {
+function stoneCourses(face: Face, p: Panel, look: Masonry, rng: () => number, buf: Buf): void {
   // Each panel starts with a rough pier of bigger, prouder stones.
   const pier = p.s1 - p.s0 > 1.6 ? 0.75 + rng() * 0.35 : 0;
   let maxH = 0;
@@ -435,7 +463,7 @@ function stoneCourses(face: Face, p: Panel, rng: () => number, buf: Buf): void {
     if (pier) {
       // Long and short, course by course.
       const w = pier + (r % 2 ? 0.28 : 0);
-      putStone(face, buf, s, s + w, v0, v1, p, 0.16 + rng() * 0.1, rng, 0.1);
+      putStone(face, buf, look, s, s + w, v0, v1, p, 0.16 + rng() * 0.1, rng, 0.1);
       s += w;
     }
     let first = true;
@@ -451,7 +479,7 @@ function stoneCourses(face: Face, p: Panel, rng: () => number, buf: Buf): void {
       for (const [a] of taken) if (a > s) room = Math.min(room, a - s);
       if (room - w < 0.42) w = room;
       const tall = rng() < 0.13 && w > 0.55 && w < 1.1 && r + 1 < rows;
-      putStone(face, buf, s, s + w, v0, tall ? v1 + COURSE : v1, p, 0.015 + rng() * 0.11 + (tall ? 0.04 : 0), rng, 0.075);
+      putStone(face, buf, look, s, s + w, v0, tall ? v1 + COURSE : v1, p, 0.015 + rng() * 0.11 + (tall ? 0.04 : 0), rng, 0.075);
       if (tall) nextTaken.push([s, s + w]);
       s += w;
     }
@@ -459,7 +487,7 @@ function stoneCourses(face: Face, p: Panel, rng: () => number, buf: Buf): void {
   }
 }
 
-function putStone(face: Face, buf: Buf, s0: number, s1: number, v0: number, v1: number, p: Panel, front: number, rng: () => number, rough: number): void {
+function putStone(face: Face, buf: Buf, look: Masonry, s0: number, s1: number, v0: number, v1: number, p: Panel, front: number, rng: () => number, rough: number): void {
   face.at((s0 + s1) / 2, P);
   // Whole stone under the ground: skip it.
   if (P.top + p.up - v0 < P.base + 0.15) return;
@@ -467,11 +495,11 @@ function putStone(face: Face, buf: Buf, s0: number, s1: number, v0: number, v1: 
   const height = P.top + p.up - P.base;
   const low = 1 - 0.14 * Math.min(1, v1 / Math.max(1, height));
   const shade = (0.86 + rng() * 0.26) * low;
-  block(buf, face, s0 + gap, s1 - gap, v0 + gap, v1 - gap, p.up, p.out + front, -CORE_IN - 0.05, STONES[Math.floor(rng() * STONES.length)], shade, rng, rough);
+  block(buf, face, s0 + gap, s1 - gap, v0 + gap, v1 - gap, p.up, p.out + front, -CORE_IN - 0.05, look.stones[Math.floor(rng() * look.stones.length)], shade, rng, rough);
 }
 
 /** Flat angular slabs along the top, overhanging the face. */
-function capstones(face: Face, panel: Panel, rng: () => number, buf: Buf): void {
+function capstones(face: Face, panel: Panel, look: Masonry, rng: () => number, buf: Buf): void {
   let s = panel.s0;
   while (s < panel.s1 - 0.05) {
     let w = 0.8 + rng() * 0.95;
@@ -481,7 +509,7 @@ function capstones(face: Face, panel: Panel, rng: () => number, buf: Buf): void 
     const over = panel.out + 0.17 + rng() * 0.1;
     const tilt = (rng() - 0.5) * 0.1;
     const roll = (rng() - 0.5) * 0.09;
-    const color = CAPS[Math.floor(rng() * CAPS.length)];
+    const color = look.caps[Math.floor(rng() * look.caps.length)];
     const shade = 0.88 + rng() * 0.24;
     const back = -0.72 - rng() * 0.2;
     const pt = (a: number, out: number, y: number): number => {
@@ -523,7 +551,7 @@ function windingFlip(buf: Buf, a: number, b: number, c: number): boolean {
 }
 
 /** The plain face behind the stones, mottled in big blocks, with a simple cap. */
-function core(face: Face, rng: () => number, bufAt: (s: number) => Buf): void {
+function core(face: Face, look: Masonry, rng: () => number, bufAt: (s: number) => Buf): void {
   const nodes = face.nodes;
   const pt = (n: WallNode, v: number, out: number): [number, number, number] => {
     const y = n.top - v;
@@ -550,11 +578,11 @@ function core(face: Face, rng: () => number, bufAt: (s: number) => Buf): void {
       emit(
         pt(a, (a.top - a.base) * f0, -CORE_IN), pt(b, (b.top - b.base) * f0, -CORE_IN),
         pt(b, (b.top - b.base) * f1, -CORE_IN), pt(a, (a.top - a.base) * f1, -CORE_IN),
-        STONES[Math.floor(rng() * STONES.length)], (0.84 + rng() * 0.2) * (1 - 0.1 * f1), a.nx + b.nx, 0.05, a.nz + b.nz,
+        look.stones[Math.floor(rng() * look.stones.length)], (0.84 + rng() * 0.2) * (1 - 0.1 * f1), a.nx + b.nx, 0.05, a.nz + b.nz,
       );
     }
     // Cap: a lip on top, so the far wall still ends in a line of lighter stone.
-    const cap = CAPS[Math.floor(rng() * CAPS.length)];
+    const cap = look.caps[Math.floor(rng() * look.caps.length)];
     const lift = 0.03;
     const f0 = pt(a, -lift, 0.1);
     const f1 = pt(b, -lift, 0.1);
