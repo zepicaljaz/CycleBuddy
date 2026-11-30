@@ -10,7 +10,7 @@ import { uuid } from '../util/math';
 import { RollingMean } from '../util/rolling';
 import { WHEEL_R } from '../world/bikes';
 import type { RiderPose } from '../world/riders';
-import { climbsInside, passedMarkBackward } from './climbRecord';
+import { climbsInside, leftStartLine, passedMarkBackward } from './climbRecord';
 import { RideRecorder } from './recorder';
 
 export type SessionMode = 'free' | 'race' | 'train';
@@ -342,7 +342,7 @@ export class RideSession {
       return Math.floor(a / L) !== Math.floor(b / L);
     };
     for (const t of this.climbTrackers) {
-      if (crossed(t.climb.start)) {
+      if (leftStartLine(prevS, s, t.climb.start, L)) {
         t.startTime = this.rideTime;
         t.startEnergy = this.energyJ;
       }
