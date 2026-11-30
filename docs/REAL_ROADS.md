@@ -224,6 +224,52 @@ Built with `node scripts/real-track/build.mjs giau`. Same rules as Vršič, with
 - Towns, measured from the valley end: Selva di Cadore on the opening street (the square is about 160 m along). The pass is not a town. There is one restaurant there, the same cabin used on the cols, and the OpenStreetMap parking stays. Rifugio Fedare is beside the road at about 1,990 m. It is not a town.
 - Parking from OpenStreetMap: three lots at the pass, and the lot at Rifugio Piezza (Da Aurelio) at about 2,150 m. The mountain is the limestone colours. The treeline is 2,000 m, so the forest holds to Fedare and the top is open meadow. Woods and houses are still generated.
 
+## Passo di Gavia from Ponte di Legno
+
+Built with `node scripts/real-track/build.mjs gavia`. Same rules as Vršič, with these choices:
+
+- The climb is the salite.ch profile (salite.ch 004817, "Passo Gavia, da Ponte di Legno"):
+  17.39 km from 1,258 m to 2,621 m, 1,363 m of climbing, 28 pieces. The chart is in the
+  research sources. Its start is the village, not the SS 300. Where the SS 300 leaves the
+  SS 42 it is up on the hillside (about 1,360 m) and drops into the valley, so the chart
+  does not use it. The chart is 1,296 m at km 1, and that is where the streets from the
+  centre meet the SS 300 (Via Trento, terrain 1,296 m). The first kilometre is 3.8 %, so
+  the climb is timed from the foot of the profile (no `timedFromKm`).
+- The line starts on Via Quattro Novembre in the centre of Ponte di Legno, 54 m from the
+  OpenStreetMap village node, and follows the shortest legal way through the one-way
+  streets (Via Undici Febbraio, Via Quattro Novembre, Corso Milano, Piazza Ventisette
+  Settembre, Corso Trieste, Via Trento): 1,054 m. Then the SS 300 to the vertex beside
+  OpenStreetMap pass node 828125656 (2,621 m). It stops there. The Bormio side is not in
+  the file, nor is the SS 300 below Via Trento. The file holds slices of the OSM street ways.
+- The chart prints marks, and the builder pins them where they are on the road (`anchors`):
+  km 1 at Via Trento, Sant'Apollonia at km 5.5 (1,584 m), the tunnel from km 14.2 (2,332 m)
+  to km 14.7 (2,377 m), and the pass. Between two marks the profile is stretched on its own
+  and its grades are scaled, so the published height is kept at every mark. Above
+  Sant'Apollonia the map and the chart agree to within metres (the tunnel is 530 m on the
+  map and 500 m on the chart). Below it the road is 0.4 km longer than the chart says, so
+  those kilometres ride 4 to 7 % gentler than the printed gradients. The whole climb is
+  17.78 km, 2.2 % longer than published. The terrain is 14 m off along the road (rms); it
+  is used for the mountains and not for the slope.
+- The tunnel is ridden in the open, as a cut through the hillside. The game has no tunnels yet.
+- There is no published numbered hairpin series. Signs count up from the foot, on the sharp
+  bends of this line only. The bends stay as mapped (`minRadius: 0`).
+- The turn at the pass and the turn in the village are the same small balloon as Vršič, so
+  the ride comes back down this road and can climb it again.
+- Ponte di Legno is the opening kilometre of streets (its OpenStreetMap houses run to
+  about 1,175 m). Rifugio Bonetta is the grey stone restaurant on the pass
+  (`placeAlpineRestaurants`), and the OpenStreetMap parking there
+  stays. The other lot on the pass (36 m off) and the five at Sant'Apollonia (more than
+  200 m off the road) are left out (`lotMaxDistance: 25`).
+- Lago Nero and Lago Bianco are the OpenStreetMap outlines. They are 183 m and 166 m off
+  the road, so their water level comes from the terrain grid inside the outline (`offRoad`
+  in the places file), not from the road: Lago Bianco 2,603 m (OSM 2,611 m), Lago Nero
+  2,369 m (OSM 2,395 m; the 30 m terrain has it lower, and the water follows the ground
+  the rider sees).
+- Land cover is the usual `cover.mjs` grid (OpenStreetMap, then ESA WorldCover). The
+  treeline (2,100 m) is where that grid's forest ends along this road: 90 % of the forest
+  cells within 4 km are below 2,050 m, 95 % below 2,140 m. Near grid: forest 26 %, meadow
+  42 %, rock 14 %, scree 11 %, glacier 3 %; OpenStreetMap decides 57 % of it.
+
 ## One road up and down
 
 The track file holds the way down as its own points, thinned at other places than the way
@@ -564,6 +610,11 @@ within 150 m of the road), and writes `src/routes/real/towns/<id>.json`:
    (`source_segments`) and sources.
 4. Run the script. Check that the length is within ~2 % of the published value and that
    the hairpin count matches. Add a test like `track.test.ts`.
+   Options for a road that needs them: `anchors` (marks printed on the published chart,
+   pinned where they are on the line, so the published height holds at each one),
+   `offRoad` on a lake in the places file (water level from the terrain inside the
+   outline, for a lake that is not beside the road) and `lotMaxDistance` (leave out
+   parking that is not beside the road). The Passo di Gavia uses all three.
 5. The script ends by building the land cover (see "Land cover"). Check its printed class
    shares look like the mountain, and add the id to `ROADS` in `src/routes/real/cover.test.ts`.
 6. `npm run track-index`: regenerates `src/routes/real/trackIndex.json` (length and climbing
