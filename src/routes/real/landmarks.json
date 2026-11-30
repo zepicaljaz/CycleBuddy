@@ -221,5 +221,44 @@
    "z": 1046.1,
    "road": 4.3
   }
+ ],
+ "tre-cime-misurina": [
+  {
+   "kind": "hut",
+   "name": "Ristorante Alla Baita",
+   "osm": "way/200785772",
+   "lat": 46.587764,
+   "lon": 12.2583024,
+   "length": 12.8,
+   "width": 11.7,
+   "angle": 1.482,
+   "x": -1370.5,
+   "z": 1459.6,
+   "road": 79
+  },
+  {
+   "kind": "hut",
+   "name": "Rifugio Auronzo",
+   "osm": "way/186519265",
+   "lat": 46.6122108,
+   "lon": 12.2961384,
+   "length": 27,
+   "width": 23.3,
+   "angle": -0.233,
+   "x": 1520.2,
+   "z": -1258.7,
+   "road": 15.3
+  },
+  {
+   "kind": "shrine",
+   "name": "Wayside cross",
+   "osm": "node/13095157967",
+   "cross": true,
+   "lat": 46.5871935,
+   "lon": 12.2545825,
+   "x": -1654.7,
+   "z": 1523,
+   "road": 9.2
+  }
  ]
 }
