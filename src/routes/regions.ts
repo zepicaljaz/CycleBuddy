@@ -9,6 +9,8 @@ export const REAL_RIDE = {
   id: 'real',
   name: 'Real climbs',
   line: 'Published climbs on their real roads. Ride up, turn at the top, and come back down the same way.',
+  /** Card photo: a bend on Passo Giau, as the game draws it (camera in `src/routes/CLAUDE.md`). */
+  image: '/route-previews/real-climbs.jpg',
 } as const;
 export interface RideRegion {
   id: string;

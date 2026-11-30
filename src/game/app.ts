@@ -1076,7 +1076,7 @@ export class App {
     return `
       ${this.header('Free Ride', 'Choose a landscape, or the real climbs.')}
       <div class="panel-body">
-        <div class="region-grid">${this.regionCards()}${this.realClimbCard()}</div>
+        <div class="region-grid free-worlds">${this.realClimbCard()}${this.regionCards()}</div>
       </div>`;
   }
 
@@ -1084,8 +1084,8 @@ export class App {
     const count = realRoadClimbs().length;
     const label = count === 1 ? '1 climb' : `${count} climbs`;
     return `
-        <button class="region-card" type="button" data-region="${REAL_RIDE.id}">
-          <span class="region-real"></span>
+        <button class="region-card region-real" type="button" data-region="${REAL_RIDE.id}">
+          <img src="${REAL_RIDE.image}" alt="" width="1200" height="712" decoding="async" loading="lazy" />
           <span class="region-copy"><b>${esc(REAL_RIDE.name)}</b><small>${label}</small></span>
         </button>`;
   }

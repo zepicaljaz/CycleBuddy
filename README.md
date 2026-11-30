@@ -108,7 +108,7 @@ cyclebuddy/
 ├── tests/                     House-rule tests (versions, README map, no secrets, no alert())
 ├── .github/workflows/test.yml Checks every pull request: types, tests, build, smoke
 ├── data/                      Climb research data and OSM extracts; DEM cache (not in git)
-├── public/route-previews/     Still image of each loop, for the Free ride picker
+├── public/route-previews/     Free ride picker pictures: one still per loop, and `real-climbs.jpg` for Real climbs
 ├── logo/                      Logo source files
 ├── docs/REAL_ROADS.md         How real roads are built
 ├── docs/CAREER_RACING.md      How a Career road race is raced: breaks, chase, climbs, sprints

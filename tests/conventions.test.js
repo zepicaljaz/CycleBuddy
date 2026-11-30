@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { RIDE_REGIONS } from '../src/routes/regions';
+import { REAL_RIDE, RIDE_REGIONS } from '../src/routes/regions';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
@@ -113,6 +113,11 @@ describe('code rules', () => {
 });
 
 describe('free ride picker', () => {
+  it('every tile on the landscape picker has its image', () => {
+    const images = [REAL_RIDE.image, ...RIDE_REGIONS.map((region) => region.image ?? `/route-previews/${region.cover}.jpg`)];
+    expect(images.filter((image) => !existsSync(path.join(ROOT, 'public', image)))).toEqual([]);
+  });
+
   it('every loop in a landscape has its preview image', () => {
     const missing = RIDE_REGIONS.flatMap((region) => region.routes)
       .filter((id) => !existsSync(path.join(ROOT, 'public/route-previews', `${id}.jpg`)));
