@@ -8,6 +8,7 @@ physics, AI, world and HUD read.
 ## What lives here
 - `types.ts`: `RouteDef`, `SectionDef`, `SectionStyle` (straight, winding, hairpins, traced), `ClimbDef`, `TrackDef`, `DemGrid`, scenery and towns.
 - `route.ts`: `Route` (turtle path or `trackPath`, grades, loop closing, climbs, reverse travel), `getRoute` (cached by id), `routeStarts`, `riddenClimbs`, `excerptRoute`.
+- `retrace.ts`: on a real road the way down is laid onto the way up (`layOntoRoad`, `Route.retraceOf`), so it is one road to draw. Rules in `docs/REAL_ROADS.md` → "One road up and down".
 - `sections.ts`: section helpers: `climb`, `profile`, `steady`, `level`, `rolling`, `descent`, `lakeside`; styles `bend`, `winding`, `hairpins`, `larchBends`.
 - `grades.ts`: km pieces to 100 m grade steps (`kmPieces`, `piecesToGrades`, `piecesGain`).
 - `definitions.ts`: the hand-written loops plus `...CAREER_WORLDS` = `ROUTES`; `getRouteDef` falls back to `ROUTES[0]` for an unknown id.

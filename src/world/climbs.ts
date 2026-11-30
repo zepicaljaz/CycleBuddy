@@ -3,6 +3,7 @@ import type { Climb, Route } from '../routes/route';
 import { ROUTE_DS } from '../routes/route';
 import { mulberry32 } from '../util/math';
 import { keepShared } from './materials';
+import { roadPatch } from './road';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 
 /**
@@ -626,10 +627,10 @@ function graffitiAtlas(): THREE.CanvasTexture {
 
 /**
  * Paint lying on the asphalt. The log depth buffer ignores polygonOffset, so the
- * quads sit 4.5 cm above the road and follow it in three steps along their length.
+ * paint sits 4.5 cm above the road, cut along the road's own triangles so that no
+ * part of a word dips under it in a bend.
  */
 export function graffitiMesh(route: Route, list: RoadPaint[]): THREE.Mesh {
-  const steps = 3;
   const pos: number[] = [];
   const nor: number[] = [];
   const uv: number[] = [];
@@ -646,22 +647,20 @@ export function graffitiMesh(route: Route, list: RoadPaint[]): THREE.Mesh {
     const uR = g.flip ? u0 : u1;
     const v0 = g.flip ? vTop : vBottom;
     const v1 = g.flip ? vBottom : vTop;
-    const base = pos.length / 3;
-    for (let j = 0; j <= steps; j++) {
-      // Letter tops point up the road, away from the rider reading them.
-      const along = (j / steps - 0.5) * g.length;
-      for (let i = 0; i <= 1; i++) {
-        const lat = g.lat + (i - 0.5) * g.width;
-        route.place(g.s + along, lat, tmpSample);
-        pos.push(tmpSample.x, tmpSample.y + 0.02 + 0.045, tmpSample.z);
+    const at = paintAt(route, g);
+    for (const polygon of roadPatch(route, at.s - g.length / 2, at.s + g.length / 2, at.lat - g.width / 2, at.lat + g.width / 2, 0.045)) {
+      const base = pos.length / 3;
+      for (const p of polygon) {
+        // Where this corner is in the word: 0..1 left to right, 0..1 up the road.
+        // Letter tops point up the road, away from the rider reading them.
+        const across = (at.dir * (p.lat - at.lat)) / g.width + 0.5;
+        const along = (at.dir * (p.s - at.s)) / g.length + 0.5;
+        route.sample(p.s, tmpSample);
+        pos.push(p.x, p.y, p.z);
         nor.push(-tmpSample.tx * tmpSample.grade, 1, -tmpSample.tz * tmpSample.grade);
-        uv.push(i ? uR : uL, v0 + (v1 - v0) * (j / steps));
+        uv.push(uL + (uR - uL) * across, v0 + (v1 - v0) * along);
       }
-    }
-    for (let j = 0; j < steps; j++) {
-      const a = base + j * 2;
-      // a, a+1: left and right at this step; a+2, a+3 one step up the road. Counter-clockwise from above.
-      index.push(a, a + 3, a + 2, a, a + 1, a + 3);
+      for (let k = 1; k + 1 < polygon.length; k++) index.push(base, base + k, base + k + 1);
     }
   }
   const geom = new THREE.BufferGeometry();
@@ -676,6 +675,19 @@ export function graffitiMesh(route: Route, list: RoadPaint[]): THREE.Mesh {
   mesh.name = 'road-graffiti';
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/**
+ * Where a word lies on the drawn road. On a stretch that retraces earlier road (`retraceOf`)
+ * it is the same spot on that road, seen from the other direction (`dir` -1).
+ */
+export function paintAt(route: Route, paint: RoadPaint): { s: number; lat: number; dir: 1 | -1 } {
+  const i = Math.round(route.wrap(paint.s) / ROUTE_DS) % route.count;
+  const on = route.retraceOf ? route.retraceOf[i] : -1;
+  if (on < 0) return { s: paint.s, lat: paint.lat, dir: 1 };
+  const k = Math.floor(on);
+  const dir = route.tx[i] * route.tx[k] + route.tz[i] * route.tz[k] < 0 ? -1 : 1;
+  return { s: on * ROUTE_DS + dir * (route.wrap(paint.s) - i * ROUTE_DS), lat: dir * paint.lat, dir };
 }
 
 /** Painted words between two distances, for a race finish on a climb without its own. */

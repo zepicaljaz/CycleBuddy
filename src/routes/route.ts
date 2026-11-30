@@ -1,6 +1,7 @@
 import { clamp, mulberry32 } from '../util/math';
 import { Noise2D } from '../util/noise';
 import type { ClimbDef, CoverGrid, DemGrid, RouteDef, SectionDef, SectionStyle, TrackDef } from './types';
+import { findRetraced, layOntoRoad } from './retrace';
 import { routeDefProblems } from './validate';
 
 export const ROUTE_DS = 2; // metres between route samples
@@ -665,6 +666,11 @@ export class Route {
   terrain: DemGrid[] | null = null;
   /** Land-cover grids for the same road, or null when it has none (or they failed to load). */
   cover: CoverGrid[] | null = null;
+  /**
+   * Real roads only: for each sample, where it runs over an earlier stretch of the same
+   * road (a fractional sample index), or -1. That road is drawn once. See `retrace.ts`.
+   */
+  retraceOf: Float32Array | null = null;
   /** totalAscent, once asked for. Undefined until then (also on routes made by excerptRoute). */
   private ascentCache: number | undefined = undefined;
 
@@ -772,6 +778,9 @@ export class Route {
       this.x.set(nx);
       this.z.set(nz);
     }
+
+    // The way down a real road is the way up: one line, one road to draw.
+    if (trackY) this.retraceOf = layOntoRoad({ count, x: this.x, y: trackY, z: this.z });
 
     // Tangents
     for (let i = 0; i < count; i++) {
@@ -931,6 +940,10 @@ export class Route {
     flip(this.y);
     flip(this.section);
     flip(this.hairpin);
+    if (this.retraceOf) {
+      flip(this.retraceOf);
+      for (let i = 0; i < n; i++) if (this.retraceOf[i] >= 0) this.retraceOf[i] = (n - this.retraceOf[i]) % n;
+    }
     for (let i = 0; i < n; i++) {
       const a = (i - 1 + n) % n;
       const b = (i + 1) % n;
@@ -1279,6 +1292,7 @@ export function excerptRoute(route: Route, fromS: number, toS: number): { route:
     climbs: Route['climbs'];
     sectionStart: number[];
     bounds: Route['bounds'];
+    retraceOf: Route['retraceOf'];
   };
   data.def = route.def;
   data.count = count;
@@ -1291,6 +1305,8 @@ export function excerptRoute(route: Route, fromS: number, toS: number): { route:
   data.tz = cut(route.tz);
   data.section = cut(route.section);
   data.hairpin = cut(route.hairpin);
+  // Found again on the piece: the road a sample runs over may be outside it.
+  data.retraceOf = route.retraceOf ? findRetraced({ count, x: data.x, y: data.y, z: data.z }) : null;
   data.climbs = [];
   data.sectionStart = [];
   for (let i = 0; i < count; i++) {

@@ -1,0 +1,238 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { ROUTES } from '../routes/definitions';
+import { ensureAllTracks, hasRealRoad, realClimbRoute } from '../routes/real/build';
+import { REAL_CLIMBS } from '../routes/real/data';
+import { excerptRoute, getRoute, Route, ROUTE_DS } from '../routes/route';
+import { isBigClimb, paintAt, planRoadPaint } from './climbs';
+import { buildRoad, roadPatch, shoulderReach } from './road';
+import { ROAD_HALF_WIDTH } from './terrainField';
+
+// Real-road tracks load on demand in the game (routes/real/build.ts); these tests build them synchronously.
+await ensureAllTracks();
+
+const roads = REAL_CLIMBS.filter((c) => hasRealRoad(c.id)).map((c) => ({ id: c.id, route: getRoute(realClimbRoute(c)) }));
+
+/** Lanes to test: away from the strip edges, where a point is on two triangles at once. */
+const LANES = [-3.1, -1.8, -0.6, 0.6, 1.8, 3.1];
+
+const PAINT = { asphalt: 0x6a6866, asphaltAlt: 0x666462, line: 0xe9e6dc };
+
+interface Layer {
+  y: number;
+  paint: keyof typeof PAINT;
+}
+
+/** The drawn asphalt and lines (not gravel or earth), looked up from above. */
+function surface(route: Route): (x: number, z: number, y: number) => Layer[] {
+  const kinds = (Object.keys(PAINT) as (keyof typeof PAINT)[]).map((name) => ({ name, c: new THREE.Color(PAINT[name]) }));
+  const cells = new Map<string, { p: number[]; paint: keyof typeof PAINT }[]>();
+  for (const mesh of buildRoad(route).children as THREE.Mesh[]) {
+    const pos = mesh.geometry.getAttribute('position');
+    const col = mesh.geometry.getAttribute('color');
+    for (let v = 0; v < pos.count; v += 3) {
+      const kind = kinds.find((k) => Math.abs(col.getX(v) - k.c.r) + Math.abs(col.getY(v) - k.c.g) + Math.abs(col.getZ(v) - k.c.b) < 1e-4);
+      if (!kind) continue;
+      const p: number[] = [];
+      for (let k = v; k < v + 3; k++) p.push(pos.getX(k) + mesh.position.x, pos.getY(k), pos.getZ(k) + mesh.position.z);
+      // The dashed line lies 1 cm over the asphalt: it is paint on the road, not a second road.
+      const dash = kind.name === 'line' && Math.hypot(p[0] - p[3], p[2] - p[5]) < 0.2 && nearCentre(route, p);
+      if (dash) continue;
+      const tri = { p, paint: kind.name };
+      for (let a = Math.floor(Math.min(p[0], p[3], p[6]) / 8); a <= Math.floor(Math.max(p[0], p[3], p[6]) / 8); a++) {
+        for (let b = Math.floor(Math.min(p[2], p[5], p[8]) / 8); b <= Math.floor(Math.max(p[2], p[5], p[8]) / 8); b++) {
+          const key = `${a},${b}`;
+          if (!cells.has(key)) cells.set(key, []);
+          cells.get(key)!.push(tri);
+        }
+      }
+    }
+  }
+  return (x, z, y) => {
+    const out: Layer[] = [];
+    for (const { p, paint } of cells.get(`${Math.floor(x / 8)},${Math.floor(z / 8)}`) ?? []) {
+      const [ax, ay, az, bx, by, bz, cx, cy, cz] = p;
+      const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+      if (Math.abs(d) < 1e-9) continue;
+      const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+      const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+      const w = 1 - u - v;
+      if (u < 1e-5 || v < 1e-5 || w < 1e-5) continue;
+      const h = u * ay + v * by + w * cy;
+      if (Math.abs(h - y) < 1) out.push({ y: h, paint });
+    }
+    return out;
+  };
+}
+
+/** Whether a line triangle belongs to the centre dash: its first corner is by the centre line. */
+function nearCentre(route: Route, p: number[]): boolean {
+  for (let i = 0; i < route.count; i++) {
+    if (Math.abs(route.x[i] - p[0]) < 0.1 && Math.abs(route.z[i] - p[2]) < 0.1) return true;
+  }
+  return false;
+}
+
+/** Share of road points covered by no layer and by more than one, between two distances. */
+function coverage(route: Route, layers: ReturnType<typeof surface>, from: number, to: number) {
+  let n = 0;
+  let none = 0;
+  let twice = 0;
+  // An odd step, so no point falls on a seam between two segments.
+  for (let s = from + 0.137; s < to; s += 3.0973) {
+    for (const lat of LANES) {
+      const p = route.place(s, lat);
+      const found = layers(p.x, p.z, p.y).length;
+      n++;
+      if (!found) none++;
+      if (found > 1) twice++;
+    }
+  }
+  return { none: none / n, twice: twice / n };
+}
+
+describe('a real road is drawn once', () => {
+  it('has nine real roads to check', () => {
+    expect(roads.length).toBeGreaterThanOrEqual(9);
+  });
+
+  for (const { id, route } of roads) {
+    describe(id, () => {
+      const climb = route.climbs[0];
+      const layers = surface(route);
+
+      it('has one layer of asphalt up the climb', () => {
+        const { none, twice } = coverage(route, layers, climb.start + 40, climb.end - 40);
+        expect(twice).toBeLessThan(0.005);
+        expect(none).toBeLessThan(0.002);
+      });
+
+      it('has road under every metre of the lap, the way down and the turnarounds included', () => {
+        expect(coverage(route, layers, 0, route.length).none).toBeLessThan(0.002);
+      });
+
+      it('rides down on the drawn road', () => {
+        const on = route.retraceOf!;
+        let retraced = 0;
+        let off = 0;
+        let near = Infinity;
+        let far = 0;
+        for (let i = 0; i < route.count; i++) {
+          const j = (i + 1) % route.count;
+          const step = Math.hypot(route.x[j] - route.x[i], route.z[j] - route.z[i]);
+          near = Math.min(near, step);
+          far = Math.max(far, step);
+          if (on[i] < 0) continue;
+          retraced++;
+          const a = Math.floor(on[i]);
+          const t = on[i] - a;
+          expect(on[a], 'lies on road of its own').toBe(-1);
+          off = Math.max(off, Math.abs(route.y[a] + (route.y[a + 1] - route.y[a]) * t - route.y[i]));
+          off = Math.max(off, Math.hypot(route.x[a] + (route.x[a + 1] - route.x[a]) * t - route.x[i], route.z[a] + (route.z[a + 1] - route.z[a]) * t - route.z[i]));
+        }
+        // Everything but the two turnaround loops is ridden twice.
+        expect(retraced * ROUTE_DS).toBeGreaterThan(route.length / 2 - 300);
+        expect(off).toBeLessThan(0.002);
+        expect(near).toBeGreaterThan(1.3);
+        expect(far).toBeLessThan(2.5);
+      });
+
+      it('is one grey where a turnaround loop crosses itself', () => {
+        let overlap = 0;
+        let mixed = 0;
+        for (let i = 0; i < route.count; i++) {
+          if (route.retraceOf![i] >= 0) continue;
+          for (const lat of LANES) {
+            const p = route.place(i * ROUTE_DS + 0.7, lat);
+            const found = layers(p.x, p.z, p.y);
+            if (found.length < 2) continue;
+            overlap++;
+            if (new Set(found.map((f) => f.paint)).size > 1) mixed++;
+          }
+        }
+        expect(overlap, 'the loops cross their own neck').toBeGreaterThan(0);
+        expect(mixed / overlap).toBeLessThan(0.1);
+      });
+
+      it('keeps its gravel shoulders on the climb', () => {
+        const { left, right } = shoulderReach(route);
+        let n = 0;
+        let bare = 0;
+        for (let i = Math.ceil(climb.start / ROUTE_DS); i < climb.end / ROUTE_DS; i++) {
+          n += 2;
+          if (left[i] <= ROAD_HALF_WIDTH + 0.05) bare++;
+          if (right[i] <= ROAD_HALF_WIDTH + 0.05) bare++;
+        }
+        expect(bare / n).toBeLessThan(0.03);
+      });
+
+      it('has every painted name lying on top of the asphalt', () => {
+        let checked = 0;
+        let wrong = 0;
+        for (const big of route.climbs.filter(isBigClimb)) {
+          for (const paint of planRoadPaint(big.start + 30, big.end - 25, route.def.seed + Math.round(big.start), 'ride')) {
+            const at = paintAt(route, paint);
+            const polygons = roadPatch(route, at.s - paint.length / 2, at.s + paint.length / 2, at.lat - paint.width / 2, at.lat + paint.width / 2, 0.045);
+            let area = 0;
+            for (const poly of polygons) {
+              for (let k = 1; k + 1 < poly.length; k++) {
+                const [a, b, c] = [poly[0], poly[k], poly[k + 1]];
+                const flat = ((b.s - a.s) * (c.lat - a.lat) - (b.lat - a.lat) * (c.s - a.s)) / 2;
+                area -= flat;
+                if (Math.abs(flat) < 1e-3) continue;
+                // Front face up.
+                expect((b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z)).toBeGreaterThan(0);
+                const x = (a.x + b.x + c.x) / 3;
+                const z = (a.z + b.z + c.z) / 3;
+                const y = (a.y + b.y + c.y) / 3;
+                const under = layers(x, z, y);
+                if (!under.length) continue;
+                checked++;
+                const gap = y - Math.max(...under.map((u) => u.y));
+                if (gap < 0.03 || gap > 0.06) wrong++;
+              }
+            }
+            expect(area, 'the whole word is painted').toBeCloseTo(paint.length * paint.width, 3);
+          }
+        }
+        expect(checked).toBeGreaterThan(200);
+        expect(wrong / checked).toBeLessThan(0.002);
+      });
+    });
+  }
+});
+
+describe('other ways round a real road', () => {
+  const { route } = roads.find((r) => r.id === 'vrsic-kranjska-gora')!;
+
+  it('draws the road once when the lap is reversed', () => {
+    const back = new Route({ ...route.def, id: 'vrsic-reversed-test', reversed: true });
+    const { none, twice } = coverage(back, surface(back), 0, 6000);
+    expect(none).toBeLessThan(0.002);
+    expect(twice).toBeLessThan(0.02);
+  });
+
+  it('draws a piece cut from the way down alone', () => {
+    const climb = route.climbs[0];
+    const { route: piece } = excerptRoute(route, climb.end + 600, climb.end + 3600);
+    expect(piece.retraceOf!.every((v) => v < 0)).toBe(true);
+    expect(coverage(piece, surface(piece), 10, piece.length - 10).none).toBeLessThan(0.002);
+  });
+
+  it('paints across the start of the lap without a gap', () => {
+    const polygons = roadPatch(route, -3, 5, -1, 1, 0.045);
+    const area = polygons.reduce((sum, poly) => {
+      for (let k = 1; k + 1 < poly.length; k++) {
+        const [a, b, c] = [poly[0], poly[k], poly[k + 1]];
+        sum -= ((b.s - a.s) * (c.lat - a.lat) - (b.lat - a.lat) * (c.s - a.s)) / 2;
+      }
+      return sum;
+    }, 0);
+    expect(area).toBeCloseTo(16, 3);
+  });
+
+  it('leaves generated loops as they were', () => {
+    const loop = new Route(ROUTES.find((r) => r.id === 'alpine')!);
+    expect(loop.retraceOf).toBeNull();
+  });
+});
