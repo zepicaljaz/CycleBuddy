@@ -6,41 +6,59 @@ import { ROAD_HALF_WIDTH } from './terrainField';
 const PIECE_LENGTH = 1000;
 const STEP = 2; // route samples per road segment (4 m)
 const HASH_CELL = 32;
+const H = ROAD_HALF_WIDTH;
+/** Length of one drawn road segment, metres. */
+export const ROAD_SEGMENT = STEP * ROUTE_DS;
+/** The asphalt's height over the route samples. */
+const LIFT = 0.02;
+/** Width of the painted edge lines. */
+const LINE = 0.14;
+/** The asphalt's strips from left to right: edge line, left lane, right lane, edge line. */
+const STRIPS = [-H, -H + LINE, 0, H - LINE, H];
+
+const cellKey = (x: number, z: number, dx = 0, dz = 0) =>
+  (Math.floor(x / HASH_CELL) + dx + 32768) * 65536 + (Math.floor(z / HASH_CELL) + dz + 32768);
+
+/** Sample runs over road that an earlier sample already covers (a real road's way down). */
+const retraced = (route: Route, i: number) => route.retraceOf != null && route.retraceOf[i] >= 0;
+
+/** The samples that are road of their own, by map cell. */
+function roadCells(route: Route): Map<number, number[]> {
+  const cells = new Map<number, number[]>();
+  for (let i = 0; i < route.count; i++) {
+    if (retraced(route, i)) continue;
+    const k = cellKey(route.x[i], route.z[i]);
+    let arr = cells.get(k);
+    if (!arr) cells.set(k, (arr = []));
+    arr.push(i);
+  }
+  return cells;
+}
 
 /**
  * How far the gravel shoulder may reach on each side before it meets the next
  * carriageway. On a stacked hairpin the two shoulders would otherwise run
  * into each other and the upper terrace covers the lower one.
  */
-function shoulderReach(route: Route): { left: Float32Array; right: Float32Array } {
+export function shoulderReach(route: Route, cells = roadCells(route)): { left: Float32Array; right: Float32Array } {
   const n = route.count;
   const full = ROAD_HALF_WIDTH + 1.4;
-  const key = (ix: number, iz: number) => (ix + 32768) * 65536 + (iz + 32768);
-  const hash = new Map<number, number[]>();
-  for (let i = 0; i < n; i++) {
-    const k = key(Math.floor(route.x[i] / HASH_CELL), Math.floor(route.z[i] / HASH_CELL));
-    let arr = hash.get(k);
-    if (!arr) hash.set(k, (arr = []));
-    arr.push(i);
-  }
   const rawL = new Float32Array(n);
   const rawR = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const rx = -route.tz[i];
     const rz = route.tx[i];
-    const cx = Math.floor(route.x[i] / HASH_CELL);
-    const cz = Math.floor(route.z[i] / HASH_CELL);
     let left = full;
     let right = full;
     for (let dz = -1; dz <= 1; dz++) {
       for (let dx = -1; dx <= 1; dx++) {
-        const arr = hash.get(key(cx + dx, cz + dz));
+        const arr = cells.get(cellKey(route.x[i], route.z[i], dx, dz));
         if (!arr) continue;
         for (const j of arr) {
           let along = Math.abs(j - i);
           if (along > n / 2) along = n - along;
-          // The ride back down this road sits on the same line. A few metres
-          // off is the next terrace of a hairpin.
+          // A few metres off is the next terrace of a hairpin. (The way back down a
+          // real road is not in the cells at all.)
           if (along < 14) continue;
           const vx = route.x[j] - route.x[i];
           const vz = route.z[j] - route.z[i];
@@ -63,6 +81,7 @@ function shoulderReach(route: Route): { left: Float32Array; right: Float32Array 
     let r = rawR[i];
     for (let k = -2; k <= 2; k++) {
       const j = (i + k + n) % n;
+      if (retraced(route, j)) continue;
       l = Math.min(l, rawL[j]);
       r = Math.min(r, rawR[j]);
     }
@@ -79,9 +98,174 @@ const C = {
   verge: new THREE.Color(0x8d8064),
   skirt: new THREE.Color(0x6f6450),
 };
+/**
+ * The road is drawn a little toward the camera so the ground cannot show through it.
+ * Anything painted on it must be drawn further toward the camera still, or the road
+ * covers it at a distance and on a slope, whatever height it is lifted to.
+ */
+export const ROAD_DEPTH = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
+export const ON_ROAD_DEPTH = { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 };
 /** The bank at the road's outer edge: this far out and this far down. */
 const SKIRT_OUT = 0.3;
 const SKIRT_DOWN = 1.2;
+
+/**
+ * Whether a point is within `reach` of the centre line of another stretch of road at the
+ * same height. Only a real road's turnaround loops do that: they cross their own neck.
+ */
+function onOtherRoad(route: Route, cells: Map<number, number[]>, i: number, x: number, y: number, z: number, reach: number): boolean {
+  const n = route.count;
+  const apart = (j: number) => Math.min(Math.abs(i - j), n - Math.abs(i - j)) >= 14;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      for (const a of cells.get(cellKey(x, z, dx, dz)) ?? []) {
+        const b = (a + 1) % n;
+        if (!apart(a) || retraced(route, b)) continue;
+        const vx = route.x[b] - route.x[a];
+        const vz = route.z[b] - route.z[a];
+        // The two ends of a piece cut from a road are not joined.
+        if (b === 0 && Math.hypot(vx, vz) > 24) continue;
+        const t = Math.max(0, Math.min(1, ((x - route.x[a]) * vx + (z - route.z[a]) * vz) / (vx * vx + vz * vz || 1)));
+        if (Math.hypot(x - route.x[a] - vx * t, z - route.z[a] - vz * t) >= reach) continue;
+        if (Math.abs(route.y[a] + (route.y[b] - route.y[a]) * t - y) < 0.3) return true;
+      }
+    }
+  }
+  return false;
+}
+
+/** The sample a road segment starting at sample `i` ends on. Segments start on every `STEP`th sample. */
+function segmentEnd(route: Route, i: number): number {
+  const piece = Math.round(PIECE_LENGTH / ROUTE_DS);
+  const j = Math.min(i + STEP, (Math.floor(i / piece) + 1) * piece, route.count);
+  return j >= route.count ? 0 : j;
+}
+
+const reaches = new WeakMap<Route, { left: Float32Array; right: Float32Array }>();
+
+/**
+ * How far each side of the asphalt reaches from the centre line. In a bend tighter than
+ * half the road's width, the two ends of a segment cross before they get to the edge, and
+ * the road folds over itself: a dark flap on the inside that hides whatever is painted
+ * there. Those ends stop just short of where they cross. Everywhere else it is `H`.
+ */
+function asphaltReach(route: Route): { left: Float32Array; right: Float32Array } {
+  let reach = reaches.get(route);
+  if (reach) return reach;
+  const n = route.count;
+  reach = { left: new Float32Array(n).fill(H), right: new Float32Array(n).fill(H) };
+  // Drawing one end in can fold the segment beside it, so look again until none do.
+  for (let pass = 0, folded = true; folded && pass < 6; pass++) {
+    folded = false;
+    for (let i = 0; i < n; i += STEP) {
+      const j = segmentEnd(route, i);
+      const dx = route.x[j] - route.x[i];
+      const dz = route.z[j] - route.z[i];
+      // The two ends of a piece cut from a road are not joined.
+      if (j === 0 && Math.hypot(dx, dz) > 24) continue;
+      const [ax, az] = rightVector(route, i);
+      const [bx, bz] = rightVector(route, j);
+      // How far forward the segment's centre line goes, seen from either end.
+      const ahead = dx * route.tx[i] + dz * route.tz[i];
+      const aheadFar = dx * route.tx[j] + dz * route.tz[j];
+      if (ahead <= 0 || aheadFar <= 0) continue;
+      for (const side of [-1, 1]) {
+        const arr = side < 0 ? reach.left : reach.right;
+        // The far edge point must stay ahead of the near end's cross-section...
+        const back = side * (bx * route.tx[i] + bz * route.tz[i]);
+        if (ahead + back * arr[j] < 0) {
+          arr[j] = (ahead / -back) * 0.98;
+          folded = true;
+        }
+        // ...and the near edge point behind the far end's.
+        const forth = side * (ax * route.tx[j] + az * route.tz[j]);
+        if (aheadFar - forth * arr[i] < 0) {
+          arr[i] = (aheadFar / forth) * 0.98;
+          folded = true;
+        }
+      }
+    }
+  }
+  reaches.set(route, reach);
+  return reach;
+}
+
+/** A sideways offset as drawn at sample `i`: unchanged, or pressed in where the road is tight. */
+function drawnLat(route: Route, i: number, lat: number): number {
+  const reach = asphaltReach(route);
+  const most = lat < 0 ? reach.left[i] : reach.right[i];
+  return most >= H ? lat : Math.sign(lat) * Math.min(1, Math.abs(lat) / H) * most;
+}
+
+export interface RoadPoint {
+  /** Distance along the route, metres. */
+  s: number;
+  /** Metres right of the centre line. */
+  lat: number;
+  x: number;
+  y: number;
+  z: number;
+}
+
+/**
+ * The part of the asphalt between two distances and two sideways offsets, cut along the
+ * road's own triangles and raised by `lift`. Anything painted with these polygons lies
+ * flat on the drawn road, bends and changes of slope included. Corners run clockwise
+ * seen with distance as x and sideways as y: front face up.
+ */
+export function roadPatch(route: Route, s0: number, s1: number, lat0: number, lat1: number, lift: number): RoadPoint[][] {
+  const out: RoadPoint[][] = [];
+  const stepM = STEP * ROUTE_DS;
+  // One road segment at a time. Distances may run past either end of the lap.
+  for (let s = s0, next = s0; s < s1; s = next) {
+    const lap = Math.floor(s / route.length) * route.length;
+    const i = Math.floor((s - lap) / stepM) * STEP;
+    const j = segmentEnd(route, i);
+    const from = lap + i * ROUTE_DS;
+    const long = ((j || route.count) - i) * ROUTE_DS;
+    next = from + long;
+    const u0 = Math.max(0, (s0 - from) / long);
+    const u1 = Math.min(1, (s1 - from) / long);
+    if (u1 - u0 < 1e-4) continue;
+    for (let strip = 0; strip + 1 < STRIPS.length; strip++) {
+      const a = STRIPS[strip];
+      const b = STRIPS[strip + 1];
+      const v0 = Math.max(a, lat0);
+      const v1 = Math.min(b, lat1);
+      if (v1 - v0 < 1e-4) continue;
+      const rect: [number, number][] = [[u0, v0], [u0, v1], [u1, v1], [u1, v0]];
+      // The quad is two triangles, split from (start, right) to (end, left), as `buildRoad` splits it.
+      for (const half of [1, -1]) {
+        const inside = (p: [number, number]) => half * (1 - p[0] - (p[1] - a) / (b - a));
+        const cut: [number, number][] = [];
+        for (let c = 0; c < rect.length; c++) {
+          const p = rect[c];
+          const q = rect[(c + 1) % rect.length];
+          const dp = inside(p);
+          const dq = inside(q);
+          if (dp >= 0) cut.push(p);
+          if (dp * dq < 0) cut.push([p[0] + ((q[0] - p[0]) * dp) / (dp - dq), p[1] + ((q[1] - p[1]) * dp) / (dp - dq)]);
+        }
+        if (cut.length < 3) continue;
+        out.push(cut.map(([u, v]) => {
+          const across = (v - a) / (b - a);
+          const corner = (idx: number, lat: number) => {
+            const [rx, rz] = rightVector(route, idx);
+            const out = drawnLat(route, idx, lat);
+            return [route.x[idx] + rx * out, route.y[idx] + LIFT + lift, route.z[idx] + rz * out];
+          };
+          // Weights of the triangle's three corners.
+          const tri = half > 0
+            ? [[1 - u - across, corner(i, a)], [across, corner(i, b)], [u, corner(j, a)]] as const
+            : [[1 - u, corner(i, b)], [u + across - 1, corner(j, b)], [1 - across, corner(j, a)]] as const;
+          const at = (axis: number) => tri.reduce((sum, [w, p]) => sum + w * p[axis], 0);
+          return { s: from + u * long, lat: v, x: at(0), y: at(1), z: at(2) };
+        }));
+      }
+    }
+  }
+  return out;
+}
 
 /** Builds the road surface as a set of 1 km meshes (for frustum culling). */
 export function buildRoad(route: Route): THREE.Group {
@@ -92,13 +276,11 @@ export function buildRoad(route: Route): THREE.Group {
     roughness: 0.95,
     metalness: 0,
     envMapIntensity: 0.4,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -4,
+    ...ROAD_DEPTH,
   });
 
-  const H = ROAD_HALF_WIDTH;
-  const shoulder = shoulderReach(route);
+  const cells = roadCells(route);
+  const shoulder = shoulderReach(route, cells);
   const drop = (outer: number) => -0.22 * Math.min(1, Math.max(0, outer - H) / 1.4);
 
   const samplesPerPiece = Math.round(PIECE_LENGTH / ROUTE_DS);
@@ -123,10 +305,22 @@ export function buildRoad(route: Route): THREE.Group {
         j = 0;
         if (Math.hypot(route.x[0] - route.x[i], route.z[0] - route.z[i]) > 24) continue;
       }
+      // The way back down is already drawn.
+      if (retraced(route, i) && retraced(route, j)) continue;
       const at = (idx: number, lat: number, dy: number) => {
         const [rx, rz] = rightVector(route, idx);
-        return [route.x[idx] + rx * lat - ox, route.y[idx] + 0.02 + dy, route.z[idx] + rz * lat - oz];
+        const out = drawnLat(route, idx, lat);
+        return [route.x[idx] + rx * out - ox, route.y[idx] + LIFT + dy, route.z[idx] + rz * out - oz];
       };
+      // Where a turnaround loop crosses its own neck, nothing of one arm is painted
+      // across the other's asphalt, and both are one grey so the overlap cannot show.
+      const over = (lat: number, reach = H - 0.15) => {
+        if (route.retraceOf == null) return false;
+        const p = at(i, lat, 0);
+        const q = at(j, lat, 0);
+        return onOtherRoad(route, cells, i, (p[0] + q[0]) / 2 + ox, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + oz, reach);
+      };
+      const crossing = over(0, H * 2);
       const span = (
         a0: number, b0: number, a1: number, b1: number,
         ya0: number, yb0: number, ya1: number, yb1: number, c: THREE.Color,
@@ -142,17 +336,24 @@ export function buildRoad(route: Route): THREE.Group {
       // Inside a hairpin there is no gravel strip (the other leg is too close) and the
       // ground falls ~0.7 m at the asphalt edge; without this the road was a slab you could
       // see under. Elsewhere it sits under the grass.
-      span(-l0 - SKIRT_OUT, -l0, -l1 - SKIRT_OUT, -l1, drop(l0) - SKIRT_DOWN, drop(l0), drop(l1) - SKIRT_DOWN, drop(l1), C.skirt);
-      span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge);
-      span(-H, -H + 0.14, -H, -H + 0.14, 0, 0, 0, 0, C.line);
-      span(-H + 0.14, 0, -H + 0.14, 0, 0, 0, 0, 0, C.asphalt);
-      span(0, H - 0.14, 0, H - 0.14, 0, 0, 0, 0, C.asphaltAlt);
-      span(H - 0.14, H, H - 0.14, H, 0, 0, 0, 0, C.line);
-      span(H, r0, H, r1, 0, drop(r0), 0, drop(r1), C.verge);
-      span(r0, r0 + SKIRT_OUT, r1, r1 + SKIRT_OUT, drop(r0), drop(r0) - SKIRT_DOWN, drop(r1), drop(r1) - SKIRT_DOWN, C.skirt);
+      const [farLeft, leftLine, centre, rightLine, farRight] = STRIPS;
+      if (!(crossing && over((-l0 - H) / 2 - 0.2, H))) {
+        span(-l0 - SKIRT_OUT, -l0, -l1 - SKIRT_OUT, -l1, drop(l0) - SKIRT_DOWN, drop(l0), drop(l1) - SKIRT_DOWN, drop(l1), C.skirt);
+        span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge);
+      }
+      const left = crossing && over((farLeft + leftLine) / 2) ? C.asphalt : C.line;
+      const right = crossing && over((rightLine + farRight) / 2) ? C.asphalt : C.line;
+      span(farLeft, leftLine, farLeft, leftLine, 0, 0, 0, 0, left);
+      span(leftLine, centre, leftLine, centre, 0, 0, 0, 0, C.asphalt);
+      span(centre, rightLine, centre, rightLine, 0, 0, 0, 0, crossing ? C.asphalt : C.asphaltAlt);
+      span(rightLine, farRight, rightLine, farRight, 0, 0, 0, 0, right);
+      if (!(crossing && over((r0 + H) / 2 + 0.2, H))) {
+        span(H, r0, H, r1, 0, drop(r0), 0, drop(r1), C.verge);
+        span(r0, r0 + SKIRT_OUT, r1, r1 + SKIRT_OUT, drop(r0), drop(r0) - SKIRT_DOWN, drop(r1), drop(r1) - SKIRT_DOWN, C.skirt);
+      }
       // dashed centre line: 3 m dash every 9 m
       const sMeters = i * ROUTE_DS;
-      if (sMeters % 9 < 4) {
+      if (sMeters % 9 < 4 && !(crossing && over(0, H))) {
         quad(at(i, -0.07, 0.01), at(i, 0.07, 0.01), at(j, -0.07, 0.01), at(j, 0.07, 0.01), C.line);
       }
     }

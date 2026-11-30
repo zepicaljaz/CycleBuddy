@@ -37,7 +37,8 @@ results, so riding costs no more CPU or GPU than a generated road.
    pieces are softened over ~30 m.
 4. **Closing the lap.** Every route in the game is a loop, so the road turns in a balloon
    loop (60° in, 300° round, 60° out, radius 16 m; closes exactly) at the top and the
-   bottom and comes back down the same line. Up and down share the asphalt.
+   bottom and comes back down the same line. Up and down share the asphalt: the game lays
+   the way down onto the way up and draws it once (see "One road up and down").
 5. **Terrain grids.** 25 m grid within 4 km of the road, 100 m grid out to 15 km (view
    distance is 6–15 km). Near the road the terrain is pulled onto the road's elevation
    (fades out by 600 m), so the road sits on a bench and not in a trench.
@@ -222,6 +223,45 @@ Built with `node scripts/real-track/build.mjs giau`. Same rules as Vršič, with
 - The turn at the pass and the turn on Via IV Novembre are the same small balloon as Vršič, so the ride comes back down this road and can climb it again.
 - Towns, measured from the valley end: Selva di Cadore on the opening street (the square is about 160 m along). The pass is not a town. There is one restaurant there, the same cabin used on the cols, and the OpenStreetMap parking stays. Rifugio Fedare is beside the road at about 1,990 m. It is not a town.
 - Parking from OpenStreetMap: three lots at the pass, and the lot at Rifugio Piezza (Da Aurelio) at about 2,150 m. The mountain is the limestone colours. The treeline is 2,000 m, so the forest holds to Fedare and the top is open meadow. Woods and houses are still generated.
+
+## One road up and down
+
+The track file holds the way down as its own points, thinned at other places than the way
+up, so the two lines differ by a few centimetres (at worst 0.4 m sideways; as 4 m road
+pieces, the two surfaces were up to 0.3 m apart in height). Drawn both, as the game did until Nov 2026, the two
+copies crossed each other on every real road: two greys in patches, a doubled centre
+line, painted names half under the asphalt, and gravel shoulders trimmed away on about
+80 % of each climb, because the shoulder code took the way back for the next leg of a
+hairpin.
+
+Now (`src/routes/retrace.ts`):
+
+- `findRetraced` marks every sample that runs within 0.5 m of an earlier stretch of road
+  for 50 m or more. A shorter overlap is a turnaround loop touching itself and stays road
+  of its own.
+- `Route` moves those samples onto the earlier line and height, before grades are worked
+  out, so riders go down on exactly the road they came up. `route.retraceOf` says where
+  each one lies. `excerptRoute` marks the piece it cuts anew.
+- `buildRoad` draws no segment whose two ends are both marked, and the shoulder trim
+  reads only unmarked samples.
+- Where a turnaround loop crosses its own neck, both arms are one grey, and neither
+  paints a line or lays gravel across the other.
+- Painted names are cut along the road's own triangles (`roadPatch` in `road.ts`), so no
+  letter dips under the asphalt in a bend. This goes for generated roads too.
+
+Three more things hid names or spoiled the tightest bends, found by looking at the game:
+
+- The road is drawn toward the camera with a polygon offset (`ROAD_DEPTH`), so paint
+  lifted 4.5 cm still vanished a few dozen metres ahead and on steep bits. Anything
+  painted on the asphalt uses `ON_ROAD_DEPTH` as well as a lift. A height check alone
+  cannot catch this.
+- Where a bend is tighter than half the road's width (11 segments on four real roads) the
+  asphalt folded over on the inside. `asphaltReach` draws the inner edge in to where the
+  segment's ends would cross.
+- A word across a bend under 10 m radius is squashed on the inside until it cannot be
+  read. `placeRoadPaint` (`climbs.ts`) slides it up to 32 m to open road, or drops it.
+
+`src/world/road.test.ts` holds all of it on every real road.
 
 ## Hairpins and the ground mesh
 

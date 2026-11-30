@@ -375,7 +375,8 @@ describe('land cover', () => {
 
   describe('roads without cover look exactly as before', () => {
     // Chunk colours and props of the generated look. A deliberate change to it updates these
-    // numbers (last: 2026-11-30, no worn verge tint on a hairpin bank).
+    // numbers (last: 2026-11-30, real roads lay the way down onto the way up: the road
+    // line moved by centimetres, so the cells beside it changed; Stelvio only).
     const cases: { name: string; route: () => Route; s: number; picks: number[][]; props: number; p: number }[] = [
       {
         name: 'alpine (generated)',
@@ -397,15 +398,15 @@ describe('land cover', () => {
           const def = realClimbRoute(REAL_CLIMB_MAP.get('stelvio-prato')!);
           return new Route({ ...def, scenery: { ...def.scenery, treeline: 2050, snowline: 2850, rockTone: undefined } });
         },
-        s: 17071684.79380231,
+        s: 16805979.779683113,
         picks: [
-          [0.2439509779214859, 0.21777144074440002, 0.1604863405227661],
-          [0.19778938591480255, 0.22899891436100006, 0.057069823145866394],
-          [0.25815778970718384, 0.22828862071037292, 0.16600407660007477],
-          [0.2651093602180481, 0.2816001772880554, 0.10906588286161423],
+          [0.24394889175891876, 0.21776963770389557, 0.16048498451709747],
+          [0.19777698814868927, 0.22898434102535248, 0.05706631764769554],
+          [0.2581527531147003, 0.22828446328639984, 0.1660015881061554],
+          [0.25086748600006104, 0.24301029741764069, 0.1398615539073944],
         ],
-        props: 786,
-        p: 16270008.656056318,
+        props: 792,
+        p: 16508163.328182776,
       },
     ];
     for (const c of cases) {
