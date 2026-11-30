@@ -22,6 +22,7 @@ physics, AI, world and HUD read.
 - Trainer limit: every sample stays under 16 % (`route.test.ts`). Descents are capped at -15.2 % when scaled.
 - At most 255 sections (section index is a `Uint8Array`). Grades within ±30 %.
 - `ClimbDef.inspiredBy` says in plain words what a climb is modelled on. Never a race trademark as a name.
+- `Climb.start` is where both ride modes time from. `ClimbDef.startFrac` moves it past a gentle run-in; `Climb.foot` stays at the bottom of the road section.
 - Real climb gradients come only from published profiles with sources (`real/`). Generated loops are fictional; don't put a real climb's name on one.
 - `Route.sample(s, out)` and `place(s, lateral, out)` take an `out` object. In per-frame or per-step code pass a reused one; don't allocate. See `docs/PERFORMANCE.md`.
 

@@ -46,9 +46,21 @@ function esc(s: string): string {
 }
 
 /** Minutes up a climb at about 95% of FTP: VAM is close to 310 × W/kg. */
-export function climbMinutes(c: RealClimb, ftpWkg: number): number {
+export function climbMinutes(c: Pick<RealClimb, 'gain' | 'lengthKm'>, ftpWkg: number): number {
   const vam = 310 * ftpWkg * 0.95;
   return Math.round((c.gain / vam) * 60 + c.lengthKm * 0.6);
+}
+
+/** Puts the climb as the game times it on the card of the day, once its road is built. */
+export function paintTodayFacts(root: ParentNode, climb: { length: number; gain: number; avgGrade: number }, ftpWkg: number): void {
+  const set = (fact: string, text: string) => {
+    const el = root.querySelector(`[data-fact="${fact}"]`);
+    if (el) el.textContent = text;
+  };
+  set('length', `${(climb.length / 1000).toFixed(1)} km`);
+  set('average', `${(climb.avgGrade * 100).toFixed(1)}%`);
+  set('gain', `${Math.round(climb.gain)} m`);
+  if (ftpWkg > 0) set('minutes', `${climbMinutes({ gain: climb.gain, lengthKm: climb.length / 1000 }, ftpWkg)} min`);
 }
 
 export function homeHtml(rider: HomeRider, logo: string): string {
@@ -65,10 +77,10 @@ export function homeHtml(rider: HomeRider, logo: string): string {
         <p class="hm-today-side">Today's climb. From ${esc(today.side)}, ${esc(today.country)}</p>
         <canvas class="hm-today-profile" data-climb-profile="${today.id}" aria-hidden="true"></canvas>
         <dl class="hm-today-facts">
-          <div><dt>Length</dt><dd>${today.lengthKm.toFixed(1)} km</dd></div>
-          <div><dt>Average</dt><dd>${today.avgGrade.toFixed(1)}%</dd></div>
-          <div><dt>Gain</dt><dd>${Math.round(today.gain)} m</dd></div>
-          <div><dt>You, about</dt><dd>${wkg > 0 ? `${climbMinutes(today, wkg)} min` : '–'}</dd></div>
+          <div><dt>Length</dt><dd data-fact="length">${today.lengthKm.toFixed(1)} km</dd></div>
+          <div><dt>Average</dt><dd data-fact="average">${today.avgGrade.toFixed(1)}%</dd></div>
+          <div><dt>Gain</dt><dd data-fact="gain">${Math.round(today.gain)} m</dd></div>
+          <div><dt>You, about</dt><dd data-fact="minutes">${wkg > 0 ? `${climbMinutes(today, wkg)} min` : '–'}</dd></div>
         </dl>
         <p class="hm-today-line">${esc(today.famousFor)}</p>
         <button class="btn primary" type="button" data-ride-climb="${today.id}">Ride it now</button>

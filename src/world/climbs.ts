@@ -361,8 +361,8 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
       graffiti.push(...planRoadPaint(climb.start + 30, climb.end - 25, route.def.seed + Math.round(climb.start), 'ride'));
     }
 
-    // Stone walls above steep drops anywhere on the climb.
-    const i0 = idxAt(climb.start);
+    // Stone walls above steep drops anywhere on the climb's road, the run-in to the start line too.
+    const i0 = idxAt(climb.foot);
     const i1 = idxAt(climb.end);
     for (let i = i0; i <= i1; i++) {
       for (const side of [0, 1] as const) {

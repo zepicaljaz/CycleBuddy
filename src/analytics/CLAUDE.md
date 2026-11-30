@@ -4,7 +4,7 @@ Training numbers after a ride: overview, fitness/fatigue/form, power curve and z
 
 ## What lives here
 - `metrics.ts`: the training maths. Ride load (NP, IF, TSS), FTP on the day (`ftpTimeline`), fitness/fatigue/form (`loadSeries`, 42 and 7 days), form bands, ramp, power curve (`powerData`, `mergeCurves`), FTP estimate, zones, decoupling.
-- `model.ts`: ride lists and totals: ride kinds, week and month buckets, sorting, segment (climb) series, goals, calendar grid, number formatting.
+- `model.ts`: ride lists and totals: ride kinds, week and month buckets, sorting, segment (climb) series, goals, calendar grid, number formatting. A climb's best and chart use only attempts over the latest attempt's length (`ranked`); the table lists all.
 - `view.ts`: the six pages as HTML strings (`analyticsHtml`), ride traces (`rideTraceHtml`), `powerRides`.
 - `charts.ts`: SVG charts (load, form, columns, power curve, dots, segments). One `plot()` frame: SVG body with `viewBox` + `preserveAspectRatio="none"`, axis labels as HTML so they stay readable at any width.
 - `shape.ts`: small ride sketches: elevation and grade profiles, power bars by zone.

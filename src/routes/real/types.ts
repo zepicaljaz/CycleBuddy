@@ -28,6 +28,12 @@ export interface RealClimb {
   kmGrades: number[];
   /** Length of the last entry in kmGrades, in km (1 when the climb ends on a whole km). */
   lastKmLength: number;
+  /**
+   * Km along the profile where the timed climb starts, past a gentle opening, so the start line
+   * sits directly below the climbing. Hill climb and Free ride both time from here. The road and
+   * its gradients are unchanged. Omitted: timed from the foot.
+   */
+  timedFromKm?: number;
   /** Where along the climb the hairpins sit: 'top' (most in the upper part), 'bottom', 'even', 'steep'. */
   hairpinsWhere?: 'top' | 'bottom' | 'even' | 'steep';
   description: string;

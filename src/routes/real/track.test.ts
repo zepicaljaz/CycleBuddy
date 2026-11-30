@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { getRoute, ROUTE_DS } from '../route';
+import { getRoute, ROUTE_DS, type Route } from '../route';
 import { REAL_CLIMB_MAP } from './data';
 import { ensureAllTracks, hasRealRoad, realClimbRoute } from './build';
 import { findHairpins } from '../../world/climbs';
@@ -12,11 +12,51 @@ import { ventouxAntennaGroup } from '../../world/ventouxAntenna';
 // Real-road tracks load on demand in the game (routes/real/build.ts); these tests build them synchronously.
 await ensureAllTracks();
 
+/**
+ * The road's published climb, from the foot of its profile. The game may time it from further
+ * up (`timedFromKm`, checked in "timed start lines"); the road itself is measured from here.
+ */
+function publishedClimb(route: Route) {
+  const climb = route.climbs[0];
+  const startElevation = route.elevationAt(climb.foot);
+  const length = climb.end - climb.foot;
+  const gain = climb.summitElevation - startElevation;
+  return { ...climb, start: climb.foot, startElevation, length, gain, avgGrade: gain / length };
+}
+
+describe('timed start lines on the real roads', () => {
+  // Metres past the foot of the published profile.
+  for (const [id, past] of [
+    ['vrsic-kranjska-gora', 0],
+    ['alpe-dhuez-bourg-doisans', 700],
+    ['stelvio-prato', 1000],
+    ['ventoux-bedoin', 1290],
+    ['krvavec-cerklje', 310],
+    ['tourmalet-luz', 0],
+    ['galibier-valloire', 0],
+    ['angliru-la-vega', 0],
+    ['giau-selva', 0],
+  ] as const) {
+    it(`${id} is timed from ${past} m up its profile`, () => {
+      const climb = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).climbs[0];
+      expect(Math.abs(climb.start - climb.foot - past)).toBeLessThan(15);
+    });
+  }
+
+  it('times Vršič from the Pišnica bridge, not from the road into Kranjska Gora', () => {
+    const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('vrsic-kranjska-gora')!));
+    const climb = route.climbs[0];
+    expect(climb.start).toBe(route.sectionStart[1]);
+    expect(climb.start).toBeGreaterThan(1400);
+    expect(climb.startElevation).toBeCloseTo(850, -1);
+  });
+});
+
 describe('Vršič on its real road', () => {
   const c = REAL_CLIMB_MAP.get('vrsic-kranjska-gora')!;
   const def = realClimbRoute(c);
   const route = getRoute(def);
-  const climb = route.climbs[0];
+  const climb = publishedClimb(route);
 
   it('uses the OpenStreetMap line', () => {
     expect(hasRealRoad(c.id)).toBe(true);
@@ -24,7 +64,7 @@ describe('Vršič on its real road', () => {
   });
 
   it('starts on the way out of Kranjska Gora and keeps the published climb from the bridge', () => {
-    expect(climb.start).toBe(0);
+    expect(climb.start).toBe(route.sectionStart[1]);
     expect(route.y[0]).toBeLessThan(850);
     const published = route.def.sections[1].length;
     expect(Math.abs(published - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.02);
@@ -130,7 +170,7 @@ describe("Alpe d'Huez on its real road", () => {
   const c = REAL_CLIMB_MAP.get('alpe-dhuez-bourg-doisans')!;
   const def = realClimbRoute(c);
   const route = getRoute(def);
-  const climb = route.climbs[0];
+  const climb = publishedClimb(route);
 
   it('uses the OpenStreetMap line', () => {
     expect(hasRealRoad(c.id)).toBe(true);
@@ -192,7 +232,7 @@ describe('Passo dello Stelvio from Prato on its real road', () => {
   const c = REAL_CLIMB_MAP.get('stelvio-prato')!;
   const def = realClimbRoute(c);
   const route = getRoute(def);
-  const climb = route.climbs[0];
+  const climb = publishedClimb(route);
 
   it('uses the OpenStreetMap line of the SS 38', () => {
     expect(hasRealRoad(c.id)).toBe(true);
@@ -268,7 +308,7 @@ describe('Mont Ventoux from Bédoin on its real road', () => {
   const c = REAL_CLIMB_MAP.get('ventoux-bedoin')!;
   const def = realClimbRoute(c);
   const route = getRoute(def);
-  const climb = route.climbs[0];
+  const climb = publishedClimb(route);
   const origin = (def.track as { origin?: { lat: number; lon: number } }).origin!;
   const R = 6371000;
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -397,7 +437,7 @@ describe('Col du Tourmalet from Luz-Saint-Sauveur on its real road', () => {
   const c = REAL_CLIMB_MAP.get('tourmalet-luz')!;
   const def = realClimbRoute(c);
   const route = getRoute(def);
-  const climb = route.climbs[0];
+  const climb = publishedClimb(route);
   const origin = (def.track as { origin?: { lat: number; lon: number } }).origin!;
   const R = 6371000;
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -547,7 +587,7 @@ describe("Alto de l'Angliru from La Vega on its real road", () => {
   const c = REAL_CLIMB_MAP.get('angliru-la-vega')!;
   const def = realClimbRoute(c);
   const route = getRoute(def);
-  const climb = route.climbs[0];
+  const climb = publishedClimb(route);
   const origin = (def.track as { origin?: { lat: number; lon: number } }).origin!;
   const R = 6371000;
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -725,7 +765,7 @@ describe('Col du Galibier from Valloire on its real road', () => {
   const c = REAL_CLIMB_MAP.get('galibier-valloire')!;
   const def = realClimbRoute(c);
   const route = getRoute(def);
-  const climb = route.climbs[0];
+  const climb = publishedClimb(route);
   const origin = (def.track as { origin?: { lat: number; lon: number } }).origin!;
   const R = 6371000;
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -836,7 +876,7 @@ describe('Passo Giau from Selva di Cadore on its real road', () => {
   const c = REAL_CLIMB_MAP.get('giau-selva')!;
   const def = realClimbRoute(c);
   const route = getRoute(def);
-  const climb = route.climbs[0];
+  const climb = publishedClimb(route);
   const origin = (def.track as { origin?: { lat: number; lon: number } }).origin!;
   const R = 6371000;
   const rad = (d: number) => (d * Math.PI) / 180;
@@ -977,7 +1017,7 @@ describe('Krvavec on its real road', () => {
   const c = REAL_CLIMB_MAP.get('krvavec-cerklje')!;
   const def = realClimbRoute(c);
   const route = getRoute(def);
-  const climb = route.climbs[0];
+  const climb = publishedClimb(route);
   const origin = (def.track as { origin?: { lat: number; lon: number } }).origin!;
   const R = 6371000;
   const rad = (d: number) => (d * Math.PI) / 180;

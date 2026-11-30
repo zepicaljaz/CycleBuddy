@@ -75,8 +75,9 @@ Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs,
 
 - **Real climbs:** `src/routes/real/climbs.json` holds 22 climbs (Stelvio, Alpe d'Huez, Ventoux,
   Mortirolo, Vršič, Mangart, Krvavec…). Per-km gradients are rebuilt from published profiles,
-  each with its sources. Published length, gain and hairpin count are kept. A climb whose
-  gradients don't add up to its gain is dropped (`checkClimb`).
+  each with its sources. The road keeps the published length, gain and hairpin count. A climb
+  whose gradients don't add up to its gain is dropped (`checkClimb`). Where a profile opens
+  flat, the climb is timed from further up, directly below the climbing (`timedFromKm`).
 - **Real road 1:1:** Vršič, Alpe d'Huez, Passo dello Stelvio from Prato, Mont Ventoux from
   Bédoin, Col du Tourmalet from Luz-Saint-Sauveur, Alto de l'Angliru from La Vega, Col du
   Galibier from Valloire, Passo Giau from Selva di Cadore and Krvavec from Grad to Plaža run

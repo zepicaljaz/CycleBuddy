@@ -47,6 +47,7 @@
    9.5
   ],
   "lastKmLength": 0.3,
+  "timedFromKm": 1,
   "description": "The east side climbs out of the Vinschgau valley past Gomagoi and Trafoi, then stacks 48 numbered hairpins up a bare wall below the Ortler glaciers to 2,758 m, one of the highest paved passes in the Alps. The Giro has crossed it many times, usually as its highest point of the race, and Fausto Coppi's 1953 attack here is part of Giro legend.",
   "famousFor": "48 numbered hairpins on the Prato side; Giro's highest point (Cima Coppi); Coppi 1953",
   "sources": [
@@ -93,6 +94,7 @@
    1.7
   ],
   "lastKmLength": 0.59,
+  "timedFromKm": 0.7,
   "description": "From the Romanche valley floor the road kicks straight into its steepest ramps and then winds through 21 numbered hairpins, each signed with the names of past stage winners, to the ski resort. It is the Tour de France's most famous summit finish, with huge roadside crowds, including the Dutch corner at hairpin 7.",
   "famousFor": "21 numbered hairpins; the Tour de France summit finish",
   "sources": [
@@ -147,6 +149,7 @@
    11.3
   ],
   "lastKmLength": 0.3,
+  "timedFromKm": 1.29,
   "description": "After an easy start through vineyards, the road turns sharp left at Saint-Estève into a long forest section at around 9-10 %, then breaks out at Chalet Reynard onto the white, treeless scree slopes to the weather station at the top. The 'Giant of Provence' is famous for wind and heat, and for the memorial to Tom Simpson, who died near the summit during the 1967 Tour.",
   "famousFor": "Giant of Provence; lunar summit; Tom Simpson memorial",
   "sources": [
@@ -726,6 +729,7 @@
    11.8
   ],
   "lastKmLength": 0.2,
+  "timedFromKm": 0.31,
   "description": "The Pogi Challenge climb: from the crossroads in Grad, near Dvorje and Cerklje na Gorenjskem, the road turns right off road 639 and climbs past Ambrož pod Krvavcem and Planina Jezerca to Plaža beside Hotel Krvavec. The first kilometres are the steepest, there is a short dip near km 3, then a hard run through Ambrož to Jezerca and a steeper finish across the pastures to 1,594 m. It is Tadej Pogačar's home climb and the finish of the Tour of Slovenia 2024 stage to Plaža.",
   "famousFor": "Pogačar's home climb; Pogi Challenge finish; Tour of Slovenia summit at Plaža",
   "sources": [
@@ -775,6 +779,7 @@
    8.6
   ],
   "lastKmLength": 0.59,
+  "timedFromKm": 2,
   "description": "From Fusch the road climbs gently to the Ferleiten toll gate, then settles into 10-11 % for 12 km up the Hohe Tauern toll road past Piffkar and Hexenküche to the Fuscher Törl at 2,394 m, facing Austria's highest peaks. It is a regular feature of the Tour of Austria and of big amateur hill climbs.",
   "famousFor": "Austria's great alpine toll road; 12 km at 10 %",
   "sources": [
@@ -889,6 +894,7 @@
    10
   ],
   "lastKmLength": 1,
+  "timedFromKm": 5,
   "description": "After 5 km of valley road past the basilica of Covadonga, the climb rears up into the Picos de Europa, with the steep La Huesera section and the Mirador de la Reina, a short descent near the top and a final ramp to the glacial lakes Enol and Ercina. It has been the Vuelta's signature summit finish since 1983.",
   "famousFor": "The Vuelta's signature summit finish (since 1983)",
   "sources": [

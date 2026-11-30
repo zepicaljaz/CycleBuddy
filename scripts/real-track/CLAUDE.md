@@ -26,7 +26,7 @@ ground rules: `docs/REAL_ROADS.md`.
 ## Add a new road
 1. The climb must exist in `data/real-climbs.research.json` and in `src/routes/real/climbs.json` (same id), with published sources.
 2. Fetch the OSM ways into `data/osm/<name>.json`.
-3. Add a config: `id`/`climbId`, `osm`, `from`/`to` points, `climbStartWay` (way name) or `climbStart` (coordinate), `summit` (a `mountain_pass` node), elevations, `hairpins` 'up' or 'down', `towns` (metres from the valley end), optional `leadIn`, `climbFromSection`, `places`, `cover`, `minRadius`.
+3. Add a config: `id`/`climbId`, `osm`, `from`/`to` points, `climbStartWay` (way name) or `climbStart` (coordinate), `summit` (a `mountain_pass` node), elevations, `hairpins` 'up' or 'down', `towns` (metres from the valley end), optional `leadIn`, `places`, `cover`, `minRadius`.
 4. Build, check, then add a `describe` for it in `src/routes/real/track.test.ts`.
 5. `npm run track-index` (regenerates `src/routes/real/trackIndex.json`; `trackIndex.test.ts` fails without it). The game finds the road by its file name; tracks load on demand.
 6. Add the road to `ATTRIBUTION.md` and a section to `docs/REAL_ROADS.md`.

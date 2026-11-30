@@ -187,6 +187,7 @@ export function launchQuickRace(input: QuickRaceInput): QuickLaunch | null {
     name: stage.name,
     inspiredBy: stage.inspiredBy,
     start: startS,
+    foot: startS,
     end: finishS,
     length: Math.max(1, finishS - startS),
     gain,

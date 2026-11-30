@@ -23,25 +23,32 @@ describe('real climb data', () => {
       const route = getRoute(realClimbRoute(c));
       const climb = route.climbs.find((x) => x.id === c.id)!;
       expect(climb, c.id).toBeTruthy();
-      const valley = route.def.track?.climbFromSection === 0;
-      if (valley) {
-        const published = route.def.sections[1].length;
-        expect(Math.abs(published / 1000 - c.lengthKm) / c.lengthKm, `${c.id} published length`).toBeLessThan(0.04);
-        expect(climb.length, `${c.id} includes the valley`).toBeGreaterThan(c.lengthKm * 1000);
-        const bridge = Math.round(route.sectionStart[1] / ROUTE_DS);
-        expect(Math.abs(route.y[bridge] - c.startElevation), `${c.id} profile start`).toBeLessThan(8);
-        const profileGain = climb.summitElevation - route.y[bridge];
-        expect(Math.abs(profileGain - c.gain) / c.gain, `${c.id} gain`).toBeLessThan(0.06);
-      } else {
-        expect(Math.abs(climb.length / 1000 - c.lengthKm) / c.lengthKm, `${c.id} length`).toBeLessThan(0.04);
-        expect(Math.abs(climb.gain - c.gain) / c.gain, `${c.id} gain`).toBeLessThan(0.06);
-      }
+      // The road carries the whole published profile, from the foot of section 1 to the summit.
+      const foot = Math.round(climb.foot / ROUTE_DS);
+      expect(climb.foot, `${c.id} foot`).toBe(route.sectionStart[1]);
+      expect(Math.abs((climb.end - climb.foot) / 1000 - c.lengthKm) / c.lengthKm, `${c.id} length`).toBeLessThan(0.04);
+      expect(Math.abs(route.y[foot] - c.startElevation), `${c.id} profile start`).toBeLessThan(8);
+      expect(Math.abs(climb.summitElevation - route.y[foot] - c.gain) / c.gain, `${c.id} gain`).toBeLessThan(0.06);
+      // The timed climb starts `timedFromKm` up that profile and ends at the same summit.
+      const skipped = (c.timedFromKm ?? 0) / c.lengthKm;
+      expect(Math.abs(climb.start - climb.foot - skipped * (climb.end - climb.foot)), `${c.id} start line`).toBeLessThan(5);
+      expect(climb.length, `${c.id} timed length`).toBe(climb.end - climb.start);
       if (c.hairpinsKnown) {
         // A real road keeps its published signs on the sharpest bends. The plain
         // turn counter also sees the finish-street corners, which are not numbered.
         const found = route.def.track?.hairpinCount ? findHairpins(route, climb).length : countHairpins(route, climb.start, climb.end);
         expect(Math.abs(found - c.hairpins), `${c.id} hairpins`).toBeLessThanOrEqual(route.def.track ? 0 : 1);
       }
+    }
+  });
+
+  it('starts every timed climb directly below the climbing', () => {
+    for (const c of REAL_CLIMBS) {
+      const route = getRoute(realClimbRoute(c));
+      const climb = route.climbs.find((x) => x.id === c.id)!;
+      // No flat opening: at least 3 % over the first 500 m from the start line.
+      const opening = (route.elevationAt(climb.start + 500) - route.elevationAt(climb.start)) / 500;
+      expect(opening, `${c.id} first 500 m`).toBeGreaterThan(0.03);
     }
   });
 

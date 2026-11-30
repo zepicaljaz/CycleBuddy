@@ -151,7 +151,7 @@ type RealTownFile = {
   source: string;
   towns: (TrackTown & { osm: { all: number; houses: number; front: number }; front: [number, number][]; back: [number, number][] })[];
 };
-type TrackFile = TrackDef & { id: string; sections: number[]; town?: TrackTown; towns?: TrackTown[]; climbFromSection?: number };
+type TrackFile = TrackDef & { id: string; sections: number[]; town?: TrackTown; towns?: TrackTown[] };
 
 /**
  * Real road lines built by scripts/real-track/build.mjs. The file name is the climb id.
@@ -227,13 +227,13 @@ export function realRoadDifficulty(c: RealClimb): Difficulty {
   return difficultyFor(c.summitElevation - c.startElevation);
 }
 
-/**
- * A climb on its real road: the OpenStreetMap line with the published profile laid
- * along it, up and back down the same way. Section 0 is the valley before the
- * published profile, section 1 the profile, section 2 the turn at the top, the
- * descent and the turn at the bottom. climbFromSection 0 starts the ride at the
- * beginning of the valley (Vršič, in Kranjska Gora).
- */
+/** The climb on a road whose section 1 is its published profile, timed from `timedFromKm` along it. */
+function climbOnProfile(c: RealClimb): ClimbDef {
+  const def: ClimbDef = { id: c.id, name: c.name, inspiredBy: `From ${c.side} · ${c.country}`, fromSection: 1, toSection: 1 };
+  if (c.timedFromKm) def.startFrac = c.timedFromKm / c.lengthKm;
+  return def;
+}
+
 /** A town measured from the start of the road, placed in whichever section that distance falls in. */
 function townOnTrack(sections: number[], place: TrackTown, real?: RealTownHouses): TownDef {
   const mid = (place.fromM + place.toM) / 2;
@@ -251,6 +251,13 @@ function townOnTrack(sections: number[], place: TrackTown, real?: RealTownHouses
   return { name: place.name, section, along: mid - start, length, ...(real ? { real } : {}) };
 }
 
+/**
+ * A climb on its real road: the OpenStreetMap line with the published profile laid
+ * along it, up and back down the same way. Section 0 is the valley before the
+ * published profile, section 1 the profile, section 2 the turn at the top, the
+ * descent and the turn at the bottom. The ride can start in the valley (Vršič, on
+ * the way out of Kranjska Gora); the climb is timed along section 1 only.
+ */
 function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
   const seed = hashId(c.id) % 100000;
   const avg = (sec: number) => {
@@ -275,7 +282,7 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
     seed,
     startElevation: t.y[0],
     sections,
-    climbs: [{ id: c.id, name: c.name, inspiredBy: `From ${c.side} · ${c.country}`, fromSection: t.climbFromSection ?? 1, toSection: 1 }],
+    climbs: [climbOnProfile(c)],
     scenery: {
       mountainHeight: Math.max(500, Math.min(2200, relief * 1.25 + 300)),
       treeline: c.treeline ?? 2050,
@@ -328,7 +335,7 @@ export function realClimbRoute(c: RealClimb): RouteDef {
     rolling(6, 2.6, seed + 5, bend(36, 320)),
     level(4, bend(30, 300)),
   ];
-  const climbs: ClimbDef[] = [{ id: c.id, name: c.name, inspiredBy: `From ${c.side} · ${c.country}`, fromSection: 1, toSection: 1 }];
+  const climbs: ClimbDef[] = [climbOnProfile(c)];
   const relief = c.summitElevation - c.startElevation;
   return {
     id: c.id,
