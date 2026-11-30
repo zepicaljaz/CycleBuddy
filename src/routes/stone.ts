@@ -23,6 +23,7 @@ const ROADS: Record<string, readonly WallStone[]> = {
   'tourmalet-luz': ['slate', 'grey', 'slate'], // Palaeozoic schist
   'galibier-valloire': ['grey', 'slate', 'rust'], // grey calc-schist, quartzite, flysch
   'giau-selva': ['limestone', 'cream'], // dolomite
+  'tre-cime-misurina': ['limestone', 'cream'], // dolomite (Dolomia Principale)
   'angliru-la-vega': ['limestone', 'mossy', 'grey'],
   'krvavec-cerklje': ['limestone', 'mossy', 'grey'],
   'sa-calobra': ['cream', 'limestone', 'ochre'],
