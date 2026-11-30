@@ -2939,8 +2939,7 @@ export class App {
     s.pause();
     // The session stops writing to the trainer while paused, so leave it on a flat road.
     this.devices.releaseToFlat();
-    const trial = s.config.career?.road.timeTrial === true;
-    const clockTime = trial ? s.sim.ownClock(s.player) : s.config.mode === 'race' ? s.sim.time : s.rideTime;
+    const clockTime = s.config.mode === 'race' ? s.raceClock : s.rideTime;
     this.overlay.innerHTML = `
       <div class="modal pause" role="dialog" aria-label="Paused">
         <header class="pause-head">
@@ -3199,7 +3198,8 @@ export class App {
           lengthM: climb.length,
           rideId: summary.id,
           createdAt: new Date().toISOString(),
-          timeSec: s.player.finishTime,
+          // Line to line, like the result on screen and a Free ride's climb time.
+          timeSec: s.raceClock,
           avgPower: summary.avgPower,
           wkg: summary.avgPower / s.config.profile.weightKg,
         });

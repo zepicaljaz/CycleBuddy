@@ -173,10 +173,18 @@ export class RideSession {
     return this.rideTime > 0 ? this.energyJ / this.rideTime : 0;
   }
 
+  /**
+   * The race time the rider reads. A hill climb counts from the start line and a time
+   * trial from the ramp; a road stage from the start of the bunch.
+   */
+  get raceClock(): number {
+    const road = this.config.career?.road;
+    return !road || road.timeTrial ? this.sim.ownClock(this.sim.player) : this.sim.time;
+  }
+
   /** Average speed from the distance ridden and the time spent riding. */
   get avgSpeedKmh(): number {
-    const trial = this.config.career?.road.timeTrial === true;
-    const t = trial ? this.sim.ownClock(this.sim.player) : this.config.mode === 'race' ? this.sim.time : this.rideTime;
+    const t = this.config.mode === 'race' ? this.raceClock : this.rideTime;
     return t > 1 ? (this.distance / t) * 3.6 : 0;
   }
 

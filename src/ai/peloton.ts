@@ -451,8 +451,15 @@ export class RideSim {
     return !!this.opts.road?.timeTrial && this.time < r.ttStart;
   }
 
-  /** Elapsed riding time. A time trial starts when that rider leaves, not when the ramp opens. */
+  /**
+   * Elapsed riding time. A time trial starts when that rider leaves, not when the ramp
+   * opens, and a hill climb when that rider crosses the start line, not at GO.
+   */
   ownClock(r: Racer): number {
+    if (!this.opts.road && isFinite(this.opts.finishS)) {
+      if (r.officialTime != null) return r.officialTime;
+      return r.startTime == null ? 0 : this.time - r.startTime;
+    }
     if (r.finishTime != null) return r.finishTime;
     if (!this.opts.road?.timeTrial) return this.time;
     return Math.max(0, this.time - r.ttStart);

@@ -73,3 +73,35 @@ describe('Free ride climb timing', () => {
     expect(line - race.player.s).toBeLessThan(12);
   });
 });
+
+describe('hill climb race clock', () => {
+  it('runs from the start line to the finish line, not from GO', () => {
+    // Mur de Huy: 1.3 km, so the whole race fits in a test.
+    const route = real('mur-de-huy');
+    const climb = route.climbs[0];
+    const race = new RideSession({ mode: 'race', route, climb, profile, aiCount: 10, seed: 1 });
+    const player = race.player;
+    expect(player.s).toBeLessThan(climb.start);
+
+    // Ride until just before the line: the race is on, the clock has not started.
+    while (race.state === 'countdown') race.update(0.1, devices);
+    race.update(0.1, devices);
+    expect(player.s).toBeLessThan(climb.start);
+    expect(race.sim.time).toBeGreaterThan(0);
+    expect(race.raceClock).toBe(0);
+
+    while (player.s < climb.start + 20) race.update(0.1, devices);
+    expect(player.startTime).toBeGreaterThan(0);
+    expect(race.raceClock).toBeCloseTo(race.sim.time - player.startTime!, 6);
+
+    for (let i = 0; i < 20_000 && player.finishTime === null; i++) race.update(0.1, devices);
+    expect(player.finishTime).not.toBeNull();
+    // Line to line: the saved time, the HUD and the result card are the same number.
+    expect(race.raceClock).toBeCloseTo(player.finishTime! - player.startTime!, 6);
+    expect(race.summary().race!.finishTimeSec).toBe(race.raceClock);
+    // And it stands still while the rider rolls on past the banner.
+    const result = race.raceClock;
+    race.update(0.5, devices);
+    expect(race.raceClock).toBe(result);
+  });
+});

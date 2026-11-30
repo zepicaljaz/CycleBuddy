@@ -41,13 +41,14 @@
 ## Tests
 - `npx vitest run src/screens.test.ts` (every menu screen renders; slow, the pro race case has a 60 s timeout)
 - `npx vitest run src/game/quickRace.test.ts src/game/recorder.test.ts src/game/climbRecord.test.ts src/game/coins.test.ts src/game/accountProfile.test.ts`
-- `npx vitest run src/game/session.test.ts`: Free ride climb timing against the hill climb start line.
+- `npx vitest run src/game/session.test.ts`: Free ride climb timing against the hill climb start line, and the hill climb clock.
 - `app.ts` has no direct tests, and `session.ts` only that one: start a ride and look.
 
 ## Traps
 - New installs default to the Medium preset (`defaultProfile`); a saved profile keeps its own, and one saved without a quality stays on High (the old default). The preset is the ceiling for the auto step-down in `world/graphics.ts`.
 - `advanceSession` resets the clock (returns without stepping) on the first call for a new session; the first frame of a ride steps nothing.
 - In `countdown` the sim does not step but the trainer already gets the grade; in `finished` the rider keeps rolling (`rollOn`) but nothing is recorded.
+- Hill climb time is line to line (`RideSession.raceClock` → `sim.ownClock`): HUD, pause, pace line, result and saved climb time all read it. `sim.time` and `finishTime` count from GO. Never show or save those for a hill climb.
 - A climb's timer starts when the rider leaves its line (`leftStartLine`), so a Free ride that sets off on the line is timed. Saved times count as a best only over today's length (`sameClimbLength`): a start line can move.
 - A time trial records only after the player's `ttStart`; `syncLaneUsers` leaves riders still on the ramp off the road.
 - `render()` empties the panel while a session exists; ride UI lives in the HUD and overlay, not in screens.
