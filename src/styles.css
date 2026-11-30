@@ -262,14 +262,6 @@ kbd { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2
   aspect-ratio: 16 / 10;
 }
 .region-card img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 62%; }
-.region-real {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background:
-    linear-gradient(to top, rgba(8, 12, 16, 0.4), rgba(8, 12, 16, 0) 48%),
-    linear-gradient(165deg, #16324a 0%, #2c6288 40%, #c4a574 76%, #f4f0e6 100%);
-}
 .region-card .region-copy {
   position: absolute;
   left: 0;
@@ -291,9 +283,17 @@ kbd { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2
   text-transform: uppercase;
   line-height: 1.1;
 }
-.region-card small { color: rgba(243, 245, 247, 0.82); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.region-card small { color: rgba(243, 245, 247, 0.82); font-size: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .region-card:hover { border-color: var(--accent); }
 .region-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Free ride: Real climbs takes two places and comes first, then the six landscapes. Two rows sized to the window. */
+.region-grid.free-worlds { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: clamp(180px, min(50vh - 130px, 28vw), 340px); }
+.free-worlds .region-card { aspect-ratio: auto; }
+.free-worlds .region-card img { position: absolute; inset: 0; }
+.free-worlds .region-real { grid-column: span 2; }
+.free-worlds .region-real .region-copy { padding: 36px 18px 16px; }
+.free-worlds .region-real b { font-size: 30px; }
+.free-worlds .region-real small { font-size: 16px; }
 .train-roads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .train-road {
   appearance: none;
@@ -1688,6 +1688,9 @@ html.site-reveal .site-nav-actions { opacity: 1; transition: opacity .55s ease .
 }
 @media (max-width: 900px) {
   .region-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .region-grid.free-worlds { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; }
+  .free-worlds .region-card { aspect-ratio: 16 / 10; }
+  .free-worlds .region-real { aspect-ratio: 21 / 9; }
   .mode-grid, .split, .cta-inner { grid-template-columns: 1fr; }
   .stat-strip { grid-template-columns: 1fr 1fr; }
   .modes-split, .race-points, .name-row, .spec, .career-steps, .strava-block, .method-grid, .plan-workout { grid-template-columns: 1fr; }
@@ -1723,6 +1726,8 @@ html.site-reveal .site-nav-actions { opacity: 1; transition: opacity .55s ease .
 }
 @media (max-width: 760px) {
   .region-grid, .train-roads { grid-template-columns: 1fr; }
+  .region-grid.free-worlds { grid-template-columns: 1fr; }
+  .free-worlds .region-real { grid-column: auto; aspect-ratio: 16 / 10; }
   #topbar { flex-wrap: nowrap; align-items: center; gap: 8px; }
   #topbar .brand-logo { height: 26px; max-width: 42vw; }
   .devices { flex: 1; min-width: 0; flex-wrap: nowrap; justify-content: flex-end; gap: 6px; }

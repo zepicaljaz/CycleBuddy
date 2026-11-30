@@ -13,7 +13,7 @@ physics, AI, world and HUD read.
 - `definitions.ts`: the hand-written loops plus `...CAREER_WORLDS` = `ROUTES`; `getRouteDef` falls back to `ROUTES[0]` for an unknown id.
 - `moreWorlds.ts`, `careerWorlds.ts`: spec-built worlds and career worlds, with `STAGE_SEGMENTS` (stretches of a world used as stages).
 - `flora.ts`: `FLORA` tree sets and `flora(name)`. Every generated world with forest sets `scenery.trees: flora('...')` (a `moreWorlds` spec: `flora: '...'`), so a Mediterranean coast grows Aleppo pine and holm oak and not spruce. Desert, moor and spruce-biome worlds keep their biome's own set.
-- `regions.ts`: the six Free ride landscapes, `REAL_RIDE` category, `climbHairpinFence` (stone or metal by landscape).
+- `regions.ts`: the six Free ride landscapes, `REAL_RIDE` category and its picture, `climbHairpinFence` (stone or metal by landscape). The picture (`public/route-previews/real-climbs.jpg`, 1200×712) is `/preview.html?scene=road&id=giau-selva&km=5.55&t=golden` in a 1600×950 window, camera moved through `window.preview`: 30 m back from km 5.55, 23 m above the road, aimed 18 m below the road at km 6.1, FOV 55, near plane 2.
 - `validate.ts`: `routeDefProblems`, run by `getRoute` (throws on a broken def).
 - `real/`: real climbs, stages and real roads. Own CLAUDE.md.
 
