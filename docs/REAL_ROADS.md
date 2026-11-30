@@ -310,6 +310,12 @@ Built with `node scripts/real-track/build.mjs madeleine`. Same rules as Vršič,
   1,200-1,600 m, 46 % at 1,600-1,800 m, 3 % at 2,000-2,200 m (85 % meadow). The treeline
   (1,750 m) is where that forest ends: 90 % of the forest cells are below 1,720 m, 95 %
   below 1,830 m. The open slopes above it are pasture.
+- The rock is dark shale (`rockTone: 'dark'`). The D 213 climbs the Bugeon valley, which
+  follows a band of soft Upper Lias and Middle Jurassic clay shales; on the slopes the road
+  crosses, Aalenian clay shales prevail, in bands that are more or less limy. The Lauzière's
+  granite and gneiss are on the far (west) bank. Source: geol-alp.com (Maurice Gidon), pages
+  "Maurienne : rive droite" and "Col de la Madeleine, vallée du Bugeon". The retaining walls
+  are built of the same: slate for the shales, grey for the limier bands (`stone.ts`).
 - Ported in Nov 2026 from the first Madeleine branch, which had its own 10 m tree-cover
   format (`worldcover.mjs`); that format was replaced by `cover.mjs` and was not brought
   over. The road line, places, towns and checks are the same.

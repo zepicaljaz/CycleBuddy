@@ -22,6 +22,7 @@ const ROADS: Record<string, readonly WallStone[]> = {
   'ventoux-bedoin': ['cream', 'limestone'], // bare limestone
   'tourmalet-luz': ['slate', 'grey', 'slate'], // Palaeozoic schist
   'galibier-valloire': ['grey', 'slate', 'rust'], // grey calc-schist, quartzite, flysch
+  'madeleine-la-chambre': ['slate', 'slate', 'grey'], // Aalenian clay shales with limier bands
   'giau-selva': ['limestone', 'cream'], // dolomite
   'angliru-la-vega': ['limestone', 'mossy', 'grey'],
   'krvavec-cerklje': ['limestone', 'mossy', 'grey'],
