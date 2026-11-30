@@ -17,6 +17,8 @@ export function routeDefProblems(def: RouteDef): string[] {
   for (const c of def.climbs ?? []) {
     if (c.fromSection < 0 || c.toSection >= def.sections.length || c.fromSection > c.toSection) {
       out.push(`climb ${c.id}: sections ${c.fromSection}–${c.toSection} are outside the route`);
+    } else if (c.startFrac !== undefined && !(c.startFrac >= 0 && c.startFrac < 1)) {
+      out.push(`climb ${c.id}: starts ${c.startFrac} of the way through section ${c.fromSection}, which is outside it`);
     }
   }
   return out;

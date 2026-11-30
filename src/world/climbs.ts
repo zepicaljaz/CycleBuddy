@@ -56,7 +56,7 @@ export interface Hairpin {
  * down toward the summit: the first one a rider meets carries the highest number.
  */
 export function findHairpins(route: Route, climb: Climb): Hairpin[] {
-  const i0 = Math.max(2, Math.floor(climb.start / ROUTE_DS));
+  const i0 = Math.max(2, Math.floor(climb.foot / ROUTE_DS));
   const i1 = Math.min(route.count - 3, Math.floor(climb.end / ROUTE_DS));
   const n = i1 - i0 + 1;
   if (n < 10) return [];
@@ -361,8 +361,8 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
       graffiti.push(...planRoadPaint(climb.start + 30, climb.end - 25, route.def.seed + Math.round(climb.start), 'ride'));
     }
 
-    // Stone walls above steep drops anywhere on the climb.
-    const i0 = idxAt(climb.start);
+    // Stone walls above steep drops anywhere on the climb's road, the run-in to the start line too.
+    const i0 = idxAt(climb.foot);
     const i1 = idxAt(climb.end);
     for (let i = i0; i <= i1; i++) {
       for (const side of [0, 1] as const) {
@@ -377,9 +377,9 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
 
     // Kilometre bornes: one per whole kilometre to the summit, on the right verge, facing down the road.
     if (climb.length >= BORNE_MIN_LENGTH) {
-      for (let km = Math.floor(climb.length / 1000); km >= 1; km--) {
+      for (let km = Math.floor((climb.end - climb.foot) / 1000); km >= 1; km--) {
         const s = climb.end - km * 1000;
-        if (s < climb.start + 150) continue;
+        if (s < climb.foot + 150) continue;
         const grade = (route.elevationAt(Math.min(climb.end, s + 1000)) - route.elevationAt(s)) / Math.min(1000, climb.end - s);
         const idx = idxAt(s);
         const back = idxAt(s - 20);

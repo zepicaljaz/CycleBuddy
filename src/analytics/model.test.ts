@@ -158,6 +158,17 @@ describe('segments and goals', () => {
     expect(series.rows[0].rideTitle).toBe('Hill-climb race: Alpe');
   });
 
+  it('does not rank a time ridden before the start line moved', () => {
+    const moved = [
+      effort({ id: 'old', climbId: 'alpe', climbName: 'Alpe', rideId: 'free', timeSec: 900, lengthM: 10700, createdAt: at(2026, 10, 1) }),
+      effort({ id: 'new', climbId: 'alpe', climbName: 'Alpe', rideId: 'hill', timeSec: 1000, lengthM: 10000, createdAt: at(2026, 10, 3) }),
+    ];
+    const [series] = segmentSeries(moved, rides);
+    expect(series.best.id).toBe('new');
+    expect(series.ranked.map((attempt) => attempt.effort.id)).toEqual(['new']);
+    expect(series.attempts).toHaveLength(2);
+  });
+
   it('sorts missing segment power to the end', () => {
     const sorted = sortRideRows(rideRows(rides, efforts), 'segmentPower', true);
     expect(sorted.at(-1)?.segmentPower).toBeNull();

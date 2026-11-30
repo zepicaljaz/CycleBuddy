@@ -6,7 +6,7 @@ Three levels of "real":
 3. **Real-inspired stage**: `stages.json`, laid out km by km from named climbs by `realStageRoute`.
 
 ## What lives here
-- `climbs.json`: the published climbs (camelCase). Each has `kmGrades`, `lastKmLength`, `gain`, `hairpins`, `hairpinsKnown`, scenery hints and `sources`.
+- `climbs.json`: the published climbs (camelCase). Each has `kmGrades`, `lastKmLength`, `gain`, `hairpins`, `hairpinsKnown`, scenery hints and `sources`, and where needed the game's own `timedFromKm` (no counterpart in the research file).
 - `stages.json`: stages with `inspiredBy` (the real race day, plain words), `points` (climbs by id or inline, sprints), `finish`, `terrain`.
 - `data.ts`: `checkClimb`, `REAL_CLIMBS`, `REAL_CLIMB_MAP`, `REAL_STAGES`.
 - `build.ts`: `realClimbRoute`, `realStageRoute`, `hairpinPositions`, `hairpinTrace`, `hasRealRoad`, `realRoadClimbs`, and the on-demand track loading: `ensureTrack(id)`, `ensureAllTracks()`, `trackReady(id)`, `allTracksReady()`, `realRoadStats(id)`.
@@ -30,12 +30,14 @@ Three levels of "real":
 ## Rules
 - Gradients only from published profiles, with `sources` on the entry. Never invent or "smooth in" a gradient. Road gradient on a real road comes from the profile, never from the terrain data.
 - A climb must pass `checkClimb`: km gradients present, each within -15..30 %, and their gain within 8 % of the published `gain`.
+- The start line sits directly below the climbing. A profile that opens under about 3 %, or a climb timed further up, gets `timedFromKm` (km along the profile, at a break in it): hill climb and Free ride time from there, the road, gradients and road furniture stay. The rule wins over a recognised start (decided Nov 2026: Ventoux is timed 1.29 km above the Bédoin roundabout): `data.test.ts` needs 3 % over the first 500 m. See `docs/REAL_ROADS.md` → "Where the timed climb starts".
+- On the built `Route`, `climb.start` is the timed line and `climb.foot` the bottom of the published profile. Measure road facts (profile, towns, bends) from `foot`.
 - No race trademarks as product names. Stages say what they were modelled on in `inspiredBy`.
 - New data source: credit it in `ATTRIBUTION.md` in the same commit.
 - Hairpins and the ground mesh: the slope rules are in `docs/REAL_ROADS.md` → "Hairpins and the ground mesh".
 
 ## Track JSON and terrain .bin
-- Track: `id`, `source` (credit line), `origin` (lat/lon of local 0,0; x east, z south, metres), `sections` (3 lengths: 0 valley, 1 published climb, 2 top turn + descent + bottom turn), per-point `x`, `z`, `y`, `sec`, optional `places` (lakes, lots, `cover` open/wood polygons), `climbFromSection`, `hairpins` ('up' or 'down'), `hairpinCount`, `town`/`towns` (metres from the valley end), `terrain` {file, grids}.
+- Track: `id`, `source` (credit line), `origin` (lat/lon of local 0,0; x east, z south, metres), `sections` (3 lengths: 0 valley, 1 published climb, 2 top turn + descent + bottom turn), per-point `x`, `z`, `y`, `sec`, optional `places` (lakes, lots, `cover` open/wood polygons), `hairpins` ('up' or 'down'), `hairpinCount`, `town`/`towns` (metres from the valley end), `terrain` {file, grids}.
 - `.bin`: the grids back to back, fine (25 m, 4 km) then coarse (100 m, 15 km), each `w*h` unsigned 16-bit **decimetres**, row by row from (x0, z0). Grid sizes live in the track JSON, not in the file.
 
 ## Add a real climb

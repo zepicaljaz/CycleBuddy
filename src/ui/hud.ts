@@ -269,8 +269,7 @@ export class Hud {
       this.text('#h-left', bar.detail);
     }
 
-    const trialClock = session.config.career?.road.timeTrial === true;
-    this.text('#h-time', formatDuration(trialClock ? session.sim.ownClock(session.player) : session.config.mode === 'race' ? session.sim.time : session.rideTime));
+    this.text('#h-time', formatDuration(session.config.mode === 'race' ? session.raceClock : session.rideTime));
     this.text('#h-dist', `${(session.distance / 1000).toFixed(2)} km`);
     this.text('#h-alt', `+${Math.round(session.climbedM)} m`);
     this.text('#h-avg', `${Math.round(session.avgPower)} W`);

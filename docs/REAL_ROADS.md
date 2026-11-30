@@ -72,11 +72,41 @@ terrain error, loop closure and hairpin count.
   blending to generated terrain at the edges. Road cuts face the side that is really higher.
 - `findHairpins` (`src/world/climbs.ts`): with `track.hairpinCount`, keeps the N
   sharpest bends; `track.hairpins: 'up'` numbers them from the foot.
-- Vršič sets `climbFromSection` to 0, so the hill climb starts where the road does,
-  on the way out of Kranjska Gora. The published 9.24 km is still section 1, from the bridge.
+- The timed climb lies on section 1, the published profile. A road may start before it
+  (Vršič rides out of Kranjska Gora to the bridge); that stretch is not timed.
 - `track.places` is carved into `TerrainField` after the road blend, and drawn by
   `src/world/mappedPlaces.ts`. The water is only the lake polygon.
 - Test: `src/routes/real/track.test.ts` (start, published length, 24 hairpins, lake and lots).
+
+## Where the timed climb starts
+
+The start line sits directly below the climbing, in the hill climb race and in Free ride
+alike: both read `climb.start`. Where a published profile opens on a flat or gentle
+stretch (under about 3 %), or the climb is timed further up, it is timed from a break in
+that profile: `timedFromKm` in `src/routes/real/climbs.json`. The 3 % rule wins over a
+recognised start: Mont Ventoux's record times are taken from the Bédoin roundabout, and
+the game starts 1.29 km above it, where the climbing begins. The road, its gradients,
+signs, kilometre stones and walls stay as published; only the start line, and the length,
+climbing and average measured from it, move. `data.test.ts` fails for a climb that gains
+under 3 % over the first 500 m from its line. Times saved over the old distance are listed
+in Analytics but not counted as a best.
+
+| Climb | Timed from | What is below the line | Timed climb |
+|---|---|---|---|
+| Vršič | the Pišnica bridge (profile foot) | about 1.5 km of road before the profile | 9.1 km, 761 m |
+| Alpe d'Huez | km 0.7 | -2 % to 1 % | 13.9 km, 1,111 m |
+| Passo dello Stelvio | km 1.0 | 1.8 % | 24.2 km, 1,824 m |
+| Mont Ventoux | km 1.29 | 0.6 %, a 200 m ramp, 1.4 % | 20.0 km, 1,565 m |
+| Krvavec | km 0.31 | 1.6 % | 14.9 km, 1,158 m |
+| Großglockner (generated road) | km 7.19, the Ferleiten toll gate | 7.2 km from Fusch, 2 % to 10 % | 12.5 km, 1,246 m |
+| Lagos de Covadonga (generated road) | km 5 | 1 % to 2.4 % | 11.1 km, 936 m |
+
+Starts checked against (Nov 2026): [Ventoux, fr.wikipedia](https://fr.wikipedia.org/wiki/Cyclisme_au_mont_Ventoux)
+(roundabout at 309 m, 21.4 km, below the game's line on purpose); Großglockner from Ferleiten,
+[a 2017 report of the hill climb's short course](https://team-bikeworks.at/glocknerkoenig-classic-und-glocknerkoenig-light/)
+(1,115 m, 12.5 km to Fuscher Törl); Vršič, the cols-cyclisme profile from the bridge (the
+amateur race times 11 km from Kranjska Gora, below where our road begins). Lagos de
+Covadonga is not settled: La Vuelta's figure is quoted as 12.5 km with no start named.
 
 ## Alpe d'Huez
 
@@ -103,10 +133,10 @@ Built with `node scripts/real-track/build.mjs stelvio`. Same rules as Vršič, w
 
 - The line is the SS 38 from the valley side of Prato allo Stelvio to the OpenStreetMap pass
   (node 4353043451, 2,758 m). It stops at the pass.
-- The timed climb starts where that road is 25.3 km below the pass. That is the cols-cyclisme
-  profile: 916 m at the edge of Prato, 1,842 m of climbing, 48 hairpins. After the corner
-  rounding the ridden climb is 25.21 km, and each full kilometre is within 0.3 points of the
-  published gradient.
+- The published profile starts where that road is 25.3 km below the pass. That is the
+  cols-cyclisme profile: 916 m at the edge of Prato, 1,842 m of climbing, 48 hairpins. After
+  the corner rounding the profile is 25.21 km on the road, and each full kilometre is within
+  0.3 points of the published gradient. It is timed from km 1 (see above).
 - The signs count down. 48 and 47 are the pair after Gomagoi, 46 and 45 are in Trafoi, and 1
   is the last bend before the pass.
 - The turn at the pass and the turn on the valley side of Prato are the same small balloon as
@@ -308,7 +338,8 @@ Built with `node scripts/real-track/build.mjs krvavec`. Same rules as Vršič, w
   Krvavec. Tracks toward Zvoh and the gondola stay out. The 922 street north of the turn
   is not ridden (until Nov 2026 the ride started at its far end and came down it, which
   put the start 45 m too high and made the turn a left one).
-- The timed climb is the Pogi Challenge / CyclingCols road: 15.2 km from the Grad
+- The published profile is the Pogi Challenge / CyclingCols road (timed from 310 m up it,
+  where the 12 % starts): 15.2 km from the Grad
   crossroads on road 639 (431 m, where the Pogi Challenge route comes in from Pšata) to
   Plaža (1,594 m). The right turn off road 639 comes 300 m in. The ride starts 0.9 km
   before, on road 639 at the south end of Dvorje (section 0, terrain eased onto 431 m).

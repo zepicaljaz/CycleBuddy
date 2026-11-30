@@ -14,6 +14,7 @@ export function checkClimb(c: RealClimb): string | null {
   let gain = 0;
   c.kmGrades.forEach((g, i) => (gain += g * 10 * (i === c.kmGrades.length - 1 ? last : 1)));
   if (c.gain > 0 && Math.abs(gain - c.gain) / c.gain > 0.08) return `gradients give ${Math.round(gain)} m, published ${c.gain} m`;
+  if (c.timedFromKm !== undefined && !(c.timedFromKm > 0 && c.timedFromKm < c.lengthKm / 2)) return 'timed start out of range';
   return null;
 }
 

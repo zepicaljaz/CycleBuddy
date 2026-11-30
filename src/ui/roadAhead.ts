@@ -107,7 +107,7 @@ export class RoadAhead {
     const p = session.player;
     const frac = (p.s - c.start) / Math.max(1, c.length);
     if (frac < 0.08 || p.finishTime != null) return '';
-    const projected = session.sim.time / frac;
+    const projected = session.raceClock / frac;
     const delta = projected - this.best;
     const sign = delta < 0 ? '−' : '+';
     return `On pace for ${formatDuration(projected)} · ${sign}${formatDuration(Math.abs(delta))} on your best`;

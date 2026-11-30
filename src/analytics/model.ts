@@ -1,5 +1,6 @@
 import { ROUTES } from '../routes/definitions';
 import type { Difficulty } from '../routes/types';
+import { sameClimbLength } from '../game/climbRecord';
 import type { ClimbEffort, RideSummary } from '../storage/types';
 import { flattenWorkouts, planById } from '../training/plans';
 import { rideLoad, type RideLoad } from './metrics';
@@ -95,9 +96,12 @@ export interface SegmentSeries {
   routeId: string;
   routeName: string;
   lengthM: number | null;
+  /** Fastest time over `lengthM`, the distance of the latest attempt. */
   best: ClimbEffort;
   /** Oldest first, for the comparison chart. */
   attempts: SegmentAttempt[];
+  /** The attempts over that distance, oldest first. The rest are listed but not ranked. */
+  ranked: SegmentAttempt[];
   /** Newest first, for the table. */
   rows: SegmentAttempt[];
 }
@@ -378,8 +382,10 @@ export function segmentSeries(efforts: ClimbEffort[], rides: RideSummary[]): Seg
         speedKmh: effort.lengthM && effort.timeSec > 0 ? (effort.lengthM / effort.timeSec) * 3.6 : null,
       });
       const attempts = chrono.map(toAttempt);
-      const best = [...list].sort((a, b) => a.timeSec - b.timeSec)[0];
-      const lengthM = [...list].reverse().find((effort) => effort.lengthM && effort.lengthM > 0)?.lengthM ?? null;
+      const lengthM = [...chrono].reverse().find((effort) => effort.lengthM && effort.lengthM > 0)?.lengthM ?? null;
+      // A start line can move: only times over the latest distance can be compared.
+      const ranked = attempts.filter((attempt) => lengthM == null || sameClimbLength(attempt.effort.lengthM, lengthM));
+      const best = ranked.map((attempt) => attempt.effort).sort((a, b) => a.timeSec - b.timeSec)[0];
       return {
         climbId: list[0].climbId,
         climbName: list[0].climbName,
@@ -388,6 +394,7 @@ export function segmentSeries(efforts: ClimbEffort[], rides: RideSummary[]): Seg
         lengthM,
         best,
         attempts,
+        ranked,
         rows: [...attempts].reverse(),
       };
     })

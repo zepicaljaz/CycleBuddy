@@ -815,6 +815,7 @@ function spanClimb(route: Route, start: number, end: number, name: string, id: s
     name,
     inspiredBy: name,
     start,
+    foot: start,
     end,
     length: Math.max(1, span),
     gain,

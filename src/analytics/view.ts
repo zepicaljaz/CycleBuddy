@@ -616,6 +616,8 @@ function segmentBlock(series: SegmentSeries, weightKg: number): string {
   const best = series.best;
   const length = series.lengthM ? `${(series.lengthM / 1000).toFixed(1)} km` : '';
   const attempts = series.attempts.length;
+  const ranked = new Set(series.ranked.map((attempt) => attempt.effort.id));
+  const unranked = attempts - ranked.size;
   const latest = series.rows[0];
   const gap = latest && latest.effort.id !== best.id ? latest.effort.timeSec - best.timeSec : null;
   return `
@@ -627,10 +629,11 @@ function segmentBlock(series: SegmentSeries, weightKg: number): string {
         <div><dt>Attempts</dt><dd>${attempts}</dd><span>${length || '&nbsp;'}</span></div>
         <div><dt>Last try</dt><dd>${latest ? formatDuration(latest.effort.timeSec) : '—'}</dd><span>${gap == null ? 'Your best' : `+${formatDuration(gap)} off best`}</span></div>
       </dl>
+      ${unranked ? `<p class="chart-note">${unranked === 1 ? '1 earlier time was' : `${unranked} earlier times were`} ridden over a different distance, before the start line moved. Listed below, not counted as your best.</p>` : ''}
       ${
-        attempts > 1
+        series.ranked.length > 1
           ? `${legend([['ascent', 'Time'], ['fitness', 'Power']])}${segmentChart(
-              series.attempts.map((attempt) => ({
+              series.ranked.map((attempt) => ({
                 at: new Date(attempt.effort.createdAt),
                 timeSec: attempt.effort.timeSec,
                 power: attempt.effort.avgPower,
@@ -645,7 +648,7 @@ function segmentBlock(series: SegmentSeries, weightKg: number): string {
           <tbody>
             ${series.rows
               .map((attempt) => {
-                const pr = Math.abs(attempt.effort.timeSec - best.timeSec) < 0.5;
+                const pr = ranked.has(attempt.effort.id) && Math.abs(attempt.effort.timeSec - best.timeSec) < 0.5;
                 const wkg = attempt.effort.wkg > 0 ? attempt.effort.wkg : weightKg > 0 ? attempt.effort.avgPower / weightKg : 0;
                 return `<tr class="${pr ? 'is-pr' : ''}">
                   <td>${esc(formatDay(attempt.effort.createdAt))}</td>

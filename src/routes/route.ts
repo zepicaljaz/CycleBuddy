@@ -20,7 +20,10 @@ export interface Climb {
   id: string;
   name: string;
   inspiredBy: string;
+  /** Where the climb is timed from, in both ride modes. Its length, gain and grades are measured from here. */
   start: number;
+  /** Where the climb's road begins, at or before `start`. Hairpin signs, kilometre stones, walls and fences run from here. */
+  foot: number;
   end: number;
   length: number;
   gain: number;
@@ -954,27 +957,32 @@ export class Route {
     while (i0 < n && !inClimb(i0)) i0++;
     let i1 = i0;
     while (i1 + 1 < n && inClimb(i1 + 1)) i1++;
-    const start = i0 * ROUTE_DS;
     const end = i1 + 1 >= n ? this.length - ROUTE_DS : (i1 + 1) * ROUTE_DS;
     const endIndex = Math.floor(end / ROUTE_DS);
+    // A gentle run-in at the foot is road, not climb: `startFrac` puts the start line past it.
+    let past = i0;
+    while (past < n && this.section[past] === c.fromSection) past++;
+    const first = Math.min(endIndex - 1, i0 + Math.round((c.startFrac ?? 0) * (past - i0)));
+    const start = first * ROUTE_DS;
     let maxGrade = 0;
     // Max grade over 100 m windows like real climb stats
     const w = 50;
-    for (let i = i0; i + w <= endIndex; i += 5) {
+    for (let i = first; i + w <= endIndex; i += 5) {
       maxGrade = Math.max(maxGrade, (this.y[i + w] - this.y[i]) / (w * ROUTE_DS));
     }
-    const gain = this.y[endIndex] - this.y[i0];
+    const gain = this.y[endIndex] - this.y[first];
     return {
       id: c.id,
       name: c.name,
       inspiredBy: c.inspiredBy,
       start,
+      foot: i0 * ROUTE_DS,
       end,
       length: end - start,
       gain,
       avgGrade: gain / (end - start),
       maxGrade,
-      startElevation: this.y[i0],
+      startElevation: this.y[first],
       summitElevation: this.y[endIndex],
     };
   }
@@ -1200,6 +1208,7 @@ export function riddenClimbs(route: Route, reverse = false): Climb[] {
     .map((c) => ({
       ...c,
       start: c.end,
+      foot: c.end,
       end: c.start,
       gain: -c.gain,
       avgGrade: -c.avgGrade,

@@ -50,7 +50,8 @@ import { REAL_CLIMB_MAP, REAL_CLIMBS } from '../routes/real/data';
 import type { RealClimb } from '../routes/real/types';
 import { allTracksReady, ensureAllTracks, ensureTrack, hasRealRoad, realClimbRoute, realRoadClimbs, realRoadDifficulty, realRoadStats, trackReady } from '../routes/real/build';
 import { drawRoadbook } from '../ui/roadbook';
-import { HOME_KEYS, homeHtml } from './homeView';
+import { sameClimbLength } from './climbRecord';
+import { HOME_KEYS, homeHtml, paintTodayFacts } from './homeView';
 import { bindProRace, loadChoice, proRaceHtml } from './proRaceView';
 import { launchQuickRace } from './quickRace';
 import { RoadAhead } from '../ui/roadAhead';
@@ -974,7 +975,10 @@ export class App {
           if (!canvas.isConnected) return;
           const route = getRoute(realClimbRoute(c));
           const climb = route.climbs[0];
-          if (climb) requestAnimationFrame(() => drawRoadbook(canvas, route, { from: climb.start, to: climb.end, binM: 1000, compact: true }));
+          if (!climb) return;
+          // The card opens on the published figures; the game may time the climb from further up.
+          paintTodayFacts(this.panel, climb, this.profile.ftp / Math.max(30, this.profile.weightKg));
+          requestAnimationFrame(() => drawRoadbook(canvas, route, { from: climb.start, to: climb.end, binM: 1000, compact: true }));
         })
         .catch(() => undefined);
     }
@@ -1572,9 +1576,11 @@ export class App {
       paintEfforts();
     });
     $('#start-race', this.panel).addEventListener('click', () => void this.startRide('race'));
+    const lengths = new Map(all.map((item) => [item.climb.id, item.climb.length]));
     void this.storage.listClimbEfforts().then((efforts) => {
       for (const el of $$('[data-pb]', this.panel)) {
-        const best = efforts.find((e) => e.climbId === el.dataset.pb);
+        const length = lengths.get(el.dataset.pb ?? '') ?? 0;
+        const best = efforts.find((e) => e.climbId === el.dataset.pb && sameClimbLength(e.lengthM, length));
         if (best) el.innerHTML = `Your best: <b>${formatDuration(best.timeSec)}</b> (${best.wkg.toFixed(2)} W/kg)`;
       }
     });
@@ -2863,9 +2869,9 @@ export class App {
       this.finishSting = false;
       this.roadAhead.best = null;
       if (mode === 'race' && climb && !launch) {
-        const id = climb.id;
+        const { id, length } = climb;
         void this.storage.listClimbEfforts().then((list) => {
-          const times = list.filter((e) => e.climbId === id).map((e) => e.timeSec);
+          const times = list.filter((e) => e.climbId === id && sameClimbLength(e.lengthM, length)).map((e) => e.timeSec);
           if (times.length && this.session === session) this.roadAhead.best = Math.min(...times);
         });
       }
@@ -2874,7 +2880,10 @@ export class App {
       this.seenEfforts = 0;
       void this.storage.listClimbEfforts().then((list) => {
         this.segmentBests.clear();
+        const lengths = new Map(route.climbs.map((c) => [c.id, c.length]));
         for (const e of list) {
+          const length = lengths.get(e.climbId);
+          if (length !== undefined && !sameClimbLength(e.lengthM, length)) continue;
           const prev = this.segmentBests.get(e.climbId);
           if (prev === undefined || e.timeSec < prev) this.segmentBests.set(e.climbId, e.timeSec);
         }
@@ -2927,8 +2936,7 @@ export class App {
     s.pause();
     // The session stops writing to the trainer while paused, so leave it on a flat road.
     this.devices.releaseToFlat();
-    const trial = s.config.career?.road.timeTrial === true;
-    const clockTime = trial ? s.sim.ownClock(s.player) : s.config.mode === 'race' ? s.sim.time : s.rideTime;
+    const clockTime = s.config.mode === 'race' ? s.raceClock : s.rideTime;
     this.overlay.innerHTML = `
       <div class="modal pause" role="dialog" aria-label="Paused">
         <header class="pause-head">
@@ -3187,7 +3195,8 @@ export class App {
           lengthM: climb.length,
           rideId: summary.id,
           createdAt: new Date().toISOString(),
-          timeSec: s.player.finishTime,
+          // Line to line, like the result on screen and a Free ride's climb time.
+          timeSec: s.raceClock,
           avgPower: summary.avgPower,
           wkg: summary.avgPower / s.config.profile.weightKg,
         });

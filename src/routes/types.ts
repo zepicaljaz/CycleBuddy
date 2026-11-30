@@ -28,6 +28,11 @@ export interface ClimbDef {
   /** Inclusive section index range that makes up the climb. */
   fromSection: number;
   toSection: number;
+  /**
+   * How far through `fromSection` the timed climb starts, 0..1, past a gentle run-in. A share of
+   * the built road, so it lands on the same point of the profile whatever length the road came out.
+   */
+  startFrac?: number;
 }
 
 export type Difficulty = 'flat' | 'hilly' | 'mountain' | 'epic';
@@ -204,8 +209,6 @@ export interface TrackDef {
   sec: number[];
   /** OpenStreetMap water and parking, already projected into this track's x/z. */
   places?: TrackPlaces;
-  /** 0 when the hill climb starts at the beginning of this road, rather than at section 1. */
-  climbFromSection?: number;
   /** Numbered hairpin signs count 'up' from 1 at the foot (Vršič) or 'down' to 1 at the top (Alpe d'Huez). */
   hairpins?: 'up' | 'down';
   /** Published number of hairpins on the climb; the sharpest bends of the real line get the signs. */

@@ -40,8 +40,7 @@ const CONFIGS = {
     // The ride starts on the way out of Kranjska Gora, this far before Lake Jasna.
     // The streets through the town stay in the OSM file and are not part of the ride.
     leadIn: 500,
-    // The published profile stays on section 1, from the bridge. The ride starts at section 0.
-    climbFromSection: 0,
+    // The published profile stays on section 1, from the bridge, and is the timed climb.
     // No generated town. The ride starts where the road has already left Kranjska Gora.
     towns: [],
   },
@@ -729,7 +728,6 @@ const track = {
     climb.sources[0],
   origin: { lat: +lat0.toFixed(7), lon: +lon0.toFixed(7) },
   ...(places ? { places } : {}),
-  ...(cfg.climbFromSection != null ? { climbFromSection: cfg.climbFromSection } : {}),
   hairpins: cfg.hairpins,
   ...(typeof climb.hairpins === 'number' ? { hairpinCount: climb.hairpins } : {}),
   town: cfg.towns[0],

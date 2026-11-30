@@ -18,3 +18,24 @@ export function passedMarkBackward(prevS: number, s: number, mark: number, lengt
   if (!(back > 0) || back > forward) return false;
   return mark <= prevS || mark > s;
 }
+
+/**
+ * True when a rider moving up the road leaves a climb's start line on this step. A ride
+ * that sets off on the line itself counts (a Free ride can start there); standing on it
+ * does not.
+ */
+export function leftStartLine(prevS: number, s: number, mark: number, length: number): boolean {
+  return Math.ceil((prevS - mark) / length) < Math.ceil((s - mark) / length);
+}
+
+/** Further apart than this, two times were not ridden over the same climb. */
+const SAME_CLIMB_M = 100;
+
+/**
+ * True when a saved time counts against a climb that is `climbM` long today. A start line
+ * can move, and a time over the old distance must not stand as a best. Times saved
+ * without a length are kept.
+ */
+export function sameClimbLength(effortM: number | undefined, climbM: number): boolean {
+  return !effortM || Math.abs(effortM - climbM) <= SAME_CLIMB_M;
+}

@@ -10,7 +10,7 @@ import { uuid } from '../util/math';
 import { RollingMean } from '../util/rolling';
 import { WHEEL_R } from '../world/bikes';
 import type { RiderPose } from '../world/riders';
-import { climbsInside, passedMarkBackward } from './climbRecord';
+import { climbsInside, leftStartLine, passedMarkBackward } from './climbRecord';
 import { RideRecorder } from './recorder';
 
 export type SessionMode = 'free' | 'race' | 'train';
@@ -173,10 +173,18 @@ export class RideSession {
     return this.rideTime > 0 ? this.energyJ / this.rideTime : 0;
   }
 
+  /**
+   * The race time the rider reads. A hill climb counts from the start line and a time
+   * trial from the ramp; a road stage from the start of the bunch.
+   */
+  get raceClock(): number {
+    const road = this.config.career?.road;
+    return !road || road.timeTrial ? this.sim.ownClock(this.sim.player) : this.sim.time;
+  }
+
   /** Average speed from the distance ridden and the time spent riding. */
   get avgSpeedKmh(): number {
-    const trial = this.config.career?.road.timeTrial === true;
-    const t = trial ? this.sim.ownClock(this.sim.player) : this.config.mode === 'race' ? this.sim.time : this.rideTime;
+    const t = this.config.mode === 'race' ? this.raceClock : this.rideTime;
     return t > 1 ? (this.distance / t) * 3.6 : 0;
   }
 
@@ -342,7 +350,7 @@ export class RideSession {
       return Math.floor(a / L) !== Math.floor(b / L);
     };
     for (const t of this.climbTrackers) {
-      if (crossed(t.climb.start)) {
+      if (leftStartLine(prevS, s, t.climb.start, L)) {
         t.startTime = this.rideTime;
         t.startEnergy = this.energyJ;
       }
