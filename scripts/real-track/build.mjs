@@ -347,9 +347,11 @@ const CONFIGS = {
     minRadius: 0,
     // No published numbered series. Signs count up from the foot, on the sharp bends only.
     hairpins: 'up',
-    // No generated town. Misurina is a few hotels on the east side of the lake road; a
-    // generated street put apartment blocks along the shore, some on the lake side.
-    towns: [],
+    // Misurina: the hotels and houses along the lake road (section 0) up to Albergo
+    // Dolomiti at the junction with Via Monte Piana. Built only from its OpenStreetMap
+    // houses (buildings.mjs); a generated street put apartment blocks on the shore.
+    // The campsite at Alla Baita, 1.5 km in, is not part of it.
+    towns: [{ name: 'Misurina', fromM: 0, toM: 1150 }],
   },
 };
 
