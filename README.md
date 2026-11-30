@@ -181,6 +181,7 @@ cyclebuddy/
 | `riderHead.ts` | The rider's head: face, ears, hair, vented helmet with straps and cradle, wraparound glasses (fit checked by `riderHead.test.ts`) |
 | `riderPick.ts` | Which rider is under the mouse, found on screen without raycasting |
 | `spectators.ts`, `fences.ts` | Spectator figures; hairpin fences (metal or stone by region) |
+| `retainingWalls.ts`, `retainingWallMesh.ts` | Stone retaining walls on the steep banks of tight hairpins, on every route: the plan (where, how high, off the road), and the stones, capstones and grass benches drawn from it |
 | `alpineHotel.ts`, `modernHotel.ts`, `alpineRestaurant.ts`, `ventouxAntenna.ts`, `island.ts`, `buildings.ts`, `settlement.ts`, `site.ts`, `farms.ts`, `mills.ts` | Buildings and places |
 | `traffic.ts`, `cars.ts`, `convoy.ts`, `motorcycle.ts`, `motorhome.ts`, `tractor.ts`, `boats.ts`, `birds.ts` | Things that move: traffic, the race convoy and broom car, boats, birds |
 | `props.ts`, `batch.ts`, `models.ts`, `geometry.ts`, `materials.ts`, `textures.ts` | Shared model building, merging and instancing |

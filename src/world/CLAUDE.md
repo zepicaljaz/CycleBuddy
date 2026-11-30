@@ -17,6 +17,7 @@ Everything drawn in a ride or behind the menus. Three.js, low-poly, vertex colou
 - `props.ts`: `Props` = a `StaticBatch(240)` + tree clearings + animated updaters (only within `UPDATE_RANGE` 1500 m); shared prop models.
 - `scenery.ts`, `site.ts`, `settlement.ts`, `buildings.ts`: roadside, towns and the `Site` placement helper (`at`, `ground`, `free`, `occupy`, `solid`). Real towns (`TownSpan.real`, from `routes/real/towns/`) put a house at each mapped one; under `REAL_VILLAGE` street-front houses they are houses and yards only (`buildRealVillage`). Generated towns keep the full street.
 - `climbs.ts`, `fences.ts`, `spectators.ts`: climb furniture, hairpin fences, crowds.
+- `retainingWalls.ts` (the plan: no three.js), `retainingWallMesh.ts` (the drawing): stone walls on the steep banks of tight hairpins, every route. Rules: `docs/REAL_ROADS.md` → "Retaining walls". Planned in `buildScenery` after everything built and before the clearings; `field.setWalls` tucks the ground under them. Per 96 m cell a `core` mesh (plain face, shadow, far look; darker `jointMat` when its stones show) and a `bench`; the `stones` are built in `update`, a few panels a frame, and freed past 420 m.
 - `riders.ts`, `riderBody.ts`, `bikes.ts`, `riderPick.ts`: instanced riders with three detail levels; mouse picking without raycasts.
   - `riderTorso.ts`: the torso's centre line and section tables (the jersey is lofted from them), and `torsoField`, the same torso as a distance field so the shorts and sleeves can blend into it.
   - `riderArms.ts`: sleeves and bare arms, static with the body. Each sleeve is the jersey's torso and a tapered upper arm blended and meshed by `isosurface.ts` (deltoid and armpit fillet; the part inside the jersey is dropped), cut at the hem with the cuff band split off for the accent colour. Each bare arm is one sweep from inside the sleeve round the elbow to the fingertips, flattening into the hand. `riderArms.test.ts` checks the hem, the cuff, no gap at the jersey, the mirror and the joints.
@@ -32,7 +33,7 @@ Everything drawn in a ride or behind the menus. Three.js, low-poly, vertex colou
 - Colour lives in vertex colours; per-instance colour goes in a `tint` slot (geometry white where tinted), not in a new material.
 - Low poly: use `q(close, mid)` for segment counts so detail levels 1 and 2 come out cheaper.
 - Animated props register `props.onUpdate(f, at)` with a position so they sleep out of range.
-- Hairpins: the ground must stay a slope (no wall, fin or hole). Rules in `docs/REAL_ROADS.md` → "Hairpins and the ground mesh".
+- Hairpins: the ground must stay a slope (no wall, fin or hole); the stone walls in front of it are their own mesh. Rules in `docs/REAL_ROADS.md` → "Hairpins and the ground mesh".
 
 ## Add a model
 1. Build a `Model` (list of `Part`s) from `geometry.ts` helpers; one `MatKind` per part, `tint` for recolourable parts.
@@ -63,6 +64,7 @@ A real landmark that OpenStreetMap maps (hut, chapel, shrine) goes through `land
 - `npx vitest run src/world/climbs.test.ts src/world/fences.test.ts src/world/traffic.test.ts src/world/convoy.test.ts src/world/riderPick.test.ts`
 - `npx vitest run src/world/riderHips.test.ts src/world/riderArms.test.ts` (rider shorts, thighs and arms: mesh, weights, jersey cover, stretch through the stroke, sleeve hem and no gap at the shoulder; a second or two)
 - `npx vitest run src/world/riderHead.test.ts` (head: triangle budgets, outward faces, no flipped shell face, helmet clears skull/hair/ears and sits close, lens off the face, glasses touch the nose and the head, straps on the skin with their tops under the shell; under a second)
+- `npx vitest run src/world/retainingWalls.test.ts` (walls: off every lane, tier heights, feet in the ground, ground behind the face, no crowd or trees on them, camera, meshes; ~12 s)
 - Rendering has no tests: look at it in the preview, and check `/play?perf` (fps, draw calls, triangles) for perf work.
 
 ## Quality and shadows (perf)
@@ -73,7 +75,7 @@ A real landmark that OpenStreetMap maps (hut, chapel, shrine) goes through `land
 
 ## Traps
 - `ShadowCaster` draws only when the frustum is the one in `terrain.shadowView` (World sets it to `sun.shadow.getFrustum()`). A new world or a replaced sun must set it again, or near props lose their shadows.
-- The main thread and every worker build their own `TerrainField` from the same `FieldInput`. `World` creates the main field first, `buildScenery` then sets clearings and pads on it (`setClearings`, `setPads`) and copies them into `input` before `TerrainManager` starts the workers. Anything new that changes heights must reach both, or trees and buildings sit on a different ground than the one drawn.
+- The main thread and every worker build their own `TerrainField` from the same `FieldInput`. `World` creates the main field first, `buildScenery` then sets clearings and pads on it (`setClearings`, `setPads`) and copies them into `input` before `TerrainManager` starts the workers. Anything new that changes heights must reach both (retaining walls do it with `setWalls` / `input.walls`), or trees and buildings sit on a different ground than the one drawn.
 - `StaticBatch` stores positions cell-local (float precision far from the origin) and files a model by its matrix translation. For world-space geometry use `Props.addWorld()`, which recentres it first.
 - `models.ts` and `geometry.ts` both export `colored()`; the `models.ts` one has its own `merge` that does not skip empty parts.
 - `InstancedModel` defaults to `frustumCulled = false`; call `finalize()` for static instances so they cull.

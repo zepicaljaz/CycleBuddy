@@ -298,6 +298,28 @@ is built. They are in `TerrainField`, so a new road gets them on its own.
 - `terrainField.test.ts` checks the first two with the real height grids loaded
   (the hairpin tests above run without them).
 
+### Retaining walls
+
+Since Nov 2026 the steep banks of tight hairpins are covered by stone walls, on every route. The
+rules above still hold: the ground stays a slope, and the walls are a mesh of their own.
+
+- **Where** (`hairpinZone`): a bend of 100° or more within 60 m, 28 m either side of it, and the legs
+  within 90 m that run along another leg 2.2-26 m above or below and at most 36 m away. The ride back
+  down a real road is the same line and is skipped. A ray goes out from the road every 4 m on both
+  sides and finds the first steep bank (`castRay`). No bank, no wall.
+- **Shape** (`buildRuns`): a tier's face stands where the slope reaches the tier's foot, and a level
+  bench runs back from its top until the slope swallows it, so the staircase always covers the slope.
+  Tiers are 3.7 m (5.6 m where the bank is too steep for a bench), two at most between stacked legs,
+  one on an open hillside, one below a road with nothing under it. The ends step down course by course
+  and turn back into the slope. Between stacked legs the top bench runs on to the verge of the road above.
+- **Clearances**: the face at least 1 m off the asphalt, the bench 0.35 m; off buildings (`site.free`),
+  car parks, lakes and other walls. Pieces that end up nearer after smoothing are cut out (`offTheRoad`).
+- **Ground**: `TerrainField.setWalls` holds the ground at the wall's foot in front of the face and under
+  the bench behind it. Without that, the metre-wide triangles of a Stelvio bank poke through the stone.
+  It only lowers ground the wall hides, and goes to the workers on `FieldInput.walls`.
+- **Around it**: `clearings()` keeps trees, rocks, verge grass and pasture fences off, `covers()` the race
+  crowd, `topAt()` is the ground the camera stays above.
+
 ## Krvavec from Grad to Plaža
 
 Built with `node scripts/real-track/build.mjs krvavec`. Same rules as Vršič, with these choices:

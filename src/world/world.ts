@@ -124,6 +124,7 @@ export class World {
     this.scenery = buildScenery(route, this.field, towns, options?.corridor ?? false, this.roadWriting);
     input.clear = this.scenery.clear;
     input.pads = this.scenery.pads;
+    input.walls = this.scenery.underlay;
     this.graphics = graphics ?? new Graphics(canvas, this.scene, this.camera);
     if (graphics) graphics.setTarget(this.scene, this.camera);
 
@@ -257,7 +258,7 @@ export class World {
     this.convoy.setEnabled(!!climb);
     if (!climb) return;
     const painted = this.roadWriting != null && writingSpans(this.route, this.roadWriting).length > 0;
-    this.raceFinish = buildRaceFinish(this.route, climb, this.field, crowd, painted);
+    this.raceFinish = buildRaceFinish(this.route, climb, this.field, crowd, painted, this.scenery.walls);
     this.raceCrowd = raceCrowdCells(this.raceFinish);
     this.routeGroup.add(this.raceFinish);
     const hide = new Set([`summit-arch:${climb.id}`, 'summit-rails']);
@@ -382,7 +383,7 @@ export class World {
       this.desiredLook.set(look.x, look.y + lookLift, look.z);
     }
     // keep the camera above the terrain
-    const ground = this.field.heightAt(this.desiredPos.x, this.desiredPos.z);
+    const ground = this.groundAt(this.desiredPos.x, this.desiredPos.z);
     this.desiredPos.y = Math.max(this.desiredPos.y, ground + (mode === 'first' ? 0.35 : 1.2));
 
     if (!this.camInit || mode === 'first') {
@@ -490,8 +491,13 @@ export class World {
   }
 
   /** The smoothed camera can dip under a slope even when the destination sits above it. */
+  /** The ground the camera stays above: the terrain, or the retaining wall built out in front of it. */
+  private groundAt(x: number, z: number): number {
+    return Math.max(this.field.heightAt(x, z), this.scenery.walls.topAt(x, z));
+  }
+
   private keepAboveGround(mode: CameraMode): void {
-    const ground = this.field.heightAt(this.camPos.x, this.camPos.z);
+    const ground = this.groundAt(this.camPos.x, this.camPos.z);
     const clearance = mode === 'first' ? 0.35 : mode === 'flyover' ? 14 : 1.2;
     if (this.camPos.y < ground + clearance) this.camPos.y = ground + clearance;
   }
@@ -552,7 +558,7 @@ export class World {
       this.lookOff.applyAxisAngle(this.orbitRight, this.lookPitch);
     }
     this.camera.position.copy(this.orbitPivot).add(this.camOff);
-    const ground = this.field.heightAt(this.camera.position.x, this.camera.position.z);
+    const ground = this.groundAt(this.camera.position.x, this.camera.position.z);
     if (this.camera.position.y < ground + 1.2) this.camera.position.y = ground + 1.2;
     this.aimed.copy(this.orbitPivot).add(this.lookOff);
   }

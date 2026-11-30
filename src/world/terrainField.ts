@@ -28,11 +28,22 @@ export interface FieldInput {
    * to the hillside across `blend` metres outside that rectangle.
    */
   pads?: Float32Array;
+  /**
+   * Retaining walls (retainingWalls.ts) the ground is tucked under, WALL_STRIDE floats per face
+   * segment: ax, az, bx, bz, normals at a and b, foot, top and depth at a and b.
+   */
+  walls?: Float32Array;
   /** OpenStreetMap lakes and parking lots, in the same local metres as the road. */
   places?: TrackPlaces;
 }
 
 const CLEAR_CELL = 64;
+/** Floats per segment in FieldInput.walls. */
+export const WALL_STRIDE = 14;
+const WALL_CELL = 8;
+/** The ground is held down to the wall's foot this far in front of the face and this far behind it. */
+const WALL_FRONT = 0.9;
+const WALL_BEHIND = 0.5;
 
 const CELL = 8;
 const TILE = 64;
@@ -198,6 +209,9 @@ export class TerrainField {
   private island: LakeIsland | null = null;
   /** Paved shelves. See FieldInput.pads. */
   private pads: Float32Array | null = null;
+  /** Retaining walls. See FieldInput.walls. */
+  private walls: Float32Array | null = null;
+  private readonly wallHash = new Map<number, number[]>();
   private readonly lakes: MapArea[] = [];
   private readonly lots: MapArea[] = [];
   private readonly woods: MapArea[] = [];
@@ -209,6 +223,7 @@ export class TerrainField {
     this.dem = input.dem?.length ? input.dem : null;
     this.cover = input.cover?.length ? input.cover : null;
     this.pads = input.pads ?? null;
+    if (input.walls) this.setWalls(input.walls);
     for (const lake of input.places?.lakes ?? []) this.lakes.push(compileArea(lake));
     for (const lot of input.places?.lots ?? []) this.lots.push(compileArea(lot));
     for (const wood of input.places?.cover?.wood ?? []) this.woods.push(compileArea(wood));
@@ -827,6 +842,71 @@ export class TerrainField {
     return this.pads ?? new Float32Array(0);
   }
 
+  /** Tuck the ground under these walls. Pass the same array on FieldInput for the workers. */
+  setWalls(data: Float32Array): void {
+    this.walls = data.length ? data : null;
+    this.wallHash.clear();
+    // Cell sizes were chosen from the heights without the walls.
+    this.bankCache.clear();
+    for (let i = 0; i + WALL_STRIDE <= data.length; i += WALL_STRIDE) {
+      const pad = Math.max(data[i + 12], data[i + 13]) + WALL_FRONT;
+      const x0 = Math.min(data[i], data[i + 2]) - pad;
+      const x1 = Math.max(data[i], data[i + 2]) + pad;
+      const z0 = Math.min(data[i + 1], data[i + 3]) - pad;
+      const z1 = Math.max(data[i + 1], data[i + 3]) + pad;
+      for (let ix = Math.floor(x0 / WALL_CELL); ix <= Math.floor(x1 / WALL_CELL); ix++) {
+        for (let iz = Math.floor(z0 / WALL_CELL); iz <= Math.floor(z1 / WALL_CELL); iz++) {
+          const k = key(ix, iz);
+          const list = this.wallHash.get(k);
+          if (list) list.push(i);
+          else this.wallHash.set(k, [i]);
+        }
+      }
+    }
+  }
+
+  /**
+   * The ground in front of a retaining wall's face lies at its foot, and behind it stays under the
+   * bench, rising to it only near its back edge. Without this a steep bank's triangles, a metre
+   * wide, poke through the stone. Only lowers ground the wall hides.
+   */
+  private underWall(x: number, z: number, h: number): number {
+    const list = this.wallHash.get(key(Math.floor(x / WALL_CELL), Math.floor(z / WALL_CELL)));
+    if (!list) return h;
+    const d = this.walls!;
+    for (let q = 0; q < list.length; q++) {
+      const i = list[q];
+      const ex = d[i + 2] - d[i];
+      const ez = d[i + 3] - d[i + 1];
+      const len2 = ex * ex + ez * ez;
+      if (len2 < 1e-6) continue;
+      const px = x - d[i];
+      const pz = z - d[i + 1];
+      let t = (px * ex + pz * ez) / len2;
+      // The bench fans out behind a bend.
+      let nx = d[i + 4] + d[i + 6];
+      let nz = d[i + 5] + d[i + 7];
+      const nl = Math.sqrt(nx * nx + nz * nz) || 1;
+      nx /= nl;
+      nz /= nl;
+      const inn = -(px * nx + pz * nz);
+      if (inn < -WALL_FRONT) continue;
+      const slack = (0.25 + 0.3 * Math.max(0, inn)) / Math.sqrt(len2);
+      if (t < -slack || t > 1 + slack) continue;
+      t = Math.max(0, Math.min(1, t));
+      const back = Math.max(WALL_BEHIND, d[i + 12] + (d[i + 13] - d[i + 12]) * t - 1.1);
+      if (inn > back) continue;
+      const low = d[i + 8] + (d[i + 9] - d[i + 8]) * t + 0.03;
+      let cap = low;
+      if (inn > WALL_BEHIND) {
+        const top = d[i + 10] + (d[i + 11] - d[i + 10]) * t - 0.45;
+        if (top > low) cap = low + ((top - low) * (inn - WALL_BEHIND)) / (back - WALL_BEHIND);
+      }
+      if (cap < h) h = cap;
+    }
+    return h;
+  }
+
   setClearings(data: Float32Array): void {
     this.clearData = data;
     this.clearHash.clear();
@@ -1242,6 +1322,7 @@ export class TerrainField {
         h = lerp(h, shoreH, cove);
       }
     }
+    if (this.walls && roadI >= 0) h = this.underWall(x, z, h);
     h = this.carveLake(x, z, h, d);
     h = this.applyPads(x, z, this.raiseIsland(x, z, h, d));
     h = this.paveLot(x, z, h, d, roadElev);
@@ -1394,7 +1475,7 @@ export class TerrainField {
           if (dy < 2.5) continue;
           const there = this.footInto(j, x, z, this.footB);
           if (there.d > 80) continue;
-          const sep = Math.hypot(hereX - there.x, hereZ - there.z);
+          const sep = Math.sqrt((hereX - there.x) * (hereX - there.x) + (hereZ - there.z) * (hereZ - there.z));
           if (sep < 6.5 || sep > 100) continue;
           const slack = hereD + there.d - sep;
           if (slack > 20) continue;
@@ -1429,6 +1510,8 @@ export class TerrainField {
     const reach2 = reach * reach;
     let cap = Infinity;
     let floor = -Infinity;
+    const step = this.longestStep();
+    const climb = this.longestClimb();
     const cx = Math.floor(x / HASH_CELL);
     const cz = Math.floor(z / HASH_CELL);
     for (let dz = -3; dz <= 3; dz++) {
@@ -1438,7 +1521,12 @@ export class TerrainField {
         for (const i of arr) {
           const ddx = this.rx[i] - x;
           const ddz = this.rz[i] - z;
-          if (ddx * ddx + ddz * ddz > reach2) continue;
+          const d2 = ddx * ddx + ddz * ddz;
+          if (d2 > reach2) continue;
+          // Perf: the foot is at most one step nearer than the sample, and one step's climb off
+          // its height. A sample that cannot lower the cap or raise the floor is skipped.
+          const least = Math.max(0, Math.sqrt(d2) - step - verge) * 0.9 - climb - 0.3;
+          if (this.ry[i] + least >= cap && this.ry[i] - least - 0.6 <= floor) continue;
           const f = this.footInto(i, x, z, this.footA);
           if (f.d > reach) continue;
           const rise = Math.max(0, f.d - verge) * 0.9;
@@ -1479,7 +1567,8 @@ export class TerrainField {
     let px = this.rx[i];
     let pz = this.rz[i];
     let elev = this.ry[i];
-    let best = Math.hypot(x - px, z - pz);
+    // Perf: Math.sqrt, not Math.hypot (several times slower in V8, and this is the hottest call).
+    let best = Math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz));
     const n = this.n;
     for (let o = -1; o <= 1; o += 2) {
       const j = (i + o + n) % n;
@@ -1490,7 +1579,7 @@ export class TerrainField {
       const t = Math.max(0, Math.min(1, ((x - this.rx[i]) * vx + (z - this.rz[i]) * vz) / len2));
       const qx = this.rx[i] + vx * t;
       const qz = this.rz[i] + vz * t;
-      const dist = Math.hypot(x - qx, z - qz);
+      const dist = Math.sqrt((x - qx) * (x - qx) + (z - qz) * (z - qz));
       if (dist < best) {
         best = dist;
         px = qx;
@@ -1503,6 +1592,17 @@ export class TerrainField {
     out.d = best;
     out.elev = elev;
     return out;
+  }
+
+  /** Largest height change between neighbouring road samples. */
+  private maxClimb = -1;
+  private longestClimb(): number {
+    if (this.maxClimb < 0) {
+      let m = 0;
+      for (let k = 0; k < this.n; k++) m = Math.max(m, Math.abs(this.ry[(k + 1) % this.n] - this.ry[k]));
+      this.maxClimb = m;
+    }
+    return this.maxClimb;
   }
 
   /** Longest step between neighbouring road samples: foot(j).d is at least |p - sample j| minus this. */
