@@ -58,6 +58,7 @@ describe('real road climbs', () => {
       'gavia-ponte-di-legno',
       'giau-selva',
       'krvavec-cerklje',
+      'madeleine-la-chambre',
       'stelvio-prato',
       'tourmalet-luz',
       'ventoux-bedoin',
