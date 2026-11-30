@@ -270,6 +270,46 @@ Built with `node scripts/real-track/build.mjs gavia`. Same rules as Vršič, wit
   cells within 4 km are below 2,050 m, 95 % below 2,140 m. Near grid: forest 26 %, meadow
   42 %, rock 14 %, scree 11 %, glacier 3 %; OpenStreetMap decides 57 % of it.
 
+## Col de la Madeleine from La Chambre
+
+Built with `node scripts/real-track/build.mjs madeleine`. Same rules as Vršič, with these choices:
+
+- The line is the D 213 from the centre of La Chambre, where OpenStreetMap places the town
+  on Grande Rue, to pass node 239981829. It stops there. The north side toward La Léchère is
+  not in the file. The quieter road through Montgellafrey is a different road and is not
+  included. The valley road below the town, the D 927 at the Carrefour de la Madeleine, is
+  not on the ride.
+- The summit node is tagged 1,993 m. The cols-cyclisme drawing used for this climb runs
+  19.39 km from 495 m to the 2,000 m sign, 1,505 m of climbing. OpenStreetMap measures
+  19.37 km between those two points, 19.33 km after the corner rounding (0.3 % short), so
+  no `anchors` are needed. On a full kilometre the gradient stays within 0.2 points of that
+  drawing. The first kilometre is 6.7 %, so the climb is timed from the foot (no
+  `timedFromKm`). The 30 m terrain is about 29 m off along the road (rms), and its height at
+  the pass node is 1,991 m, so it is used for the mountains and not for the slope.
+- The bends stay as mapped (`minRadius: 0`). There is no published numbered hairpin series.
+  Signs count up from the foot, on the sharp bends of this line only (29 found). One way on
+  the road is tagged `tunnel=avalanche_protector`, about 8 km up; it is ridden in the open.
+- The turn at the pass and the turn in La Chambre are the same small balloon as Vršič, so
+  the ride comes back down this road and can climb it again.
+- Towns, from the OpenStreetMap buildings (`buildings.mjs`), measured from the valley end:
+  La Chambre (houses to about 1.0 km), Saint-Martin-sur-la-Chambre (1.0-2.0 km), La Côte
+  (about 3.5-3.7 km, 772 m, the point labelled on the drawing), l'Épalud (about 10.4-10.7 km)
+  and Saint-François-Longchamp, the resort street, 13.5-14.6 km. The pass is not a town.
+  OpenStreetMap's La Banquise 2000 and Le Chalet d'Augustine stand beside it
+  (`landmarks.mjs`), and the summit parking is the OpenStreetMap polygon beside the pass.
+- Land cover is the usual `cover.mjs` grid. On the night it was built every public Overpass
+  server answered 502/504 for the land-cover query, so this road's grid is ESA WorldCover
+  only (`terrain.cover.sources`); `node scripts/real-track/cover.mjs madeleine-la-chambre`
+  adds OpenStreetMap when Overpass is back (OSM's woods above l'Épalud are the CORINE import,
+  which is skipped anyway). Near grid: forest 51 %, meadow 42 %, scree 4 %, rock 1 %, built 2 %.
+  By height: 70 % forest at 400-800 m (La Chambre and the meadows above it), 95 % at
+  800-1,200 m, 80 % at 1,200-1,600 m, 48 % at 1,600-1,800 m, 3 % at 2,000-2,200 m (91 %
+  meadow). The treeline (1,750 m) is where that forest ends: 90 % of the forest cells are
+  below 1,680 m, 95 % below 1,810 m. The open slopes above it are pasture.
+- Ported in Nov 2026 from the first Madeleine branch, which had its own 10 m tree-cover
+  format (`worldcover.mjs`); that format was replaced by `cover.mjs` and was not brought
+  over. The road line, places, towns and checks are the same.
+
 ## One road up and down
 
 The track file holds the way down as its own points, thinned at other places than the way
