@@ -26,6 +26,7 @@ const ROADS = [
   'giau-selva',
   'krvavec-cerklje',
   'gavia-ponte-di-legno',
+  'madeleine-la-chambre',
 ];
 
 const TRACKS = import.meta.glob('./tracks/*.json', { eager: true, import: 'default' }) as Record<string, Track>;
@@ -121,6 +122,13 @@ describe('real land cover', () => {
     const pass = shares('gavia-ponte-di-legno', within(summit('gavia-ponte-di-legno'), 1500));
     expect(pass.share(1)).toBeLessThan(0.05);
     expect(pass.share(2, 4, 5, 6, 7, 8)).toBeGreaterThan(0.8);
+  });
+
+  it('Col de la Madeleine: closed forest mid-climb, open pasture at the pass', () => {
+    expect(shares('madeleine-la-chambre', (_x, _z, h) => h > 800 && h < 1200).share(1)).toBeGreaterThan(0.8);
+    const pass = shares('madeleine-la-chambre', within(summit('madeleine-la-chambre'), 1500));
+    expect(pass.share(1)).toBeLessThan(0.1);
+    expect(pass.share(2)).toBeGreaterThan(0.7);
   });
 
   it('Angliru: meadows and woods', () => {
