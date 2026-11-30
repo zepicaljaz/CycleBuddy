@@ -115,7 +115,7 @@ export class Graphics {
   /**
    * Dynamic resolution, on during a ride. The render scale steps down when frames run long
    * and back up when there is headroom, between 1 device pixel per CSS pixel and the quality's
-   * own cap. Menus draw at a fixed 30 fps (10 behind a covering panel) on purpose, so they never adapt.
+   * own cap. Menus draw at a fixed 30 fps on purpose, so they never adapt.
    */
   adaptive = false;
   private scale = 1;

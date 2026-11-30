@@ -696,16 +696,14 @@ export class App {
     return out;
   }
 
-  /** Menus and the garage draw at about 30 fps. A ride draws every display frame. */
+  /** Menus and the garage draw at about 30 fps on every window size. A ride draws every display frame. */
   private static readonly MENU_FRAME_MS = 1000 / 30;
   /**
-   * Perf: behind a glass panel that covers most of the screen (career, settings, plans,
-   * analytics on a laptop) the scene is blurred and 82 % dimmed, so it draws at 10 fps
-   * with bloom off (`Graphics.lite`). No panel is opaque (the CSS is a translucent
-   * glass with a backdrop blur, and the margins show the scene), so it never stops entirely.
+   * Share of the window a glass panel must cover to count as covering it. Perf: behind
+   * such a panel the scene is blurred and 82 % dimmed, so bloom is left out
+   * (`Graphics.lite`). The frame rate stays the same: the scene still moves in the margins
+   * and through the glass, and fewer frames read as lag.
    */
-  private static readonly COVERED_FRAME_MS = 1000 / 10;
-  /** Share of the window a glass panel must cover to count as covering it. */
   private static readonly COVER_SHARE = 0.55;
   private panelArea = 0;
   private panelGlass = false;
@@ -725,8 +723,7 @@ export class App {
     this.session?.settleMeter();
     const world = this.world;
     // A 2 ms allowance, so a 60 Hz display lands on every second frame and not every third.
-    const covered = !this.session && this.menuCovered;
-    if (world && !this.session && now - this.last < (covered ? App.COVERED_FRAME_MS : App.MENU_FRAME_MS) - 2) {
+    if (world && !this.session && now - this.last < App.MENU_FRAME_MS - 2) {
       requestAnimationFrame(() => this.loop());
       return;
     }
@@ -735,9 +732,9 @@ export class App {
     this.last = now;
     if (world) {
       const s = this.session;
-      // Dynamic resolution only while riding; the menus run at a fixed 30 fps (10 behind a covering panel).
+      // Dynamic resolution only while riding; the menus run at a fixed 30 fps.
       world.graphicsRef.adaptive = !!s;
-      world.graphicsRef.lite = covered;
+      world.graphicsRef.lite = !s && this.menuCovered;
       if (s) {
         const poses = s.riderPoses(world);
         const trial = s.config.career?.road.timeTrial === true;

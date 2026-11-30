@@ -10,7 +10,7 @@
 - `recorder.ts`: one sample per second, ride stats. `coins.ts`, `accountProfile.ts`, `climbRecord.ts`, `estimates.ts`: coins/kit, the rider record on the account, climb segments, lap-time estimates.
 
 ## What runs when
-- `loop()` every display frame (requestAnimationFrame). Menus draw at ~30 fps (`MENU_FRAME_MS`); behind a glass panel that covers ≥ 55 % of the window (`updateMenuCover`, from a `ResizeObserver` on `#panel`, not a layout read) they draw at 10 fps (`COVERED_FRAME_MS`) with `graphics.lite` (bloom off). Home, the career hub and the garage never count as covered. A ride draws every frame, render `dt` capped at 0.1 s.
+- `loop()` every display frame (requestAnimationFrame). Menus draw at ~30 fps (`MENU_FRAME_MS`) on every window size; behind a glass panel that covers ≥ 55 % of the window (`updateMenuCover`, from a `ResizeObserver` on `#panel`, not a layout read) `graphics.lite` turns bloom off, at the same frame rate. Home, the career hub and the garage never count as covered. A ride draws every frame, render `dt` capped at 0.1 s.
 - `advanceSession(now, maxSec)` first, every frame: steps the ride to real time in chunks of ≤ 0.1 s, capped at `FRAME_CATCH_UP_SEC` (5 s). Autosaves the active ride every 30 s.
 - Hidden tab: frames stop, so a 1 s `setInterval` calls `advanceSession(..., BACKGROUND_CATCH_UP_SEC)` (75 s, because Chrome throttles background timers). `sessionClock` is shared, so nothing is stepped twice.
 - `RideSession.update(dt)` splits each chunk into physics steps of ≤ 0.05 s: `sim.step()` (the peloton, `src/ai/CLAUDE.md`) + `meter.update()`. That is the hot path.

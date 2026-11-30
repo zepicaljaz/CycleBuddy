@@ -67,7 +67,7 @@ A real landmark that OpenStreetMap maps (hut, chapel, shrine) goes through `land
 
 ## Quality and shadows (perf)
 - The chosen preset is the ceiling. While riding, once dynamic resolution is at its floor and frames stay over 1.2 display frames for 3 s (20 ms at 60 Hz, 10 ms at 120 Hz; the frame interval is learned from the fastest frames), `Graphics` drops the 4096² shadow map to 2048², then bloom; after 10 s keeping up it brings them back in reverse, before resolution. A step up that falls back within 8 s blocks the next try for 2 minutes. `?perf` shows the level on the `quality` line.
-- Menus behind a big glass panel (career, settings, plans, analytics on a laptop) draw at 10 fps with `graphics.lite` (bloom out). App decides it from the panel size (`updateMenuCover`); no panel is opaque, so it never stops drawing.
+- Menus behind a big glass panel (career, settings, plans, analytics on a laptop) draw with `graphics.lite` (bloom out) at the same 30 fps as other menus. App decides it from the panel size (`updateMenuCover`). Don't lower the menu frame rate there: no panel is opaque, and a 10 fps cap read as lag (removed 2026-11-30).
 - Shadows: a new kind of static prop that casts shadows should get bounds no bigger than ~128 m (or go through `ShadowCaster`), or the shadow pass draws all of it wherever the shadow camera is. Set the sun's shadow map size through `Graphics.setQuality`, not on the light.
 - Dev preview: `&adaptive` turns on dynamic resolution and the step-down as in a ride; `&perf` adds the overlay.
 
