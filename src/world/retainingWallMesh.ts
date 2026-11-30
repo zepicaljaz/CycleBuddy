@@ -193,7 +193,7 @@ class Face {
     this.length = this.s[this.s.length - 1];
   }
 
-  at(s: number, out: { x: number; z: number; nx: number; nz: number; top: number; base: number }): void {
+  at(s: number, out: FaceAt): void {
     const S = this.s;
     let lo = 0;
     let hi = S.length - 1;
@@ -214,10 +214,33 @@ class Face {
     out.nz = nz / l;
     out.top = a.top + (b.top - a.top) * t;
     out.base = a.base + (b.base - a.base) * t;
+    out.tight = a.tight + (b.tight - a.tight) * t;
+    out.depth = a.depth + (b.depth - a.depth) * t;
+    out.room = Math.max(0, Math.min(1, (out.depth - 0.6) / 0.8));
+    out.batter = batterOf(out.depth, out.top - out.base);
   }
 }
 
-const P = { x: 0, z: 0, nx: 0, nz: 0, top: 0, base: 0 };
+interface FaceAt {
+  x: number;
+  z: number;
+  nx: number;
+  nz: number;
+  top: number;
+  base: number;
+  tight: number;
+  depth: number;
+  /** 1 with a bench behind the top, 0 where the next road is right there. */
+  room: number;
+  batter: number;
+}
+
+const P: FaceAt = { x: 0, z: 0, nx: 0, nz: 0, top: 0, base: 0, tight: 0, depth: 1, room: 1, batter: 0.1 };
+
+/** The face leans back this much per metre: less where the next road leaves no depth for it. */
+function batterOf(depth: number, height: number): number {
+  return Math.max(0, Math.min(BATTER, (depth - 0.5) / Math.max(1, height)));
+}
 
 /** Stretches of the wall that step in or out and up or down a little, with a rough pier between. */
 interface Panel {
@@ -384,11 +407,13 @@ export function buildRetainingWalls(walls: RetainingWalls, ground: GroundColor, 
 /** A point on the face: `v` metres below the top, `out` metres in front of the face line. */
 function facePoint(face: Face, s: number, v: number, up: number, out: number, dst: [number, number, number]): void {
   face.at(s, P);
-  const y = P.top + up - v;
-  const lean = Math.max(0, y - P.base - 0.5) * BATTER;
-  dst[0] = P.x + P.nx * (out - lean);
+  const y = P.top + up * P.room - v;
+  const lean = Math.max(0, y - P.base - 0.5) * P.batter;
+  // Squeezed against a lane the stones keep to the face; behind it, to the depth there is.
+  const o = out > 0 ? out * (1 - 0.72 * P.tight) : Math.max(out, -P.depth + lean + 0.02);
+  dst[0] = P.x + P.nx * (o - lean);
   dst[1] = y;
-  dst[2] = P.z + P.nz * (out - lean);
+  dst[2] = P.z + P.nz * (o - lean);
 }
 
 const C8: [number, number, number][] = Array.from({ length: 8 }, () => [0, 0, 0] as [number, number, number]);
@@ -555,8 +580,9 @@ function core(face: Face, look: Masonry, rng: () => number, bufAt: (s: number) =
   const nodes = face.nodes;
   const pt = (n: WallNode, v: number, out: number): [number, number, number] => {
     const y = n.top - v;
-    const lean = Math.max(0, y - n.base - 0.5) * BATTER;
-    return [n.x + n.nx * (out - lean), y, n.z + n.nz * (out - lean)];
+    const lean = Math.max(0, y - n.base - 0.5) * batterOf(n.depth, n.top - n.base);
+    const o = out > 0 ? out * (1 - 0.72 * n.tight) : Math.max(out, -n.depth + lean + 0.02);
+    return [n.x + n.nx * (o - lean), y, n.z + n.nz * (o - lean)];
   };
   for (let k = 0; k + 1 < nodes.length; k++) {
     const a = nodes[k];
@@ -619,8 +645,9 @@ function bench(run: WallRun, rng: () => number, cellAt: (x: number, z: number) =
   const pt = (k: number, c: number): [number, number, number] => {
     const n = nodes[k];
     const f = c / cols;
-    const lean = Math.max(0, n.top - n.base - 0.5) * BATTER;
-    const inn = 0.35 + lean + (Math.max(n.depth, 0.6) - 0.35) * f;
+    const lean = Math.max(0, n.top - n.base - 0.5) * batterOf(n.depth, n.top - n.base);
+    const near = Math.min(0.35 + lean, n.depth * 0.8);
+    const inn = near + (n.depth - near) * f;
     // The bench crowns a little, so its facets catch the light like the ground around it.
     const bump = c === 0 ? 0.02 : c === cols ? 0.06 : 0.05 + jit[k][c] * 0.16;
     return [n.x - n.nx * inn, n.top + bump, n.z - n.nz * inn];

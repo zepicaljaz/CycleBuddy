@@ -305,24 +305,35 @@ rules above still hold: the ground stays a slope, and the walls are a mesh of th
 
 - **Where** (`hairpinZone`): a bend of 126° or more within 60 m, 28 m either side of it, and the legs
   within 90 m that run along another leg 2.2-26 m above or below and at most 30 m away. The ride back
-  down a real road is the same line and is skipped. A ray goes out from the road every 4 m on both
-  sides and finds the first steep bank (`castRay`).
+  down a real road is the same line and is skipped. A ray goes out from the road on both sides, every
+  2 m in bends and 4 m on straights, and finds the first steep bank (`castRay`). A wall follows its bank
+  up to 140 m out of that zone, until the bank ends.
 - **Only where the ground needs it** (`needsWall`, `isWall`): the bank's first 3 m of height must be
   steep, about 36° between two legs when it starts beside the road, 42° and 4 m high when it starts
   12-20 m out, 42° and 3 m high with a toe within 9.5 m on an open hillside. At least 60 % of the rays
   must pass, over 20 m of road (32 m when it starts well off the road). The first version asked for 24°
-  within 21 m and put walls on gentle slopes and below the road: Vršič 74 walls, now 16; Stelvio 113, now 47.
-  Generated worlds have wide verges and legs that fan out, so few of their bends qualify.
+  within 21 m and put walls on gentle slopes and below the road. Generated worlds have wide verges and legs that fan out, so few of their bends qualify.
 - **Stone** (`src/routes/stone.ts`): eleven kinds, from light limestone to dark basalt. Each road lists
   the rock of its own hills (no source was found for the walls themselves); one hairpin is one kind.
   `preview.html?scene=walls` shows them all.
 - **Shape** (`buildRuns`): a tier's face stands where the slope reaches the tier's foot, and a level
   bench runs back from its top until the slope swallows it, so the staircase always covers the slope.
-  Tiers are 3.7 m (5.6 m where the bank is too steep for a bench), two at most between stacked legs,
-  one on an open hillside, one below a road with nothing under it. The ends step down course by course
-  and turn back into the slope. Between stacked legs the top bench runs on to the verge of the road above.
-- **Clearances**: the face at least 1 m off the asphalt, the bench 0.35 m; off buildings (`site.free`),
-  car parks, lakes and other walls. Pieces that end up nearer after smoothing are cut out (`offTheRoad`).
+  Tiers are 3.7 m, two at most between stacked legs, one on an open hillside, one below a road with
+  nothing under it. The ends step down course by course and turn back into the slope. Between stacked
+  legs the top bench runs on to the verge of the road above.
+- **Cliffs** (`full`: about 48° or more over the whole bank) are walled up to their crest: one tall wall
+  where the bank has no depth, up to three tiers of 5.2 m where it has. What the road below cannot wall,
+  because its rays fan apart round the outside of a bend, the road above walls from its edge down.
+- **Narrow gaps** (Stelvio's stacks, where the next asphalt is 0-4 m away): the ray stops at the exact
+  edge of the next carriageway (`edge`). The face moves in to 0.4 m from the lane, or onto the line
+  between the two where they all but touch, the bench ends at the next edge, and `tight` keeps the
+  stones and capstones flush.
+- **Clearances**: elsewhere the face is at least 1 m off the asphalt, the bench 0.35 m; off buildings
+  (`site.free`), car parks, lakes and other walls' faces. Pieces that end up nearer after smoothing are
+  cut out (`offTheRoad`).
+- **Checked**: `retainingWalls.test.ts` walks every hairpin of four real roads, both sides, and allows
+  12-15 % of the spots with a near-vertical bank (53° over a metre) to show more than 1.2 m of bare cliff.
+  Stelvio went from a third to about 6 %.
 - **Ground**: `TerrainField.setWalls` holds the ground at the wall's foot in front of the face and under
   the bench behind it. Without that, the metre-wide triangles of a Stelvio bank poke through the stone.
   It only lowers ground the wall hides, and goes to the workers on `FieldInput.walls`.

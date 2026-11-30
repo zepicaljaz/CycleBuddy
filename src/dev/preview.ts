@@ -269,7 +269,7 @@ scenes.walls = () => {
       tier: 0,
       seed: i * 97 + 5,
       bend: i,
-      nodes: Array.from({ length: 4 }, (_n, k) => ({ x: x0 + k * 2, z, nx: 0, nz: 1, top: 3.2, low: 0, base: -0.4, depth: 2, lip: NaN, lipY: NaN })),
+      nodes: Array.from({ length: 4 }, (_n, k) => ({ x: x0 + k * 2, z, nx: 0, nz: 1, top: 3.2, low: 0, base: -0.4, depth: 2, lip: NaN, lipY: NaN, tight: 0 })),
     };
   });
   const walls = buildRetainingWalls(new RetainingWalls(runs), () => [0.12, 0.25, 0.06], (bend) => WALL_STONES[bend]);
