@@ -37,6 +37,7 @@ describe('timed start lines on the real roads', () => {
     ['angliru-la-vega', 0],
     ['giau-selva', 0],
     ['gavia-ponte-di-legno', 0],
+    ['tre-cime-misurina', 381],
   ] as const) {
     it(`${id} is timed from ${past} m up its profile`, () => {
       const climb = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).climbs[0];
@@ -1245,5 +1246,137 @@ describe('Passo di Gavia from Ponte di Legno on its real road', () => {
     }
     expect(worst).toBeLessThan(2.5);
     expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.16);
+  });
+});
+
+describe('Tre Cime di Lavaredo from Misurina on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('tre-cime-misurina')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+  const track = def.track!;
+  const origin = (track as { origin?: { lat: number; lon: number } }).origin!;
+  const R = 6371000;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const xz = (lat: number, lon: number) => ({
+    x: rad(lon - origin.lon) * Math.cos(rad(origin.lat)) * R,
+    z: -rad(lat - origin.lat) * R,
+  });
+  /** Closest sample in [from, to) along the route (default: the way up, to the hut). */
+  const nearest = (lat: number, lon: number, from = 0, to = climb.end) => {
+    const p = xz(lat, lon);
+    let d = Infinity;
+    let idx = 0;
+    for (let i = Math.floor(from / ROUTE_DS); i <= Math.floor(to / ROUTE_DS) && i < route.count; i++) {
+      const dist = Math.hypot(route.x[i] - p.x, route.z[i] - p.z);
+      if (dist < d) {
+        d = dist;
+        idx = i;
+      }
+    }
+    return { d, idx, along: idx * ROUTE_DS, y: route.y[idx] };
+  };
+  const yAt = (m: number) => route.elevationAt(climb.start + m);
+
+  it('uses the OpenStreetMap line of the SP 49 and the toll road', () => {
+    expect(hasRealRoad(c.id)).toBe(true);
+    expect(track.hairpins).toBe('up');
+    expect(planTowns(route)).toEqual([]);
+  });
+
+  it('keeps the published start, summit and gain', () => {
+    // salite.ch: 7.2 km from the lake road to Rifugio Auronzo. OSM measures 7.12 km.
+    expect(Math.abs(climb.length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.02);
+    expect(climb.start).toBe(route.sectionStart[1]);
+    expect(climb.start).toBeGreaterThan(1050);
+    expect(climb.startElevation).toBeCloseTo(1761, 0);
+    expect(climb.summitElevation).toBeCloseTo(2333, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(8);
+  });
+
+  it('passes the marks on the salite.ch chart', () => {
+    const marks = [
+      // Where Via Monte Piana leaves the lake road: the foot of the profile.
+      { name: 'junction', lat: 46.5861176, lon: 12.2540668, y: 1761, tol: 3 },
+      // The plateau by Lago d'Antorno starts at 1,873 m (km 1.39).
+      { name: "Lago d'Antorno bus stop", lat: 46.5944085, lon: 12.2640194, y: 1873, tol: 4 },
+      // The chart prints the toll gate at 1,847 m, 160 m further on than OSM's booth
+      // (the OSM guidepost there says 1,851 m). The road keeps the chart's gradients.
+      { name: 'toll booth', lat: 46.5998463, lon: 12.2699725, y: 1851, tol: 6 },
+      { name: 'Rifugio Auronzo', lat: 46.6122229, lon: 12.2964115, y: 2333, tol: 1 },
+    ];
+    let last = -1;
+    for (const m of marks) {
+      const p = nearest(m.lat, m.lon);
+      expect(p.d, m.name).toBeLessThan(5);
+      expect(Math.abs(p.y - m.y), m.name).toBeLessThan(m.tol);
+      expect(p.along, m.name).toBeGreaterThan(last);
+      last = p.along;
+    }
+  });
+
+  it("ramps to Lago d'Antorno, dips past the toll gate and climbs 12 % for the last 4 km", () => {
+    const span = Math.round(100 / ROUTE_DS);
+    const steepest = (a: number, b: number) => {
+      let g = 0;
+      for (let i = Math.floor((climb.start + a) / ROUTE_DS); i + span <= Math.floor((climb.start + b) / ROUTE_DS); i++) {
+        g = Math.max(g, (route.y[i + span] - route.y[i]) / (span * ROUTE_DS));
+      }
+      return g;
+    };
+    // Giro: up to 18 % in the first 1.5 km; salite.ch: 17 % twice, 19 % at km 5.4.
+    expect(steepest(0, 1500)).toBeGreaterThan(0.15);
+    expect(steepest(0, 1500)).toBeLessThan(0.19);
+    expect(steepest(5000, 6000)).toBeGreaterThan(0.155);
+    expect(steepest(5000, 6000)).toBeLessThan(0.2);
+    // salite.ch: 1,879 m on the plateau, 1,836 m at the bottom of the dip.
+    let top = 0;
+    let bottom = Infinity;
+    for (let m = 1300; m < 2000; m += 10) top = Math.max(top, yAt(m));
+    for (let m = 2000; m < 3200; m += 10) bottom = Math.min(bottom, yAt(m));
+    expect(top - bottom).toBeGreaterThan(38);
+    expect(top - bottom).toBeLessThan(46);
+    const last4 = (climb.summitElevation - yAt(climb.length - 4000)) / 4000;
+    expect(last4).toBeGreaterThan(0.115);
+    expect(last4).toBeLessThan(0.13);
+  });
+
+  it('puts both lakes beside the road and keeps the parking beside it', () => {
+    const places = track.places!;
+    expect(places.lakes.map((l) => l.name)).toEqual(["Lago d'Antorno", 'Lago di Misurina']);
+    const [antorno, misurina] = places.lakes;
+    expect(misurina.level!).toBeGreaterThan(1745);
+    expect(misurina.level!).toBeLessThan(1760);
+    expect(antorno.level!).toBeGreaterThan(1860);
+    expect(antorno.level!).toBeLessThan(1880);
+    expect(places.lots.map((l) => l.name)).toContain('Parcheggio Rifugio Auronzo (P1)');
+    expect(places.lots.map((l) => l.name)).not.toContain('Parcheggio Rifugio Auronzo (P3)');
+  });
+
+  it('goes round the real one-way loop past the hut and comes back down the same road', () => {
+    // A vertex of the car-park aisle back to the junction: ridden after the summit, never on the way up.
+    const aisle = { lat: 46.6127834, lon: 12.2944704 };
+    expect(nearest(aisle.lat, aisle.lon).d).toBeGreaterThan(20);
+    const round = nearest(aisle.lat, aisle.lon, climb.end, climb.end + 600);
+    expect(round.d).toBeLessThan(4);
+    expect(route.y[round.idx]).toBeLessThan(2333);
+    expect(route.y[round.idx]).toBeGreaterThan(2305);
+    const up = Math.floor((climb.start + 4000) / ROUTE_DS);
+    let back = Infinity;
+    for (let i = Math.floor(climb.end / ROUTE_DS) + 20; i < route.count; i += 2) {
+      back = Math.min(back, Math.hypot(route.x[i] - route.x[up], route.z[i] - route.z[up]));
+    }
+    expect(back).toBeLessThan(6);
+  });
+
+  it('closes the lap and never jumps', () => {
+    let worst = 0;
+    for (let i = 0; i < route.count; i++) {
+      const j = (i + 1) % route.count;
+      worst = Math.max(worst, Math.hypot(route.x[j] - route.x[i], route.z[j] - route.z[i]));
+    }
+    expect(worst).toBeLessThan(2.5);
+    // The 17-19 % ramps are short; nothing steeper than 20 % anywhere on the lap.
+    expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.2);
   });
 });

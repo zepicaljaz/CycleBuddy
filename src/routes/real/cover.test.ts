@@ -26,6 +26,7 @@ const ROADS = [
   'giau-selva',
   'krvavec-cerklje',
   'gavia-ponte-di-legno',
+  'tre-cime-misurina',
 ];
 
 const TRACKS = import.meta.glob('./tracks/*.json', { eager: true, import: 'default' }) as Record<string, Track>;
@@ -121,6 +122,14 @@ describe('real land cover', () => {
     const pass = shares('gavia-ponte-di-legno', within(summit('gavia-ponte-di-legno'), 1500));
     expect(pass.share(1)).toBeLessThan(0.05);
     expect(pass.share(2, 4, 5, 6, 7, 8)).toBeGreaterThan(0.8);
+  });
+
+  it('Tre Cime: woods round Misurina, open ground and stone at the hut', () => {
+    expect(shares('tre-cime-misurina', (_x, _z, h) => h > 1700 && h < 1900).share(1)).toBeGreaterThan(0.6);
+    // WorldCover only (no OSM layer yet): it calls much of the stony ground by the hut grass.
+    const hut = shares('tre-cime-misurina', within(summit('tre-cime-misurina'), 800));
+    expect(hut.share(1)).toBeLessThan(0.12);
+    expect(hut.share(4, 5)).toBeGreaterThan(0.25);
   });
 
   it('Angliru: meadows and woods', () => {

@@ -130,8 +130,11 @@ describe('a real road is drawn once', () => {
           off = Math.max(off, Math.abs(route.y[a] + (route.y[a + 1] - route.y[a]) * t - route.y[i]));
           off = Math.max(off, Math.hypot(route.x[a] + (route.x[a + 1] - route.x[a]) * t - route.x[i], route.z[a] + (route.z[a + 1] - route.z[a]) * t - route.z[i]));
         }
-        // Everything but the two turnaround loops is ridden twice.
-        expect(retraced * ROUTE_DS).toBeGreaterThan(route.length / 2 - 300);
+        // Everything but the two turnaround loops is ridden twice. Tre Cime turns on its real
+        // one-way loop at the hut (`loopBack`): 331 m back plus the 198 m of road above where
+        // it rejoins are ridden once, so half of those 529 m more is not retraced.
+        const realLoop = id === 'tre-cime-misurina' ? 529 / 2 : 0;
+        expect(retraced * ROUTE_DS).toBeGreaterThan(route.length / 2 - 300 - realLoop);
         expect(off).toBeLessThan(0.002);
         expect(near).toBeGreaterThan(1.3);
         expect(far).toBeLessThan(2.5);
