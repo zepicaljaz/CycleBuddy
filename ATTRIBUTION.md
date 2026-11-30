@@ -26,6 +26,10 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   funded by the European Union.
 - **Road profiles (gradients):** the published climb profiles listed in
   `data/real-climbs.research.json` for each climb.
+- **Scenery hints on the Passo di Gavia** (rock tone, wall stone, tree models, snowline; quoted
+  in its `sceneryNote` in `src/routes/real/climbs.json`): ISPRA, the geology of the Ponte di
+  Legno - Passo Gavia climb (isprambiente.gov.it, 2014), and the Italian Wikipedia article
+  "Parco nazionale dello Stelvio" (CC BY-SA 4.0) for its forests. Short quotes, facts only.
 
 If the app goes public, show "© OpenStreetMap contributors", the terrain credit and
 "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)" in the

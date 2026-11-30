@@ -18,6 +18,7 @@ const ROADS: Record<string, readonly WallStone[]> = {
   // Real roads.
   'vrsic-kranjska-gora': ['limestone', 'limestone', 'grey'], // dolomite over grey limestone
   'stelvio-prato': ['rust', 'grey', 'rust', 'slate'], // quartz phyllite, dolomite on top
+  'gavia-ponte-di-legno': ['slate', 'grey', 'rust', 'slate', 'granite'], // mostly phyllite and mica schist, less gneiss and granite
   'alpe-dhuez-bourg-doisans': ['granite', 'grey', 'granite', 'rust'], // crystalline: gneiss, granite, schist
   'ventoux-bedoin': ['cream', 'limestone'], // bare limestone
   'tourmalet-luz': ['slate', 'grey', 'slate'], // Palaeozoic schist

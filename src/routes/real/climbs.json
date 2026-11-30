@@ -334,9 +334,11 @@
  {
   "id": "gavia-ponte-di-legno",
   "name": "Passo di Gavia",
+  "rockTone": "grey",
   "treeline": 2100,
+  "trees": {"conifers": ["spruce_a", "larch"]},
   "snowline": 2950,
-  "sceneryNote": "Treeline measured, not published: the forest of the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 4 km of the SS 300) ends at about 2,100 m (90 % of forest cells below 2,050 m, 95 % below 2,140 m). Snowline 2,950 m is a game setting for seasonal snow on bare ground, not measured. Land cover, where a road has it, wins over these.",
+  "sceneryNote": "Treeline measured, not published: the forest of the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 4 km of the SS 300) ends at about 2,100 m (90 % of forest cells below 2,050 m, 95 % below 2,140 m). Snowline measured, not published: half the ice in that grid (OpenStreetMap glaciers, WorldCover snow and ice from 2,500 m up) lies above 2,960 m (10 % below 2,730 m); ISPRA on the climb to the pass: \"In alcune porzioni più rilevate sono ancora visibili lembi di ghiacciai, ormai quasi totalmente ritirati\" (on some higher parts remnants of glaciers are still visible, now almost entirely retreated). Rock, same page: \"Le formazioni affioranti, prevalentemente metamorfiche e cristalline, sono caratterizzate in massima parte da filladi e micascisti e, in subordine, da granuliti, gneiss, migmatiti, graniti e granodioriti\" (mostly phyllite and mica schist, less gneiss and granite) https://www.isprambiente.gov.it/it/archivio/notizie-e-novita-normative/notizie-ispra/2014/05/giro-d2019italia-la-struttura-geologica-delle-tappe-raccontata-dall2019ispra-1/16-ponte-di-legno-2013-val-martello . Rock tone: grey. Trees: the south side is in the Stelvio National Park, where between 1,000 and 2,000 m \"La specie più diffusa è sicuramente l'abete rosso\" (Norway spruce is the most widespread), thinning toward the upper limit of the forest \"per cedere lentamente il posto al larice\" (slowly giving way to larch) https://it.wikipedia.org/wiki/Parco_nazionale_dello_Stelvio . Tree models: spruce_a and larch, half each. Land cover, where a road has it, wins over these.",
   "side": "Ponte di Legno",
   "country": "Italy",
   "region": "Lombardy (Valcamonica, Brescia)",
