@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { climbHairpinFence } from '../routes/regions';
 import type { Climb, Route } from '../routes/route';
 import { ROUTE_DS } from '../routes/route';
+import { wallStones } from '../routes/stone';
 import { lerp, mulberry32, smoothstep } from '../util/math';
 import { buildWaterfront } from './boats';
 import { buildClimbFurniture, isBigClimb, raceGraffiti, type RoadWriting } from './climbs';
@@ -19,8 +20,11 @@ import { Props } from './props';
 import type { RealTownHouses } from '../routes/types';
 import { buildSettlements, type Signal } from './settlement';
 import { buildMappedPlaces } from './mappedPlaces';
+import { buildRetainingWalls, stoneOf } from './retainingWallMesh';
+import { planRetainingWalls, type RetainingWalls } from './retainingWalls';
 import { Site, styleFor } from './site';
 import { rightVector } from './road';
+import { ChunkBuilder } from './terrainChunk';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 import { textTexture } from './textures';
 
@@ -46,8 +50,12 @@ export interface Scenery {
   clear: Float32Array;
   /** Paved shelves the terrain mesh must not rise through. See FieldInput.pads. */
   pads: Float32Array;
+  /** The walls' footprints, for the ground under them. See FieldInput.walls. */
+  underlay: Float32Array;
   /** Buildings and parked vehicles the camera must stay outside of. */
   solids: Float32Array;
+  /** Stone retaining walls on the hairpins' banks. The camera and the crowd stay off them. */
+  walls: RetainingWalls;
   update(dt: number, eye: THREE.Vector3): void;
 }
 
@@ -83,6 +91,17 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     placeMappedLandmarks(site);
     solids = site.boxes();
   }
+  // Walls last, round everything that is built, and before the clearings: nothing grows on them.
+  const built = site;
+  const walls = planRetainingWalls(route, field, built ? (x, z) => !built.free(x, z, 0, 1.6, 1.6) : undefined);
+  const wallCircles = walls.clearings();
+  for (let i = 0; i < wallCircles.length; i += 3) props.clearing(wallCircles[i], wallCircles[i + 1], wallCircles[i + 2]);
+  const stones = wallStones(route.def);
+  const tint = new ChunkBuilder(field, route.def.seed);
+  const stonework = buildRetainingWalls(walls, (x, y, z) => tint.faceColor(x, y, z, 1, 1, 0.5), (bend) => stoneOf(stones, bend, route.def.seed));
+  group.add(stonework.group);
+  const underlay = walls.underlay();
+  field.setWalls(underlay);
   const clear = Float32Array.from(props.clear);
   field.setClearings(clear);
   const pads = field.padData();
@@ -110,9 +129,12 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     signals,
     clear,
     pads,
+    underlay,
     solids,
+    walls,
     update: (dt, eye) => {
       props.update(dt, eye);
+      stonework.update(eye);
       cullFences(cells, eye);
     },
   };
@@ -688,7 +710,7 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
   return group;
 }
 
-interface Spectator {
+export interface Spectator {
   x: number;
   y: number;
   z: number;
@@ -793,7 +815,27 @@ function approachDir(climb: Climb): 1 | -1 {
   return climb.end >= climb.start ? 1 : -1;
 }
 
-function buildRaceCrowd(route: Route, climb: Climb, field: TerrainField, level: CrowdLevel = 'normal'): Spectator[] {
+/** Spectators keep this far in front of a retaining wall. */
+const STAND_CLEAR = 0.6;
+/** A bank steeper than this (rise over run) is no place to stand. */
+const STAND_SLOPE = 0.5;
+/** Nor is ground this far above or below the road at the rider's elbow. */
+const STAND_RISE = 1.1;
+
+/**
+ * The ground under a spectator's feet, or null where nobody can stand: on a retaining wall or its
+ * bench, on a steep bank, on the next carriageway of a stacked hairpin.
+ */
+export function standAt(field: TerrainField, walls: RetainingWalls | null, x: number, z: number, roadY: number): number | null {
+  if (walls?.covers(x, z, STAND_CLEAR)) return null;
+  const near = field.nearestRoad(x, z);
+  if (near && near.d < ROAD_HALF_WIDTH + 1.2) return null;
+  // The road centre sits above the grass. Plant the feet on the triangle the camera sees.
+  const ground = field.groundMesh(x, z);
+  return ground.slope <= STAND_SLOPE && Math.abs(ground.y - roadY) <= STAND_RISE ? ground.y : null;
+}
+
+export function buildRaceCrowd(route: Route, climb: Climb, field: TerrainField, level: CrowdLevel = 'normal', walls: RetainingWalls | null = null): Spectator[] {
   const tune = {
     quiet: { band: 180, denseStep: 4.8, thinStep: 22, thinSkip: 0.55, rows: 1 },
     normal: { band: 420, denseStep: 2.2, thinStep: 7.5, thinSkip: 0.28, rows: 2 },
@@ -809,10 +851,11 @@ function buildRaceCrowd(route: Route, climb: Climb, field: TerrainField, level: 
     const who = pickSpectator(rng);
     const x = sample.x + sample.tx * along;
     const z = sample.z + sample.tz * along;
-    // The road centre sits above the grass. Plant the feet on the triangle the camera sees.
+    const y = standAt(field, walls, x, z, sample.y);
+    if (y === null) return;
     people.push({
       x,
-      y: field.surfaceHeight(x, z),
+      y,
       z,
       yaw: Math.atan2(side * sample.tx, side * sample.tz) + (rng() - 0.5) * 0.35,
       scale: who.kind === 'child' ? 0.96 + rng() * 0.06 : 0.98 + rng() * 0.06,
@@ -989,10 +1032,10 @@ function roadWriting(route: Route, climb: Climb): THREE.Group {
   return group;
 }
 
-export function buildRaceFinish(route: Route, climb: Climb, field: TerrainField, crowd: CrowdLevel = 'normal', namesOnRoad = false): THREE.Group {
+export function buildRaceFinish(route: Route, climb: Climb, field: TerrainField, crowd: CrowdLevel = 'normal', namesOnRoad = false, walls: RetainingWalls | null = null): THREE.Group {
   const group = new THREE.Group();
   group.name = 'race-finish';
-  addPeople(group, buildRaceCrowd(route, climb, field, crowd));
+  addPeople(group, buildRaceCrowd(route, climb, field, crowd, walls));
   addFlags(group, buildRaceFlags(route, climb));
   // A race already paints the climbs. This only fills a finish that has none.
   if (!namesOnRoad) {
