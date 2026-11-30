@@ -257,7 +257,10 @@ Built with `node scripts/real-track/build.mjs gavia`. Same rules as Vršič, wit
 - The turn at the pass and the turn in the village are the same small balloon as Vršič, so
   the ride comes back down this road and can climb it again.
 - Ponte di Legno is the opening kilometre of streets (its OpenStreetMap houses run to
-  about 1,175 m). Rifugio Bonetta is the grey stone restaurant on the pass
+  about 1,175 m). Sant'Apollonia is the hamlet at the salite.ch km 5.5 mark: OpenStreetMap
+  hamlet node 6721959292 is 18 m from the road, and its church, hotel and houses line the
+  road from 5,821 m to 5,984 m (16 buildings, 10 on the street front). The other places on
+  the map (Pezzo, Plazzo, Case Silizzi) are more than 100 m off the road. Rifugio Bonetta is the grey stone restaurant on the pass
   (`placeAlpineRestaurants`), and the OpenStreetMap parking there
   stays. The other lot on the pass (36 m off) and the five at Sant'Apollonia (more than
   200 m off the road) are left out (`lotMaxDistance: 25`).
@@ -269,7 +272,21 @@ Built with `node scripts/real-track/build.mjs gavia`. Same rules as Vršič, wit
 - Land cover is the usual `cover.mjs` grid (OpenStreetMap, then ESA WorldCover). The
   treeline (2,100 m) is where that grid's forest ends along this road: 90 % of the forest
   cells within 4 km are below 2,050 m, 95 % below 2,140 m. Near grid: forest 26 %, meadow
-  42 %, rock 14 %, scree 11 %, glacier 3 %; OpenStreetMap decides 57 % of it.
+  42 %, rock 14 %, scree 11 %, glacier 3 %; OpenStreetMap decides 57 % of it. The OpenStreetMap
+  answer was fetched on 30 Nov 2026.
+- The snowline (2,950 m) is measured the same way: half the ice in that grid lies above
+  2,960 m (10 % below 2,730 m). ISPRA's geology of the climb says only remnants of the
+  glaciers are left on the higher parts.
+- Rock and walls: ISPRA describes the climb's rock as mostly phyllite and mica schist, with
+  less gneiss and granite. The rock tone is grey, and the retaining walls are slate, grey,
+  rust and granite (`src/routes/stone.ts`). Trees: the south side is in the Stelvio National
+  Park, where Norway spruce is the most common tree and larch takes over toward the upper
+  edge of the forest, so the conifers are spruce_a and larch, half each. Sources in the
+  climb's `sceneryNote`.
+- Landmarks from OpenStreetMap: two wayside shrines within 30 m of the road. The Madonna
+  delle Vette statue at the pass (node 2412974879) is 82 m off and is not placed. The
+  memorial chapel 7 m from the road near Ponte dei Buoi (way 712705598, `building=chapel`)
+  is not a kind `landmarks.mjs` reads yet.
 
 ## Col de la Madeleine from La Chambre
 
