@@ -298,15 +298,18 @@ Built with `node scripts/real-track/build.mjs madeleine`. Same rules as Vršič,
   and Saint-François-Longchamp, the resort street, 13.5-14.6 km. The pass is not a town.
   OpenStreetMap's La Banquise 2000 and Le Chalet d'Augustine stand beside it
   (`landmarks.mjs`), and the summit parking is the OpenStreetMap polygon beside the pass.
-- Land cover is the usual `cover.mjs` grid. On the night it was built every public Overpass
-  server answered 502/504 for the land-cover query, so this road's grid is ESA WorldCover
-  only (`terrain.cover.sources`); `node scripts/real-track/cover.mjs madeleine-la-chambre`
-  adds OpenStreetMap when Overpass is back (OSM's woods above l'Épalud are the CORINE import,
-  which is skipped anyway). Near grid: forest 51 %, meadow 42 %, scree 4 %, rock 1 %, built 2 %.
-  By height: 70 % forest at 400-800 m (La Chambre and the meadows above it), 95 % at
-  800-1,200 m, 80 % at 1,200-1,600 m, 48 % at 1,600-1,800 m, 3 % at 2,000-2,200 m (91 %
-  meadow). The treeline (1,750 m) is where that forest ends: 90 % of the forest cells are
-  below 1,680 m, 95 % below 1,810 m. The open slopes above it are pasture.
+- Land cover is the usual `cover.mjs` grid, OpenStreetMap then ESA WorldCover. The first
+  build was WorldCover only (every public Overpass server answered 502/504 that night); the
+  OpenStreetMap layer was added on 30 Nov 2026. 84 OSM areas imported from CORINE (among
+  them the woods above l'Épalud) are left out as usual. Near grid: forest 49 %, meadow 37 %,
+  rock 5 %, scree 3 %, built 3.5 %, water 0.5 %, scrub 0.5 %, cliff 0.3 % (148 OSM cliff
+  lines); OpenStreetMap decides 51 % of it. Most of the new rock is OSM's bare rock on the
+  crests above 2,200 m, more than a kilometre from the road, which WorldCover had called
+  grass (2,200-2,400 m: rock 3 % → 19 %). Within 4 km of the road, by height: 55 % forest
+  at 400-800 m (La Chambre, its fields and the valley floor), 92 % at 800-1,200 m, 77 % at
+  1,200-1,600 m, 46 % at 1,600-1,800 m, 3 % at 2,000-2,200 m (85 % meadow). The treeline
+  (1,750 m) is where that forest ends: 90 % of the forest cells are below 1,720 m, 95 %
+  below 1,830 m. The open slopes above it are pasture.
 - Ported in Nov 2026 from the first Madeleine branch, which had its own 10 m tree-cover
   format (`worldcover.mjs`); that format was replaced by `cover.mjs` and was not brought
   over. The road line, places, towns and checks are the same.

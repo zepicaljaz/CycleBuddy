@@ -805,7 +805,7 @@
   "name": "Col de la Madeleine",
   "treeline": 1750,
   "pasture": true,
-  "sceneryNote": "Treeline measured, not published: the forest of the road's land-cover grid (ESA WorldCover, within 4 km of the D 213) ends at about 1,750 m (90 % of forest cells below 1,680 m, 95 % below 1,810 m). Pasture likewise: from 2,000 to 2,200 m the grid is 91 % grassland and 3 % forest. Land cover, where a road has it, wins over these.",
+  "sceneryNote": "Treeline measured, not published: the forest of the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 4 km of the D 213) ends at about 1,750 m (90 % of forest cells below 1,720 m, 95 % below 1,830 m). Pasture likewise: from 2,000 to 2,200 m the grid is 85 % meadow and 3 % forest. Land cover, where a road has it, wins over these.",
   "side": "La Chambre",
   "country": "France",
   "region": "Savoie (Auvergne-Rhône-Alpes)",
