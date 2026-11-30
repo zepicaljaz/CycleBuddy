@@ -9,6 +9,7 @@
 //   node scripts/real-track/build.mjs giau
 //   node scripts/real-track/build.mjs krvavec
 //   node scripts/real-track/build.mjs gavia
+//   node scripts/real-track/build.mjs madeleine
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -285,6 +286,39 @@ const CONFIGS = {
     // No published numbered series. Signs count up from the foot, on the sharp bends only.
     hairpins: 'up',
     towns: [{ name: 'Ponte di Legno', fromM: 0, toM: 1054 }],
+  },
+  madeleine: {
+    id: 'madeleine-la-chambre',
+    climbId: 'madeleine-la-chambre',
+    // D 213 from the centre of La Chambre to the pass. The north side, toward
+    // La Léchère, and the road through Montgellafrey are not in this file.
+    osm: 'data/osm/madeleine-d213.json',
+    places: 'data/osm/madeleine-places.json',
+    // OpenStreetMap place node for La Chambre, on Grande Rue. 19.37 km below the pass.
+    from: { lat: 45.3589136, lon: 6.2998176 },
+    // OSM node 239981829, mountain_pass, tagged 1,993 m. The road stops here.
+    to: { lat: 45.4349516, lon: 6.3755223 },
+    climbStart: { lat: 45.3589136, lon: 6.2998176 },
+    summit: { lat: 45.4349516, lon: 6.3755223 },
+    // The cols-cyclisme drawing, which this climb already uses: 495 m to the 2,000 m sign.
+    startElevation: 495,
+    summitElevation: 2000,
+    // The lacets are tighter than 7 m. Opening them shortens the climb and rounds
+    // the bends. Same choice as the Stelvio. The light corner rounding stays.
+    minRadius: 0,
+    // No numbered boards. Signs count up from the foot, on the sharp bends only.
+    hairpins: 'up',
+    // Metres from the valley end of the built road. Centres are the OpenStreetMap
+    // place nodes on the D 213 (La Chambre 0, Saint-Martin 1,775 m, La Côte 3,576 m,
+    // l'Épalud 10,623 m). Saint-François-Longchamp is the resort street, from about
+    // 1,540 m up to the 1,650 m station where the pasture takes over.
+    towns: [
+      { name: 'La Chambre', fromM: 0, toM: 450 },
+      { name: 'Saint-Martin-sur-la-Chambre', fromM: 1570, toM: 1980 },
+      { name: 'La Côte', fromM: 3400, toM: 3760 },
+      { name: "l'Épalud", fromM: 10440, toM: 10840 },
+      { name: 'Saint-François-Longchamp', fromM: 13250, toM: 14700 },
+    ],
   },
 };
 
