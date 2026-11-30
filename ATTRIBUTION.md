@@ -30,6 +30,12 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   in its `sceneryNote` in `src/routes/real/climbs.json`): ISPRA, the geology of the Ponte di
   Legno - Passo Gavia climb (isprambiente.gov.it, 2014), and the Italian Wikipedia article
   "Parco nazionale dello Stelvio" (CC BY-SA 4.0) for its forests. Short quotes, facts only.
+- **Col de la Madeleine scenery hints** (`sceneryNote` in `src/routes/real/climbs.json`):
+  the rock from Maurice Gidon's geol-alp.com (pages "Maurienne : rive droite" and "Col de la
+  Madeleine, vallée du Bugeon"), the tree species from the Office national des forêts'
+  published management plans (fiches de synthèse) of the communal forests of La Chambre,
+  Saint-Martin-sur-la-Chambre, Montaimont and Saint-François-Longchamp. Facts only, no text
+  or images copied beyond short quotes.
 
 If the app goes public, show "© OpenStreetMap contributors", the terrain credit and
 "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)" in the

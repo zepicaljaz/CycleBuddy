@@ -1372,8 +1372,12 @@ describe('Col de la Madeleine from La Chambre on its real road', () => {
       'La Chambre',
       'Saint-Martin-sur-la-Chambre',
       'La Côte',
+      'Maisons Puges',
+      'Montoudras',
+      'Le Planet',
       "l'Épalud",
       'Saint-François-Longchamp',
+      'Les Perelles',
     ]);
     const at = (name: string) => towns.find((t) => t.name === name)!;
     for (let k = 1; k < towns.length; k++) expect(towns[k].s0, towns[k].name).toBeGreaterThan(towns[k - 1].s1);
@@ -1389,6 +1393,13 @@ describe('Col de la Madeleine from La Chambre on its real road', () => {
     expect(at("l'Épalud").s1).toBeLessThan(11000);
     expect(at('Saint-François-Longchamp').s0).toBeGreaterThan(13000);
     expect(at('Saint-François-Longchamp').s1).toBeLessThan(15000);
+    // The hamlets between them, OSM place nodes on the road.
+    expect(at('Maisons Puges').s0).toBeGreaterThan(4400);
+    expect(at('Montoudras').s1).toBeLessThan(5600);
+    expect(at('Le Planet').s0).toBeGreaterThan(9300);
+    expect(at('Le Planet').s1).toBeLessThan(9700);
+    expect(at('Les Perelles').s0).toBeGreaterThan(15000);
+    expect(at('Les Perelles').s1).toBeLessThan(15600);
     const lot = track.places!.lots[0];
     const top = Math.floor(climb.end / ROUTE_DS);
     let d = Infinity;

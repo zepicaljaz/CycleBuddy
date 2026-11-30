@@ -311,19 +311,42 @@ Built with `node scripts/real-track/build.mjs madeleine`. Same rules as Vršič,
   the ride comes back down this road and can climb it again.
 - Towns, from the OpenStreetMap buildings (`buildings.mjs`), measured from the valley end:
   La Chambre (houses to about 1.0 km), Saint-Martin-sur-la-Chambre (1.0-2.0 km), La Côte
-  (about 3.5-3.7 km, 772 m, the point labelled on the drawing), l'Épalud (about 10.4-10.7 km)
-  and Saint-François-Longchamp, the resort street, 13.5-14.6 km. The pass is not a town.
+  (about 3.5-3.7 km, 772 m, the point labelled on the drawing), Maisons Puges (4.5-4.8 km,
+  14 buildings), Montoudras (5.2-5.4 km, 27), Le Planet (9.4-9.5 km, 25), l'Épalud (about
+  10.4-10.7 km), Saint-François-Longchamp, the resort street, 13.5-14.6 km, and Les Perelles
+  above it (15.1-15.4 km, 32). The four hamlets were added on 30 Nov 2026: each is an
+  OpenStreetMap hamlet node 10-29 m off the D 213 with houses along the road, and without a
+  town their houses were not drawn. The pass is not a town.
   OpenStreetMap's La Banquise 2000 and Le Chalet d'Augustine stand beside it
   (`landmarks.mjs`), and the summit parking is the OpenStreetMap polygon beside the pass.
-- Land cover is the usual `cover.mjs` grid. On the night it was built every public Overpass
-  server answered 502/504 for the land-cover query, so this road's grid is ESA WorldCover
-  only (`terrain.cover.sources`); `node scripts/real-track/cover.mjs madeleine-la-chambre`
-  adds OpenStreetMap when Overpass is back (OSM's woods above l'Épalud are the CORINE import,
-  which is skipped anyway). Near grid: forest 51 %, meadow 42 %, scree 4 %, rock 1 %, built 2 %.
-  By height: 70 % forest at 400-800 m (La Chambre and the meadows above it), 95 % at
-  800-1,200 m, 80 % at 1,200-1,600 m, 48 % at 1,600-1,800 m, 3 % at 2,000-2,200 m (91 %
-  meadow). The treeline (1,750 m) is where that forest ends: 90 % of the forest cells are
-  below 1,680 m, 95 % below 1,810 m. The open slopes above it are pasture.
+- Land cover is the usual `cover.mjs` grid, OpenStreetMap then ESA WorldCover. The first
+  build was WorldCover only (every public Overpass server answered 502/504 that night); the
+  OpenStreetMap layer was added on 30 Nov 2026. 84 OSM areas imported from CORINE (among
+  them the woods above l'Épalud) are left out as usual. Near grid: forest 49 %, meadow 37 %,
+  rock 5 %, scree 3 %, built 3.5 %, water 0.5 %, scrub 0.5 %, cliff 0.3 % (148 OSM cliff
+  lines); OpenStreetMap decides 51 % of it. Most of the new rock is OSM's bare rock on the
+  crests above 2,200 m, more than a kilometre from the road, which WorldCover had called
+  grass (2,200-2,400 m: rock 3 % → 19 %). Within 4 km of the road, by height: 55 % forest
+  at 400-800 m (La Chambre, its fields and the valley floor), 92 % at 800-1,200 m, 77 % at
+  1,200-1,600 m, 46 % at 1,600-1,800 m, 3 % at 2,000-2,200 m (85 % meadow). The treeline
+  (1,750 m) is where that forest ends: 90 % of the forest cells are below 1,720 m, 95 %
+  below 1,830 m. The open slopes above it are pasture.
+- The rock is dark shale (`rockTone: 'dark'`). The D 213 climbs the Bugeon valley, which
+  follows a band of soft Upper Lias and Middle Jurassic clay shales; on the slopes the road
+  crosses, Aalenian clay shales prevail, in bands that are more or less limy. The Lauzière's
+  granite and gneiss are on the far (west) bank. Source: geol-alp.com (Maurice Gidon), pages
+  "Maurienne : rive droite" and "Col de la Madeleine, vallée du Bugeon". The retaining walls
+  are built of the same: slate for the shales, grey for the limier bands (`stone.ts`).
+- Trees (`scenery.trees`): spruce (`spruce_a` twice, `spruce_b`) and beech. The ONF
+  management plans of the four communal forests along the road are mostly broadleaf low
+  down and mixed higher up: La Chambre oak 73 %, Saint-Martin-sur-la-Chambre ash 68 %,
+  Montaimont (396 ha, the largest) spruce 36 %, ash 35 %, silver fir 9 %, maple and beech
+  7 % each, larch 1 %, Saint-François-Longchamp sycamore maple 48 %, spruce 20 %. The spruce
+  models stand for spruce and fir; beech stands for ash, maple and oak (there are no models
+  for them). Larch, in the default alpine set, is left out. The game still puts broadleaf
+  trees only below about 1,100 m (`terrainChunk.ts`), so the maple and ash up to the resort
+  are drawn as spruce: there is no per-road hint for a higher broadleaf belt yet, and
+  `broadleaf: true` would drop the spruce altogether.
 - Ported in Nov 2026 from the first Madeleine branch, which had its own 10 m tree-cover
   format (`worldcover.mjs`); that format was replaced by `cover.mjs` and was not brought
   over. The road line, places, towns and checks are the same.

@@ -317,13 +317,19 @@ const CONFIGS = {
     // Metres from the valley end of the built road. Centres are the OpenStreetMap
     // place nodes on the D 213 (La Chambre 0, Saint-Martin 1,775 m, La Côte 3,576 m,
     // l'Épalud 10,623 m). Saint-François-Longchamp is the resort street, from about
-    // 1,540 m up to the 1,650 m station where the pasture takes over.
+    // 1,540 m up to the 1,650 m station where the pasture takes over. Maisons Puges,
+    // Montoudras, Le Planet and Les Perelles are OSM hamlet nodes 10-29 m off the road,
+    // each with 8-13 buildings within 60 m of it (Overpass, 30 Nov 2026).
     towns: [
       { name: 'La Chambre', fromM: 0, toM: 450 },
       { name: 'Saint-Martin-sur-la-Chambre', fromM: 1570, toM: 1980 },
       { name: 'La Côte', fromM: 3400, toM: 3760 },
+      { name: 'Maisons Puges', fromM: 4560, toM: 4830 },
+      { name: 'Montoudras', fromM: 5160, toM: 5440 },
+      { name: 'Le Planet', fromM: 9440, toM: 9540 },
       { name: "l'Épalud", fromM: 10440, toM: 10840 },
       { name: 'Saint-François-Longchamp', fromM: 13250, toM: 14700 },
+      { name: 'Les Perelles', fromM: 15140, toM: 15420 },
     ],
   },
   trecime: {
