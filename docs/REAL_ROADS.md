@@ -316,6 +316,16 @@ Built with `node scripts/real-track/build.mjs madeleine`. Same rules as Vršič,
   granite and gneiss are on the far (west) bank. Source: geol-alp.com (Maurice Gidon), pages
   "Maurienne : rive droite" and "Col de la Madeleine, vallée du Bugeon". The retaining walls
   are built of the same: slate for the shales, grey for the limier bands (`stone.ts`).
+- Trees (`scenery.trees`): spruce (`spruce_a` twice, `spruce_b`) and beech. The ONF
+  management plans of the four communal forests along the road are mostly broadleaf low
+  down and mixed higher up: La Chambre oak 73 %, Saint-Martin-sur-la-Chambre ash 68 %,
+  Montaimont (396 ha, the largest) spruce 36 %, ash 35 %, silver fir 9 %, maple and beech
+  7 % each, larch 1 %, Saint-François-Longchamp sycamore maple 48 %, spruce 20 %. The spruce
+  models stand for spruce and fir; beech stands for ash, maple and oak (there are no models
+  for them). Larch, in the default alpine set, is left out. The game still puts broadleaf
+  trees only below about 1,100 m (`terrainChunk.ts`), so the maple and ash up to the resort
+  are drawn as spruce: there is no per-road hint for a higher broadleaf belt yet, and
+  `broadleaf: true` would drop the spruce altogether.
 - Ported in Nov 2026 from the first Madeleine branch, which had its own 10 m tree-cover
   format (`worldcover.mjs`); that format was replaced by `cover.mjs` and was not brought
   over. The road line, places, towns and checks are the same.
