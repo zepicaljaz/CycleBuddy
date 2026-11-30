@@ -1681,121 +1681,153 @@
    "side": "Misurina",
    "country": "Italy",
    "region": "Veneto (Belluno, Dolomites)",
-   "length_km": 7.89,
-   "start_elevation_m": 1756,
-   "summit_elevation_m": 2349,
-   "elevation_gain_m": 593,
-   "total_ascent_m": 626,
-   "avg_grade_pct": 7.5,
-   "max_grade_pct": 13.8,
-   "max_grade_note": "steepest 500 m segment",
+   "length_km": 7.2,
+   "start_elevation_m": 1761,
+   "summit_elevation_m": 2333,
+   "elevation_gain_m": 572,
+   "total_ascent_m": 620,
+   "avg_grade_pct": 7.9,
+   "max_grade_pct": 18.7,
+   "max_grade_note": "steepest salite.ch segment: 2,094 to 2,111 m over 91 m at km 5.39, marked 19 % on the chart (the Giro says 18 % at most)",
    "hairpins": null,
    "km_grades": [
-    3.7,
-    7.4,
-    -3.3,
-    5.1,
-    10.8,
-    13.6,
-    11.6,
-    11.6
+    6.5,
+    4.2,
+    -2.3,
+    8.4,
+    11.4,
+    14.3,
+    12.3,
+    12.3
    ],
-   "last_km_length_km": 0.89,
+   "last_km_length_km": 0.2,
    "gain_check": {
-    "sum_of_km_grades_m": 592,
-    "elevation_gain_m": 593,
+    "sum_of_km_grades_m": 573,
+    "elevation_gain_m": 572,
     "diff_pct": 0.17,
-    "independent_references": []
+    "independent_references": [
+     {
+      "source": "salite.ch list",
+      "length_km": 7.2,
+      "gain_m": 576,
+      "avg_pct": 8
+     },
+     {
+      "source": "Giro d'Italia, Le Grandi Salite",
+      "length_km": 7.2,
+      "gain_m": 547,
+      "max_pct": 18
+     },
+     {
+      "source": "cols-cyclisme (the profile used before Nov 2026)",
+      "length_km": 7.89,
+      "gain_m": 593,
+      "avg_pct": 7.5
+     }
+    ]
    },
    "source_segments": [
     [
-     0,
-     0.5,
-     2.2
+     0.0,
+     0.385,
+     -1.0
     ],
     [
-     0.5,
-     1,
-     5.2
+     0.385,
+     0.597,
+     8.5
     ],
     [
-     1,
-     1.5,
-     11.8
+     0.597,
+     0.684,
+     17.2
     ],
     [
-     1.5,
-     2,
-     3
+     0.684,
+     1.093,
+     11.2
     ],
     [
-     2,
-     2.5,
-     -2.6
+     1.093,
+     1.194,
+     16.8
     ],
     [
-     2.5,
-     3,
-     -4
+     1.194,
+     1.387,
+     10.4
     ],
     [
-     3,
-     3.5,
-     2.4
+     1.387,
+     1.767,
+     1.6
     ],
     [
-     3.5,
-     4,
-     7.8
+     1.767,
+     2.436,
+     -4.8
     ],
     [
-     4,
-     4.5,
-     11.4
+     2.436,
+     2.686,
+     -4.4
     ],
     [
-     4.5,
-     5,
-     10.2
+     2.686,
+     3.384,
+     2.9
     ],
     [
-     5,
-     5.5,
-     13.4
+     3.384,
+     4.092,
+     11.9
     ],
     [
-     5.5,
-     6,
-     13.8
+     4.092,
+     4.395,
+     8.3
     ],
     [
-     6,
-     6.5,
-     11.4
+     4.395,
+     4.795,
+     12.0
     ],
     [
-     6.5,
-     7,
-     11.8
+     4.795,
+     5.296,
+     14.4
     ],
     [
-     7,
-     7.5,
-     12.4
+     5.296,
+     5.392,
+     9.4
     ],
     [
-     7.5,
-     7.89,
-     10.6
+     5.392,
+     5.483,
+     18.7
+    ],
+    [
+     5.483,
+     5.883,
+     15.0
+    ],
+    [
+     5.883,
+     7.2,
+     12.3
     ]
    ],
-   "description": "From Lake Misurina the road rolls past Lago d'Antorno and the toll gate, dips slightly, then the last 4 km climb at 11-13 % straight up to Rifugio Auronzo at the foot of the three famous rock towers. The Giro has finished here several times, often in snow.",
+   "description": "From the north end of Lago di Misurina the road ramps at up to 17 % to Lago d'Antorno, drops about 40 m past the toll gate, then the last 4 km climb at 12-15 % to Rifugio Auronzo, under the south faces of the three towers. The Giro has finished here seven times, often in snow.",
    "famous_for": "Giro summit finish below the Three Peaks; brutal last 4 km",
    "sources": [
-    "https://www.cols-cyclisme.com/dolomites/italie/tre-cime-di-lavaredo-depuis-misurina-c1356.htm",
-    "https://profils.cols-cyclisme.com/1356.gif"
+    "https://www.salite.ch/006309.asp",
+    "https://salite.ch/Grafici6001/006309.gif",
+    "https://salite.ch/struttura/salite_ricerca.asp?cerca=Lavaredo",
+    "https://www.giroditalia.it/tre-cime-di-lavaredo/",
+    "https://www.cols-cyclisme.com/dolomites/italie/tre-cime-di-lavaredo-depuis-misurina-c1356.htm"
    ],
-   "notes": "Read from the profile image (elevations every 500 m). Includes a 33 m descent between km 2 and km 3, so elevation_gain_m is net (start to top); total_ascent_m counts all climbing. If you prefer the Lago d'Antorno start, drop the first 1.5 km (start at 1,852 m)."
+   "notes": "Read from the salite.ch chart 006309 ('Tre Cime di Lavaredo (Rif. Auronzo), da Misurina', Giacomo Carroli): the elevation printed at each break, the breaks' km from their pixel positions (207.7 px per km), every grade computed from the printed elevations and within 0.5 points of the band labels. It starts where Via Monte Piana leaves the lake road at the north end of Lago di Misurina (1,761 m) and ends at Rifugio Auronzo (2,333 m, the hut's tagged height) at 7.2 km, which matches the Giro's 7.2 km and the OpenStreetMap road to the hut. Marks on the chart: Campeggio 1,757 m at km 0.39, the plateau by Lago d'Antorno 1,873-1,879 m, the toll gate 1,847 m at km 2.44, the 19 % ramp at km 5.39-5.48. Includes a 43 m descent between km 1.77 and km 2.69, so elevation_gain_m is net and total_ascent_m counts all climbing. Replaces the cols-cyclisme drawing (7.89 km to 2,349 m, read every 500 m), which starts further down the lake and tops out above the paved road."
   },
   {
    "id": "angliru-la-vega",

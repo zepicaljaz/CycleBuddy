@@ -33,7 +33,7 @@ const ENDPOINTS = [
  */
 // Huts get 180 m rather than a strict 150: Tičarjev dom (Vršič), Refuge du Galibier and
 // Rifugio Garibaldi (Stelvio) are the huts at the top and stand 158-170 m from the centre line.
-const TRACKS = ['vrsic-kranjska-gora', 'galibier-valloire', 'stelvio-prato', 'giau-selva', 'gavia-ponte-di-legno', 'madeleine-la-chambre'];
+const TRACKS = ['vrsic-kranjska-gora', 'galibier-valloire', 'stelvio-prato', 'giau-selva', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina'];
 const MAX_DIST = { chapel: 250, hut: 180, shrine: 30 };
 
 function classify(tags) {

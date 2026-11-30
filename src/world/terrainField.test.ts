@@ -273,7 +273,7 @@ describe('terrain field', () => {
     expect(worst, `ground steps up beside the summit road at ${at} m`).toBeLessThan(3.5);
   });
 
-  for (const id of ['alpe-dhuez-bourg-doisans', 'vrsic-kranjska-gora', 'stelvio-prato', 'ventoux-bedoin', 'tourmalet-luz', 'angliru-la-vega', 'galibier-valloire', 'giau-selva', 'krvavec-cerklje', 'gavia-ponte-di-legno', 'madeleine-la-chambre']) {
+  for (const id of ['alpe-dhuez-bourg-doisans', 'vrsic-kranjska-gora', 'stelvio-prato', 'ventoux-bedoin', 'tourmalet-luz', 'angliru-la-vega', 'galibier-valloire', 'giau-selva', 'krvavec-cerklje', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina']) {
     it(`${id}: a hairpin bank does not cross the asphalt or drop the rail`, () => {
       const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
       const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, town: townMask(route) });

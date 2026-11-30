@@ -110,7 +110,8 @@ export function footprintPoints(x: number, z: number, yaw: number, d: number, w:
 
 /**
  * Where each landmark of this road goes: its mapped point, turned like its OSM outline
- * (front or door toward the road), scaled to the outline within limits, and moved
+ * (front or door toward the road), scaled to the outline within limits (smaller, down
+ * to 0.75, only where the full size has no room), and moved
  * straight away from the road only if its footprint would touch the verge. Pure: reads
  * the field, changes nothing. Landmarks that cannot be cleared are left out.
  */
@@ -122,15 +123,12 @@ export function planLandmarks(route: Route, field: TerrainField): LandmarkSpot[]
     // Huts are matched to the mapped outline (Tičarjev dom is 20 m square, Refuge les
     // Thymelets 7 m), within limits so the roof pitch and windows still read. The
     // chapel and wayside pieces keep their modelled size.
-    let sx = 1;
-    let sz = 1;
+    let fx = 1;
+    let fz = 1;
     if (l.kind === 'hut' && l.length && l.width) {
-      sx = clamp(l.length / dims.wall[0], 0.75, 1.5);
-      sz = clamp(l.width / dims.wall[1], 0.75, 1.5);
+      fx = clamp(l.length / dims.wall[0], 0.75, 1.5);
+      fz = clamp(l.width / dims.wall[1], 0.75, 1.5);
     }
-    const sy = l.kind === 'hut' ? clamp(Math.sqrt(sx * sz), 0.9, 1.25) : 1;
-    const d = dims.foot[0] * sx;
-    const w = dims.foot[1] * sz;
     const clear = l.kind === 'shrine' ? WAYSIDE_CLEAR : BUILDING_CLEAR;
 
     const i = nearestIndex(route, l.x, l.z);
@@ -161,28 +159,37 @@ export function planLandmarks(route: Route, field: TerrainField): LandmarkSpot[]
     }
 
     let placed: LandmarkSpot | null = null;
-    for (let shift = 0; shift <= MAX_SHIFT[l.kind]; shift += 1) {
-      const x = l.x + ax * shift;
-      const z = l.z + az * shift;
-      let ok = true;
-      let lo = Infinity;
-      let hi = -Infinity;
-      for (const [px, pz] of footprintPoints(x, z, yaw, d, w)) {
-        if (field.roadDistance(px, pz) < clear || field.blocksProp(px, pz)) {
-          ok = false;
-          break;
+    // A hut with no room at its mapped size (Rifugio Auronzo, inside the one-way loop whose
+    // lane runs along its wall) tries again a step smaller, down to the 0.75 floor.
+    for (let k = 1; !placed && (k === 1 || (l.kind === 'hut' && Math.max(fx, fz) * k >= 0.75)); k -= 0.1) {
+      const sx = Math.max(0.75, fx * k);
+      const sz = Math.max(0.75, fz * k);
+      const sy = l.kind === 'hut' ? clamp(Math.sqrt(sx * sz), 0.9, 1.25) : 1;
+      const d = dims.foot[0] * sx;
+      const w = dims.foot[1] * sz;
+      for (let shift = 0; shift <= MAX_SHIFT[l.kind]; shift += 1) {
+        const x = l.x + ax * shift;
+        const z = l.z + az * shift;
+        let ok = true;
+        let lo = Infinity;
+        let hi = -Infinity;
+        for (const [px, pz] of footprintPoints(x, z, yaw, d, w)) {
+          if (field.roadDistance(px, pz) < clear || field.blocksProp(px, pz)) {
+            ok = false;
+            break;
+          }
+          const g = field.heightAt(px, pz);
+          lo = Math.min(lo, g);
+          hi = Math.max(hi, g);
         }
-        const g = field.heightAt(px, pz);
-        lo = Math.min(lo, g);
-        hi = Math.max(hi, g);
+        if (!ok) continue;
+        // Buildings sit on their lowest corner (walls run 0.6 m below the origin, so the
+        // downhill side is bedded in) and a terrace is cut for the uphill side. Shrines
+        // and crosses stand on the ground at their centre.
+        const y = l.kind === 'shrine' ? field.heightAt(x, z) - 0.05 : lo + 0.35;
+        placed = { landmark: l, model, x, y, z, yaw, sx, sy, sz, d, w, h: dims.h * sy, shift, lo, hi };
+        break;
       }
-      if (!ok) continue;
-      // Buildings sit on their lowest corner (walls run 0.6 m below the origin, so the
-      // downhill side is bedded in) and a terrace is cut for the uphill side. Shrines
-      // and crosses stand on the ground at their centre.
-      const y = l.kind === 'shrine' ? field.heightAt(x, z) - 0.05 : lo + 0.35;
-      placed = { landmark: l, model, x, y, z, yaw, sx, sy, sz, d, w, h: dims.h * sy, shift, lo, hi };
-      break;
     }
     if (placed) out.push(placed);
   }

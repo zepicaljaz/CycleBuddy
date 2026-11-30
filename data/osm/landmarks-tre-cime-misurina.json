@@ -1,0 +1,463 @@
+{
+ "query": "[out:json][timeout:60];(nwr[\"tourism\"~\"^(alpine_hut|wilderness_hut)$\"](46.57403,12.24689,46.61514,12.30081);nwr[\"building\"=\"hut\"][\"name\"](46.57403,12.24689,46.61514,12.30081);nwr[\"amenity\"=\"restaurant\"](46.57403,12.24689,46.61514,12.30081);nwr[\"historic\"~\"^(wayside_shrine|wayside_cross)$\"](46.57403,12.24689,46.61514,12.30081);nwr[\"name\"~\"Ruska kapelica\"](46.57403,12.24689,46.61514,12.30081););out tags geom;",
+ "osm3s": {
+  "timestamp_osm_base": "2026-11-30T20:44:33Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 13095157967,
+   "lat": 46.5871935,
+   "lon": 12.2545825,
+   "tags": {
+    "denomination": "roman_catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "way",
+   "id": 186519264,
+   "bounds": {
+    "minlat": 46.604928,
+    "minlon": 12.273027,
+    "maxlat": 46.6051315,
+    "maxlon": 12.2732964
+   },
+   "geometry": [
+    {
+     "lat": 46.604928,
+     "lon": 12.273163
+    },
+    {
+     "lat": 46.6050209,
+     "lon": 12.273027
+    },
+    {
+     "lat": 46.6051315,
+     "lon": 12.273187
+    },
+    {
+     "lat": 46.6050685,
+     "lon": 12.2732794
+    },
+    {
+     "lat": 46.6050501,
+     "lon": 12.2732528
+    },
+    {
+     "lat": 46.6050203,
+     "lon": 12.2732964
+    },
+    {
+     "lat": 46.604928,
+     "lon": 12.273163
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "contact:email": "info@rinbianco.com",
+    "name": "Malga Rin Bianco",
+    "phone": "+393205699375",
+    "website": "https://www.rinbianco.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 186519265,
+   "bounds": {
+    "minlat": 46.6120746,
+    "minlon": 12.2958883,
+    "maxlat": 46.6123347,
+    "maxlon": 12.2963021
+   },
+   "geometry": [
+    {
+     "lat": 46.6122788,
+     "lon": 12.2958883
+    },
+    {
+     "lat": 46.6123347,
+     "lon": 12.2962316
+    },
+    {
+     "lat": 46.612284,
+     "lon": 12.2962491
+    },
+    {
+     "lat": 46.6122272,
+     "lon": 12.2962687
+    },
+    {
+     "lat": 46.6121773,
+     "lon": 12.296286
+    },
+    {
+     "lat": 46.6121306,
+     "lon": 12.2963021
+    },
+    {
+     "lat": 46.6120746,
+     "lon": 12.2959588
+    },
+    {
+     "lat": 46.612179,
+     "lon": 12.2959227
+    },
+    {
+     "lat": 46.6122788,
+     "lon": 12.2958883
+    }
+   ],
+   "tags": {
+    "building": "cabin",
+    "capacity": "99",
+    "contact:email": "info@rifugioauronzo.it",
+    "contact:phone": "+39 0435 39002",
+    "ele": "2333",
+    "name": "Rifugio Auronzo",
+    "name:de": "Auronzohütte",
+    "name:it": "Rifugio Auronzo",
+    "old_name": "Rifugio Principe Umberto;Rifugio Bruno Caldart",
+    "operator": "CAI Auronzo",
+    "ref": "922000201",
+    "source": "survey:CAI",
+    "source:ref": "9220002",
+    "start_date": "1957-07-16",
+    "tourism": "alpine_hut",
+    "website": "https://www.rifugioauronzo.it/",
+    "wheelchair": "limited",
+    "wikidata": "Q681466",
+    "wikipedia": "it:Rifugio Auronzo",
+    "winter_room": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 186519266,
+   "bounds": {
+    "minlat": 46.6106408,
+    "minlon": 12.2510185,
+    "maxlat": 46.610841,
+    "maxlon": 12.2512428
+   },
+   "geometry": [
+    {
+     "lat": 46.610841,
+     "lon": 12.2510596
+    },
+    {
+     "lat": 46.6108211,
+     "lon": 12.2512428
+    },
+    {
+     "lat": 46.6106408,
+     "lon": 12.2512016
+    },
+    {
+     "lat": 46.6106607,
+     "lon": 12.2510185
+    },
+    {
+     "lat": 46.610841,
+     "lon": 12.2510596
+    }
+   ],
+   "tags": {
+    "building": "cabin",
+    "ele": "2205",
+    "name": "Rifugio Monte Piana - Angelo Bosi",
+    "tourism": "alpine_hut",
+    "wikidata": "Q3935401",
+    "wikipedia": "it:Rifugio Angelo Bosi"
+   }
+  },
+  {
+   "type": "way",
+   "id": 200785535,
+   "bounds": {
+    "minlat": 46.5852089,
+    "minlon": 12.2873271,
+    "maxlat": 46.5853668,
+    "maxlon": 12.2874871
+   },
+   "geometry": [
+    {
+     "lat": 46.5853267,
+     "lon": 12.2874752
+    },
+    {
+     "lat": 46.5853262,
+     "lon": 12.2874782
+    },
+    {
+     "lat": 46.5852089,
+     "lon": 12.2874347
+    },
+    {
+     "lat": 46.5852278,
+     "lon": 12.2873271
+    },
+    {
+     "lat": 46.585345,
+     "lon": 12.2873706
+    },
+    {
+     "lat": 46.5853349,
+     "lon": 12.2874288
+    },
+    {
+     "lat": 46.5853668,
+     "lon": 12.2874406
+    },
+    {
+     "lat": 46.5853586,
+     "lon": 12.2874871
+    },
+    {
+     "lat": 46.5853267,
+     "lon": 12.2874752
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "alpine_hut",
+    "ele": "2367",
+    "name": "Rifugio Fonda Savio",
+    "name:de": "Fonda-Savio-Hütte",
+    "phone": "+39 043539036",
+    "tourism": "alpine_hut",
+    "website": "https://www.fonda-savio.it/",
+    "wikidata": "Q3935490",
+    "wikipedia": "it:Rifugio Fonda-Savio"
+   }
+  },
+  {
+   "type": "way",
+   "id": 200785539,
+   "bounds": {
+    "minlat": 46.5838139,
+    "minlon": 12.2556714,
+    "maxlat": 46.5839328,
+    "maxlon": 12.2562356
+   },
+   "geometry": [
+    {
+     "lat": 46.58392,
+     "lon": 12.2562333
+    },
+    {
+     "lat": 46.5838389,
+     "lon": 12.2562356
+    },
+    {
+     "lat": 46.5838139,
+     "lon": 12.2559936
+    },
+    {
+     "lat": 46.5838338,
+     "lon": 12.2556714
+    },
+    {
+     "lat": 46.5839328,
+     "lon": 12.2556814
+    },
+    {
+     "lat": 46.5839294,
+     "lon": 12.256018
+    },
+    {
+     "lat": 46.58392,
+     "lon": 12.2562333
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "italian",
+    "email": "info@quinz.net",
+    "name": "Quinz",
+    "outdoor_seating": "yes",
+    "phone": "+39043539222",
+    "website": "http://www.quinz.net"
+   }
+  },
+  {
+   "type": "way",
+   "id": 200785768,
+   "bounds": {
+    "minlat": 46.5807885,
+    "minlon": 12.2513787,
+    "maxlat": 46.5809613,
+    "maxlon": 12.2516876
+   },
+   "geometry": [
+    {
+     "lat": 46.5807885,
+     "lon": 12.2514352
+    },
+    {
+     "lat": 46.5808941,
+     "lon": 12.2513791
+    },
+    {
+     "lat": 46.5808987,
+     "lon": 12.2513787
+    },
+    {
+     "lat": 46.5809613,
+     "lon": 12.2516301
+    },
+    {
+     "lat": 46.5808511,
+     "lon": 12.2516876
+    },
+    {
+     "lat": 46.5807885,
+     "lon": 12.2514352
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "check_date": "2025-07-30",
+    "check_date:opening_hours": "2023-05-30",
+    "cuisine": "pizza",
+    "indoor_seating": "yes",
+    "name": "Pizzeria Edelweiss",
+    "opening_hours:signed": "no",
+    "outdoor_seating": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 200785772,
+   "bounds": {
+    "minlat": 46.5877133,
+    "minlon": 12.2582291,
+    "maxlat": 46.5878373,
+    "maxlon": 12.2583953
+   },
+   "geometry": [
+    {
+     "lat": 46.5877146,
+     "lon": 12.2582639
+    },
+    {
+     "lat": 46.5877133,
+     "lon": 12.2582439
+    },
+    {
+     "lat": 46.5878281,
+     "lon": 12.2582291
+    },
+    {
+     "lat": 46.5878373,
+     "lon": 12.25838
+    },
+    {
+     "lat": 46.5877268,
+     "lon": 12.2583953
+    },
+    {
+     "lat": 46.5877146,
+     "lon": 12.2582639
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Ristorante Alla Baita",
+    "opening_hours": "07:30-22:00",
+    "phone": "+39 0435 39039"
+   }
+  },
+  {
+   "type": "way",
+   "id": 200785806,
+   "bounds": {
+    "minlat": 46.5884889,
+    "minlon": 12.2578378,
+    "maxlat": 46.588624,
+    "maxlon": 12.2580388
+   },
+   "geometry": [
+    {
+     "lat": 46.5885664,
+     "lon": 12.2580167
+    },
+    {
+     "lat": 46.588542,
+     "lon": 12.2580388
+    },
+    {
+     "lat": 46.5884889,
+     "lon": 12.2579177
+    },
+    {
+     "lat": 46.5885759,
+     "lon": 12.2578378
+    },
+    {
+     "lat": 46.5886069,
+     "lon": 12.2579085
+    },
+    {
+     "lat": 46.588624,
+     "lon": 12.2579552
+    },
+    {
+     "lat": 46.5885664,
+     "lon": 12.2580167
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Ristorante Bar Genzianella"
+   }
+  },
+  {
+   "type": "way",
+   "id": 200795442,
+   "bounds": {
+    "minlat": 46.5784974,
+    "minlon": 12.247334,
+    "maxlat": 46.5787126,
+    "maxlon": 12.2476344
+   },
+   "geometry": [
+    {
+     "lat": 46.5787126,
+     "lon": 12.2475214
+    },
+    {
+     "lat": 46.5786453,
+     "lon": 12.2476344
+    },
+    {
+     "lat": 46.5784974,
+     "lon": 12.2474483
+    },
+    {
+     "lat": 46.5785671,
+     "lon": 12.247334
+    },
+    {
+     "lat": 46.5787126,
+     "lon": 12.2475214
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "regional",
+    "name": "Malga Misurina",
+    "website": "https://malgamisurina.com/"
+   }
+  }
+ ]
+}

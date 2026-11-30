@@ -10,6 +10,7 @@
 //   node scripts/real-track/build.mjs krvavec
 //   node scripts/real-track/build.mjs gavia
 //   node scripts/real-track/build.mjs madeleine
+//   node scripts/real-track/build.mjs trecime
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -319,6 +320,36 @@ const CONFIGS = {
       { name: "l'Épalud", fromM: 10440, toM: 10840 },
       { name: 'Saint-François-Longchamp', fromM: 13250, toM: 14700 },
     ],
+  },
+  trecime: {
+    id: 'tre-cime-misurina',
+    climbId: 'tre-cime-misurina',
+    // SP 49 (Via Monte Piana) from the south end of Lago di Misurina, Via Monte Piana
+    // up to Lago d'Antorno, Strada per il Rifugio Auronzo (the toll road), then
+    // Forcella Longeres to the hut. Ported from the first Tre Cime branch.
+    osm: 'data/osm/tre-cime-road.json',
+    places: 'data/osm/tre-cime-places.json',
+    // SP 49 where it starts at the south end of the lake, in Misurina.
+    from: { lat: 46.5766503, lon: 12.2505232 },
+    // East end of Forcella Longeres, beside Rifugio Auronzo (OSM way 186519265, ele 2333).
+    to: { lat: 46.6122229, lon: 12.2964115 },
+    // The salite.ch profile starts where Via Monte Piana leaves the SP 49 at the north end
+    // of the lake (1,761 m). The 1.1 km along the lake is Misurina, section 0.
+    climbStart: { lat: 46.5861176, lon: 12.2540668 },
+    summit: { lat: 46.6122229, lon: 12.2964115 },
+    startElevation: 1761,
+    summitElevation: 2333,
+    // The real one-way loop at the top: from the hut back through the car park to the
+    // junction below it, instead of a balloon turn beside the hut.
+    loopBack: [1178266940, 1178266939, 306448699, 1178266938, 826563816, 25487507, 1122061320],
+    // Only the lots beside the road: the Auronzo car parks, not the trailheads in other valleys.
+    lotMaxDistance: 25,
+    minRadius: 0,
+    // No published numbered series. Signs count up from the foot, on the sharp bends only.
+    hairpins: 'up',
+    // No generated town. Misurina is a few hotels on the east side of the lake road; a
+    // generated street put apartment blocks along the shore, some on the lake side.
+    towns: [],
   },
 };
 

@@ -99,6 +99,7 @@ in Analytics but not counted as a best.
 | Passo dello Stelvio | km 1.0 | 1.8 % | 24.2 km, 1,824 m |
 | Mont Ventoux | km 1.29 | 0.6 %, a 200 m ramp, 1.4 % | 20.0 km, 1,565 m |
 | Krvavec | km 0.31 | 1.6 % | 14.9 km, 1,158 m |
+| Tre Cime di Lavaredo | km 0.39, Camping Alla Baita | -1 % past the campsite | 6.7 km, 576 m |
 | Großglockner (generated road) | km 7.19, the Ferleiten toll gate | 7.2 km from Fusch, 2 % to 10 % | 12.5 km, 1,246 m |
 | Lagos de Covadonga (generated road) | km 5 | 1 % to 2.4 % | 11.1 km, 936 m |
 
@@ -309,6 +310,62 @@ Built with `node scripts/real-track/build.mjs madeleine`. Same rules as Vršič,
 - Ported in Nov 2026 from the first Madeleine branch, which had its own 10 m tree-cover
   format (`worldcover.mjs`); that format was replaced by `cover.mjs` and was not brought
   over. The road line, places, towns and checks are the same.
+
+## Tre Cime di Lavaredo from Misurina
+
+Built with `node scripts/real-track/build.mjs trecime`. Same rules as Vršič, with these choices:
+
+- Ported from the first Tre Cime branch (`feature/real-road-tre-cime`, Nov 2026): its
+  OpenStreetMap line, lakes and parking, the real loop at the top and the scenery values. That
+  branch took the road height from the Regione del Veneto LiDAR survey (DTM 5 m) and added a
+  10 m terrain grid. The Veneto geoportal (idt2.regione.veneto.it) did not answer when this
+  port was built (30 Nov 2026), so this road follows the house rule like the others: the
+  published profile for the road, Terrain Tiles for the mountains. The LiDAR reader
+  (`lidar.mjs`) is still on that branch.
+- The climb is the salite.ch profile 006309 ("Tre Cime di Lavaredo (Rif. Auronzo), da
+  Misurina"): 7.2 km from 1,761 m to 2,333 m, 18 pieces read off the chart (the height is
+  printed at every break). The Giro gives the same 7.2 km (547 m, up to 18 %). The
+  cols-cyclisme drawing used before (7.89 km to 2,349 m) starts further down the lake and
+  tops out above the paved road.
+- The line is the SP 49 (Via Monte Piana) from its south end in Misurina along the lake,
+  Via Monte Piana up past Lago d'Antorno, the Strada per il Rifugio Auronzo (the toll road)
+  and Forcella Longeres to the hut. The profile starts where Via Monte Piana leaves the lake
+  road at the north end of the lake, 1.13 km into the ride; the lake road is section 0. OSM
+  measures 7.12 km from there to the hut, 1.1 % short of the chart.
+- The chart's marks sit where they are on the map: Camping Alla Baita at about 0.38 km, the
+  plateau by Lago d'Antorno at 1.39 km (its bus stop is at 1.41 km), the hut at the end. Only
+  the toll gate disagrees: the chart prints it at 2.44 km and 1,847 m, OSM's booth is at
+  2.27 km, where the road is 1,854 m (OSM's guidepost there says 1,851 m). No `anchors`.
+- Timed from km 0.39, the campsite: the first 400 m run 1 % down along the shore (see
+  "Where the timed climb starts").
+- The top is the real one-way loop (`loopBack`): up Forcella Longeres to Rifugio Auronzo,
+  where the climb ends at 2,333 m, then back through the car-park aisles to the junction
+  below the hut (331 m) and down the same road. The loop has no published profile: its height
+  runs evenly from the hut to where it rejoins the road, 2,309 m (7.4 % down). It is not timed.
+  The bottom turn, in Misurina, is the usual small balloon.
+- The terrain is 9 m off the road along the climb (rms); it is used for the mountains and not
+  for the slope. At the hut the 30 m tiles are 24 m under the published height, and the ground
+  near the road is pulled onto the road as on every road.
+- Lago di Misurina and Lago d'Antorno are the OpenStreetMap outlines. Both are beside the
+  road, so the water is the road height there minus 0.8 m, like Lake Jasna: 1,756 m and
+  1,875 m.
+- Parking: only the lots within 25 m of the road or the loop (`lotMaxDistance`), among them
+  Rifugio Auronzo P1 and the lay-bys along the toll road. P2-P4, further off, are left out.
+- No generated town: Misurina is a few hotels on the east side of the lake road, and a
+  generated street put apartment blocks on the shore. `landmarks.mjs` adds Rifugio Auronzo,
+  Ristorante Alla Baita by the campsite and a wayside cross at the foot. The hut stands inside
+  the one-way loop, whose lane runs along its south wall; at its mapped size (27 × 23 m) it
+  has no room beside a 7.6 m road, so it is drawn a step smaller (`planLandmarks` tries
+  smaller down to 0.75 before leaving a hut out; here 1.05, about 22 × 16 m).
+- There is no published numbered hairpin series. Signs count up from the foot on the sharp
+  bends; the builder finds 10 bends over 120°. The bends stay as mapped (`minRadius: 0`).
+- Land cover is ESA WorldCover only: every Overpass server answered 502/504 or timed out on
+  the land-cover query when this was built, so `cover.mjs --no-osm` (`terrain.cover.sources`
+  says so). Run `node scripts/real-track/cover.mjs tre-cime-misurina` later to add the
+  OpenStreetMap layer (woods, mugo pine, scree and bare rock are mapped well here). Near grid:
+  forest 55 %, meadow 28 %, scree 9 %, rock 8 %. The treeline (2,100 m) is where that grid's
+  forest ends along this road: 90 % of the forest cells are below 2,025 m, 95 % below
+  2,090 m, the value the first branch used. The rock is pale dolomite (`rockTone`), like Giau.
 
 ## One road up and down
 
@@ -654,7 +711,9 @@ within 150 m of the road), and writes `src/routes/real/towns/<id>.json`:
    pinned where they are on the line, so the published height holds at each one),
    `offRoad` on a lake in the places file (water level from the terrain inside the
    outline, for a lake that is not beside the road) and `lotMaxDistance` (leave out
-   parking that is not beside the road). The Passo di Gavia uses all three.
+   parking that is not beside the road). The Passo di Gavia uses all three. `loopBack`
+   (way ids from `to` back onto the line) rides a real one-way loop at the top instead of
+   the balloon turn; Tre Cime uses it round Rifugio Auronzo.
 5. The script ends by building the land cover (see "Land cover"). Check its printed class
    shares look like the mountain, and add the id to `ROADS` in `src/routes/real/cover.test.ts`.
 6. `npm run track-index`: regenerates `src/routes/real/trackIndex.json` (length and climbing

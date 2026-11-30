@@ -61,6 +61,7 @@ describe('real road climbs', () => {
       'madeleine-la-chambre',
       'stelvio-prato',
       'tourmalet-luz',
+      'tre-cime-misurina',
       'ventoux-bedoin',
       'vrsic-kranjska-gora',
     ]);

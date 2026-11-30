@@ -51,7 +51,7 @@ Everything drawn in a ride or behind the menus. Three.js, low-poly, vertex colou
 A real landmark that OpenStreetMap maps (hut, chapel, shrine) goes through `landmarks.ts` instead, no new placer:
 1. Make the model in `scripts/blender/landmarks.py` (rules in `scripts/blender/CLAUDE.md`) and add its name to `PROP_MODELS.landmarks` and its size to `LANDMARK_MODELS`.
 2. Teach `classify()` in `scripts/real-track/landmarks.mjs` the OSM tags (and the road in `TRACKS`), run it with `--fetch` once, then without; it writes `src/routes/real/landmarks.json` with the OSM id as the source.
-3. `placeMappedLandmarks` (called from `buildScenery` after the hand-placed buildings) seats it at the mapped point: outline angle and size from OSM, front/door toward the road, moved straight away from the road only to clear the verge (`MAX_SHIFT`), skipped where `site.free` says something is built, terrace pad cut at most `MAX_CUT` deep. `src/world/landmarks.test.ts` checks source, distance and clearance per road.
+3. `placeMappedLandmarks` (called from `buildScenery` after the hand-placed buildings) seats it at the mapped point: outline angle and size from OSM (a hut with no room at that size tries again smaller, down to 0.75; Rifugio Auronzo sits inside Tre Cime's one-way loop), front/door toward the road, moved straight away from the road only to clear the verge (`MAX_SHIFT`), skipped where `site.free` says something is built, terrace pad cut at most `MAX_CUT` deep. `src/world/landmarks.test.ts` checks source, distance and clearance per road.
 4. Landmarks need the prop models (`preloadPropAssets`): rides and `?scene=road` have them, the home page and route previews do not, and simply show no landmarks.
 
 ## Dev preview
