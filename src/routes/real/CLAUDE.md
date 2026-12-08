@@ -14,6 +14,7 @@ Three levels of "real":
 - `terrain.ts`: `loadRouteTerrain`, fetches a road's `.bin` on ride start (cached per file). `prefetchTerrain` starts the same fetches early (Free ride calls it when a road is picked) and shares the cache, so nothing downloads twice.
 - `types.ts`: `RealClimb`, `RealStage`, `StagePoint`.
 - `towns/*.json`: each real road's towns from OpenStreetMap (street extent, building count, house positions), written by `scripts/real-track/buildings.mjs`. Fetched with the track in `ensureTrack`; `trackClimbRoute` replaces the track's town spans with these and puts the houses on `TownDef.real`. Matched by town name, so a renamed town in `build.mjs` needs the script re-run with `--fetch`.
+- `works/*.json`: each real road's tunnels, galleries, bridges and toll booths from OpenStreetMap (metres along the track's points on the way up), written by `scripts/real-track/works.mjs`. Fetched with the track in `ensureTrack`; `trackClimbRoute` puts them on `RouteDef.works`. A climb on a generated road can set `tollAtTimedStart` (a booth at its timed start; the Großglockner). Re-run the script after a track is rebuilt, or the structures sit in the wrong place.
 - `tracks/*.json`: real road lines, written by `scripts/real-track/build.mjs`. Never edit by hand. **The file name is the climb id.** Loaded lazily (one chunk each, ~1.6 MB together), never in the boot chunk.
 
 ## Loading tracks (on demand)
@@ -51,6 +52,7 @@ Three levels of "real":
 - `npx vitest run src/routes/real/build.test.ts`: resampling keeps length and gain, hairpin spacing, real-road list.
 - `npx vitest run src/routes/real/track.test.ts`: per road: OSM line, published length/start/summit/each km, towns, hairpin numbering, loop closes without jumps. Slow; run once at the end.
 - `npx vitest run src/routes/real/branches.test.ts`: Krvavec + land cover + map zoom fit together; every real road builds a terrain field.
+- `npx vitest run src/routes/real/works.test.ts`: every works file credited and on a real road, the mapped tunnels per road, marks on the way up and down, excerpts, the Großglockner toll booth.
 - `npx vitest run src/routes/real/trackIndex.test.ts`: tracks are lazy (nothing builds before `ensureTrack`), file name = id, and `trackIndex.json` equals what the tracks build. Fast.
 
 ## Traps

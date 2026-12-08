@@ -219,6 +219,29 @@ export interface TrackDef {
   source?: string;
 }
 
+/** A built structure on the road. */
+export type RoadWorkKind = 'tunnel' | 'gallery' | 'bridge' | 'toll';
+
+/**
+ * A tunnel, an avalanche gallery, a bridge or a toll booth. Real roads get them from
+ * OpenStreetMap (`src/routes/real/works/<id>.json`, scripts/real-track/works.mjs).
+ */
+export interface RoadWork {
+  kind: RoadWorkKind;
+  /** Metres along the lap, on the way up: where it starts and ends. A toll booth has from = to. */
+  from: number;
+  to: number;
+  name?: string;
+  /** Bridges: OpenStreetMap `bridge:structure` ('arch', 'beam', ...). */
+  structure?: string;
+  /** Toll booth: +1 stands right of travel, -1 left. */
+  side?: number;
+  /** OpenStreetMap way or node ids it comes from. */
+  osm?: number[];
+  /** Generated roads: stands at the timed start of this climb (by id) instead of at `from`. */
+  atClimbStart?: string;
+}
+
 export interface RouteDef {
   id: string;
   name: string;
@@ -239,6 +262,8 @@ export interface RouteDef {
   towns?: TownDef[];
   /** A real road line. When set, it replaces the generated shape and elevation. */
   track?: TrackDef;
+  /** Tunnels, galleries, bridges and toll booths on this road. */
+  works?: RoadWork[];
   /** Streets added on top of the villages the route already has. */
   extraTowns?: TownDef[];
   /**

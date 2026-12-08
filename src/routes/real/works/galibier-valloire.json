@@ -1,0 +1,113 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 483,
+   "to": 510,
+   "osm": [
+    50498634
+   ],
+   "name": "Pont de la Borgé",
+   "length": 27
+  },
+  {
+   "kind": "bridge",
+   "from": 612.5,
+   "to": 634,
+   "osm": [
+    50493338
+   ],
+   "name": "Pont de Pessin",
+   "length": 21
+  },
+  {
+   "kind": "bridge",
+   "from": 2120.8,
+   "to": 2144,
+   "osm": [
+    50492207
+   ],
+   "name": "Pont des Verneys",
+   "length": 23
+  },
+  {
+   "kind": "bridge",
+   "from": 3599.1,
+   "to": 3631.7,
+   "osm": [
+    50492196
+   ],
+   "name": "Route du Galibier",
+   "length": 33
+  },
+  {
+   "kind": "bridge",
+   "from": 5798.5,
+   "to": 5823.9,
+   "osm": [
+    159089763
+   ],
+   "name": "Pont du hameau de Bonnenuit",
+   "length": 25
+  },
+  {
+   "kind": "bridge",
+   "from": 10112.5,
+   "to": 10139.7,
+   "osm": [
+    244141297
+   ],
+   "name": "Route du Galibier",
+   "length": 27
+  },
+  {
+   "kind": "bridge",
+   "from": 10623.2,
+   "to": 10629.9,
+   "osm": [
+    244141296
+   ],
+   "name": "Route du Galibier",
+   "length": 7
+  },
+  {
+   "kind": "bridge",
+   "from": 11738.8,
+   "to": 11761.4,
+   "osm": [
+    244141291
+   ],
+   "name": "Route du Galibier",
+   "length": 23
+  },
+  {
+   "kind": "bridge",
+   "from": 11989,
+   "to": 11998.9,
+   "osm": [
+    244141292
+   ],
+   "length": 10
+  },
+  {
+   "kind": "bridge",
+   "from": 12985.4,
+   "to": 12993.1,
+   "osm": [
+    244141293
+   ],
+   "length": 8
+  },
+  {
+   "kind": "bridge",
+   "from": 15862.6,
+   "to": 15880.8,
+   "osm": [
+    508498518
+   ],
+   "name": "Route du Galibier",
+   "length": 18
+  }
+ ]
+}

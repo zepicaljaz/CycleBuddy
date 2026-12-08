@@ -739,12 +739,28 @@ export class ChunkBuilder {
     const faceColor = (cx: number, cy: number, cz: number, ny: number, aoV: number, jitter: number): RGB =>
       this.faceColor(cx + x0, cy, cz + z0, ny, aoV, jitter);
 
+    // A tunnel's mouth: the ground there would be a curtain from the road up to the mountain
+    // over the bore. Only chunks near a portal look; the portal wall frames the hole.
+    const portals = field.portals;
+    let mouth = false;
+    for (let k = 0; k < portals.length; k += 2) {
+      if (portals[k] > x0 - 24 && portals[k] < x0 + size + 24 && portals[k + 1] > z0 - 24 && portals[k + 1] < z0 + size + 24) mouth = true;
+    }
     const pushTri = (
       ax: number, ay: number, az: number,
       bx: number, by: number, bz: number,
       cx: number, cy: number, cz: number,
       aoV: number, jitter: number,
     ) => {
+      if (
+        mouth &&
+        (field.inMouth((ax + bx + cx) / 3 + x0, (az + bz + cz) / 3 + z0) ||
+          field.inMouth(ax + x0, az + z0) ||
+          field.inMouth(bx + x0, bz + z0) ||
+          field.inMouth(cx + x0, cz + z0))
+      ) {
+        return;
+      }
       const ux = bx - ax, uy = by - ay, uz = bz - az;
       const vx = cx - ax, vy = cy - ay, vz = cz - az;
       let nx = uy * vz - uz * vy;

@@ -31,7 +31,21 @@ function surface(route: Route): (x: number, z: number, y: number) => Layer[] {
     const pos = mesh.geometry.getAttribute('position');
     const col = mesh.geometry.getAttribute('color');
     for (let v = 0; v < pos.count; v += 3) {
-      const kind = kinds.find((k) => Math.abs(col.getX(v) - k.c.r) + Math.abs(col.getY(v) - k.c.g) + Math.abs(col.getZ(v) - k.c.b) < 1e-4);
+      const r = col.getX(v), g = col.getY(v), b = col.getZ(v);
+      let kind = kinds.find((k) => Math.abs(r - k.c.r) + Math.abs(g - k.c.g) + Math.abs(b - k.c.b) < 1e-4);
+      // In a tunnel the same paint is darker (road.ts tunnelShade): the nearest one, scaled.
+      if (!kind) {
+        let best = 2e-4;
+        for (const k of kinds) {
+          const scale = (r * k.c.r + g * k.c.g + b * k.c.b) / (k.c.r * k.c.r + k.c.g * k.c.g + k.c.b * k.c.b);
+          if (scale < 0.3 || scale > 1) continue;
+          const err = Math.abs(r - k.c.r * scale) + Math.abs(g - k.c.g * scale) + Math.abs(b - k.c.b * scale);
+          if (err < best) {
+            best = err;
+            kind = k;
+          }
+        }
+      }
       if (!kind) continue;
       const p: number[] = [];
       for (let k = v; k < v + 3; k++) p.push(pos.getX(k) + mesh.position.x, pos.getY(k), pos.getZ(k) + mesh.position.z);
@@ -132,8 +146,9 @@ describe('a real road is drawn once', () => {
         }
         // Everything but the two turnaround loops is ridden twice. Tre Cime turns on its real
         // one-way loop at the hut (`loopBack`): 331 m back plus the 198 m of road above where
-        // it rejoins are ridden once, so half of those 529 m more is not retraced.
-        const realLoop = id === 'tre-cime-misurina' ? 529 / 2 : 0;
+        // it rejoins are ridden once, so half of those 529 m more is not retraced. Mangart's
+        // one-way ring round the saddle: 994 m up to the top and 699 m back down, 1,692 m.
+        const realLoop = id === 'tre-cime-misurina' ? 529 / 2 : id === 'mangart-log-pod-mangartom' ? 1692 / 2 : 0;
         expect(retraced * ROUTE_DS).toBeGreaterThan(route.length / 2 - 300 - realLoop);
         expect(off).toBeLessThan(0.002);
         expect(near).toBeGreaterThan(1.3);

@@ -99,7 +99,9 @@ export class RaceConvoy {
 
   private place(model: InstancedModel, route: Route, field: TerrainField, s: number, lat: number, pitchExtra: number): void {
     const p = route.place(s, lat);
-    const y = Math.max(p.y, field.heightAt(p.x, p.z));
+    // Under a tunnel's roof the ground is the mountain over the bore: ride on the road.
+    const roofed = route.work ? field.roofedRoad(p.x, p.z) : NaN;
+    const y = roofed === roofed ? p.y : Math.max(p.y, field.heightAt(p.x, p.z));
     placement(p.x, y, p.z, Math.atan2(-p.tz, p.tx), 1, Math.atan(p.grade) + pitchExtra, 0, _m);
     model.count = 1;
     model.setMatrix(0, _m);

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { climbHairpinFence } from '../routes/regions';
 import type { Climb, Route } from '../routes/route';
-import { ROUTE_DS } from '../routes/route';
+import { nearWork, ROUTE_DS, WORK_APPROACH } from '../routes/route';
 import { wallStones } from '../routes/stone';
 import { lerp, mulberry32, smoothstep } from '../util/math';
 import { buildWaterfront } from './boats';
@@ -75,6 +75,11 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   if (!corridor) {
     group.add(buildJunctions(route, field, junctions));
     site = new Site(route, field, props, styleFor(route));
+    // No house, car park or hut in a tunnel's cutting or against a bridge.
+    for (const w of route.works) {
+      const pad = w.kind === 'tunnel' || w.kind === 'gallery' ? WORK_APPROACH : w.kind === 'toll' ? 10 : 4;
+      for (const side of [-1, 1]) site.reserveStrip(w.from - pad, w.to + pad, ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + 24, side);
+    }
     for (const j of junctions) {
       const js = j.idx * ROUTE_DS;
       site.occupyStrip(js - 3.6, js + 3.6, ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + j.length + 1, j.side, 0.5);
@@ -107,6 +112,12 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   const pads = field.padData();
   const furniture = corridor ? null : buildClimbFurniture(route, field, writing);
   const roadside = planRoadsideFences(route, junctions, towns);
+  // A bridge has its parapets and a tunnel its walls: no fence in them or in a portal's cutting.
+  if (route.work) {
+    for (let i = 0; i < route.count; i++) {
+      if (route.work[i]) roadside[0][i] = roadside[1][i] = 0;
+    }
+  }
   // A climb's stone walls already guard that side of the road: no second barrier on top.
   if (furniture) {
     for (const si of [0, 1]) for (let i = 0; i < route.count; i++) if (furniture.walls[si][i]) roadside[si][i] = 0;
@@ -155,7 +166,7 @@ function planJunctions(route: Route, field: TerrainField): Junction[] {
       Math.abs(route.grade[idx]) < 0.045 &&
       Math.abs(route.grade[ahead]) < 0.06 &&
       Math.abs(route.grade[behind]) < 0.06;
-    const clear = route.hairpin[idx] === 0 && route.hairpin[ahead] === 0 && route.hairpin[behind] === 0;
+    const clear = route.hairpin[idx] === 0 && route.hairpin[ahead] === 0 && route.hairpin[behind] === 0 && !nearWork(route, idx, 40);
     if (dot > 0.92 && gentle && clear && route.y[idx] < treeline - 60) {
       const sides: Array<-1 | 1> = rng() < 0.28 ? [-1, 1] : [rng() < 0.5 ? -1 : 1];
       let placed = false;
@@ -394,7 +405,7 @@ function buildFences(route: Route, field: TerrainField, junctions: Junction[], t
           continue;
         }
         if (sinceGate >= 64) sinceGate = 0;
-        if (Math.abs(route.grade[k]) > 0.04 || route.hairpin[k] || route.y[k] > treeline - 40) {
+        if (Math.abs(route.grade[k]) > 0.04 || route.hairpin[k] || route.y[k] > treeline - 40 || route.work?.[k]) {
           prev = null;
           continue;
         }

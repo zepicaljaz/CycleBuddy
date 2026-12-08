@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { excerptRoute, getRoute, nearWork, ROUTE_DS, WORK_BRIDGE, WORK_GALLERY, WORK_TUNNEL } from '../route';
+import type { RoadWork } from '../types';
+import { ensureAllTracks, hasRealRoad, realClimbRoute } from './build';
+import { REAL_CLIMB_MAP, REAL_CLIMBS } from './data';
+
+// Real-road tracks load on demand in the game (routes/real/build.ts); these tests build them synchronously.
+await ensureAllTracks();
+
+const files = import.meta.glob<{ source: string; works: (RoadWork & { length: number })[] }>('./works/*.json', { eager: true, import: 'default' });
+const byId = new Map(Object.entries(files).map(([path, f]) => [path.replace(/^.*\/(.+)\.json$/, '$1'), f]));
+
+describe('tunnels, galleries, bridges and toll booths on the real roads', () => {
+  it('has a file only for real roads, each credited to OpenStreetMap', () => {
+    expect(byId.size).toBeGreaterThan(0);
+    for (const [id, f] of byId) {
+      expect(hasRealRoad(id), id).toBe(true);
+      expect(f.source).toMatch(/OpenStreetMap/);
+      for (const w of f.works) {
+        expect(['tunnel', 'gallery', 'bridge', 'toll'], id).toContain(w.kind);
+        expect(w.to, id).toBeGreaterThanOrEqual(w.from);
+        expect(w.osm?.length, `${id} OSM ids`).toBeGreaterThan(0);
+        if (w.kind === 'toll') expect(Math.abs(w.side ?? 0), `${id} toll side`).toBe(1);
+      }
+    }
+  });
+
+  it('lists the mapped tunnels on the roads that have them', () => {
+    const tunnels = (id: string) => byId.get(id)?.works.filter((w) => w.kind === 'tunnel').map((w) => w.length) ?? [];
+    // OpenStreetMap, tunnel=yes on the ridden line (works.mjs prints them).
+    expect(tunnels('mangart-log-pod-mangartom')).toEqual([137, 283, 35, 183, 133]);
+    expect(tunnels('stelvio-prato')).toEqual([25, 348]);
+    expect(tunnels('giau-selva')).toEqual([41, 40, 179]);
+    expect(tunnels('gavia-ponte-di-legno')).toEqual([534]);
+    expect(tunnels('alpe-dhuez-bourg-doisans')).toEqual([49]);
+    expect(byId.get('madeleine-la-chambre')!.works.filter((w) => w.kind === 'gallery')).toHaveLength(1);
+    expect(byId.get('vrsic-kranjska-gora')!.works.filter((w) => w.kind === 'tunnel')).toHaveLength(0);
+  });
+
+  for (const c of REAL_CLIMBS.filter((x) => byId.has(x.id))) {
+    it(`${c.id}: marks each structure on the way up and the way down`, () => {
+      const route = getRoute(realClimbRoute(c));
+      const list = byId.get(c.id)!.works;
+      expect(route.works).toHaveLength(list.length);
+      const marked = list.some((w) => w.kind !== 'toll');
+      expect(route.work !== null).toBe(marked);
+      for (const w of route.works) {
+        const mid = (w.from + w.to) / 2;
+        expect(mid, `${w.kind} within the lap`).toBeLessThan(route.length);
+        if (w.kind === 'toll') continue;
+        const i = Math.round(mid / ROUTE_DS);
+        const code = w.kind === 'tunnel' ? WORK_TUNNEL : w.kind === 'gallery' ? WORK_GALLERY : WORK_BRIDGE;
+        if (w.to - w.from >= 2 * ROUTE_DS) expect(route.work![i], `${w.kind} at ${Math.round(w.from)} m`).toBe(code);
+        if (w.kind === 'bridge') expect(route.coveredAt(mid)).toBe(0);
+        else if (w.to - w.from >= 2 * ROUTE_DS) expect(route.coveredAt(mid)).toBe(code);
+      }
+      // Every sample laid on the way up carries the same mark as the road under it.
+      const back = route.retraceOf!;
+      for (let i = 0; i < route.count; i++) {
+        if (back[i] < 0) continue;
+        expect(route.work?.[i] ?? 0).toBe(route.work?.[Math.round(back[i]) % route.count] ?? 0);
+      }
+    });
+  }
+
+  it('keeps the marks on a piece cut out of the road', () => {
+    const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('mangart-log-pod-mangartom')!));
+    const t = route.works.find((w) => w.kind === 'tunnel')!;
+    const { route: piece } = excerptRoute(route, t.from - 500, t.to + 500);
+    const moved = piece.works.find((w) => w.osm?.[0] === t.osm?.[0])!;
+    expect(moved.from).toBeCloseTo(500, -1);
+    expect(piece.coveredAt((moved.from + moved.to) / 2)).toBe(WORK_TUNNEL);
+    expect(nearWork(piece, Math.round(moved.from / ROUTE_DS), 4)).toBe(true);
+  });
+
+  it('puts the Großglockner toll gate at the timed start of its generated road', () => {
+    const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('grossglockner-fusch')!));
+    const toll = route.works.filter((w) => w.kind === 'toll');
+    expect(toll).toHaveLength(1);
+    expect(toll[0].from).toBeCloseTo(route.climbs[0].start, 0);
+    // A toll booth is beside the road, not over it: nothing marked on the samples.
+    expect(route.work).toBeNull();
+  });
+});

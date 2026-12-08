@@ -1,0 +1,87 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 849.8,
+   "to": 861.3,
+   "osm": [
+    1037335413
+   ],
+   "name": "Strada Provinciale 638 del Passo Giau",
+   "length": 12
+  },
+  {
+   "kind": "bridge",
+   "from": 1034.6,
+   "to": 1058.6,
+   "osm": [
+    66363703
+   ],
+   "length": 24
+  },
+  {
+   "kind": "bridge",
+   "from": 2141.5,
+   "to": 2164.7,
+   "osm": [
+    66363690
+   ],
+   "length": 23
+  },
+  {
+   "kind": "bridge",
+   "from": 2746.7,
+   "to": 2780.5,
+   "osm": [
+    66363700
+   ],
+   "length": 34
+  },
+  {
+   "kind": "bridge",
+   "from": 3838.2,
+   "to": 3867.6,
+   "osm": [
+    259224975
+   ],
+   "length": 29
+  },
+  {
+   "kind": "tunnel",
+   "from": 4628.2,
+   "to": 4668.9,
+   "osm": [
+    66363704
+   ],
+   "length": 41
+  },
+  {
+   "kind": "tunnel",
+   "from": 4864.1,
+   "to": 4903.7,
+   "osm": [
+    66363702
+   ],
+   "length": 40
+  },
+  {
+   "kind": "tunnel",
+   "from": 6436.7,
+   "to": 6616.1,
+   "osm": [
+    66363692
+   ],
+   "length": 179
+  },
+  {
+   "kind": "bridge",
+   "from": 7894.6,
+   "to": 7921.7,
+   "osm": [
+    312753271
+   ],
+   "length": 27
+  }
+ ]
+}

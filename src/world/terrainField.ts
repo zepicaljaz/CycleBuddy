@@ -35,7 +35,28 @@ export interface FieldInput {
   walls?: Float32Array;
   /** OpenStreetMap lakes and parking lots, in the same local metres as the road. */
   places?: TrackPlaces;
+  /** Route.work, Route.workDepth and each sample's structure length: tunnels, galleries and bridges. */
+  work?: Uint8Array | null;
+  workDepth?: Float32Array | null;
+  workLength?: Float32Array | null;
 }
+
+/** Half the width of a tunnel bore: the game's carriageway and a gutter. */
+export const BORE_HALF = ROAD_HALF_WIDTH + 0.9;
+/** Height of the bore's crown over the road. */
+export const BORE_CROWN = 6.2;
+/** The ground over a tunnel never comes lower than this over the road (the crown and its rock). */
+const ROOF = BORE_CROWN + 2.4;
+/** The hole the ground mesh leaves at a portal, metres in front of it and behind it. */
+const MOUTH_OUT = 0.35;
+const MOUTH_IN = 6;
+/** A bridge shorter than this is a culvert: parapets, no drop under it. */
+export const BRIDGE_MIN_SPAN = 12;
+/** Half the width of a bridge deck. */
+export const DECK_HALF = ROAD_HALF_WIDTH + 0.9;
+const W_TUNNEL = 1;
+const W_GALLERY = 2;
+const W_BRIDGE = 3;
 
 const CLEAR_CELL = 64;
 /** Floats per segment in FieldInput.walls. */
@@ -217,6 +238,12 @@ export class TerrainField {
   private readonly woods: MapArea[] = [];
   /** Radius of the open verge at this road sample, or 0. The way back is included. */
   private openRadius: Float32Array | null = null;
+  /** See FieldInput.work. Null on a road without tunnels, galleries or bridges. */
+  private readonly work: Uint8Array | null;
+  private readonly workDepth: Float32Array | null;
+  private readonly workLength: Float32Array | null;
+  /** Tunnel portals (x, z pairs), so the chunk builder only looks for mouths near them. */
+  readonly portals: Float32Array;
 
   constructor(input: FieldInput) {
     this.town = input.town ?? null;
@@ -233,6 +260,10 @@ export class TerrainField {
     this.rz = input.z;
     this.ry = input.y;
     this.n = input.x.length;
+    this.work = input.work && input.workDepth ? input.work : null;
+    this.workDepth = this.work ? input.workDepth! : null;
+    this.workLength = this.work ? (input.workLength ?? null) : null;
+    this.portals = this.findPortals();
     this.markOpenRoad();
     this.noise = new Noise2D(input.seed * 13 + 1);
     if (input.scenery.lakeshore) {
@@ -1323,10 +1354,131 @@ export class TerrainField {
       }
     }
     if (this.walls && roadI >= 0) h = this.underWall(x, z, h);
+    if (this.work && roadI >= 0 && this.work[roadI]) h = this.overWork(x, z, h, d, roadI, roadElev);
     h = this.carveLake(x, z, h, d);
     h = this.applyPads(x, z, this.raiseIsland(x, z, h, d));
     h = this.paveLot(x, z, h, d, roadElev);
     return h;
+  }
+
+  /** Portals of the tunnels: the samples where the depth into a tunnel crosses zero. */
+  private findPortals(): Float32Array {
+    const out: number[] = [];
+    const work = this.work;
+    const depth = this.workDepth;
+    if (!work || !depth) return new Float32Array(0);
+    for (let i = 0; i < this.n; i++) {
+      const j = (i + 1) % this.n;
+      if (work[i] !== W_TUNNEL || work[j] !== W_TUNNEL) continue;
+      if ((depth[i] <= 0) === (depth[j] <= 0)) continue;
+      const t = depth[i] / (depth[i] - depth[j]);
+      const x = this.rx[i] + (this.rx[j] - this.rx[i]) * t;
+      const z = this.rz[i] + (this.rz[j] - this.rz[i]) * t;
+      // The way back down passes the same portal: keep one.
+      let dup = false;
+      for (let k = 0; k < out.length; k += 2) if (Math.hypot(out[k] - x, out[k + 1] - z) < 3) dup = true;
+      if (!dup) out.push(x, z);
+    }
+    return Float32Array.from(out);
+  }
+
+  /**
+   * Metres into the structure at a point beside road sample i, from its nearer end (negative
+   * on a tunnel's approach). Between samples it follows the road, so a portal is a line across
+   * it and not a 2 m step.
+   */
+  private depthAt(i: number, x: number, z: number): number {
+    const depth = this.workDepth!;
+    const work = this.work!;
+    const n = this.n;
+    const a = (i + n - 1) % n;
+    const b = (i + 1) % n;
+    let tx = this.rx[b] - this.rx[a];
+    let tz = this.rz[b] - this.rz[a];
+    const len = Math.hypot(tx, tz) || 1;
+    tx /= len;
+    tz /= len;
+    const t = (x - this.rx[i]) * tx + (z - this.rz[i]) * tz;
+    const j = t >= 0 ? b : a;
+    if (work[j] !== work[i] || depth[j] < -1e3) return depth[i];
+    const step = Math.hypot(this.rx[j] - this.rx[i], this.rz[j] - this.rz[i]) || 1;
+    return depth[i] + ((depth[j] - depth[i]) * Math.abs(t)) / step;
+  }
+
+  /**
+   * The ground at a tunnel, gallery or bridge. A tunnel keeps the mountain over the road (at
+   * least ROOF, falling away at the 0.9 pitch of the cuts beside it) and its approach is a
+   * cutting that deepens toward the portal; the road and its verge stay open. A gallery does
+   * the same on the uphill side only: its valley side is open under the roof. Under a bridge
+   * the ground drops to the real valley floor, or at least clear of the deck.
+   */
+  private overWork(x: number, z: number, h: number, d: number, roadI: number, roadElev: number): number {
+    const kind = this.work![roadI];
+    const depth = this.depthAt(roadI, x, z);
+    if (kind === W_BRIDGE) {
+      const len = this.workLength?.[roadI] ?? 0;
+      if (depth <= 0 || len < BRIDGE_MIN_SPAN) return h;
+      const ramp = smoothstep(0, Math.min(10, len * 0.3), depth);
+      const clear = Math.min(30, 2.5 + len * 0.12);
+      let low = roadElev - 0.3 - clear;
+      if (this.dem) {
+        const real = this.demAt(x, z);
+        if (real.w > 0.5) low = Math.min(low, lerp(low, real.h, real.w));
+      }
+      const wl = 1 - smoothstep(DECK_HALF + 2, DECK_HALF + 22, d);
+      const under = Math.min(h, low);
+      return lerp(h, under, wl * ramp);
+    }
+    if (kind !== W_TUNNEL && kind !== W_GALLERY) return h;
+    const uphill = this.lateral(roadI, x, z) * this.uphill[roadI] >= 0;
+    const slope = Math.max(0, d - (BORE_HALF + 3)) * 0.9;
+    if (depth > 0) {
+      if (kind === W_GALLERY && (!uphill || d < BORE_HALF + 0.6)) return h;
+      return Math.max(h, roadElev + ROOF - slope);
+    }
+    if (kind === W_GALLERY && !uphill) return h;
+    const f = 1 + depth / 30;
+    if (f <= 0) return h;
+    const side = smoothstep(BORE_HALF + 1.2, BORE_HALF + 4.5, d);
+    return Math.max(h, roadElev - 0.3 + (ROOF + 0.3) * f * f * side - slope);
+  }
+
+  /** True where the ground mesh leaves the hole for a tunnel's mouth (the portal wall frames it). */
+  inMouth(x: number, z: number): boolean {
+    if (!this.portals.length) return false;
+    let near = false;
+    for (let k = 0; k < this.portals.length; k += 2) {
+      const dx = this.portals[k] - x;
+      const dz = this.portals[k + 1] - z;
+      if (dx * dx + dz * dz < 12 * 12) near = true;
+    }
+    if (!near) return false;
+    const n = this.nearestRoad(x, z);
+    if (!n || n.d > BORE_HALF + 0.7 || this.work![n.i] !== W_TUNNEL) return false;
+    const depth = this.depthAt(n.i, x, z);
+    return depth > -MOUTH_OUT && depth < MOUTH_IN;
+  }
+
+  /**
+   * The road's height when a point is under the roof of a tunnel or gallery (or just in front
+   * of its portal), otherwise NaN. The ground there is the mountain over the bore: a camera kept
+   * above `heightAt` would sit on top of it.
+   */
+  roofedRoad(x: number, z: number): number {
+    if (!this.work) return NaN;
+    const n = this.nearestRoad(x, z);
+    if (!n || n.d > BORE_HALF + 0.5) return NaN;
+    const k = this.work[n.i];
+    if (k !== W_TUNNEL && k !== W_GALLERY) return NaN;
+    return this.depthAt(n.i, x, z) > -1.5 ? n.elev : NaN;
+  }
+
+  /** True when a point is over a tunnel, well inside it: the ground there is out of sight above the bore. */
+  private deepInTunnel(x: number, z: number): boolean {
+    if (!this.work) return false;
+    const n = this.nearestRoad(x, z);
+    if (!n || n.d > BORE_HALF + 3 || this.work[n.i] !== W_TUNNEL) return false;
+    return this.depthAt(n.i, x, z) > 4;
   }
 
   /** Keep a paved shelf under its asphalt. Only lowers ground that rises through it. */
@@ -1791,6 +1943,11 @@ export class TerrainField {
     const k = ((Math.round(x0) + 100000) * 400000 + (Math.round(z0) + 100000)) * 8 + Math.round(step);
     const cached = this.bankCache.get(k);
     if (cached !== undefined) return cached;
+    // Over a tunnel the ground lies flat on its rock, out of sight: no fine mesh.
+    if (this.work && this.deepInTunnel(x0, z0) && this.deepInTunnel(x0 + step, z0) && this.deepInTunnel(x0, z0 + step) && this.deepInTunnel(x0 + step, z0 + step)) {
+      this.bankCache.set(k, 32);
+      return 32;
+    }
     const pts: [number, number][] = [
       [x0 + step * 0.5, z0 + step * 0.5],
       [x0, z0],

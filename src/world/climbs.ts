@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Climb, Route } from '../routes/route';
-import { ROUTE_DS } from '../routes/route';
+import { nearWork, ROUTE_DS } from '../routes/route';
 import { mulberry32 } from '../util/math';
 import { keepShared } from './materials';
 import { ON_ROAD_DEPTH, ROAD_SEGMENT, roadPatch } from './road';
@@ -332,6 +332,8 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     // Hairpins: a numbered plate on a post at the outside of each bend, facing the way in.
     const pins = findHairpins(route, climb);
     for (const pin of pins) {
+      // No plate on a bridge or in a tunnel's mouth.
+      if (nearWork(route, pin.idx, 6)) continue;
       const into = idxAt((pin.from - 12) * ROUTE_DS);
       const board = boardAt(pin.idx, pin.outside * (H + 1.55), { x: route.x[into], z: route.z[into] });
       const cell = atlas.add(1, paintHairpin(pin.number, route.y[pin.idx], paintedNames[Math.floor(rng() * paintedNames.length)]));
@@ -382,8 +384,10 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
         const s = climb.end - km * 1000;
         if (s < climb.foot + 150) continue;
         const grade = (route.elevationAt(Math.min(climb.end, s + 1000)) - route.elevationAt(s)) / Math.min(1000, climb.end - s);
-        const idx = idxAt(s);
-        const back = idxAt(s - 20);
+        let idx = idxAt(s);
+        // On a bridge or in a tunnel the stone stands just past it.
+        for (let tries = 0; tries < 400 && nearWork(route, idx, 4); tries++) idx = (idx + 1) % route.count;
+        const back = idxAt(idx * ROUTE_DS - 20);
         // On the verge, or tucked in front of a stone wall where there is one.
         const board = boardAt(idx, walls[1][idx] ? H + 0.24 : H + 0.55, { x: route.x[back], z: route.z[back] });
         board.y -= 0.12;
@@ -393,6 +397,9 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
       }
     }
   }
+
+  // A bridge has parapets and a tunnel its walls: no stone blocks on them.
+  if (route.work) for (let i = 0; i < route.count; i++) if (route.work[i]) walls[0][i] = walls[1][i] = 0;
 
   // Wall blocks: a 2 m stone block on every marked sample, pitched with the road.
   const stones = [0x9b958a, 0xa8a195, 0x8e897f, 0xb3ac9e, 0x989081];

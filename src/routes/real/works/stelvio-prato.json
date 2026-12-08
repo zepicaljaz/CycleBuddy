@@ -1,0 +1,85 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "tunnel",
+   "from": 5104.6,
+   "to": 5129.7,
+   "osm": [
+    239367717
+   ],
+   "name": "Stilfser-Joch-Passstraße - Strada Statale dello Stelvio",
+   "length": 25
+  },
+  {
+   "kind": "bridge",
+   "from": 5884,
+   "to": 5931.3,
+   "osm": [
+    132645284
+   ],
+   "name": "Stilfserbrücke - Via Ponte Stelvio",
+   "length": 47
+  },
+  {
+   "kind": "tunnel",
+   "from": 9234.4,
+   "to": 9582.2,
+   "osm": [
+    155542558
+   ],
+   "name": "Stilfserjoch Staatsstraße - Strada Statale 38 dello Stelvio",
+   "length": 348
+  },
+  {
+   "kind": "bridge",
+   "from": 10013.4,
+   "to": 10037.6,
+   "osm": [
+    239365096
+   ],
+   "name": "Stilfserjoch Staatsstraße - Strada Statale 38 dello Stelvio",
+   "length": 24
+  },
+  {
+   "kind": "bridge",
+   "from": 10358.4,
+   "to": 10396.5,
+   "osm": [
+    239365091
+   ],
+   "name": "Stilfserjoch Staatsstraße - Strada Statale 38 dello Stelvio",
+   "length": 38
+  },
+  {
+   "kind": "bridge",
+   "from": 11133.1,
+   "to": 11140,
+   "osm": [
+    895635976
+   ],
+   "name": "Stilfserjoch Staatsstraße - Strada Statale 38 dello Stelvio",
+   "length": 7
+  },
+  {
+   "kind": "bridge",
+   "from": 12717.3,
+   "to": 12724.7,
+   "osm": [
+    291507473
+   ],
+   "name": "Stilfserjoch Staatsstraße - Strada Statale 38 dello Stelvio",
+   "length": 7
+  },
+  {
+   "kind": "bridge",
+   "from": 13911,
+   "to": 13917.8,
+   "osm": [
+    847981185
+   ],
+   "name": "Stilfserjoch Staatsstraße - Strada Statale 38 dello Stelvio",
+   "length": 7
+  }
+ ]
+}

@@ -251,7 +251,9 @@ Built with `node scripts/real-track/build.mjs gavia`. Same rules as Vršič, wit
   those kilometres ride 4 to 7 % gentler than the printed gradients. The whole climb is
   17.78 km, 2.2 % longer than published. The terrain is 14 m off along the road (rms); it
   is used for the mountains and not for the slope.
-- The tunnel is ridden in the open, as a cut through the hillside. The game has no tunnels yet.
+- The tunnel (534 m, `tunnel=yes`) is a real bore in the game: the mountain stays over it, the
+  camera goes to first person and the bike's lamp lights the road (see "Tunnels, galleries,
+  bridges and toll booths").
 - There is no published numbered hairpin series. Signs count up from the foot, on the sharp
   bends of this line only. The bends stay as mapped (`minRadius: 0`).
 - The turn at the pass and the turn in the village are the same small balloon as Vršič, so
@@ -306,7 +308,8 @@ Built with `node scripts/real-track/build.mjs madeleine`. Same rules as Vršič,
   the pass node is 1,991 m, so it is used for the mountains and not for the slope.
 - The bends stay as mapped (`minRadius: 0`). There is no published numbered hairpin series.
   Signs count up from the foot, on the sharp bends of this line only (29 found). One way on
-  the road is tagged `tunnel=avalanche_protector`, about 8 km up; it is ridden in the open.
+  the road is tagged `tunnel=avalanche_protector`, about 8 km up; it is drawn as a 23 m
+  avalanche gallery (see "Tunnels, galleries, bridges and toll booths").
 - The turn at the pass and the turn in La Chambre are the same small balloon as Vršič, so
   the ride comes back down this road and can climb it again.
 - Towns, from the OpenStreetMap buildings (`buildings.mjs`), measured from the valley end:
@@ -401,7 +404,7 @@ Built with `node scripts/real-track/build.mjs trecime`. Same rules as Vršič, w
   the one-way loop, whose lane runs along its south wall; at its mapped size (27 × 23 m) it
   has no room beside a 7.6 m road, so it is drawn a step smaller (`planLandmarks` tries
   smaller down to 0.75 before leaving a hut out; here 1.05, about 22 × 16 m). The toll booth
-  is not drawn: the game has no model for it.
+  is OSM's (3.40 km), drawn with its barrier up (`works.mjs`).
 - There is no published numbered hairpin series. Signs count up from the foot on the sharp
   bends; the builder finds 10 bends over 120°. The bends stay as mapped (`minRadius: 0`).
 - Land cover is the usual `cover.mjs` grid, OpenStreetMap then ESA WorldCover. The first build
@@ -420,6 +423,53 @@ Built with `node scripts/real-track/build.mjs trecime`. Same rules as Vršič, w
   (the Drei Zinnen park's lower slopes are larch, spruce and mountain pine woods and larch
   meadows; the mountain pine is the `mugo` on scrub cells); snowline 3,000 m, the snow line
   given for the Alps. The retaining walls are limestone and cream (`stone.ts`), like Giau.
+
+## Mangart Saddle from Log pod Mangartom
+
+Built with `node scripts/real-track/build.mjs mangart`. Same rules as Vršič, with these choices:
+
+- Replaces the old generated `mangart-predel-junction` entry (the Mangart road from the Predel
+  junction only). The climb is now the whole ride from Log pod Mangartom, 17.4 km from 645 m to
+  2,084 m, joined from two cols-cyclisme charts at the junction (1,084 m): chart 1961 from Log
+  up road 203 to the junction (km 0-5.19), chart 2491 from the junction to the saddle. Chart
+  2491's own lower part (4.4 km at 1-3 % from 597 m) is another road and is not used. Both
+  charts are in `sources`; the join is in the research file's `notes`.
+- The line: road 203 from Log (the village node is `climbStart`), over the Predel viaduct
+  (Viadukt Predel, 106 m, `bridge:structure=arch`, the concrete arch that replaced the bridge
+  the 2000 landslide took), then the Mangart road (Cesta na Mangart, ref 902) to the saddle.
+  One `anchor` pins the junction (km 5.19) to its map point, so the lower chart holds exactly.
+- OSM is shorter than the chart on the Mangart road: the chart gives it 12.2 km, every mapped
+  way of it (the ring at the top included) adds up to 11.7 km, and the ridden line is 11.0 km.
+  The heights stay the chart's, so the climb is 16.1 km on the road (7.5 % short of 17.4) and
+  the Mangart road rides about 9 % on average where the chart prints 8.3 %. `data.test.ts`
+  allows 8 % for this road only (`LENGTH_TOLERANCE`) and says why.
+- The summit is the chart's 2,084 m (house rule: the profile wins). Wikipedia gives the saddle
+  2,072 m and the road 2,055 m; the 30 m terrain says 2,029 m at the road's top. The terrain
+  is 23 m off along the road (rms), so it is used for the mountains and not for the slope.
+- The top is the real one-way ring under the saddle (`loopBack`, `skipWays`): 994 m up to the
+  top of the road and 699 m back down to where it rejoins, then down the same road. `skipWays`
+  keeps the path search from riding the return leg the wrong way up. The ring has no
+  published profile: its height runs evenly back down (2,084 to 2,010 m, 10.6 %). Not timed.
+- One way on the upper road (OSM 691384316, 592 m, about 15.2 km up) is tagged `access=no`
+  with a lift gate: the road is closed beyond about km 9 since the June 2026 notice. The game
+  rides it anyway, as the road was built.
+- Five unlit rock tunnels on the Mangart road (OSM `tunnel=yes`): 137 m at 9.9 km, 283 m at
+  11.0 km, 35 m at 11.8 km, 183 m at 12.1 km, 133 m at 14.4 km (metres along the track, from
+  Log). The toll booth is OSM's node, 8.26 km, left of the road. Bridges: 50 m at 1.24 km,
+  26 m, the viaduct, and two short ones on the Mangart road.
+- The real road is 3.5-4 m wide; the game's is 7.6 m, so the bores are sized to the game's
+  road (`BORE_HALF`), not the real ones (about 4 m wide, 2.2 m `maxheight`).
+- 20 bends over 120° are found; there is no published numbered series (`hairpinsKnown: false`).
+  Signs count up from the foot. The bends stay as mapped (`minRadius: 0`).
+- Log pod Mangartom is built from its OpenStreetMap houses (`buildings.mjs`: 176 buildings,
+  131 on the street front, 19-1,362 m from the valley end). `landmarks.mjs` adds three wayside
+  shrines and crosses beside the road (the mountain hut at the saddle is further than 180 m).
+- Land cover: OpenStreetMap then ESA WorldCover. Overpass timed out on the one query for the
+  first build (WorldCover only); the rebuild on 8 Dec 2026 got the answer from maps.mail.ru.
+  OSM decides 68 % of the near grid: forest 59 %, meadow 26 %, scrub 5 %, rock 5 %, scree 4 %,
+  cliffs 1 %. Treeline 1,600 m, measured from that grid (90 % of the forest cells within 4 km
+  below 1,556 m, 95 % below 1,658 m). Biome limestone, as Vršič. No rock tone or tree models:
+  no source read names them (`sceneryNote`).
 
 ## One road up and down
 
@@ -459,6 +509,53 @@ Three more things hid names or spoiled the tightest bends, found by looking at t
   read. `placeRoadPaint` (`climbs.ts`) slides it up to 32 m to open road, or drops it.
 
 `src/world/road.test.ts` holds all of it on every real road.
+
+## Tunnels, galleries, bridges and toll booths
+
+`scripts/real-track/works.mjs` reads the same OSM files `build.mjs` used (tunnel and bridge are
+tags on the road's own ways) and writes `src/routes/real/works/<id>.json`: each structure as
+metres along the track's own points on the way up, with its OSM ids, kind and length. Toll
+booths are `barrier=toll_booth` nodes within 20 m of the road (`--fetch` asks Overpass, cached
+in `data/osm/works-tolls.json`). Re-run it after a track is rebuilt. Kinds:
+
+- `tunnel=yes` (and every other tunnel value but `building_passage` and `culvert`): a tunnel.
+  `tunnel=avalanche_protector`: a gallery. `bridge=*`: a bridge (`bridge:structure` kept).
+  Pieces of one structure mapped as two ways less than 4 m apart are one.
+- On the roads now: Mangart 5 tunnels and the Predel viaduct; Stelvio 25 m and 348 m; Giau
+  41, 40 and 179 m (the doc above calls them avalanche galleries, OSM tags them `tunnel=yes`,
+  so they are bores); Gavia 534 m; Alpe d'Huez 49 m; Madeleine a 23 m gallery. Toll booths:
+  Mangart and Tre Cime (OSM), and the Großglockner on its generated road
+  (`tollAtTimedStart` in `climbs.json`: the booth stands at the timed start).
+
+In the game:
+
+- `Route.works` (metres along the lap), and per sample `Route.work` (tunnel, gallery, bridge),
+  `workDepth` (metres inside from the nearer end, negative on the 30 m approach of a portal)
+  and `workIndex`. The way back down gets the same marks (`retraceOf`). `coveredAt(s)` says
+  whether a rider is under a roof.
+- Ground (`TerrainField.overWork`): over a tunnel the mountain stays at least 8.6 m over the
+  road (crown 6.2 m plus rock), falling away beside it; the 30 m in front of a portal is a
+  cutting that deepens to the portal; a gallery does that on the uphill side only. Under a
+  bridge of 12 m or more the ground drops to the real valley floor, at least 2.5 m + 12 % of
+  the span under the deck. The chunk builder leaves the mouth open (`inMouth`): no ground
+  triangle within 0.35 m in front of a portal to 6 m inside, across the bore.
+- Meshes (`src/world/roadWorks.ts`): the bore is rough-hewn rock in the road's rock tone,
+  darker from the portal in (the asphalt too, `road.ts`), so the mouth reads as a hole; stone
+  portal walls with the bore's outline as the hole; galleries an uphill wall, a roof and
+  pillars on the valley side; bridges parapets on both sides, from 12 m a deck edge and
+  underside, from 40 m piers every ~28 m, and the arch viaduct a concrete vault with cross
+  walls; the toll booth a cabin with its barrier raised. Each mesh covers at most ~100 m of road.
+- Ride: inside a tunnel or gallery (and 18 m past it) a ride camera turns to first person and
+  back. The sky light fades in a tunnel (a gallery a little) and comes back toward the exit;
+  the bike's lamp (a shader term on the road and bore materials, `withLamp`, one set of
+  uniforms, no recompiles) turns on 20 m before a portal. The camera and the motorbikes keep
+  to the road under a roof (`TerrainField.roofedRoad`), not to the mountain over it.
+- Nothing else stands in them: no fences, stone wall blocks, hairpin plates or side roads on
+  a structure or a portal's approach; a km stone moves just past it; buildings, car parks and
+  huts keep 24 m off (`Site.reserveStrip`, trees stay).
+- Tests: `src/routes/real/works.test.ts` (files, marks up and down, excerpts, Großglockner)
+  and the Mangart block in `track.test.ts` (portals where OSM has them, ground over the bores
+  and under the viaduct).
 
 ## Hairpins and the ground mesh
 
@@ -776,6 +873,8 @@ within 150 m of the road), and writes `src/routes/real/towns/<id>.json`:
    road by its file name (`tracks/<id>.json` = climb id) and fetches it when it is needed.
    Merging two branches that each added a road: take either index, then run
    `npm run track-index` again.
+7. `node scripts/real-track/works.mjs` (add the road and its OSM files to `ROADS` first):
+   tunnels, galleries, bridges and toll booths. `--fetch` asks Overpass for toll booths again.
 
 ## Land cover at runtime
 

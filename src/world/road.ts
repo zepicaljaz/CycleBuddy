@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Route } from '../routes/route';
-import { ROUTE_DS } from '../routes/route';
+import { ROUTE_DS, WORK_GALLERY, WORK_TUNNEL } from '../routes/route';
+import { withLamp } from './roadWorks';
 import { ROAD_HALF_WIDTH } from './terrainField';
 
 const PIECE_LENGTH = 1000;
@@ -271,13 +272,16 @@ export function roadPatch(route: Route, s0: number, s1: number, lat0: number, la
 export function buildRoad(route: Route): THREE.Group {
   const group = new THREE.Group();
   group.name = 'road';
-  const material = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.95,
-    metalness: 0,
-    envMapIntensity: 0.4,
-    ...ROAD_DEPTH,
-  });
+  // The bike's lamp lights the asphalt in a tunnel (roadWorks.ts).
+  const material = withLamp(
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.95,
+      metalness: 0,
+      envMapIntensity: 0.4,
+      ...ROAD_DEPTH,
+    }),
+  );
 
   const cells = roadCells(route);
   const shoulder = shoulderReach(route, cells);
@@ -295,9 +299,11 @@ export function buildRoad(route: Route): THREE.Group {
     ) => {
       // p0,p1 at segment start (left,right); p2,p3 at segment end (left,right)
       pos.push(...p0, ...p1, ...p2, ...p1, ...p3, ...p2);
-      for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
+      for (let k = 0; k < 6; k++) col.push(c.r * shade, c.g * shade, c.b * shade);
     };
+    let shade = 1;
     for (let i = start; i < end; i += STEP) {
+      shade = tunnelShade(route, i);
       let j = Math.min(i + STEP, end);
       // A closed loop joins the last samples back to the start. An open excerpt must not,
       // or a road is drawn from one end of the valley to the other.
@@ -368,6 +374,22 @@ export function buildRoad(route: Route): THREE.Group {
     group.add(mesh);
   }
   return group;
+}
+
+/**
+ * Inside a tunnel the asphalt darkens from the portal in, as the bore does, so the mouth reads
+ * as a hole from outside; the lamp lights it from the bike. Under a gallery's roof a little.
+ */
+function tunnelShade(route: Route, i: number): number {
+  const work = route.work;
+  if (!work || !route.workDepth) return 1;
+  const depth = route.workDepth[i];
+  if (depth <= 0) return 1;
+  const t = Math.min(1, depth / 14);
+  const fade = t * t * (3 - 2 * t);
+  if (work[i] === WORK_TUNNEL) return 1 - 0.62 * fade;
+  if (work[i] === WORK_GALLERY) return 1 - 0.3 * fade;
+  return 1;
 }
 
 /** Right-hand lateral unit vector (forward x up) for a route sample. */

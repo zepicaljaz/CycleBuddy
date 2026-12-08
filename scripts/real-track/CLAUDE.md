@@ -6,9 +6,10 @@ costs no more to ride than a generated one. Full method, per-road choices and th
 ground rules: `docs/REAL_ROADS.md`.
 
 ## What lives here
-- `build.mjs`: the builder. `CONFIGS` holds one entry per road (`vrsic`, `alpe`, `stelvio`, `angliru`, `tourmalet`, `ventoux`, `galibier`, `giau`, `krvavec`, `gavia`, `madeleine`, `trecime`).
+- `build.mjs`: the builder. `CONFIGS` holds one entry per road (`vrsic`, `alpe`, `stelvio`, `angliru`, `tourmalet`, `ventoux`, `galibier`, `giau`, `krvavec`, `gavia`, `madeleine`, `trecime`, `mangart`).
 - `landmarks.mjs`: OSM landmarks next to the road (roads in its `TRACKS` list; Russian Chapel, huts within 180 m, wayside shrines/crosses within 30 m) → `src/routes/real/landmarks.json` in each road's frame. `--fetch` asks Overpass again (maps.mail.ru mirror first); otherwise it reuses `data/osm/landmarks-<id>.json`. Re-run after a road's track is rebuilt (the frame comes from the track's `origin`).
 - `buildings.mjs`: OSM buildings around each named town → `src/routes/real/towns/<id>.json` (real street extent, building count, house positions along the road). `--fetch` asks Overpass again (cache `data/osm/buildings-<id>.json`); road ids limit it. Re-run without `--fetch` after a track is rebuilt; with `--fetch` after a town is added or renamed in `CONFIGS`. Rules: `docs/REAL_ROADS.md` → "Towns: as big as the real ones".
+- `works.mjs`: tunnels, avalanche galleries, bridges (tags on the road's own ways in the files listed in its `ROADS`) and toll booths (`barrier=toll_booth` within 20 m, `--fetch` asks Overpass, cache `data/osm/works-tolls.json`) → `src/routes/real/works/<id>.json`, metres along the track's points on the way up. Re-run after a track is rebuilt. Rules: `docs/REAL_ROADS.md` → "Tunnels, galleries, bridges and toll booths".
 - `dem.mjs`: Terrain Tiles (Terrarium PNG) download, a small PNG decoder, and a bilinear lat/lon sampler.
 
 ## Inputs and outputs
@@ -26,10 +27,11 @@ ground rules: `docs/REAL_ROADS.md`.
 ## Add a new road
 1. The climb must exist in `data/real-climbs.research.json` and in `src/routes/real/climbs.json` (same id), with published sources.
 2. Fetch the OSM ways into `data/osm/<name>.json`.
-3. Add a config: `id`/`climbId`, `osm`, `from`/`to` points, `climbStartWay` (way name) or `climbStart` (coordinate), `summit` (a `mountain_pass` node), elevations, `hairpins` 'up' or 'down', `towns` (metres from the valley end), optional `leadIn`, `places`, `cover`, `minRadius`, `anchors`, `lotMaxDistance`, `loopBack` (a real one-way loop at the top instead of the balloon; see `docs/REAL_ROADS.md`).
+3. Add a config: `id`/`climbId`, `osm`, `from`/`to` points, `climbStartWay` (way name) or `climbStart` (coordinate), `summit` (a `mountain_pass` node), elevations, `hairpins` 'up' or 'down', `towns` (metres from the valley end), optional `leadIn`, `places`, `cover`, `minRadius`, `anchors`, `lotMaxDistance`, `loopBack` (a real one-way loop at the top instead of the balloon; see `docs/REAL_ROADS.md`), `skipWays` (way ids the path search must not use, e.g. a one-way loop's return leg that `loopBack` rides).
 4. Build, check, then add a `describe` for it in `src/routes/real/track.test.ts`.
-5. `npm run track-index` (regenerates `src/routes/real/trackIndex.json`; `trackIndex.test.ts` fails without it). The game finds the road by its file name; tracks load on demand.
-6. Add the road to `ATTRIBUTION.md` and a section to `docs/REAL_ROADS.md`.
+5. Add the road and its OSM files to `ROADS` in `works.mjs` and run it (tunnels, bridges, toll booths).
+6. `npm run track-index` (regenerates `src/routes/real/trackIndex.json`; `trackIndex.test.ts` fails without it). The game finds the road by its file name; tracks load on demand.
+7. Add the road to `ATTRIBUTION.md` and a section to `docs/REAL_ROADS.md`.
 
 ## Rules
 - Road elevation comes from the published profile, never from the terrain tiles (30 m data is off by ~13–16 m along hairpin roads and makes fake ramps). Terrain data is only for the mountains and the valley run-in.

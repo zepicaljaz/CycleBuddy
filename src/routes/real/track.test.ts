@@ -6,7 +6,8 @@ import { ensureAllTracks, hasRealRoad, realClimbRoute } from './build';
 import { findHairpins } from '../../world/climbs';
 import { planTowns } from '../../world/scenery';
 import { ChunkBuilder } from '../../world/terrainChunk';
-import { ROAD_HALF_WIDTH, TerrainField } from '../../world/terrainField';
+import { BORE_CROWN, DECK_HALF, ROAD_HALF_WIDTH, TerrainField } from '../../world/terrainField';
+import { workInput } from '../../world/roadWorks';
 import { ventouxAntennaGroup } from '../../world/ventouxAntenna';
 
 // Real-road tracks load on demand in the game (routes/real/build.ts); these tests build them synchronously.
@@ -39,6 +40,7 @@ describe('timed start lines on the real roads', () => {
     ['gavia-ponte-di-legno', 0],
     ['madeleine-la-chambre', 0],
     ['tre-cime-misurina', 381],
+    ['mangart-log-pod-mangartom', 0],
   ] as const) {
     it(`${id} is timed from ${past} m up its profile`, () => {
       const climb = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).climbs[0];
@@ -1578,5 +1580,143 @@ describe('Tre Cime di Lavaredo from Misurina on its real road', () => {
     expect(worst).toBeLessThan(2.5);
     // The 17-19 % ramps are short; nothing steeper than 20 % anywhere on the lap.
     expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.2);
+  });
+});
+
+describe('Mangart Saddle from Log pod Mangartom on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('mangart-log-pod-mangartom')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+  const track = def.track!;
+  const origin = (track as { origin?: { lat: number; lon: number } }).origin!;
+  const R = 6371000;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const xz = (lat: number, lon: number) => ({
+    x: rad(lon - origin.lon) * Math.cos(rad(origin.lat)) * R,
+    z: -rad(lat - origin.lat) * R,
+  });
+  const nearest = (lat: number, lon: number, from = 0, to = climb.end) => {
+    const p = xz(lat, lon);
+    let d = Infinity;
+    let idx = 0;
+    for (let i = Math.floor(from / ROUTE_DS); i <= Math.floor(to / ROUTE_DS) && i < route.count; i++) {
+      const dist = Math.hypot(route.x[i] - p.x, route.z[i] - p.z);
+      if (dist < d) {
+        d = dist;
+        idx = i;
+      }
+    }
+    return { d, idx, along: idx * ROUTE_DS, y: route.y[idx] };
+  };
+
+  it('uses the OpenStreetMap line of road 203 and the Mangart road', () => {
+    expect(hasRealRoad(c.id)).toBe(true);
+    expect(track.hairpins).toBe('up');
+  });
+
+  it('keeps the published start, summit and gain', () => {
+    // cols-cyclisme 1961 + 2491: 17.4 km from Log (645 m) to the saddle (2,084 m). OpenStreetMap's
+    // line is 7.5 % shorter on the Mangart road (12.2 km on the chart, 11.0 km mapped); the
+    // heights stay the chart's, so the gain is exact and the grades a little steeper.
+    expect(climb.length / (c.lengthKm * 1000)).toBeGreaterThan(0.9);
+    expect(climb.length / (c.lengthKm * 1000)).toBeLessThan(0.96);
+    expect(climb.start).toBe(route.sectionStart[1]);
+    expect(climb.startElevation).toBeCloseTo(645, 0);
+    expect(climb.summitElevation).toBeCloseTo(2084, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(5);
+  });
+
+  it('turns off road 203 at the published height of the junction', () => {
+    // cols-cyclisme 1961 ends at the junction, 1,084 m at km 5.19.
+    const j = nearest(46.423093, 13.5940569);
+    expect(j.d).toBeLessThan(5);
+    expect(Math.abs(j.y - 1084)).toBeLessThan(3);
+  });
+
+  it('goes through the five mapped tunnels on the way up', () => {
+    const tunnels = route.works.filter((w) => w.kind === 'tunnel');
+    expect(tunnels.map((t) => Math.round(t.to - t.from))).toEqual([137, 283, 35, 183, 133].map((m) => expect.closeTo(m, -1)));
+    // Each tunnel's mapped ends (OpenStreetMap ways) are on the road where the tunnel starts or ends.
+    const ends: [number, number][][] = [
+      [[46.4301747, 13.6197251], [46.4310807, 13.620937]],
+      [[46.4348118, 13.6252301], [46.4328953, 13.6276584]],
+      [[46.4334848, 13.6272505], [46.4337236, 13.6275535]],
+      [[46.4346623, 13.6284011], [46.4350506, 13.6260746]],
+      [[46.4385954, 13.6355818], [46.4389425, 13.6372435]],
+    ];
+    tunnels.forEach((t, k) => {
+      const at = ends[k].map(([lat, lon]) => nearest(lat, lon).along).sort((a, b) => a - b);
+      expect(Math.abs(at[0] - t.from), `tunnel ${k + 1} entrance`).toBeLessThan(6);
+      expect(Math.abs(at[1] - t.to), `tunnel ${k + 1} exit`).toBeLessThan(6);
+      const mid = (t.from + t.to) / 2;
+      expect(route.coveredAt(mid)).toBe(1);
+      expect(route.coveredAt(t.from - 8)).toBe(0);
+    });
+  });
+
+  it('crosses the Predel viaduct and passes the toll gate', () => {
+    const viaduct = route.works.find((w) => w.name === 'Viadukt Predel')!;
+    expect(viaduct.kind).toBe('bridge');
+    expect(viaduct.structure).toBe('arch');
+    expect(viaduct.to - viaduct.from).toBeGreaterThan(100);
+    expect(viaduct.to - viaduct.from).toBeLessThan(112);
+    const toll = route.works.filter((w) => w.kind === 'toll');
+    expect(toll).toHaveLength(1);
+    expect(toll[0].from).toBeGreaterThan(viaduct.to);
+    expect(toll[0].from).toBeLessThan(route.works.find((w) => w.kind === 'tunnel')!.from);
+  });
+
+  it('keeps the mountain over each tunnel and drops the ground under the viaduct', () => {
+    const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: def.seed, scenery: def.scenery, dem: route.terrain, ...workInput(route) });
+    for (const t of route.works.filter((w) => w.kind === 'tunnel')) {
+      const i = Math.round((t.from + t.to) / 2 / ROUTE_DS);
+      // Over the road: the rock over the bore. For the camera: the road.
+      expect(field.heightAt(route.x[i], route.z[i])).toBeGreaterThan(route.y[i] + BORE_CROWN + 1);
+      expect(field.roofedRoad(route.x[i], route.z[i])).toBeCloseTo(route.y[i], 0);
+      // The mouth stays open: the ground mesh leaves a hole there.
+      const p = Math.round(t.from / ROUTE_DS) + 1;
+      expect(field.inMouth(route.x[p], route.z[p])).toBe(true);
+    }
+    const v = route.works.find((w) => w.name === 'Viadukt Predel')!;
+    const i = Math.round((v.from + v.to) / 2 / ROUTE_DS);
+    const [rx, rz] = [-route.tz[i], route.tx[i]];
+    for (const side of [-1, 1]) {
+      const g = field.heightAt(route.x[i] + rx * side * (DECK_HALF + 1), route.z[i] + rz * side * (DECK_HALF + 1));
+      expect(route.y[i] - g).toBeGreaterThan(8);
+    }
+  });
+
+  it('goes round the one-way loop at the top and comes back down the same road', () => {
+    const up = Math.floor((climb.start + 6000) / ROUTE_DS);
+    let back = Infinity;
+    for (let i = Math.floor(climb.end / ROUTE_DS) + 20; i < route.count; i += 2) {
+      back = Math.min(back, Math.hypot(route.x[i] - route.x[up], route.z[i] - route.z[up]));
+    }
+    expect(back).toBeLessThan(6);
+    // The way down goes through the same tunnels.
+    const t = route.works.find((w) => w.kind === 'tunnel')!;
+    const mid = Math.round((t.from + t.to) / 2 / ROUTE_DS);
+    let down = -1;
+    let best = Infinity;
+    for (let i = Math.floor(climb.end / ROUTE_DS) + 20; i < route.count; i++) {
+      const d = Math.hypot(route.x[i] - route.x[mid], route.z[i] - route.z[mid]);
+      if (d < best) {
+        best = d;
+        down = i;
+      }
+    }
+    expect(best).toBeLessThan(4);
+    expect(route.coveredAt(down * ROUTE_DS)).toBe(1);
+  });
+
+  it('closes the lap and never jumps', () => {
+    let worst = 0;
+    for (let i = 0; i < route.count; i++) {
+      const j = (i + 1) % route.count;
+      worst = Math.max(worst, Math.hypot(route.x[j] - route.x[i], route.z[j] - route.z[i]));
+    }
+    expect(worst).toBeLessThan(2.5);
+    expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.16);
   });
 });
