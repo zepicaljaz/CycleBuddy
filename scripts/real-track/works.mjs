@@ -37,6 +37,23 @@ const ROADS = {
   'mangart-log-pod-mangartom': ['data/osm/mangart-road.json'],
 };
 
+/**
+ * Ways OSM tags `tunnel=yes` that are avalanche galleries in the published descriptions.
+ * Passo Giau: the road from Selva di Cadore has "29 tornanti e 3 gallerie per la protezione
+ * dalle valanghe" (https://it.wikipedia.org/wiki/Passo_Giau); "three short avalanche galleries"
+ * (https://pjammcycling.com/climb/276.Passo%20Giau%20South).
+ */
+const GALLERIES = new Set([66363692, 66363702, 66363704]);
+
+/**
+ * Bridges whose height over the valley floor and arch span are published. The 25 m terrain grid
+ * smooths a narrow gorge away, so without this the ground under them is far too shallow.
+ * Viadukt Predel (2010): "the longest arch (85 m) in the Alps"
+ * (https://en.wikipedia.org/wiki/Log_pod_Mangartom); 86 m between the pillars, "overcomes the
+ * gorge at a height of 60 meters" (https://www.travel-slovenia.si/location/viaduct-predel).
+ */
+const BRIDGE_FACTS = new Map([[39858272, { height: 60, span: 85 }]]);
+
 /** A way end may sit this far off the built line (corner rounding moves the line a few metres). */
 const END_OFF = 15;
 /** A toll booth stands beside the road: this far from the centre line at most. */
@@ -144,7 +161,7 @@ for (const [id, files] of Object.entries(ROADS)) {
     for (const w of read(f).elements) {
       if (w.type !== 'way' || !w.geometry?.length || seen.has(w.id)) continue;
       seen.add(w.id);
-      const kind = kindOf(w.tags ?? {});
+      const kind = GALLERIES.has(w.id) ? 'gallery' : kindOf(w.tags ?? {});
       if (!kind) continue;
       const a = toXZ(w.geometry[0]);
       const b = toXZ(w.geometry.at(-1));
@@ -165,6 +182,7 @@ for (const [id, files] of Object.entries(ROADS)) {
         osm: [w.id],
         ...(tags.name || tags['bridge:name'] || tags['tunnel:name'] ? { name: tags['bridge:name'] || tags['tunnel:name'] || tags.name } : {}),
         ...(kind === 'bridge' && tags['bridge:structure'] ? { structure: tags['bridge:structure'] } : {}),
+        ...(kind === 'bridge' ? (BRIDGE_FACTS.get(w.id) ?? {}) : {}),
       });
     }
   }
@@ -178,6 +196,7 @@ for (const [id, files] of Object.entries(ROADS)) {
       last.osm.push(...s.osm);
       if (!last.name && s.name) last.name = s.name;
       if (!last.structure && s.structure) last.structure = s.structure;
+      if (s.height && !last.height) Object.assign(last, { height: s.height, span: s.span });
     } else merged.push({ ...s, osm: [...s.osm] });
   }
   const works = merged.map((s) => ({ ...s, from: Math.round(s.from * 10) / 10, to: Math.round(s.to * 10) / 10, length: Math.round(s.to - s.from) }));

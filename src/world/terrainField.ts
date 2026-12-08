@@ -39,6 +39,8 @@ export interface FieldInput {
   work?: Uint8Array | null;
   workDepth?: Float32Array | null;
   workLength?: Float32Array | null;
+  /** Each sample's bridge height over the valley floor where it is published (RoadWork.height), else 0. */
+  workDrop?: Float32Array | null;
 }
 
 /** Half the width of a tunnel bore: the game's carriageway and a gutter. */
@@ -46,10 +48,29 @@ export const BORE_HALF = ROAD_HALF_WIDTH + 0.9;
 /** Height of the bore's crown over the road. */
 export const BORE_CROWN = 6.2;
 /** The ground over a tunnel never comes lower than this over the road (the crown and its rock). */
-const ROOF = BORE_CROWN + 2.4;
+/** Least height of the mountain over a tunnel or behind a gallery's wall, above the road. */
+export const ROOF = BORE_CROWN + 2.4;
 /** The hole the ground mesh leaves at a portal, metres in front of it and behind it. */
 const MOUTH_OUT = 0.35;
 const MOUTH_IN = 6;
+/** The valley under one bridge, on its chord (see TerrainField.underBridge). */
+interface Gorge {
+  cx: number;
+  cz: number;
+  tx: number;
+  tz: number;
+  half: number;
+  ya: number;
+  yb: number;
+  clear: number;
+  published: boolean;
+  /** Out to here (across the road) the bed is cut; out to `reach` the real ground shows through. */
+  bed: number;
+  reach: number;
+  first: number;
+  last: number;
+}
+
 /** A bridge shorter than this is a culvert: parapets, no drop under it. */
 export const BRIDGE_MIN_SPAN = 12;
 /** Half the width of a bridge deck. */
@@ -242,6 +263,8 @@ export class TerrainField {
   private readonly work: Uint8Array | null;
   private readonly workDepth: Float32Array | null;
   private readonly workLength: Float32Array | null;
+  private readonly workDrop: Float32Array | null;
+  private readonly gorges: Gorge[];
   /** Tunnel portals (x, z pairs), so the chunk builder only looks for mouths near them. */
   readonly portals: Float32Array;
 
@@ -263,7 +286,9 @@ export class TerrainField {
     this.work = input.work && input.workDepth ? input.work : null;
     this.workDepth = this.work ? input.workDepth! : null;
     this.workLength = this.work ? (input.workLength ?? null) : null;
+    this.workDrop = this.work ? (input.workDrop ?? null) : null;
     this.portals = this.findPortals();
+    this.gorges = this.findGorges();
     this.markOpenRoad();
     this.noise = new Noise2D(input.seed * 13 + 1);
     if (input.scenery.lakeshore) {
@@ -1355,9 +1380,92 @@ export class TerrainField {
     }
     if (this.walls && roadI >= 0) h = this.underWall(x, z, h);
     if (this.work && roadI >= 0 && this.work[roadI]) h = this.overWork(x, z, h, d, roadI, roadElev);
+    if (this.gorges.length) h = this.underBridge(x, z, h, d, roadI);
     h = this.carveLake(x, z, h, d);
     h = this.applyPads(x, z, this.raiseIsland(x, z, h, d));
     h = this.paveLot(x, z, h, d, roadElev);
+    return h;
+  }
+
+  /**
+   * The bridges with a drop under them, one entry each (the way back down a real road carries
+   * the same marks and is skipped): the chord from end to end, its heights and the depth.
+   */
+  private findGorges(): Gorge[] {
+    const work = this.work;
+    const depth = this.workDepth;
+    const out: Gorge[] = [];
+    if (!work || !depth) return out;
+    const n = this.n;
+    for (let i = 0; i < n; i++) {
+      if (work[i] !== W_BRIDGE || depth[i] <= 0 || (i > 0 && work[i - 1] === W_BRIDGE && depth[i - 1] > 0)) continue;
+      let j = i;
+      while (j + 1 < n && work[j + 1] === W_BRIDGE && depth[j + 1] > 0) j++;
+      const a = Math.max(0, i - 1);
+      const b = Math.min(n - 1, j + 1);
+      const len = this.workLength?.[i] ?? (b - a) * ROUTE_DS;
+      if (len < BRIDGE_MIN_SPAN) continue;
+      const ax = this.rx[a], az = this.rz[a], bx = this.rx[b], bz = this.rz[b];
+      const cx = (ax + bx) / 2, cz = (az + bz) / 2;
+      if (out.some((g) => Math.hypot(g.cx - cx, g.cz - cz) < 6)) continue;
+      const half = Math.hypot(bx - ax, bz - az) / 2;
+      if (half < 1) continue;
+      const drop = this.workDrop?.[i] ?? 0;
+      const clear = drop > 0 ? drop : Math.min(30, 2.5 + len * 0.12);
+      out.push({
+        cx, cz, tx: (bx - ax) / (2 * half), tz: (bz - az) / (2 * half), half,
+        ya: this.ry[a], yb: this.ry[b], clear, published: drop > 0,
+        bed: DECK_HALF + Math.max(40, clear * 1.2), reach: DECK_HALF + Math.max(60, clear * 2.5), first: i, last: j,
+      });
+    }
+    return out;
+  }
+
+  /**
+   * The valley under a bridge: a gully across the road, deepest under the middle of the span and
+   * rising to the abutments like an arch, cut into the slope on both sides and fading out. It is
+   * shaped on the bridge's own chord, not on the nearest road sample, so it has no seams. A
+   * published height (a gorge the terrain grid smooths away) sets the depth; otherwise the real
+   * ground, if lower, or a clearance by span. Other roads near it keep their ground.
+   */
+  private underBridge(x: number, z: number, h: number, d: number, roadI: number): number {
+    for (const g of this.gorges) {
+      const px = x - g.cx, pz = z - g.cz;
+      const t = px * g.tx + pz * g.tz;
+      const at = Math.abs(t);
+      if (at >= g.half + g.reach * 0.5) continue;
+      const nn = Math.abs(px * g.tz - pz * g.tx);
+      if (nn >= g.reach) continue;
+      // Another road (or the road past the abutments) keeps its own ground.
+      let keep = 1;
+      const own = roadI >= g.first && roadI <= g.last;
+      if (!own && roadI >= 0 && !(this.work![roadI] === W_BRIDGE && this.workDepth![roadI] > 0)) {
+        keep = smoothstep(ROAD_HALF_WIDTH + 2, ROAD_HALF_WIDTH + 16, d);
+      }
+      if (keep <= 0) continue;
+      const u = Math.max(-1, Math.min(1, t / g.half));
+      const across = 1 - u * u;
+      const top = lerp(g.ya, g.yb, (u + 1) / 2);
+      let low = top - (0.3 + g.clear) * across;
+      // No road on the ground here: the real valley shows through the fill that keeps the
+      // ground near a road at the road's height. It fades out past the ends and across.
+      let base = h;
+      if (this.dem) {
+        const real = this.demAt(x, z);
+        if (real.w > 0.5) {
+          if (!g.published) low = Math.min(low, lerp(low, real.h, real.w));
+          const open = (1 - smoothstep(g.half * 0.5, g.half + g.reach * 0.5, at)) * (1 - smoothstep(g.reach * 0.6, g.reach, nn)) * keep;
+          base = Math.min(h, lerp(h, real.h, real.w * open));
+        }
+      }
+      if (at >= g.half) {
+        h = base;
+        continue;
+      }
+      const cut = Math.max(0, top - low);
+      const wl = (1 - smoothstep(DECK_HALF + 2, g.bed, nn)) * keep;
+      h = Math.min(base, Math.max(low, base - cut * wl));
+    }
     return h;
   }
 
@@ -1415,20 +1523,7 @@ export class TerrainField {
   private overWork(x: number, z: number, h: number, d: number, roadI: number, roadElev: number): number {
     const kind = this.work![roadI];
     const depth = this.depthAt(roadI, x, z);
-    if (kind === W_BRIDGE) {
-      const len = this.workLength?.[roadI] ?? 0;
-      if (depth <= 0 || len < BRIDGE_MIN_SPAN) return h;
-      const ramp = smoothstep(0, Math.min(10, len * 0.3), depth);
-      const clear = Math.min(30, 2.5 + len * 0.12);
-      let low = roadElev - 0.3 - clear;
-      if (this.dem) {
-        const real = this.demAt(x, z);
-        if (real.w > 0.5) low = Math.min(low, lerp(low, real.h, real.w));
-      }
-      const wl = 1 - smoothstep(DECK_HALF + 2, DECK_HALF + 22, d);
-      const under = Math.min(h, low);
-      return lerp(h, under, wl * ramp);
-    }
+    if (kind === W_BRIDGE) return h; // the gorge under it: underBridge
     if (kind !== W_TUNNEL && kind !== W_GALLERY) return h;
     const uphill = this.lateral(roadI, x, z) * this.uphill[roadI] >= 0;
     const slope = Math.max(0, d - (BORE_HALF + 3)) * 0.9;
@@ -1471,6 +1566,31 @@ export class TerrainField {
     const k = this.work[n.i];
     if (k !== W_TUNNEL && k !== W_GALLERY) return NaN;
     return this.depthAt(n.i, x, z) > -1.5 ? n.elev : NaN;
+  }
+
+  /**
+   * The road's height when a point is inside an avalanche gallery (between its wall and its
+   * pillars), otherwise NaN. Ground triangles reaching from here up the slope behind the wall
+   * would show through it as spikes; the chunk builder leaves them out (the gallery's backfill
+   * covers the gap from above).
+   */
+  underGallery(x: number, z: number): number {
+    if (!this.work) return NaN;
+    const n = this.nearestRoad(x, z);
+    if (!n || n.d > BORE_HALF + 0.5 || this.work[n.i] !== W_GALLERY) return NaN;
+    return this.depthAt(n.i, x, z) > -1 ? n.elev : NaN;
+  }
+
+  /** True when a gallery runs through or near the square [x0, x0 + size] × [z0, z0 + size]. */
+  galleryNear(x0: number, z0: number, size: number): boolean {
+    const work = this.work;
+    if (!work) return false;
+    for (let i = 0; i < this.n; i++) {
+      if (work[i] !== W_GALLERY) continue;
+      const x = this.rx[i], z = this.rz[i];
+      if (x > x0 - 16 && x < x0 + size + 16 && z > z0 - 16 && z < z0 + size + 16) return true;
+    }
+    return false;
   }
 
   /** True when a point is over a tunnel, well inside it: the ground there is out of sight above the bore. */

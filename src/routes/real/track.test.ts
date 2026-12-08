@@ -1683,7 +1683,24 @@ describe('Mangart Saddle from Log pod Mangartom on its real road', () => {
     const [rx, rz] = [-route.tz[i], route.tx[i]];
     for (const side of [-1, 1]) {
       const g = field.heightAt(route.x[i] + rx * side * (DECK_HALF + 1), route.z[i] + rz * side * (DECK_HALF + 1));
-      expect(route.y[i] - g).toBeGreaterThan(8);
+      // The published 60 m over the gorge, which the terrain grid smooths away.
+      expect(route.y[i] - g).toBeGreaterThan(50);
+    }
+    // The gorge is one smooth valley: no wall where it meets the slopes or the road beyond.
+    let steepest = 0;
+    const step = 2;
+    for (let a = -90; a <= 90; a += step) {
+      for (let b = -90; b <= 90; b += step) {
+        const x = route.x[i] + a, z = route.z[i] + b;
+        const h = field.heightAt(x, z);
+        steepest = Math.max(steepest, Math.abs(h - field.heightAt(x + step, z)) / step, Math.abs(h - field.heightAt(x, z + step)) / step);
+      }
+    }
+    expect(steepest).toBeLessThan(4);
+    // The road keeps its ground up to each end of the deck.
+    for (const s of [v.from - 6, v.to + 6]) {
+      const k = Math.round(s / ROUTE_DS);
+      expect(Math.abs(field.heightAt(route.x[k], route.z[k]) - route.y[k])).toBeLessThan(1.5);
     }
   });
 

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Route } from '../routes/route';
-import { ROUTE_DS, WORK_GALLERY, WORK_TUNNEL } from '../routes/route';
+import { ROUTE_DS, WORK_BRIDGE, WORK_GALLERY, WORK_TUNNEL } from '../routes/route';
 import { withLamp } from './roadWorks';
-import { ROAD_HALF_WIDTH } from './terrainField';
+import { BRIDGE_MIN_SPAN, ROAD_HALF_WIDTH } from './terrainField';
 
 const PIECE_LENGTH = 1000;
 const STEP = 2; // route samples per road segment (4 m)
@@ -343,7 +343,10 @@ export function buildRoad(route: Route): THREE.Group {
       // ground falls ~0.7 m at the asphalt edge; without this the road was a slab you could
       // see under. Elsewhere it sits under the grass.
       const [farLeft, leftLine, centre, rightLine, farRight] = STRIPS;
-      if (!(crossing && over((-l0 - H) / 2 - 0.2, H))) {
+      // On a bridge over a drop the deck's kerb and parapets are the edge: a gravel shoulder
+      // and an earth bank would hang in the air outside the parapet.
+      const deck = overDrop(route, i) && overDrop(route, j);
+      if (!deck && !(crossing && over((-l0 - H) / 2 - 0.2, H))) {
         span(-l0 - SKIRT_OUT, -l0, -l1 - SKIRT_OUT, -l1, drop(l0) - SKIRT_DOWN, drop(l0), drop(l1) - SKIRT_DOWN, drop(l1), C.skirt);
         span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge);
       }
@@ -353,7 +356,7 @@ export function buildRoad(route: Route): THREE.Group {
       span(leftLine, centre, leftLine, centre, 0, 0, 0, 0, C.asphalt);
       span(centre, rightLine, centre, rightLine, 0, 0, 0, 0, crossing ? C.asphalt : C.asphaltAlt);
       span(rightLine, farRight, rightLine, farRight, 0, 0, 0, 0, right);
-      if (!(crossing && over((r0 + H) / 2 + 0.2, H))) {
+      if (!deck && !(crossing && over((r0 + H) / 2 + 0.2, H))) {
         span(H, r0, H, r1, 0, drop(r0), 0, drop(r1), C.verge);
         span(r0, r0 + SKIRT_OUT, r1, r1 + SKIRT_OUT, drop(r0), drop(r0) - SKIRT_DOWN, drop(r1), drop(r1) - SKIRT_DOWN, C.skirt);
       }
@@ -380,6 +383,13 @@ export function buildRoad(route: Route): THREE.Group {
  * Inside a tunnel the asphalt darkens from the portal in, as the bore does, so the mouth reads
  * as a hole from outside; the lamp lights it from the bike. Under a gallery's roof a little.
  */
+/** On a bridge long enough to have a drop under it (see BRIDGE_MIN_SPAN in terrainField). */
+function overDrop(route: Route, i: number): boolean {
+  if (!route.work || route.work[i] !== WORK_BRIDGE || !route.workIndex) return false;
+  const w = route.works[route.workIndex[i]];
+  return !!w && w.to - w.from >= BRIDGE_MIN_SPAN && route.workDepth![i] > 0.5;
+}
+
 function tunnelShade(route: Route, i: number): number {
   const work = route.work;
   if (!work || !route.workDepth) return 1;

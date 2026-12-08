@@ -48,7 +48,7 @@
    "length": 29
   },
   {
-   "kind": "tunnel",
+   "kind": "gallery",
    "from": 4628.2,
    "to": 4668.9,
    "osm": [
@@ -57,7 +57,7 @@
    "length": 41
   },
   {
-   "kind": "tunnel",
+   "kind": "gallery",
    "from": 4864.1,
    "to": 4903.7,
    "osm": [
@@ -66,7 +66,7 @@
    "length": 40
   },
   {
-   "kind": "tunnel",
+   "kind": "gallery",
    "from": 6436.7,
    "to": 6616.1,
    "osm": [

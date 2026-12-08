@@ -746,12 +746,26 @@ export class ChunkBuilder {
     for (let k = 0; k < portals.length; k += 2) {
       if (portals[k] > x0 - 24 && portals[k] < x0 + size + 24 && portals[k + 1] > z0 - 24 && portals[k + 1] < z0 + size + 24) mouth = true;
     }
+    // An avalanche gallery: the slope behind its wall rises to the roof, and a ground triangle
+    // with one corner inside would cut through the wall. Only chunks near a gallery look.
+    const gallery = field.galleryNear(x0, z0, size);
+    const inGallery = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number): boolean => {
+      const top = Math.max(ay, by, cy);
+      for (let k = 0; k < 3; k++) {
+        const x = (k === 0 ? ax : k === 1 ? bx : cx) + x0;
+        const z = (k === 0 ? az : k === 1 ? bz : cz) + z0;
+        const road = field.underGallery(x, z);
+        if (road === road && top > road + 1) return true;
+      }
+      return false;
+    };
     const pushTri = (
       ax: number, ay: number, az: number,
       bx: number, by: number, bz: number,
       cx: number, cy: number, cz: number,
       aoV: number, jitter: number,
     ) => {
+      if (gallery && inGallery(ax, ay, az, bx, by, bz, cx, cy, cz)) return;
       if (
         mouth &&
         (field.inMouth((ax + bx + cx) / 3 + x0, (az + bz + cz) / 3 + z0) ||

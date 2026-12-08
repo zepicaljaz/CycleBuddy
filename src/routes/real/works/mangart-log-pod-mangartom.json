@@ -28,6 +28,8 @@
    ],
    "name": "Viadukt Predel",
    "structure": "arch",
+   "height": 60,
+   "span": 85,
    "length": 106
   },
   {

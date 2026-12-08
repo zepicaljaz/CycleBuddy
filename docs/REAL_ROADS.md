@@ -220,7 +220,7 @@ Built with `node scripts/real-track/build.mjs giau`. Same rules as Vršič, with
 
 - The line is the SP 638 from Via IV Novembre in Selva di Cadore to OpenStreetMap pass node 141490497 (2,236 m). It stops at the pass. The north side, toward Pocol and Cortina, is not in the file.
 - The timed climb starts 30 m down Via IV Novembre from the junction where the SP 638 leaves the valley road. OpenStreetMap measures 9.76 km from that junction to the pass, 9.74 km after the corner rounding. The cols-cyclisme drawing is 10.12 km, from 1,314 m to 2,236 m, 922 m of climbing. The ridden climb stays inside 4% of that drawing, and the gain is the published 922 m. On a full kilometre the gradient stays within 0.8 points of the drawing. The 30 m terrain is about 14 m off along the road, so it is used for the mountains and not for the slope.
-- The 29 tornanti are numbered down, 29 on the way out of the village and 1 at the last bend before the pass. The bends stay as mapped (`minRadius: 0`). The three avalanche galleries are the `tunnel=yes` ways on this line.
+- The 29 tornanti are numbered down, 29 on the way out of the village and 1 at the last bend before the pass. The bends stay as mapped (`minRadius: 0`). The three avalanche galleries are the `tunnel=yes` ways on this line; `works.mjs` builds them as galleries (`GALLERIES`), after the published descriptions ("3 gallerie per la protezione dalle valanghe", it.wikipedia; "three short avalanche galleries", PJAMM).
 - The turn at the pass and the turn on Via IV Novembre are the same small balloon as Vršič, so the ride comes back down this road and can climb it again.
 - Towns, measured from the valley end: Selva di Cadore on the opening street (the square is about 160 m along). The pass is not a town. There is one restaurant there, the same cabin used on the cols, and the OpenStreetMap parking stays. Rifugio Fedare is beside the road at about 1,990 m. It is not a town.
 - Parking from OpenStreetMap: three lots at the pass, and the lot at Rifugio Piezza (Da Aurelio) at about 2,150 m. The mountain is the limestone colours. The treeline is 2,000 m, so the forest holds to Fedare and the top is open meadow. Woods and houses are still generated.
@@ -436,7 +436,7 @@ Built with `node scripts/real-track/build.mjs mangart`. Same rules as Vršič, w
   charts are in `sources`; the join is in the research file's `notes`.
 - The line: road 203 from Log (the village node is `climbStart`), over the Predel viaduct
   (Viadukt Predel, 106 m, `bridge:structure=arch`, the concrete arch that replaced the bridge
-  the 2000 landslide took), then the Mangart road (Cesta na Mangart, ref 902) to the saddle.
+  the 2000 landslide took; 85 m arch, 60 m over the gorge, `BRIDGE_FACTS` in `works.mjs`), then the Mangart road (Cesta na Mangart, ref 902) to the saddle.
   One `anchor` pins the junction (km 5.19) to its map point, so the lower chart holds exactly.
 - OSM is shorter than the chart on the Mangart road: the chart gives it 12.2 km, every mapped
   way of it (the ring at the top included) adds up to 11.7 km, and the ridden line is 11.0 km.
@@ -521,9 +521,14 @@ in `data/osm/works-tolls.json`). Re-run it after a track is rebuilt. Kinds:
 - `tunnel=yes` (and every other tunnel value but `building_passage` and `culvert`): a tunnel.
   `tunnel=avalanche_protector`: a gallery. `bridge=*`: a bridge (`bridge:structure` kept).
   Pieces of one structure mapped as two ways less than 4 m apart are one.
-- On the roads now: Mangart 5 tunnels and the Predel viaduct; Stelvio 25 m and 348 m; Giau
-  41, 40 and 179 m (the doc above calls them avalanche galleries, OSM tags them `tunnel=yes`,
-  so they are bores); Gavia 534 m; Alpe d'Huez 49 m; Madeleine a 23 m gallery. Toll booths:
+- On the roads now: Mangart 5 tunnels and the Predel viaduct; Stelvio 25 m and 348 m; Gavia
+  534 m; Alpe d'Huez 49 m. Galleries: Madeleine 23 m, and Giau 41, 40 and 179 m. OSM tags
+  Giau's as `tunnel=yes`, but every description calls them avalanche galleries, so `works.mjs`
+  overrides those three ways (`GALLERIES`, sources in the script). A way OSM gets wrong like
+  that goes in `GALLERIES` with its source. A bridge's height over the valley floor and its
+  arch span, where published, go in `BRIDGE_FACTS` (with sources) and onto the work as `height`
+  and `span`: the 25 m terrain grid smooths a narrow gorge away (under the Predel viaduct it
+  shows 15 m, the published figure is 60 m). Only the Predel viaduct has them. Toll booths:
   Mangart and Tre Cime (OSM), and the Großglockner on its generated road
   (`tollAtTimedStart` in `climbs.json`: the booth stands at the timed start).
 
@@ -536,15 +541,25 @@ In the game:
 - Ground (`TerrainField.overWork`): over a tunnel the mountain stays at least 8.6 m over the
   road (crown 6.2 m plus rock), falling away beside it; the 30 m in front of a portal is a
   cutting that deepens to the portal; a gallery does that on the uphill side only. Under a
-  bridge of 12 m or more the ground drops to the real valley floor, at least 2.5 m + 12 % of
-  the span under the deck. The chunk builder leaves the mouth open (`inMouth`): no ground
-  triangle within 0.35 m in front of a portal to 6 m inside, across the bore.
+  bridge of 12 m or more (`TerrainField.underBridge`) the ground is a gully across the road,
+  shaped on the bridge's chord (not on the nearest road sample, which left walls where two
+  samples met): deepest under the middle of the span and rising to the abutments like an
+  arch, cut into the slopes either side and fading out. Its depth is the published `height`,
+  else the real valley floor if lower, else 2.5 m + 12 % of the span. Around it the real
+  elevation shows through the fill that keeps ground near a road at road height, fading out
+  past the ends; another road nearby keeps its ground. The chunk builder leaves the mouth open
+  (`inMouth`): no ground triangle within 0.35 m in front of a portal to 6 m inside, across the
+  bore. In a gallery it leaves out ground triangles with a corner inside the gallery that
+  reach more than 1 m over the road (`underGallery`; they cut through the wall), and the
+  gallery's backfill, a strip of ground just under the slope behind the wall, closes the gap
+  from above.
 - Meshes (`src/world/roadWorks.ts`): the bore is rough-hewn rock in the road's rock tone,
   darker from the portal in (the asphalt too, `road.ts`), so the mouth reads as a hole; stone
   portal walls with the bore's outline as the hole; galleries an uphill wall, a roof and
   pillars on the valley side; bridges parapets on both sides, from 12 m a deck edge and
-  underside, from 40 m piers every ~28 m, and the arch viaduct a concrete vault with cross
-  walls; the toll booth a cabin with its barrier raised. Each mesh covers at most ~100 m of road.
+  underside (no gravel shoulder or earth bank outside the parapets, `road.ts`), from 40 m
+  piers every ~28 m, and the arch viaduct a concrete vault with cross walls, springing the
+  published `span` apart; the toll booth a cabin with its barrier raised. Each mesh covers at most ~100 m of road.
 - Ride: inside a tunnel or gallery (and 18 m past it) a ride camera turns to first person and
   back. The sky light fades in a tunnel (a gallery a little) and comes back toward the exit;
   the bike's lamp (a shader term on the road and bore materials, `withLamp`, one set of
@@ -554,8 +569,11 @@ In the game:
   a structure or a portal's approach; a km stone moves just past it; buildings, car parks and
   huts keep 24 m off (`Site.reserveStrip`, trees stay).
 - Tests: `src/routes/real/works.test.ts` (files, marks up and down, excerpts, Großglockner)
-  and the Mangart block in `track.test.ts` (portals where OSM has them, ground over the bores
-  and under the viaduct).
+  and the Mangart block in `track.test.ts` (portals where OSM has them, ground over the bores,
+  the gorge under the viaduct 50 m deep or more and nowhere steeper than 4:1).
+- Looked at in the browser (Dec 2026): `?scene=world&route=<id>&s=<m>&cam=chase` rides into a
+  tunnel or gallery with the first-person camera and the lamp; `preview.free(...)` puts the
+  camera beside or under a structure.
 
 ## Hairpins and the ground mesh
 

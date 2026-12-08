@@ -30,11 +30,20 @@ describe('tunnels, galleries, bridges and toll booths on the real roads', () => 
     // OpenStreetMap, tunnel=yes on the ridden line (works.mjs prints them).
     expect(tunnels('mangart-log-pod-mangartom')).toEqual([137, 283, 35, 183, 133]);
     expect(tunnels('stelvio-prato')).toEqual([25, 348]);
-    expect(tunnels('giau-selva')).toEqual([41, 40, 179]);
+    // Giau's three are avalanche galleries (published descriptions), though OSM tags them tunnel=yes.
+    expect(tunnels('giau-selva')).toEqual([]);
+    expect(byId.get('giau-selva')!.works.filter((w) => w.kind === 'gallery').map((w) => w.length)).toEqual([41, 40, 179]);
     expect(tunnels('gavia-ponte-di-legno')).toEqual([534]);
     expect(tunnels('alpe-dhuez-bourg-doisans')).toEqual([49]);
     expect(byId.get('madeleine-la-chambre')!.works.filter((w) => w.kind === 'gallery')).toHaveLength(1);
     expect(byId.get('vrsic-kranjska-gora')!.works.filter((w) => w.kind === 'tunnel')).toHaveLength(0);
+  });
+
+  it('gives a bridge a height and arch span only where they are published', () => {
+    const tall = [...byId.values()].flatMap((f) => f.works.filter((w) => w.height || w.span));
+    // Viadukt Predel: 85 m arch, 60 m over the gorge (works.mjs BRIDGE_FACTS, with sources).
+    expect(tall.map((w) => [w.name, w.height, w.span])).toEqual([['Viadukt Predel', 60, 85]]);
+    for (const w of tall) expect(w.span!).toBeLessThan(w.to - w.from);
   });
 
   for (const c of REAL_CLIMBS.filter((x) => byId.has(x.id))) {

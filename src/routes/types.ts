@@ -234,6 +234,10 @@ export interface RoadWork {
   name?: string;
   /** Bridges: OpenStreetMap `bridge:structure` ('arch', 'beam', ...). */
   structure?: string;
+  /** Bridges: published height of the deck over the valley floor, metres (the terrain grid misses narrow gorges). */
+  height?: number;
+  /** Arch bridges: published span of the arch, metres (it springs this far apart, centred on the deck). */
+  span?: number;
   /** Toll booth: +1 stands right of travel, -1 left. */
   side?: number;
   /** OpenStreetMap way or node ids it comes from. */

@@ -4,7 +4,7 @@ import type { RoadWork } from '../routes/types';
 import { smoothstep } from '../util/math';
 import { colored, merge } from './geometry';
 import { keepShared, material } from './materials';
-import { BORE_CROWN, BORE_HALF, BRIDGE_MIN_SPAN, DECK_HALF, ROAD_HALF_WIDTH, type FieldInput, type TerrainField } from './terrainField';
+import { BORE_CROWN, BORE_HALF, BRIDGE_MIN_SPAN, DECK_HALF, ROAD_HALF_WIDTH, ROOF, type FieldInput, type TerrainField } from './terrainField';
 
 /**
  * Tunnels, avalanche galleries, bridges and toll booths (Route.works), and the bike's lamp
@@ -14,8 +14,6 @@ import { BORE_CROWN, BORE_HALF, BRIDGE_MIN_SPAN, DECK_HALF, ROAD_HALF_WIDTH, typ
  * structures themselves: low poly, vertex colours, a mesh per surface per ~100 m.
  */
 
-/** The ground over a tunnel stays this far over the road (TerrainField's ROOF). */
-const ROOF = BORE_CROWN + 2.4;
 /** Height of the walls before the vault springs. */
 const SPRING = 3.0;
 /** The portal wall: how far it reaches each side of the bore, and its thickness. */
@@ -38,14 +36,17 @@ const MASONRY = 0x938d82;
 // ------------------------------------------------------------------------------------ terrain input
 
 /** Route.work and Route.workDepth for the terrain field, with each sample's structure length. */
-export function workInput(route: Route): Pick<FieldInput, 'work' | 'workDepth' | 'workLength'> {
+export function workInput(route: Route): Pick<FieldInput, 'work' | 'workDepth' | 'workLength' | 'workDrop'> {
   if (!route.work || !route.workDepth || !route.workIndex) return {};
   const len = new Float32Array(route.count);
+  const drop = new Float32Array(route.count);
   for (let i = 0; i < route.count; i++) {
     const k = route.workIndex[i];
-    if (k >= 0) len[i] = route.works[k].to - route.works[k].from;
+    if (k < 0) continue;
+    len[i] = route.works[k].to - route.works[k].from;
+    drop[i] = route.works[k].height ?? 0;
   }
-  return { work: route.work, workDepth: route.workDepth, workLength: len };
+  return { work: route.work, workDepth: route.workDepth, workLength: len, workDrop: drop };
 }
 
 // ------------------------------------------------------------------------------------ the lamp
@@ -350,6 +351,27 @@ function buildGallery(route: Route, field: TerrainField, w: RoadWork, out: THREE
       }
     }
     out.push(m.mesh(boreMaterial()));
+    // Backfill: the slope behind the wall, just under the ground the terrain field makes there
+    // (ROOF over the road, falling at 0.9 past BORE_HALF + 3). The chunk builder leaves out
+    // ground triangles that would cut through the wall; from above this closes the gap.
+    const fill = new Mesher(mid[0], mid[2]);
+    const earth = new THREE.Color(0x8f9c62);
+    const stops: [number, number][] = [
+      [reach, roofHigh],
+      [BORE_HALF + 3, ROOF - 0.3],
+      [BORE_HALF + 6.5, ROOF - 0.3 - 3.5 * 0.9],
+      [BORE_HALF + 10, ROOF - 0.3 - 7 * 0.9],
+    ];
+    for (let i = 1; i < s.length; i++) {
+      for (let k = 1; k < stops.length; k++) {
+        const [l0, y0] = stops[k - 1];
+        const [l1, y1] = stops[k];
+        const a0 = at(route, s[i - 1], uphill * l0, y0), a1 = at(route, s[i - 1], uphill * l1, y1);
+        const b0 = at(route, s[i], uphill * l0, y0), b1 = at(route, s[i], uphill * l1, y1);
+        fill.quad(a0, a1, b1, b0, [0, 1, 0], earth);
+      }
+    }
+    out.push(fill.mesh(material('ground')));
   }
   // The gallery's two ends get the same portal wall as a tunnel, but only on the uphill side:
   // the hole is the gallery's opening. Its parts beyond the road on the valley side would
@@ -441,8 +463,10 @@ function buildPier(route: Route, field: TerrainField, s: number, m: Mesher, colo
  * each end and rises to just under the deck, with a cross wall every 5 m holding the deck up.
  */
 function buildArch(route: Route, field: TerrainField, w: RoadWork, m: Mesher, color: THREE.Color, light: THREE.Color): void {
-  const a = w.from + 3;
-  const b = w.to - 3;
+  // A published span springs that far apart, centred on the deck; otherwise just in from the ends.
+  const inset = w.span && w.span < w.to - w.from ? (w.to - w.from - w.span) / 2 : 3;
+  const a = w.from + inset;
+  const b = w.to - inset;
   const half = DECK_HALF - 0.9;
   const springA = groundUnder(route, field, a, half) - at(route, a, 0, 0)[1];
   const springB = groundUnder(route, field, b, half) - at(route, b, 0, 0)[1];
