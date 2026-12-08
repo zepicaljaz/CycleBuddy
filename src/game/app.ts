@@ -89,6 +89,13 @@ const FREE_SORTS: { id: FreeSort; label: string }[] = [
 ];
 
 type ClimbSort = 'length' | 'grade' | 'elevation' | 'route';
+/** Hill climb setup lists real mountain roads apart from the climbs on our generated loops. */
+type ClimbKind = 'ours' | 'real';
+const CLIMB_KINDS: { id: ClimbKind; label: string }[] = [
+  { id: 'ours', label: 'CycleBuddy climbs' },
+  { id: 'real', label: 'Real climbs' },
+];
+const climbKindOf = (route: Route): ClimbKind => (REAL_CLIMB_MAP.has(route.def.id) ? 'real' : 'ours');
 const CLIMB_SORTS: { id: ClimbSort; label: string }[] = [
   { id: 'length', label: 'Length' },
   { id: 'grade', label: 'Avg. grade' },
@@ -301,6 +308,10 @@ export class App {
   /** Biggest first for length, grade and elevation. A to Z for route. */
   private climbSortDesc = true;
   private climbRoute = '';
+  /** Which of the two climb lists is open; null until the screen first shows one. */
+  private climbKind: ClimbKind | null = null;
+  /** The climb last picked in each list, so switching back and forth keeps it. */
+  private climbPicks: Partial<Record<ClimbKind, string>> = {};
   private climbQuery = '';
   private selectedClimb = '';
   private startIndex = 0;
@@ -1381,6 +1392,7 @@ export class App {
   private climbLoops(): { id: string; name: string; count: number }[] {
     const counts = new Map<string, { name: string; count: number }>();
     for (const { route } of this.allClimbs()) {
+      if (climbKindOf(route) !== 'ours') continue;
       const row = counts.get(route.def.id) ?? { name: route.def.name, count: 0 };
       row.count += 1;
       counts.set(route.def.id, row);
@@ -1393,7 +1405,10 @@ export class App {
   /** Length, grade and elevation start with the biggest. Route starts A to Z. Clicking the active sort reverses it. */
   private raceClimbs(): { route: Route; climb: Climb }[] {
     if (this.climbRoute && !this.climbLoops().some((loop) => loop.id === this.climbRoute)) this.climbRoute = '';
-    const list = this.allClimbs().filter((item) => !this.climbRoute || item.route.def.id === this.climbRoute);
+    const kind = this.climbKind ?? 'ours';
+    // The loop filter belongs to our climbs: a real climb is its own road.
+    const loop = kind === 'ours' ? this.climbRoute : '';
+    const list = this.allClimbs().filter((item) => climbKindOf(item.route) === kind && (!loop || item.route.def.id === loop));
     const byName = (a: { route: Route; climb: Climb }, b: { route: Route; climb: Climb }) =>
       a.route.def.name.localeCompare(b.route.def.name) || a.climb.start - b.climb.start || a.climb.name.localeCompare(b.climb.name);
     if (this.climbSort === 'route') {
@@ -1411,7 +1426,7 @@ export class App {
     return `
         <button class="route-card ${climb.id === this.selectedClimb ? 'selected' : ''}" data-climb="${climb.id}" data-climb-name="${esc(climb.name)}" data-loop-name="${esc(route.def.name)}">
           <div class="route-card-head"><b>${esc(climb.name)}</b><span class="badge ${route.def.difficulty}">${DIFFICULTY_LABEL[route.def.difficulty]}</span></div>
-          <p class="climb-where"><span>Loop</span> ${esc(route.def.name)}</p>
+          ${climbKindOf(route) === 'ours' ? `<p class="climb-where"><span>Loop</span> ${esc(route.def.name)}</p>` : ''}
           <p class="muted climb-note">${esc(climb.inspiredBy)}</p>
           <canvas class="route-profile climb-profile" data-climb-profile="${climb.id}"></canvas>
           <div class="stats">
@@ -1528,6 +1543,8 @@ export class App {
     if (!this.selectedClimb || !all.some((item) => item.climb.id === this.selectedClimb)) {
       this.selectedClimb = all.find((item) => item.climb.id === 'alpine-geant')?.climb.id ?? all[0]?.climb.id ?? '';
     }
+    const picked = all.find((item) => item.climb.id === this.selectedClimb);
+    const kind = (this.climbKind ??= picked ? climbKindOf(picked.route) : 'ours');
     const climbs = this.raceClimbs();
     if (climbs.length && !climbs.some((item) => item.climb.id === this.selectedClimb)) this.selectedClimb = climbs[0].climb.id;
     const loops = this.climbLoops();
@@ -1535,7 +1552,7 @@ export class App {
     const parts: string[] = [];
     let lastLoop = '';
     for (const { route, climb } of climbs) {
-      if (this.climbSort === 'route' && route.def.id !== lastLoop) {
+      if (kind === 'ours' && this.climbSort === 'route' && route.def.id !== lastLoop) {
         lastLoop = route.def.id;
         const count = climbs.filter((item) => item.route.def.id === route.def.id).length;
         parts.push(`<h3 class="climb-group">${esc(route.def.name)} <span>${count === 1 ? '1 climb' : `${count} climbs`}</span></h3>`);
@@ -1546,7 +1563,12 @@ export class App {
       const on = item.id === this.climbSort;
       const desc = on ? this.climbSortDesc : item.id !== 'route';
       const arrow = on ? (desc ? '↓' : '↑') : '';
-      return `<button class="chip ${on ? 'selected' : ''}" data-climb-sort="${item.id}" title="${esc(climbSortHint(item.id, desc))}">${item.label}${arrow ? `<span class="sort-dir">${arrow}</span>` : ''}</button>`;
+      return `<button class="chip ${on ? 'selected' : ''}" data-climb-sort="${item.id}" title="${esc(climbSortHint(item.id, desc))}">${kind === 'real' && item.id === 'route' ? 'Name' : item.label}${arrow ? `<span class="sort-dir">${arrow}</span>` : ''}</button>`;
+    }).join('');
+    const kinds = CLIMB_KINDS.map((item) => {
+      const on = item.id === kind;
+      const count = all.filter((entry) => climbKindOf(entry.route) === item.id).length;
+      return `<button type="button"${on ? ' class="active"' : ''} aria-pressed="${on}" data-climb-kind="${item.id}">${item.label}<span>${count}</span></button>`;
     }).join('');
     const loopOptions = loops
       .map((loop) => `<option value="${esc(loop.id)}"${loop.id === this.climbRoute ? ' selected' : ''}>${esc(loop.name)} (${loop.count})</option>`)
@@ -1570,17 +1592,18 @@ export class App {
         <p class="muted small">Riders are the best climbers from Career, named like T. Novarik, who holds the strongest W/kg and never blows up. Between a quarter and a third of the field lose power in the last 30% of the climb. A shorter field leaves out the weaker climbers, and riders with a similar rating can change places.</p>
       </div>
         <div class="climb-tools">
+          <div class="climb-kinds" role="group" aria-label="Which climbs">${kinds}</div>
           <div class="route-sort">
             <span class="muted">Sort</span>
             ${sorts}
             <div class="climb-filters">
               <input id="climb-find" type="search" placeholder="Find a climb" value="${esc(this.climbQuery)}" />
-              <label class="climb-loop">Loop
+              ${kind === 'ours' ? `<label class="climb-loop">Loop
                 <select id="climb-route">
                   <option value=""${this.climbRoute === '' ? ' selected' : ''}>All loops (${total})</option>
                   ${loopOptions}
                 </select>
-              </label>
+              </label>` : ''}
             </div>
           </div>
           <p class="muted small climb-scale-note">The profiles use one scale. A longer climb is wider, and more elevation is taller.</p>
@@ -1610,6 +1633,15 @@ export class App {
     for (const card of cards) {
       const hay = fold(`${card.dataset.climbName ?? ''} ${card.dataset.loopName ?? ''}`);
       card.hidden = q.length > 0 && !hay.includes(q);
+    }
+    // The counts on the switch follow the search, so a match in the other list is not missed.
+    const all = this.allClimbs();
+    for (const button of $$<HTMLElement>('[data-climb-kind]', this.panel)) {
+      const count = all.filter(
+        (item) => climbKindOf(item.route) === button.dataset.climbKind && (!q || fold(`${item.climb.name} ${item.route.def.name}`).includes(q)),
+      ).length;
+      const out = button.querySelector('span');
+      if (out) out.textContent = String(count);
     }
     for (const group of $$<HTMLElement>('.climb-group', this.panel)) {
       let any = false;
@@ -1667,7 +1699,18 @@ export class App {
         this.render();
       }),
     );
-    $<HTMLSelectElement>('#climb-route', this.panel).addEventListener('change', () => {
+    $$('[data-climb-kind]', this.panel).forEach((el) =>
+      el.addEventListener('click', () => {
+        const kind: ClimbKind = el.dataset.climbKind === 'real' ? 'real' : 'ours';
+        if (kind === this.climbKind) return;
+        if (this.climbKind) this.climbPicks[this.climbKind] = this.selectedClimb;
+        this.climbKind = kind;
+        // An empty pick would fall back to the default climb, which is one of ours.
+        this.selectedClimb = this.climbPicks[kind] ?? this.raceClimbs()[0]?.climb.id ?? '';
+        this.render();
+      }),
+    );
+    this.panel.querySelector<HTMLSelectElement>('#climb-route')?.addEventListener('change', () => {
       this.climbRoute = $<HTMLSelectElement>('#climb-route', this.panel).value;
       this.render();
     });
