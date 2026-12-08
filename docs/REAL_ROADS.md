@@ -770,7 +770,7 @@ within 150 m of the road), and writes `src/routes/real/towns/<id>.json`:
    the balloon turn; Tre Cime uses it round Rifugio Auronzo.
 5. The script ends by building the land cover (see "Land cover"). Check its printed class
    shares look like the mountain, and add the id to `ROADS` in `src/routes/real/cover.test.ts`.
-6. `npm run track-index`: regenerates `src/routes/real/trackIndex.json` (length and climbing
+6. `npm run track-index`: regenerates `src/routes/real/trackIndex.json` (climb length and climbing
    per road, for the Free ride list). `src/routes/real/trackIndex.test.ts` fails when a track
    was added or rebuilt and the index was not. That is the whole wiring: the game finds the
    road by its file name (`tracks/<id>.json` = climb id) and fetches it when it is needed.

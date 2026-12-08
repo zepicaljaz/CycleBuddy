@@ -1,14 +1,14 @@
 {
-  "alpe-dhuez-bourg-doisans": {"length":29424,"ascent":1125.2001953125},
-  "angliru-la-vega": {"length":26416,"ascent":1248.4000244140625},
-  "galibier-valloire": {"length":36084,"ascent":1236},
-  "gavia-ponte-di-legno": {"length":35796,"ascent":1363},
-  "giau-selva": {"length":21162,"ascent":962.38232421875},
-  "krvavec-cerklje": {"length":32468,"ascent":1184.1000061035156},
-  "madeleine-la-chambre": {"length":38896,"ascent":1505},
-  "stelvio-prato": {"length":52604,"ascent":1868.2000122070312},
-  "tourmalet-luz": {"length":37902,"ascent":1404},
-  "tre-cime-misurina": {"length":16756,"ascent":698.861328125},
-  "ventoux-bedoin": {"length":42760,"ascent":1590.5999755859375},
-  "vrsic-kranjska-gora": {"length":21522,"ascent":797.8999633789062}
+  "alpe-dhuez-bourg-doisans": {"climbLength":13896,"climbGain":1110.6480712890625},
+  "angliru-la-vega": {"climbLength":12546,"climbGain":1247.9537353515625},
+  "galibier-valloire": {"climbLength":17926,"climbGain":1236},
+  "gavia-ponte-di-legno": {"climbLength":17780,"climbGain":1362.918701171875},
+  "giau-selva": {"climbLength":9746,"climbGain":922.139892578125},
+  "krvavec-cerklje": {"climbLength":14922,"climbGain":1157.6383361816406},
+  "madeleine-la-chambre": {"climbLength":19332,"climbGain":1505},
+  "stelvio-prato": {"climbLength":24216,"climbGain":1823.661376953125},
+  "tourmalet-luz": {"climbLength":18834,"climbGain":1403.946533203125},
+  "tre-cime-misurina": {"climbLength":6744,"climbGain":574.990966796875},
+  "ventoux-bedoin": {"climbLength":19976,"climbGain":1564.6387329101562},
+  "vrsic-kranjska-gora": {"climbLength":9126,"climbGain":760.9085083007812}
 }

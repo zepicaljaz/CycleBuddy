@@ -1049,9 +1049,27 @@ export class App {
   }
 
   private realFreeRow(c: RealClimb): FreeRow {
-    if (trackReady(c.id)) return this.freeRow(realClimbRoute(c));
+    // A real road comes back down the way it went up, so the list gives the figures of the climb alone.
+    if (trackReady(c.id)) {
+      const row = this.freeRow(realClimbRoute(c));
+      const climb = row.route?.climbs[0];
+      return climb ? { ...row, length: climb.length, ascent: climb.gain } : row;
+    }
     const stats = realRoadStats(c.id);
-    return { id: c.id, name: c.name, description: c.description, difficulty: realRoadDifficulty(c), length: stats?.length ?? 0, ascent: stats?.ascent ?? 0, route: null };
+    return { id: c.id, name: c.name, description: c.description, difficulty: realRoadDifficulty(c), length: stats?.climbLength ?? 0, ascent: stats?.climbGain ?? 0, route: null };
+  }
+
+  /** The stretch a Real climbs card describes: the way up. Loops are described whole. */
+  private cardSpan(route: Route): Climb | undefined {
+    return this.freeRegion === REAL_RIDE.id ? route.climbs[0] : undefined;
+  }
+
+  /** Estimated time, climb list and profile stretch of one free-ride card. */
+  private cardFigures(route: Route, reverse: boolean): { time: string; climbs: string; span: Climb | undefined } {
+    const { ftp, weightKg } = this.profile;
+    const span = this.cardSpan(route);
+    const seconds = span ? estimateTime(route, span.start, span.end, ftp, weightKg, 0.72) : estimateLap(route, ftp, weightKg, 0.72, reverse);
+    return { time: formatDuration(seconds), climbs: this.climbRows(route, reverse && !span), span };
   }
 
   private sortedFreeRoutes(): FreeRow[] {
@@ -1129,9 +1147,9 @@ export class App {
       }
       const r = def.route;
       const reverse = this.reverseRoutes.has(def.id);
-      // A real road still being fetched shows its numbers from the index; lap, climbs and profile follow (bindFree).
-      const lap = r ? formatDuration(estimateLap(r, p.ftp, p.weightKg, 0.72, reverse)) : '…';
-      const climbs = r ? this.climbRows(r, reverse) : '';
+      // A real road still being fetched shows its numbers from the index; time, climbs and profile follow (bindFree).
+      const figures = r ? this.cardFigures(r, reverse) : null;
+      const climbs = figures?.climbs ?? '';
       parts.push(`
         <div class="route-card ${real ? 'no-shot' : ''} ${def.id === this.selectedRoute ? 'selected' : ''}" data-route="${def.id}">
           <div class="route-side">
@@ -1140,7 +1158,7 @@ export class App {
             <div class="stats">
               <span><small>Distance</small>${(def.length / 1000).toFixed(1)} km</span>
               <span><small>Climbing</small>${Math.round(def.ascent)} m</span>
-              <span><small>Est. lap</small><span data-lap>${lap}</span></span>
+              <span><small>${real ? 'Est. climb' : 'Est. lap'}</small><span data-lap>${figures?.time ?? '…'}</span></span>
             </div>
           </div>
           <div class="route-card-head"><b>${esc(def.name)}</b><span class="badge ${def.difficulty}">${DIFFICULTY_LABEL[def.difficulty]}</span></div>
@@ -1168,7 +1186,11 @@ export class App {
             <span class="muted">Sort</span>
             ${sorts}
           </div>
-          <p class="muted small route-note">The profile is coloured by steepness. Climbs are the bright line. Tick Ride in reverse on a loop to ride that one the other way; its profile, climbs and lap estimate follow. Estimated lap time is at 72% of your FTP (${Math.round(p.ftp * 0.72)} W).</p>
+          <p class="muted small route-note">${
+            real
+              ? 'Profile, distance, climbing and time are for the way up. The road down is the same one, and you can ride it after the top. The profile is coloured by steepness. Estimated climb time'
+              : 'The profile is coloured by steepness. Climbs are the bright line. Tick Ride in reverse on a loop to ride that one the other way; its profile, climbs and lap estimate follow. Estimated lap time'
+          } is at 72% of your FTP (${Math.round(p.ftp * 0.72)} W).</p>
         </div>
         <div class="route-list">${parts.join('')}</div>
       </div>
@@ -1246,7 +1268,10 @@ export class App {
     $$('[data-route]', this.panel).forEach((el) => {
       const id = el.dataset.route!;
       const canvas = el.querySelector<HTMLCanvasElement>('canvas.route-profile');
-      if (canvas && trackReady(id)) drawRouteCard(canvas, getRoute(this.defById(id)), this.reverseRoutes.has(id));
+      if (canvas && trackReady(id)) {
+        const route = getRoute(this.defById(id));
+        drawRouteCard(canvas, route, this.reverseRoutes.has(id), this.cardSpan(route));
+      }
       // Focusing a partly visible card scrolls the list. Keep the position the rider left it at.
       el.addEventListener('mousedown', () => {
         const body = $('.panel-body', this.panel);
@@ -1330,16 +1355,16 @@ export class App {
     if (!trackReady(id)) return; // the rebuild when the tracks arrive paints it
     const route = getRoute(this.defById(id));
     const reverse = this.reverseRoutes.has(id);
+    const figures = this.cardFigures(route, reverse);
     const canvas = card.querySelector<HTMLCanvasElement>('canvas.route-profile');
-    if (canvas) drawRouteCard(canvas, route, reverse);
+    if (canvas) drawRouteCard(canvas, route, reverse, figures.span);
     const climbs = card.querySelector<HTMLElement>('.climbs');
     if (climbs) {
-      const rows = this.climbRows(route, reverse);
-      climbs.innerHTML = rows;
-      climbs.hidden = rows.length === 0;
+      climbs.innerHTML = figures.climbs;
+      climbs.hidden = figures.climbs.length === 0;
     }
     const lap = card.querySelector<HTMLElement>('[data-lap]');
-    if (lap) lap.textContent = formatDuration(estimateLap(route, this.profile.ftp, this.profile.weightKg, 0.72, reverse));
+    if (lap) lap.textContent = figures.time;
   }
 
   /** Swap the start chips without rebuilding the route list, so the scroll position stays. */
