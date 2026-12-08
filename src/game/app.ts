@@ -25,7 +25,7 @@ import { DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/rider
 import type { RoadWriting } from '../world/climbs';
 import { CAMERA_LABEL, RIDE_CAMERAS, World, type CameraMode } from '../world/world';
 import type { LaneUser } from '../world/traffic';
-import { $, $$, esc, toast } from '../ui/dom';
+import { $, $$, climbToast, esc, toast } from '../ui/dom';
 import { HELP_SECTIONS } from '../ui/helpContent';
 import { Hud } from '../ui/hud';
 import { drawClimbCard, drawLoadProfile, drawRouteCard, FREE_RIDE_RISE, primeUnder } from '../ui/profileChart';
@@ -3261,12 +3261,10 @@ export class App {
       this.seenEfforts++;
       const best = this.segmentBests.get(e.climbId);
       if (best === undefined || e.timeSec < best - 0.05) {
-        toast(`${e.climbName} ${formatDuration(e.timeSec)} — new best`, 'success', 4500);
+        climbToast(e, 'New best', 'success');
         this.segmentBests.set(e.climbId, e.timeSec);
-      } else if (e.timeSec > best + 0.5) {
-        toast(`${e.climbName} ${formatDuration(e.timeSec)} · ${formatDuration(e.timeSec - best)} off your best`, 'info', 4500);
       } else {
-        toast(`${e.climbName} ${formatDuration(e.timeSec)}`, 'info', 3500);
+        climbToast(e, e.timeSec > best + 0.5 ? `${formatDuration(e.timeSec - best)} off your best` : '', 'info');
       }
     }
   }
@@ -3434,13 +3432,17 @@ export class App {
       }
     }
     const km = (summary.distanceM / 1000).toFixed(2);
+    const climbW = s.climbAvgPower;
+    const climbPower = climbW == null ? '--' : `${Math.round(climbW)} W`;
+    // A hill climb race is all climb, so its average power already says it.
+    const climbLine = race && !hill && climbW != null ? `<p>Average power on climbs: <b>${climbPower}</b> (${(climbW / s.config.profile.weightKg).toFixed(1)} W/kg).</p>` : '';
     const stat = (label: string, value: string, unit = '') => `<div><small>${label}</small><b>${value}${unit ? `<small>${unit}</small>` : ''}</b></div>`;
     const raceStats = `<div class="race-stats">${stat('Time', formatDuration(summary.durationSec))}${stat('Distance', km, 'km')}${stat('Elevation', `+${Math.round(summary.ascentM)}`, 'm')}${stat('Avg power', String(Math.round(summary.avgPower)), 'W')}${stat('Avg speed', summary.avgSpeedKmh.toFixed(1), 'km/h')}${stat('Norm. power', summary.normalizedPower > 0 ? String(Math.round(summary.normalizedPower)) : '--', summary.normalizedPower > 0 ? 'W' : '')}${stat('Avg HR', summary.avgHeartRate ? String(Math.round(summary.avgHeartRate)) : '--', summary.avgHeartRate ? 'bpm' : '')}${stat('Coins', String(earned))}</div>`;
     const newPbs = s.newEfforts.length ? `<p>Segments: ${s.newEfforts.map((e) => `${esc(e.climbName)} ${formatDuration(e.timeSec)}`).join(', ')}</p>` : '';
     const earnedLine = `<p>You earned <b>${coinWord(earned)}</b>.</p>`;
     const workoutLine = train && workout ? `<p>${workout.compliance == null ? 'Workout saved.' : `You held the target on <b>${Math.round(workout.compliance)}%</b> of the steady efforts.`} ${workout.completed ? 'It is ticked off on the plan.' : 'It stays unticked, because the ride ended early.'}</p>` : '';
     const savedLine = saved === 'account' ? 'Saved to your account.' : saved === 'local' ? 'Saved on this computer. It will be added to your account the next time you open the game online.' : 'Ride too short to save.';
-    const notes = `${earnedLine}${workoutLine}${this.ftpResultNote(workout, saved !== false, s.stoppedTheRamp)}${newPbs}<p class="muted small">${savedLine}</p>`;
+    const notes = `${climbLine}${earnedLine}${workoutLine}${this.ftpResultNote(workout, saved !== false, s.stoppedTheRamp)}${newPbs}<p class="muted small">${savedLine}</p>`;
     const body = `
         <div class="summary-grid">
           <div><small>Time</small><b>${formatDuration(summary.durationSec)}</b></div>
@@ -3451,6 +3453,7 @@ export class App {
           <div><small>Norm. power</small><b>${summary.normalizedPower > 0 ? `${Math.round(summary.normalizedPower)} W` : '--'}</b></div>
           <div><small>Avg HR</small><b>${summary.avgHeartRate ? Math.round(summary.avgHeartRate) : '--'}</b></div>
           <div><small>Coins earned</small><b>${earned}</b></div>
+          <div><small>Climb power</small><b>${climbPower}</b></div>
         </div>
         ${notes}`;
     const fit = saved ? '<button class="btn" id="res-fit">Download .fit</button>' : '';

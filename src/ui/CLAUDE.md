@@ -9,7 +9,7 @@ What the rider sees during a ride, plus shared DOM helpers. Menu screens are bui
 - `roadAhead.ts` (`RoadAhead`): grade, next pitch, km to the top, zone, pace line.
 - `roadbook.ts`: roadbook profile (`drawRoadbook`). `rideBar.ts`: lap bar. `riderTag.ts`: label over the AI rider under the mouse.
 - `helpContent.ts`: trainer setup and help text (`HELP_SECTIONS`).
-- `dom.ts`: `$`, `$$`, `esc`, `toast`, `gradeColor`.
+- `dom.ts`: `$`, `$$`, `esc`, `toast`, `climbToast` (finished climb: time, watts, W/kg), `gradeColor`.
 - `menus.css`: home menu styles. Most HUD styles are in `src/styles.css` → "Broadcast skin" section.
 
 ## Look rules

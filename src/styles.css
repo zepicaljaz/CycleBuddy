@@ -1112,6 +1112,14 @@ input[type=color] { width: 100%; height: 38px; padding: 2px; cursor: pointer; }
 .toast.error { border-left-color: var(--danger); }
 .toast.success { border-left-color: #3ddc84; }
 .toast.out { opacity: 0; transform: translateX(20px); }
+.toast.climb { width: min(520px, calc(100vw - 48px)); max-width: none; padding: 16px 22px 18px; border-left-width: 6px; }
+.toast.climb h4 { margin: 0 0 12px; font-family: var(--display); font-size: 21px; font-weight: 700; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
+.climb-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px; }
+.climb-stats small { display: block; color: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.climb-stats b { display: block; margin-top: 4px; font-family: var(--display); font-size: 44px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.climb-stats i { margin-left: 4px; font-size: 20px; font-style: normal; font-weight: 700; }
+.toast.climb p { margin: 12px 0 0; font-size: 18px; font-weight: 600; }
+@media (max-width: 560px) { .climb-stats b { font-size: 30px; } }
 
 /* HUD */
 #app > #hud, #app > #hud * { pointer-events: none; }
@@ -1145,9 +1153,9 @@ input[type=color] { width: 100%; height: 38px; padding: 2px; cursor: pointer; }
 .hud-draft { align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .1em; padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.35); }
 .hud-draft.on { background: #3ddc84; color: #06240f; }
 .hud-top { position: absolute; top: 80px; left: 50%; transform: translateX(-50%); width: min(320px, calc(100vw - 520px)); padding: 6px 12px 7px; text-align: center; }
-.hud-ride { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: min(760px, calc(100vw - 520px)); min-width: 520px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px 12px; padding: 8px 14px 9px; text-align: center; z-index: 3; }
+.hud-ride { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: min(760px, calc(100vw - 520px)); min-width: 520px; display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; gap: 2px 12px; padding: 8px 14px 9px; text-align: center; z-index: 3; }
 .hud-ride small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
-.hud-ride b { display: block; margin-top: 2px; font-family: var(--display); font-style: normal; font-size: 22px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.hud-ride b { display: block; margin-top: 2px; font-family: var(--display); font-style: normal; font-size: 22px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .buddy-setup { display: flex; flex-direction: column; gap: 6px; }
 .buddy-setup .check { display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; }
 .buddy-setup .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
