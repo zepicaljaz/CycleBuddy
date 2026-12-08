@@ -1112,7 +1112,10 @@ input[type=color] { width: 100%; height: 38px; padding: 2px; cursor: pointer; }
 .toast.error { border-left-color: var(--danger); }
 .toast.success { border-left-color: #3ddc84; }
 .toast.out { opacity: 0; transform: translateX(20px); }
-.toast.climb { width: min(520px, calc(100vw - 48px)); max-width: none; padding: 16px 22px 18px; border-left-width: 6px; }
+/* During a ride, notifications sit above the shortcut row and the profile (the HUD's --dock). */
+body:has(#hud:not(.hidden, .collapsed)) #toasts { right: 18px; bottom: 164px; }
+body:has(#hud:not(.hidden, .collapsed) #h-gaps:not(:empty)) #toasts { bottom: 208px; }
+.toast.climb { width: min(440px, calc(100vw - 48px)); max-width: none; padding: 16px 22px 18px; border-left-width: 6px; }
 .toast.climb h4 { margin: 0 0 12px; font-family: var(--display); font-size: 21px; font-weight: 700; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
 .climb-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px; }
 .climb-stats small { display: block; color: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
