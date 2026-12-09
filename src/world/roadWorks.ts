@@ -4,6 +4,8 @@ import type { RoadWork } from '../routes/types';
 import { smoothstep } from '../util/math';
 import { colored, merge } from './geometry';
 import { keepShared, material } from './materials';
+import { skyLit } from './skyLight';
+import { ChunkBuilder } from './terrainChunk';
 import { BORE_CROWN, BORE_HALF, BRIDGE_MIN_SPAN, DECK_HALF, ROAD_HALF_WIDTH, ROOF, type FieldInput, type TerrainField } from './terrainField';
 
 /**
@@ -158,6 +160,19 @@ let boreMat: THREE.MeshLambertMaterial | null = null;
  * The inside of a bore or gallery: Lambert without the sky's light (no daylight reaches in),
  * lit by the dimmed sun and sky, and the lamp. Shared across worlds.
  */
+let earthMat: THREE.MeshLambertMaterial | null = null;
+/**
+ * The ground's own material (TerrainManager's: Lambert, flat, both sides, the sky's light at
+ * full strength), drawn a little in front so it never flickers against the terrain under it.
+ * The earth on a gallery's roof uses it with the ground's colours, so the two read as one slope.
+ */
+function earthMaterial(): THREE.MeshLambertMaterial {
+  if (!earthMat) {
+    earthMat = keepShared(skyLit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })));
+  }
+  return earthMat;
+}
+
 function boreMaterial(): THREE.MeshLambertMaterial {
   if (!boreMat) boreMat = keepShared(withLamp(new THREE.MeshLambertMaterial({ vertexColors: true })));
   return boreMat;
@@ -338,7 +353,7 @@ function buildPortal(route: Route, s: number, outward: number, out: THREE.Object
  * An avalanche gallery: a wall on the uphill side, a concrete roof, and pillars on the
  * valley side where the daylight comes in.
  */
-function buildGallery(route: Route, field: TerrainField, w: RoadWork, out: THREE.Object3D[]): void {
+function buildGallery(route: Route, field: TerrainField, w: RoadWork, out: THREE.Object3D[], tint: ChunkBuilder): void {
   const midS = (w.from + w.to) / 2;
   const l = at(route, midS, -14, 0);
   const r = at(route, midS, 14, 0);
@@ -391,27 +406,21 @@ function buildGallery(route: Route, field: TerrainField, w: RoadWork, out: THREE
     // valley edge of the roof the cover thickens toward the wall and then follows the ground the
     // terrain field makes up the slope, just under it. The chunk builder leaves out ground
     // triangles that would cut through the wall (underGallery); this closes that gap from above.
+    // Its colour is the ground's (ChunkBuilder.faceColor with the quad's own height and slope),
+    // so cover and slope are one surface: a fixed green read as a second meadow. Read at least
+    // COVER_TINT_LAT from the road, past the worn tan verge the ground has beside the asphalt.
     const fill = new Mesher(mid[0], mid[2]);
-    const earth = new THREE.Color(0x8f9c62);
+    const earth = new THREE.Color();
     const cut = new THREE.Color(0x77705a);
-    const lats = [-reach, -reach + 1.2, 0, reach, BORE_HALF + 3, BORE_HALF + 6.5, BORE_HALF + 10, BORE_HALF + 14];
-    const lift = [0.05, 0.55, 0.9, 1.3];
-    const rows = s.map((st) => {
-      const road = at(route, st, 0, 0)[1];
-      const ys: number[] = [];
-      for (let k = 0; k < lats.length; k++) {
-        if (k < lift.length) ys.push(roofHigh + lift[k]);
-        else {
-          const g = at(route, st, uphill * lats[k], 0);
-          ys.push(Math.max(ys[k - 1] - 0.9 * (lats[k] - lats[k - 1]), field.heightAt(g[0], g[2]) - road - 0.25));
-        }
-      }
-      return ys;
-    });
+    const rows = s.map((st) => coverHeights(route, field, st, uphill, roofHigh));
     for (let i = 1; i < s.length; i++) {
-      for (let k = 1; k < lats.length; k++) {
-        const a0 = at(route, s[i - 1], uphill * lats[k - 1], rows[i - 1][k - 1]), a1 = at(route, s[i - 1], uphill * lats[k], rows[i - 1][k]);
-        const b0 = at(route, s[i], uphill * lats[k - 1], rows[i][k - 1]), b1 = at(route, s[i], uphill * lats[k], rows[i][k]);
+      for (let k = 1; k < COVER_LATS.length; k++) {
+        const a0 = at(route, s[i - 1], uphill * COVER_LATS[k - 1], rows[i - 1][k - 1]), a1 = at(route, s[i - 1], uphill * COVER_LATS[k], rows[i - 1][k]);
+        const b0 = at(route, s[i], uphill * COVER_LATS[k - 1], rows[i][k - 1]), b1 = at(route, s[i], uphill * COVER_LATS[k], rows[i][k]);
+        const ny = quadUp(a0, a1, b1);
+        const p = at(route, (s[i - 1] + s[i]) / 2, uphill * Math.max(COVER_TINT_LAT, (COVER_LATS[k - 1] + COVER_LATS[k]) / 2), 0);
+        const c = tint.faceColor(p[0], (a0[1] + b1[1]) / 2, p[2], ny, 1, hash(Math.round(s[i]), k));
+        earth.setRGB(c[0], c[1], c[2]);
         fill.quad(a0, a1, b1, b0, [0, 1, 0], earth);
       }
       // The lip's edge over the valley, so the cover has a thickness from below.
@@ -420,11 +429,95 @@ function buildGallery(route: Route, field: TerrainField, w: RoadWork, out: THREE
       const o = at(route, s[i], -uphill * (reach + 1), 0);
       fill.quad(e0, t0, t1, e1, [o[0] - e1[0], 0, o[2] - e1[2]], cut);
     }
-    out.push(fill.mesh(material('ground')));
+    out.push(fill.mesh(earthMaterial()));
   }
-  // The gallery's two ends get the same portal wall as a tunnel, but only on the uphill side:
-  // the hole is the gallery's opening. Its parts beyond the road on the valley side would
-  // stand in the air, so a gallery has none and its roof edge is the end.
+  buildGalleryHead(route, field, w.from - 0.5, -1, uphill, roofLow, roofHigh, out);
+  buildGalleryHead(route, field, w.to + 0.5, 1, uphill, roofLow, roofHigh, out);
+}
+
+/** Across the road from a gallery's valley edge up the slope behind its wall (times `uphill`). */
+const COVER_LATS = [-(BORE_HALF + 0.5), -(BORE_HALF + 0.5) + 1.2, 0, BORE_HALF + 0.5, BORE_HALF + 3, BORE_HALF + 6.5, BORE_HALF + 10, BORE_HALF + 14];
+/** The earth's colour is read no nearer the road than this (metres across, uphill). */
+const COVER_TINT_LAT = ROAD_HALF_WIDTH + 4.5;
+/** The earth's thickness over the roof at the first four of COVER_LATS. */
+const COVER_LIFT = [0.05, 0.55, 0.9, 1.3];
+
+/** The top of a gallery's earth cover at station `st`, over the road, at each of COVER_LATS. */
+function coverHeights(route: Route, field: TerrainField, st: number, uphill: number, roofHigh: number): number[] {
+  const road = at(route, st, 0, 0)[1];
+  const ys: number[] = [];
+  for (let k = 0; k < COVER_LATS.length; k++) {
+    if (k < COVER_LIFT.length) ys.push(roofHigh + COVER_LIFT[k]);
+    else {
+      const g = at(route, st, uphill * COVER_LATS[k], 0);
+      ys.push(Math.max(ys[k - 1] - 0.9 * (COVER_LATS[k] - COVER_LATS[k - 1]), field.heightAt(g[0], g[2]) - road - 0.25));
+    }
+  }
+  return ys;
+}
+
+/** The up component of the unit normal of the plane through a, b, c. */
+function quadUp(a: V, b: V, c: V): number {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  return Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1);
+}
+
+/**
+ * The headwall at one end of a gallery, as at a tunnel's portal: the same stone, a lintel over
+ * the opening from the roof's underside to just above the earth, and a wing up the slope
+ * behind the wall down into the ground. Without it the end showed the cover as a thin sheet
+ * with daylight between it, the wall and the slope. `outward` +1 at the exit, -1 at the
+ * entrance; the wall stands just outside the gallery's end.
+ */
+function buildGalleryHead(route: Route, field: TerrainField, end: number, outward: number, uphill: number, roofLow: number, roofHigh: number, out: THREE.Object3D[]): void {
+  const THICK = 0.8;
+  const inner = end, outer = end + outward * THICK;
+  const top = coverHeights(route, field, end, uphill, roofHigh).map((y) => y + 0.35);
+  // Stations across: the valley edge, the gallery's wall, then the earth's stations uphill.
+  // The wing ends where the earth has met the slope (it follows the ground from there on).
+  const lats = [COVER_LATS[0] - 0.3, ...COVER_LATS.slice(1, 3), BORE_HALF, ...COVER_LATS.slice(3, 6)];
+  const topAt = (lat: number): number => {
+    if (lat <= COVER_LATS[0]) return top[0];
+    for (let k = 1; k < COVER_LATS.length; k++) {
+      if (lat <= COVER_LATS[k]) return top[k - 1] + ((top[k] - top[k - 1]) * (lat - COVER_LATS[k - 1])) / (COVER_LATS[k] - COVER_LATS[k - 1]);
+    }
+    return top[top.length - 1];
+  };
+  // Below: the opening's top over the road, then down into the ground behind the wall.
+  const lintel = roofLow - 0.35;
+  const bottomAt = (lat: number, wing: boolean): number => {
+    if (!wing) return lintel;
+    const g = at(route, end, uphill * lat, 0);
+    return Math.min(-0.6, field.heightAt(g[0], g[2]) - at(route, end, 0, 0)[1] - 1);
+  };
+  const m = new Mesher(at(route, end, 0, 0)[0], at(route, end, 0, 0)[2]);
+  const stone = new THREE.Color(MASONRY);
+  const shade = new THREE.Color();
+  const along = at(route, outer, 0, 0), back = at(route, inner, 0, 0);
+  const out3: V = [along[0] - back[0], 0, along[2] - back[2]];
+  const in3: V = [-out3[0], 0, -out3[2]];
+  for (let k = 1; k < lats.length; k++) {
+    const l0 = lats[k - 1], l1 = lats[k];
+    const wing = l0 >= BORE_HALF;
+    const t0 = topAt(l0), t1 = topAt(l1), b0 = bottomAt(l0, wing), b1 = bottomAt(l1, wing);
+    shade.copy(stone).multiplyScalar(0.9 + hash(Math.round(end) + 3, k) * 0.16);
+    for (const [st, want] of [[outer, out3], [inner, in3]] as [number, V][]) {
+      m.quad(at(route, st, uphill * l0, b0), at(route, st, uphill * l0, t0), at(route, st, uphill * l1, t1), at(route, st, uphill * l1, b1), want, shade);
+    }
+    // Coping along the top, and the underside of the lintel over the opening.
+    m.quad(at(route, outer, uphill * l0, t0), at(route, inner, uphill * l0, t0), at(route, inner, uphill * l1, t1), at(route, outer, uphill * l1, t1), [0, 1, 0], shade);
+    if (!wing) m.quad(at(route, outer, uphill * l0, b0), at(route, inner, uphill * l0, b0), at(route, inner, uphill * l1, b1), at(route, outer, uphill * l1, b1), [0, -1, 0], shade);
+  }
+  // The two ends: over the valley, and where the wing runs into the slope.
+  for (const [lat, sideOut] of [[lats[0], -1], [lats[lats.length - 1], 1]] as [number, number][]) {
+    const wing = lat >= BORE_HALF;
+    const t = topAt(lat), b = bottomAt(lat, wing);
+    const o = at(route, end, uphill * (lat + sideOut), 0), c0 = at(route, end, uphill * lat, 0);
+    m.quad(at(route, inner, uphill * lat, b), at(route, inner, uphill * lat, t), at(route, outer, uphill * lat, t), at(route, outer, uphill * lat, b), [o[0] - c0[0], 0, o[2] - c0[2]], shade);
+  }
+  out.push(m.mesh(material('rough')));
 }
 
 /**
@@ -611,13 +704,15 @@ export function buildRoadWorks(route: Route, field: TerrainField): THREE.Group {
   group.name = 'road-works';
   const rock = ROCK[route.def.scenery.rockTone ?? 'grey'] ?? ROCK.grey;
   const parts: THREE.Object3D[] = [];
+  // The ground's colours, for the earth on gallery roofs.
+  const tint = new ChunkBuilder(field, route.def.seed);
   for (const w of route.works) {
     if (!inRoute(route, w)) continue;
     if (w.kind === 'tunnel') {
       buildBore(route, w, rock, parts);
       buildPortal(route, w.from, -1, parts);
       buildPortal(route, w.to, 1, parts);
-    } else if (w.kind === 'gallery') buildGallery(route, field, w, parts);
+    } else if (w.kind === 'gallery') buildGallery(route, field, w, parts, tint);
     else if (w.kind === 'bridge') buildBridge(route, field, w, parts);
     else if (w.kind === 'toll') buildToll(route, w, parts);
   }

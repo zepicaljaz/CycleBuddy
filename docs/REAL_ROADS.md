@@ -668,11 +668,19 @@ The rules (`TerrainField`: `buried`, `groundHash`, `findMasses`, `overStructure`
 7. **In front of a portal the cutting is on the uphill side only.** The valley side stays
    open, as on the real roads.
 8. **A gallery is buried in the slope.** Behind its back wall the ground starts at the roof
-   and climbs (0.45 per metre for 22 m, then down at 0.7), fading out 20 m past its ends.
-   On the roof the gallery mesh carries a layer of earth: a thin lip at the valley edge,
-   thickening to the wall, then following the ground up the slope just under it. The ground
-   mesh leaves out triangles that would cut the wall (`underGallery`); the earth layer closes
-   that gap. The valley side stays open: the pillars look out over it.
+   and climbs at 0.45 per metre, handing over to the real slope 6-30 m out (no ridge: an
+   earlier turn down at 0.7 left a ridge and a trough that drew as a line of grey steps on
+   Giau), fading out 20 m past its ends. On the roof the gallery mesh carries a layer of
+   earth: a thin lip at the valley edge, thickening to the wall, then following the ground up
+   the slope just under it. The ground mesh leaves out triangles that would cut the wall, out
+   to 2.5 m behind it (`underGallery`; at 0.5 m a vertex between the wall and the slope's
+   start stood at road height and drew a near-vertical face through the earth); the earth
+   layer closes that gap. The earth has the ground's own colour and material
+   (`ChunkBuilder.faceColor` per quad, read at least 8.3 m from the road, past the tan verge),
+   so cover and slope are one surface. Each end has a stone headwall like a tunnel portal
+   (`buildGalleryHead`): a lintel over the opening up to just above the earth, and a wing up
+   the slope behind the wall into the ground, so the end shows no daylight under the earth.
+   The valley side stays open: the pillars look out over it.
 9. **The valley side falls with the real ground** near the road, from the DEM under the road
    (`fine().under`, open samples only), so a road the profile puts off the DEM gets no
    embankment. Not near a town (`fine().town`): houses stand on the bench.

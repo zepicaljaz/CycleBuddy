@@ -1755,7 +1755,8 @@ export class TerrainField {
    * (MASS_SHOULDER), falling at 0.8 on the valley side, fading out toward MASS_REACH; past each
    * portal a face falling at MASS_FACE (1.5 times that on the valley side, which stays open),
    * and uphill of the road leading in a rock face for APPROACH_ROCK metres before the portal. Gallery: the slope climbs from its roof on the
-   * uphill side (0.45 for 22 m, then down at 0.7), fading out 20 m past its ends.
+   * uphill side at 0.45, handing over to the real slope 6-30 m out (no ridge), fading out
+   * 20 m past its ends.
    * Everything stays under `openCap`: every open road keeps its ground.
    */
   private overStructure(x: number, z: number, h: number, mountain: number): number {
@@ -1794,9 +1795,13 @@ export class TerrainField {
         if (beyond > 20 || lat < 0) continue;
         const e = dl - (BORE_HALF + 0.6);
         if (e < 0) continue;
-        const rise = e < 22 ? e * 0.45 : 22 * 0.45 - (e - 22) * 0.7;
+        // From the roof up at 0.45 per metre, handing over to the real slope 6-30 m out. It used
+        // to turn down at 0.7 after 22 m: a ridge along the gallery with a trough behind it,
+        // drawn as a line of grey steps (Giau's long gallery).
         const fade = beyond > 0 ? 1 - smoothstep(0, 20, beyond) : 1;
-        cover = base + (ROOF + rise) * fade;
+        const lift = base + (ROOF + e * 0.45) * fade - h;
+        if (lift <= 0) continue;
+        cover = h + lift * (1 - smoothstep(6, 30, e));
       } else {
         if (beyond > APPROACH_ROCK) continue;
         // The rock on the structure's line: ROOF over the bore, rising inward from the portals,
@@ -2040,14 +2045,17 @@ export class TerrainField {
 
   /**
    * The road's height when a point is inside an avalanche gallery (between its wall and its
-   * pillars), otherwise NaN. Ground triangles reaching from here up the slope behind the wall
+   * pillars, or within 2.5 m behind the wall), otherwise NaN. Ground triangles reaching from here up the slope behind the wall
    * would show through it as spikes; the chunk builder leaves them out (the gallery's backfill
    * covers the gap from above).
    */
   underGallery(x: number, z: number): number {
     if (!this.work) return NaN;
     const n = this.nearestRoad(x, z);
-    if (!n || n.d > BORE_HALF + 0.5 || this.work[n.i] !== W_GALLERY) return NaN;
+    // Out to 2.5 m past the wall: the slope behind it starts at the roof 0.6 m past the wall, so
+    // a ground vertex in between sat at road height and drew a near-vertical face poking
+    // through the earth on the roof (Giau's long gallery, a line of grey steps).
+    if (!n || n.d > BORE_HALF + 2.5 || this.work[n.i] !== W_GALLERY) return NaN;
     return this.depthAt(n.i, x, z) > -1 ? n.elev : NaN;
   }
 
