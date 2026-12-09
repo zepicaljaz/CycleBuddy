@@ -50,6 +50,21 @@ export const BORE_CROWN = 6.2;
 /** The ground over a tunnel never comes lower than this over the road (the crown and its rock). */
 /** Least height of the mountain over a tunnel or behind a gallery's wall, above the road. */
 export const ROOF = BORE_CROWN + 2.4;
+
+/**
+ * How a ground square is split into two triangles: true along the 10-01 diagonal, false along
+ * 00-11. Along whichever diagonal joins the two corners closer in height, so a crease running
+ * across the grid follows the triangles' edges instead of drawing as a sawtooth; where both are
+ * alike (flat or even ground) a checkerboard. The chunk builder and `groundMesh` share it, so
+ * props sit on the face the rider sees.
+ */
+export function crossSplit(gx: number, gz: number, h00: number, h10: number, h01: number, h11: number): boolean {
+  const main = Math.abs(h00 - h11);
+  const cross = Math.abs(h10 - h01);
+  if (cross < main - 0.25) return true;
+  if (main < cross - 0.25) return false;
+  return ((gx + gz) & 1) === 1;
+}
 /** The hole the ground mesh leaves at a portal, metres in front of it and behind it. */
 const MOUTH_OUT = 0.35;
 const MOUTH_IN = 6;
@@ -75,8 +90,28 @@ const MASS_REACH = 110;
 const MASS_RISE = 0.8;
 /** ...up to this much over ROOF, where the real ground does not stand higher anyway. */
 const MASS_HUMP = 18;
+/** A tunnel's rock across its line, `lat` metres out (uphill positive): a rounded shoulder up, 0.8 down. */
+function massSide(lat: number): number {
+  const e = Math.abs(lat) - (BORE_HALF + 2);
+  if (e <= 0) return 0;
+  return lat >= 0 ? MASS_SHOULDER * (1 - Math.exp(-e / 24)) : -e * 0.8;
+}
+
+/** The share of a tunnel's raised rock kept `d` metres from its line. */
+function massFade(d: number): number {
+  return 1 - smoothstep(MASS_REACH - 55, MASS_REACH - 10, d);
+}
+
+/** The blur around tunnels (TerrainField.heightAt): neighbours this far each way. */
+const SMOOTH_STEP = 6;
+/** Before a portal the rock face on the uphill side of the road runs back this far (metres)... */
+const APPROACH_ROCK = 65;
+/** ...standing at this many metres up per metre out from the verge. */
+const APPROACH_FACE = 3;
 /** Past a portal the face falls this much per metre (the approach road keeps its own ground). */
-const MASS_FACE = 1.6;
+const MASS_FACE = 0.9;
+/** How high the rounded shoulder on a tunnel's uphill side rises over its crest (metres). */
+const MASS_SHOULDER = 26;
 
 /** The valley under one bridge, on its chord (see TerrainField.underBridge). */
 interface Gorge {
@@ -1340,6 +1375,30 @@ export class TerrainField {
   }
 
   heightAt(x: number, z: number): number {
+    const h = this.rawHeightAt(x, z);
+    if (!this.masses.length || !this.nearMass(x, z)) return h;
+    // Around tunnels the ground is steep, and a crease narrower than the 8 m ground mesh draws
+    // as a comb of steep triangles. A light blur over 6 m smooths it, away from the road (it
+    // must stay exactly on its bench) and from the bore (its roof is checked to the decimetre).
+    const near = this.nearestRoad(x, z);
+    if (!near || near.d < ROAD_HALF_WIDTH + 8) return h;
+    if (this.work && (this.work[near.i] === W_TUNNEL || this.work[near.i] === W_GALLERY) && this.workDepth![near.i] > -6 && near.d < BORE_HALF + 8) return h;
+    const k = SMOOTH_STEP;
+    const avg = (this.rawHeightAt(x + k, z) + this.rawHeightAt(x - k, z) + this.rawHeightAt(x, z + k) + this.rawHeightAt(x, z - k)) / 4;
+    const w = 0.5 * smoothstep(ROAD_HALF_WIDTH + 8, ROAD_HALF_WIDTH + 16, near.d);
+    return h + (avg - h) * w;
+  }
+
+  /** Inside the box where some tunnel's rock is shaped. */
+  private nearMass(x: number, z: number): boolean {
+    for (const m of this.masses) {
+      if (m.gallery) continue;
+      if (x > m.minX - MASS_REACH && x < m.maxX + MASS_REACH && z > m.minZ - MASS_REACH && z < m.maxZ + MASS_REACH) return true;
+    }
+    return false;
+  }
+
+  private rawHeightAt(x: number, z: number): number {
     const sc = this.scenery;
     const f = this.fine(x, z);
     let d = this.blendDistance(f.d, x, z);
@@ -1593,29 +1652,56 @@ export class TerrainField {
       }
       out.push({ gallery: work[i] === W_GALLERY, i0: i, i1: j, minX, maxX, minZ, maxZ, up: lean >= 0 ? 1 : -1 });
     }
-    // The road leading out of each portal.
+    // The road leading out of each portal: open samples up to 64 m along the road from a roofed
+    // one (on either leg), not road that merely passes near a portal after a hairpin.
     if (out.length) {
       this.approach = new Uint16Array(n);
+      const run = 32;
       for (let q = 0; q < n; q++) {
         if (roofed(q)) continue;
-        const x = this.rx[q], z = this.rz[q];
+        let k = -1;
+        for (let t = 1; t <= run && k < 0; t++) {
+          if (q - t >= 0 && roofed(q - t)) k = q - t;
+          else if (q + t < n && roofed(q + t)) k = q + t;
+        }
+        if (k < 0) continue;
         for (let mi = 0; mi < out.length; mi++) {
           const m = out[mi];
-          if (x < m.minX - 60 || x > m.maxX + 60 || z < m.minZ - 60 || z > m.maxZ + 60) continue;
-          let near = -1;
-          let nearD = 3600;
-          for (let k = m.i0; k <= m.i1; k++) {
-            const dd = (x - this.rx[k]) ** 2 + (z - this.rz[k]) ** 2;
-            if (dd < nearD) {
-              nearD = dd;
-              near = k;
-            }
+          if (work[m.i0] !== work[k]) continue;
+          let hit = false;
+          for (let j = m.i0; j <= m.i1 && !hit; j++) hit = Math.abs(this.rx[j] - this.rx[k]) < 6 && Math.abs(this.rz[j] - this.rz[k]) < 6;
+          if (hit) {
+            this.approach[q] = mi + 1;
+            break;
           }
-          if (near >= 0 && (near <= m.i0 + 1 || near >= m.i1 - 1)) this.approach[q] = mi + 1;
         }
       }
     }
     return out;
+  }
+
+  /** The nearest sample of the road leading into mass `mi`'s portals, within 64 m, or -1. */
+  private nearestApproach(x: number, z: number, mi: number): number {
+    const approach = this.approach!;
+    const cx = Math.floor(x / HASH_CELL);
+    const cz = Math.floor(z / HASH_CELL);
+    let best = -1;
+    let bestD = 64 * 64;
+    for (let dz = -2; dz <= 2; dz++) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const arr = this.groundHash.get(key(cx + dx, cz + dz));
+        if (!arr) continue;
+        for (const i of arr) {
+          if (approach[i] !== mi + 1) continue;
+          const d2 = (this.rx[i] - x) ** 2 + (this.rz[i] - z) ** 2;
+          if (d2 < bestD) {
+            bestD = d2;
+            best = i;
+          }
+        }
+      }
+    }
+    return best;
   }
 
   /**
@@ -1626,7 +1712,7 @@ export class TerrainField {
    * (a road below a gallery is not under its slope), and the road leading into mass `own`'s
    * portals for points inside that portal (`inside` metres in): there the bore is.
    */
-  private openCap(x: number, z: number, floor: number, own: number, inside: number): number {
+  private openCap(x: number, z: number, floor: number, own: number, inside: number, face = false): number {
     const work = this.work!;
     const depth = this.workDepth!;
     const approach = this.approach;
@@ -1645,7 +1731,12 @@ export class TerrainField {
           const ddx = this.rx[i] - x, ddz = this.rz[i] - z;
           const dist = Math.sqrt(ddx * ddx + ddz * ddz);
           let c = e - 0.4 + Math.max(0, dist - ROAD_HALF_WIDTH - 2);
-          if (approach && approach[i] === own + 1) c += lift;
+          if (approach && approach[i] === own + 1) {
+            // The road into the portal is cut into the rock: on the uphill side the face beside
+            // it stands at 3 in 1 (`face`).
+            if (face) c = e - 0.4 + Math.max(0, dist - ROAD_HALF_WIDTH - 1.2) * APPROACH_FACE;
+            c += lift;
+          }
           if (c < cap) cap = c;
         }
       }
@@ -1660,9 +1751,10 @@ export class TerrainField {
    *
    * Tunnel: the real mountain (`mountain`, the DEM lifted onto the road's own ground, see the
    * fine tiles) where it stands, and at least a rock shape: ROOF over the bore, rising in from
-   * each portal at MASS_RISE up to MASS_HUMP, steep up the uphill side (0.9 for 22 m), falling
-   * away at 1.3 on the valley side, and past each portal a face falling at MASS_FACE (faster
-   * on the valley side, which stays open). Gallery: the slope climbs from its roof on the
+   * each portal at MASS_RISE up to MASS_HUMP, a rounded shoulder up the uphill side
+   * (MASS_SHOULDER), falling at 0.8 on the valley side, fading out toward MASS_REACH; past each
+   * portal a face falling at MASS_FACE (1.5 times that on the valley side, which stays open),
+   * and uphill of the road leading in a rock face for APPROACH_ROCK metres before the portal. Gallery: the slope climbs from its roof on the
    * uphill side (0.45 for 22 m, then down at 0.7), fading out 20 m past its ends.
    * Everything stays under `openCap`: every open road keeps its ground.
    */
@@ -1682,7 +1774,9 @@ export class TerrainField {
         }
       }
       if (best < 0 || bestD > reach * reach) continue;
-      const a = best === m.i0 ? m.i0 : best === m.i1 ? m.i1 : -1;
+      // Measured from the nearer portal while the nearest sample is within 10 m of it: past a
+      // portal the nearest sample need not be the end one (a road curving away beside it).
+      const a = best - m.i0 <= m.i1 - best ? (best - m.i0 <= 5 ? m.i0 : -1) : m.i1 - best <= 5 ? m.i1 : -1;
       let beyond = 0;
       if (a >= 0) {
         const b = a === m.i0 ? Math.min(m.i1, a + 2) : Math.max(m.i0, a - 2);
@@ -1692,9 +1786,10 @@ export class TerrainField {
       }
       const inside = Math.min(best - m.i0, m.i1 - best) * ROUTE_DS - Math.max(0, beyond);
       const lat = this.lateral(best, x, z) * m.up;
-      const dl = Math.abs(lat);
       const base = this.ry[best];
+      const dl = Math.abs(lat);
       let cover: number;
+      let faceSide = lat >= 0;
       if (m.gallery) {
         if (beyond > 20 || lat < 0) continue;
         const e = dl - (BORE_HALF + 0.6);
@@ -1703,11 +1798,43 @@ export class TerrainField {
         const fade = beyond > 0 ? 1 - smoothstep(0, 20, beyond) : 1;
         cover = base + (ROOF + rise) * fade;
       } else {
-        if (beyond > 45) continue;
-        const crest = ROOF + Math.min(MASS_HUMP, Math.max(0, inside) * MASS_RISE) - Math.max(0, beyond) * (lat < 0 ? MASS_FACE * 2 : MASS_FACE);
-        const e = dl - (BORE_HALF + 2);
-        const side = e <= 0 ? 0 : lat >= 0 ? (e < 22 ? e * 0.9 : 22 * 0.9 - (e - 22) * 0.8) : -e * 1.3;
-        cover = base + crest + side;
+        if (beyond > APPROACH_ROCK) continue;
+        // The rock on the structure's line: ROOF over the bore, rising inward from the portals,
+        // past a portal a face falling away. Uphill a rounded shoulder, valley side a fall of
+        // 0.8; both fade out toward the reach, so the shape has no ridge or edge sharper than
+        // the 8 m ground mesh can draw without a comb of steep triangles.
+        cover = -Infinity;
+        if (beyond <= 45) {
+          const crest = ROOF + Math.min(MASS_HUMP, Math.max(0, inside) * MASS_RISE) - Math.max(0, beyond) * (lat < 0 ? MASS_FACE * 1.5 : MASS_FACE);
+          const v = crest + massSide(lat);
+          cover = base + (v > 0 ? v * massFade(dl) : v);
+        }
+        // Uphill of the road leading in, measured across that road: the rock face the portal
+        // is cut into starts well before it, full height for APPROACH_ROCK - 30 m, then dying
+        // away, and fading out 30-60 m from that road.
+        if (beyond > 0 && a >= 0 && this.approach) {
+          const q = this.nearestApproach(x, z, mi);
+          if (q >= 0) {
+            const k = Math.min(this.n - 1, q + 2), p = Math.max(0, q - 2);
+            let tx = this.rx[k] - this.rx[p], tz = this.rz[k] - this.rz[p];
+            const dx = this.rx[Math.min(m.i1, a + 2)] - this.rx[Math.max(m.i0, a - 2)];
+            const dz = this.rz[Math.min(m.i1, a + 2)] - this.rz[Math.max(m.i0, a - 2)];
+            if (tx * dx + tz * dz < 0) {
+              tx = -tx;
+              tz = -tz;
+            }
+            const len = Math.hypot(tx, tz) || 1;
+            const la = (((x - this.rx[q]) * -tz + (z - this.rz[q]) * tx) / len) * m.up;
+            faceSide = la >= 0;
+            if (la > 0) {
+              const keep = 1 - smoothstep(APPROACH_ROCK - 30, APPROACH_ROCK, beyond);
+              const face = this.ry[q] + (ROOF + massSide(la)) * keep * massFade(la);
+              const wa = 1 - smoothstep(30, 60, la);
+              if (face > cover) cover = cover === -Infinity ? lerp(h, face, wa) : cover + (face - cover) * wa;
+            }
+          }
+        }
+        if (cover === -Infinity) continue;
         // The real mountain, faded in from 25 m before each portal and out toward the reach.
         if (mountain === mountain) {
           const w = smoothstep(-25, 5, inside) * (1 - smoothstep(MASS_REACH - 40, MASS_REACH, dl));
@@ -1715,7 +1842,7 @@ export class TerrainField {
         }
       }
       if (cover <= h) continue;
-      cover = Math.min(cover, this.openCap(x, z, m.gallery ? base : -Infinity, mi, m.gallery ? 0 : inside));
+      cover = Math.min(cover, this.openCap(x, z, m.gallery ? base : -Infinity, mi, m.gallery ? 0 : inside, !m.gallery && faceSide));
       // The roof over the bore itself is never given up, whatever road runs close below.
       if (!m.gallery && beyond <= 0 && dl <= BORE_HALF + 2) cover = Math.max(cover, base + ROOF);
       if (cover > h) h = cover;
@@ -1878,18 +2005,23 @@ export class TerrainField {
 
   /** True where the ground mesh leaves the hole for a tunnel's mouth (the portal wall frames it). */
   inMouth(x: number, z: number): boolean {
-    if (!this.portals.length) return false;
+    return this.mouthRoad(x, z) === this.mouthRoad(x, z);
+  }
+
+  /** The road's height where `inMouth` is true, otherwise NaN. */
+  mouthRoad(x: number, z: number): number {
+    if (!this.portals.length) return NaN;
     let near = false;
     for (let k = 0; k < this.portals.length; k += 2) {
       const dx = this.portals[k] - x;
       const dz = this.portals[k + 1] - z;
       if (dx * dx + dz * dz < 12 * 12) near = true;
     }
-    if (!near) return false;
+    if (!near) return NaN;
     const n = this.nearestRoad(x, z);
-    if (!n || n.d > BORE_HALF + 0.7 || this.work![n.i] !== W_TUNNEL) return false;
+    if (!n || n.d > BORE_HALF + 0.7 || this.work![n.i] !== W_TUNNEL) return NaN;
     const depth = this.depthAt(n.i, x, z);
-    return depth > -MOUTH_OUT && depth < MOUTH_IN;
+    return depth > -MOUTH_OUT && depth < MOUTH_IN ? n.elev : NaN;
   }
 
   /**
@@ -2572,7 +2704,7 @@ export class TerrainField {
     let y: number;
     let dhdx: number;
     let dhdz: number;
-    if ((i + j) & 1) {
+    if (crossSplit(i, j, h00, h10, h01, h11)) {
       if (u + v <= 1) {
         y = h00 * (1 - u - v) + h10 * u + h01 * v;
         dhdx = h10 - h00;

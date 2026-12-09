@@ -612,6 +612,17 @@ What went wrong:
   tunnel, 14 m to one side. The ground took the tunnel's road as its nearest road and pulled
   the slope down to it, leaving an 8 m sheer face at the upper road's verge.
 - Galleries with no ground on the roof: the slope stopped at the back wall.
+- (Third round) A hole above every portal: the chunk builder dropped every ground triangle
+  touching the mouth, and with the mountain higher those triangles reached far above the
+  9.6 m portal wall, so the slope behind showed through.
+- Ground over the road at 11.97 km: that stretch runs 40 m beside the fourth tunnel after a
+  hairpin, was taken for the tunnel's own approach road, and the rock was allowed over it.
+- Three-tier stone retaining walls on the cut out of the second tunnel ("walls again").
+- No rock before tunnel 3's portal: the DEM there is 12-20 m below the road on both sides,
+  so the steep face only began at the portal.
+- Sawtooth "combs" of pale triangles along steep creases (11.5 km, the summit): each 8 m
+  ground square was split on a fixed checkerboard diagonal, so a crease across the grid
+  zig-zagged.
 
 The rules (`TerrainField`: `buried`, `groundHash`, `findMasses`, `overStructure`, `openCap`;
 `roadWorks.ts` `buildGallery`, `portalViews`):
@@ -630,31 +641,52 @@ The rules (`TerrainField`: `buried`, `groundHash`, `findMasses`, `overStructure`
    each portal.
 3. **At least a rock shape, on the structure's own line.** Each tunnel and gallery (the way
    down shares the way up's) is one mass, shaped on its nearest sample of that structure,
-   never the nearest road. A tunnel: `ROOF` (8.6 m) over the bore, rising in from each portal
-   at 0.8 per metre to 18 m more; on the uphill side (from the DEM, 40 m out, per tunnel) the
-   slope climbs at 0.9 for 22 m, on the valley side it falls at 1.3 from 2 m past the bore.
-   Past each portal a face falls at 1.6 per metre (3.2 on the valley side): the portal is in
-   a face, not at the end of a box. The roof over the bore itself is kept whatever road runs
-   below (checked on the 8 m mesh from 4 m inside each portal).
-4. **Every open road keeps its ground** (`openCap`): each open road sample allows the rock
+   never the nearest road, and measured from the nearer portal while that sample is within
+   10 m of it. A tunnel: `ROOF` (8.6 m) over the bore, rising in from each portal at 0.8 per
+   metre to 18 m more; on the uphill side (from the DEM, 40 m out, per tunnel) a rounded
+   shoulder up to 26 m (`massSide`), on the valley side a fall of 0.8 from 2 m past the
+   bore; the raised part fades out toward the 110 m reach (`massFade`), so it has no ridge or
+   edge sharper than the 8 m mesh can draw. Past each portal a face falls at 0.9 per metre
+   (1.35 on the valley side): the portal is in a face, not at the end of a box. The roof over
+   the bore itself is kept whatever road runs below (checked on the 8 m mesh from 4 m inside
+   each portal).
+4. **A rock face before each portal.** Uphill of the road leading into a tunnel, measured
+   across that road (`nearestApproach`), the face the portal is cut into stands full height
+   for 35 m before the portal and dies away by 65 m (`APPROACH_ROCK`), fading out 30-60 m
+   from the road. Against its own approach road it may stand at 3 in 1 from just past the
+   verge (`APPROACH_FACE`), so the rider rides along a rock wall into the tunnel, as at the
+   real third tunnel. The approach road is the open road within 64 m along the road of a
+   roofed sample (either leg), never road that merely passes near a portal after a hairpin.
+5. **No stone retaining walls within 120 m of a tunnel** (`nearTunnel` in
+   `retainingWalls.ts`): the cut there is the mountain's rock.
+6. **Every open road keeps its ground** (`openCap`): each open road sample allows the rock
    its own height − 0.4 m, plus 1 m per metre past its verge. The minimum over all samples
    is continuous: no seam where the nearest road changes. Samples under a roof are left out,
    and so is the road into a tunnel's own portal for points inside it. For a gallery, roads
-   more than 2 m below it (a hairpin leg on the valley side) do not count.
-5. **In front of a portal the cutting is on the uphill side only.** The valley side stays
+   more than 2 m below it (a hairpin leg on the valley side) do not count. The test checks
+   the centre and both edges of every open sample on every road with a tunnel.
+7. **In front of a portal the cutting is on the uphill side only.** The valley side stays
    open, as on the real roads.
-6. **A gallery is buried in the slope.** Behind its back wall the ground starts at the roof
+8. **A gallery is buried in the slope.** Behind its back wall the ground starts at the roof
    and climbs (0.45 per metre for 22 m, then down at 0.7), fading out 20 m past its ends.
    On the roof the gallery mesh carries a layer of earth: a thin lip at the valley edge,
    thickening to the wall, then following the ground up the slope just under it. The ground
    mesh leaves out triangles that would cut the wall (`underGallery`); the earth layer closes
    that gap. The valley side stays open: the pillars look out over it.
-7. **The valley side falls with the real ground** near the road, from the DEM under the road
+9. **The valley side falls with the real ground** near the road, from the DEM under the road
    (`fine().under`, open samples only), so a road the profile puts off the DEM gets no
    embankment. Not near a town (`fine().town`): houses stand on the bench.
-8. **A view out of every portal.** For 160 m past each portal the valley side has no trees
+10. **A view out of every portal.** For 160 m past each portal the valley side has no trees
    where the ground falls 8 m or more within 40 m (`portalViews`).
-9. **Check it in the browser** from the road before each portal and from inside each bore,
+11. **No hole over a portal.** The chunk builder keeps the part of each ground triangle at a
+   tunnel's mouth that lies above the portal wall's top (`MOUTH_TOP`, ROOF + 0.4 over the
+   road; `mouthRoad`) and drops only the part below, which the wall covers.
+12. **Smooth creases.** Each ground square is split along the diagonal joining its two
+   corners closer in height (`crossSplit`, shared by the chunk builder and `groundMesh`), so
+   a crease across the grid follows the triangle edges instead of drawing as a sawtooth.
+   Around tunnels (within the reach of a tunnel's rock, from 12 m off any road and away from
+   the bore) the ground gets a light blur over 6 m (`SMOOTH_STEP`).
+13. **Check it in the browser** from the road before each portal and from inside each bore,
    and compare with street-level photos of the real portal.
 
 Hairpin banks that met it: at the inside of a tight bend the nearest road jumps from one

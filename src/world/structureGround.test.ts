@@ -32,6 +32,26 @@ describe('ground over tunnels and galleries', () => {
     const tunnels = route.works.filter((w) => w.kind === 'tunnel');
     const galleries = route.works.filter((w) => w.kind === 'gallery');
 
+    if (tunnels.length) it(`${id}: the rock around a tunnel never stands over an open road`, () => {
+      // Every open sample (not under a roof): the ground at its centre and both edges stays
+      // under the asphalt. Mangart's 11.97 km runs 40 m beside the fourth tunnel after a
+      // hairpin; it was taken for that tunnel's approach and got the rock's 4 m over its edge.
+      let worst = -Infinity;
+      let at = 0;
+      for (let i = 0; i < route.count; i++) {
+        if (field.roofedRoad(route.x[i], route.z[i]) === field.roofedRoad(route.x[i], route.z[i])) continue;
+        const [rx, rz] = [-route.tz[i], route.tx[i]];
+        for (const l of [-3.8, 0, 3.8]) {
+          const over = field.heightAt(route.x[i] + rx * l, route.z[i] + rz * l) - route.y[i];
+          if (over > worst) {
+            worst = over;
+            at = i * ROUTE_DS;
+          }
+        }
+      }
+      expect(worst, `${id} at ${Math.round(at)} m`).toBeLessThan(0.2);
+    });
+
     if (tunnels.length) it(`${id}: no ground triangle reaches into a tunnel's bore`, () => {
       for (const t of tunnels) {
         let worst = Infinity;

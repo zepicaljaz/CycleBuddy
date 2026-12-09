@@ -1,4 +1,4 @@
-import { ROUTE_DS, type Route } from '../routes/route';
+import { ROUTE_DS, WORK_TUNNEL, type Route } from '../routes/route';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 
 /**
@@ -731,6 +731,22 @@ export class RetainingWalls {
   }
 }
 
+/** No wall this far (metres along the road) from a tunnel: the cut there is the mountain's rock. */
+const TUNNEL_ROCK = 120;
+
+/** 1 on every sample in a tunnel or within TUNNEL_ROCK of one, either way along the road. */
+function nearTunnel(route: Route): Uint8Array {
+  const out = new Uint8Array(route.count);
+  const work = route.work, depth = route.workDepth;
+  if (!work || !depth) return out;
+  const reach = Math.round(TUNNEL_ROCK / ROUTE_DS);
+  for (let i = 0; i < route.count; i++) {
+    if (work[i] !== WORK_TUNNEL || depth[i] <= 0) continue;
+    for (let j = Math.max(0, i - reach); j <= Math.min(route.count - 1, i + reach); j++) out[j] = 1;
+  }
+  return out;
+}
+
 export function planRetainingWalls(route: Route, field: TerrainField, blocked: Blocked = () => false): RetainingWalls {
   const zone = hairpinZone(route);
   const bends = bendMiddles(route);
@@ -746,6 +762,9 @@ export function planRetainingWalls(route: Route, field: TerrainField, blocked: B
     for (let j = Math.max(far + 1, i - FOLLOW); j <= Math.min(route.count - 1, i + FOLLOW); j++) follow[j] = first[j];
     far = Math.max(far, i + FOLLOW);
   }
+  // Near a tunnel the road is cut into the rock the tunnel goes through: no stone walls there.
+  const rock = nearTunnel(route);
+  for (let i = 0; i < route.count; i++) if (rock[i]) follow[i] = 0;
   // Every ray once; then the walls that hold a hillside up, then those that hold the road.
   const rays = { [-1]: new Map<number, Ray>(), [1]: new Map<number, Ray>() };
   // A ray every 2 m in bends, every 4 m on straights.

@@ -1,7 +1,13 @@
 import { LandCover, type Biome, type RockTone, type SceneryDef } from '../routes/types';
 import { clamp, lerp, smoothstep } from '../util/math';
 import { Noise2D } from '../util/noise';
-import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
+import { ROAD_HALF_WIDTH, ROOF, crossSplit, type TerrainField } from './terrainField';
+
+/**
+ * At a tunnel's mouth the ground is kept only above this height over the road: just under the
+ * portal wall's top (ROOF + 1 in roadWorks), so the rock over the portal meets the wall.
+ */
+const MOUTH_TOP = ROOF + 0.4;
 
 export interface ChunkRequest {
   id: number;
@@ -759,6 +765,33 @@ export class ChunkBuilder {
       }
       return false;
     };
+    // Clip a triangle to y >= top and push what is left (0, 1 or 2 triangles, same winding).
+    let clipping = false;
+    const poly: number[] = [];
+    const clipAbove = (
+      ax: number, ay: number, az: number,
+      bx: number, by: number, bz: number,
+      cx: number, cy: number, cz: number,
+      top: number, aoV: number, jitter: number,
+    ) => {
+      poly.length = 0;
+      const vs = [ax, ay, az, bx, by, bz, cx, cy, cz];
+      for (let k = 0; k < 3; k++) {
+        const p = k * 3, q = ((k + 1) % 3) * 3;
+        const pIn = vs[p + 1] >= top, qIn = vs[q + 1] >= top;
+        if (pIn) poly.push(vs[p], vs[p + 1], vs[p + 2]);
+        if (pIn !== qIn) {
+          const t = (top - vs[p + 1]) / (vs[q + 1] - vs[p + 1]);
+          poly.push(vs[p] + (vs[q] - vs[p]) * t, top, vs[p + 2] + (vs[q + 2] - vs[p + 2]) * t);
+        }
+      }
+      if (poly.length < 9) return;
+      clipping = true;
+      for (let k = 3; k + 5 < poly.length; k += 3) {
+        pushTri(poly[0], poly[1], poly[2], poly[k], poly[k + 1], poly[k + 2], poly[k + 3], poly[k + 4], poly[k + 5], aoV, jitter);
+      }
+      clipping = false;
+    };
     const pushTri = (
       ax: number, ay: number, az: number,
       bx: number, by: number, bz: number,
@@ -766,14 +799,17 @@ export class ChunkBuilder {
       aoV: number, jitter: number,
     ) => {
       if (gallery && inGallery(ax, ay, az, bx, by, bz, cx, cy, cz)) return;
-      if (
-        mouth &&
-        (field.inMouth((ax + bx + cx) / 3 + x0, (az + bz + cz) / 3 + z0) ||
-          field.inMouth(ax + x0, az + z0) ||
-          field.inMouth(bx + x0, bz + z0) ||
-          field.inMouth(cx + x0, cz + z0))
-      ) {
-        return;
+      if (mouth && !clipping) {
+        let road = field.mouthRoad((ax + bx + cx) / 3 + x0, (az + bz + cz) / 3 + z0);
+        if (road !== road) road = field.mouthRoad(ax + x0, az + z0);
+        if (road !== road) road = field.mouthRoad(bx + x0, bz + z0);
+        if (road !== road) road = field.mouthRoad(cx + x0, cz + z0);
+        if (road === road) {
+          // A triangle at a tunnel's mouth would cut across the bore: keep only its part above
+          // the portal wall's top, so the rock face over the portal has no hole in it.
+          clipAbove(ax, ay, az, bx, by, bz, cx, cy, cz, road + MOUTH_TOP, aoV, jitter);
+          return;
+        }
       }
       const ux = bx - ax, uy = by - ay, uz = bz - az;
       const vx = cx - ax, vy = cy - ay, vz = cz - az;
@@ -812,7 +848,7 @@ export class ChunkBuilder {
       const gz = Math.floor(wz / q);
       const lx = wx - x0;
       const lz = wz - z0;
-      if ((gx + gz) & 1) {
+      if (crossSplit(gx, gz, h00, h10, h01, h11)) {
         pushTri(lx, h00, lz, lx, h01, lz + q, lx + q, h10, lz, aoV, hash2(gx, gz * 2));
         pushTri(lx + q, h10, lz, lx, h01, lz + q, lx + q, h11, lz + q, aoV, hash2(gx, gz * 2 + 1));
       } else {
@@ -898,7 +934,7 @@ export class ChunkBuilder {
         const a00 = ao(i, j), a10 = ao(i + 1, j), a01 = ao(i, j + 1), a11 = ao(i + 1, j + 1);
         const gx = Math.floor(wx / step);
         const gz = Math.floor(wz / step);
-        if ((gx + gz) & 1) {
+        if (crossSplit(gx, gz, h00, h10, h01, h11)) {
           pushTri(xa, h00, za, xa, h01, zb, xb, h10, za, (a00 + a01 + a10) / 3, hash2(gx, gz * 2));
           pushTri(xb, h10, za, xa, h01, zb, xb, h11, zb, (a10 + a01 + a11) / 3, hash2(gx, gz * 2 + 1));
         } else {

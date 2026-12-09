@@ -375,21 +375,21 @@ describe('land cover', () => {
 
   describe('roads without cover look exactly as before', () => {
     // Chunk colours and props of the generated look. A deliberate change to it updates these
-    // numbers (last: 2026-12-09, the hairpin bank is interpolated between road samples and
-    // blended across the inside of tight bends, so cells between stacked legs moved a little).
+    // numbers (last: 2026-12-09, each ground square is split along the diagonal joining its two
+    // closer corners, `crossSplit`, so creases no longer draw as a sawtooth).
     const cases: { name: string; route: () => Route; s: number; picks: number[][]; props: number; p: number }[] = [
       {
         name: 'alpine (generated)',
         route: () => new Route(ROUTES.find((r) => r.id === 'alpine')!),
-        s: 4336872.497829387,
+        s: 4335229.156069625,
         picks: [
-          [0.06529995799064636, 0.13093940913677216, 0.03011326864361763],
+          [0.06436300277709961, 0.1292346566915512, 0.029728436842560768],
           [0.0458698645234108, 0.09370778501033783, 0.021487746387720108],
-          [0.06151578947901726, 0.12339349836111069, 0.02841062657535076],
+          [0.061511170119047165, 0.12337981909513474, 0.028406884521245956],
           [0.0606355294585228, 0.12236930429935455, 0.02826613374054432],
         ],
         props: 14598,
-        p: 251126622.18625522,
+        p: 251126645.65231967,
       },
       {
         // With the treeline, snowline and rock tone it had before its scenery hints were added.
@@ -398,15 +398,15 @@ describe('land cover', () => {
           const def = realClimbRoute(REAL_CLIMB_MAP.get('stelvio-prato')!);
           return new Route({ ...def, scenery: { ...def.scenery, treeline: 2050, snowline: 2850, rockTone: undefined } });
         },
-        s: 16800578.99494666,
+        s: 16810801.19475835,
         picks: [
           [0.24394889175891876, 0.21776963770389557, 0.16048498451709747],
           [0.19777698814868927, 0.22898434102535248, 0.05706631764769554],
-          [0.2581527531147003, 0.22828446328639984, 0.1660015881061554],
+          [0.2702368497848511, 0.23908045887947083, 0.17416368424892426],
           [0.25082477927207947, 0.24069000780582428, 0.14296108484268188],
         ],
         props: 786,
-        p: 16276460.727937762,
+        p: 16276483.675935809,
       },
     ];
     for (const c of cases) {
