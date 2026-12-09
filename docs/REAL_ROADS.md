@@ -558,16 +558,17 @@ In the game:
   arch, cut into the slopes either side and fading out. Its depth is the published `height`,
   else the real valley floor if lower, else 2.5 m + 12 % of the span. Around it the real
   elevation shows through the fill that keeps ground near a road at road height, fading out
-  past the ends; another road nearby keeps its ground. The chunk builder leaves the mouth open
-  (`inMouth`): no ground triangle within 0.35 m in front of a portal to 6 m inside, across the
-  bore. In a gallery it leaves out ground triangles with a corner inside the gallery that
-  reach more than 1 m over the road (`underGallery`; they cut through the wall), and the
-  gallery's backfill, a strip of ground just under the slope behind the wall, closes the gap
-  from above.
+  past the ends; another road nearby keeps its ground. At a tunnel's mouth (`inMouth`, from
+  0.35 m in front of a portal to 6 m inside, across the bore) the chunk builder keeps only the
+  part of each ground triangle above the portal wall's top. At a gallery it leaves out ground
+  triangles with a corner inside it or within 2.5 m behind its wall that reach more than 1 m
+  over the road (`underGallery`), and the earth on the gallery's roof closes the gap from
+  above. The full rules: "Ground over tunnels and galleries".
 - Meshes (`src/world/roadWorks.ts`): the bore is rough-hewn rock in the road's rock tone,
   darker from the portal in (the asphalt too, `road.ts`), so the mouth reads as a hole; stone
-  portal walls with the bore's outline as the hole; galleries an uphill wall, a roof and
-  pillars on the valley side; bridges parapets on both sides, from 12 m a deck edge and
+  portal walls with the bore's outline as the hole; galleries an uphill wall, a roof,
+  pillars on the valley side, earth on the roof in the ground's own colours, and a stone
+  headwall at each end; bridges parapets on both sides, from 12 m a deck edge and
   underside (no gravel shoulder or earth bank outside the parapets, `road.ts`), from 40 m
   piers every ~28 m, and the arch viaduct a concrete vault with cross walls, springing the
   published `span` apart; the toll booth a cabin with its barrier raised. Each mesh covers at most ~100 m of road.
@@ -596,7 +597,9 @@ A road goes into a tunnel because the mountain is too steep and too high to carr
 the tunnel sits in the middle of a steep slope, and the portal is a hole in a rock face (the
 Street View of Mangart's first tunnel: rock straight up on one side, the valley on the
 other). An avalanche gallery is buried in the slope: its roof carries the hillside, so the
-snow slides over it. Two rounds of feedback (Dec 2026) found the opposite in the game.
+snow slides over it. Four rounds of feedback (Dec 2026) found the opposite in the game; the
+list below is what each round found, the rules after it are what holds now, and "Adding a
+tunnel or gallery" is the checklist for the next one.
 `src/world/structureGround.test.ts` checks the rules below on every real road with a tunnel
 or gallery; add a new road to its `ROADS` list.
 
@@ -703,6 +706,98 @@ step 25 m off the road). The bank is now interpolated between road samples (`ban
 blended with the other stretch's bank over the last 6 m before the switch
 (`otherStretch`), and two near-tied partner legs are blended where they would put the bank
 metres apart (`otherLegs`).
+
+## Adding a tunnel or gallery
+
+Tunnels and galleries are data plus shared rules: nothing in the ground or the meshes is set
+per structure. Done right, a new one on any real road needs no code. The steps:
+
+1. **Get it into the works file.** It must be on the road's own OSM ways (`tunnel=*`,
+   `tunnel=avalanche_protector`). Add the road and its OSM files to `ROADS` in
+   `scripts/real-track/works.mjs` and run `node scripts/real-track/works.mjs`. Check
+   `src/routes/real/works/<id>.json`: kind, `from` and `to` (metres along the way up) and
+   length against the published length.
+   - OSM calls it a tunnel but sources call it a gallery (open on the valley side, pillars):
+     add the way to `GALLERIES` with its source. Giau's three are like that.
+   - Not on OSM at all: an `EXTRA` entry with a `note` saying why and what it is based on.
+   - Re-run after every track rebuild: the metres follow the track's points.
+2. **Add the road to `ROADS` in `src/world/structureGround.test.ts`**, and its tunnel and
+   gallery lengths to "lists the mapped tunnels" in `src/routes/real/works.test.ts`. Run both, and
+   `npx vitest run src/world/retainingWalls.test.ts src/world/terrainField.test.ts`.
+3. **Look at it in the browser** (below). The tests catch ground in a bore, a lid instead of
+   a mountain, rock over an open road and a missing slope behind a gallery. They do not catch
+   a hole over a portal, a colour seam or an odd ridge, so the look is part of the job.
+4. **Compare with photos** of the real portal (Street View, Mapillary): which side the rock
+   is on, how steep, how far before the portal it starts. If the game is wrong, change a
+   shared rule (and check every road with a structure again), never a per-structure fix.
+5. **Docs:** the road's own section (its structures and anything special), the "On the
+   roads now" list above, and `CHANGES.md`.
+
+### Looking at it
+
+`npm run dev:local`, then
+`/preview.html?scene=world&route=<id>&s=<metres just before it>&v=0.01&cam=chase&riders=1`.
+Load near the structure: chunks far from the load point are the coarse distant ones and look
+wrong. Wait about 12 s, then in the console:
+
+```js
+const p = window.preview, r = p.route; p.pause(true);
+// camera at metre a, `up` above the road, `lat` to the left; looking at metre b
+const look = (a, b, up = 4, lat = 0) => { const i = Math.round(a / 2), j = Math.round(b / 2);
+  p.free(r.x[i] - r.tz[i] * lat, r.y[i] + up, r.z[i] + r.tx[i] * lat, r.x[j], r.y[j] + 3, r.z[j]); };
+```
+
+Then look from these places at each structure, both ways:
+
+| Camera | What should be true |
+|---|---|
+| On the road 30-45 m before each portal, 3-5 m up | Rock straight up on the uphill side from well before the portal; rock above the portal wall with no gap or sky in it; the valley side open |
+| Inside the bore or gallery, 1.6 m up | No ground in the vault, no wall across the road, a view out of each end |
+| 15-20 m above the road before it (the chase camera's view) | Over a tunnel a mountainside, not a box; over a gallery one slope from the roof up, the same colour as the ground beside it |
+| Beside each end, 8 m uphill, 9 m up | A gallery's headwall closes the end: no daylight between the earth, the wall and the slope |
+| From the valley side, 25 m out | No ridge, step or line of grey teeth along the top; no stone retaining walls near a tunnel |
+| Any road that passes above or beside it (after a hairpin) | The road keeps its own verge and slope: no rock over it, no sheer face at its edge |
+
+Workers keep the old code after an edit: reload the page fully, not with hot reload.
+
+### If you see this, look here
+
+| What you see | Cause it had | Where |
+|---|---|---|
+| Sky or slope showing through above a portal | Ground triangles at the mouth dropped whole | `inMouth`, `mouthRoad`, `clipAbove` / `MOUTH_TOP` in `terrainChunk.ts` |
+| A box over the bore, ending in a vertical cut | Rock shaped on the nearest road; mountain flattened by the road bench | `findMasses`, `overStructure`, `mountain` (rules 2-3) |
+| Walls or sheets inside the bore | Ground shaped by a road deep inside the tunnel | `buried`, `groundHash` (rule 1); the bore check in `structureGround.test.ts` |
+| Rock over a road beside the tunnel | That road taken for the tunnel's approach | approach flags in `findMasses` (index-based, 64 m), `openCap` (rule 6) |
+| The rock only starts at the portal | DEM lower than the road there | `nearestApproach`, `APPROACH_ROCK`, `APPROACH_FACE` (rule 4) |
+| Stone retaining walls in the cut by a portal | Hairpin walls planned there | `nearTunnel`, `TUNNEL_ROCK` in `retainingWalls.ts` (rule 5) |
+| Sawtooth combs of pale triangles along a crease | Fixed checkerboard diagonals | `crossSplit` (rule 12) |
+| A second green on a gallery's roof | Fixed earth colour, or the tan verge colour | `buildGallery` earth colour, `COVER_TINT_LAT` (rule 8) |
+| Daylight at a gallery's end | No headwall | `buildGalleryHead` |
+| Grey steps along the top of a gallery | Ground poking through the earth behind the wall; a ridge in the slope | `underGallery` (2.5 m), the gallery branch of `overStructure` (rule 8) |
+
+### Numbers
+
+| Constant | Value | What |
+|---|---|---|
+| `ROAD_HALF_WIDTH` | 3.8 m | Asphalt half width |
+| `BORE_HALF` | 4.7 m | Bore and gallery half width |
+| `BORE_CROWN` | 6.2 m | Top of the vault over the road |
+| `ROOF` | 8.6 m | Least rock over the road in a tunnel; where a gallery's slope starts |
+| `MOUTH_TOP` | 9.0 m | Ground at a mouth is kept above this (the portal wall's top is 9.6 m) |
+| `BURY` | 12 m | A tunnel's road further in than this does not shape the ground |
+| `MASS_RISE`, `MASS_HUMP` | 0.8, 18 m | Rock rising in from each portal, and how much higher it gets |
+| `MASS_SHOULDER` | 26 m | Highest rounded shoulder on a tunnel's uphill side |
+| `MASS_FACE` | 0.9 | Fall per metre past a portal (1.35 on the valley side) |
+| `MASS_REACH` | 110 m | How far the rock reaches across |
+| `APPROACH_ROCK`, `APPROACH_FACE` | 65 m, 3 in 1 | The rock face before a portal: length and steepest slope |
+| `SMOOTH_STEP` | 6 m | The blur round tunnels |
+| `TUNNEL_ROCK` | 120 m | No retaining walls this close to a tunnel |
+| `PORTAL_WING` | 6 m | Portal wall reaches this far past the bore each side |
+| `COVER_TINT_LAT` | 8.3 m | A gallery's earth takes its colour no nearer the road than this |
+
+Change one of these and every road with a structure changes: run `structureGround.test.ts`
+and look at Mangart (five tunnels, roads above and beside them) and Giau (three galleries,
+one 179 m long) again.
 
 ## Hairpins and the ground mesh
 
@@ -1022,6 +1117,7 @@ within 150 m of the road), and writes `src/routes/real/towns/<id>.json`:
    `npm run track-index` again.
 7. `node scripts/real-track/works.mjs` (add the road and its OSM files to `ROADS` first):
    tunnels, galleries, bridges and toll booths. `--fetch` asks Overpass for toll booths again.
+   A road with a tunnel or gallery: follow "Adding a tunnel or gallery".
 
 ## Land cover at runtime
 
