@@ -60,7 +60,7 @@ const BRIDGE_FACTS = new Map([[39858272, { height: 60, span: 85 }]]);
  * climb ends (Domen's request, Dec 2026; OSM has no barrier there).
  */
 const EXTRA = {
-  'mangart-log-pod-mangartom': [{ kind: 'toll', from: 17190, to: 17190, length: 0, side: -1, off: 0, note: 'Saddle parking barrier, placed by hand (not mapped in OSM).' }],
+  'mangart-log-pod-mangartom': [{ kind: 'toll', from: 15240, to: 15240, length: 0, side: -1, off: 0, note: 'Barrier at the top parking (OSM lot at 15,206-15,232 m), placed by hand (not mapped in OSM).' }],
 };
 
 /** A way end may sit this far off the built line (corner rounding moves the line a few metres). */

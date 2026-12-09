@@ -116,12 +116,12 @@
   },
   {
    "kind": "toll",
-   "from": 17190,
-   "to": 17190,
+   "from": 15240,
+   "to": 15240,
    "length": 0,
    "side": -1,
    "off": 0,
-   "note": "Saddle parking barrier, placed by hand (not mapped in OSM)."
+   "note": "Barrier at the top parking (OSM lot at 15,206-15,232 m), placed by hand (not mapped in OSM)."
   }
  ]
 }

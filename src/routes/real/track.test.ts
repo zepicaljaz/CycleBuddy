@@ -1662,12 +1662,15 @@ describe('Mangart Saddle from Log pod Mangartom on its real road', () => {
     expect(viaduct.to - viaduct.from).toBeGreaterThan(100);
     expect(viaduct.to - viaduct.from).toBeLessThan(112);
     const toll = route.works.filter((w) => w.kind === 'toll');
-    // The toll gate (OSM) and the barrier at the saddle parking (placed by hand, with a note).
+    // The toll gate (OSM) and the barrier just past the top parking (placed by hand, with a note).
     expect(toll).toHaveLength(2);
     expect(toll[0].from).toBeGreaterThan(viaduct.to);
     expect(toll[0].from).toBeLessThan(route.works.find((w) => w.kind === 'tunnel')!.from);
     expect(toll[1].note).toBeTruthy();
-    expect(Math.abs(toll[1].from - climb.end)).toBeLessThan(60);
+    const lot = route.def.track!.places!.lots!.find((l) => l.name === 'Mangart road parking' && Math.abs(l.x[0] - 1414.3) < 1)!;
+    const near = (s: number) => Math.min(...lot.x.map((x, k) => Math.hypot(route.place(s, 0).x - x, route.place(s, 0).z - lot.z[k])));
+    expect(near(toll[1].from)).toBeLessThan(25);
+    expect(toll[1].from).toBeLessThan(climb.end - 1500);
   });
 
   it('keeps the mountain over each tunnel and drops the ground under the viaduct', () => {

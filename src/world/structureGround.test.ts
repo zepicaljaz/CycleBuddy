@@ -57,12 +57,12 @@ describe('ground over tunnels and galleries', () => {
         const [rx, rz] = [-route.tz[i], route.tx[i]];
         // Over the middle the rock is at least the roof's thickness above the crown.
         expect(field.heightAt(route.x[i], route.z[i]) - route.y[i], `${id} tunnel at ${Math.round(t.from)} m`).toBeGreaterThan(ROOF);
-        // And it carries on to both sides of the bore: no slab with a drop at its edge.
-        for (const side of [-1, 1]) {
-          const out = BORE_HALF + 6;
-          const h = field.heightAt(route.x[i] + rx * side * out, route.z[i] + rz * side * out) - route.y[i];
-          expect(h, `${id} tunnel at ${Math.round(t.from)} m, side ${side}`).toBeGreaterThan(BORE_CROWN);
-        }
+        // A mountainside, not a lid: on the uphill side the ground climbs on from the crest, and
+        // on the valley side (a cliff) there is still rock beside the bore.
+        const at = (side: number, d: number) => field.heightAt(route.x[i] + rx * side * d, route.z[i] + rz * side * d) - route.y[i];
+        const up = at(1, 40) > at(-1, 40) ? 1 : -1;
+        expect(at(up, 30), `${id} tunnel at ${Math.round(t.from)} m, uphill`).toBeGreaterThan(at(up, 0) + 5);
+        expect(at(-up, BORE_HALF + 1.5), `${id} tunnel at ${Math.round(t.from)} m, valley side`).toBeGreaterThan(BORE_CROWN);
       }
     });
 

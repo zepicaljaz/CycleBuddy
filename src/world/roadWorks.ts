@@ -386,25 +386,39 @@ function buildGallery(route: Route, field: TerrainField, w: RoadWork, out: THREE
       }
     }
     out.push(m.mesh(boreMaterial()));
-    // Backfill: the slope behind the wall, just under the ground the terrain field makes there
-    // (ROOF over the road, falling at 0.9 past BORE_HALF + 3). The chunk builder leaves out
-    // ground triangles that would cut through the wall; from above this closes the gap.
+    // Earth over the roof and the slope behind the wall: an avalanche gallery is buried in the
+    // mountainside, its roof under a layer of earth the snow slides over. From a thin lip at the
+    // valley edge of the roof the cover thickens toward the wall and then follows the ground the
+    // terrain field makes up the slope, just under it. The chunk builder leaves out ground
+    // triangles that would cut through the wall (underGallery); this closes that gap from above.
     const fill = new Mesher(mid[0], mid[2]);
     const earth = new THREE.Color(0x8f9c62);
-    const stops: [number, number][] = [
-      [reach, roofHigh],
-      [BORE_HALF + 3, ROOF - 0.3],
-      [BORE_HALF + 6.5, ROOF - 0.3 - 3.5 * 0.9],
-      [BORE_HALF + 10, ROOF - 0.3 - 7 * 0.9],
-    ];
+    const cut = new THREE.Color(0x77705a);
+    const lats = [-reach, -reach + 1.2, 0, reach, BORE_HALF + 3, BORE_HALF + 6.5, BORE_HALF + 10, BORE_HALF + 14];
+    const lift = [0.05, 0.55, 0.9, 1.3];
+    const rows = s.map((st) => {
+      const road = at(route, st, 0, 0)[1];
+      const ys: number[] = [];
+      for (let k = 0; k < lats.length; k++) {
+        if (k < lift.length) ys.push(roofHigh + lift[k]);
+        else {
+          const g = at(route, st, uphill * lats[k], 0);
+          ys.push(Math.max(ys[k - 1] - 0.9 * (lats[k] - lats[k - 1]), field.heightAt(g[0], g[2]) - road - 0.25));
+        }
+      }
+      return ys;
+    });
     for (let i = 1; i < s.length; i++) {
-      for (let k = 1; k < stops.length; k++) {
-        const [l0, y0] = stops[k - 1];
-        const [l1, y1] = stops[k];
-        const a0 = at(route, s[i - 1], uphill * l0, y0), a1 = at(route, s[i - 1], uphill * l1, y1);
-        const b0 = at(route, s[i], uphill * l0, y0), b1 = at(route, s[i], uphill * l1, y1);
+      for (let k = 1; k < lats.length; k++) {
+        const a0 = at(route, s[i - 1], uphill * lats[k - 1], rows[i - 1][k - 1]), a1 = at(route, s[i - 1], uphill * lats[k], rows[i - 1][k]);
+        const b0 = at(route, s[i], uphill * lats[k - 1], rows[i][k - 1]), b1 = at(route, s[i], uphill * lats[k], rows[i][k]);
         fill.quad(a0, a1, b1, b0, [0, 1, 0], earth);
       }
+      // The lip's edge over the valley, so the cover has a thickness from below.
+      const e0 = at(route, s[i - 1], -uphill * reach, roofHigh - 0.05), e1 = at(route, s[i], -uphill * reach, roofHigh - 0.05);
+      const t0 = at(route, s[i - 1], -uphill * reach, rows[i - 1][0]), t1 = at(route, s[i], -uphill * reach, rows[i][0]);
+      const o = at(route, s[i], -uphill * (reach + 1), 0);
+      fill.quad(e0, t0, t1, e1, [o[0] - e1[0], 0, o[2] - e1[2]], cut);
     }
     out.push(fill.mesh(material('ground')));
   }

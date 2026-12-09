@@ -455,8 +455,8 @@ Built with `node scripts/real-track/build.mjs mangart`. Same rules as Vršič, w
   rides it anyway, as the road was built.
 - Five unlit rock tunnels on the Mangart road (OSM `tunnel=yes`): 137 m at 9.9 km, 283 m at
   11.0 km, 35 m at 11.8 km, 183 m at 12.1 km, 133 m at 14.4 km (metres along the track, from
-  Log). The toll booth is OSM's node, 8.26 km, left of the road. A second barrier stands at the
-  saddle parking at the top, 17.19 km: OSM maps none there, so it is placed by hand
+  Log). The toll booth is OSM's node, 8.26 km, left of the road. A second barrier stands just
+  past the top parking (OSM lot at 15.21-15.23 km), 15.24 km: OSM maps none there, so it is placed by hand
   (`EXTRA` in `works.mjs`, with a `note`; asked for in Dec 2026). Bridges: 50 m at 1.24 km,
   26 m, the viaduct, and two short ones on the Mangart road. There is no bridge near 12 km:
   what looked like one was the road at 11.54 km crossing 22 m over the second tunnel on a
@@ -580,7 +580,7 @@ In the game:
   a structure or a portal's approach; a km stone moves just past it; buildings, car parks and
   huts keep 24 m off (`Site.reserveStrip`, trees stay).
 - Structures OSM does not map go in `EXTRA` in `works.mjs`, per road, each with a `note`
-  saying why (no OSM id): the Mangart saddle barrier.
+  saying why (no OSM id): the Mangart top-parking barrier.
 - Tests: `src/routes/real/works.test.ts` (files, marks up and down, excerpts, Großglockner),
   `src/world/structureGround.test.ts` (every tunnel and gallery on every real road, see
   "Ground over tunnels and galleries")
@@ -592,59 +592,70 @@ In the game:
 
 ## Ground over tunnels and galleries
 
-What went wrong on Mangart and Giau (Dec 2026), and the rules that came out of it. Any new
-road with a tunnel or gallery gets them for free; `src/world/structureGround.test.ts` checks
-them on every real road that has one. Add the road to its `ROADS` list.
+A road goes into a tunnel because the mountain is too steep and too high to carry it round:
+the tunnel sits in the middle of a steep slope, and the portal is a hole in a rock face (the
+Street View of Mangart's first tunnel: rock straight up on one side, the valley on the
+other). An avalanche gallery is buried in the slope: its roof carries the hillside, so the
+snow slides over it. Two rounds of feedback (Dec 2026) found the opposite in the game.
+`src/world/structureGround.test.ts` checks the rules below on every real road with a tunnel
+or gallery; add a new road to its `ROADS` list.
 
-The problems:
+What went wrong:
 
-- Tunnels stood on their own with no hill above them, or with a lid of ground over the bore
-  that fell away at its edges. The tunnel looked as if it had no reason to be there.
-- "Walls" inside a tunnel: 8 m ground triangles poking through the bore. Each corner was
-  above the vault, but a triangle between them came down through it. That happens wherever
-  the ground over the tunnel is shaped by the nearest road sample: where another road passes
-  over the tunnel (Mangart's 11.54 km over the second tunnel), the ground there belonged to
-  that road and sagged into the bore.
-- A road over a tunnel stood on a thin fin of ground: it looked like a bridge.
-- Galleries stood in front of nothing: their roof was level with flat ground, and the hill
-  that sends avalanches onto them was missing.
-- After a portal the valley was hidden by a flat ledge at road height and a row of trees.
+- Tunnels stood "in the middle of nowhere": a box of ground over the bore with a lid on top,
+  cut off by a vertical plane at each portal, while the real mountain round it was flattened.
+  The road bench (the flat ground at road height out to ~40 m) flattened the mountain the
+  DEM has there (Mangart's second tunnel runs 47 m under the slope).
+- Walls inside the bore: ground triangles shaped by the nearest road sample, sagging into
+  the vault where another road passes over.
+- Deformed ground around 11.5 km on Mangart: the road there runs 45 m above the second
+  tunnel, 14 m to one side. The ground took the tunnel's road as its nearest road and pulled
+  the slope down to it, leaving an 8 m sheer face at the upper road's verge.
+- Galleries with no ground on the roof: the slope stopped at the back wall.
 
-The rules (`TerrainField.findMasses` / `overStructure`, `overWork`, `roadWorks.portalViews`):
+The rules (`TerrainField`: `buried`, `groundHash`, `findMasses`, `overStructure`, `openCap`;
+`roadWorks.ts` `buildGallery`, `portalViews`):
 
-1. **Shape the ground on the structure's own line, never on the nearest road.** Each tunnel
-   and gallery (the way down shares the way up's) gets one "mass", found from the work marks
-   once per field. Every point near it takes the nearest sample of that structure, so another
-   road passing over or beside it cannot change the shape. Nearest-road shaping draws a seam
-   wherever two roads' areas meet; at a tunnel that seam is a wall in the bore.
-2. **A tunnel goes through a mountain.** Over the bore the rock is at least `ROOF` (8.6 m)
-   above the road, for `MASS_PLATEAU` (8 m) past each side of the bore, and rises from the
-   portals inward (0.35 per metre, up to 16 m), then falls at 0.75 to the natural ground. It
-   is checked on the drawn mesh: `groundMesh(x, z, 8)` across the bore must clear the vault
-   (3 m walls and the round crown) by 0.3 m from 4 m inside each portal.
-3. **A road over a tunnel keeps its own ground.** The rock under another road stays 2 m below
-   that road, with room growing at 0.75 per metre off the bore (`cap`). The road leading out
-   of a portal is not "over" the tunnel and is ignored. Near any open road the rock may rise
-   beside it like a cutting, never over it.
-4. **In front of a portal the cutting is on the uphill side only.** The valley side stays
+1. **The road deep inside a tunnel does not shape the ground.** More than `BURY` (12 m) in
+   from a portal a tunnel's road is left out of the ground's own spatial hash and of the fine
+   tiles (road height, DEM under the road): no bench, cut, bank or cap from it. Over the bore
+   the ground is the mountain, and a road above keeps its own slope. The near 12 m at each
+   portal stay, for the cutting in front of it. `nearestRoad(x, z)` (cameras, props,
+   `roofedRoad`, `inMouth`) still sees every sample.
+2. **The real mountain stands over a tunnel.** The fine tiles carry the DEM under each open
+   road sample; in a tunnel that offset is carried across from the portals
+   (`groundOffsets`). Near the road the ground keeps the DEM's rise above that (uphill, from
+   4 m past the verge) and its fall (valley side, from 8 m). Over a tunnel the whole DEM rise
+   is laid onto the road's own ground at any distance (`mountain`), faded in from 25 m before
+   each portal.
+3. **At least a rock shape, on the structure's own line.** Each tunnel and gallery (the way
+   down shares the way up's) is one mass, shaped on its nearest sample of that structure,
+   never the nearest road. A tunnel: `ROOF` (8.6 m) over the bore, rising in from each portal
+   at 0.8 per metre to 18 m more; on the uphill side (from the DEM, 40 m out, per tunnel) the
+   slope climbs at 0.9 for 22 m, on the valley side it falls at 1.3 from 2 m past the bore.
+   Past each portal a face falls at 1.6 per metre (3.2 on the valley side): the portal is in
+   a face, not at the end of a box. The roof over the bore itself is kept whatever road runs
+   below (checked on the 8 m mesh from 4 m inside each portal).
+4. **Every open road keeps its ground** (`openCap`): each open road sample allows the rock
+   its own height − 0.4 m, plus 1 m per metre past its verge. The minimum over all samples
+   is continuous: no seam where the nearest road changes. Samples under a roof are left out,
+   and so is the road into a tunnel's own portal for points inside it. For a gallery, roads
+   more than 2 m below it (a hairpin leg on the valley side) do not count.
+5. **In front of a portal the cutting is on the uphill side only.** The valley side stays
    open, as on the real roads.
-5. **A gallery stands under a slope.** Behind its back wall the ground starts at the roof and
-   climbs (0.45 per metre for 22 m, then falls back at 0.7), fading out over 20 m past its
-   ends. The valley side stays open: the pillars look out over it. Only roads on the uphill
-   side limit that slope; a hairpin leg below on the valley side does not (Giau's middle
-   gallery was flat behind until this).
-6. **The valley side falls with the real ground.** Near the road the ground is a bench at the
-   road's height, out to 40 m. Where the real ground falls away below the road, the bench
-   falls with it from a few metres past the verge: the drop is the DEM's own drop from the DEM
-   under the road (`fine().under`, open road samples only, not tunnels or bridges), so a road
-   that the profile puts above or below the DEM does not get an embankment. The 0.9 floor
-   still keeps it from being a wall. Not near a town (the town's share of the nearby road,
-   any leg, `fine().town`): houses stand on the bench.
-7. **A view out of every portal.** For 160 m past each portal, either way along the road, the
-   valley side has no trees where the ground falls 8 m or more within 40 m
-   (`portalViews`, as tree clearings).
-8. **Check it in the browser**, from inside each bore (first person, `preview.free` at 1.7 m
-   over the road looking along it) and from outside each portal, before calling it done.
+6. **A gallery is buried in the slope.** Behind its back wall the ground starts at the roof
+   and climbs (0.45 per metre for 22 m, then down at 0.7), fading out 20 m past its ends.
+   On the roof the gallery mesh carries a layer of earth: a thin lip at the valley edge,
+   thickening to the wall, then following the ground up the slope just under it. The ground
+   mesh leaves out triangles that would cut the wall (`underGallery`); the earth layer closes
+   that gap. The valley side stays open: the pillars look out over it.
+7. **The valley side falls with the real ground** near the road, from the DEM under the road
+   (`fine().under`, open samples only), so a road the profile puts off the DEM gets no
+   embankment. Not near a town (`fine().town`): houses stand on the bench.
+8. **A view out of every portal.** For 160 m past each portal the valley side has no trees
+   where the ground falls 8 m or more within 40 m (`portalViews`).
+9. **Check it in the browser** from the road before each portal and from inside each bore,
+   and compare with street-level photos of the real portal.
 
 Hairpin banks that met it: at the inside of a tight bend the nearest road jumps from one
 stretch to the other and each can have its own partner leg (Mangart's summit ring: an 8 m
