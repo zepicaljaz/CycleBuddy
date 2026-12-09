@@ -174,7 +174,9 @@ function mapSvg(r, cl, label) {
     const m = at(((c.s + c.km / 2) % r.km + r.km) % r.km);
     s += `<circle class="cdot" cx="${m[0].toFixed(1)}" cy="${m[1].toFixed(1)}" r="9"/><text class="cn" x="${m[0].toFixed(1)}" y="${(m[1] + 4.5).toFixed(1)}">${i + 1}</text>`;
   });
-  s += `<circle class="start" cx="${pt[0][0].toFixed(1)}" cy="${pt[0][1].toFixed(1)}" r="6"/>`;
+  // Start: a solid dot with a label (a ring read as a loop in the road).
+  const [sx, sy] = pt[0], left = sx > S / 2;
+  s += `<circle class="start" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="5"/><text class="slabel" x="${(sx + (left ? -9 : 9)).toFixed(1)}" y="${(sy + 4).toFixed(1)}" text-anchor="${left ? 'end' : 'start'}">Start</text>`;
   const span = (S - 2 * pad) / sc / 1000; // km across
   const nice = [0.5, 1, 2, 5, 10, 20].find((v) => v >= span * 0.22) || 20;
   s += `<line class="scale" x1="12" x2="${(12 + nice * 1000 * sc).toFixed(1)}" y1="290" y2="290"/><text class="axis" x="12" y="284">${nice} km</text>`;
