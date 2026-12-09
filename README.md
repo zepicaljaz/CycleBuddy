@@ -114,7 +114,7 @@ cyclebuddy/
 ├── public/route-previews/     Free ride picker pictures: one still per loop, and `real-climbs.jpg` for Real climbs
 ├── logo/                      Logo source files
 ├── docs/REAL_ROADS.md         How real roads are built
-├── docs/FREE_RIDE_LOOPS.md    Plan (not built): 10 famous real routes and 13 landscape loops on real roads; research data in data/loops/
+├── docs/FREE_RIDE_LOOPS.md    Plan: 10 famous real routes (not built) and 13 landscape loops on real roads (12 built); research data in data/loops/
 ├── docs/CAREER_RACING.md      How a Career road race is raced: breaks, chase, climbs, sprints
 ├── docs/RACE_MEASURING.md     How to measure Career racing, and the numbers so far
 ├── docs/ANALYTICS.md          What the Analytics page shows and how each number is worked out

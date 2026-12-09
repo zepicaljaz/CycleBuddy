@@ -753,32 +753,72 @@ research: `docs/FREE_RIDE_LOOPS.md`). Built with
 `node scripts/real-track/build-loop.mjs <id>` from a config in `scripts/real-track/loops.mjs`.
 What differs from the real climbs:
 
-- **The line.** BRouter (`fastbike`) routes through the config's via points, the first being
-  the start; its answer (OpenStreetMap geometry and way tags) is kept in
-  `data/osm/loop-<id>.json`. A dead end ridden out and back is cut. The build stops on any
-  unpaved, track or path way: the user wants paved road only, so the via points are moved
-  until the router stays on paved road. Corners are rounded as on the climbs (1 m points,
-  Gaussian blur 2.5 m, bends widened to 7 m), on a closed ring.
+- **The line.** BRouter routes through the config's via points, the first being the start
+  (profile `fastbike`, or `car-eco` where `fastbike` takes cycle paths or farm tracks:
+  Cellar Ridge, Drystone Plateau, Hollow Lake, Twin Tarns, Lakewall Pass). Its answer
+  (OpenStreetMap geometry and way tags) is kept in `data/osm/loop-<id>.json`; delete it to
+  route again. A dead end ridden out and back is cut. The build stops on anything not paved:
+  a surface of gravel, dirt, ground, grass and the like, a footway, bridleway or steps, or a
+  track, path or cycleway without `surface=asphalt|concrete|paved`. So paved farm lanes and
+  cycle roads count (Peatland Plateau uses asphalt forest lanes). Via points are moved until
+  the router stays on paved road and does not double back. Corners are rounded as on the
+  climbs (1 m points, Gaussian blur 2.5 m, bends widened to 7 m), on a closed ring.
 - **The road height.** A loop has no published profile, so (decided by Domen, 2026-12-09) the
-  height comes from the terrain data: Terrain Tiles sampled every metre along the line,
-  Gaussian-smoothed with sigma 45 m (the data is about 30 m in Europe; shorter ramps are
-  noise), carried in a straight line over bridges and tunnels (from the way tags), and
-  smoothed again only where 20 m would be over 15.5 %. National LiDAR can replace the tiles
-  where it is free and reachable (the Slovenian ARSO portal was down when the first loop was
-  built). Expect about ±10 % on the climbing.
+  height comes from the terrain data: Terrain Tiles sampled every metre along the line. The
+  30 m data is noisy along a road on a slope, and plain smoothing kept the noise as fake
+  climbing (Reservoir Ridge came out 765 m against 443 m measured on the router's profile).
+  So: Gaussian σ 15 m, then total-variation denoising on 5 m points (Chambolle, λ 300,
+  `TV_LAMBDA` to tune), which flattens small bumps and keeps real climbs, then Gaussian σ 45 m
+  (`SIGMA_Y`). Bridges and tunnels (from the way tags) are carried in a straight line. Where
+  20 m would be over 15.5 % the profile is smoothed again there, and a forward/back grade
+  clamp is the last resort. National LiDAR can replace the tiles where it is free and
+  reachable (the Slovenian ARSO portal was down). Expect about ±10 % on the climbing.
 - **Climbs** are found on that profile (the same rule as `data/loops/measure.mjs`: split where
-  the road drops 25 m below its high, flat ends trimmed, kept from 50 m and 2.5 %). The config
-  names them in riding order; the build stops if it finds a different number, or if the ride
-  starts on one. Each climb is a section; the road between climbs is a section.
+  the road drops 25 m below its high, flat ends trimmed, kept from 50 m and 2.5 %). Only those
+  over 3 % on average are timed; gentler ones are printed as "rise" and stay plain road. The
+  config names them in riding order; the build stops if it finds a different number, or if
+  the ride starts on one. Each climb is a section; the road between climbs is a section.
 - **Nature is the landscape's** (decision 5): the loop file carries the landscape's scenery
   values and tree set, and no land-cover grid, so forest and meadow follow the generated
-  pattern. The real ground shape stays.
+  pattern. The real ground shape and water stay.
+- **Lakes.** OpenStreetMap `natural=water` over 2 ha within 300 m of the road (Overpass,
+  cached in `data/osm/loop-<id>-lakes.json`; rivers left out, multipolygons joined). Water
+  level: the median of the terrain inside the outline (over water the data is the flat
+  surface), never above the road beside it less 0.8 m. A polygon the road crosses is left
+  out (a bridge or a bad outline). They are `track.places.lakes`, drawn and carved like the
+  real climbs' lakes; the label is plain ("lake 1"), no real name.
 - **Names are made up.** Towns are streets at the real village centres with made-up names;
-  `realPlaces` in the config lists the real names, and `loops.test.ts` fails if one shows.
+  a village whose centre is more than 700 m from the road is left out. `realPlaces` in the
+  config lists the real names, and `loops.test.ts` fails if one shows.
 - **Terrain grids** as on the climbs (25 m within 4 km, 100 m to 15 km, pulled onto the road).
 - **In the game** a loop is listed in its landscape after the generated loops (from
   `loopIndex.json` until the file arrives). The track has `loop: true`: the minimap does not
-  treat section 2 as the way back.
+  treat section 2 as the way back. Card picture: `public/route-previews/<id>.jpg`, a
+  400×225 still of `/preview.html?scene=road&id=<id>&km=..&h=30&pitch=-10&t=golden` in an
+  800×450 window.
+
+### The landscape loops (built 2026-12-09)
+
+Length and climbing as the game counts them. Real places stay in `scripts/real-track/loops.mjs`.
+
+| Loop | Landscape | km | m up | Timed climbs | Lakes |
+|---|---|---|---|---|---|
+| Belltower Hills | Green Hills | 20.3 | 366 | Vine Ramp, Belltower Ridge, Chapel Rise | – |
+| Steepbank Valley | Green Hills | 25.1 | 448 | Steepbank Wall | – |
+| Cellar Ridge | Green Hills | 32.1 | 419 | Vine Ridge, Cellar Rise | 1 |
+| Whitecrag Hill | Limestone Hills | 13.2 | 183 | Whitecrag Climb | – |
+| Drystone Plateau | Limestone Hills | 27.5 | 254 | none | – |
+| Peatland Plateau | Sprucelands | 13.6 | 202 | Moor Road | – |
+| Hollow Lake | Sprucelands | 19.8 | 307 | none | – |
+| Reservoir Ridge | Sprucelands | 36.2 | 546 | Fir Ridge, Abbey Climb | 3 |
+| Twin Tarns | Sprucelands | 36.3 | 716 | Greystone Col | 2 |
+| Sunflat Basin | Desert | 21.0 | 54 | none | – |
+| Scarlet Escarpment | Desert | 23.5 | 408 | Sandstone Drive | – |
+| Lakewall Pass | High Mountains | 38.2 | 843 | Lakewall Pass, Lake Shelf, Saddle Rise | 2 |
+
+Darkwater Shore (S2) is not built: its far shore is 6.8 km of gravel, and on paved road only
+the loop shrinks to 13.9 km. Hollow Lake's own lake (the one in its name) is more than 300 m
+from the road on the paved line, so it is not drawn.
 
 ### Belltower Hills (G1, Green Hills)
 

@@ -24,13 +24,13 @@ if (!cfg) throw new Error(`unknown loop "${id}"; known: ${Object.keys(LOOPS).joi
 // Trainer limit is 16 %; keep a margin for the 2 m resampling in the game.
 const MAX_GRADE = 0.155;
 // Road height smoothing (Gaussian sigma, metres). The DEM is ~30 m data: shorter ramps are noise.
-const SIGMA_Y = cfg.sigmaY ?? 45;
+const SIGMA_Y = Number(process.env.SIGMA_Y) || cfg.sigmaY || 45;
 
 // ---------------------------------------------------------------- the road line (OpenStreetMap via BRouter)
 const cacheFile = path.join(ROOT, `data/osm/loop-${id}.json`);
 if (!fs.existsSync(cacheFile)) {
   const pts = [...cfg.via, cfg.via[0]];
-  const url = `https://brouter.de/brouter?lonlats=${pts.map((p) => p.join(',')).join('%7C')}&profile=fastbike&alternativeidx=0&format=geojson`;
+  const url = `https://brouter.de/brouter?lonlats=${pts.map((p) => p.join(',')).join('%7C')}&profile=${cfg.profile ?? 'fastbike'}&alternativeidx=0&format=geojson`;
   for (let tries = 0; ; tries++) {
     const text = await (await fetch(url, { headers: { 'User-Agent': 'route-research/1.0' } })).text();
     if (text.startsWith('{')) { fs.writeFileSync(cacheFile, text); break; }
@@ -44,13 +44,16 @@ const msgs = feature.properties.messages;
 const head = msgs[0];
 const col = (name) => head.indexOf(name);
 
-// Paved and rideable: stop on anything that is not (the user wants paved road only).
+// Paved and rideable: stop on anything that is not (the user wants paved road only). A lane or
+// cycle path mapped as track or path counts when its surface is asphalt or concrete: it rides
+// and looks like a narrow road. Gravel, earth, unknown surfaces and footways do not.
 {
   const bad = [];
   let at = 0;
   for (const row of msgs.slice(1)) {
     const m = +row[col('Distance')], tags = row[col('WayTags')];
-    if (/surface=(unpaved|gravel|compacted|fine_gravel|ground|dirt|earth|sand|grass)/.test(tags) || /highway=(track|path|footway|bridleway|steps)/.test(tags)) {
+    const paved = /surface=(asphalt|concrete|paved|concrete:plates)/.test(tags);
+    if (/surface=(unpaved|gravel|compacted|fine_gravel|ground|dirt|earth|sand|grass|pebblestone|wood)/.test(tags) || /highway=(footway|bridleway|steps)/.test(tags) || (/highway=(track|path|cycleway)/.test(tags) && !paved)) {
       bad.push(`km ${(at / 1000).toFixed(2)} ${m} m: ${tags}`);
     }
     at += m;
@@ -168,7 +171,31 @@ const smoothRing = (arr, sigma) => {
   for (let i = 0; i < n; i++) { let s = 0, sw = 0; for (let k = -r; k <= r; k += 1) { s += arr[(i + k + n) % n] * w[k + r]; sw += w[k + r]; } out[i] = s / sw; }
   return out;
 };
-let y = smoothRing(raw, SIGMA_Y);
+// Total-variation denoising round the ring (Chambolle's dual projection, on 5 m points): the
+// DEM along a valley or forest road wobbles by a few metres every few hundred metres, and each
+// wobble counts as climbing. TV removes bumps whose area (height × length) is under about
+// 2·TV_LAMBDA m² and keeps the long climbs and descents; a Gaussian then rounds the steps it leaves.
+const TV_LAMBDA = Number(process.env.TV_LAMBDA) || cfg.tvLambda || 300;
+function tvRing(src, lambda) {
+  const n = src.length, p = new Float64Array(n), x = new Float64Array(n), tau = 0.24;
+  for (let it = 0; it < 6000; it++) {
+    for (let i = 0; i < n; i++) x[i] = src[i] - lambda * (p[(i - 1 + n) % n] - p[i]);
+    for (let i = 0; i < n; i++) p[i] = Math.max(-1, Math.min(1, p[i] + (tau / lambda) * (x[(i + 1) % n] - x[i])));
+  }
+  for (let i = 0; i < n; i++) x[i] = src[i] - lambda * (p[(i - 1 + n) % n] - p[i]);
+  return x;
+}
+let y;
+{
+  const pre = smoothRing(raw, 15);
+  const K = 5, m = Math.floor(N / K);
+  const coarseY = new Float64Array(m);
+  for (let j = 0; j < m; j++) coarseY[j] = pre[j * K];
+  const tv = tvRing(coarseY, TV_LAMBDA / K);
+  const back = new Float64Array(N);
+  for (let i = 0; i < N; i++) { const f = i / K, j = Math.floor(f) % m, t = f - Math.floor(f); back[i] = tv[j] * (1 - t) + tv[(j + 1) % m] * t; }
+  y = smoothRing(back, SIGMA_Y);
+}
 // Trainer limit: smooth again only where a 20 m stretch is too steep.
 let capped = 0;
 for (let pass = 0; pass < 60; pass++) {
@@ -179,6 +206,18 @@ for (let pass = 0; pass < 60; pass++) {
   capped = pass + 1;
   const soft = smoothRing(y, 25);
   for (let i = 0; i < N; i++) if (steep[i]) y[i] = soft[i];
+}
+// Still too steep after that (a DEM pit or spike on a steep road): clamp the rise per metre,
+// forward and back round the ring, then round off the corners the clamp leaves.
+const steepest = () => { let m = 0; for (let i = 0; i < N; i++) m = Math.max(m, Math.abs(y[(i + 20) % N] - y[i]) / 20); return m; };
+for (let round = 0; round < 8 && steepest() > MAX_GRADE; round++) {
+  const g = MAX_GRADE - 0.01 - round * 0.005;
+  for (let k = 0; k < 4; k++) {
+    for (let i = 1; i <= N; i++) { const a = y[(i - 1) % N], j = i % N; y[j] = Math.max(a - g, Math.min(a + g, y[j])); }
+    for (let i = N - 2; i >= -1; i--) { const a = y[(i + 1 + N) % N], j = (i + N) % N; y[j] = Math.max(a - g, Math.min(a + g, y[j])); }
+  }
+  y = smoothRing(y, 6);
+  console.log(`grade clamp at ${(g * 100).toFixed(1)} % per metre (round ${round + 1})`);
 }
 let maxG = 0, maxAt = 0;
 for (let i = 0; i < N; i++) { const g = Math.abs(y[(i + 20) % N] - y[i]) / 20; if (g > maxG) { maxG = g; maxAt = i; } }
@@ -191,6 +230,7 @@ if (maxG > MAX_GRADE + 0.003) throw new Error('still over the trainer limit');
 const STEP = 20, n20 = Math.floor(N / STEP);
 const at = (i) => y[Math.min(N - 1, i * STEP)];
 const found = [];
+const gentle = [];
 {
   let base = 0, top = 0;
   const push = () => {
@@ -198,7 +238,10 @@ const found = [];
     while (a + 25 < b && at(a + 25) - at(a) < 7.5) a += 1;
     while (b - 25 > a && at(b) - at(b - 25) < 7.5) b -= 1;
     const gain = at(b) - at(a), len = (b - a) * STEP;
-    if (gain >= 50 && gain / len >= 0.025) found.push({ from: a * STEP, to: b * STEP, gain, avg: gain / len });
+    if (gain < 50 || gain / len < 0.025) return;
+    // The game times climbs over 3 % (route.test.ts rule). A gentler rise stays plain road.
+    if (gain / len <= 0.03) { gentle.push({ from: a * STEP, to: b * STEP, gain, avg: gain / len }); return; }
+    found.push({ from: a * STEP, to: b * STEP, gain, avg: gain / len });
   };
   for (let i = 1; i < n20; i++) {
     const h = at(i);
@@ -208,6 +251,7 @@ const found = [];
   }
   push();
 }
+for (const c of gentle) console.log(`rise, not a timed climb (${(c.avg * 100).toFixed(1)} %): km ${(c.from / 1000).toFixed(1)}–${(c.to / 1000).toFixed(1)}, ${Math.round(c.gain)} m`);
 for (const c of found) console.log(`climb: km ${(c.from / 1000).toFixed(1)}–${(c.to / 1000).toFixed(1)}, ${((c.to - c.from) / 1000).toFixed(1)} km, ${Math.round(c.gain)} m, ${(c.avg * 100).toFixed(1)} %, top ${Math.round(y[c.to])} m`);
 if (found.length !== cfg.climbs.length) throw new Error(`found ${found.length} climbs, the config names ${cfg.climbs.length}`);
 if (found[0] && found[0].from < 300) throw new Error('the ride starts on a climb: move the start');
@@ -229,11 +273,13 @@ const climbs = found.map((c, k) => ({
 }));
 
 // ---------------------------------------------------------------- towns (made-up names on real villages)
-const towns = cfg.towns.map((t) => {
+// A village whose centre is over 700 m from the road is not on it: no street. Closer, the street
+// sits where the road passes the village.
+const towns = cfg.towns.flatMap((t) => {
   const { i, d } = nearestIndex(t.at[0], t.at[1]);
-  if (d > 400) console.log(`!! ${t.name} is ${Math.round(d)} m off the road`);
+  if (d > 700) { console.log(`!! ${t.name} is ${Math.round(d)} m off the road: left out`); return []; }
   const half = t.length / 2;
-  return { name: t.name, fromM: Math.max(0, Math.round(i - half)), toM: Math.min(N - 1, Math.round(i + half)) };
+  return [{ name: t.name, fromM: Math.max(0, Math.round(i - half)), toM: Math.min(N - 1, Math.round(i + half)) }];
 }).sort((a, b) => a.fromM - b.fromM);
 for (const t of towns) console.log(`town ${t.name}: ${t.fromM}–${t.toM} m`);
 
@@ -302,6 +348,92 @@ const bin = Buffer.concat([Buffer.from(toU16(fine).buffer), Buffer.from(toU16(co
 fs.mkdirSync(path.join(ROOT, 'src/assets/terrain'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, `src/assets/terrain/${id}.bin`), bin);
 
+// ---------------------------------------------------------------- lakes (OpenStreetMap water by the road)
+// Lakes and reservoirs over 2 ha within 300 m of the road, fetched once (Overpass, cached in
+// data/osm/loop-<id>-lakes.json). Drawn and carved by the world like the real climbs' lakes
+// (world/mappedPlaces.ts, terrainField.carveLake). Rivers are left out. Names stay internal:
+// the polygon gets a plain label.
+const lakesFile = path.join(ROOT, `data/osm/loop-${id}-lakes.json`);
+if (!fs.existsSync(lakesFile)) {
+  const pts = [];
+  for (let i = 0; i < N; i += 250) { const p = toLL(line[i].x, line[i].z); pts.push(`${p.lat.toFixed(5)},${p.lon.toFixed(5)}`); }
+  const q = `[out:json][timeout:90];(way(around:300,${pts.join(',')})[natural=water];relation(around:300,${pts.join(',')})[natural=water];);out geom;`;
+  let text = '';
+  for (const host of ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+    try {
+      const res = await fetch(host, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'User-Agent': 'route-research/1.0', 'Content-Type': 'application/x-www-form-urlencoded' } });
+      text = await res.text();
+      if (text.startsWith('{')) break;
+    } catch { /* next mirror */ }
+  }
+  if (!text.startsWith('{')) throw new Error('Overpass did not answer for the lakes; try again later');
+  fs.writeFileSync(lakesFile, text);
+}
+const rings = [];
+for (const el of JSON.parse(fs.readFileSync(lakesFile, 'utf8')).elements) {
+  const t = el.tags ?? {};
+  if (/river|stream|canal|ditch|drain|wastewater/.test(t.water ?? '') || t.waterway) continue;
+  if (el.type === 'way' && el.geometry?.length > 3) rings.push(el.geometry.map((g) => [g.lat, g.lon]));
+  if (el.type === 'relation') {
+    // Join the outer members end to end into rings.
+    const parts = (el.members ?? []).filter((m) => m.role === 'outer' && m.geometry?.length > 1).map((m) => m.geometry.map((g) => [g.lat, g.lon]));
+    while (parts.length) {
+      let ring = parts.shift();
+      for (let grown = true; grown && parts.length; ) {
+        grown = false;
+        const end = ring.at(-1);
+        for (let k = 0; k < parts.length; k++) {
+          const p = parts[k], same = (a, b) => a[0] === b[0] && a[1] === b[1];
+          if (same(p[0], end)) ring = ring.concat(p.slice(1));
+          else if (same(p.at(-1), end)) ring = ring.concat(p.slice(0, -1).reverse());
+          else continue;
+          parts.splice(k, 1); grown = true; break;
+        }
+      }
+      if (ring.length > 3) rings.push(ring);
+    }
+  }
+}
+const ringXZ = (latlon) => { const x = [], z = []; for (const [lat, lon] of latlon) { const p = toXZ({ lat, lon }); x.push(Math.round(p.x * 10) / 10); z.push(Math.round(p.z * 10) / 10); } if (x.length > 3 && x[0] === x.at(-1) && z[0] === z.at(-1)) { x.pop(); z.pop(); } return { x, z }; };
+const area = (r) => { let a = 0; for (let i = 0, j = r.x.length - 1; i < r.x.length; j = i++) a += (r.x[j] + r.x[i]) * (r.z[j] - r.z[i]); return Math.abs(a / 2); };
+const inRing = (px, pz, r) => { let inside = false; for (let i = 0, j = r.x.length - 1; i < r.x.length; j = i++) if ((r.z[i] > pz) !== (r.z[j] > pz) && px < ((r.x[j] - r.x[i]) * (pz - r.z[i])) / (r.z[j] - r.z[i] || 1e-9) + r.x[i]) inside = !inside; return inside; };
+const ringDist = (px, pz, r) => { let best = Infinity; for (let i = 0, j = r.x.length - 1; i < r.x.length; j = i++) { const dx = r.x[i] - r.x[j], dz = r.z[i] - r.z[j], l2 = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((px - r.x[j]) * dx + (pz - r.z[j]) * dz) / l2)); best = Math.min(best, Math.hypot(px - (r.x[j] + dx * t), pz - (r.z[j] + dz * t))); } return best; };
+const lakes = [];
+for (const latlon of rings) {
+  const r = ringXZ(latlon);
+  const a = area(r);
+  if (a < 20000) continue;
+  let shore = Infinity, crosses = false;
+  const near = [];
+  for (let i = 0; i < N; i += 3) {
+    const d = ringDist(line[i].x, line[i].z, r);
+    shore = Math.min(shore, d);
+    if (d < 40) near.push(y[i]);
+    if (!crosses && inRing(line[i].x, line[i].z, r) && d > 12) crosses = true;
+  }
+  if (shore > 300) continue;
+  if (crosses) { console.log(`!! a lake of ${(a / 1e4).toFixed(1)} ha lies under the road (a bridge or a wrong polygon): left out`); continue; }
+  // Over water the DEM is the flat surface: the median of the grid inside is the level. Never
+  // above the road beside the shore (the road may climb past a small lake); a lake too small for
+  // the grid takes the road's height less 0.8 m.
+  const hs = [];
+  const bx0 = Math.min(...r.x), bx1 = Math.max(...r.x), bz0 = Math.min(...r.z), bz1 = Math.max(...r.z);
+  for (let gz = Math.max(0, Math.ceil((bz0 - fine.z0) / fine.cell)); gz < fine.h && fine.z0 + gz * fine.cell <= bz1; gz++) {
+    for (let gx = Math.max(0, Math.ceil((bx0 - fine.x0) / fine.cell)); gx < fine.w && fine.x0 + gx * fine.cell <= bx1; gx++) {
+      if (inRing(fine.x0 + gx * fine.cell, fine.z0 + gz * fine.cell, r)) hs.push(demAtXZ(fine.x0 + gx * fine.cell, fine.z0 + gz * fine.cell));
+    }
+  }
+  hs.sort((p, q) => p - q);
+  near.sort((p, q) => p - q);
+  const byRoad = near.length ? near[Math.floor(near.length / 2)] - 0.8 : Infinity;
+  const byDem = hs.length >= 3 ? hs[Math.floor(hs.length * 0.5)] - 0.3 : Infinity;
+  const level = Math.min(byRoad, byDem);
+  if (!Number.isFinite(level)) continue;
+  const label = `lake ${lakes.length + 1}`;
+  console.log(`${label}: ${(a / 1e4).toFixed(1)} ha, shore ${shore.toFixed(0)} m from the road, water ${level.toFixed(1)} m`);
+  lakes.push({ name: label, level: Math.round(level * 10) / 10, ...r });
+}
+
 // ---------------------------------------------------------------- loop file
 const r1 = (v) => Math.round(v * 10) / 10;
 const secLen = cuts.map((c, s) => (cuts[s + 1] ?? N) - c);
@@ -317,9 +449,10 @@ const loop = {
   climbs,
   towns,
   track: {
-    source: 'Road line © OpenStreetMap contributors (ODbL), routed with BRouter. Terrain and road height: Terrain Tiles (SRTM and others).',
+    source: `Road line${lakes.length ? ' and lakes' : ''} © OpenStreetMap contributors (ODbL), routed with BRouter. Terrain and road height: Terrain Tiles (SRTM and others).`,
     origin: { lat: +lat0.toFixed(7), lon: +lon0.toFixed(7) },
     loop: true,
+    ...(lakes.length ? { places: { lakes, lots: [] } } : {}),
     sections: secLen,
     x: out.map((p) => r1(p.x)),
     z: out.map((p) => r1(p.z)),
