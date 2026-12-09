@@ -22,6 +22,7 @@ import { buildSettlements, type Signal } from './settlement';
 import { buildMappedPlaces } from './mappedPlaces';
 import { buildRetainingWalls, stoneOf } from './retainingWallMesh';
 import { planRetainingWalls, type RetainingWalls } from './retainingWalls';
+import { portalViews } from './roadWorks';
 import { Site, styleFor } from './site';
 import { rightVector } from './road';
 import { ChunkBuilder } from './terrainChunk';
@@ -101,6 +102,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   const walls = planRetainingWalls(route, field, built ? (x, z) => !built.free(x, z, 0, 1.6, 1.6) : undefined);
   const wallCircles = walls.clearings();
   for (let i = 0; i < wallCircles.length; i += 3) props.clearing(wallCircles[i], wallCircles[i + 1], wallCircles[i + 2]);
+  const views = portalViews(route, field);
+  for (let i = 0; i < views.length; i += 3) props.clearing(views[i], views[i + 1], views[i + 2]);
   const stones = wallStones(route.def);
   const tint = new ChunkBuilder(field, route.def.seed);
   const stonework = buildRetainingWalls(walls, (x, y, z) => tint.faceColor(x, y, z, 1, 1, 0.5), (bend) => stoneOf(stones, bend, route.def.seed));

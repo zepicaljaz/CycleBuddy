@@ -113,6 +113,15 @@
    ],
    "name": "Cesta na Mangart",
    "length": 133
+  },
+  {
+   "kind": "toll",
+   "from": 17190,
+   "to": 17190,
+   "length": 0,
+   "side": -1,
+   "off": 0,
+   "note": "Saddle parking barrier, placed by hand (not mapped in OSM)."
   }
  ]
 }

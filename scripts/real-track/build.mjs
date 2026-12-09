@@ -392,8 +392,12 @@ const CONFIGS = {
     // No published numbered series. Signs count up from the foot, on the sharp bends only.
     hairpins: 'up',
     // Log pod Mangartom from the start of the ride to the village node (Gorenji Log); the
-    // houses come from OpenStreetMap (buildings.mjs).
-    towns: [{ name: 'Log pod Mangartom', fromM: 0, toM: 1250 }],
+    // houses come from OpenStreetMap (buildings.mjs). Strmec na Predelu: the hamlet node
+    // (OSM 89237561) is 19 m off the road at 4.75 km; its houses show where you are.
+    towns: [
+      { name: 'Log pod Mangartom', fromM: 0, toM: 1250 },
+      { name: 'Strmec na Predelu', fromM: 4600, toM: 4900 },
+    ],
   },
 };
 

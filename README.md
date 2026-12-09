@@ -194,7 +194,7 @@ cyclebuddy/
 | `props.ts`, `batch.ts`, `models.ts`, `geometry.ts`, `materials.ts`, `textures.ts` | Shared model building, merging and instancing |
 | `isosurface.ts` | Meshes a blended distance field (surface nets) for organic shapes a loft cannot make in one piece |
 | `propAssets.ts` | Loads the Blender tree and rock models (`assets/models/`) on ride start; terrain falls back to the code-built ones in `models.ts` |
-| `roadWorks.ts` | Tunnels (rock bore, portal walls), avalanche galleries, bridges (parapets, deck, piers, the arch viaduct) and toll booths from `Route.works`, and the bike's lamp for tunnels (`withLamp`, `setLamp`) |
+| `roadWorks.ts` | Tunnels (rock bore, portal walls), avalanche galleries, bridges (parapets, deck, piers, the arch viaduct) and toll booths from `Route.works`, the bike's lamp for tunnels (`withLamp`, `setLamp`) and the tree-free views out of each portal (`portalViews`) |
 | `landmarks.ts` | OpenStreetMap landmarks on the real roads (Russian Chapel, mountain huts, wayside shrines and crosses), from `routes/real/landmarks.json` |
 | `skyLight.ts` | The sky's diffuse light as spherical harmonics, added to the matte (Lambert) materials in place of the environment map |
 | `atmosphere.ts`, `water.ts`, `mappedPlaces.ts`, `verge.ts`, `road.ts` | Sky, light and fog presets; water; OpenStreetMap lakes and parking lots on a real road; grass verge; road surface |

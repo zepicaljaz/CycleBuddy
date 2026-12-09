@@ -455,14 +455,25 @@ Built with `node scripts/real-track/build.mjs mangart`. Same rules as Vršič, w
   rides it anyway, as the road was built.
 - Five unlit rock tunnels on the Mangart road (OSM `tunnel=yes`): 137 m at 9.9 km, 283 m at
   11.0 km, 35 m at 11.8 km, 183 m at 12.1 km, 133 m at 14.4 km (metres along the track, from
-  Log). The toll booth is OSM's node, 8.26 km, left of the road. Bridges: 50 m at 1.24 km,
-  26 m, the viaduct, and two short ones on the Mangart road.
+  Log). The toll booth is OSM's node, 8.26 km, left of the road. A second barrier stands at the
+  saddle parking at the top, 17.19 km: OSM maps none there, so it is placed by hand
+  (`EXTRA` in `works.mjs`, with a `note`; asked for in Dec 2026). Bridges: 50 m at 1.24 km,
+  26 m, the viaduct, and two short ones on the Mangart road. There is no bridge near 12 km:
+  what looked like one was the road at 11.54 km crossing 22 m over the second tunnel on a
+  thin fin of ground; it now runs on the mountain over the tunnel (see "Ground over tunnels
+  and galleries").
+- The steepest bit: climbfinder gives "steepest 100 m 18.8 %", but no published source says
+  where it is, and the charts the climb is built from print 0.5-1.1 km averages. The game
+  does not invent a ramp to show it (house rule: gradients only from published profiles).
 - The real road is 3.5-4 m wide; the game's is 7.6 m, so the bores are sized to the game's
   road (`BORE_HALF`), not the real ones (about 4 m wide, 2.2 m `maxheight`).
 - 20 bends over 120° are found; there is no published numbered series (`hairpinsKnown: false`).
   Signs count up from the foot. The bends stay as mapped (`minRadius: 0`).
 - Log pod Mangartom is built from its OpenStreetMap houses (`buildings.mjs`: 176 buildings,
-  131 on the street front, 19-1,362 m from the valley end). `landmarks.mjs` adds three wayside
+  131 on the street front, 19-1,362 m from the valley end). Strmec na Predelu, the hamlet
+  under the Predel road (OSM node 89237561, 19 m off the road at 4.75 km), is a town too
+  (4,555-4,902 m, 31 buildings, 30 houses on the road): it tells the rider where they are.
+  Real towns get no tower block (one 40 m tower stood over Log pod Mangartom). `landmarks.mjs` adds three wayside
   shrines and crosses beside the road (the mountain hut at the saddle is further than 180 m).
 - Land cover: OpenStreetMap then ESA WorldCover. Overpass timed out on the one query for the
   first build (WorldCover only); the rebuild on 8 Dec 2026 got the answer from maps.mail.ru.
@@ -568,12 +579,79 @@ In the game:
 - Nothing else stands in them: no fences, stone wall blocks, hairpin plates or side roads on
   a structure or a portal's approach; a km stone moves just past it; buildings, car parks and
   huts keep 24 m off (`Site.reserveStrip`, trees stay).
-- Tests: `src/routes/real/works.test.ts` (files, marks up and down, excerpts, Großglockner)
+- Structures OSM does not map go in `EXTRA` in `works.mjs`, per road, each with a `note`
+  saying why (no OSM id): the Mangart saddle barrier.
+- Tests: `src/routes/real/works.test.ts` (files, marks up and down, excerpts, Großglockner),
+  `src/world/structureGround.test.ts` (every tunnel and gallery on every real road, see
+  "Ground over tunnels and galleries")
   and the Mangart block in `track.test.ts` (portals where OSM has them, ground over the bores,
   the gorge under the viaduct 50 m deep or more and nowhere steeper than 4:1).
 - Looked at in the browser (Dec 2026): `?scene=world&route=<id>&s=<m>&cam=chase` rides into a
   tunnel or gallery with the first-person camera and the lamp; `preview.free(...)` puts the
   camera beside or under a structure.
+
+## Ground over tunnels and galleries
+
+What went wrong on Mangart and Giau (Dec 2026), and the rules that came out of it. Any new
+road with a tunnel or gallery gets them for free; `src/world/structureGround.test.ts` checks
+them on every real road that has one. Add the road to its `ROADS` list.
+
+The problems:
+
+- Tunnels stood on their own with no hill above them, or with a lid of ground over the bore
+  that fell away at its edges. The tunnel looked as if it had no reason to be there.
+- "Walls" inside a tunnel: 8 m ground triangles poking through the bore. Each corner was
+  above the vault, but a triangle between them came down through it. That happens wherever
+  the ground over the tunnel is shaped by the nearest road sample: where another road passes
+  over the tunnel (Mangart's 11.54 km over the second tunnel), the ground there belonged to
+  that road and sagged into the bore.
+- A road over a tunnel stood on a thin fin of ground: it looked like a bridge.
+- Galleries stood in front of nothing: their roof was level with flat ground, and the hill
+  that sends avalanches onto them was missing.
+- After a portal the valley was hidden by a flat ledge at road height and a row of trees.
+
+The rules (`TerrainField.findMasses` / `overStructure`, `overWork`, `roadWorks.portalViews`):
+
+1. **Shape the ground on the structure's own line, never on the nearest road.** Each tunnel
+   and gallery (the way down shares the way up's) gets one "mass", found from the work marks
+   once per field. Every point near it takes the nearest sample of that structure, so another
+   road passing over or beside it cannot change the shape. Nearest-road shaping draws a seam
+   wherever two roads' areas meet; at a tunnel that seam is a wall in the bore.
+2. **A tunnel goes through a mountain.** Over the bore the rock is at least `ROOF` (8.6 m)
+   above the road, for `MASS_PLATEAU` (8 m) past each side of the bore, and rises from the
+   portals inward (0.35 per metre, up to 16 m), then falls at 0.75 to the natural ground. It
+   is checked on the drawn mesh: `groundMesh(x, z, 8)` across the bore must clear the vault
+   (3 m walls and the round crown) by 0.3 m from 4 m inside each portal.
+3. **A road over a tunnel keeps its own ground.** The rock under another road stays 2 m below
+   that road, with room growing at 0.75 per metre off the bore (`cap`). The road leading out
+   of a portal is not "over" the tunnel and is ignored. Near any open road the rock may rise
+   beside it like a cutting, never over it.
+4. **In front of a portal the cutting is on the uphill side only.** The valley side stays
+   open, as on the real roads.
+5. **A gallery stands under a slope.** Behind its back wall the ground starts at the roof and
+   climbs (0.45 per metre for 22 m, then falls back at 0.7), fading out over 20 m past its
+   ends. The valley side stays open: the pillars look out over it. Only roads on the uphill
+   side limit that slope; a hairpin leg below on the valley side does not (Giau's middle
+   gallery was flat behind until this).
+6. **The valley side falls with the real ground.** Near the road the ground is a bench at the
+   road's height, out to 40 m. Where the real ground falls away below the road, the bench
+   falls with it from a few metres past the verge: the drop is the DEM's own drop from the DEM
+   under the road (`fine().under`, open road samples only, not tunnels or bridges), so a road
+   that the profile puts above or below the DEM does not get an embankment. The 0.9 floor
+   still keeps it from being a wall. Not near a town (the town's share of the nearby road,
+   any leg, `fine().town`): houses stand on the bench.
+7. **A view out of every portal.** For 160 m past each portal, either way along the road, the
+   valley side has no trees where the ground falls 8 m or more within 40 m
+   (`portalViews`, as tree clearings).
+8. **Check it in the browser**, from inside each bore (first person, `preview.free` at 1.7 m
+   over the road looking along it) and from outside each portal, before calling it done.
+
+Hairpin banks that met it: at the inside of a tight bend the nearest road jumps from one
+stretch to the other and each can have its own partner leg (Mangart's summit ring: an 8 m
+step 25 m off the road). The bank is now interpolated between road samples (`bankAt`),
+blended with the other stretch's bank over the last 6 m before the switch
+(`otherStretch`), and two near-tied partner legs are blended where they would put the bank
+metres apart (`otherLegs`).
 
 ## Hairpins and the ground mesh
 

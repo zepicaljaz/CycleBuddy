@@ -379,7 +379,9 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
     const front = FRONT + 18 + rng() * 6;
     if (site.put(b, s, side, front, { minRoad: front - 1.5 })) backLot(site, s, side, front, b);
   }
-  if ((town.real ? town.real.front.length >= REAL_TOWER : half > 95) && site.style !== 'moor') {
+  // Never on a real road: none of its towns has a tower block, and a 40 m one stood over
+  // Log pod Mangartom like a skyscraper (Dec 2026).
+  if (!town.real && half > 95 && site.style !== 'moor') {
     for (let i = 0; i < 6; i++) {
       const s = town.s0 + 20 + rng() * (2 * half - 40);
       const front = FRONT + 22 + rng() * 6;
@@ -407,8 +409,6 @@ function nameBoards(site: Site, town: TownSpan): void {
 
 /** Fewer street-front houses than this is a hamlet or village: houses and yards only. */
 export const REAL_VILLAGE = 40;
-/** A real town this big (street-front houses) may get a tower block behind. */
-export const REAL_TOWER = 120;
 /** Nudges (metres along the road) tried when a house does not fit exactly where the map has it. */
 const NUDGE = [0, 3, -3, 6, -6];
 /** A village house on its own may move further: there is no street front to keep. */

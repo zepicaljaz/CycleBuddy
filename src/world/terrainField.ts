@@ -53,6 +53,27 @@ export const ROOF = BORE_CROWN + 2.4;
 /** The hole the ground mesh leaves at a portal, metres in front of it and behind it. */
 const MOUTH_OUT = 0.35;
 const MOUTH_IN = 6;
+/** The rock over one tunnel, or the slope over one gallery, on its own line (TerrainField.overStructure). */
+interface Mass {
+  gallery: boolean;
+  /** First and last road sample inside the structure (the way up). */
+  i0: number;
+  i1: number;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  /** Per sample from i0: the most the rock may rise over ROOF, so it stays under a road above. */
+  cap: Float32Array;
+}
+
+/** The rock over a tunnel: this flat past the bore's side before it falls away (8 m mesh cells stay above the bore). */
+const MASS_PLATEAU = 8;
+/** It rises this much per metre in from a portal... */
+const MASS_RISE = 0.35;
+/** ...up to this much over ROOF. */
+const MASS_HUMP = 16;
+
 /** The valley under one bridge, on its chord (see TerrainField.underBridge). */
 interface Gorge {
   cx: number;
@@ -120,6 +141,11 @@ interface Tile {
   dist: Float32Array;
   esum: Float32Array;
   wsum: Float32Array;
+  /** Real ground under the road (DEM at the open road samples), weighted like esum; and its weights. */
+  gsum: Float32Array;
+  gw: Float32Array;
+  /** Town road samples, weighted like esum (divide by wsum for the share). */
+  tsum: Float32Array;
   /** Road sample that owns this cell, or -1. */
   near: Int32Array;
 }
@@ -265,6 +291,7 @@ export class TerrainField {
   private readonly workLength: Float32Array | null;
   private readonly workDrop: Float32Array | null;
   private readonly gorges: Gorge[];
+  private masses: Mass[] = [];
   /** Tunnel portals (x, z pairs), so the chunk builder only looks for mouths near them. */
   readonly portals: Float32Array;
 
@@ -333,6 +360,11 @@ export class TerrainField {
       const px = this.rx[i];
       const pz = this.rz[i];
       const py = this.ry[i];
+      // The real ground under the road, where there is road on the ground: in a tunnel it is
+      // the mountain on top, on a bridge the gorge below.
+      const under = this.dem && !(this.work && this.work[i]) ? this.demAt(px, pz) : null;
+      const gy = under && under.w > 0.99 ? under.h : NaN;
+      const inTown = this.town !== null && this.town[i] === 1;
       const cx = Math.floor(px / CELL);
       const cz = Math.floor(pz / CELL);
       for (let dz = -r; dz <= r; dz++) {
@@ -361,6 +393,11 @@ export class TerrainField {
           const w = Math.exp(-d2 * inv2s2);
           tile.esum[idx] += w * py;
           tile.wsum[idx] += w;
+          if (gy === gy) {
+            tile.gsum[idx] += w * gy;
+            tile.gw[idx] += w;
+          }
+          if (inTown) tile.tsum[idx] += w;
         }
       }
     }
@@ -454,6 +491,7 @@ export class TerrainField {
       }
     }
     this.placeIsland();
+    this.masses = this.findMasses();
   }
 
   /** Where the lake island sits, when this route has one. */
@@ -513,6 +551,9 @@ export class TerrainField {
         dist: new Float32Array(TILE * TILE).fill(1e9),
         esum: new Float32Array(TILE * TILE),
         wsum: new Float32Array(TILE * TILE),
+        gsum: new Float32Array(TILE * TILE),
+        gw: new Float32Array(TILE * TILE),
+        tsum: new Float32Array(TILE * TILE),
         near: new Int32Array(TILE * TILE).fill(-1),
       };
       this.tiles.set(k, t);
@@ -520,12 +561,15 @@ export class TerrainField {
     return t;
   }
 
-  private cellValue(gx: number, gz: number, out: { d: number; e: number; w: number }) {
+  private cellValue(gx: number, gz: number, out: { d: number; e: number; w: number; g: number; gw: number; t: number }) {
     const t = this.tileFor(gx, gz, false);
     if (!t) {
       out.d = 1e9;
       out.e = 0;
       out.w = 0;
+      out.g = 0;
+      out.gw = 0;
+      out.t = 0;
       return;
     }
     const lx = gx - Math.floor(gx / TILE) * TILE;
@@ -534,13 +578,16 @@ export class TerrainField {
     out.d = t.dist[idx];
     out.e = t.esum[idx];
     out.w = t.wsum[idx];
+    out.g = t.gsum[idx];
+    out.gw = t.gw[idx];
+    out.t = t.tsum[idx];
   }
 
   private tmp = [
-    { d: 0, e: 0, w: 0 },
-    { d: 0, e: 0, w: 0 },
-    { d: 0, e: 0, w: 0 },
-    { d: 0, e: 0, w: 0 },
+    { d: 0, e: 0, w: 0, g: 0, gw: 0, t: 0 },
+    { d: 0, e: 0, w: 0, g: 0, gw: 0, t: 0 },
+    { d: 0, e: 0, w: 0, g: 0, gw: 0, t: 0 },
+    { d: 0, e: 0, w: 0, g: 0, gw: 0, t: 0 },
   ];
 
   /** A high mountain gets the shelf cut on most of its steep road, not just scattered stretches. */
@@ -809,7 +856,7 @@ export class TerrainField {
   }
 
   /** Bilinear lookup of approximate road distance and smoothed road elevation. */
-  private fine(x: number, z: number): { d: number; elev: number; w: number } {
+  private fine(x: number, z: number): { d: number; elev: number; w: number; under: number; town: number } {
     const fx = x / CELL - 0.5;
     const fz = z / CELL - 0.5;
     const gx = Math.floor(fx);
@@ -825,7 +872,11 @@ export class TerrainField {
     const dist = missing ? 1e9 : lerp(lerp(a.d, b.d, tx), lerp(c.d, d.d, tx), tz);
     const e = lerp(lerp(a.e, b.e, tx), lerp(c.e, d.e, tx), tz);
     const w = lerp(lerp(a.w, b.w, tx), lerp(c.w, d.w, tx), tz);
-    return { d: dist, elev: w > 1e-9 ? e / w : 0, w };
+    const g = lerp(lerp(a.g, b.g, tx), lerp(c.g, d.g, tx), tz);
+    const gw = lerp(lerp(a.gw, b.gw, tx), lerp(c.gw, d.gw, tx), tz);
+    // NaN where no open road is near: no real ground to compare with.
+    const town = lerp(lerp(a.t, b.t, tx), lerp(c.t, d.t, tx), tz);
+    return { d: dist, elev: w > 1e-9 ? e / w : 0, w, under: gw > 1e-4 && gw > w * 0.5 ? g / gw : NaN, town: w > 1e-9 ? town / w : 0 };
   }
 
   coarseAt(x: number, z: number): number {
@@ -838,6 +889,39 @@ export class TerrainField {
     const W = this.coarseW;
     const c = this.coarse;
     return lerp(lerp(c[gz * W + gx], c[gz * W + gx + 1], tx), lerp(c[(gz + 1) * W + gx], c[(gz + 1) * W + gx + 1], tx), tz);
+  }
+
+  /**
+   * The nearest point of another stretch of road within `reach`: more than 12 samples along
+   * from `roadI` and seen from (x, z) at more than 60° from it, so it is across a bend, not
+   * the same stretch further on (nor the way back down laid on top of it).
+   */
+  private otherStretch(x: number, z: number, roadI: number, reach: number): { i: number; d: number; elev: number } | null {
+    const cx = Math.floor(x / HASH_CELL);
+    const cz = Math.floor(z / HASH_CELL);
+    const ax = this.rx[roadI] - x, az = this.rz[roadI] - z;
+    const al = Math.hypot(ax, az) || 1;
+    let best = -1;
+    let bestD2 = reach * reach;
+    const span = Math.ceil(reach / HASH_CELL);
+    for (let dz = -span; dz <= span; dz++) {
+      for (let dx = -span; dx <= span; dx++) {
+        const arr = this.hash.get(key(cx + dx, cz + dz));
+        if (!arr) continue;
+        for (const i of arr) {
+          const along = Math.abs(i - roadI);
+          if (Math.min(along, this.n - along) <= 12) continue;
+          const bx = this.rx[i] - x, bz = this.rz[i] - z;
+          const d2 = bx * bx + bz * bz;
+          if (d2 >= bestD2) continue;
+          if ((ax * bx + az * bz) / (al * (Math.sqrt(d2) || 1)) > 0.5) continue;
+          bestD2 = d2;
+          best = i;
+        }
+      }
+    }
+    if (best < 0) return null;
+    return { i: best, d: Math.sqrt(bestD2), elev: this.ry[best] };
   }
 
   /** Exact distance to the road centreline and the road elevation there (within ~32 m). */
@@ -1236,7 +1320,17 @@ export class TerrainField {
       // asphalt sits on a bench; low-poly facets come from a little noise.
       const real = this.demAt(x, z);
       if (real.w > 0) {
-        const ground = lerp(local, real.h, smoothstep(40, 220, d));
+        const far = smoothstep(40, 220, d);
+        let ground = lerp(local, real.h, far);
+        // Where the real ground falls away below the road (the valley side), the ground
+        // falls with it from a few metres past the verge: the DEM's own drop, measured from
+        // the DEM under the road, so a road built above or below the DEM does not get an
+        // embankment. Without it the bench stayed level 40 m out and hid the valley
+        // (Mangart after the second tunnel). The 0.9 floor below keeps it from being a wall.
+        // Not in a town: its houses stand on the bench. The town's share of the nearby road
+        // (any leg of it) turns the fall off smoothly.
+        const fall = (f.under - real.h) * (1 - Math.min(1, f.town * 4));
+        if (fall > 0) ground -= fall * smoothstep(ROAD_HALF_WIDTH + 8, 60, d) * (1 - far);
         const facets = noise.fbm(x / 160, z / 160, 2) * 4 * smoothstep(20, 140, d);
         natural = lerp(natural, ground + facets + bumps, real.w);
       }
@@ -1318,9 +1412,18 @@ export class TerrainField {
     // the grid that step is a triangular fin. A town turns the rock cut off,
     // but the two carriageways are still there.
     if (roadI >= 0 && d < 80) {
-      const bank = this.pairBank(x, z, d, roadI, roadElev);
-      if (bank && d >= ROAD_HALF_WIDTH + 1.6) h = lerp(pitched, bank.h, bank.w);
-      else h = pitched;
+      h = d >= ROAD_HALF_WIDTH + 1.6 ? this.bankAt(x, z, d, roadI, roadElev, pitched) : pitched;
+      // On the inside of a tight bend the nearest road jumps from one stretch to the other, and
+      // each can have a different partner leg (Mangart's summit ring: an 8 m step 25 m off the
+      // road). Blend with the other stretch's bank over the last 6 m before the switch, so both
+      // sides meet at the same height.
+      if (d >= ROAD_HALF_WIDTH + 1.6) {
+        const o = this.otherStretch(x, z, roadI, d + 6);
+        if (o) {
+          const h2 = this.bankAt(x, z, o.d, o.i, o.elev, pitched);
+          h = lerp(h2, h, 0.5 + 0.5 * smoothstep(0, 6, o.d - d));
+        }
+      }
     } else {
       h = pitched;
     }
@@ -1380,10 +1483,135 @@ export class TerrainField {
     }
     if (this.walls && roadI >= 0) h = this.underWall(x, z, h);
     if (this.work && roadI >= 0 && this.work[roadI]) h = this.overWork(x, z, h, d, roadI, roadElev);
+    if (this.masses.length) h = this.overStructure(x, z, h, d, roadI, roadElev);
     if (this.gorges.length) h = this.underBridge(x, z, h, d, roadI);
     h = this.carveLake(x, z, h, d);
     h = this.applyPads(x, z, this.raiseIsland(x, z, h, d));
     h = this.paveLot(x, z, h, d, roadElev);
+    return h;
+  }
+
+  /**
+   * Tunnels and galleries, one entry each (the way back down carries the same marks and is
+   * skipped), with how high the rock over each sample may rise before it reaches a road that
+   * runs above it (Mangart's road crosses over its own tunnels).
+   */
+  private findMasses(): Mass[] {
+    const work = this.work;
+    const depth = this.workDepth;
+    const out: Mass[] = [];
+    if (!work || !depth) return out;
+    const n = this.n;
+    const roofed = (i: number) => (work[i] === W_TUNNEL || work[i] === W_GALLERY) && depth[i] > 0;
+    for (let i = 0; i < n; i++) {
+      if (!roofed(i) || (i > 0 && roofed(i - 1) && work[i - 1] === work[i])) continue;
+      let j = i;
+      while (j + 1 < n && roofed(j + 1) && work[j + 1] === work[i]) j++;
+      const mx = (this.rx[i] + this.rx[j]) / 2, mz = (this.rz[i] + this.rz[j]) / 2;
+      if (out.some((m) => Math.hypot((this.rx[m.i0] + this.rx[m.i1]) / 2 - mx, (this.rz[m.i0] + this.rz[m.i1]) / 2 - mz) < 8)) continue;
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let k = i; k <= j; k++) {
+        minX = Math.min(minX, this.rx[k]);
+        maxX = Math.max(maxX, this.rx[k]);
+        minZ = Math.min(minZ, this.rz[k]);
+        maxZ = Math.max(maxZ, this.rz[k]);
+      }
+      // A road running over or beside the rock stays 2 m above it: the rock falls at 0.75
+      // past MASS_PLATEAU, so the room grows with the distance. The road leading out of a
+      // portal is not over the rock (its nearest point is an end) and is left out.
+      const cap = new Float32Array(j - i + 1).fill(MASS_HUMP);
+      for (let q = 0; q < n; q++) {
+        if (roofed(q)) continue;
+        const x = this.rx[q], z = this.rz[q];
+        if (x < minX - 45 || x > maxX + 45 || z < minZ - 45 || z > maxZ + 45) continue;
+        let near = -1;
+        let nearD = Infinity;
+        for (let k = i; k <= j; k++) {
+          const dd = Math.hypot(x - this.rx[k], z - this.rz[k]);
+          if (dd < nearD) {
+            nearD = dd;
+            near = k;
+          }
+        }
+        if (near <= i + 1 || near >= j - 1) continue;
+        // A gallery's slope rises on the uphill side only; a road below it on the valley side
+        // (the next leg of Giau's hairpins) is not over it.
+        if (work[i] === W_GALLERY && this.lateral(near, x, z) * this.uphill[near] < 0) continue;
+        for (let k = i; k <= j; k++) {
+          const dd = Math.hypot(x - this.rx[k], z - this.rz[k]);
+          if (dd > 45) continue;
+          const room = this.ry[q] - 2 - this.ry[k] - ROOF + 0.75 * Math.max(0, dd - (BORE_HALF + MASS_PLATEAU));
+          cap[k - i] = Math.min(cap[k - i], Math.max(0, room));
+        }
+      }
+      out.push({ gallery: work[i] === W_GALLERY, i0: i, i1: j, minX, maxX, minZ, maxZ, cap });
+    }
+    return out;
+  }
+
+  /**
+   * The mountain a tunnel goes through and the slope an avalanche gallery stands under, shaped
+   * on the structure's own line, not on the nearest road sample: where another road passes over
+   * a tunnel the ground there is that road's, and it sagged into the bore (Mangart's second
+   * tunnel). Over a tunnel the rock is a broad rib: ROOF over the road out to MASS_PLATEAU past
+   * the bore, rising inward from the portals (MASS_RISE per metre, up to MASS_HUMP), falling
+   * at 0.75 at its sides, so no ground triangle (8 m cells) dips into the bore. Behind a
+   * gallery's wall the slope climbs from ROOF at the wall (0.45 for 22 m, then down at 0.7),
+   * fading out past its ends; the valley side stays open. Natural ground that is higher wins,
+   * and the rock stays under any open road near it.
+   */
+  private overStructure(x: number, z: number, h: number, d: number, roadI: number, roadElev: number): number {
+    const work = this.work!;
+    for (const m of this.masses) {
+      const reach = m.gallery ? 60 : 50;
+      if (x < m.minX - reach || x > m.maxX + reach || z < m.minZ - reach || z > m.maxZ + reach) continue;
+      let best = -1;
+      let bestD = Infinity;
+      for (let k = m.i0; k <= m.i1; k++) {
+        const dx = x - this.rx[k], dz = z - this.rz[k];
+        const dd = dx * dx + dz * dz;
+        if (dd < bestD) {
+          bestD = dd;
+          best = k;
+        }
+      }
+      if (best < 0 || bestD > reach * reach) continue;
+      // Past the ends: a tunnel's rock stops at the portal (the cutting takes over), a
+      // gallery's slope fades out over 20 m.
+      const a = best === m.i0 ? m.i0 : best === m.i1 ? m.i1 : -1;
+      let beyond = 0;
+      if (a >= 0) {
+        const b = a === m.i0 ? Math.min(m.i1, a + 2) : Math.max(m.i0, a - 2);
+        const tx = this.rx[a] - this.rx[b], tz = this.rz[a] - this.rz[b];
+        const len = Math.hypot(tx, tz) || 1;
+        beyond = ((x - this.rx[a]) * tx + (z - this.rz[a]) * tz) / len;
+      }
+      if (beyond > 0 && !m.gallery) continue;
+      if (beyond > 20) continue;
+      const inside = Math.min(best - m.i0, m.i1 - best) * ROUTE_DS - Math.max(0, beyond);
+      const lat = this.lateral(best, x, z);
+      const dl = Math.abs(lat);
+      const base = this.ry[best];
+      const capped = m.cap[best - m.i0];
+      let cover: number;
+      if (m.gallery) {
+        if (lat * this.uphill[best] < 0) continue;
+        const e = dl - (BORE_HALF + 0.6);
+        if (e < 0) continue;
+        const rise = e < 22 ? e * 0.45 : 22 * 0.45 - (e - 22) * 0.7;
+        const fade = beyond > 0 ? 1 - smoothstep(0, 20, beyond) : 1;
+        cover = base + (ROOF + Math.min(rise, capped)) * fade;
+      } else {
+        const hump = Math.min(capped, Math.max(0, inside) * MASS_RISE);
+        cover = base + ROOF + hump - Math.max(0, dl - (BORE_HALF + MASS_PLATEAU)) * 0.75;
+      }
+      if (cover <= h) continue;
+      // An open road near the rock keeps its own surface: the rock may rise beside it like a
+      // cutting, never over it.
+      const own = roadI >= 0 && (work[roadI] === W_TUNNEL || work[roadI] === W_GALLERY) && this.workDepth![roadI] > 0;
+      if (roadI >= 0 && !own) cover = Math.min(cover, roadElev - 0.4 + Math.max(0, d - ROAD_HALF_WIDTH - 2));
+      if (cover > h) h = cover;
+    }
     return h;
   }
 
@@ -1531,7 +1759,9 @@ export class TerrainField {
       if (kind === W_GALLERY && (!uphill || d < BORE_HALF + 0.6)) return h;
       return Math.max(h, roadElev + ROOF - slope);
     }
-    if (kind === W_GALLERY && !uphill) return h;
+    // In front of a portal the cutting is on the uphill side only: the valley side stays open,
+    // so a rider coming out of a tunnel on a balcony road sees down the valley.
+    if (!uphill) return h;
     const f = 1 + depth / 30;
     if (f <= 0) return h;
     const side = smoothstep(BORE_HALF + 1.2, BORE_HALF + 4.5, d);
@@ -1645,7 +1875,7 @@ export class TerrainField {
   private readonly footA: Foot = { x: 0, z: 0, d: 0, elev: 0 };
   private readonly footB: Foot = { x: 0, z: 0, d: 0, elev: 0 };
   /** otherLeg cache: road sample, then the 1 m cell the query sits in. -1 means none. */
-  private readonly legCache = new Map<number, number>();
+  private readonly legCache = new Map<number, Float64Array>();
   private readonly bankCache = new Map<number, number>();
   /** Lowest 0.9 cone of the carriageways near a 1 m cell. */
   private readonly coneCache = new Map<number, number>();
@@ -1713,10 +1943,20 @@ export class TerrainField {
    * -1 when there isn't one within the search.
    */
   private otherLeg(i: number, x: number, z: number): number {
+    return this.otherLegs(i, x, z)[0];
+  }
+
+  /**
+   * The best other leg and the runner-up on a different leg, with their scores:
+   * [best, bestScore, second, secondScore] (-1 / Infinity when there is none). Where two
+   * legs score nearly the same, pairBank blends both: picking one flipped the bank by metres
+   * when the point moved one (below Mangart's summit, a 9 m step).
+   */
+  private otherLegs(i: number, x: number, z: number): Float64Array {
     const q = (Math.round(x) + 20000) * 100000 + (Math.round(z) + 20000);
     const k = i * 1e10 + q;
     const cached = this.legCache.get(k);
-    if (cached !== undefined) return cached;
+    if (cached) return cached;
     const n = this.n;
     const cx = Math.floor(x / HASH_CELL);
     const cz = Math.floor(z / HASH_CELL);
@@ -1729,6 +1969,7 @@ export class TerrainField {
     // The closest other sample is often a wiggle of this same bend. The leg
     // that matters is the one this point actually sits between.
     let bestScore = Infinity;
+    const scores: number[] = [];
     for (let dz = -3; dz <= 3; dz++) {
       for (let dx = -3; dx <= 3; dx++) {
         const arr = this.hash.get(key(cx + dx, cz + dz));
@@ -1752,6 +1993,7 @@ export class TerrainField {
           const slack = hereD + there.d - sep;
           if (slack > 20) continue;
           const score = slack * 3 + sep;
+          scores.push(j, score);
           if (score < bestScore) {
             bestScore = score;
             best = j;
@@ -1759,8 +2001,21 @@ export class TerrainField {
         }
       }
     }
-    this.legCache.set(k, best);
-    return best;
+    let second = -1;
+    let secondScore = Infinity;
+    for (let q = 0; q < scores.length; q += 2) {
+      const j = scores[q];
+      let along = Math.abs(j - best);
+      if (along > n / 2) along = n - along;
+      if (along <= 12) continue;
+      if (scores[q + 1] < secondScore) {
+        secondScore = scores[q + 1];
+        second = j;
+      }
+    }
+    const out = Float64Array.of(best, bestScore, second, secondScore);
+    this.legCache.set(k, out);
+    return out;
   }
 
   /**
@@ -1895,7 +2150,7 @@ export class TerrainField {
    * The two carriageways of a hairpin, when the point sits in the ground between
    * them. `shelf` is how far the flat verge reaches before the bank starts.
    */
-  private legPair(x: number, z: number, roadI: number, minRise = PAIR_MIN_RISE): {
+  private legPair(x: number, z: number, roadI: number, minRise = PAIR_MIN_RISE, partner = -2): {
     sep: number;
     rise: number;
     shelf: number;
@@ -1907,7 +2162,7 @@ export class TerrainField {
     // A town sets the rock cut to zero. The two carriageways are still a pair,
     // and without this the grass cell stays 8 m and crosses the street.
     if (roadI < 0) return null;
-    const j = this.otherLeg(roadI, x, z);
+    const j = partner === -2 ? this.otherLeg(roadI, x, z) : partner;
     if (j < 0) return null;
     const a = this.foot(roadI, x, z);
     const b = this.foot(j, x, z);
@@ -1992,6 +2247,31 @@ export class TerrainField {
   }
 
   /**
+   * The ground with the hairpin bank (pairBank) laid over `under`, interpolated between the
+   * two road samples either side of the point's foot. Taken at the nearest sample alone, the
+   * bank's weight could jump between two samples 2 m apart (a 9 m step below Mangart's summit).
+   */
+  private bankAt(x: number, z: number, d: number, roadI: number, roadElev: number, under: number): number {
+    const n = this.n;
+    const up = (roadI + 1) % n;
+    const down = (roadI - 1 + n) % n;
+    const along = (j: number) => {
+      const vx = this.rx[j] - this.rx[roadI], vz = this.rz[j] - this.rz[roadI];
+      const l2 = vx * vx + vz * vz;
+      return l2 < 1e-6 ? 0 : ((x - this.rx[roadI]) * vx + (z - this.rz[roadI]) * vz) / l2;
+    };
+    const tUp = along(up);
+    const j = tUp > 0 ? up : down;
+    const t = Math.min(0.5, Math.max(0, tUp > 0 ? tUp : along(down)));
+    const at = (i: number, elev: number) => {
+      const b = this.pairBank(x, z, d, i, elev, under);
+      return b ? lerp(under, b.h, b.w) : under;
+    };
+    const h0 = at(roadI, roadElev);
+    return t > 0.001 ? lerp(h0, at(j, this.ry[j]), t) : h0;
+  }
+
+  /**
    * Height of the bank between two hairpin legs, and how strongly it replaces
    * the ordinary shelf. Null when this point is not between two legs.
    * The slope runs from the lower verge up to the upper verge. Where the gap
@@ -1999,9 +2279,27 @@ export class TerrainField {
    * uses the whole gap so there is no vertical step left over. The crest is a
    * fixed distance from the lower road, so it follows the bend.
    */
-  private pairBank(x: number, z: number, d: number, roadI: number, roadElev: number): { h: number; w: number } | null {
-    if (d > 70) return null;
-    const pair = this.legPair(x, z, roadI, PAIR_FADE_RISE);
+  private pairBank(x: number, z: number, d: number, roadI: number, roadElev: number, under = roadElev): { h: number; w: number } | null {
+    if (d > 70 || roadI < 0) return null;
+    const legs = this.otherLegs(roadI, x, z);
+    const one = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[0]));
+    const gap = legs[3] - legs[1];
+    if (legs[2] < 0 || !(gap < 3)) return one;
+    // Two legs nearly tie: blend them, the better one more as its lead grows. Only where the
+    // two would put the bank metres apart (a step); elsewhere the best leg alone, as before.
+    const two = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[2]));
+    const dh = Math.abs((one?.w ?? 0) * ((one?.h ?? under) - under) - (two?.w ?? 0) * ((two?.h ?? under) - under));
+    const mix = smoothstep(3, 5, dh);
+    if (mix <= 0) return one;
+    const t = 1 - mix * (0.5 - 0.5 * smoothstep(0, 3, gap));
+    const w1 = (one?.w ?? 0) * t;
+    const w2 = (two?.w ?? 0) * (1 - t);
+    const w = w1 + w2;
+    if (w < 0.02) return null;
+    return { h: ((one?.h ?? 0) * w1 + (two?.h ?? 0) * w2) / w, w };
+  }
+
+  private pairBankWith(d: number, roadElev: number, pair: ReturnType<TerrainField['legPair']>): { h: number; w: number } | null {
     if (!pair) return null;
     // A few metres of slack is the bend sitting off the straight line between
     // its feet. Fading there lets the nearest-road shelf show through, and that

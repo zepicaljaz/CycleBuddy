@@ -240,6 +240,8 @@ export interface RoadWork {
   span?: number;
   /** Toll booth: +1 stands right of travel, -1 left. */
   side?: number;
+  /** Placed by hand (not in OpenStreetMap): why. */
+  note?: string;
   /** OpenStreetMap way or node ids it comes from. */
   osm?: number[];
   /** Generated roads: stands at the timed start of this climb (by id) instead of at `from`. */

@@ -19,7 +19,8 @@ describe('tunnels, galleries, bridges and toll booths on the real roads', () => 
       for (const w of f.works) {
         expect(['tunnel', 'gallery', 'bridge', 'toll'], id).toContain(w.kind);
         expect(w.to, id).toBeGreaterThanOrEqual(w.from);
-        expect(w.osm?.length, `${id} OSM ids`).toBeGreaterThan(0);
+        // From OpenStreetMap, or placed by hand with the reason (works.mjs EXTRA).
+        if (!w.note) expect(w.osm?.length, `${id} OSM ids`).toBeGreaterThan(0);
         if (w.kind === 'toll') expect(Math.abs(w.side ?? 0), `${id} toll side`).toBe(1);
       }
     }

@@ -49,6 +49,41 @@ export function workInput(route: Route): Pick<FieldInput, 'work' | 'workDepth' |
   return { work: route.work, workDepth: route.workDepth, workLength: len, workDrop: drop };
 }
 
+/**
+ * Clearings (x, z, r triples) on the valley side where the road comes out of a tunnel or
+ * gallery: no trees for VIEW_RUN metres past each portal, either way along the road, where
+ * the ground falls away, so the rider leaving the dark sees the valley and not a row of
+ * trunks (Mangart's second tunnel, Dec 2026). The ground there already falls with the real
+ * terrain (TerrainField, the valley side of the bench).
+ */
+export function portalViews(route: Route, field: TerrainField): number[] {
+  const out: number[] = [];
+  const seen: RoadWork[] = [];
+  for (const w of route.works) {
+    if (w.kind !== 'tunnel' && w.kind !== 'gallery') continue;
+    if (seen.some((o) => o.kind === w.kind && Math.abs(o.from - w.from) < 1)) continue;
+    seen.push(w);
+    for (const [at, dir] of [[w.to, 1], [w.from, -1]] as const) {
+      for (let a = 8; a <= VIEW_RUN; a += 12) {
+        const s = at + dir * a;
+        if (s < 0 || s > route.length) continue;
+        const i = Math.round(s / ROUTE_DS);
+        if (route.work && route.work[i]) break;
+        const rx = -route.tz[i], rz = route.tx[i];
+        for (const side of [-1, 1]) {
+          const fall = route.y[i] - field.heightAt(route.x[i] + rx * side * 40, route.z[i] + rz * side * 40);
+          if (fall < 8) continue;
+          for (const [d, r] of [[22, 12], [42, 16], [66, 20]]) out.push(route.x[i] + rx * side * d, route.z[i] + rz * side * d, r);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/** How far past a portal the valley side is kept clear of trees. */
+const VIEW_RUN = 160;
+
 // ------------------------------------------------------------------------------------ the lamp
 
 /**

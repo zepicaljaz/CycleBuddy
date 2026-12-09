@@ -54,6 +54,15 @@ const GALLERIES = new Set([66363692, 66363702, 66363704]);
  */
 const BRIDGE_FACTS = new Map([[39858272, { height: 60, span: 85 }]]);
 
+/**
+ * Structures OSM does not map, placed by hand (metres along the track's points on the way up),
+ * each with the reason. Mangart: a barrier at the saddle parking at the top, just before the
+ * climb ends (Domen's request, Dec 2026; OSM has no barrier there).
+ */
+const EXTRA = {
+  'mangart-log-pod-mangartom': [{ kind: 'toll', from: 17190, to: 17190, length: 0, side: -1, off: 0, note: 'Saddle parking barrier, placed by hand (not mapped in OSM).' }],
+};
+
 /** A way end may sit this far off the built line (corner rounding moves the line a few metres). */
 const END_OFF = 15;
 /** A toll booth stands beside the road: this far from the centre line at most. */
@@ -206,6 +215,7 @@ for (const [id, files] of Object.entries(ROADS)) {
     if (at.d > BOOTH_OFF) continue;
     works.push({ kind: 'toll', from: Math.round(at.along * 10) / 10, to: Math.round(at.along * 10) / 10, length: 0, osm: [n.id], side: at.side, off: Math.round(at.d * 10) / 10 });
   }
+  works.push(...(EXTRA[id] ?? []));
   works.sort((p, q) => p.from - q.from);
   const out = path.join(ROOT, `src/routes/real/works/${id}.json`);
   if (!works.length) {
