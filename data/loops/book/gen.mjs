@@ -56,6 +56,50 @@ const landscapeLoops = [
   ['D2', 'red-rock-canyon', 'One-way scenic road under red sandstone cliffs, with one long climb.', 'Red Rock Canyon, Nevada', 'Close the 118 m gap between the ends on real road.'],
 ];
 
+// A landscape loop as built (src/routes/real/loops/<id>.json), in the shape the book draws.
+const LOOP_DIR = new URL('../../../src/routes/real/loops/', import.meta.url);
+const INDEX = JSON.parse(fs.readFileSync(new URL('../../../src/routes/real/loopIndex.json', import.meta.url), 'utf8'));
+function built(id) {
+  const L = JSON.parse(fs.readFileSync(new URL(`${id}.json`, LOOP_DIR), 'utf8')), t = L.track;
+  const kx = 111320 * Math.cos((t.origin.lat * Math.PI) / 180), ky = 110540;
+  const d = [0];
+  for (let i = 1; i < t.x.length; i++) d.push(d[i - 1] + Math.hypot(t.x[i] - t.x[i - 1], t.z[i] - t.z[i - 1]));
+  const total = d.at(-1);
+  const yAt = (m) => {
+    let i = d.findIndex((v) => v >= m);
+    if (i <= 0) return t.y[Math.max(i, 0)] ?? t.y.at(-1);
+    const k = (m - d[i - 1]) / (d[i] - d[i - 1] || 1);
+    return t.y[i - 1] + k * (t.y[i] - t.y[i - 1]);
+  };
+  const path = [];
+  for (let i = 0, last = -Infinity; i < t.x.length; i++) {
+    if (d[i] - last < 20 && i < t.x.length - 1) continue;
+    path.push([t.origin.lon + t.x[i] / kx, t.origin.lat - t.z[i] / ky]); last = d[i];
+  }
+  const elevationEvery100m = [];
+  for (let m = 0; m <= total; m += 100) elevationEvery100m.push(yAt(m));
+  const secStart = [0];
+  t.sections.forEach((l) => secStart.push(secStart.at(-1) + l));
+  const climbsDetected = L.climbs.map((c) => {
+    const a = secStart[c.fromSection], b = secStart[c.toSection + 1], gain = yAt(b) - yAt(a);
+    let max500 = 0;
+    for (let m = a; m + 500 <= b; m += 25) max500 = Math.max(max500, (yAt(m + 500) - yAt(m)) / 5);
+    if (b - a < 500) max500 = (gain / (b - a)) * 100;
+    return { startKm: a / 1000, km: (b - a) / 1000, gain, avg: (gain / (b - a)) * 100, top: yAt(b), max500 };
+  });
+  return { gameId: id, gameName: L.name, description: L.description, landscape: L.landscape, km: total / 1000, ascentM: INDEX[id].ascent, path, elevationEvery100m, climbsDetected, names: L.climbs.map((c) => c.name) };
+}
+
+// What changed against the plan, per landscape loop (shown under the climbs).
+const BUILT_NOTES = {
+  G1: 'The ridge climb is timed in two parts (Lower Ridge, Belltower Ridge) because its middle is flat.',
+  G2: 'The second climb, from the valley floor to the plateau, is timed as two short segments. The long drag near the end is not timed.',
+  G3: 'Press House Kick is a short Free ride segment, too short for the Hill climb race.',
+  S2: 'No paved road round the far shore, so the loop rides the near shore, crosses into the next valley north and comes back over the hills.',
+  S3: 'Ridden the other way round from the plan, so the long wooded valley is a climb.',
+  D1: 'Starts on the straight road north of the roundabout.',
+};
+
 // A loop whose start was moved (`startKm` on the measured line): the same loop, ridden from there.
 function fromStart(r) {
   if (!r.startKm) return r;
@@ -199,12 +243,11 @@ const artA = realRoutes.map(([code, key, name, where, text, names, flag, trusted
 const rowsB = [], secB = [];
 for (const land of Object.keys(LAND)) {
   const items = landscapeLoops.filter(([, key]) => B[key].landscape === land);
-  const arts = items.map(([code, key, text, internal, flag]) => {
-    const r = fromStart(B[key]);
-    if (r.edits) flag = `Fixed 2026-12-09: a side road ridden out and back (a routing glitch) is removed.${flag ? ' ' + flag : ''}`;
-    if (r.startKm) flag =`Start moved to km ${r.startKm} of the first plan${r.startNote.startsWith("(") ? " " : ", "}${r.startNote}.${flag ? ' ' + flag : ''}`;
-    rowsB.push(`<tr class="${land}"><td><a href="#${r.gameId}">${code}</a></td><th scope="row">${esc(r.gameName)}<span>${LAND[land][0]}</span></th><td>${f1(r.km)}</td><td>${fmt(r.ascentM)}</td><td>${climbsOf(r).filter((c) => c.avg >= 3).length || '–'}</td></tr>`);
-    return article({ id: r.gameId, code, name: r.gameName, where: `${LAND[land][0]} · game id ${r.gameId}`, r, text, flag, internal, maxKm: 40, mPerPx: 5 });
+  const arts = items.map(([code, key, , internal]) => {
+    const r = built(B[key].gameId);
+    const flag = BUILT_NOTES[code];
+    rowsB.push(`<tr class="${land}"><td><a href="#${r.gameId}">${code}</a></td><th scope="row">${esc(r.gameName)}<span>${LAND[land][0]}</span></th><td>${f1(r.km)}</td><td>${fmt(r.ascentM)}</td><td>${r.climbsDetected.length || '–'}</td></tr>`);
+    return article({ id: r.gameId, code, name: r.gameName, where: `${LAND[land][0]} · game id ${r.gameId}`, r, names: r.names, text: r.description, flag, internal, maxKm: 40, mPerPx: 5 });
   }).join('');
   secB.push(`<section class="${land}"><header><h3 class="land">${LAND[land][0]}</h3><p>You asked for: ${LAND[land][1]}</p></header>${arts}</section>`);
 }
