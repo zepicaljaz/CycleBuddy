@@ -101,10 +101,11 @@ cyclebuddy/
 ├── server/                    Node API: accounts, sessions, ride sync, static files
 ├── api/index.js                Vercel: every /api/... request runs the same API handler
 ├── vercel.json                Vercel: build, page routes, asset caching
-├── scripts/real-track/        Offline builder for real roads (OSM + elevation) and their mapped landmarks (landmarks.mjs) and town houses (buildings.mjs)
+├── scripts/real-track/        Offline builder for real roads (OSM + elevation) and their mapped landmarks (landmarks.mjs) and town houses (buildings.mjs); real loops: build-loop.mjs + loops.mjs
 ├── scripts/blender/           Blender scripts that build the low-poly tree, rock and landmark models (GLB)
 ├── scripts/smoke.mjs          After a build: checks the production server serves the game
 ├── scripts/track-index.mjs    `npm run track-index`: regenerates the real-road length/climbing index
+├── scripts/loop-index.mjs     `npm run loop-index`: regenerates the real loops' index (name, landscape, length, climbing)
 ├── scripts/viewpoints.mjs     Dev: before/after screenshots of the spots in scripts/viewpoints.json
 ├── scripts/viewpoints.json    Dev: 4 camera spots per real road (start, hairpin, steepest ground, summit)
 ├── tests/                     House-rule tests (versions, README map, no secrets, no alert())
@@ -113,6 +114,7 @@ cyclebuddy/
 ├── public/route-previews/     Free ride picker pictures: one still per loop, and `real-climbs.jpg` for Real climbs
 ├── logo/                      Logo source files
 ├── docs/REAL_ROADS.md         How real roads are built
+├── docs/FREE_RIDE_LOOPS.md    Plan (not built): 10 famous real routes and 13 landscape loops on real roads; research data in data/loops/
 ├── docs/CAREER_RACING.md      How a Career road race is raced: breaks, chase, climbs, sprints
 ├── docs/RACE_MEASURING.md     How to measure Career racing, and the numbers so far
 ├── docs/ANALYTICS.md          What the Analytics page shows and how each number is worked out
@@ -170,7 +172,7 @@ cyclebuddy/
 | `routes/flora.ts` | Tree sets per kind of world (Alps, Dolomites, Jura, Pyrenees, uplands, lowland, Mediterranean...): which Blender tree models a generated world grows |
 | `routes/regions.ts` | The six Free ride landscapes, the loops in each, and the Real climbs category |
 | `routes/sections.ts`, `grades.ts`, `types.ts`, `validate.ts` | Section shapes, gradient resolution, types, definition checks |
-| `routes/real/` | Real climbs and stages: `climbs.json`, `stages.json`, checks (`data.ts`), builders (`build.ts`), real tracks (`tracks/`, loaded on demand), real town houses (`towns/`, loaded with the track), their length/climbing index (`trackIndex.json`, `npm run track-index`), terrain and land-cover loading (`terrain.ts`) |
+| `routes/real/` | Real climbs and stages: `climbs.json`, `stages.json`, checks (`data.ts`), builders (`build.ts`), real tracks (`tracks/`, loaded on demand), real loops in the Free ride landscapes (`loops.ts`, `loops/`, `loopIndex.json`, `npm run loop-index`), real town houses (`towns/`, loaded with the track), their length/climbing index (`trackIndex.json`, `npm run track-index`), terrain and land-cover loading (`terrain.ts`) |
 
 **The 3D world** (`world/`)
 

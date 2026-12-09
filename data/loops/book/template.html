@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Ride Loops</title>
+<meta name="claude:search" content="A route book of planned cycling loops for an indoor cycling game: ten famous real-world routes and thirteen landscape loops on real roads. Each entry has a top-view map with the climbs marked, a height profile on a shared scale, and the key figures. Read like a printed route guide.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* VOICE: plain planning document, calm.
+   IDEA: a printed route book, one entry per loop.
+   PICTURE: per loop, a north-up map with climbs drawn in orange and numbered, and a profile on a shared scale.
+   COLOUR and TYPE: white ground, landscape colours per section, wine for real routes, orange climbs; Barlow Condensed figures.
+   LAYOUT: two lists, each a summary table then the entries; map beside notes, profile full width. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f3,#101614);--fg:light-dark(#17201c,#e7ede9);--mute:light-dark(#5b6a63,#98a8a0);--rule:light-dark(#cfd8d2,#2a3631);--panel:light-dark(#fff,#17201d);
+--climb:light-dark(#d4560b,#fb8c4a);--real:light-dark(#8a1c2b,#f0808e);--high:light-dark(#2f6f9f,#6fb2e0);--green:light-dark(#4d7c2a,#9cc96a);--limestone:light-dark(#8a7440,#d3bd82);--spruce:light-dark(#17655a,#5cbfae);--desert:light-dark(#a9502a,#e8926a);
+--tone:var(--real);--display:'Barlow Condensed','Arial Narrow',sans-serif;--text:'Barlow',system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+.high{--tone:var(--high)}.green{--tone:var(--green)}.limestone{--tone:var(--limestone)}.spruce{--tone:var(--spruce)}.desert{--tone:var(--desert)}.real{--tone:var(--real)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--text);padding:32px max(16px,4vw) 64px;font-variant-numeric:tabular-nums;overflow-x:clip}
+main{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance}h1{font-size:48px}h2{font-size:40px;color:var(--tone)}h3{font-size:28px}h3.land{font-size:32px;color:var(--tone)}p{margin:0;max-width:68ch}
+.intro{display:flex;flex-direction:column;gap:10px}
+nav{display:flex;gap:20px;flex-wrap:wrap;font:600 20px var(--display)}nav a{color:var(--fg)}
+.part{display:flex;flex-direction:column;gap:28px}.part>header{border-bottom:4px solid var(--tone);padding-bottom:10px;display:flex;flex-direction:column;gap:6px}.part>header p{color:var(--mute)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}th{text-align:left;font-weight:600;white-space:normal}th span{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+thead th{font-size:13px;color:var(--mute);font-weight:500;text-align:right}thead th:nth-child(2){text-align:left}
+td:first-child,thead th:first-child{text-align:left}td a{color:var(--tone);font:700 19px var(--display)}
+section{display:flex;flex-direction:column;gap:24px}section>header{border-bottom:2px solid var(--tone);padding-bottom:6px}section>header p{color:var(--mute)}
+article{background:var(--panel);border:1px solid var(--rule);padding:18px;display:flex;flex-direction:column;gap:14px;scroll-margin-top:12px}
+.head{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}.code{font:700 24px var(--display);color:var(--tone);min-width:40px}.head>div{flex:1;min-width:180px}.where{color:var(--mute)}
+dl{display:flex;gap:22px;margin:0}dl div{display:flex;flex-direction:column-reverse;align-items:flex-end}dd{margin:0;font:700 42px/1 var(--display)}dt{font-size:13px;color:var(--mute)}
+.body{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px}.text{display:flex;flex-direction:column;gap:10px}
+ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}li::marker{color:var(--climb);font-weight:700}li span{color:var(--mute);font-size:14px}li.soft{color:var(--mute)}
+.flag{border-top:1px solid var(--rule);padding-top:10px}.flag.warn b{color:var(--real)}.none{color:var(--mute)}
+.internal{font-size:14px;color:var(--mute)}
+svg{display:block;width:100%;height:auto}.map{max-width:300px;justify-self:center;background:var(--bg);border-radius:2px}
+.road{fill:none;stroke:var(--tone);stroke-width:2.6;stroke-linejoin:round}.mclimb{fill:none;stroke:var(--climb);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.mclimb.soft,.climb.soft{opacity:.45}
+.arrow{fill:var(--fg)}.start{fill:var(--panel);stroke:var(--fg);stroke-width:2.5}
+.cdot{fill:var(--panel);stroke:var(--climb);stroke-width:2}.cn{font:700 13px var(--display);fill:var(--climb);text-anchor:middle}
+.axis{font:12px var(--text);fill:var(--mute)}.scale,.base,.tick{stroke:var(--mute);stroke-width:1}
+.area{fill:var(--tone);opacity:.16}.line{fill:none;stroke:var(--tone);stroke-width:1.6}.climb{fill:none;stroke:var(--climb);stroke-width:3.4;stroke-linejoin:round}.cnum{font:700 15px var(--display);fill:var(--climb);text-anchor:middle}
+footer{color:var(--mute);font-size:14px;display:flex;flex-direction:column;gap:8px}
+@media(max-width:620px){.body{grid-template-columns:minmax(0,1fr)}h1{font-size:38px}h2{font-size:32px}dd{font-size:34px}table{font-size:14px}}
+</style></head><body><main>
+<div class="intro"><h1>Free Ride Loops</h1>
+<p>Two lists, nothing built yet. <b>Real routes</b> are famous loops with their real names, in a new category beside Real climbs. <b>Landscape loops</b> sit in the existing landscapes: the road, hairpins and ground come from a real road, the nature comes from the landscape, and the names are made up.</p>
+<p>Maps are north up, start at the white ring, direction by the arrow, climbs in orange and numbered in ride order (faded: under 3 %, not timed). Within each list all profiles share one distance and height scale, so a flatter line is a flatter ride. Figures are from a bike router and about 30 m elevation data: expect up to about 10 % difference once built.</p>
+<nav><a href="#real">Real routes</a><a href="#landscape">Landscape loops</a></nav></div>
+
+<div class="part real" id="real"><header><h2>Real routes</h2><p>Ten famous loops, Sella Ronda first. Profiles: 0 to 60 km, 7 m of height per pixel. Eight of the ten were replaced on 2026-12-09 by loops the router follows on their real roads.</p></header>
+<div class="scroll"><table><thead><tr><th>No.</th><th>Route</th><th>km</th><th>m up</th><th>Climbs</th></tr></thead><tbody>%ROWS_A%</tbody></table></div>
+%ART_A%</div>
+
+<div class="part" id="landscape" style="--tone:var(--fg)"><header><h2>Landscape loops</h2><p>Thirteen loops for the five landscapes. The real place is noted for planning only and never appears in the game. Profiles: 0 to 40 km, 5 m of height per pixel.</p></header>
+<div class="scroll"><table><thead><tr><th>No.</th><th>Loop</th><th>km</th><th>m up</th><th>Climbs</th></tr></thead><tbody>%ROWS_B%</tbody></table></div>
+%SEC_B%</div>
+
+<footer><p>Road lines © OpenStreetMap contributors (ODbL), routed with BRouter; heights from SRTM. Measured 2026-11-30 (landscape loops) and 2026-12-08 (real routes). Full brief: docs/FREE_RIDE_LOOPS.md.</p></footer>
+</main></body></html>

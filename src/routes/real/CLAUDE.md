@@ -1,9 +1,10 @@
 # src/routes/real: real climbs, stages and real roads
 
-Three levels of "real":
+Four levels of "real":
 1. **Real climb on a generated road**: `climbs.json` entry, built by `realClimbRoute` as valley + the climb exactly as published (km gradients, real hairpin count) + descent.
 2. **Real climb on its real road**: same entry plus `tracks/<id>.json` and `src/assets/terrain/<id>.bin`. `realClimbRoute` uses the track automatically when the ids match. These are the Free ride "Real climbs" list (`realRoadClimbs`).
 3. **Real-inspired stage**: `stages.json`, laid out km by km from named climbs by `realStageRoute`.
+4. **Real loop**: a closed lap on real roads in a Free ride landscape (`loops.ts`, `loops/<id>.json`, built by `scripts/real-track/build-loop.mjs`). Road and ground are real, nature is the landscape's, the names are made up.
 
 ## What lives here
 - `climbs.json`: the published climbs (camelCase). Each has `kmGrades`, `lastKmLength`, `gain`, `hairpins`, `hairpinsKnown`, scenery hints and `sources`, and where needed the game's own `timedFromKm` (no counterpart in the research file).
@@ -14,6 +15,9 @@ Three levels of "real":
 - `terrain.ts`: `loadRouteTerrain`, fetches a road's `.bin` on ride start (cached per file). `prefetchTerrain` starts the same fetches early (Free ride calls it when a road is picked) and shares the cache, so nothing downloads twice.
 - `types.ts`: `RealClimb`, `RealStage`, `StagePoint`.
 - `towns/*.json`: each real road's towns from OpenStreetMap (street extent, building count, house positions), written by `scripts/real-track/buildings.mjs`. Fetched with the track in `ensureTrack`; `trackClimbRoute` replaces the track's town spans with these and puts the houses on `TownDef.real`. Matched by town name, so a renamed town in `build.mjs` needs the script re-run with `--fetch`.
+- `loops.ts`: real loops. `isRealLoop`, `loopsIn(landscape)`, `loopStats` (from `loopIndex.json`), `ensureLoop`/`ensureAllLoops`, `loopReady`, `realLoopRoute(id)` (throws before the file is fetched, like `realClimbRoute`). The app lists them in their landscape after the generated loops (`app.ts` `loopFreeRow`), the road preview page opens them by id.
+- `loops/*.json`: one real loop each (name, description, landscape, scenery and tree set, climbs by section, towns in metres, the track with `loop: true`). Written by `build-loop.mjs`; never edit by hand. Lazy, one chunk each.
+- `loopIndex.json`: name, landscape, length and climbing per loop, for the lists before the files arrive. `npm run loop-index`; `loops.test.ts` fails when stale.
 - `tracks/*.json`: real road lines, written by `scripts/real-track/build.mjs`. Never edit by hand. **The file name is the climb id.** Loaded lazily (one chunk each, ~1.6 MB together), never in the boot chunk.
 
 ## Loading tracks (on demand)
@@ -28,7 +32,7 @@ Three levels of "real":
 3. Add a `describe` to `track.test.ts`. Nothing else is wired by hand.
 
 ## Rules
-- Gradients only from published profiles, with `sources` on the entry. Never invent or "smooth in" a gradient. Road gradient on a real road comes from the profile, never from the terrain data.
+- Gradients only from published profiles, with `sources` on the entry (real loops excepted: DEM height, decided 2026-12-09). Never invent or "smooth in" a gradient. Road gradient on a real road comes from the profile, never from the terrain data.
 - A climb must pass `checkClimb`: km gradients present, each within -15..30 %, and their gain within 8 % of the published `gain`.
 - The start line sits directly below the climbing. A profile that opens under about 3 %, or a climb timed further up, gets `timedFromKm` (km along the profile, at a break in it): hill climb and Free ride time from there, the road, gradients and road furniture stay. The rule wins over a recognised start (decided Nov 2026: Ventoux is timed 1.29 km above the Bédoin roundabout): `data.test.ts` needs 3 % over the first 500 m. See `docs/REAL_ROADS.md` → "Where the timed climb starts".
 - On the built `Route`, `climb.start` is the timed line and `climb.foot` the bottom of the published profile. Measure road facts (profile, towns, bends) from `foot`.
@@ -51,6 +55,7 @@ Three levels of "real":
 - `npx vitest run src/routes/real/build.test.ts`: resampling keeps length and gain, hairpin spacing, real-road list.
 - `npx vitest run src/routes/real/track.test.ts`: per road: OSM line, published length/start/summit/each km, towns, hairpin numbering, loop closes without jumps. Slow; run once at the end.
 - `npx vitest run src/routes/real/branches.test.ts`: Krvavec + land cover + map zoom fit together; every real road builds a terrain field.
+- `npx vitest run src/routes/real/loops.test.ts`: real loops are lazy, the index is current, each loop closes, stays under 16 %, is not drawn as up-and-back, has its climbs over 3 % and none across the start, and shows no real place name (`realPlaces` in `scripts/real-track/loops.mjs`).
 - `npx vitest run src/routes/real/trackIndex.test.ts`: tracks are lazy (nothing builds before `ensureTrack`), file name = id, and `trackIndex.json` equals what the tracks build. Fast.
 
 ## Traps

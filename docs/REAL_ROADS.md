@@ -746,6 +746,50 @@ within 150 m of the road), and writes `src/routes/real/towns/<id>.json`:
   measured on the track's line. A town renamed or added in `build.mjs` needs `--fetch`.
   `src/world/realTowns.test.ts` checks each town against its file (slow, ~3 min).
 
+## Real loops
+
+Closed laps on real roads for the Free ride landscapes (plan, decisions and every loop's
+research: `docs/FREE_RIDE_LOOPS.md`). Built with
+`node scripts/real-track/build-loop.mjs <id>` from a config in `scripts/real-track/loops.mjs`.
+What differs from the real climbs:
+
+- **The line.** BRouter (`fastbike`) routes through the config's via points, the first being
+  the start; its answer (OpenStreetMap geometry and way tags) is kept in
+  `data/osm/loop-<id>.json`. A dead end ridden out and back is cut. The build stops on any
+  unpaved, track or path way: the user wants paved road only, so the via points are moved
+  until the router stays on paved road. Corners are rounded as on the climbs (1 m points,
+  Gaussian blur 2.5 m, bends widened to 7 m), on a closed ring.
+- **The road height.** A loop has no published profile, so (decided by Domen, 2026-12-09) the
+  height comes from the terrain data: Terrain Tiles sampled every metre along the line,
+  Gaussian-smoothed with sigma 45 m (the data is about 30 m in Europe; shorter ramps are
+  noise), carried in a straight line over bridges and tunnels (from the way tags), and
+  smoothed again only where 20 m would be over 15.5 %. National LiDAR can replace the tiles
+  where it is free and reachable (the Slovenian ARSO portal was down when the first loop was
+  built). Expect about ±10 % on the climbing.
+- **Climbs** are found on that profile (the same rule as `data/loops/measure.mjs`: split where
+  the road drops 25 m below its high, flat ends trimmed, kept from 50 m and 2.5 %). The config
+  names them in riding order; the build stops if it finds a different number, or if the ride
+  starts on one. Each climb is a section; the road between climbs is a section.
+- **Nature is the landscape's** (decision 5): the loop file carries the landscape's scenery
+  values and tree set, and no land-cover grid, so forest and meadow follow the generated
+  pattern. The real ground shape stays.
+- **Names are made up.** Towns are streets at the real village centres with made-up names;
+  `realPlaces` in the config lists the real names, and `loops.test.ts` fails if one shows.
+- **Terrain grids** as on the climbs (25 m within 4 km, 100 m to 15 km, pulled onto the road).
+- **In the game** a loop is listed in its landscape after the generated loops (from
+  `loopIndex.json` until the file arrives). The track has `loop: true`: the minimap does not
+  treat section 2 as the way back.
+
+### Belltower Hills (G1, Green Hills)
+
+Real road: the vineyard hills of Goriška Brda in Slovenia, with a few km in Italy. 20.3 km,
+about 400 m of climbing as the game counts it, 59–304 m. Start at the foot of the descent after
+the old second climb (`13.56013,45.96415`), so the ride opens on the valley lane. Climbs: 1.3 km
+at 4.2 %, 6.8 km at 3.5 % to the crest village, 1.3 km at 5.0 %. The steepest stretch is a
+13–14 % descent from the last hilltop hamlet (km 17.4–17.8). Routed through ten via points on
+the measured line: the first plan's waypoints sat on gravel tracks and the router rode two
+dead ends. Seven villages, all renamed.
+
 ## Adding the next road
 
 1. Fetch the OSM ways for the road into `data/osm/<name>.json` (Overpass; ask

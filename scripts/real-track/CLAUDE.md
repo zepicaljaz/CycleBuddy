@@ -9,6 +9,7 @@ ground rules: `docs/REAL_ROADS.md`.
 - `build.mjs`: the builder. `CONFIGS` holds one entry per road (`vrsic`, `alpe`, `stelvio`, `angliru`, `tourmalet`, `ventoux`, `galibier`, `giau`, `krvavec`, `gavia`, `madeleine`, `trecime`).
 - `landmarks.mjs`: OSM landmarks next to the road (roads in its `TRACKS` list; Russian Chapel, huts within 180 m, wayside shrines/crosses within 30 m) → `src/routes/real/landmarks.json` in each road's frame. `--fetch` asks Overpass again (maps.mail.ru mirror first); otherwise it reuses `data/osm/landmarks-<id>.json`. Re-run after a road's track is rebuilt (the frame comes from the track's `origin`).
 - `buildings.mjs`: OSM buildings around each named town → `src/routes/real/towns/<id>.json` (real street extent, building count, house positions along the road). `--fetch` asks Overpass again (cache `data/osm/buildings-<id>.json`); road ids limit it. Re-run without `--fetch` after a track is rebuilt; with `--fetch` after a town is added or renamed in `CONFIGS`. Rules: `docs/REAL_ROADS.md` → "Towns: as big as the real ones".
+- `build-loop.mjs` + `loops.mjs`: real loops (closed laps on real roads, for the Free ride landscapes). `loops.mjs` holds one config per loop (via points from the start, landscape, made-up names, real place names for the test, town spots). The line comes from BRouter (cached in `data/osm/loop-<id>.json`, delete it to route again), the road height from the DEM (smoothed, bridges carried straight, capped under 15.5 %), climbs are found on the profile (named in config order; the build stops if the count differs or the ride starts on a climb). It stops on any unpaved or path stretch. Out: `src/routes/real/loops/<id>.json` + `src/assets/terrain/<id>.bin`. Then `npm run loop-index`, a 400×225 still in `public/route-previews/<id>.jpg` (from `/preview.html?scene=road&id=<id>`), and `npx vitest run src/routes/real/loops.test.ts`. Method: `docs/REAL_ROADS.md` → "Real loops".
 - `dem.mjs`: Terrain Tiles (Terrarium PNG) download, a small PNG decoder, and a bilinear lat/lon sampler.
 
 ## Inputs and outputs
@@ -32,7 +33,7 @@ ground rules: `docs/REAL_ROADS.md`.
 6. Add the road to `ATTRIBUTION.md` and a section to `docs/REAL_ROADS.md`.
 
 ## Rules
-- Road elevation comes from the published profile, never from the terrain tiles (30 m data is off by ~13–16 m along hairpin roads and makes fake ramps). Terrain data is only for the mountains and the valley run-in.
+- Road elevation comes from the published profile, never from the terrain tiles (exception: `build-loop.mjs`, decided 2026-12-09, see `docs/REAL_ROADS.md` → Real loops) (30 m data is off by ~13–16 m along hairpin roads and makes fake ramps). Terrain data is only for the mountains and the valley run-in.
 - Every data source gets a credit in `ATTRIBUTION.md`. Track files are ODbL-derived; the credit line in `track.source` is built by `creditLine()`.
 - Hairpins: the ground must stay a slope (no wall, fin or hole). See `docs/REAL_ROADS.md` → "Hairpins and the ground mesh".
 - Don't commit `data/dem-cache/`; `tests/conventions.test.js` fails on it.

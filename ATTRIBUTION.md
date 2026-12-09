@@ -21,6 +21,11 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   `scripts/real-track/buildings.mjs`; Overpass answers in `data/osm/buildings-<id>.json`):
   how many buildings each real town has, where its street begins and ends, and where along
   the road its houses stand. © OpenStreetMap contributors, ODbL.
+- **Real loops** (`src/routes/real/loops/*.json`, `src/assets/terrain/<id>.bin`, built by
+  `scripts/real-track/build-loop.mjs`): the road line is OpenStreetMap road, routed through
+  the loop's via points with **BRouter** (brouter.de, open-source router over OpenStreetMap
+  data); the router's answer is kept in `data/osm/loop-<id>.json`. © OpenStreetMap
+  contributors, ODbL, as above. Road height and terrain from the Terrain Tiles below.
 - **Terrain:** Terrain Tiles on AWS Open Data (Mapzen/Tilezen). Sources include SRTM
   (NASA, public domain) and EU-DEM, produced using Copernicus data and information
   funded by the European Union.

@@ -49,6 +49,7 @@ import { sound } from '../audio/sound';
 import { REAL_CLIMB_MAP, REAL_CLIMBS } from '../routes/real/data';
 import type { RealClimb } from '../routes/real/types';
 import { allTracksReady, ensureAllTracks, ensureTrack, hasRealRoad, realClimbRoute, realRoadClimbs, realRoadDifficulty, realRoadStats, trackReady } from '../routes/real/build';
+import { ensureLoop, isRealLoop, loopReady, loopStats, loopsIn, realLoopRoute } from '../routes/real/loops';
 import { drawRoadbook } from '../ui/roadbook';
 import { sameClimbLength } from './climbRecord';
 import { HOME_KEYS, homeHtml, paintTodayFacts } from './homeView';
@@ -1033,6 +1034,7 @@ export class App {
   // ---- Free ride
 
   private defById(id: string): RouteDef {
+    if (isRealLoop(id)) return realLoopRoute(id);
     const climb = REAL_CLIMB_MAP.get(id);
     if (climb) return realClimbRoute(climb);
     return getRouteDef(id);
@@ -1054,6 +1056,18 @@ export class App {
     return { id: c.id, name: c.name, description: c.description, difficulty: realRoadDifficulty(c), length: stats?.length ?? 0, ascent: stats?.ascent ?? 0, route: null };
   }
 
+  /** A real loop's card; before its file arrives, from the loop index (equal to what it builds, `loops.test.ts`). */
+  private loopFreeRow(id: string): FreeRow {
+    if (loopReady(id)) return this.freeRow(realLoopRoute(id));
+    const stats = loopStats(id)!;
+    return { id, name: stats.name, description: stats.description, difficulty: stats.difficulty, length: stats.length, ascent: stats.ascent, route: null };
+  }
+
+  /** The road behind this id can be built now (its real track or real loop is fetched, or it needs none). */
+  private roadReady(id: string): boolean {
+    return trackReady(id) && loopReady(id);
+  }
+
   private sortedFreeRoutes(): FreeRow[] {
     const real = this.freeRegion === REAL_RIDE.id;
     const region = !real && this.freeRegion ? rideRegion(this.freeRegion) : undefined;
@@ -1065,7 +1079,11 @@ export class App {
       const chosen = REAL_CLIMB_MAP.get(this.selectedRoute);
       if (chosen && !climbs.some((c) => c.id === chosen.id)) climbs.push(chosen);
       list = climbs.map((c) => this.realFreeRow(c));
-    } else list = ROUTES.filter((def) => !allowed || allowed.has(def.id)).map((def) => this.freeRow(def));
+    } else {
+      list = ROUTES.filter((def) => !allowed || allowed.has(def.id)).map((def) => this.freeRow(def));
+      // Real loops: real roads in this landscape's nature (src/routes/real/loops.ts).
+      if (region) for (const id of loopsIn(region.id)) list.push(this.loopFreeRow(id));
+    }
     const byName = (a: FreeRow, b: FreeRow) => a.name.localeCompare(b.name);
     const byType = (a: FreeRow, b: FreeRow) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || byName(a, b);
     const dir = this.freeSortDesc ? -1 : 1;
@@ -1085,7 +1103,7 @@ export class App {
 
   private regionCards(): string {
     return RIDE_REGIONS.map((region) => {
-      const count = region.routes.length;
+      const count = region.routes.length + loopsIn(region.id).length;
       const loops = count === 1 ? '1 loop' : `${count} loops`;
       return `
         <button class="region-card" type="button" data-region="${region.id}">
@@ -1205,6 +1223,12 @@ export class App {
    */
   private prefetchRide(id: string): void {
     void preloadPropAssets();
+    if (isRealLoop(id)) {
+      void ensureLoop(id)
+        .then(() => prefetchTerrain(realLoopRoute(id).track?.terrain))
+        .catch(() => undefined);
+      return;
+    }
     const c = REAL_CLIMB_MAP.get(id);
     if (!c || !hasRealRoad(id)) return;
     void ensureTrack(id)
@@ -1246,7 +1270,7 @@ export class App {
     $$('[data-route]', this.panel).forEach((el) => {
       const id = el.dataset.route!;
       const canvas = el.querySelector<HTMLCanvasElement>('canvas.route-profile');
-      if (canvas && trackReady(id)) drawRouteCard(canvas, getRoute(this.defById(id)), this.reverseRoutes.has(id));
+      if (canvas && this.roadReady(id)) drawRouteCard(canvas, getRoute(this.defById(id)), this.reverseRoutes.has(id));
       // Focusing a partly visible card scrolls the list. Keep the position the rider left it at.
       el.addEventListener('mousedown', () => {
         const body = $('.panel-body', this.panel);
@@ -1300,6 +1324,20 @@ export class App {
       this.scrollFreeSelection = false;
       this.panel.querySelector<HTMLElement>(`[data-route="${cssEscape(this.selectedRoute)}"]`)?.scrollIntoView({ block: 'center' });
     }
+    const waiting = this.freeRegion && this.freeRegion !== REAL_RIDE.id ? loopsIn(this.freeRegion).filter((id) => !loopReady(id)) : [];
+    if (waiting.length) {
+      // Perf: the landscape's real loops list from the loop index first; profiles and starts fill in when their files arrive.
+      const region = this.freeRegion;
+      void Promise.all(waiting.map(ensureLoop))
+        .then(() => {
+          if (this.session || this.screen !== 'free' || this.freeRegion !== region) return;
+          const scroll = this.panel.querySelector<HTMLElement>('.panel-body')?.scrollTop ?? 0;
+          this.render();
+          const body = this.panel.querySelector<HTMLElement>('.panel-body');
+          if (body) body.scrollTop = scroll;
+        })
+        .catch(() => toast('Could not load the real roads. Check the connection.', 'error'));
+    }
     if (this.freeRegion === REAL_RIDE.id && !allTracksReady()) {
       // Perf: the Real climbs list opens at once from the track index; profiles, laps and
       // starts fill in when the tracks arrive. Rebuild keeps the rider's scroll position.
@@ -1327,7 +1365,7 @@ export class App {
 
   /** Redraw one free-ride card. Rebuilding the list would jump the scroll position. */
   private paintFreeCard(card: HTMLElement, id: string) {
-    if (!trackReady(id)) return; // the rebuild when the tracks arrive paints it
+    if (!this.roadReady(id)) return; // the rebuild when the tracks arrive paints it
     const route = getRoute(this.defById(id));
     const reverse = this.reverseRoutes.has(id);
     const canvas = card.querySelector<HTMLCanvasElement>('canvas.route-profile');
@@ -1345,7 +1383,7 @@ export class App {
   /** Swap the start chips without rebuilding the route list, so the scroll position stays. */
   private paintStarts() {
     const host = $('.starts', this.panel);
-    if (!trackReady(this.selectedRoute)) {
+    if (!this.roadReady(this.selectedRoute)) {
       host.innerHTML = ''; // filled by the rebuild when the track arrives
       return;
     }
@@ -2936,7 +2974,7 @@ export class App {
       // fetched them, so this is normally instant; it guards a ride started any other way.
       this.loading = true;
       try {
-        await (mode === 'race' ? ensureAllTracks() : ensureTrack(this.selectedRoute));
+        await (mode === 'race' ? ensureAllTracks() : Promise.all([ensureTrack(this.selectedRoute), ensureLoop(this.selectedRoute)]));
       } catch {
         toast('Could not load that road. Check the connection and try again.', 'error');
         return;

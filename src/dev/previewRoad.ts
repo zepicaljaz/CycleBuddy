@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { getRoute } from '../routes/route';
 import { ensureTrack, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
+import { ensureLoop, isRealLoop, realLoopRoute } from '../routes/real/loops';
 import { loadRouteTerrain } from '../routes/real/terrain';
 import type { TimeOfDay } from '../world/atmosphere';
 import { QUALITY } from '../world/graphics';
@@ -11,7 +12,7 @@ import { World } from '../world/world';
 /**
  * Dev-only: a fixed camera on a real road, for before/after screenshots.
  *
- *   /preview.html?scene=road&id=<trackId>&km=<km>&look=<ahead|back|left|right|up-slope|down-slope>
+ *   /preview.html?scene=road&id=<trackId or loop id>&km=<km>&look=<ahead|back|left|right|up-slope|down-slope>
  *     &h=<camera height above the road, m, default 1.7>&off=<m right of the centre line, default 0>
  *     &pitch=<deg, added to the look's own tilt>&t=<morning|noon|golden|overcast, default noon>
  *
@@ -47,11 +48,11 @@ if (!params.has('hud')) hud.style.display = 'none';
 const t0 = performance.now();
 
 const id = params.get('id') ?? 'vrsic-kranjska-gora';
+// A real climb or a real loop (src/routes/real/loops). Both load on demand; without this the route builders throw.
 const climb = REAL_CLIMB_MAP.get(id);
-if (!climb) throw new Error(`No real climb "${id}"`);
-// Tracks load on demand (trackIndex.json); without this realClimbRoute would throw.
-await ensureTrack(id);
-const def = realClimbRoute(climb);
+if (!climb && !isRealLoop(id)) throw new Error(`No real climb or real loop "${id}"`);
+await (climb ? ensureTrack(id) : ensureLoop(id));
+const def = climb ? realClimbRoute(climb) : realLoopRoute(id);
 if (!def.track) throw new Error(`"${id}" has no real road (src/routes/real/tracks)`);
 const route = getRoute(def);
 // Like app.ts mountWorld: the Blender trees, rocks and cliffs load with the terrain. Without them the

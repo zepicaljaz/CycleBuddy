@@ -217,6 +217,11 @@ export interface TrackDef {
   terrain?: { file: string; grids: DemGridInfo[]; cover?: TrackLandCover };
   /** Where the data comes from, for the credits. */
   source?: string;
+  /**
+   * A real loop (src/routes/real/loops): a closed lap on real roads, not a climb ridden up
+   * and back down. Section 2 is then ordinary road, not the way back.
+   */
+  loop?: boolean;
 }
 
 export interface RouteDef {

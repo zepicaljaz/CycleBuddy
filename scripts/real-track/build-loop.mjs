@@ -1,0 +1,335 @@
+// Builds a real loop (a closed lap on real roads) for the game.
+//   node scripts/real-track/build-loop.mjs belltower-hills
+// Config: scripts/real-track/loops.mjs. Method and choices: docs/REAL_ROADS.md → "Real loops".
+//
+// build.mjs makes one published climb, up and back down. A loop has no published profile
+// for most of its road, so (decided 2026-12-09, docs/FREE_RIDE_LOOPS.md section 3) the road
+// height comes from open elevation data: sampled along the line, smoothed, carried straight
+// over bridges and tunnels, and kept under the trainer limit.
+//
+// Output: src/routes/real/loops/<id>.json (road, sections, climbs, towns, scenery) and
+// src/assets/terrain/<id>.bin (height grids, same format as the real climbs).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { demSampler } from './dem.mjs';
+import { projection } from './geo.mjs';
+import { LOOPS } from './loops.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const id = process.argv[2];
+const cfg = LOOPS[id];
+if (!cfg) throw new Error(`unknown loop "${id}"; known: ${Object.keys(LOOPS).join(', ')}`);
+
+// Trainer limit is 16 %; keep a margin for the 2 m resampling in the game.
+const MAX_GRADE = 0.155;
+// Road height smoothing (Gaussian sigma, metres). The DEM is ~30 m data: shorter ramps are noise.
+const SIGMA_Y = cfg.sigmaY ?? 45;
+
+// ---------------------------------------------------------------- the road line (OpenStreetMap via BRouter)
+const cacheFile = path.join(ROOT, `data/osm/loop-${id}.json`);
+if (!fs.existsSync(cacheFile)) {
+  const pts = [...cfg.via, cfg.via[0]];
+  const url = `https://brouter.de/brouter?lonlats=${pts.map((p) => p.join(',')).join('%7C')}&profile=fastbike&alternativeidx=0&format=geojson`;
+  for (let tries = 0; ; tries++) {
+    const text = await (await fetch(url, { headers: { 'User-Agent': 'route-research/1.0' } })).text();
+    if (text.startsWith('{')) { fs.writeFileSync(cacheFile, text); break; }
+    if (tries > 4) throw new Error('BRouter: ' + text.slice(0, 200));
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+}
+const geo = JSON.parse(fs.readFileSync(cacheFile, 'utf8'));
+const feature = geo.features[0];
+const msgs = feature.properties.messages;
+const head = msgs[0];
+const col = (name) => head.indexOf(name);
+
+// Paved and rideable: stop on anything that is not (the user wants paved road only).
+{
+  const bad = [];
+  let at = 0;
+  for (const row of msgs.slice(1)) {
+    const m = +row[col('Distance')], tags = row[col('WayTags')];
+    if (/surface=(unpaved|gravel|compacted|fine_gravel|ground|dirt|earth|sand|grass)/.test(tags) || /highway=(track|path|footway|bridleway|steps)/.test(tags)) {
+      bad.push(`km ${(at / 1000).toFixed(2)} ${m} m: ${tags}`);
+    }
+    at += m;
+  }
+  if (bad.length) throw new Error(`not paved road:\n  ${bad.join('\n  ')}\nMove the via points onto paved road.`);
+}
+
+const near = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180), (a[1] - b[1]) * 111320) < 4;
+let ll = [];
+for (const p of feature.geometry.coordinates) {
+  if (ll.length && near(p, ll.at(-1))) continue;
+  if (ll.length > 1 && near(p, ll.at(-2))) { ll.pop(); continue; } // a dead end ridden out and back
+  ll.push(p);
+}
+if (near(ll[0], ll.at(-1))) ll.pop();
+
+// Bridges and tunnels: the DEM sees the valley floor or the hill, not the deck.
+const carried = []; // [lon, lat, lon, lat] of each bridge or tunnel, start and end
+{
+  let prev = null;
+  for (const row of msgs.slice(1)) {
+    const end = [+row[col('Longitude')] / 1e6, +row[col('Latitude')] / 1e6];
+    if (prev && /(bridge|tunnel)=(yes|viaduct|building_passage|culvert)/.test(row[col('WayTags')])) carried.push([...prev, ...end]);
+    prev = end;
+  }
+}
+
+const lat0 = ll.reduce((a, p) => a + p[1], 0) / ll.length;
+const lon0 = ll.reduce((a, p) => a + p[0], 0) / ll.length;
+const { toXZ, toLL } = projection(lat0, lon0);
+
+// ---------------------------------------------------------------- 1 m line, corners rounded (a closed ring)
+function resampleRing(pts, step) {
+  const ring = [...pts, pts[0]];
+  const out = [ring[0]];
+  let carry = 0;
+  for (let i = 1; i < ring.length; i++) {
+    const a = ring[i - 1], b = ring[i];
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    let t = step - carry;
+    while (t <= len) { out.push({ x: a.x + ((b.x - a.x) * t) / len, z: a.z + ((b.z - a.z) * t) / len }); t += step; }
+    carry = len - (t - step);
+  }
+  if (Math.hypot(out.at(-1).x - out[0].x, out.at(-1).z - out[0].z) < step * 0.5) out.pop();
+  return out;
+}
+const blurRing = (pts, sigma, mask) => {
+  const n = pts.length, r = Math.ceil(sigma * 3), w = [];
+  for (let k = -r; k <= r; k++) w.push(Math.exp(-(k * k) / (2 * sigma * sigma)));
+  return pts.map((p, i) => {
+    if (mask && !mask[i]) return p;
+    let sx = 0, sz = 0, sw = 0;
+    for (let k = -r; k <= r; k++) { const q = pts[(i + k + n) % n]; sx += q.x * w[k + r]; sz += q.z * w[k + r]; sw += w[k + r]; }
+    return { x: sx / sw, z: sz / sw };
+  });
+};
+const curvature = (p, i) => {
+  const n = p.length, a = p[(i - 1 + n) % n], b = p[i], c = p[(i + 1) % n];
+  let d = Math.atan2(c.z - b.z, c.x - b.x) - Math.atan2(b.z - a.z, b.x - a.x);
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return (d / Math.hypot(c.x - a.x, c.z - a.z)) * 2;
+};
+let line = blurRing(resampleRing(ll.map((p) => toXZ({ lon: p[0], lat: p[1] })), 1), 2.5);
+const MIN_RADIUS = cfg.minRadius ?? 7;
+for (let pass = 0; pass < 40 && MIN_RADIUS > 0; pass++) {
+  const n = line.length, tight = new Uint8Array(n);
+  let any = 0;
+  for (let i = 0; i < n; i++) {
+    if (Math.abs(curvature(line, i)) > 1 / MIN_RADIUS) { for (let k = -12; k <= 12; k++) tight[(i + k + n) % n] = 1; any++; }
+  }
+  if (!any) break;
+  line = blurRing(line, 2, tight);
+}
+line = resampleRing(line, 1);
+const N = line.length;
+const L = N; // metres, 1 m apart
+console.log(`line: ${(L / 1000).toFixed(2)} km (router ${(feature.properties['track-length'] / 1000).toFixed(2)} km before cutting dead ends)`);
+
+// ---------------------------------------------------------------- road height
+const box = { south: 90, north: -90, west: 180, east: -180 };
+for (const p of ll) { box.south = Math.min(box.south, p[1]); box.north = Math.max(box.north, p[1]); box.west = Math.min(box.west, p[0]); box.east = Math.max(box.east, p[0]); }
+const grow = (b, km) => {
+  const dLat = km / 111.32, dLon = km / (111.32 * Math.cos((lat0 * Math.PI) / 180));
+  return { south: b.south - dLat, north: b.north + dLat, west: b.west - dLon, east: b.east + dLon };
+};
+const cache = path.join(ROOT, 'data/dem-cache');
+const FINE_KM = 4, COARSE_KM = 15;
+const demFine = await demSampler(grow(box, FINE_KM + 0.5), 13, cache);
+const demCoarse = await demSampler(grow(box, COARSE_KM + 0.5), 11, cache);
+const demAtXZ = (x, z, dem = demFine) => { const p = toLL(x, z); return dem(p.lat, p.lon); };
+const demRoad = line.map((p) => demAtXZ(p.x, p.z));
+
+const nearestIndex = (lon, lat) => {
+  const q = toXZ({ lon, lat });
+  let best = 0, bd = Infinity;
+  for (let i = 0; i < N; i += 2) { const d = (line[i].x - q.x) ** 2 + (line[i].z - q.z) ** 2; if (d < bd) { bd = d; best = i; } }
+  return { i: best, d: Math.sqrt(bd) };
+};
+let raw = demRoad.slice();
+for (const [lo1, la1, lo2, la2] of carried) {
+  const a = nearestIndex(lo1, la1), b = nearestIndex(lo2, la2);
+  if (a.d > 30 || b.d > 30) continue;
+  const s = Math.min(a.i, b.i) - 15, e = Math.max(a.i, b.i) + 15, span = e - s;
+  if (span > N / 2) continue; // across the start: rare, skip
+  const y0 = demRoad[(s + N) % N], y1 = demRoad[e % N];
+  for (let k = 0; k <= span; k++) raw[(s + k + N) % N] = y0 + ((y1 - y0) * k) / span;
+}
+console.log(`bridges and tunnels carried straight: ${carried.length}`);
+
+const smoothRing = (arr, sigma) => {
+  const n = arr.length, r = Math.ceil(sigma * 3), w = [];
+  for (let k = -r; k <= r; k++) w.push(Math.exp(-(k * k) / (2 * sigma * sigma)));
+  const out = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let s = 0, sw = 0; for (let k = -r; k <= r; k += 1) { s += arr[(i + k + n) % n] * w[k + r]; sw += w[k + r]; } out[i] = s / sw; }
+  return out;
+};
+let y = smoothRing(raw, SIGMA_Y);
+// Trainer limit: smooth again only where a 20 m stretch is too steep.
+let capped = 0;
+for (let pass = 0; pass < 60; pass++) {
+  const steep = new Uint8Array(N);
+  let any = 0;
+  for (let i = 0; i < N; i++) if (Math.abs(y[(i + 20) % N] - y[i]) / 20 > MAX_GRADE) { for (let k = -60; k <= 80; k++) steep[(i + k + N) % N] = 1; any++; }
+  if (!any) break;
+  capped = pass + 1;
+  const soft = smoothRing(y, 25);
+  for (let i = 0; i < N; i++) if (steep[i]) y[i] = soft[i];
+}
+let maxG = 0, maxAt = 0;
+for (let i = 0; i < N; i++) { const g = Math.abs(y[(i + 20) % N] - y[i]) / 20; if (g > maxG) { maxG = g; maxAt = i; } }
+console.log(`road height: DEM smoothed (sigma ${SIGMA_Y} m)${capped ? `, ${capped} capping passes` : ''}; steepest 20 m ${(maxG * 100).toFixed(1)} % at km ${(maxAt / 1000).toFixed(2)}`);
+if (maxG > MAX_GRADE + 0.003) throw new Error('still over the trainer limit');
+
+// ---------------------------------------------------------------- climbs and sections
+// Same rule as data/loops/measure.mjs: split where the road drops 25 m below its high,
+// trim flat ends, keep from 50 m and 2.5 %. Counted from the start, never across it.
+const STEP = 20, n20 = Math.floor(N / STEP);
+const at = (i) => y[Math.min(N - 1, i * STEP)];
+const found = [];
+{
+  let base = 0, top = 0;
+  const push = () => {
+    let a = base, b = top;
+    while (a + 25 < b && at(a + 25) - at(a) < 7.5) a += 1;
+    while (b - 25 > a && at(b) - at(b - 25) < 7.5) b -= 1;
+    const gain = at(b) - at(a), len = (b - a) * STEP;
+    if (gain >= 50 && gain / len >= 0.025) found.push({ from: a * STEP, to: b * STEP, gain, avg: gain / len });
+  };
+  for (let i = 1; i < n20; i++) {
+    const h = at(i);
+    if (h > at(top)) top = i;
+    if (at(top) - h > 25) { push(); base = i; top = i; }
+    else if (h < at(base)) { base = i; top = i; }
+  }
+  push();
+}
+for (const c of found) console.log(`climb: km ${(c.from / 1000).toFixed(1)}–${(c.to / 1000).toFixed(1)}, ${((c.to - c.from) / 1000).toFixed(1)} km, ${Math.round(c.gain)} m, ${(c.avg * 100).toFixed(1)} %, top ${Math.round(y[c.to])} m`);
+if (found.length !== cfg.climbs.length) throw new Error(`found ${found.length} climbs, the config names ${cfg.climbs.length}`);
+if (found[0] && found[0].from < 300) throw new Error('the ride starts on a climb: move the start');
+const wrapRise = y[N - 1] - y[N - 1 - 1000];
+if (found.length && wrapRise > 40 && found.at(-1).to > N - 400) console.log('!! the road still climbs into the start');
+
+// Sections: the road before each climb, each climb, and the road after the last one.
+const cuts = [0];
+for (const c of found) { if (c.from > cuts.at(-1)) cuts.push(c.from); cuts.push(c.to); }
+if (cuts.at(-1) >= N - 50) cuts.pop();
+const secOf = new Uint8Array(N);
+for (let s = 0; s < cuts.length; s++) for (let i = cuts[s]; i < (cuts[s + 1] ?? N); i++) secOf[i] = s;
+const climbs = found.map((c, k) => ({
+  id: `${id}-${k + 1}`,
+  name: cfg.climbs[k].name,
+  inspiredBy: cfg.climbs[k].inspiredBy,
+  fromSection: secOf[c.from],
+  toSection: secOf[c.from],
+}));
+
+// ---------------------------------------------------------------- towns (made-up names on real villages)
+const towns = cfg.towns.map((t) => {
+  const { i, d } = nearestIndex(t.at[0], t.at[1]);
+  if (d > 400) console.log(`!! ${t.name} is ${Math.round(d)} m off the road`);
+  const half = t.length / 2;
+  return { name: t.name, fromM: Math.max(0, Math.round(i - half)), toM: Math.min(N - 1, Math.round(i + half)) };
+}).sort((a, b) => a.fromM - b.fromM);
+for (const t of towns) console.log(`town ${t.name}: ${t.fromM}–${t.toM} m`);
+
+// ---------------------------------------------------------------- points for the game
+// Every 4 m on straights, closer in bends (no more than 4° between points), and at every section change.
+const out = [];
+{
+  let acc = 0, lastH = null;
+  for (let i = 0; i < N; i++) {
+    if (i > 0) acc += 1;
+    const nx = line[(i + 1) % N];
+    const h = Math.atan2(nx.z - line[i].z, nx.x - line[i].x);
+    let turn = 0;
+    if (lastH !== null) { turn = h - lastH; while (turn > Math.PI) turn -= 2 * Math.PI; while (turn < -Math.PI) turn += 2 * Math.PI; }
+    if (i === 0 || acc >= 4 || Math.abs(turn) > (4 * Math.PI) / 180 || secOf[i] !== secOf[i - 1]) {
+      out.push({ x: line[i].x, z: line[i].z, y: y[i], sec: secOf[i] });
+      acc = 0;
+      lastH = h;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- height grids, pulled onto the road
+function grid(dem, km, cell) {
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const p of line) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); }
+  const m = km * 1000;
+  const x0 = Math.floor((minX - m) / cell) * cell, z0 = Math.floor((minZ - m) / cell) * cell;
+  const w = Math.ceil((maxX + m - x0) / cell) + 1, h = Math.ceil((maxZ + m - z0) / cell) + 1;
+  const data = new Float32Array(w * h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) data[j * w + i] = demAtXZ(x0 + i * cell, z0 + j * cell, dem);
+  return { x0, z0, cell, w, h, data };
+}
+const fine = grid(demFine, FINE_KM, 25);
+const coarse = grid(demCoarse, COARSE_KM, 100);
+// Near the road, move the terrain onto the road's height (as build.mjs). Fades out by 600 m.
+{
+  const samples = [];
+  for (let i = 0; i < N; i += 8) samples.push({ x: line[i].x, z: line[i].z, r: y[i] - demRoad[i] });
+  const H = 100, hash = new Map();
+  for (const s of samples) { const k = `${Math.floor(s.x / H)},${Math.floor(s.z / H)}`; if (!hash.has(k)) hash.set(k, []); hash.get(k).push(s); }
+  for (const g of [fine, coarse]) {
+    for (let j = 0; j < g.h; j++) {
+      for (let i = 0; i < g.w; i++) {
+        const x = g.x0 + i * g.cell, z = g.z0 + j * g.cell;
+        const cx = Math.floor(x / H), cz = Math.floor(z / H);
+        let ws = 0, rs = 0, dmin = Infinity;
+        for (let a = -6; a <= 6; a++) for (let b = -6; b <= 6; b++) {
+          for (const s of hash.get(`${cx + a},${cz + b}`) ?? []) {
+            const d2 = (s.x - x) ** 2 + (s.z - z) ** 2;
+            dmin = Math.min(dmin, d2);
+            const wgt = Math.exp(-d2 / (2 * 90 * 90));
+            ws += wgt; rs += wgt * s.r;
+          }
+        }
+        if (ws < 1e-9) continue;
+        const d = Math.sqrt(dmin);
+        const f = d < 150 ? 1 : d > 600 ? 0 : 1 - ((d - 150) / 450) ** 2 * (3 - 2 * ((d - 150) / 450));
+        g.data[j * g.w + i] += (rs / ws) * f;
+      }
+    }
+  }
+}
+const toU16 = (g) => Uint16Array.from(g.data, (v) => Math.max(0, Math.min(65535, Math.round(v * 10))));
+const bin = Buffer.concat([Buffer.from(toU16(fine).buffer), Buffer.from(toU16(coarse).buffer)]);
+fs.mkdirSync(path.join(ROOT, 'src/assets/terrain'), { recursive: true });
+fs.writeFileSync(path.join(ROOT, `src/assets/terrain/${id}.bin`), bin);
+
+// ---------------------------------------------------------------- loop file
+const r1 = (v) => Math.round(v * 10) / 10;
+const secLen = cuts.map((c, s) => (cuts[s + 1] ?? N) - c);
+const { flora, ...scenery } = cfg.scenery;
+const loop = {
+  id,
+  name: cfg.name,
+  description: cfg.description,
+  difficulty: cfg.difficulty,
+  landscape: cfg.landscape,
+  scenery,
+  flora,
+  climbs,
+  towns,
+  track: {
+    source: 'Road line © OpenStreetMap contributors (ODbL), routed with BRouter. Terrain and road height: Terrain Tiles (SRTM and others).',
+    origin: { lat: +lat0.toFixed(7), lon: +lon0.toFixed(7) },
+    loop: true,
+    sections: secLen,
+    x: out.map((p) => r1(p.x)),
+    z: out.map((p) => r1(p.z)),
+    y: out.map((p) => r1(p.y)),
+    sec: out.map((p) => p.sec),
+    terrain: { file: `${id}.bin`, grids: [fine, coarse].map(({ x0, z0, cell, w, h }) => ({ x0, z0, cell, w, h })) },
+  },
+};
+fs.mkdirSync(path.join(ROOT, 'src/routes/real/loops'), { recursive: true });
+fs.writeFileSync(path.join(ROOT, `src/routes/real/loops/${id}.json`), JSON.stringify(loop));
+let up = 0;
+for (let i = 1; i <= N; i++) up += Math.max(0, y[i % N] - y[i - 1]);
+console.log(`wrote loop ${id}: ${(N / 1000).toFixed(2)} km, ${Math.round(up)} m up, ${out.length} points, ${secLen.length} sections; terrain ${(bin.length / 1024).toFixed(0)} KB (fine ${fine.w}×${fine.h}, coarse ${coarse.w}×${coarse.h})`);
