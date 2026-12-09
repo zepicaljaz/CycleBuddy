@@ -485,6 +485,11 @@ moved, climbs count from the new start.
   `5.6733,50.45708` `5.68208,50.4744`
 - Check the sharp turn back near via 7. Ramps above 16 % are capped.
 - Elevation: SPW Wallonia LiDAR.
+- **Built (2026-12-09):** 25.1 km, 448 m. Timed climbs placed by hand: Steepbank Wall
+  km 6.29–8.22 (1.9 km, 8.8 %), ending on the hilltop before the village; the second climb
+  (valley floor to the plateau) as two short segments at the user's request, Hollyside Rise
+  km 13.25–13.86 (0.6 km, 5.2 %) and Hollyside Kick km 13.98–14.76 (0.8 km, 7.7 %), split
+  where the road eases to about 3.5 % at km 13.9. The long drag at km 19–21 is not timed.
 
 #### G3 Cellar Ridge (Green Hills)
 
@@ -712,6 +717,8 @@ no fold; road never within 16 m of itself. Write `loops.test.ts` with limits tha
    (start at the foot, end on the top, long ones split, a short bump timed), Hollow Lake was
    turned round so its descent is a climb, and the start loops on Hollow Lake and Sunflat
    Basin were removed. Towns more than 700 m from the road are left out.
+   Second round: H1 and G1 approved as they are; Steepbank Valley's second climb got two
+   short timed segments (see G2 above).
 3. A4, A2, A3 (mountains by the lake and the sea).
 4. List B: Cellar Ridge, Drystone Plateau, Lakewall Pass, Twin Tarns, Reservoir Ridge, Hollow
    Lake, Peatland Plateau, Darkwater Shore, Steepbank Valley, Whitecrag Hill.
