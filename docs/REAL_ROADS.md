@@ -757,7 +757,9 @@ What differs from the real climbs:
   (profile `fastbike`, or `car-eco` where `fastbike` takes cycle paths or farm tracks:
   Cellar Ridge, Drystone Plateau, Hollow Lake, Twin Tarns, Lakewall Pass). Its answer
   (OpenStreetMap geometry and way tags) is kept in `data/osm/loop-<id>.json`; delete it to
-  route again. A dead end ridden out and back is cut. The build stops on anything not paved:
+  route again. A dead end ridden out and back is cut, and so is a turn the router takes
+  through a junction's slip-road loop (the line crosses itself within 800 m: the circle is cut
+  at the crossing). The build stops on anything not paved:
   a surface of gravel, dirt, ground, grass and the like, a footway, bridleway or steps, or a
   track, path or cycleway without `surface=asphalt|concrete|paved`. So paved farm lanes and
   cycle roads count (Peatland Plateau uses asphalt forest lanes). Via points are moved until
@@ -816,7 +818,7 @@ Length and climbing as the game counts them. Real places stay in `scripts/real-t
 | Drystone Plateau | Limestone Hills | 27.5 | 254 | none | – |
 | Peatland Plateau | Sprucelands | 13.6 | 202 | Moor Road 2.0 km 6.2 | – |
 | Darkwater Shore | Sprucelands | 21.6 | 403 | Shore Rise 1.3 km 6.1, Ridge Road 4.0 km 5.6 | 2 |
-| Hollow Lake | Sprucelands | 19.6 | 318 | Hollow Climb 5.2 km 4.7 | – |
+| Hollow Lake | Sprucelands | 18.9 | 304 | Hollow Climb 5.2 km 4.7 | – |
 | Reservoir Ridge | Sprucelands | 36.2 | 546 | Fir Ridge 2.1 km 5.2, Abbey Climb 1.3 km 8.1 | 3 |
 | Twin Tarns | Sprucelands | 36.3 | 716 | Tarn Steps 2.7 km 6.3, Greystone Col 5.0 km 6.3 | 2 |
 | Sunflat Basin | Desert | 20.6 | 54 | none | – |
@@ -827,7 +829,7 @@ Darkwater Shore: the reservoir's far shore is a gravel path and the paved road a
 the roads up to the hill villages north and east, is a dead end. So the loop rides the near
 shore, goes into the next valley north and comes back over the hills (decided 2026-12-09).
 Hollow Lake is ridden the other way round from the lake road, so its long descent is the
-climb; its own lake is more than 300 m from the road, so it is not drawn. Sunflat Basin
+climb; two slip-road circles at main-road junctions (km 1.3 and km 15.6) are cut; its own lake is more than 300 m from the road, so it is not drawn. Sunflat Basin
 starts on a straight north of the town roundabout, not on it.
 
 ### Belltower Hills (G1, Green Hills)

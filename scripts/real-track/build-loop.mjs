@@ -70,6 +70,33 @@ for (const p of feature.geometry.coordinates) {
 }
 if (near(ll[0], ll.at(-1))) ll.pop();
 
+// A turn taken through a junction's slip-road loop (link ramp round under the road, a roundabout
+// and back): the line crosses itself within a short way. Cut the circle at the crossing.
+{
+  const kx = 111320 * Math.cos((ll[0][1] * Math.PI) / 180), ky = 110540;
+  const cr = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for (let again = true; again;) {
+    again = false;
+    const P = ll.map(([lo, la]) => [lo * kx, la * ky]);
+    for (let i = 0; i < P.length - 1 && !again; i++) {
+      let way = 0;
+      for (let j = i + 1; j < P.length - 1 && way < 800; j++) {
+        way += Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]);
+        if (j < i + 2) continue;
+        const a = P[i], b = P[i + 1], c = P[j], e = P[j + 1];
+        const ab = cr(a, b, c) * cr(a, b, e), ce = cr(c, e, a) * cr(c, e, b);
+        if (ab >= 0 || ce >= 0) continue;
+        const t = cr(c, e, a) / (cr(c, e, a) - cr(c, e, b));
+        const x = [ll[i][0] + t * (ll[i + 1][0] - ll[i][0]), ll[i][1] + t * (ll[i + 1][1] - ll[i][1])];
+        console.log(`junction loop cut: ${Math.round(way)} m at ${x[0].toFixed(5)},${x[1].toFixed(5)}`);
+        ll.splice(i + 1, j - i, x);
+        again = true;
+        break;
+      }
+    }
+  }
+}
+
 // Bridges and tunnels: the DEM sees the valley floor or the hill, not the deck.
 const carried = []; // [lon, lat, lon, lat] of each bridge or tunnel, start and end
 {

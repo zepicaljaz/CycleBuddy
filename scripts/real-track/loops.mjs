@@ -192,7 +192,7 @@ export const LOOPS = {
     profile: 'car-eco',
     // Ridden the other way round from the lake road (asked 2026-12-09), so the long descent is the climb.
     via: [[8.1439, 47.90676], [8.17068, 47.9166], [8.18589, 47.92386], [8.17367, 47.9353], [8.15513, 47.93284], [8.13713, 47.93177], [8.12034, 47.93526], [8.10095, 47.93699], [8.09761, 47.93111], [8.0953, 47.91808], [8.10436, 47.90671], [8.12198, 47.90115]],
-    climbs: [{ name: 'Hollow Climb', inspiredBy: 'Long forest valley climb up to high farms', km: [4.22, 9.5] }],
+    climbs: [{ name: 'Hollow Climb', inspiredBy: 'Long forest valley climb up to high farms', km: [3.88, 9.16] }],
     towns: [
       { name: 'Lakeside', at: [8.153, 47.903], length: 500 },
       { name: 'Firholm', at: [8.10362, 47.90637], length: 500 },
