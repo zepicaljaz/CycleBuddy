@@ -229,7 +229,7 @@ if (maxG > MAX_GRADE + 0.003) throw new Error('still over the trainer limit');
 // trim flat ends, keep from 50 m and 2.5 %. Counted from the start, never across it.
 const STEP = 20, n20 = Math.floor(N / STEP);
 const at = (i) => y[Math.min(N - 1, i * STEP)];
-const found = [];
+let found = [];
 const gentle = [];
 {
   let base = 0, top = 0;
@@ -253,7 +253,28 @@ const gentle = [];
 }
 for (const c of gentle) console.log(`rise, not a timed climb (${(c.avg * 100).toFixed(1)} %): km ${(c.from / 1000).toFixed(1)}–${(c.to / 1000).toFixed(1)}, ${Math.round(c.gain)} m`);
 for (const c of found) console.log(`climb: km ${(c.from / 1000).toFixed(1)}–${(c.to / 1000).toFixed(1)}, ${((c.to - c.from) / 1000).toFixed(1)} km, ${Math.round(c.gain)} m, ${(c.avg * 100).toFixed(1)} %, top ${Math.round(y[c.to])} m`);
-if (found.length !== cfg.climbs.length) throw new Error(`found ${found.length} climbs, the config names ${cfg.climbs.length}`);
+// A config whose climbs all give `km: [from, to]` places them by hand (the found ones are only
+// printed): each end moves to the foot (start) or the top (end) within 80 m, so a climb
+// starts at its foot and ends on its top. Used where the finder's span runs long, or for a short
+// steep bump it does not count.
+if (cfg.climbs.length && cfg.climbs.every((c) => c.km)) {
+  found = cfg.climbs.map((c) => {
+    const lo = (m) => Math.max(0, Math.min(N - 1, Math.round(m)));
+    let from = lo(c.km[0] * 1000), to = lo(c.km[1] * 1000);
+    // The last point within 0.5 m of the low (the foot, not the flat before it), and the first
+    // within 0.5 m of the high (the top, not the flat after it).
+    let low = Infinity, high = -Infinity;
+    for (let i = lo(c.km[0] * 1000 - 80); i <= lo(c.km[0] * 1000 + 80); i++) low = Math.min(low, y[i]);
+    for (let i = lo(c.km[0] * 1000 - 80); i <= lo(c.km[0] * 1000 + 80); i++) if (y[i] <= low + 0.5) from = i;
+    for (let i = lo(c.km[1] * 1000 - 80); i <= lo(c.km[1] * 1000 + 80); i++) high = Math.max(high, y[i]);
+    for (let i = lo(c.km[1] * 1000 + 80); i >= lo(c.km[1] * 1000 - 80); i--) if (y[i] >= high - 0.5) to = i;
+    const gain = y[to] - y[from], avg = gain / (to - from);
+    console.log(`climb by hand, ${c.name}: km ${(from / 1000).toFixed(2)}–${(to / 1000).toFixed(2)}, ${((to - from) / 1000).toFixed(2)} km, ${Math.round(gain)} m, ${(avg * 100).toFixed(1)} %`);
+    if (avg <= 0.03) throw new Error(`${c.name} averages ${(avg * 100).toFixed(1)} %: the game times climbs over 3 %`);
+    return { from, to, gain, avg };
+  });
+  found.forEach((c, k) => { if (k && c.from <= found[k - 1].to) throw new Error(`${cfg.climbs[k].name} starts before the climb ahead of it ends`); });
+} else if (found.length !== cfg.climbs.length) throw new Error(`found ${found.length} climbs, the config names ${cfg.climbs.length}`);
 if (found[0] && found[0].from < 300) throw new Error('the ride starts on a climb: move the start');
 const wrapRise = y[N - 1] - y[N - 1 - 1000];
 if (found.length && wrapRise > 40 && found.at(-1).to > N - 400) console.log('!! the road still climbs into the start');

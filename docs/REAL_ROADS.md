@@ -777,7 +777,13 @@ What differs from the real climbs:
   the road drops 25 m below its high, flat ends trimmed, kept from 50 m and 2.5 %). Only those
   over 3 % on average are timed; gentler ones are printed as "rise" and stay plain road. The
   config names them in riding order; the build stops if it finds a different number, or if
-  the ride starts on one. Each climb is a section; the road between climbs is a section.
+  the ride starts on one. A config can instead place every climb by hand (`km: [from, to]`,
+  set from the profile after a ride-through): the start moves to the foot within 80 m (the
+  last point within 0.5 m of the low, so not onto the flat before it), the end to the first
+  point of the top, and each must still average over 3 %. That is how a climb is cut to its
+  steep part, split at a flat middle, or a short bump is timed (Cellar Ridge, 0.44 km; the
+  Hill climb race only lists climbs of 2.5 km or more from generated loops, and no real loops).
+  Each climb is a section; the road between climbs is a section.
 - **Nature is the landscape's** (decision 5): the loop file carries the landscape's scenery
   values and tree set, and no land-cover grid, so forest and meadow follow the generated
   pattern. The real ground shape and water stay.
@@ -801,24 +807,28 @@ What differs from the real climbs:
 
 Length and climbing as the game counts them. Real places stay in `scripts/real-track/loops.mjs`.
 
-| Loop | Landscape | km | m up | Timed climbs | Lakes |
+| Loop | Landscape | km | m up | Timed climbs (km, %) | Lakes |
 |---|---|---|---|---|---|
-| Belltower Hills | Green Hills | 20.3 | 366 | Vine Ramp, Belltower Ridge, Chapel Rise | – |
-| Steepbank Valley | Green Hills | 25.1 | 448 | Steepbank Wall | – |
-| Cellar Ridge | Green Hills | 32.1 | 419 | Vine Ridge, Cellar Rise | 1 |
-| Whitecrag Hill | Limestone Hills | 13.2 | 183 | Whitecrag Climb | – |
+| Belltower Hills | Green Hills | 20.3 | 366 | Vine Ramp 1.0 km 5.0, Lower Ridge 2.8 km 3.5, Belltower Ridge 1.3 km 8.1, Chapel Rise 1.2 km 4.8 | – |
+| Steepbank Valley | Green Hills | 25.1 | 448 | Steepbank Wall 1.9 km 8.8 | – |
+| Cellar Ridge | Green Hills | 32.1 | 419 | Press House Kick 0.4 km 9.2, Vine Ridge 3.7 km 3.8, Cellar Rise 1.5 km 4.6 | 1 |
+| Whitecrag Hill | Limestone Hills | 13.2 | 183 | Whitecrag Climb 3.8 km 4.1 | – |
 | Drystone Plateau | Limestone Hills | 27.5 | 254 | none | – |
-| Peatland Plateau | Sprucelands | 13.6 | 202 | Moor Road | – |
-| Hollow Lake | Sprucelands | 19.8 | 307 | none | – |
-| Reservoir Ridge | Sprucelands | 36.2 | 546 | Fir Ridge, Abbey Climb | 3 |
-| Twin Tarns | Sprucelands | 36.3 | 716 | Greystone Col | 2 |
-| Sunflat Basin | Desert | 21.0 | 54 | none | – |
-| Scarlet Escarpment | Desert | 23.5 | 408 | Sandstone Drive | – |
-| Lakewall Pass | High Mountains | 38.2 | 843 | Lakewall Pass, Lake Shelf, Saddle Rise | 2 |
+| Peatland Plateau | Sprucelands | 13.6 | 202 | Moor Road 2.0 km 6.2 | – |
+| Darkwater Shore | Sprucelands | 21.6 | 403 | Shore Rise 1.3 km 6.1, Ridge Road 4.0 km 5.6 | 2 |
+| Hollow Lake | Sprucelands | 19.6 | 318 | Hollow Climb 5.2 km 4.7 | – |
+| Reservoir Ridge | Sprucelands | 36.2 | 546 | Fir Ridge 2.1 km 5.2, Abbey Climb 1.3 km 8.1 | 3 |
+| Twin Tarns | Sprucelands | 36.3 | 716 | Tarn Steps 2.7 km 6.3, Greystone Col 5.0 km 6.3 | 2 |
+| Sunflat Basin | Desert | 20.6 | 54 | none | – |
+| Scarlet Escarpment | Desert | 23.5 | 408 | Sandstone Drive 6.7 km 4.8 | – |
+| Lakewall Pass | High Mountains | 38.2 | 843 | Lakewall Pass, Lake Shelf, Saddle Rise (found) | 2 |
 
-Darkwater Shore (S2) is not built: its far shore is 6.8 km of gravel, and on paved road only
-the loop shrinks to 13.9 km. Hollow Lake's own lake (the one in its name) is more than 300 m
-from the road on the paved line, so it is not drawn.
+Darkwater Shore: the reservoir's far shore is a gravel path and the paved road above it, like
+the roads up to the hill villages north and east, is a dead end. So the loop rides the near
+shore, goes into the next valley north and comes back over the hills (decided 2026-12-09).
+Hollow Lake is ridden the other way round from the lake road, so its long descent is the
+climb; its own lake is more than 300 m from the road, so it is not drawn. Sunflat Basin
+starts on a straight north of the town roundabout, not on it.
 
 ### Belltower Hills (G1, Green Hills)
 

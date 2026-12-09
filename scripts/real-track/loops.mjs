@@ -31,9 +31,10 @@ export const LOOPS = {
       [13.56703, 45.96721],
     ],
     climbs: [
-      { name: 'Vine Ramp', inspiredBy: 'Short rise out of the valley through vineyards' },
-      { name: 'Belltower Ridge', inspiredBy: 'Long climb along a vineyard ridge to a walled hill village' },
-      { name: 'Chapel Rise', inspiredBy: 'Short rise between hilltop hamlets' },
+      { name: 'Vine Ramp', inspiredBy: 'Short rise out of the valley through vineyards', km: [2.25, 3.25] },
+      { name: 'Lower Ridge', inspiredBy: 'Stepped climb from the valley onto a vineyard ridge', km: [6.5, 9.25] },
+      { name: 'Belltower Ridge', inspiredBy: 'Steep last climb to a walled hill village', km: [9.75, 11.0] },
+      { name: 'Chapel Rise', inspiredBy: 'Short rise between hilltop hamlets', km: [14.45, 15.75] },
     ],
     towns: [
       // Vipolže, Dobrovo, Šmartno, Kojsko, Hum, Gornje Cerovo, Giasbana.
@@ -57,7 +58,7 @@ export const LOOPS = {
     scenery: { mountainHeight: 460, treeline: 1600, snowline: 3200, waterLevel: null, forestDensity: 0.7, flora: 'lowland' },
     via: [[5.66796, 50.45306], [5.67722, 50.46402], [5.68208, 50.4744], [5.69949, 50.47938], [5.70916, 50.48142], [5.70713, 50.48957], [5.69261, 50.48639], [5.67423, 50.49284], [5.6711, 50.48392], [5.67444, 50.47461], [5.66623, 50.46443], [5.64993, 50.45891], [5.66193, 50.44483], [5.67201, 50.43729], [5.69269, 50.43798], [5.68231, 50.44096], [5.66801, 50.44335]],
     climbs: [
-      { name: 'Steepbank Wall', inspiredBy: 'Valley drag that ends in a steep wall above a river town' },
+      { name: 'Steepbank Wall', inspiredBy: 'Steep wall out of a river valley to the hill above the next village', km: [6.25, 8.3] },
     ],
     towns: [
       { name: 'Riverbend', at: [5.7126, 50.47948], length: 500 },
@@ -78,8 +79,9 @@ export const LOOPS = {
     profile: 'car-eco',
     via: [[16.20057, 46.43949], [16.18951, 46.44292], [16.17885, 46.45272], [16.17189, 46.45684], [16.158, 46.461], [16.15546, 46.47353], [16.15045, 46.4842], [16.14905, 46.49545], [16.1558, 46.50344], [16.15814, 46.51474], [16.17487, 46.51585], [16.1922, 46.51752], [16.19186, 46.5043], [16.18692, 46.49195], [16.18941, 46.48222], [16.19274, 46.47271], [16.2058, 46.46565], [16.22128, 46.46194], [16.22918, 46.45259], [16.21892, 46.44679]],
     climbs: [
-      { name: 'Vine Ridge', inspiredBy: 'Long drag with steep ramps up to a vineyard crest' },
-      { name: 'Cellar Rise', inspiredBy: 'Short sharp rise through vineyards' },
+      { name: 'Press House Kick', inspiredBy: 'Short steep kick between vineyards', km: [3.95, 4.3] },
+      { name: 'Vine Ridge', inspiredBy: 'Long drag with steep ramps up to a vineyard crest', km: [19.45, 23.25] },
+      { name: 'Cellar Rise', inspiredBy: 'Short sharp rise through vineyards', km: [26.2, 27.75] },
     ],
     towns: [
       { name: 'Marketon', at: [16.1313, 46.52214], length: 600 },
@@ -103,7 +105,7 @@ export const LOOPS = {
     scenery: { mountainHeight: 600, treeline: 1400, snowline: 4000, waterLevel: null, forestDensity: 0.3, biome: 'limestone', flora: 'mediterranean' },
     via: [[4.80757, 43.72036], [4.79956, 43.70867], [4.78508, 43.70813], [4.78502, 43.72003], [4.77849, 43.73081], [4.79001, 43.73862], [4.79838, 43.7442], [4.80638, 43.73606], [4.80524, 43.72715]],
     climbs: [
-      { name: 'Whitecrag Climb', inspiredBy: 'Steady climb through olive groves to a village on a rock spur' },
+      { name: 'Whitecrag Climb', inspiredBy: 'Steady climb through olive groves to a village on a rock spur', km: [5.0, 8.75] },
     ],
     towns: [
       { name: 'Olivet', at: [4.80551, 43.72104], length: 500 },
@@ -145,11 +147,35 @@ export const LOOPS = {
     scenery: { mountainHeight: 1100, treeline: 1450, snowline: 1900, waterLevel: null, forestDensity: 0.78, biome: 'spruce' },
     via: [[13.57943, 49.01925], [13.57643, 49.0318], [13.5778, 49.04499], [13.56486, 49.05388], [13.54967, 49.04725], [13.53319, 49.04053], [13.53293, 49.02756], [13.56817, 49.02094]],
     climbs: [
-      { name: 'Moor Road', inspiredBy: 'Steady climb onto a high moor' },
+      { name: 'Moor Road', inspiredBy: 'Steady climb onto a high moor', km: [5.48, 7.4] },
     ],
     towns: [
       { name: 'Moorbridge', at: [13.57927, 49.01923], length: 400 },
       { name: 'High Moor', at: [13.55797, 49.05761], length: 300 },
+    ],
+  },
+  'darkwater-shore': {
+    // S2. Real road: schluchsee-shore (see docs/FREE_RIDE_LOOPS.md). The far shore is a gravel
+    // path and the paved road above it is a dead end, so (decided 2026-12-09) the loop rides the
+    // near shore and comes back through the next valley north and over the hills.
+    code: 'S2',
+    realPlaces: ['Schluchsee', 'Aha', 'Altglashütten', 'Lenzkirch', 'Fischbach', 'Bärental', 'Feldberg', 'Black Forest', 'Schwarzwald', 'Germany'],
+    name: 'Darkwater Shore',
+    description: 'Along the shore of a dark reservoir in the spruce, over into the next valley and back across the hills to the water.',
+    difficulty: 'hilly',
+    landscape: 'spruce',
+    scenery: { mountainHeight: 1100, treeline: 1450, snowline: 1900, waterLevel: null, forestDensity: 0.78, biome: 'spruce' },
+    profile: 'car-eco',
+    via: [[8.17701, 47.81857], [8.15618, 47.82353], [8.1364, 47.83178], [8.12369, 47.85375], [8.20228, 47.8682]],
+    climbs: [
+      { name: 'Shore Rise', inspiredBy: 'Steep rise from a reservoir shore into the next valley', km: [6.45, 7.75] },
+      { name: 'Ridge Road', inspiredBy: 'Steady forest climb over the hills between two valleys', km: [12.75, 16.8] },
+    ],
+    towns: [
+      { name: 'Damford', at: [8.17704, 47.81859], length: 600 },
+      { name: 'Reedby', at: [8.1335, 47.83335], length: 300 },
+      { name: 'Brookfold', at: [8.11126, 47.85613], length: 400 },
+      { name: 'Bleakwood', at: [8.20228, 47.8682], length: 500 },
     ],
   },
   'hollow-lake': {
@@ -157,13 +183,14 @@ export const LOOPS = {
     code: 'S3',
     realPlaces: ['Titisee', 'Hinterzarten', 'Breitnau', 'Schildwende', 'Jostal', 'Neustadt', 'Black Forest', 'Schwarzwald', 'Germany'],
     name: 'Hollow Lake',
-    description: 'Round a forest lake and up onto the high farms above it: a long gentle rise, open meadows on the top, and a fast valley back to the lake.',
+    description: 'Round a forest lake and up onto the high farms above it: a long climb up a wooded valley, open meadows on the top, and a fast run back down to the lake.',
     difficulty: 'hilly',
     landscape: 'spruce',
     scenery: { mountainHeight: 1100, treeline: 1450, snowline: 1900, waterLevel: null, forestDensity: 0.78, biome: 'spruce' },
     profile: 'car-eco',
-    via: [[8.13824, 47.90647], [8.12198, 47.90115], [8.10436, 47.90671], [8.0953, 47.91808], [8.09761, 47.93111], [8.10095, 47.93699], [8.12034, 47.93526], [8.13713, 47.93177], [8.15513, 47.93284], [8.17367, 47.9353], [8.18589, 47.92386], [8.17068, 47.9166]],
-    climbs: [],
+    // Ridden the other way round from the lake road (asked 2026-12-09), so the long descent is the climb.
+    via: [[8.1439, 47.90676], [8.17068, 47.9166], [8.18589, 47.92386], [8.17367, 47.9353], [8.15513, 47.93284], [8.13713, 47.93177], [8.12034, 47.93526], [8.10095, 47.93699], [8.09761, 47.93111], [8.0953, 47.91808], [8.10436, 47.90671], [8.12198, 47.90115]],
+    climbs: [{ name: 'Hollow Climb', inspiredBy: 'Long forest valley climb up to high farms', km: [4.22, 9.5] }],
     towns: [
       { name: 'Lakeside', at: [8.153, 47.903], length: 500 },
       { name: 'Firholm', at: [8.10362, 47.90637], length: 500 },
@@ -182,8 +209,8 @@ export const LOOPS = {
     scenery: { mountainHeight: 1100, treeline: 1450, snowline: 1900, waterLevel: null, forestDensity: 0.78, biome: 'spruce' },
     via: [[8.07427, 47.80955], [8.08162, 47.79738], [8.09366, 47.78792], [8.10797, 47.77855], [8.11989, 47.76868], [8.13364, 47.75988], [8.15158, 47.75552], [8.16587, 47.75382], [8.18539, 47.75785], [8.18297, 47.77062], [8.18155, 47.78292], [8.1822, 47.79554], [8.19722, 47.79967], [8.18534, 47.80757], [8.17844, 47.81703], [8.16178, 47.82294], [8.14382, 47.82918], [8.1308, 47.8358], [8.1095, 47.83937], [8.10458, 47.8355], [8.0952, 47.83052], [8.08176, 47.82511], [8.07471, 47.8206], [8.07125, 47.82319]],
     climbs: [
-      { name: 'Fir Ridge', inspiredBy: 'Forest road up from a reservoir' },
-      { name: 'Abbey Climb', inspiredBy: 'Long forest climb out of an abbey valley' },
+      { name: 'Fir Ridge', inspiredBy: 'Forest road up from a reservoir', km: [8.25, 10.45] },
+      { name: 'Abbey Climb', inspiredBy: 'Steep forest wall at the top of an abbey valley', km: [29.2, 30.6] },
     ],
     towns: [
       { name: 'Damford', at: [8.17704, 47.81859], length: 600 },
@@ -206,7 +233,8 @@ export const LOOPS = {
     profile: 'car-eco',
     via: [[6.87748, 48.07037], [6.89242, 48.07941], [6.91022, 48.08272], [6.92787, 48.08162], [6.944, 48.07318], [6.95455, 48.06336], [6.97363, 48.06152], [6.98766, 48.05504], [6.98343, 48.05074], [6.97618, 48.04334], [6.96527, 48.03468], [6.95573, 48.02324], [6.94136, 48.01309], [6.92927, 48.00388], [6.91028, 48.00229], [6.89104, 48.00472], [6.87503, 48.00656], [6.88416, 48.01306], [6.89271, 48.02282], [6.86306, 48.0351], [6.86859, 48.04712]],
     climbs: [
-      { name: 'Greystone Col', inspiredBy: 'Steep forest col above a mill town' },
+      { name: 'Tarn Steps', inspiredBy: 'Stepped climb from the lakes up the valley', km: [10.55, 13.25] },
+      { name: 'Greystone Col', inspiredBy: 'Steep forest col above a mill town', km: [23.95, 29.0] },
     ],
     towns: [
       { name: 'Tarnbridge', at: [6.8777, 48.07058], length: 700 },
@@ -223,7 +251,7 @@ export const LOOPS = {
     difficulty: 'flat',
     landscape: 'desert',
     scenery: { mountainHeight: 900, treeline: 2400, snowline: 6000, waterLevel: null, forestDensity: 0.02, biome: 'desert' },
-    via: [[-116.37514, 33.256], [-116.37499, 33.27033], [-116.37517, 33.28421], [-116.3666, 33.29746], [-116.35374, 33.30067], [-116.34871, 33.2791], [-116.3485, 33.26968], [-116.34807, 33.25637], [-116.34809, 33.23968], [-116.34793, 33.23182], [-116.35843, 33.23557], [-116.36586, 33.25007], [-116.36673, 33.25666]],
+    via: [[-116.37498, 33.2595], [-116.37499, 33.27033], [-116.37517, 33.28421], [-116.3666, 33.29746], [-116.35374, 33.30067], [-116.34871, 33.2791], [-116.3485, 33.26968], [-116.34807, 33.25637], [-116.34809, 33.23968], [-116.34793, 33.23182], [-116.35843, 33.23557], [-116.36586, 33.25007], [-116.36673, 33.25666]],
     climbs: [],
     towns: [
       { name: 'Sunflat', at: [-116.35695, 33.25486], length: 600 },
@@ -240,7 +268,7 @@ export const LOOPS = {
     scenery: { mountainHeight: 900, treeline: 2400, snowline: 6000, waterLevel: null, forestDensity: 0.02, biome: 'desert' },
     via: [[-115.46747, 36.13819], [-115.47361, 36.13073], [-115.46112, 36.1223], [-115.45046, 36.1144], [-115.44115, 36.11863], [-115.431, 36.1268], [-115.42515, 36.13563], [-115.43296, 36.14697], [-115.44376, 36.15742], [-115.45753, 36.15998], [-115.46229, 36.16963], [-115.4708, 36.16955], [-115.47707, 36.16287], [-115.48599, 36.15381], [-115.48045, 36.14801], [-115.47145, 36.14205]],
     climbs: [
-      { name: 'Sandstone Drive', inspiredBy: 'Long climb below red sandstone cliffs' },
+      { name: 'Sandstone Drive', inspiredBy: 'Long climb below red sandstone cliffs', km: [8.95, 15.5] },
     ],
     towns: [
 

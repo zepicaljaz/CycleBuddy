@@ -32,7 +32,7 @@ height profile on a shared scale. Rebuild it after changing the data:
 ## Prompt to start the next session
 
 > Read `docs/FREE_RIDE_LOOPS.md` (decisions in section 3 are answered). The landscape loops
-> (list B) are built, except Darkwater Shore (see 7.5). Next: list A, starting with A1 Sella
+> (list B) are built (see 7.5). Next: list A, starting with A1 Sella
 > Ronda, on a branch from `main` once the landscape loops PR is merged. Do not redo the research.
 
 Start it **in the main repository folder**, not a new worktree, unless this file and
@@ -702,14 +702,16 @@ no fold; road never within 16 m of itself. Write `loops.test.ts` with limits tha
    **Built 2026-12-09** (`scripts/real-track/build-loop.mjs belltower-hills`): 20.3 km, about
    400 m as the game counts it, three climbs as measured. Method in `docs/REAL_ROADS.md` → Real loops.
    The user asked to build the landscape loops first, before A1.
-   **All twelve buildable landscape loops built 2026-12-09** on `feature/landscape-loops`:
-   table, method and changes in `docs/REAL_ROADS.md` → Real loops. Changes against the research
+   **All thirteen landscape loops built 2026-12-09** on `feature/landscape-loops`: table,
+   method and changes in `docs/REAL_ROADS.md` → Real loops. Changes against the research
    numbers in 5.3: Drystone Plateau 27.5 km (+1.6, car roads instead of a farm track), Twin
-   Tarns 36.3 km (+1.4, paved road round the far side; one climb, not two), Hollow Lake 19.8
-   km and no timed climb, climbing mostly below the router's figures after denoising. Darkwater
-   Shore (S2) is **blocked**: 6.8 km of gravel on the far shore, 13.9 km on paved road only.
-   Needs the user's call (allow the gravel, find another loop, or drop it). Towns more than
-   700 m from the road are left out (Hightann, Newstead, Sunflat, Ampleford).
+   Tarns 36.3 km (+1.4, paved road round the far side), climbing mostly below the router's
+   figures after denoising. Darkwater Shore (S2) has no paved road round the far shore, so it
+   rides the near shore and comes back through the next valley north (21.6 km, 403 m; the
+   user asked for normal road). After the user rode them, the climbs were placed by hand
+   (start at the foot, end on the top, long ones split, a short bump timed), Hollow Lake was
+   turned round so its descent is a climb, and the start loops on Hollow Lake and Sunflat
+   Basin were removed. Towns more than 700 m from the road are left out.
 3. A4, A2, A3 (mountains by the lake and the sea).
 4. List B: Cellar Ridge, Drystone Plateau, Lakewall Pass, Twin Tarns, Reservoir Ridge, Hollow
    Lake, Peatland Plateau, Darkwater Shore, Steepbank Valley, Whitecrag Hill.
