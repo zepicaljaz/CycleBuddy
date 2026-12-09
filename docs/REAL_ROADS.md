@@ -810,7 +810,7 @@ Length and climbing as the game counts them. Real places stay in `scripts/real-t
 | Loop | Landscape | km | m up | Timed climbs (km, %) | Lakes |
 |---|---|---|---|---|---|
 | Belltower Hills | Green Hills | 20.3 | 366 | Vine Ramp 1.0 km 5.0, Lower Ridge 2.8 km 3.5, Belltower Ridge 1.3 km 8.1, Chapel Rise 1.2 km 4.8 | – |
-| Steepbank Valley | Green Hills | 25.1 | 448 | Steepbank Wall 1.9 km 8.8 | – |
+| Steepbank Valley | Green Hills | 25.1 | 448 | Steepbank Wall 1.9 km 8.8, Hollyside Rise 0.6 km 5.2, Hollyside Kick 0.8 km 7.7 | – |
 | Cellar Ridge | Green Hills | 32.1 | 419 | Press House Kick 0.4 km 9.2, Vine Ridge 3.7 km 3.8, Cellar Rise 1.5 km 4.6 | 1 |
 | Whitecrag Hill | Limestone Hills | 13.2 | 183 | Whitecrag Climb 3.8 km 4.1 | – |
 | Drystone Plateau | Limestone Hills | 27.5 | 254 | none | – |

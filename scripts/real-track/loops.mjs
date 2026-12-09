@@ -59,6 +59,8 @@ export const LOOPS = {
     via: [[5.66796, 50.45306], [5.67722, 50.46402], [5.68208, 50.4744], [5.69949, 50.47938], [5.70916, 50.48142], [5.70713, 50.48957], [5.69261, 50.48639], [5.67423, 50.49284], [5.6711, 50.48392], [5.67444, 50.47461], [5.66623, 50.46443], [5.64993, 50.45891], [5.66193, 50.44483], [5.67201, 50.43729], [5.69269, 50.43798], [5.68231, 50.44096], [5.66801, 50.44335]],
     climbs: [
       { name: 'Steepbank Wall', inspiredBy: 'Steep wall out of a river valley to the hill above the next village', km: [6.25, 8.3] },
+      { name: 'Hollyside Rise', inspiredBy: 'Steady wooded rise out of the valley floor', km: [13.25, 13.8] },
+      { name: 'Hollyside Kick', inspiredBy: 'Steep ramp through the woods to the plateau', km: [14.05, 14.7] },
     ],
     towns: [
       { name: 'Riverbend', at: [5.7126, 50.47948], length: 500 },
