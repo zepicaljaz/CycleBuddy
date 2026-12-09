@@ -1,0 +1,25 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 611.3,
+   "to": 631.2,
+   "osm": [
+    236712770
+   ],
+   "name": "Route de l'Alpe d'Huez",
+   "length": 20
+  },
+  {
+   "kind": "tunnel",
+   "from": 12879.9,
+   "to": 12928.9,
+   "osm": [
+    93975010
+   ],
+   "name": "Route du Signal",
+   "length": 49
+  }
+ ]
+}

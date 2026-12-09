@@ -28,6 +28,7 @@ const ROADS = [
   'gavia-ponte-di-legno',
   'madeleine-la-chambre',
   'tre-cime-misurina',
+  'mangart-log-pod-mangartom',
 ];
 
 const TRACKS = import.meta.glob('./tracks/*.json', { eager: true, import: 'default' }) as Record<string, Track>;

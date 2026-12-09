@@ -15,7 +15,11 @@ import { TerrainField, type FieldInput } from './terrainField';
 import { Traffic, type LaneUser } from './traffic';
 import { VergeGrass } from './verge';
 import { Water } from './water';
-import { ROUTE_DS } from '../routes/route';
+import { ROUTE_DS, WORK_GALLERY, WORK_TUNNEL } from '../routes/route';
+import { buildRoadWorks, setLamp, workInput } from './roadWorks';
+
+/** Metres past a tunnel's exit the camera stays in first person. */
+const TUNNEL_AFTER = 18;
 
 export type CameraMode = 'chase' | 'close' | 'aerial' | 'heli' | 'first' | 'flyover' | 'garage' | 'showcase';
 export const RIDE_CAMERAS = ['chase', 'close', 'aerial', 'heli', 'first'] as const satisfies readonly CameraMode[];
@@ -57,6 +61,13 @@ export class World {
   private routeGroup = new THREE.Group();
   private scenery: Scenery;
   cameraMode: CameraMode = 'flyover';
+  /**
+   * The camera this frame: `cameraMode`, except inside a tunnel or gallery (and a few metres
+   * past it), where a ride camera turns to first person and back again after.
+   */
+  private viewMode: CameraMode = 'flyover';
+  /** 0 in daylight, 1 deep in a tunnel: how far the sky light is dimmed. */
+  private tunnelShade = 0;
   private camPos = new THREE.Vector3();
   private camLook = new THREE.Vector3();
   private camInit = false;
@@ -117,7 +128,7 @@ export class World {
       for (let i = a; i <= b; i++) town[i] = 1;
     }
     if (route.def.track) markOverlappingTown(route, town);
-    const input: FieldInput = { x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, town, dem: route.terrain, cover: route.cover, places: route.def.track?.places };
+    const input: FieldInput = { x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, town, dem: route.terrain, cover: route.cover, places: route.def.track?.places, ...workInput(route) };
     this.field = new TerrainField(input);
     // Buildings and yards first, so the terrain workers know where trees must not grow.
     this.roadWriting = options?.roadWriting;
@@ -136,6 +147,7 @@ export class World {
     this.scene.add(this.terrain.group);
 
     this.routeGroup.add(buildRoad(route));
+    if (route.works.length) this.routeGroup.add(buildRoadWorks(route, this.field));
     this.routeGroup.add(this.scenery.group);
     this.scene.add(this.routeGroup);
 
@@ -298,13 +310,15 @@ export class World {
     if (this.raceCrowd.length) cullRaceCrowd(this.raceCrowd, this.camera.position);
     this.convoy.update(dt, this.route, this.field, riders, ramp);
     this.flock.update(dt, this.camera.position);
-    if (poses[0]) poses[0].cockpit = this.cameraMode === 'first' && poses[0].visible;
+    this.viewMode = this.tunnelView(focusS);
+    if (poses[0]) poses[0].cockpit = this.viewMode === 'first' && poses[0].visible;
     this.riders.update(poses, this.camera.position);
     const pose = this.poseAt(focusS, focusLat, this.tmpPose);
     this.focus.set(pose.x, pose.y, pose.z);
     this.updateCamera(dt, focusS, focusLat, pose, spin, poses[0]);
-    this.grass?.update(this.cameraMode === 'flyover' ? this.flyS : this.cameraMode === 'showcase' ? this.showcaseS : focusS);
-    const wide = this.cameraMode === 'flyover' || this.cameraMode === 'showcase';
+    this.lightTunnel(dt, focusS, poses[0]?.visible ? poses[0] : pose);
+    this.grass?.update(this.viewMode === 'flyover' ? this.flyS : this.viewMode === 'showcase' ? this.showcaseS : focusS);
+    const wide = this.viewMode === 'flyover' || this.viewMode === 'showcase';
     this.terrain.update(wide ? this.camera.position : this.focus, dt);
     this.atmosphere.update(this.camera, wide ? this.camLook : this.focus);
     this.waterSim?.update(dt, this.camera, this.atmosphere.sunDir);
@@ -325,7 +339,7 @@ export class World {
     const along = Math.cos(spin);
     const swing = Math.sin(spin);
     const r = this.route;
-    const mode = this.cameraMode;
+    const mode = this.viewMode;
     const first = mode === 'first';
     if (this.camera.fov !== (first ? 74 : 58) || this.camera.near !== (first ? 0.08 : 0.3)) {
       this.camera.fov = first ? 74 : 58;
@@ -455,7 +469,7 @@ export class World {
    * turns that into a full black flash.
    */
   private keepOutOfBuildings(): void {
-    const mode = this.cameraMode;
+    const mode = this.viewMode;
     if (mode === 'flyover' || mode === 'garage') return;
     const boxes = this.scenery.solids;
     const cam = this.camera.position;
@@ -493,7 +507,46 @@ export class World {
   /** The smoothed camera can dip under a slope even when the destination sits above it. */
   /** The ground the camera stays above: the terrain, or the retaining wall built out in front of it. */
   private groundAt(x: number, z: number): number {
+    // Under a tunnel's roof the ground is the mountain over the bore: stay on the road.
+    const roofed = this.field.roofedRoad(x, z);
+    if (roofed === roofed) return roofed;
     return Math.max(this.field.heightAt(x, z), this.scenery.walls.topAt(x, z));
+  }
+
+  /**
+   * First person through a tunnel or gallery: a camera behind or above the rider would be in
+   * the rock. It holds until the rider is TUNNEL_AFTER metres out, so a chase camera following
+   * behind is out in the daylight too when it comes back.
+   */
+  private tunnelView(s: number): CameraMode {
+    const mode = this.cameraMode;
+    if (!this.route.work || mode === 'flyover' || mode === 'showcase' || mode === 'garage' || mode === 'first') return mode;
+    return this.route.coveredAt(s) || this.route.coveredAt(s - TUNNEL_AFTER) ? 'first' : mode;
+  }
+
+  /**
+   * In a tunnel the sky light fades (the bore and the road are lit by the bike's lamp) and comes
+   * back toward the exit. The lamp turns on a little before the portal. No allocations.
+   */
+  private lightTunnel(dt: number, s: number, bike: RiderPose): void {
+    const route = this.route;
+    let shade = 0;
+    let lamp = 0;
+    const wide = this.viewMode === 'flyover' || this.viewMode === 'showcase' || this.viewMode === 'garage';
+    if (route.work && route.workDepth && !wide) {
+      const i = ((Math.round(s / ROUTE_DS) % route.count) + route.count) % route.count;
+      const kind = route.work[i];
+      const depth = route.workDepth[i];
+      if (kind === WORK_TUNNEL || kind === WORK_GALLERY) {
+        const t = THREE.MathUtils.clamp((depth + 4) / 26, 0, 1);
+        shade = t * t * (3 - 2 * t) * (kind === WORK_TUNNEL ? 0.88 : 0.4);
+        lamp = THREE.MathUtils.clamp((depth + 20) / 12, 0, 1);
+      }
+    }
+    // Eyes adapt: ease toward it over about half a second, both ways.
+    this.tunnelShade += (shade - this.tunnelShade) * Math.min(1, dt * 2.5);
+    this.atmosphere.setShade(1 - this.tunnelShade);
+    setLamp(bike, lamp);
   }
 
   private keepAboveGround(mode: CameraMode): void {
@@ -521,7 +574,7 @@ export class World {
   /** First person looks around from the rider's eye. The camera stays on the bike. */
   private aimedLook(): void {
     this.aimed.copy(this.camLook);
-    if (this.cameraMode === 'flyover' || this.cameraMode === 'garage' || this.cameraMode === 'showcase') return;
+    if (this.viewMode === 'flyover' || this.viewMode === 'garage' || this.viewMode === 'showcase') return;
     if (Math.abs(this.viewYaw) < 0.001 && Math.abs(this.lookPitch) < 0.001) return;
     this.lookForward.subVectors(this.camLook, this.camPos);
     const len = this.lookForward.length();

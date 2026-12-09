@@ -1,0 +1,85 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 127,
+   "to": 192.1,
+   "osm": [
+    36736447
+   ],
+   "name": "Vršiška cesta",
+   "length": 65
+  },
+  {
+   "kind": "bridge",
+   "from": 1038,
+   "to": 1047.1,
+   "osm": [
+    1113381261
+   ],
+   "name": "Vršiška cesta",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 1480.5,
+   "to": 1531.3,
+   "osm": [
+    312518181
+   ],
+   "name": "Eriški most",
+   "length": 51
+  },
+  {
+   "kind": "bridge",
+   "from": 6278.7,
+   "to": 6290.3,
+   "osm": [
+    1176624648
+   ],
+   "name": "Ruska cesta",
+   "length": 12
+  },
+  {
+   "kind": "bridge",
+   "from": 6590.5,
+   "to": 6607,
+   "osm": [
+    706597807
+   ],
+   "name": "Ruska cesta",
+   "length": 17
+  },
+  {
+   "kind": "bridge",
+   "from": 8502.5,
+   "to": 8512.4,
+   "osm": [
+    1118752225
+   ],
+   "name": "Ruska cesta",
+   "length": 10
+  },
+  {
+   "kind": "bridge",
+   "from": 9882.7,
+   "to": 9904.4,
+   "osm": [
+    704414677
+   ],
+   "name": "Ruska cesta",
+   "length": 22
+  },
+  {
+   "kind": "bridge",
+   "from": 9928.2,
+   "to": 9954,
+   "osm": [
+    704414678
+   ],
+   "name": "Ruska cesta",
+   "length": 26
+  }
+ ]
+}

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ensureAllTracks, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
 import { splitGrids } from '../routes/real/terrain';
-import { getRoute, type Route } from '../routes/route';
+import { getRoute, ROUTE_DS, type Route } from '../routes/route';
 import type { DemGrid } from '../routes/types';
 import { Props } from './props';
 import { planTowns, type TownSpan } from './scenery';
@@ -36,7 +36,14 @@ function world(id: string) {
   const raw: Uint8Array = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));
   const u16 = new Uint16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
   const dem: DemGrid[] = splitGrids(u16, t.grids)!.map(({ info, data }) => ({ ...info, data, scale: 0.1 }));
-  const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, places: route.def.track?.places, dem });
+  // The town mask as World builds it: the bench stays flat through a town (TerrainField).
+  const town = new Uint8Array(route.count);
+  for (const span of planTowns(route)) {
+    const a = Math.max(0, Math.floor((span.s0 - 24) / ROUTE_DS));
+    const b = Math.min(route.count - 1, Math.ceil((span.s1 + 24) / ROUTE_DS));
+    for (let i = a; i <= b; i++) town[i] = 1;
+  }
+  const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, places: route.def.track?.places, dem, town });
   return { route, field };
 }
 

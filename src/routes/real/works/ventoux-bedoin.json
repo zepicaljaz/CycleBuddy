@@ -1,0 +1,25 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 467.2,
+   "to": 483.3,
+   "osm": [
+    476692380
+   ],
+   "name": "Route du Mont-Ventoux",
+   "length": 16
+  },
+  {
+   "kind": "bridge",
+   "from": 5418.6,
+   "to": 5449.9,
+   "osm": [
+    1047644266
+   ],
+   "name": "Route du Mont-Ventoux",
+   "length": 31
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 import { mulberry32 } from '../../util/math';
 import { bend, descent, level, rolling } from '../sections';
-import type { ClimbDef, Difficulty, RealTownHouses, RouteDef, SectionDef, SectionStyle, TownDef, TraceStep, TrackDef } from '../types';
+import type { ClimbDef, Difficulty, RealTownHouses, RoadWork, RouteDef, SectionDef, SectionStyle, TownDef, TraceStep, TrackDef } from '../types';
 import { REAL_CLIMBS } from './data';
 import type { RealClimb, RealStage, StagePoint } from './types';
 import TRACK_INDEX from './trackIndex.json';
@@ -177,6 +177,14 @@ const TOWN_LOADERS = new Map(
   ),
 );
 const REAL_TOWNS = new Map<string, RealTownFile>();
+/** Tunnels, galleries, bridges and toll booths per road (src/routes/real/works/<id>.json, from scripts/real-track/works.mjs). */
+type RealWorksFile = { source: string; works: RoadWork[] };
+const WORK_LOADERS = new Map(
+  Object.entries(import.meta.glob('./works/*.json', { import: 'default' }) as Record<string, () => Promise<RealWorksFile>>).map(
+    ([path, load]) => [path.slice(path.lastIndexOf('/') + 1, -'.json'.length), load] as const,
+  ),
+);
+const REAL_WORKS = new Map<string, RealWorksFile>();
 const trackLoads = new Map<string, Promise<void>>();
 
 export function hasRealRoad(id: string): boolean {
@@ -200,9 +208,11 @@ export function ensureTrack(id: string): Promise<void> {
   let p = trackLoads.get(id);
   if (!p) {
     const towns = TOWN_LOADERS.get(id);
-    p = Promise.all([load(), towns ? towns() : null]).then(([t, real]) => {
+    const works = WORK_LOADERS.get(id);
+    p = Promise.all([load(), towns ? towns() : null, works ? works() : null]).then(([t, real, built]) => {
       if (t.id !== id) throw new Error(`tracks/${id}.json has id "${t.id}": the file name must be the climb id`);
       if (real) REAL_TOWNS.set(id, real);
+      if (built) REAL_WORKS.set(id, built);
       TRACKS.set(id, t);
     });
     // A failed fetch (offline, a new deploy) may be retried by the next caller.
@@ -305,6 +315,7 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
       return townOnTrack(t.sections, real, { osm: real.osm.all, front: real.front, back: real.back });
     }),
     track: t,
+    works: REAL_WORKS.get(c.id)?.works,
   };
 }
 
@@ -358,6 +369,8 @@ export function realClimbRoute(c: RealClimb): RouteDef {
       trees: c.trees,
     },
     towns: [{ name: c.side, section: 0, along: 2100, length: 300 }],
+    // A toll gate where the timed climb starts (Großglockner's Ferleiten gate).
+    ...(c.tollAtTimedStart ? { works: [{ kind: 'toll', from: 0, to: 0, side: 1, atClimbStart: c.id } satisfies RoadWork] } : {}),
   };
 }
 

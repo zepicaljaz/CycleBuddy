@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Route } from '../routes/route';
-import { ROUTE_DS } from '../routes/route';
-import { ROAD_HALF_WIDTH } from './terrainField';
+import { ROUTE_DS, WORK_BRIDGE, WORK_GALLERY, WORK_TUNNEL } from '../routes/route';
+import { withLamp } from './roadWorks';
+import { BRIDGE_MIN_SPAN, ROAD_HALF_WIDTH } from './terrainField';
 
 const PIECE_LENGTH = 1000;
 const STEP = 2; // route samples per road segment (4 m)
@@ -271,13 +272,16 @@ export function roadPatch(route: Route, s0: number, s1: number, lat0: number, la
 export function buildRoad(route: Route): THREE.Group {
   const group = new THREE.Group();
   group.name = 'road';
-  const material = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.95,
-    metalness: 0,
-    envMapIntensity: 0.4,
-    ...ROAD_DEPTH,
-  });
+  // The bike's lamp lights the asphalt in a tunnel (roadWorks.ts).
+  const material = withLamp(
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.95,
+      metalness: 0,
+      envMapIntensity: 0.4,
+      ...ROAD_DEPTH,
+    }),
+  );
 
   const cells = roadCells(route);
   const shoulder = shoulderReach(route, cells);
@@ -295,9 +299,11 @@ export function buildRoad(route: Route): THREE.Group {
     ) => {
       // p0,p1 at segment start (left,right); p2,p3 at segment end (left,right)
       pos.push(...p0, ...p1, ...p2, ...p1, ...p3, ...p2);
-      for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
+      for (let k = 0; k < 6; k++) col.push(c.r * shade, c.g * shade, c.b * shade);
     };
+    let shade = 1;
     for (let i = start; i < end; i += STEP) {
+      shade = tunnelShade(route, i);
       let j = Math.min(i + STEP, end);
       // A closed loop joins the last samples back to the start. An open excerpt must not,
       // or a road is drawn from one end of the valley to the other.
@@ -337,7 +343,10 @@ export function buildRoad(route: Route): THREE.Group {
       // ground falls ~0.7 m at the asphalt edge; without this the road was a slab you could
       // see under. Elsewhere it sits under the grass.
       const [farLeft, leftLine, centre, rightLine, farRight] = STRIPS;
-      if (!(crossing && over((-l0 - H) / 2 - 0.2, H))) {
+      // On a bridge over a drop the deck's kerb and parapets are the edge: a gravel shoulder
+      // and an earth bank would hang in the air outside the parapet.
+      const deck = overDrop(route, i) && overDrop(route, j);
+      if (!deck && !(crossing && over((-l0 - H) / 2 - 0.2, H))) {
         span(-l0 - SKIRT_OUT, -l0, -l1 - SKIRT_OUT, -l1, drop(l0) - SKIRT_DOWN, drop(l0), drop(l1) - SKIRT_DOWN, drop(l1), C.skirt);
         span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge);
       }
@@ -347,7 +356,7 @@ export function buildRoad(route: Route): THREE.Group {
       span(leftLine, centre, leftLine, centre, 0, 0, 0, 0, C.asphalt);
       span(centre, rightLine, centre, rightLine, 0, 0, 0, 0, crossing ? C.asphalt : C.asphaltAlt);
       span(rightLine, farRight, rightLine, farRight, 0, 0, 0, 0, right);
-      if (!(crossing && over((r0 + H) / 2 + 0.2, H))) {
+      if (!deck && !(crossing && over((r0 + H) / 2 + 0.2, H))) {
         span(H, r0, H, r1, 0, drop(r0), 0, drop(r1), C.verge);
         span(r0, r0 + SKIRT_OUT, r1, r1 + SKIRT_OUT, drop(r0), drop(r0) - SKIRT_DOWN, drop(r1), drop(r1) - SKIRT_DOWN, C.skirt);
       }
@@ -368,6 +377,29 @@ export function buildRoad(route: Route): THREE.Group {
     group.add(mesh);
   }
   return group;
+}
+
+/**
+ * Inside a tunnel the asphalt darkens from the portal in, as the bore does, so the mouth reads
+ * as a hole from outside; the lamp lights it from the bike. Under a gallery's roof a little.
+ */
+/** On a bridge long enough to have a drop under it (see BRIDGE_MIN_SPAN in terrainField). */
+function overDrop(route: Route, i: number): boolean {
+  if (!route.work || route.work[i] !== WORK_BRIDGE || !route.workIndex) return false;
+  const w = route.works[route.workIndex[i]];
+  return !!w && w.to - w.from >= BRIDGE_MIN_SPAN && route.workDepth![i] > 0.5;
+}
+
+function tunnelShade(route: Route, i: number): number {
+  const work = route.work;
+  if (!work || !route.workDepth) return 1;
+  const depth = route.workDepth[i];
+  if (depth <= 0) return 1;
+  const t = Math.min(1, depth / 14);
+  const fade = t * t * (3 - 2 * t);
+  if (work[i] === WORK_TUNNEL) return 1 - 0.62 * fade;
+  if (work[i] === WORK_GALLERY) return 1 - 0.3 * fade;
+  return 1;
 }
 
 /** Right-hand lateral unit vector (forward x up) for a route sample. */

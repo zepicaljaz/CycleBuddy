@@ -1,0 +1,88 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 5272.2,
+   "to": 5285.3,
+   "osm": [
+    547333743
+   ],
+   "length": 13
+  },
+  {
+   "kind": "bridge",
+   "from": 6934.7,
+   "to": 6943.6,
+   "osm": [
+    201931706
+   ],
+   "name": "Route de Labatsus",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 8292.2,
+   "to": 8302,
+   "osm": [
+    201843188
+   ],
+   "name": "Route de Tournaboup",
+   "length": 10
+  },
+  {
+   "kind": "bridge",
+   "from": 10460.6,
+   "to": 10471.8,
+   "osm": [
+    424722256
+   ],
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 10733.4,
+   "to": 10750.6,
+   "osm": [
+    171133794
+   ],
+   "length": 17
+  },
+  {
+   "kind": "bridge",
+   "from": 14238,
+   "to": 14264.7,
+   "osm": [
+    148733249
+   ],
+   "length": 27
+  },
+  {
+   "kind": "bridge",
+   "from": 15797.8,
+   "to": 15820.2,
+   "osm": [
+    180717362
+   ],
+   "length": 22
+  },
+  {
+   "kind": "bridge",
+   "from": 16700.7,
+   "to": 16713.6,
+   "osm": [
+    1283373757
+   ],
+   "length": 13
+  },
+  {
+   "kind": "bridge",
+   "from": 18084.3,
+   "to": 18101.1,
+   "osm": [
+    1283373753
+   ],
+   "length": 17
+  }
+ ]
+}

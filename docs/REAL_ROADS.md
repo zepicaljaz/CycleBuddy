@@ -220,7 +220,7 @@ Built with `node scripts/real-track/build.mjs giau`. Same rules as Vršič, with
 
 - The line is the SP 638 from Via IV Novembre in Selva di Cadore to OpenStreetMap pass node 141490497 (2,236 m). It stops at the pass. The north side, toward Pocol and Cortina, is not in the file.
 - The timed climb starts 30 m down Via IV Novembre from the junction where the SP 638 leaves the valley road. OpenStreetMap measures 9.76 km from that junction to the pass, 9.74 km after the corner rounding. The cols-cyclisme drawing is 10.12 km, from 1,314 m to 2,236 m, 922 m of climbing. The ridden climb stays inside 4% of that drawing, and the gain is the published 922 m. On a full kilometre the gradient stays within 0.8 points of the drawing. The 30 m terrain is about 14 m off along the road, so it is used for the mountains and not for the slope.
-- The 29 tornanti are numbered down, 29 on the way out of the village and 1 at the last bend before the pass. The bends stay as mapped (`minRadius: 0`). The three avalanche galleries are the `tunnel=yes` ways on this line.
+- The 29 tornanti are numbered down, 29 on the way out of the village and 1 at the last bend before the pass. The bends stay as mapped (`minRadius: 0`). The three avalanche galleries are the `tunnel=yes` ways on this line; `works.mjs` builds them as galleries (`GALLERIES`), after the published descriptions ("3 gallerie per la protezione dalle valanghe", it.wikipedia; "three short avalanche galleries", PJAMM).
 - The turn at the pass and the turn on Via IV Novembre are the same small balloon as Vršič, so the ride comes back down this road and can climb it again.
 - Towns, measured from the valley end: Selva di Cadore on the opening street (the square is about 160 m along). The pass is not a town. There is one restaurant there, the same cabin used on the cols, and the OpenStreetMap parking stays. Rifugio Fedare is beside the road at about 1,990 m. It is not a town.
 - Parking from OpenStreetMap: three lots at the pass, and the lot at Rifugio Piezza (Da Aurelio) at about 2,150 m. The mountain is the limestone colours. The treeline is 2,000 m, so the forest holds to Fedare and the top is open meadow. Woods and houses are still generated.
@@ -251,7 +251,9 @@ Built with `node scripts/real-track/build.mjs gavia`. Same rules as Vršič, wit
   those kilometres ride 4 to 7 % gentler than the printed gradients. The whole climb is
   17.78 km, 2.2 % longer than published. The terrain is 14 m off along the road (rms); it
   is used for the mountains and not for the slope.
-- The tunnel is ridden in the open, as a cut through the hillside. The game has no tunnels yet.
+- The tunnel (534 m, `tunnel=yes`) is a real bore in the game: the mountain stays over it, the
+  camera goes to first person and the bike's lamp lights the road (see "Tunnels, galleries,
+  bridges and toll booths").
 - There is no published numbered hairpin series. Signs count up from the foot, on the sharp
   bends of this line only. The bends stay as mapped (`minRadius: 0`).
 - The turn at the pass and the turn in the village are the same small balloon as Vršič, so
@@ -306,7 +308,8 @@ Built with `node scripts/real-track/build.mjs madeleine`. Same rules as Vršič,
   the pass node is 1,991 m, so it is used for the mountains and not for the slope.
 - The bends stay as mapped (`minRadius: 0`). There is no published numbered hairpin series.
   Signs count up from the foot, on the sharp bends of this line only (29 found). One way on
-  the road is tagged `tunnel=avalanche_protector`, about 8 km up; it is ridden in the open.
+  the road is tagged `tunnel=avalanche_protector`, about 8 km up; it is drawn as a 23 m
+  avalanche gallery (see "Tunnels, galleries, bridges and toll booths").
 - The turn at the pass and the turn in La Chambre are the same small balloon as Vršič, so
   the ride comes back down this road and can climb it again.
 - Towns, from the OpenStreetMap buildings (`buildings.mjs`), measured from the valley end:
@@ -401,7 +404,7 @@ Built with `node scripts/real-track/build.mjs trecime`. Same rules as Vršič, w
   the one-way loop, whose lane runs along its south wall; at its mapped size (27 × 23 m) it
   has no room beside a 7.6 m road, so it is drawn a step smaller (`planLandmarks` tries
   smaller down to 0.75 before leaving a hut out; here 1.05, about 22 × 16 m). The toll booth
-  is not drawn: the game has no model for it.
+  is OSM's (3.40 km), drawn with its barrier up (`works.mjs`).
 - There is no published numbered hairpin series. Signs count up from the foot on the sharp
   bends; the builder finds 10 bends over 120°. The bends stay as mapped (`minRadius: 0`).
 - Land cover is the usual `cover.mjs` grid, OpenStreetMap then ESA WorldCover. The first build
@@ -420,6 +423,64 @@ Built with `node scripts/real-track/build.mjs trecime`. Same rules as Vršič, w
   (the Drei Zinnen park's lower slopes are larch, spruce and mountain pine woods and larch
   meadows; the mountain pine is the `mugo` on scrub cells); snowline 3,000 m, the snow line
   given for the Alps. The retaining walls are limestone and cream (`stone.ts`), like Giau.
+
+## Mangart Saddle from Log pod Mangartom
+
+Built with `node scripts/real-track/build.mjs mangart`. Same rules as Vršič, with these choices:
+
+- Replaces the old generated `mangart-predel-junction` entry (the Mangart road from the Predel
+  junction only). The climb is now the whole ride from Log pod Mangartom, 17.4 km from 645 m to
+  2,084 m, joined from two cols-cyclisme charts at the junction (1,084 m): chart 1961 from Log
+  up road 203 to the junction (km 0-5.19), chart 2491 from the junction to the saddle. Chart
+  2491's own lower part (4.4 km at 1-3 % from 597 m) is another road and is not used. Both
+  charts are in `sources`; the join is in the research file's `notes`.
+- The line: road 203 from Log (the village node is `climbStart`), over the Predel viaduct
+  (Viadukt Predel, 106 m, `bridge:structure=arch`, the concrete arch that replaced the bridge
+  the 2000 landslide took; 85 m arch, 60 m over the gorge, `BRIDGE_FACTS` in `works.mjs`), then the Mangart road (Cesta na Mangart, ref 902) to the saddle.
+  One `anchor` pins the junction (km 5.19) to its map point, so the lower chart holds exactly.
+- OSM is shorter than the chart on the Mangart road: the chart gives it 12.2 km, every mapped
+  way of it (the ring at the top included) adds up to 11.7 km, and the ridden line is 11.0 km.
+  The heights stay the chart's, so the climb is 16.1 km on the road (7.5 % short of 17.4) and
+  the Mangart road rides about 9 % on average where the chart prints 8.3 %. `data.test.ts`
+  allows 8 % for this road only (`LENGTH_TOLERANCE`) and says why.
+- The summit is the chart's 2,084 m (house rule: the profile wins). Wikipedia gives the saddle
+  2,072 m and the road 2,055 m; the 30 m terrain says 2,029 m at the road's top. The terrain
+  is 23 m off along the road (rms), so it is used for the mountains and not for the slope.
+- The top is the real one-way ring under the saddle (`loopBack`, `skipWays`): 994 m up to the
+  top of the road and 699 m back down to where it rejoins, then down the same road. `skipWays`
+  keeps the path search from riding the return leg the wrong way up. The ring has no
+  published profile: its height runs evenly back down (2,084 to 2,010 m, 10.6 %). Not timed.
+- One way on the upper road (OSM 691384316, 592 m, about 15.2 km up) is tagged `access=no`
+  with a lift gate: the road is closed beyond about km 9 since the June 2026 notice. The game
+  rides it anyway, as the road was built.
+- Five unlit rock tunnels on the Mangart road (OSM `tunnel=yes`): 137 m at 9.9 km, 283 m at
+  11.0 km, 35 m at 11.8 km, 183 m at 12.1 km, 133 m at 14.4 km (metres along the track, from
+  Log). The toll booth is OSM's node, 8.26 km, left of the road. A second barrier stands just
+  past the top parking (OSM lot at 15.21-15.23 km), 15.24 km: OSM maps none there, so it is placed by hand
+  (`EXTRA` in `works.mjs`, with a `note`; asked for in Dec 2026). Bridges: 50 m at 1.24 km,
+  26 m, the viaduct, and two short ones on the Mangart road. There is no bridge near 12 km:
+  what looked like one was the road at 11.54 km crossing 22 m over the second tunnel on a
+  thin fin of ground; it now runs on the mountain over the tunnel (see "Ground over tunnels
+  and galleries").
+- The steepest bit: climbfinder gives "steepest 100 m 18.8 %", but no published source says
+  where it is, and the charts the climb is built from print 0.5-1.1 km averages. The game
+  does not invent a ramp to show it (house rule: gradients only from published profiles).
+- The real road is 3.5-4 m wide; the game's is 7.6 m, so the bores are sized to the game's
+  road (`BORE_HALF`), not the real ones (about 4 m wide, 2.2 m `maxheight`).
+- 20 bends over 120° are found; there is no published numbered series (`hairpinsKnown: false`).
+  Signs count up from the foot. The bends stay as mapped (`minRadius: 0`).
+- Log pod Mangartom is built from its OpenStreetMap houses (`buildings.mjs`: 176 buildings,
+  131 on the street front, 19-1,362 m from the valley end). Strmec na Predelu, the hamlet
+  under the Predel road (OSM node 89237561, 19 m off the road at 4.75 km), is a town too
+  (4,555-4,902 m, 31 buildings, 30 houses on the road): it tells the rider where they are.
+  Real towns get no tower block (one 40 m tower stood over Log pod Mangartom). `landmarks.mjs` adds three wayside
+  shrines and crosses beside the road (the mountain hut at the saddle is further than 180 m).
+- Land cover: OpenStreetMap then ESA WorldCover. Overpass timed out on the one query for the
+  first build (WorldCover only); the rebuild on 8 Dec 2026 got the answer from maps.mail.ru.
+  OSM decides 68 % of the near grid: forest 59 %, meadow 26 %, scrub 5 %, rock 5 %, scree 4 %,
+  cliffs 1 %. Treeline 1,600 m, measured from that grid (90 % of the forest cells within 4 km
+  below 1,556 m, 95 % below 1,658 m). Biome limestone, as Vršič. No rock tone or tree models:
+  no source read names them (`sceneryNote`).
 
 ## One road up and down
 
@@ -459,6 +520,284 @@ Three more things hid names or spoiled the tightest bends, found by looking at t
   read. `placeRoadPaint` (`climbs.ts`) slides it up to 32 m to open road, or drops it.
 
 `src/world/road.test.ts` holds all of it on every real road.
+
+## Tunnels, galleries, bridges and toll booths
+
+`scripts/real-track/works.mjs` reads the same OSM files `build.mjs` used (tunnel and bridge are
+tags on the road's own ways) and writes `src/routes/real/works/<id>.json`: each structure as
+metres along the track's own points on the way up, with its OSM ids, kind and length. Toll
+booths are `barrier=toll_booth` nodes within 20 m of the road (`--fetch` asks Overpass, cached
+in `data/osm/works-tolls.json`). Re-run it after a track is rebuilt. Kinds:
+
+- `tunnel=yes` (and every other tunnel value but `building_passage` and `culvert`): a tunnel.
+  `tunnel=avalanche_protector`: a gallery. `bridge=*`: a bridge (`bridge:structure` kept).
+  Pieces of one structure mapped as two ways less than 4 m apart are one.
+- On the roads now: Mangart 5 tunnels and the Predel viaduct; Stelvio 25 m and 348 m; Gavia
+  534 m; Alpe d'Huez 49 m. Galleries: Madeleine 23 m, and Giau 41, 40 and 179 m. OSM tags
+  Giau's as `tunnel=yes`, but every description calls them avalanche galleries, so `works.mjs`
+  overrides those three ways (`GALLERIES`, sources in the script). A way OSM gets wrong like
+  that goes in `GALLERIES` with its source. A bridge's height over the valley floor and its
+  arch span, where published, go in `BRIDGE_FACTS` (with sources) and onto the work as `height`
+  and `span`: the 25 m terrain grid smooths a narrow gorge away (under the Predel viaduct it
+  shows 15 m, the published figure is 60 m). Only the Predel viaduct has them. Toll booths:
+  Mangart and Tre Cime (OSM), and the Großglockner on its generated road
+  (`tollAtTimedStart` in `climbs.json`: the booth stands at the timed start).
+
+In the game:
+
+- `Route.works` (metres along the lap), and per sample `Route.work` (tunnel, gallery, bridge),
+  `workDepth` (metres inside from the nearer end, negative on the 30 m approach of a portal)
+  and `workIndex`. The way back down gets the same marks (`retraceOf`). `coveredAt(s)` says
+  whether a rider is under a roof.
+- Ground (`TerrainField.overWork`): over a tunnel the mountain stays at least 8.6 m over the
+  road (crown 6.2 m plus rock), falling away beside it; the 30 m in front of a portal is a
+  cutting that deepens to the portal; a gallery does that on the uphill side only. Under a
+  bridge of 12 m or more (`TerrainField.underBridge`) the ground is a gully across the road,
+  shaped on the bridge's chord (not on the nearest road sample, which left walls where two
+  samples met): deepest under the middle of the span and rising to the abutments like an
+  arch, cut into the slopes either side and fading out. Its depth is the published `height`,
+  else the real valley floor if lower, else 2.5 m + 12 % of the span. Around it the real
+  elevation shows through the fill that keeps ground near a road at road height, fading out
+  past the ends; another road nearby keeps its ground. At a tunnel's mouth (`inMouth`, from
+  0.35 m in front of a portal to 6 m inside, across the bore) the chunk builder keeps only the
+  part of each ground triangle above the portal wall's top. At a gallery it leaves out ground
+  triangles with a corner inside it or within 2.5 m behind its wall that reach more than 1 m
+  over the road (`underGallery`), and the earth on the gallery's roof closes the gap from
+  above. The full rules: "Ground over tunnels and galleries".
+- Meshes (`src/world/roadWorks.ts`): the bore is rough-hewn rock in the road's rock tone,
+  darker from the portal in (the asphalt too, `road.ts`), so the mouth reads as a hole; stone
+  portal walls with the bore's outline as the hole; galleries an uphill wall, a roof,
+  pillars on the valley side, earth on the roof in the ground's own colours, and a stone
+  headwall at each end; bridges parapets on both sides, from 12 m a deck edge and
+  underside (no gravel shoulder or earth bank outside the parapets, `road.ts`), from 40 m
+  piers every ~28 m, and the arch viaduct a concrete vault with cross walls, springing the
+  published `span` apart; the toll booth a cabin with its barrier raised. Each mesh covers at most ~100 m of road.
+- Ride: inside a tunnel or gallery (and 18 m past it) a ride camera turns to first person and
+  back. The sky light fades in a tunnel (a gallery a little) and comes back toward the exit;
+  the bike's lamp (a shader term on the road and bore materials, `withLamp`, one set of
+  uniforms, no recompiles) turns on 20 m before a portal. The camera and the motorbikes keep
+  to the road under a roof (`TerrainField.roofedRoad`), not to the mountain over it.
+- Nothing else stands in them: no fences, stone wall blocks, hairpin plates or side roads on
+  a structure or a portal's approach; a km stone moves just past it; buildings, car parks and
+  huts keep 24 m off (`Site.reserveStrip`, trees stay).
+- Structures OSM does not map go in `EXTRA` in `works.mjs`, per road, each with a `note`
+  saying why (no OSM id): the Mangart top-parking barrier.
+- Tests: `src/routes/real/works.test.ts` (files, marks up and down, excerpts, Großglockner),
+  `src/world/structureGround.test.ts` (every tunnel and gallery on every real road, see
+  "Ground over tunnels and galleries")
+  and the Mangart block in `track.test.ts` (portals where OSM has them, ground over the bores,
+  the gorge under the viaduct 50 m deep or more and nowhere steeper than 4:1).
+- Looked at in the browser (Dec 2026): `?scene=world&route=<id>&s=<m>&cam=chase` rides into a
+  tunnel or gallery with the first-person camera and the lamp; `preview.free(...)` puts the
+  camera beside or under a structure.
+
+## Ground over tunnels and galleries
+
+A road goes into a tunnel because the mountain is too steep and too high to carry it round:
+the tunnel sits in the middle of a steep slope, and the portal is a hole in a rock face (the
+Street View of Mangart's first tunnel: rock straight up on one side, the valley on the
+other). An avalanche gallery is buried in the slope: its roof carries the hillside, so the
+snow slides over it. Four rounds of feedback (Dec 2026) found the opposite in the game; the
+list below is what each round found, the rules after it are what holds now, and "Adding a
+tunnel or gallery" is the checklist for the next one.
+`src/world/structureGround.test.ts` checks the rules below on every real road with a tunnel
+or gallery; add a new road to its `ROADS` list.
+
+What went wrong:
+
+- Tunnels stood "in the middle of nowhere": a box of ground over the bore with a lid on top,
+  cut off by a vertical plane at each portal, while the real mountain round it was flattened.
+  The road bench (the flat ground at road height out to ~40 m) flattened the mountain the
+  DEM has there (Mangart's second tunnel runs 47 m under the slope).
+- Walls inside the bore: ground triangles shaped by the nearest road sample, sagging into
+  the vault where another road passes over.
+- Deformed ground around 11.5 km on Mangart: the road there runs 45 m above the second
+  tunnel, 14 m to one side. The ground took the tunnel's road as its nearest road and pulled
+  the slope down to it, leaving an 8 m sheer face at the upper road's verge.
+- Galleries with no ground on the roof: the slope stopped at the back wall.
+- (Third round) A hole above every portal: the chunk builder dropped every ground triangle
+  touching the mouth, and with the mountain higher those triangles reached far above the
+  9.6 m portal wall, so the slope behind showed through.
+- Ground over the road at 11.97 km: that stretch runs 40 m beside the fourth tunnel after a
+  hairpin, was taken for the tunnel's own approach road, and the rock was allowed over it.
+- Three-tier stone retaining walls on the cut out of the second tunnel ("walls again").
+- No rock before tunnel 3's portal: the DEM there is 12-20 m below the road on both sides,
+  so the steep face only began at the portal.
+- Sawtooth "combs" of pale triangles along steep creases (11.5 km, the summit): each 8 m
+  ground square was split on a fixed checkerboard diagonal, so a crease across the grid
+  zig-zagged.
+
+The rules (`TerrainField`: `buried`, `groundHash`, `findMasses`, `overStructure`, `openCap`;
+`roadWorks.ts` `buildGallery`, `portalViews`):
+
+1. **The road deep inside a tunnel does not shape the ground.** More than `BURY` (12 m) in
+   from a portal a tunnel's road is left out of the ground's own spatial hash and of the fine
+   tiles (road height, DEM under the road): no bench, cut, bank or cap from it. Over the bore
+   the ground is the mountain, and a road above keeps its own slope. The near 12 m at each
+   portal stay, for the cutting in front of it. `nearestRoad(x, z)` (cameras, props,
+   `roofedRoad`, `inMouth`) still sees every sample.
+2. **The real mountain stands over a tunnel.** The fine tiles carry the DEM under each open
+   road sample; in a tunnel that offset is carried across from the portals
+   (`groundOffsets`). Near the road the ground keeps the DEM's rise above that (uphill, from
+   4 m past the verge) and its fall (valley side, from 8 m). Over a tunnel the whole DEM rise
+   is laid onto the road's own ground at any distance (`mountain`), faded in from 25 m before
+   each portal.
+3. **At least a rock shape, on the structure's own line.** Each tunnel and gallery (the way
+   down shares the way up's) is one mass, shaped on its nearest sample of that structure,
+   never the nearest road, and measured from the nearer portal while that sample is within
+   10 m of it. A tunnel: `ROOF` (8.6 m) over the bore, rising in from each portal at 0.8 per
+   metre to 18 m more; on the uphill side (from the DEM, 40 m out, per tunnel) a rounded
+   shoulder up to 26 m (`massSide`), on the valley side a fall of 0.8 from 2 m past the
+   bore; the raised part fades out toward the 110 m reach (`massFade`), so it has no ridge or
+   edge sharper than the 8 m mesh can draw. Past each portal a face falls at 0.9 per metre
+   (1.35 on the valley side): the portal is in a face, not at the end of a box. The roof over
+   the bore itself is kept whatever road runs below (checked on the 8 m mesh from 4 m inside
+   each portal).
+4. **A rock face before each portal.** Uphill of the road leading into a tunnel, measured
+   across that road (`nearestApproach`), the face the portal is cut into stands full height
+   for 35 m before the portal and dies away by 65 m (`APPROACH_ROCK`), fading out 30-60 m
+   from the road. Against its own approach road it may stand at 3 in 1 from just past the
+   verge (`APPROACH_FACE`), so the rider rides along a rock wall into the tunnel, as at the
+   real third tunnel. The approach road is the open road within 64 m along the road of a
+   roofed sample (either leg), never road that merely passes near a portal after a hairpin.
+5. **No stone retaining walls within 120 m of a tunnel** (`nearTunnel` in
+   `retainingWalls.ts`): the cut there is the mountain's rock.
+6. **Every open road keeps its ground** (`openCap`): each open road sample allows the rock
+   its own height − 0.4 m, plus 1 m per metre past its verge. The minimum over all samples
+   is continuous: no seam where the nearest road changes. Samples under a roof are left out,
+   and so is the road into a tunnel's own portal for points inside it. For a gallery, roads
+   more than 2 m below it (a hairpin leg on the valley side) do not count. The test checks
+   the centre and both edges of every open sample on every road with a tunnel.
+7. **In front of a portal the cutting is on the uphill side only.** The valley side stays
+   open, as on the real roads.
+8. **A gallery is buried in the slope.** Behind its back wall the ground starts at the roof
+   and climbs at 0.45 per metre, handing over to the real slope 6-30 m out (no ridge: an
+   earlier turn down at 0.7 left a ridge and a trough that drew as a line of grey steps on
+   Giau), fading out 20 m past its ends. On the roof the gallery mesh carries a layer of
+   earth: a thin lip at the valley edge, thickening to the wall, then following the ground up
+   the slope just under it. The ground mesh leaves out triangles that would cut the wall, out
+   to 2.5 m behind it (`underGallery`; at 0.5 m a vertex between the wall and the slope's
+   start stood at road height and drew a near-vertical face through the earth); the earth
+   layer closes that gap. The earth has the ground's own colour and material
+   (`ChunkBuilder.faceColor` per quad, read at least 8.3 m from the road, past the tan verge),
+   so cover and slope are one surface. Each end has a stone headwall like a tunnel portal
+   (`buildGalleryHead`): a lintel over the opening up to just above the earth, and a wing up
+   the slope behind the wall into the ground, so the end shows no daylight under the earth.
+   The valley side stays open: the pillars look out over it.
+9. **The valley side falls with the real ground** near the road, from the DEM under the road
+   (`fine().under`, open samples only), so a road the profile puts off the DEM gets no
+   embankment. Not near a town (`fine().town`): houses stand on the bench.
+10. **A view out of every portal.** For 160 m past each portal the valley side has no trees
+   where the ground falls 8 m or more within 40 m (`portalViews`).
+11. **No hole over a portal.** The chunk builder keeps the part of each ground triangle at a
+   tunnel's mouth that lies above the portal wall's top (`MOUTH_TOP`, ROOF + 0.4 over the
+   road; `mouthRoad`) and drops only the part below, which the wall covers.
+12. **Smooth creases.** Each ground square is split along the diagonal joining its two
+   corners closer in height (`crossSplit`, shared by the chunk builder and `groundMesh`), so
+   a crease across the grid follows the triangle edges instead of drawing as a sawtooth.
+   Around tunnels (within the reach of a tunnel's rock, from 12 m off any road and away from
+   the bore) the ground gets a light blur over 6 m (`SMOOTH_STEP`).
+13. **Check it in the browser** from the road before each portal and from inside each bore,
+   and compare with street-level photos of the real portal.
+
+Hairpin banks that met it: at the inside of a tight bend the nearest road jumps from one
+stretch to the other and each can have its own partner leg (Mangart's summit ring: an 8 m
+step 25 m off the road). The bank is now interpolated between road samples (`bankAt`),
+blended with the other stretch's bank over the last 6 m before the switch
+(`otherStretch`), and two near-tied partner legs are blended where they would put the bank
+metres apart (`otherLegs`).
+
+## Adding a tunnel or gallery
+
+Tunnels and galleries are data plus shared rules: nothing in the ground or the meshes is set
+per structure. Done right, a new one on any real road needs no code. The steps:
+
+1. **Get it into the works file.** It must be on the road's own OSM ways (`tunnel=*`,
+   `tunnel=avalanche_protector`). Add the road and its OSM files to `ROADS` in
+   `scripts/real-track/works.mjs` and run `node scripts/real-track/works.mjs`. Check
+   `src/routes/real/works/<id>.json`: kind, `from` and `to` (metres along the way up) and
+   length against the published length.
+   - OSM calls it a tunnel but sources call it a gallery (open on the valley side, pillars):
+     add the way to `GALLERIES` with its source. Giau's three are like that.
+   - Not on OSM at all: an `EXTRA` entry with a `note` saying why and what it is based on.
+   - Re-run after every track rebuild: the metres follow the track's points.
+2. **Add the road to `ROADS` in `src/world/structureGround.test.ts`**, and its tunnel and
+   gallery lengths to "lists the mapped tunnels" in `src/routes/real/works.test.ts`. Run both, and
+   `npx vitest run src/world/retainingWalls.test.ts src/world/terrainField.test.ts`.
+3. **Look at it in the browser** (below). The tests catch ground in a bore, a lid instead of
+   a mountain, rock over an open road and a missing slope behind a gallery. They do not catch
+   a hole over a portal, a colour seam or an odd ridge, so the look is part of the job.
+4. **Compare with photos** of the real portal (Street View, Mapillary): which side the rock
+   is on, how steep, how far before the portal it starts. If the game is wrong, change a
+   shared rule (and check every road with a structure again), never a per-structure fix.
+5. **Docs:** the road's own section (its structures and anything special), the "On the
+   roads now" list above, and `CHANGES.md`.
+
+### Looking at it
+
+`npm run dev:local`, then
+`/preview.html?scene=world&route=<id>&s=<metres just before it>&v=0.01&cam=chase&riders=1`.
+Load near the structure: chunks far from the load point are the coarse distant ones and look
+wrong. Wait about 12 s, then in the console:
+
+```js
+const p = window.preview, r = p.route; p.pause(true);
+// camera at metre a, `up` above the road, `lat` to the left; looking at metre b
+const look = (a, b, up = 4, lat = 0) => { const i = Math.round(a / 2), j = Math.round(b / 2);
+  p.free(r.x[i] - r.tz[i] * lat, r.y[i] + up, r.z[i] + r.tx[i] * lat, r.x[j], r.y[j] + 3, r.z[j]); };
+```
+
+Then look from these places at each structure, both ways:
+
+| Camera | What should be true |
+|---|---|
+| On the road 30-45 m before each portal, 3-5 m up | Rock straight up on the uphill side from well before the portal; rock above the portal wall with no gap or sky in it; the valley side open |
+| Inside the bore or gallery, 1.6 m up | No ground in the vault, no wall across the road, a view out of each end |
+| 15-20 m above the road before it (the chase camera's view) | Over a tunnel a mountainside, not a box; over a gallery one slope from the roof up, the same colour as the ground beside it |
+| Beside each end, 8 m uphill, 9 m up | A gallery's headwall closes the end: no daylight between the earth, the wall and the slope |
+| From the valley side, 25 m out | No ridge, step or line of grey teeth along the top; no stone retaining walls near a tunnel |
+| Any road that passes above or beside it (after a hairpin) | The road keeps its own verge and slope: no rock over it, no sheer face at its edge |
+
+Workers keep the old code after an edit: reload the page fully, not with hot reload.
+
+### If you see this, look here
+
+| What you see | Cause it had | Where |
+|---|---|---|
+| Sky or slope showing through above a portal | Ground triangles at the mouth dropped whole | `inMouth`, `mouthRoad`, `clipAbove` / `MOUTH_TOP` in `terrainChunk.ts` |
+| A box over the bore, ending in a vertical cut | Rock shaped on the nearest road; mountain flattened by the road bench | `findMasses`, `overStructure`, `mountain` (rules 2-3) |
+| Walls or sheets inside the bore | Ground shaped by a road deep inside the tunnel | `buried`, `groundHash` (rule 1); the bore check in `structureGround.test.ts` |
+| Rock over a road beside the tunnel | That road taken for the tunnel's approach | approach flags in `findMasses` (index-based, 64 m), `openCap` (rule 6) |
+| The rock only starts at the portal | DEM lower than the road there | `nearestApproach`, `APPROACH_ROCK`, `APPROACH_FACE` (rule 4) |
+| Stone retaining walls in the cut by a portal | Hairpin walls planned there | `nearTunnel`, `TUNNEL_ROCK` in `retainingWalls.ts` (rule 5) |
+| Sawtooth combs of pale triangles along a crease | Fixed checkerboard diagonals | `crossSplit` (rule 12) |
+| A second green on a gallery's roof | Fixed earth colour, or the tan verge colour | `buildGallery` earth colour, `COVER_TINT_LAT` (rule 8) |
+| Daylight at a gallery's end | No headwall | `buildGalleryHead` |
+| Grey steps along the top of a gallery | Ground poking through the earth behind the wall; a ridge in the slope | `underGallery` (2.5 m), the gallery branch of `overStructure` (rule 8) |
+
+### Numbers
+
+| Constant | Value | What |
+|---|---|---|
+| `ROAD_HALF_WIDTH` | 3.8 m | Asphalt half width |
+| `BORE_HALF` | 4.7 m | Bore and gallery half width |
+| `BORE_CROWN` | 6.2 m | Top of the vault over the road |
+| `ROOF` | 8.6 m | Least rock over the road in a tunnel; where a gallery's slope starts |
+| `MOUTH_TOP` | 9.0 m | Ground at a mouth is kept above this (the portal wall's top is 9.6 m) |
+| `BURY` | 12 m | A tunnel's road further in than this does not shape the ground |
+| `MASS_RISE`, `MASS_HUMP` | 0.8, 18 m | Rock rising in from each portal, and how much higher it gets |
+| `MASS_SHOULDER` | 26 m | Highest rounded shoulder on a tunnel's uphill side |
+| `MASS_FACE` | 0.9 | Fall per metre past a portal (1.35 on the valley side) |
+| `MASS_REACH` | 110 m | How far the rock reaches across |
+| `APPROACH_ROCK`, `APPROACH_FACE` | 65 m, 3 in 1 | The rock face before a portal: length and steepest slope |
+| `SMOOTH_STEP` | 6 m | The blur round tunnels |
+| `TUNNEL_ROCK` | 120 m | No retaining walls this close to a tunnel |
+| `PORTAL_WING` | 6 m | Portal wall reaches this far past the bore each side |
+| `COVER_TINT_LAT` | 8.3 m | A gallery's earth takes its colour no nearer the road than this |
+
+Change one of these and every road with a structure changes: run `structureGround.test.ts`
+and look at Mangart (five tunnels, roads above and beside them) and Giau (three galleries,
+one 179 m long) again.
 
 ## Hairpins and the ground mesh
 
@@ -872,6 +1211,9 @@ dead ends. Seven villages, all renamed.
    road by its file name (`tracks/<id>.json` = climb id) and fetches it when it is needed.
    Merging two branches that each added a road: take either index, then run
    `npm run track-index` again.
+7. `node scripts/real-track/works.mjs` (add the road and its OSM files to `ROADS` first):
+   tunnels, galleries, bridges and toll booths. `--fetch` asks Overpass for toll booths again.
+   A road with a tunnel or gallery: follow "Adding a tunnel or gallery".
 
 ## Land cover at runtime
 

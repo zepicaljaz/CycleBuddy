@@ -206,8 +206,9 @@ describe('terrain field', () => {
         }
       }
     }
-    // On Crest de Vent the raw sample rises inside a grid cell, above the drawn face.
-    expect(gap).toBeGreaterThan(1.5);
+    // On Crest de Vent the raw sample rises inside a grid cell, above the drawn face (about
+    // 1.5 m; less since squares split along the closer diagonal, `crossSplit`).
+    expect(gap).toBeGreaterThan(1.2);
 
     const x0 = Math.floor(anchorX / 512) * 512;
     const z0 = Math.floor(anchorZ / 512) * 512;
