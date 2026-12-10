@@ -1,12 +1,14 @@
 # Free ride: real routes and landscape loops
 
-First written 2026-11-30, reorganised 2026-12-08 into two lists, both lists revised 2026-12-09 (4.1, 5.2). **Nothing is built.** This file
-is the brief for building them in later sessions. Read it with `CLAUDE.md`, `docs/REAL_ROADS.md`,
+First written 2026-11-30, reorganised 2026-12-08 into two lists, both lists revised 2026-12-09 (4.1, 5.2),
+list A revised again 2026-12-10 (4.6). **Both lists are built** (status in section 2): list B's 13
+landscape loops, and nine of list A's real routes (A10 is not to be built). This file was the brief
+for building them; it now also records what was built and why. Read it with `CLAUDE.md`, `docs/REAL_ROADS.md`,
 `src/routes/CLAUDE.md`, `src/routes/real/CLAUDE.md` and `scripts/real-track/CLAUDE.md`.
 
 | List | What it is | Names | Nature | Where in Free ride |
 |---|---|---|---|---|
-| **A. Real routes** | 10 famous real-life loops, Sella Ronda first, no repeat of a real climb already in the game | Real names | The real place | New category beside Real climbs |
+| **A. Real routes** | 9 famous real-life loops (10 planned, A10 dropped), Sella Ronda first, no repeat of a real climb already in the game | Real names, region shown under the name | The real place | New category beside Real climbs |
 | **B. Landscape loops** | 13 shorter loops for the existing landscapes | Made up, never a real place | The landscape's look | Inside High Mountains, Green Hills, Limestone Hills, Sprucelands, Desert |
 
 Both lists ride on **real roads with real terrain**: the line, bends, hairpins and the ground
@@ -31,12 +33,13 @@ height profile on a shared scale. Rebuild it after changing the data:
 
 ## Prompt to start the next session
 
-> Read `docs/FREE_RIDE_LOOPS.md` (decisions in section 3 are answered). The landscape loops
-> (list B) are built (see 7.5). Next: list A, starting with A1 Sella
-> Ronda, on a branch from `main` once the landscape loops PR is merged. Do not redo the research.
+> Read `docs/FREE_RIDE_LOOPS.md`. Both lists are built on `feature/real-routes` (section 2);
+> the last round of changes is 4.6. Next: whatever Domen finds when he rides list A, and the open
+> points at the end of 4.6. Rebuild a route with the steps in `scripts/real-track/CLAUDE.md`
+> (`build-loop.mjs`, `works.mjs`, `buildings.mjs`, `sideroads.mjs`, `check-loop.mjs`,
+> `npm run route-index`, its picture). Do not redo the research.
 
-Start it **in the main repository folder**, not a new worktree, unless this file and
-`data/loops/` have been committed since.
+Start it in the main repository folder on `feature/real-routes` (or `main` once it is merged).
 
 ---
 
@@ -63,9 +66,22 @@ The research picked real roads for these. Real-life loops were not the user's fi
   match the real road. Similar to the loops found on 2026-11-30, **without real names of real
   places**.
 
-## 2. Where things stand (2026-12-08)
+## 2. Where things stand (2026-12-10)
 
-- Research only. No game code, track, terrain or preview image exists for any of these.
+- **List B** (13 landscape loops): built 2026-12-09 on `feature/landscape-loops`, merged into
+  `feature/real-routes` (7.5, `docs/REAL_ROADS.md` → Real loops).
+- **List A** (real routes): nine built on `feature/real-routes` (4.5), changed after Domen's
+  ride-through on 2026-12-10 (4.6): A2 is now the Col de Vence loop, A7 is built, A10 is not to be
+  built. Every route has its region, side roads, picture and barrier runs. Not merged into `main`
+  yet: the pull request waits for Domen's review (`gh` was not logged in, so it opens from
+  https://github.com/zepicaljaz/CycleBuddy/compare/main...feature/real-routes).
+- The research files in `data/loops/` and the route book describe the plan as measured on 30 m
+  data; A2 and A7 there are the old Col d'Èze and the plan for Cheddar. The game's numbers are
+  in 4.2, 4.5 and `src/routes/real/routeIndex.json`.
+
+History, 2026-12-08 (before anything was built):
+
+- Research only. No game code, track, terrain or preview image existed for any of these.
 - This file, `data/loops/` and its README map line are **uncommitted** (working copy on branch
   `ui/climb-power`). Commit them on their own `docs/` branch before building.
 - Since 2026-11-30, `main` gained: `ui/free-ride-tiles` (Real climbs card picture, two-row picker),
@@ -142,23 +158,27 @@ and do not start on a climb. The dropped routes stay in `real-routes.json` with 
 
 ### 4.2 Summary
 
-| # | Id | Name in game | Country | km | m up | Height m | Type | Climbs (ride order) |
+As built (2026-12-10; game numbers from `routeIndex.json`; the research numbers were within about
+±10 % of these):
+
+| # | Id | Name in game | Region, country | km | m up | Height m | Type | Climbs (ride order) |
 |---|---|---|---|---|---|---|---|---|
-| A1 | `sella-ronda` | Sella Ronda | Italy | 51.3 | 1,655 | 1523–2241 | Epic | Gardena, Campolongo, Pordoi, Sella |
-| A2 | `col-de-vence` | Col de Vence loop | France | 54.5 | — | 140–990 | Mountain | Col de Vence (replaced `col-d-eze` on 2026-12-10) |
-| A3 | `soller-valldemossa` | Sóller and Valldemossa | Spain (Mallorca) | 52.7 | 975 | 19–496 | Mountain, coast | Deià to Valldemossa, Coll de Sóller |
-| A4 | `ghisallo` | Madonna del Ghisallo loop | Italy | 38.9 | 759 | 200–754 | Mountain, lake | Bellagio to Civenna, Ghisallo |
-| A5 | `lake-annecy` | Lake Annecy | France | 39.4 | 187 | 448–553 | Flat, lake | one short rise |
-| A6 | `old-la-honda` | Old La Honda loop | USA | 28.4 | 687 | 91–723 | Hilly, forest | Old La Honda and Skyline |
-| A7 | `cheddar-levels` | Cheddar and the Somerset Levels | England | 24.5 | 106 | 5–63 | Flat | none |
-| A8 | `vaals-three-countries` | Vaalserberg and the three-country point | Netherlands, Belgium | 21.4 | 325 | 122–321 | Rolling | two short climbs |
-| A9 | `els-angels` | Els Àngels from Girona | Spain (Catalonia) | 40.2 | 459 | 48–467 | Hilly | Els Àngels |
-| A10 | `dandenongs-1in20` | The 1 in 20, Dandenong Ranges | Australia | 35.3 | 629 | 117–570 | Hilly, forest | The 1 in 20 |
+| A1 | `sella-ronda` | Sella Ronda | Dolomites, Italy | 51.2 | 1,650 | 1526–2240 | Mountain | Gardena, Campolongo, Pordoi, Sella |
+| A2 | `col-de-vence` | Col de Vence loop | Côte d'Azur, France | 54.5 | 889 | 265–1023 | Mountain | Col de Vence (replaced `col-d-eze` on 2026-12-10) |
+| A3 | `soller-valldemossa` | Sóller and Valldemossa | Mallorca, Spain | 50.1 | 989 | 14–498 | Mountain, coast | Can Costa, Coll de Sóller |
+| A4 | `ghisallo` | Madonna del Ghisallo loop | Lake Como, Italy | 33.1 | 697 | 205–765 | Mountain, lake | Madonna del Ghisallo |
+| A5 | `lake-annecy` | Lake Annecy | Haute-Savoie, France | 37.5 | 200 | 448–555 | Flat, lake | Côte de Talloires |
+| A6 | `old-la-honda` | Old La Honda loop | Santa Cruz Mountains, California, USA | 30.2 | 740 | 107–710 | Hilly, forest | Old La Honda |
+| A7 | `cheddar-levels` | Cheddar and the Somerset Levels | Somerset, England | 24.4 | 109 | 6–61 | Flat | none |
+| A8 | `vaals-three-countries` | Vaalserberg and the three-country point | South Limburg, Netherlands and Belgium | 25.1 | 432 | 113–326 | Hilly | Camerig, Vaalserberg |
+| A9 | `els-angels` | Els Àngels from Girona | Catalonia, Spain | 39.9 | 500 | 48–467 | Hilly | Els Àngels |
+| A10 | `dandenongs-1in20` | The 1 in 20, Dandenong Ranges | Victoria, Australia | – | – | – | – | **Not built** (Domen, 2026-12-10: don't create it) |
 
 Names are places, not race trademarks.
 
 ### 4.3 How far to trust the numbers
 
+- These are the **research** numbers (the as-built ones are in 4.2 and 4.5).
 - A1 and A4 measured 2026-12-08, the rest 2026-12-09, with BRouter (`fastbike`) and about 30 m
   SRTM. Climbing is our own count, smoothed over about 280 m. Expect about ±10 %.
 - All ten follow their real roads. Points to check are in each sheet: A3 (router went out and back
@@ -168,14 +188,14 @@ Names are places, not race trademarks.
 
 | Route | Marked unpaved | Path / track / cycleway | Main road |
 |---|---|---|---|
-| A2 Col d'Èze | 0 % | 2 % | 3 % |
+| A2 Col d'Èze (dropped) | 0 % | 2 % | 3 % |
 | A3 Sóller | 9 | 13 | 10 |
 | A5 Lake Annecy | 0 | **15** | 23 |
 | A6 Old La Honda | 0 | 1 | 0 |
 | A7 Cheddar Levels | 0 | 2 | 30 |
 | A8 Vaals | 3 | 9 | 0 |
 | A9 Els Àngels | 3 | 5 | 7 |
-| A10 Dandenongs | 2 | 5 | 67 |
+| A10 Dandenongs (not built) | 2 | 5 | 67 |
 
 (Shares from the router's way tags on the uncut route. A1 and A4 are almost all main road.)
 
@@ -236,6 +256,7 @@ uses. Via points (lon,lat) are every tenth of the measured line, from its first 
   after), and the Coll de Sóller waypoint was 930 m off. Sa Calobra is already a real climb on the
   same island; this loop does not use it.
 - Scenery: Mediterranean, olive terraces, pale limestone (Serra de Tramuntana), the sea.
+  As built: Mediterranean ground, stone and timber rails (4.6).
 - Elevation: IGN Spain MDT (CNIG).
 
 #### A4 `ghisallo`: Madonna del Ghisallo loop
@@ -295,7 +316,9 @@ uses. Via points (lon,lat) are every tenth of the measured line, from its first 
 - Traffic keeps left. About a third on the A371 and B-roads. The dropped gorge loop stays in
   `real-routes.json` (`cheddar-gorge`) if a hilly English route is wanted later.
 - Scenery: flat wet moorland with ditches (rhynes) and willows, the Mendip escarpment and the
-  gorge to the north. Elevation: Environment Agency LiDAR (open).
+  gorge to the north. Elevation planned: Environment Agency LiDAR (open). **As built
+  (2026-12-10):** the EA server refused every request (429), so the ground is the 30 m tiles,
+  smoothed; land cover is WorldCover only (Overpass was down).
 
 #### A8 `vaals-three-countries`: Vaalserberg and the three-country point
 
@@ -327,6 +350,8 @@ uses. Via points (lon,lat) are every tenth of the measured line, from its first 
 
 #### A10 `dandenongs-1in20`: The 1 in 20, Dandenong Ranges
 
+**Not to be built** (Domen, 2026-12-10). The sheet stays as research.
+
 - Melbourne, Australia. Upper Ferntree Gully → the 1 in 20 (Mount Dandenong Tourist Road) through
   the tree ferns → Sassafras → Olinda → down to Montrose → back along the foot of the hills.
 - **Start:** `145.31707,-37.81817`, 129 m, on the plain west of Montrose (km 25 of the measured
@@ -346,7 +371,7 @@ uses. Via points (lon,lat) are every tenth of the measured line, from its first 
 ---
 
 
-### 4.5 As built (2026-12-09)
+### 4.5 As built (2026-12-09, updated 2026-12-10)
 
 The route sheets above are the plan as measured on 30 m data. The routes were then built from
 `scripts/real-track/routes.mjs` (one config each), turn by turn:
@@ -367,41 +392,48 @@ The route sheets above are the plan as measured on 30 m data. The routes were th
 
 | # | km | m up | Climbs | Road height | Check against published |
 |---|---|---|---|---|---|
-| A1 | 51.3 | 1,650 | Gardena, Campolongo, Pordoi, Sella | 30 m + profiles all round | every climb and descent on a profile |
+| A1 | 51.2 | 1,650 | Gardena, Campolongo, Pordoi, Sella | 30 m + profiles all round | every climb and descent on a profile |
 | A2 | 54.5 | 889 | Col de Vence (replaced Col d'Èze, 2026-12-10) | IGN RGE ALTI 1 m | 9.67 km / 643 m vs 9.70 / 643 |
 | A3 | 50.1 | 989 | Can Costa, Coll de Sóller | IGN-ES MDT05 | 2–8 m per climb |
 | A4 | 33.1 | 697 | Madonna del Ghisallo | Lombardy DTM 5 m | 8.59 km vs 8.66; 489 m; DTM alone 479 m |
 | A5 | 37.5 | 200 | Côte de Talloires | IGN RGE ALTI 1 m | 1.70 km 6.2 % vs listings 1.64 km 6.2 % |
-| A6 | 30.1 | 739 | Old La Honda | USGS 3DEP 1 m | 393 m vs lidar 400; steepest 100 m 9.9 % |
+| A6 | 30.2 | 740 | Old La Honda | USGS 3DEP 1 m | 393 m vs lidar 400; steepest 100 m 9.9 % |
 | A7 | 24.4 | 109 | none | 30 m Terrain Tiles, smoothed (EA server answers 429 to every request) | flat; built 2026-12-10 |
 | A8 | 25.1 | 432 | Camerig, Vaalserberg | AHN 0.5 m + Wallonia 0.5 m | Vaalserberg AHN 139 m vs 143; Camerig steepest 100 m 8.5 % vs 8.3 % |
 | A9 | 39.9 | 500 | Els Àngels | IGN-ES MDT05 | km 0–10 333 m vs 341; Madremanya side 12.3 % vs 11.5 % |
-| A10 | | | The 1 in 20 | Vicmap 10 m | not built yet (needs the `lerc` decoder); Vicmap 197.3 / 471.8 m vs 197 / 473 at the climb's ends |
+| A10 | | | The 1 in 20 | Vicmap 10 m | not to be built (Domen, 2026-12-10) |
 
 Checks after the last rebuild (2026-12-10):
 
 - **Structures.** Only carriageways count as the route's own bridges and tunnels, and only when
   they run along the line (`works.mjs`, `build-loop.mjs`). Before that, a car park ramp
   (A9 "Parking SABA"), footway tunnels at Annecy and path bridges on the Sella were carried
-  straight or drawn as tunnels. Now: A1 2 tunnels (SS48 below Pordoi), A2 4 (Cap Estel 615 m),
-  A4 2, A5 none, A9 2 (rail underpass, C-255).
-- **Line on the map.** `check-loop.mjs` per route: worst distance from the mapped road 1.1–3.2 m.
+  straight or drawn as tunnels. Now (2026-12-10): A1 2 short passages under the ski slopes near
+  the top of Pordoi, drawn as low underpasses (`UNDERPASSES`); A2 none (7 bridges); A4 2 tunnels;
+  A5 none; A9 1 (the 19 m C-255 underpass; the OSM "tunnel" at km 2 is the railway bridge over
+  the road, `NOT_TUNNELS`).
+- **Line on the map.** `check-loop.mjs` per route: worst distance from the mapped road 1.1–3.2 m
+  (A2 Col de Vence 1.6 m). No route crosses or runs over itself (`routes.test.ts`, since the A1
+  and A9 start loops were found on 2026-12-10).
   Sharp turns, close passes (stacked hairpins) and stretches where the road leaves the 30 m
   ground grid by more than 4 m were each looked at. The large grid gaps (Ghisallo km 1.7–2.3,
   up to 30 m) are lake roads under cliffs that the 30 m grid smears; the game carves the road
   into the ground there, and the preview shows slope, guard rail and lake, no gaps.
-- **Preview.** Cap Estel tunnel (portals, inside, the coast after it), the Èze hairpins from
-  above (each leg on its slope, retaining walls between them), the Gardena climb and the
-  Ghisallo lake road. Real routes take 40–50 s to stream in the preview page: wait for
+- **Preview.** The Gardena climb, the Pordoi side from above, the Ghisallo lake road and its
+  boats, the Mallorca ridges and rails, the Old La Honda forest from above, the Els Àngels
+  guardrail, Vence and the Annecy shore (2026-12-10; the Col d'Èze checks went with the route). Real routes take 40–50 s to stream in the preview page: wait for
   `__viewReady` before judging a view.
-- **Towns.** Built from the mapped houses (`realTowns.test.ts`): 44–100 % of them stand,
-  except the steep Riviera towns of A2 (Villefranche, La Turbie, Cap-d'Ail, Èze-sur-Mer,
-  25–38 %), where the game's houses are bigger than the mapped footprints. Madremanya and
-  Sant Martí Vell (A9) are left out: their villages are 260–300 m off the road.
+- **Towns.** Built from the mapped houses (`realTowns.test.ts`): 40–100 % of them stand,
+  except the perched villages of A2 (Coursegoules, Bouyon, Le Broc, Gattières, 24–32 %), packed
+  on steep spurs where the game's houses need more room than the mapped footprints. A village
+  never builds more than OSM maps (garages only while there is room). Madremanya and Sant Martí
+  Vell (A9) are left out: their villages are 260–300 m off the road.
+- **Side roads, barrier runs, pictures** (2026-12-10): see 4.6.
 
 To check with Domen: the Lombardy DTM licence (IODL 2.0 or CC BY-NC-SA 3.0 IT); climbs timed
-on lidar instead of a published profile (Talloires, Camerig, Els Àngels); the `lerc` package
-(A10); Blender for the new trees (until then `redwood` and `gum` in `flora.ts` use stand-ins).
+on lidar instead of a published profile (Talloires, Camerig, Els Àngels); Blender for the new
+trees (until then `redwood` in `flora.ts` uses a stand-in). The `lerc` package is no longer
+needed (A10 dropped).
 
 ### 4.6 Changes asked on 2026-12-10
 
@@ -748,7 +780,7 @@ moved, climbs count from the new start.
   Whitecrag Hill.
 - Peatland Plateau is 13.7 km after the glitch fix, under the 15 km asked for.
 - Lakewall Pass is 8 km over the 30 km target.
-- List A: A3 (cut route) and A8 (missed waypoints) need checking turn by turn.
+- List A: A3 (cut route) and A8 (missed waypoints) were checked turn by turn when built (4.5).
 
 ---
 
@@ -842,6 +874,9 @@ no fold; road never within 16 m of itself. Write `loops.test.ts` with limits tha
 4. List B: Cellar Ridge, Drystone Plateau, Lakewall Pass, Twin Tarns, Reservoir Ridge, Hollow
    Lake, Peatland Plateau, Darkwater Shore, Steepbank Valley, Whitecrag Hill.
 5. A5, A7, A9, A8 (Europe, gentler), then A6 and A10 (outside Europe, new tree models).
+   **List A built 2026-12-09/10** on `feature/real-routes`, all at once as the user asked: A1–A6,
+   A8, A9 on 2026-12-09, A2 replaced by the Col de Vence and A7 built on 2026-12-10; A10 dropped
+   (4.5, 4.6).
 6. Desert: Scarlet Escarpment, Sunflat Basin (US elevation data, desert look).
 
 ## 8. Project rules that apply
