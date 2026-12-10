@@ -400,6 +400,15 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
 
   // A bridge has parapets and a tunnel its walls: no stone blocks on them.
   if (route.work) for (let i = 0; i < route.count; i++) if (route.work[i]) walls[0][i] = walls[1][i] = 0;
+  // Nor across a side road coming in (a real route's junction mouths).
+  for (const side of [0, 1] as const) {
+    const lateral = (side ? 1 : -1) * (H + 0.75);
+    for (let i = 0; i < route.count; i++) {
+      if (!walls[side][i]) continue;
+      route.place(i * ROUTE_DS + ROUTE_DS / 2, lateral, tmpSample);
+      if (field.onSideRoad(tmpSample.x, tmpSample.z)) walls[side][i] = 0;
+    }
+  }
 
   // Wall blocks: a 2 m stone block on every marked sample, pitched with the road.
   const stones = [0x9b958a, 0xa8a195, 0x8e897f, 0xb3ac9e, 0x989081];

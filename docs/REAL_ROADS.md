@@ -1297,13 +1297,53 @@ on its own levelled bench, a little proud of the ground, joined to the ridden ro
   are drawn in (`unfold`, like `asphaltReach`). One mesh per 400 m cell, hidden past 1.8 km.
 - **Around them:** each junction is a `Junction` with `half` (the mouth's width): no yard, rail,
   fence or summit chute rail across it; `occupySideRoads` keeps houses and trees off the road
-  and its shoulders.
+  and its shoulders. Nothing stands on a side road, its shoulder or a mouth's surface
+  (`field.onSideRoad`, part of `blocksProp`): fence and rail posts, lamps, bins, a climb's stone
+  wall blocks. A town's traffic lights and their zebras move along the street (up to 36 m from
+  its centre) to the first spot where no pole stands in a side road's mouth and no zebra crosses
+  one; a town with no such spot has no lights.
 - **Test:** `src/world/sideRoads.test.ts`, every real route: under 1 % of sections with drawn
   ground over the asphalt and never by 1 m, under 2 % lifted, under 3 % with the earth edge short
   of the ground, every junction at the ridden road's height, and every asphalt vertex of every side
   road: under the ridden road's asphalt wherever it is on it, and the drawn ground under it beside
   the ridden road; every roundabout island, splitter island and sign clear of the ridden road's
   asphalt, and no centre line where it rides a roundabout.
+
+### Tidying the side roads (`tidy` in `sideroads.mjs`)
+
+OpenStreetMap maps every carriageway, slip and turning circle, and cutting ways at the ridden
+road leaves pieces. Drawn as they came, a route had short roads ending in the grass, roads
+stopping a few metres short of the ridden road, a second carriageway running beside it, side
+roads zigzagging up hillsides no one would drive, and four-lane roads drawn as two strips
+(reported 2026-12-10). The builder tidies each route's roads before writing them, in this order,
+and prints what it did per route:
+
+- **Beside the ridden road:** way points within `BESIDE_GAP` (10 m) of its edge and running
+  along it (|cos| > 0.92) are not drawn (the ridden road's other carriageway, a frontage lane);
+  a piece under 60 m cut off by that is dropped.
+- **Dual carriageways as one road** (`mergePairs`): two one-way roads in opposite directions,
+  within 26 m and within ~30° of parallel, for at least 20 m, become one two-way road on their
+  midline (the shift smoothed over 10 m each way, an end on a roundabout put back on its edge);
+  the second one's paired part is dropped and what is left of it is kept as its own pieces.
+  Ring arms (both ending on the same roundabout, an entry and an exit round a splitter island)
+  pair from 32 m apart and at any angle up to ~70°. So a four-lane road is one road of the wider
+  one's width, not two.
+- **Small closed loops** (turning circles that simplify to a point) are left out.
+- **Steep hillsides** (`onSteepSlope`, the route's DEM grid 12 m either side): a road over 30 m
+  with 40 % of its length on ground steeper than 45 % across it, or with two hairpins or more
+  (turning back over 120° within 20 m) on ground 20 % steep across it on average.
+- **Slips** (`SLIP`, 45 m): a link under 45 m between the ridden road and a roundabout the ridden
+  road goes through (it is part of that junction, drawn by the ring and the mouth).
+- **Loose ends carried on** (`looseEnds`, `reachRoad`): an end touching no road or ring within
+  20 m of the ridden road's edge is carried on to it, 2 m steps turning toward it (at most 0.21
+  rad a step, 45 m in all), and joins it (`j` bit 1 or 2).
+- **Stubs**: a road under 60 m (`STUB`) with a loose end, one under 120 m (`LONE`) with both ends
+  loose, and a group of roads joined only to each other and the ridden road under 60 m in all
+  (`smallGroups`; not one on a roundabout). Repeated (up to 8 rounds) until nothing changes, as
+  dropping one can leave the next loose.
+
+Test: `sideRoads.test.ts` (every route: no loose end shorter than 59 m, no loose end within
+3.8 + 12 m of the ridden road, no side road running beside it for 30 m or more).
 
 ### Junctions: roundabouts, splitter islands, markings and signs
 
@@ -1397,6 +1437,12 @@ on the other. Code: `world/junctionMouth.ts` (shape), `world/sideRoads.ts` (`pla
   slip road that joins at under ~35° (`TAPER_COS`) is a taper: no flare, no give-way.
 - **Ground:** the field gets a bench along each return and across every other row of the
   surface, so no ground comes up through it.
+- **At a roundabout** (`RingFrame`): the same mouth, in the ring's own frame instead of the
+  ridden road's. s runs round the ring's outer edge, v out from it, through a log-polar map
+  (s = -θ·ro, v = half + ro·ln(ρ/ro), ro the outer radius), which keeps angles, so the kerb
+  returns are still circles. The ring's shoulder, skirt and edge line are left out across each
+  opening (`PlannedRing.openings`). About two arms in three get one (Annecy 24 of 27); the
+  rest are too short or meet another mouth or the ridden road's own arm, and keep the flared end.
 - **Where it is not built** (about one paved join in six): roads that run along the ridden one
   instead of leaving it, ones too short or folding back within a few metres, and returns that do
   not fit. Those keep the flared end tucked under the ridden road's asphalt.

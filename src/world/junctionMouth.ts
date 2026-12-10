@@ -19,7 +19,6 @@ import { ROAD_HALF_WIDTH } from './terrainField';
  * Rules: docs/REAL_ROADS.md → "Junction mouths".
  */
 
-const H = ROAD_HALF_WIDTH;
 /** The mouth runs this far in under the ridden road's asphalt, metres (its edge line covers the seam). */
 export const MOUTH_TUCK = 0.3;
 /** Farthest along the ridden road a kerb return's centre may sit from where the edge crosses, metres. */
@@ -44,8 +43,19 @@ export interface Section {
   right: number;
 }
 
+/**
+ * The road a mouth opens off, as a frame: s along its edge, lat out from its centre line (+ right
+ * of increasing s), its edge at lat = `half`. `local` is the inverse of `world` near a guess.
+ */
+export interface MouthFrame {
+  readonly half: number;
+  world(s: number, lat: number): [number, number, number];
+  local(x: number, z: number, s: number, lat: number): SV;
+}
+
 /** The drawn ridden road as a frame: (s, lat) ↔ world, `local` the exact inverse of `roadPoint`. */
-export class RoadFrame {
+export class RoadFrame implements MouthFrame {
+  readonly half = ROAD_HALF_WIDTH;
   constructor(readonly route: Route) {}
 
   world(s: number, lat: number): [number, number, number] {
@@ -82,8 +92,43 @@ export class RoadFrame {
   }
 }
 
+/**
+ * A roundabout's ring as a frame: s along its outer edge (clockwise seen from above, so lat is out
+ * from the centre), lat out from its centre line. Log-polar (conformal): a kerb return planned as
+ * a circle in the frame stays round in the world, and along the edge the frame is true to scale.
+ */
+export class RingFrame implements MouthFrame {
+  readonly half: number;
+  private readonly ro: number;
+  constructor(
+    readonly x: number,
+    readonly z: number,
+    r: number,
+    w: number,
+  ) {
+    this.half = w / 2;
+    this.ro = r + w / 2;
+  }
+
+  world(s: number, lat: number): [number, number, number] {
+    const t = -s / this.ro;
+    const rho = this.ro * Math.exp((lat - this.half) / this.ro);
+    return [this.x + Math.cos(t) * rho, 0, this.z + Math.sin(t) * rho];
+  }
+
+  local(x: number, z: number, s: number): SV {
+    const rho = Math.max(1e-3, Math.hypot(x - this.x, z - this.z));
+    let a = -Math.atan2(z - this.z, x - this.x) * this.ro;
+    const turn = 2 * Math.PI * this.ro;
+    a += Math.round((s - a) / turn) * turn;
+    return [a, this.half + this.ro * Math.log(rho / this.ro)];
+  }
+}
+
 export interface MouthShape {
-  /** Side of the ridden road it joins (-1 left, 1 right). */
+  /** The road it opens off: the ridden road (RoadFrame) or a roundabout's ring. */
+  frame: MouthFrame;
+  /** Side of that road it joins (-1 left, 1 right; always 1 on a ring). */
   side: number;
   /** Where the kerb returns leave the ridden road's edge, metres along it (sA < sB). */
   sA: number;
@@ -119,7 +164,7 @@ export function edgePoint(q: Section, edge: number): [number, number] {
  * the frame from the mouth outward), on the grass side `dir` (-1 toward lower s, 1 higher): a
  * circle of radius `r0`, smaller where it would reach farther than RETURN_REACH, never under `rMin`.
  */
-function kerbReturn(E0: SV[], dir: number, r0: number, rMin: number): { arc: SV[]; t: number; r: number } | null {
+function kerbReturn(E0: SV[], dir: number, r0: number, rMin: number, H: number): { arc: SV[]; t: number; r: number } | null {
   // An edge that starts outside the ridden road's (the far edge of a road coming in at an
   // angle) is carried straight back in under it, so the return can meet it there.
   let E = E0;
@@ -210,7 +255,8 @@ function kerbReturn(E0: SV[], dir: number, r0: number, rMin: number): { arc: SV[
  * (the road runs along the ridden one, is too short, or the grid would fold): the caller draws
  * the plain flared end.
  */
-export function planMouth(frame: RoadFrame, sec: Section[], guess: SV, r0: number, rMin: number): MouthShape | null {
+export function planMouth(frame: MouthFrame, sec: Section[], guess: SV, r0: number, rMin: number): MouthShape | null {
+  const H = frame.half;
   const M = sec.length - 1;
   if (M < 4) return null;
   let take = Math.min(M, MOST_ROWS + 3);
@@ -240,7 +286,7 @@ export function planMouth(frame: RoadFrame, sec: Section[], guess: SV, r0: numbe
     C.push(c);
     L.push(l);
     R.push(r);
-    if (Math.abs(c[1]) > ROAD_HALF_WIDTH + 30) {
+    if (Math.abs(c[1]) > H + 30) {
       take = m;
       break;
     }
@@ -263,8 +309,8 @@ export function planMouth(frame: RoadFrame, sec: Section[], guess: SV, r0: numbe
   const edgeA = Lv[m1][0] < Rv[m1][0] ? -1 : 1;
   const EA = edgeA < 0 ? Lv : Rv;
   const EB = edgeA < 0 ? Rv : Lv;
-  const fa = kerbReturn(EA, -1, r0, rMin);
-  const fb = kerbReturn(EB, 1, r0, rMin);
+  const fa = kerbReturn(EA, -1, r0, rMin, H);
+  const fb = kerbReturn(EB, 1, r0, rMin, H);
   if (!fa || !fb) return null;
   let cut = Math.max(2, Math.ceil(Math.max(fa.t, fb.t) + 0.01) + 1);
   while (cut <= take && Cv[cut][1] < H + 1) cut++;
@@ -272,10 +318,10 @@ export function planMouth(frame: RoadFrame, sec: Section[], guess: SV, r0: numbe
   const sA = fa.arc[0][0];
   const sB = fb.arc[0][0];
   if (sB - sA < 1) return null;
-  const shape: MouthShape = { side, sA, sB, cut, edgeA, arcA: fa.arc, arcB: fb.arc, tA: fa.t, tB: fb.t, rA: fa.r, rB: fb.r, nU: 0, nV: 0, grid: null };
+  const shape: MouthShape = { frame, side, sA, sB, cut, edgeA, arcA: fa.arc, arcB: fb.arc, tA: fa.t, tB: fb.t, rA: fa.r, rB: fb.r, nU: 0, nV: 0, grid: null };
   const q = sec[cut];
   shape.nU = Math.max(Math.ceil((q.left + q.right) / 1), Math.ceil((sB - sA) / ALONG));
-  shape.grid = mouthGrid(frame, shape, sec);
+  shape.grid = mouthGrid(shape, sec);
   return shape.grid ? shape : null;
 }
 
@@ -319,8 +365,9 @@ export interface MouthGrid {
  * that cross-section in `shape.nU` equal steps (as the strip's first piece is cut). Transfinite
  * (Coons) interpolation between them, smoothed where it would fold; null if it still folds.
  */
-export function mouthGrid(frame: RoadFrame, shape: MouthShape, sec: Section[]): MouthGrid | null {
-  const { side, sA, sB, cut, edgeA, nU } = shape;
+export function mouthGrid(shape: MouthShape, sec: Section[]): MouthGrid | null {
+  const { frame, side, sA, sB, cut, edgeA, nU } = shape;
+  const H = frame.half;
   const top = sec[cut];
   const toV = (x: number, z: number, near: SV): SV => {
     const p = frame.local(x, z, near[0], near[1] * side);

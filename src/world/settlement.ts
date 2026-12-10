@@ -289,25 +289,27 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   const zebra = (s: number) => {
     for (let l = -EDGE + 0.45; l < EDGE - 0.6; l += 1) marks(roadStrip(route, s - 1.5, s + 1.5, l, l + 0.5, (ss2) => site.roadY(ss2) + 0.008, 3));
   };
-  for (const s of [sc - 10.5, sc + 10.5]) zebra(s);
-  for (const s of [town.s0 + 10, town.s1 - 10]) if (half > 70) zebra(s);
-
-  // Stop lines and lights for both directions.
-  const stopA = sc - 13.5;
-  const stopB = sc + 13.5;
-  marks(roadStrip(route, stopA - 0.2, stopA + 0.2, 0.1, EDGE - 0.2, (s) => site.roadY(s) + 0.008, 1));
-  marks(roadStrip(route, stopB - 0.2, stopB + 0.2, -EDGE + 0.2, -0.1, (s) => site.roadY(s) + 0.008, 1));
-  const sigA: Signal = { s: stopA, dir: 1, red: false };
-  const sigB: Signal = { s: stopB, dir: -1, red: false };
-  signals.push(sigA, sigB);
-  lights.signal(id, 0, sigA);
-  lights.signal(id, 0, sigB);
-  {
-    const a = site.at(stopA - 0.4, EDGE + 0.55);
-    lights.pole(site, id, 0, a.x, top(stopA), a.z, Math.atan2(a.tz, -a.tx), 2.6);
-    const b = site.at(stopB + 0.4, -EDGE - 0.55);
-    lights.pole(site, id, 0, b.x, top(stopB), b.z, Math.atan2(-b.tz, b.tx), 2.6);
+  // On a real route the lights and crossings go where no real side road comes in: never a pole
+  // in a junction's mouth. None in a town with no such stretch.
+  const inGap = (side: number, s: number, pad: number) => gaps[side].some(([g0, g1]) => s > g0 - pad && s < g1 + pad);
+  const poleClear = (s: number, lat: number) => {
+    const p = site.at(s, lat);
+    return !site.field.onSideRoad(p.x, p.z, 0.6) && !inGap(Math.sign(lat), s, 1);
+  };
+  let cross: number = sc;
+  if (site.route.def.sideRoads?.length) {
+    cross = NaN;
+    for (const d of [0, 6, -6, 12, -12, 18, -18, 24, -24, 30, -30, 36, -36]) {
+      const c = sc + d;
+      if (Math.abs(d) > half - 16) continue;
+      if (poleClear(c - 13.9, EDGE + 0.55) && poleClear(c + 13.9, -EDGE - 0.55) && !inGap(1, c - 10.5, 1.5) && !inGap(-1, c - 10.5, 1.5) && !inGap(1, c + 10.5, 1.5) && !inGap(-1, c + 10.5, 1.5)) {
+        cross = c;
+        break;
+      }
+    }
   }
+  for (const s of [town.s0 + 10, town.s1 - 10]) if (half > 70 && !inGap(1, s, 1.5) && !inGap(-1, s, 1.5)) zebra(s);
+  if (cross === cross) buildCrossing(site, cross, id, lights, signals, marks, zebra, top);
   if (street) sideStreet(site, sc, ss, street, lights, id);
 
   // Pavements with kerbs, broken at the side street and the car park entrance.
@@ -320,9 +322,15 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
     }
   }
 
-  // Lamps, bins and benches on the pavement.
+  // Lamps, bins and benches on the pavement (never on a side road coming in).
+  const stopA = cross - 13.5;
+  const stopB = cross + 13.5;
+  const onSide = (s: number, lat: number) => {
+    const p = site.at(s, lat);
+    return site.field.onSideRoad(p.x, p.z, 0.3);
+  };
   const busy = (side: number, s: number, pad: number) =>
-    gaps[side].some(([g0, g1]) => s > g0 - pad && s < g1 + pad) || Math.abs(s - stopA) < 2 || Math.abs(s - stopB) < 2 || Math.abs(s - sc + 10.5) < 2.5 || Math.abs(s - sc - 10.5) < 2.5;
+    inGap(side, s, pad) || onSide(s, side * (EDGE + 0.45)) || Math.abs(s - stopA) < 2 || Math.abs(s - stopB) < 2 || Math.abs(s - cross + 10.5) < 2.5 || Math.abs(s - cross - 10.5) < 2.5;
   for (const side of [-1, 1] as const) {
     let k = 0;
     for (let s = town.s0 - 4 + (side > 0 ? 0 : 12); s < town.s1 + 4; s += 24, k++) {
@@ -505,6 +513,34 @@ function streetFits(site: Site, s: number, side: number): number {
 }
 
 /** A short street off the main road: asphalt, pavements, houses along it and cars at the kerb. */
+/** The town's lights: a zebra either side of `c`, stop lines and a light on a pole for both directions. */
+function buildCrossing(
+  site: Site,
+  c: number,
+  id: number,
+  lights: Lights,
+  signals: Signal[],
+  marks: (g: THREE.BufferGeometry) => void,
+  zebra: (s: number) => void,
+  top: (s: number) => number,
+): void {
+  const route = site.route;
+  for (const s of [c - 10.5, c + 10.5]) zebra(s);
+  const stopA = c - 13.5;
+  const stopB = c + 13.5;
+  marks(roadStrip(route, stopA - 0.2, stopA + 0.2, 0.1, EDGE - 0.2, (s) => site.roadY(s) + 0.008, 1));
+  marks(roadStrip(route, stopB - 0.2, stopB + 0.2, -EDGE + 0.2, -0.1, (s) => site.roadY(s) + 0.008, 1));
+  const sigA: Signal = { s: stopA, dir: 1, red: false };
+  const sigB: Signal = { s: stopB, dir: -1, red: false };
+  signals.push(sigA, sigB);
+  lights.signal(id, 0, sigA);
+  lights.signal(id, 0, sigB);
+  const a = site.at(stopA - 0.4, EDGE + 0.55);
+  lights.pole(site, id, 0, a.x, top(stopA), a.z, Math.atan2(a.tz, -a.tx), 2.6);
+  const b = site.at(stopB + 0.4, -EDGE - 0.55);
+  lights.pole(site, id, 0, b.x, top(stopB), b.z, Math.atan2(-b.tz, b.tx), 2.6);
+}
+
 function sideStreet(site: Site, s: number, side: 1 | -1, len: number, lights: Lights, id: number): void {
   const { rng } = site;
   const f = new Frame(site, s, side);

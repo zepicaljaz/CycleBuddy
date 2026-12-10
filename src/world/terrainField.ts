@@ -953,7 +953,13 @@ export class TerrainField {
 
   /** Mapped water or a parking lot: no trees, grass or buildings. */
   blocksProp(x: number, z: number): boolean {
-    return this.overWater(x, z) || this.onLot(x, z);
+    return this.overWater(x, z) || this.onLot(x, z) || this.onSideRoad(x, z);
+  }
+
+  /** On a side road, its shoulder or a junction mouth's surface (its flat bench), `pad` metres more. */
+  onSideRoad(x: number, z: number, pad = 0): boolean {
+    const s = this.sideRoadAt(x, z);
+    return !!s && s.d < s.half + pad;
   }
 
   /** Lower the bed of a mapped lake. The road itself stays at the road. */

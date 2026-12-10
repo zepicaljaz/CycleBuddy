@@ -50,6 +50,54 @@ const APPROACH = 40;
 const RING_WIDTH = [6, 9];
 const RING_CLOSED = 0.85;
 const RING_IN = 0.3;
+/**
+ * Beside the ridden road: a way running along it (within BESIDE_COS of parallel) with its edge
+ * less than BESIDE_GAP metres from the ridden road's is the other half of a dual carriageway or a
+ * slip lane, and is not drawn (the ridden road stands for the whole road).
+ */
+const BESIDE_GAP = 10;
+const BESIDE_COS = 0.92;
+/**
+ * Two one-way ways in opposite directions along each other, their centre lines at most PAIR_GAP
+ * apart (within PAIR_COS of parallel), are one dual carriageway: drawn as one two-way road down
+ * the middle. They must run together for PAIR_MIN metres.
+ */
+const PAIR_GAP = 26;
+const PAIR_COS = 0.85;
+const PAIR_MIN = 20;
+/**
+ * The entry and exit of a road coming into a roundabout, mapped as two one-way ways round a
+ * splitter island, come in at an angle to each other: paired when both end on the same ring,
+ * within RING_PAIR_COS of opposite and RING_PAIR_GAP apart.
+ */
+const RING_PAIR_GAP = 32;
+const RING_PAIR_COS = 0.3;
+/**
+ * A loose end (no junction, no ring, no other road there) within REACH_GAP metres of the ridden
+ * road's edge is carried on to it, turning toward it by at most REACH_TURN per 2 m, over at most
+ * REACH_PATH metres; then it is a junction.
+ */
+const REACH_GAP = 20;
+const REACH_PATH = 45;
+const REACH_TURN = 0.21;
+/**
+ * A road shorter than STUB metres with a loose end is not drawn, nor one shorter than LONE with
+ * both ends loose, nor a group of side roads joined only to each other and the ridden road that
+ * is shorter than STUB in all (a lay-by, a stub of an arm round a splitter island).
+ */
+const STUB = 60;
+const LONE = 120;
+/** A link this short between the ridden road and a roundabout it rides through is part of its own junction (a slip round a splitter island): not drawn. */
+const SLIP = 45;
+/**
+ * A road with STEEP_SHARE of its length on ground steeper than STEEP across it (the terrain
+ * model, 24 m across) is not drawn: a bench cut into a steep slope looks like a scar.
+ */
+const STEEP = 0.45;
+const STEEP_SHARE = 0.4;
+/** Nor a road zigzagging up a hillside: SWITCHBACKS hairpins or more on ground SWITCHBACK_SLOPE steep across, on average. */
+const SWITCHBACKS = 2;
+const SWITCHBACK_SLOPE = 0.2;
 
 /**
  * Carriageway width from the way's own tags where it has them: `width` (metres; OSM's width is
@@ -112,8 +160,9 @@ function lineIndex(xs, zs) {
       }
     }
   }
+  const hit = { d: Infinity, px: 0, pz: 0, tx: 1, tz: 0 };
   /** Distance from (x, z) to the line, searching `reach` metres round it (Infinity past that). */
-  return (x, z, reach = 60) => {
+  const dist = (x, z, reach = 60) => {
     let best = Infinity;
     const r = Math.ceil(reach / CELL);
     const ci = Math.floor(x / CELL), cj = Math.floor(z / CELL);
@@ -127,12 +176,419 @@ function lineIndex(xs, zs) {
           const l2 = dx * dx + dz * dz || 1;
           const t = Math.max(0, Math.min(1, ((x - xs[i]) * dx + (z - zs[i]) * dz) / l2));
           const d = Math.hypot(xs[i] + dx * t - x, zs[i] + dz * t - z);
-          if (d < best) best = d;
+          if (d < best) {
+            best = d;
+            const l = Math.sqrt(l2);
+            hit.px = xs[i] + dx * t;
+            hit.pz = zs[i] + dz * t;
+            hit.tx = dx / l;
+            hit.tz = dz / l;
+          }
         }
       }
     }
+    hit.d = best;
     return best;
   };
+  /** The nearest point of the line and its direction there (shared scratch). */
+  dist.near = (x, z, reach = 60) => {
+    dist(x, z, reach);
+    return hit;
+  };
+  return dist;
+}
+
+/** Length of a polyline of [x, z] points. */
+function lengthOf(pts) {
+  let len = 0;
+  for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+  return len;
+}
+
+/** The route's terrain model (its own .bin, decimetres) as a height sampler (x, z) → m, NaN outside. */
+function terrainOf(file) {
+  const t = file.track.terrain;
+  if (!t) return () => NaN;
+  const raw = fs.readFileSync(path.join(ROOT, 'src/assets/terrain', t.file));
+  const u16 = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);
+  let off = 0;
+  const grids = t.grids.map((g) => {
+    const data = u16.subarray(off, off + g.w * g.h);
+    off += g.w * g.h;
+    return { ...g, data };
+  });
+  return (x, z) => {
+    for (const g of grids) {
+      const fx = (x - g.x0) / g.cell;
+      const fz = (z - g.z0) / g.cell;
+      if (fx < 0 || fz < 0 || fx >= g.w - 1 || fz >= g.h - 1) continue;
+      const gx = Math.floor(fx), gz = Math.floor(fz), tx = fx - gx, tz = fz - gz, W = g.w, d = g.data;
+      const a = d[gz * W + gx] * (1 - tx) + d[gz * W + gx + 1] * tx;
+      const b = d[(gz + 1) * W + gx] * (1 - tx) + d[(gz + 1) * W + gx + 1] * tx;
+      return (a * (1 - tz) + b * tz) / 10;
+    }
+    return NaN;
+  };
+}
+
+/** A grid hash of roads' segments: `near(x, z, r)` lists [road, segment index] within about r metres. */
+function segmentIndex(roads) {
+  const CELL = 20;
+  const cells = new Map();
+  const key = (i, j) => i * 100003 + j;
+  roads.forEach((r, ri) => {
+    for (let k = 1; k < r.pts.length; k++) {
+      const [ax, az] = r.pts[k - 1], [bx, bz] = r.pts[k];
+      for (let a = Math.floor(Math.min(ax, bx) / CELL); a <= Math.floor(Math.max(ax, bx) / CELL); a++) {
+        for (let b = Math.floor(Math.min(az, bz) / CELL); b <= Math.floor(Math.max(az, bz) / CELL); b++) {
+          const kk = key(a, b);
+          let list = cells.get(kk);
+          if (!list) cells.set(kk, (list = []));
+          list.push(ri, k);
+        }
+      }
+    }
+  });
+  return (x, z, r) => {
+    const out = [];
+    const n = Math.ceil(r / CELL);
+    const ci = Math.floor(x / CELL), cj = Math.floor(z / CELL);
+    for (let a = ci - n; a <= ci + n; a++) for (let b = cj - n; b <= cj + n; b++) {
+      const list = cells.get(key(a, b));
+      if (list) for (let e = 0; e < list.length; e += 2) out.push(list[e], list[e + 1]);
+    }
+    return out;
+  };
+}
+
+/** Nearest point of segment k of `pts` to (x, z): [distance, x, z, unit dx, unit dz]. */
+function onSegment(pts, k, x, z) {
+  const [ax, az] = pts[k - 1], [bx, bz] = pts[k];
+  const dx = bx - ax, dz = bz - az;
+  const l2 = dx * dx + dz * dz || 1;
+  const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+  const px = ax + dx * t, pz = az + dz * t;
+  const l = Math.sqrt(l2);
+  return [Math.hypot(px - x, pz - z), px, pz, dx / l, dz / l];
+}
+
+/** Unit direction of travel along `pts` at point k (both ways: along the points). */
+function dirAt(pts, k) {
+  const a = pts[Math.max(0, k - 2)], b = pts[Math.min(pts.length - 1, k + 2)];
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+}
+
+/**
+ * Dual carriageways among the side roads: a one-way road with another one-way road beside it the
+ * other way becomes one two-way road down the middle; the stretch of the other that ran beside it
+ * goes (what is left of it stays as its own roads). Longest first.
+ */
+function mergePairs(roads, rings) {
+  const one = roads.filter((r) => r.o && r.s === 0);
+  const index = segmentIndex(one);
+  // The ring each one-way road ends on, if any.
+  const ringOf = new Map();
+  for (const r of one) {
+    for (const e of [0, 1]) {
+      if (!(r.j & (e ? 8 : 4))) continue;
+      const g = nearestRing(rings, e ? r.pts[r.pts.length - 1] : r.pts[0]);
+      if (g) ringOf.set(r, g);
+    }
+  }
+  const limits = (A, B) => (ringOf.has(A) && ringOf.get(A) === ringOf.get(B) ? [RING_PAIR_GAP, RING_PAIR_COS] : [PAIR_GAP, PAIR_COS]);
+  const gone = new Set();
+  let merged = 0;
+  const order = one.map((r, i) => i).sort((a, b) => lengthOf(one[b].pts) - lengthOf(one[a].pts));
+  for (const ai of order) {
+    const A = one[ai];
+    if (gone.has(A) || !A.o) continue;
+    // Each point of A: the nearest point of a one-way road beside it, going the other way.
+    const partner = A.pts.map(([x, z], k) => {
+      const [ux, uz] = dirAt(A.pts, k);
+      let best = null;
+      const near = index(x, z, RING_PAIR_GAP);
+      for (let e = 0; e < near.length; e += 2) {
+        const B = one[near[e]];
+        if (B === A || gone.has(B) || !B.o) continue;
+        const [gap, cos] = limits(A, B);
+        const [d, px, pz, bx, bz] = onSegment(B.pts, near[e + 1], x, z);
+        if (d > gap || (best && d >= best.d)) continue;
+        if (((ux * bx + uz * bz) * A.o * B.o) > -cos) continue;
+        best = { d, B, px, pz };
+      }
+      return best;
+    });
+    const count = new Map();
+    for (const p of partner) if (p) count.set(p.B, (count.get(p.B) ?? 0) + 1);
+    const with_ = [...count].filter(([, n]) => n * 2 >= PAIR_MIN).map(([B]) => B);
+    if (!with_.length) continue;
+    const orig = A.pts.map((p) => [...p]);
+    // A moves to the middle, easing in and out over 10 m where the pair starts and ends.
+    const shift = A.pts.map((_, k) => (partner[k] && with_.includes(partner[k].B) ? [(partner[k].px - orig[k][0]) / 2, (partner[k].pz - orig[k][1]) / 2] : [0, 0]));
+    for (let pass = 0; pass < 2; pass++) {
+      const s0 = shift.map((v) => [...v]);
+      for (let k = 0; k < shift.length; k++) {
+        let sx = 0, sz = 0, n = 0;
+        for (let m = Math.max(0, k - 5); m <= Math.min(shift.length - 1, k + 5); m++) {
+          sx += s0[m][0];
+          sz += s0[m][1];
+          n++;
+        }
+        shift[k] = [sx / n, sz / n];
+      }
+    }
+    for (let k = 0; k < A.pts.length; k++) A.pts[k] = [orig[k][0] + shift[k][0], orig[k][1] + shift[k][1]];
+    A.w = Math.max(A.w, ...with_.map((B) => B.w));
+    A.o = 0;
+    A.pair = true;
+    merged++;
+    // Ends at a roundabout stay on its edge.
+    for (const e of [0, 1]) {
+      if (!(A.j & (e ? 8 : 4))) continue;
+      const k = e ? A.pts.length - 1 : 0;
+      const ring = nearestRing(rings, A.pts[k]);
+      if (ring) A.pts[k] = onRingEdge(ring, A.pts[k]);
+    }
+    // The other carriageway goes where it ran beside A.
+    const lineA = segmentIndex([{ pts: orig }]);
+    for (const B of with_) {
+      const [gap, cos] = limits(A, B);
+      const drop = B.pts.map(([x, z], k) => {
+        const [ux, uz] = dirAt(B.pts, k);
+        const near = lineA(x, z, gap);
+        for (let e = 0; e < near.length; e += 2) {
+          const [d, , , ax, az] = onSegment(orig, near[e + 1], x, z);
+          if (d <= gap && Math.abs(ux * ax + uz * az) > cos) return true;
+        }
+        return false;
+      });
+      gone.add(B);
+      let run = [];
+      let from = 0;
+      const parts = [];
+      for (let k = 0; k <= B.pts.length; k++) {
+        if (k < B.pts.length && !drop[k]) {
+          if (!run.length) from = k;
+          run.push(B.pts[k]);
+          continue;
+        }
+        if (run.length >= 2 && lengthOf(run) >= 12) {
+          const j = (from === 0 ? B.j & 5 : 0) | (k === B.pts.length ? B.j & 10 : 0);
+          parts.push({ ...B, pts: run, j, beside: [from === 0 ? B.beside[0] : false, k === B.pts.length ? B.beside[1] : false] });
+        }
+        run = [];
+      }
+      B.parts = parts;
+    }
+  }
+  const out = [];
+  for (const r of roads) {
+    if (!gone.has(r)) out.push(r);
+    else out.push(...(r.parts ?? []));
+  }
+  return { roads: out, merged };
+}
+
+function nearestRing(rings, [x, z]) {
+  let best = null;
+  let bd = 4;
+  for (const g of rings) {
+    const d = Math.abs(Math.hypot(x - g.x, z - g.z) - (g.r + g.w / 2));
+    if (d < bd) {
+      bd = d;
+      best = g;
+    }
+  }
+  return best;
+}
+
+function onRingEdge(g, [x, z]) {
+  const l = Math.hypot(x - g.x, z - g.z) || 1;
+  const R = g.r + g.w / 2 - RING_IN;
+  return [g.x + ((x - g.x) / l) * R, g.z + ((z - g.z) / l) * R];
+}
+
+/**
+ * Per road, per end: loose (no junction with the ridden road, no roundabout, no other road there).
+ */
+function looseEnds(roads, rings) {
+  const index = segmentIndex(roads);
+  return roads.map((r, ri) => [0, 1].map((e) => {
+    if (r.j & (e ? 10 : 5)) return false;
+    const [x, z] = e ? r.pts[r.pts.length - 1] : r.pts[0];
+    for (const g of rings) if (Math.hypot(x - g.x, z - g.z) < g.r + g.w / 2 + 2) return false;
+    const near = index(x, z, 12);
+    for (let k = 0; k < near.length; k += 2) {
+      if (near[k] === ri) continue;
+      const o = roads[near[k]];
+      if (onSegment(o.pts, near[k + 1], x, z)[0] < o.w / 2 + 1.5) return false;
+    }
+    return true;
+  }));
+}
+
+/**
+ * A loose end near the ridden road carried on to its edge: points every 2 m, turning toward the
+ * road. The points to add (the edge point last), or null when it does not get there.
+ */
+function reachRoad(r, e, dist) {
+  const n = r.pts.length;
+  const [x0, z0] = e ? r.pts[n - 1] : r.pts[0];
+  const [xb, zb] = e ? r.pts[Math.max(0, n - 3)] : r.pts[Math.min(n - 1, 2)];
+  const start = dist(x0, z0, 80);
+  const edge = ROAD_HALF + 0.2;
+  if (start - edge > REACH_GAP + r.w / 2) return null;
+  let dx = x0 - xb, dz = z0 - zb;
+  const dl = Math.hypot(dx, dz) || 1;
+  dx /= dl;
+  dz /= dl;
+  let x = x0, z = z0;
+  const added = [];
+  for (let step = 0; step * 2 <= REACH_PATH; step++) {
+    const h = dist.near(x, z, 80);
+    if (h.d < edge) {
+      // The last step ends on the edge.
+      let a = added.length ? added[added.length - 1] : [x0, z0], b = [x, z];
+      for (let k = 0; k < 20; k++) {
+        const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if (dist(m[0], m[1], 80) < edge) b = m; else a = m;
+      }
+      if (added.length) added[added.length - 1] = b; else added.push(b);
+      return added;
+    }
+    if (h.d > start + 5) return null;
+    let tx = h.px - x, tz = h.pz - z;
+    const tl = Math.hypot(tx, tz) || 1;
+    tx /= tl;
+    tz /= tl;
+    const turn = Math.atan2(dx * tz - dz * tx, dx * tx + dz * tz);
+    const a = Math.max(-REACH_TURN, Math.min(REACH_TURN, turn));
+    [dx, dz] = [dx * Math.cos(a) - dz * Math.sin(a), dx * Math.sin(a) + dz * Math.cos(a)];
+    x += dx * 2;
+    z += dz * 2;
+    added.push([x, z]);
+  }
+  return null;
+}
+
+/**
+ * Groups of side roads touching each other (an end on another road), with no roundabout: those
+ * shorter than STUB in all, as a set of roads.
+ */
+function smallGroups(roads, rings) {
+  const index = segmentIndex(roads);
+  const parent = roads.map((_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const ringed = new Set();
+  roads.forEach((r, ri) => {
+    if (r.j & 12) ringed.add(ri);
+    for (const e of [0, 1]) {
+      const [x, z] = e ? r.pts[r.pts.length - 1] : r.pts[0];
+      const near = index(x, z, 12);
+      for (let k = 0; k < near.length; k += 2) {
+        if (near[k] === ri) continue;
+        const o = roads[near[k]];
+        if (onSegment(o.pts, near[k + 1], x, z)[0] < o.w / 2 + 1.5) parent[find(ri)] = find(near[k]);
+      }
+    }
+  });
+  const total = new Map();
+  const hasRing = new Set();
+  roads.forEach((r, i) => {
+    const g = find(i);
+    total.set(g, (total.get(g) ?? 0) + lengthOf(r.pts));
+    if (ringed.has(i)) hasRing.add(g);
+  });
+  return new Set(roads.filter((_, i) => total.get(find(i)) < STUB && !hasRing.has(find(i))));
+}
+
+/**
+ * Out of place on its hillside: STEEP_SHARE of its length on ground steeper than STEEP across it,
+ * or SWITCHBACKS hairpins on ground SWITCHBACK_SLOPE steep on average.
+ */
+function onSteepSlope(r, ground) {
+  let steep = 0, len = 0, sum = 0;
+  for (let k = 1; k < r.pts.length; k++) {
+    const [x, z] = r.pts[k];
+    const [ux, uz] = dirAt(r.pts, k);
+    const L = Math.hypot(x - r.pts[k - 1][0], z - r.pts[k - 1][1]);
+    const a = ground(x - uz * 12, z + ux * 12), b = ground(x + uz * 12, z - ux * 12);
+    const slope = Math.abs(a - b) / 24;
+    if (!(slope === slope)) continue;
+    len += L;
+    sum += slope * L;
+    if (slope > STEEP) steep += L;
+  }
+  if (!len) return false;
+  if (steep / len >= STEEP_SHARE) return true;
+  // Hairpins: the way turns back on itself (over 120°) within 20 m either side, counted once per 32 m.
+  let pins = 0;
+  let last = -Infinity;
+  for (let k = 10; k + 10 < r.pts.length; k++) {
+    const a = r.pts[k - 10], b = r.pts[k], c = r.pts[k + 10];
+    const u = [b[0] - a[0], b[1] - a[1]], v = [c[0] - b[0], c[1] - b[1]];
+    const cos = (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v) || 1);
+    if (cos < -0.5 && k - last > 16) {
+      pins++;
+      last = k;
+    }
+  }
+  return pins >= SWITCHBACKS && sum / len > SWITCHBACK_SLOPE;
+}
+
+/**
+ * The side roads as the game draws them, after cutting: dual carriageways as one road, no piece of
+ * the other carriageway beside the ridden road, no road on a steep slope, loose ends near the
+ * ridden road carried on to it, and no stubs (short roads with a loose end).
+ */
+function tidy(input, rings, dist, ground, id) {
+  const { roads: paired, merged } = mergePairs(input, rings);
+  // A small closed loop (a turning circle) is drawn as nothing, so it joins nothing either.
+  let roads = paired.filter((r) => !((r.beside[0] || r.beside[1]) && lengthOf(r.pts) < STUB) && lengthOf(simplify(r.pts, 0.35)) >= 1);
+  const besideCut = paired.length - roads.length;
+  const before = roads.length;
+  roads = roads.filter((r) => lengthOf(r.pts) < 30 || !onSteepSlope(r, ground));
+  const steep = before - roads.length;
+  // Slips between the ridden road and a roundabout it rides through.
+  const ridden = rings.filter((g) => dist(g.x, g.z, g.r + 60) < g.r + g.w / 2);
+  const atRidden = (r, e) => (r.j & (e ? 8 : 4) ? ridden.includes(nearestRing(rings, e ? r.pts[r.pts.length - 1] : r.pts[0])) : false);
+  const slipCount = roads.length;
+  roads = roads.filter((r) => {
+    if (lengthOf(r.pts) >= SLIP) return true;
+    const ends = [0, 1].map((e) => (r.j & (e ? 2 : 1) ? 'road' : atRidden(r, e) ? 'ring' : ''));
+    return !(ends.includes('road') && ends.includes('ring'));
+  });
+  const slips = slipCount - roads.length;
+  let reached = 0;
+  let stubs = 0;
+  for (let round = 0; round < 8; round++) {
+    let loose = looseEnds(roads, rings);
+    let joined = 0;
+    roads.forEach((r, i) => {
+      for (const e of [0, 1]) {
+        if (!loose[i][e]) continue;
+        const add = reachRoad(r, e, dist);
+        if (!add) continue;
+        r.pts = e ? [...r.pts, ...add] : [...add.reverse(), ...r.pts];
+        r.j |= e ? 2 : 1;
+        joined++;
+      }
+    });
+    reached += joined;
+    if (joined) loose = looseEnds(roads, rings);
+    const small = smallGroups(roads, rings);
+    const keep = roads.filter((r, i) => {
+      const L = lengthOf(r.pts);
+      const [a, b] = loose[i];
+      return !((a || b) && L < STUB) && !(a && b && L < LONE) && !small.has(r);
+    });
+    stubs += roads.length - keep.length;
+    if (keep.length === roads.length && !joined) break;
+    roads = keep;
+  }
+  console.log(`  ${id}: ${merged} dual carriageways as one road, ${besideCut} pieces beside the ridden road and ${slips} slips at its roundabouts left out, ${steep} on steep slopes left out, ${reached} loose ends carried on to the ridden road, ${stubs} stubs left out`);
+  return roads;
 }
 
 /** Douglas-Peucker on [x, z] points. */
@@ -212,7 +668,6 @@ async function build(id, fetchNew) {
     return hi;
   };
   const roads = [];
-  let kept = 0;
   let total = 0;
   for (const w of ways) {
     const tags = w.tags ?? {};
@@ -247,18 +702,21 @@ async function build(id, fetchNew) {
     if (line.length < 2) continue;
     const d = line.map(([x, z]) => dist(x, z, Math.min(reach + 50, 450)));
     const rg = line.map(([x, z]) => inRing(x, z));
+    // Beside the ridden road and along it (the other carriageway of a dual carriageway, a slip
+    // lane): not drawn. The ridden road stands for the whole road, two lanes.
+    const beside = line.map(([x, z], k) => {
+      if (d[k] < clear || d[k] > ROAD_HALF + half + BESIDE_GAP) return false;
+      const a = line[Math.max(0, k - 2)];
+      const b = line[Math.min(line.length - 1, k + 2)];
+      const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const n = dist.near(x, z, 40);
+      return Math.abs(((b[0] - a[0]) * n.tx + (b[1] - a[1]) * n.tz) / l) > BESIDE_COS;
+    });
     // Runs of points kept: past the ridden road's edge and within reach.
     let run = [];
-    const flush = (endJoin) => {
-      if (run.length >= 2) {
-        let len = 0;
-        for (let k = 1; k < run.length; k++) len += Math.hypot(run[k][0] - run[k - 1][0], run[k][1] - run[k - 1][1]);
-        if (len >= 12) {
-          const pts = simplify(run, 0.35);
-          roads.push({ w: width, s: paved ? 0 : 1, j: endJoin, ...(oneway ? { o: oneway } : {}), p: pts.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]) });
-          kept += len;
-        }
-      }
+    let startBeside = false;
+    const flush = (endJoin, endBeside = false) => {
+      if (run.length >= 2 && lengthOf(run) >= 12) roads.push({ w: width, s: paved ? 0 : 1, j: endJoin, o: oneway, cls: tags.highway, pts: run, beside: [startBeside, endBeside] });
       run = [];
     };
     let startJoin = 0;
@@ -282,10 +740,11 @@ async function build(id, fetchNew) {
       total += k ? 2 : 0;
       const inReach = d[k] <= reach;
       const clearOf = d[k] >= clear;
-      if (inReach && clearOf && rg[k] < 0) {
+      if (inReach && clearOf && rg[k] < 0 && !beside[k]) {
         if (!run.length) {
           // Coming off the ridden road: the way's own path from its edge (the junction).
           startJoin = 0;
+          startBeside = k > 0 && beside[k - 1];
           if (k > 0 && rg[k - 1] >= 0) {
             // Out of a roundabout: from its ring's edge.
             run.push(ringEdge(line[k - 1], line[k], rg[k - 1]));
@@ -300,7 +759,9 @@ async function build(id, fetchNew) {
         }
         run.push(line[k]);
       } else {
-        if (run.length && rg[k] >= 0) {
+        if (run.length && beside[k]) {
+          flush(startJoin, true);
+        } else if (run.length && rg[k] >= 0) {
           // Into a roundabout: to its ring's edge.
           run.push(ringEdge(line[k], line[k - 1], rg[k]));
           flush(startJoin | 8);
@@ -315,14 +776,22 @@ async function build(id, fetchNew) {
     }
     flush(startJoin);
   }
+  const ground = terrainOf(file);
+  const kept = tidy(roads, rings, dist, ground, id);
   // `o`: one way (1 in the order of `p`, -1 against it).
   // `j`: bit 1 the first point is a junction with the ridden road, bit 2 the last one; bit 4 the
   // first point is at a roundabout's edge, bit 8 the last one.
-  const out = { source: '© OpenStreetMap contributors (ODbL)', fetched: JSON.parse(fs.readFileSync(cache, 'utf8')).fetched, roads, rings };
+  // A road with no length left (a small closed loop simplifies to one point) is not written.
+  const outRoads = kept
+    .map((r) => ({ w: r.w, s: r.s, j: r.j, ...(r.o ? { o: r.o } : {}), pts: simplify(r.pts, 0.35) }))
+    .filter((r) => lengthOf(r.pts) >= 1)
+    .map(({ pts, ...r }) => ({ ...r, p: pts.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]) }));
+  const keptLen = kept.reduce((a, r) => a + lengthOf(r.pts), 0);
+  const out = { source: '© OpenStreetMap contributors (ODbL)', fetched: JSON.parse(fs.readFileSync(cache, 'utf8')).fetched, roads: outRoads, rings };
   fs.mkdirSync(path.join(ROOT, 'src/routes/real/sideroads'), { recursive: true });
   const outFile = path.join(ROOT, `src/routes/real/sideroads/${id}.json`);
   fs.writeFileSync(outFile, JSON.stringify(out));
-  console.log(`${id}: ${roads.length} side roads, ${rings.length} roundabouts, ${(kept / 1000).toFixed(1)} km drawn (of ${(total / 1000).toFixed(1)} km of ways fetched), ${(fs.statSync(outFile).size / 1024).toFixed(0)} KB`);
+  console.log(`${id}: ${outRoads.length} side roads, ${rings.length} roundabouts, ${(keptLen / 1000).toFixed(1)} km drawn (of ${(total / 1000).toFixed(1)} km of ways fetched), ${(fs.statSync(outFile).size / 1024).toFixed(0)} KB`);
 }
 
 /**

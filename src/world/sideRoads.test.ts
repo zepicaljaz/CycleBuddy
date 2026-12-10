@@ -168,6 +168,55 @@ describe.each(ROUTES)('side roads: %s', (id) => {
     expect(step, `drawn ground over a mouth beside the ridden road at ${stepAt}`).toBeLessThan(0.05);
   });
 
+  it('no stubs, no loose end by the ridden road, no second carriageway beside it', () => {
+    const { route, field } = world(id);
+    const roads = route.def.sideRoads ?? [];
+    const rings = route.def.sideRings ?? [];
+    const len = (p: number[]) => {
+      let l = 0;
+      for (let k = 2; k < p.length; k += 2) l += Math.hypot(p[k] - p[k - 2], p[k + 1] - p[k - 1]);
+      return l;
+    };
+    /** Distance from (x, z) to road `o`'s centre line. */
+    const off = (o: (typeof roads)[number], x: number, z: number) => {
+      let best = Infinity;
+      for (let k = 2; k < o.p.length; k += 2) {
+        const ax = o.p[k - 2], az = o.p[k - 1], dx = o.p[k] - ax, dz = o.p[k + 1] - az;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+        best = Math.min(best, Math.hypot(ax + dx * t - x, az + dz * t - z));
+      }
+      return best;
+    };
+    let loose = 0;
+    for (const r of roads) {
+      for (const e of [0, 1] as const) {
+        if (r.j & (e ? 10 : 5)) continue;
+        const x = e ? r.p[r.p.length - 2] : r.p[0];
+        const z = e ? r.p[r.p.length - 1] : r.p[1];
+        if (rings.some((g) => Math.hypot(x - g.x, z - g.z) < g.r + g.w / 2 + 2)) continue;
+        if (roads.some((o) => o !== r && off(o, x, z) < o.w / 2 + 1.5)) continue;
+        loose++;
+        // A loose end is the end of a road worth drawing, and far enough from the ridden road not to look cut off.
+        expect(len(r.p), `stub at (${x.toFixed(0)}, ${z.toFixed(0)})`).toBeGreaterThanOrEqual(59);
+        const near = field.nearestRoad(x, z);
+        if (near) expect(near.d, `loose end by the ridden road at (${x.toFixed(0)}, ${z.toFixed(0)})`).toBeGreaterThan(ROAD_HALF_WIDTH + 12);
+      }
+      // No two-way pair left along the ridden road: nothing runs beside it, parallel, for 20 m.
+      let beside = 0;
+      for (let k = 2; k < r.p.length; k += 2) {
+        const x = r.p[k], z = r.p[k + 1];
+        const n = field.nearestRoad(x, z);
+        if (!n || n.d < ROAD_HALF_WIDTH + r.w / 2 + 0.6 || n.d > ROAD_HALF_WIDTH + r.w / 2 + 8) continue;
+        const dx = x - r.p[k - 2], dz = z - r.p[k - 1];
+        const cos = Math.abs(dx * route.tx[n.i] + dz * route.tz[n.i]) / (Math.hypot(dx, dz) || 1);
+        if (cos > 0.97) beside += Math.hypot(dx, dz);
+      }
+      expect(beside, `side road along the ridden road from (${r.p[0].toFixed(0)}, ${r.p[1].toFixed(0)})`).toBeLessThan(30);
+    }
+    expect(roads.length).toBeGreaterThan(100);
+    expect(loose).toBeLessThan(roads.length);
+  });
+
   it('roundabouts, islands and signs keep off the ridden road', () => {
     const { route, field } = world(id);
     const plan = planSideRoads(route, field);

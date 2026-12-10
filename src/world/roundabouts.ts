@@ -51,6 +51,8 @@ export interface PlannedRing extends SideRing {
   spans: [number, number][];
   /** Distance from the centre to the ridden road's centre line. */
   dRoute: number;
+  /** Built mouths of the roads coming in: [from, to] metres along the ring's frame (sideRoads.ts). */
+  openings: [number, number][];
 }
 
 export const ringOuter = (r: SideRing): number => r.r + r.w / 2;
@@ -121,7 +123,7 @@ export function planRing(route: Route, field: TerrainField, s: SideRing): Planne
   let island = Math.min(s.r - s.w / 2, dRoute - ROAD_HALF_WIDTH - ISLAND_CLEAR);
   if (island < ISLAND_MIN) island = 0;
   const apron = island >= APRON_MIN ? APRON : island;
-  return { ...s, y0, gx, gz, island, apron, hint, spans, dRoute };
+  return { ...s, y0, gx, gz, island, apron, hint, spans, dRoute, openings: [] };
 }
 
 function solve3(m: number[], v: number[]): [number, number, number] {
