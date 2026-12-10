@@ -1,6 +1,6 @@
 // Side roads on the real routes (sideRoads.ts): each sits on its own levelled bench, like the
 // ridden road, and the drawn ground never covers its asphalt.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ensureLoop, isRealRoute, realLoopRoute } from '../routes/real/loops';
 import { splitGrids } from '../routes/real/terrain';
 import { getRoute, ROUTE_DS } from '../routes/route';
@@ -8,7 +8,19 @@ import { roadPoint } from './road';
 import type { DemGrid } from '../routes/types';
 import { workInput } from './roadWorks';
 import * as THREE from 'three';
-import { buildSideRoads, planSideRoads, sideRoadRows } from './sideRoads';
+import { buildSideRoads, keepPropsOff, occupySideRoads, planSideRoads, sideRoadRows } from './sideRoads';
+import { Props } from './props';
+import { planTowns, townMask } from './scenery';
+import { buildSettlements } from './settlement';
+import { buildFarms, placeMotorhomes } from './farms';
+import { buildMappedPlaces } from './mappedPlaces';
+import { Site, styleFor } from './site';
+
+// Town name boards draw text on a canvas; Node has none. A blank texture stands in.
+vi.mock('./textures', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./textures')>()),
+  textTexture: () => new THREE.Texture(),
+}));
 import { MOUTH_FAR, ROAD_HALF_WIDTH, TerrainField } from './terrainField';
 
 // The project ships no Node types: node:fs comes in untyped (see propAssets.test.ts).
@@ -47,7 +59,21 @@ function world(id: string) {
   const u16 = new Uint16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
   const dem: DemGrid[] = splitGrids(u16, t.grids)!.map(({ info, data }) => ({ ...info, data, scale: 0.1 }));
   const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, places: route.def.track?.places, dem, ...workInput(route) });
-  return { route, field };
+  return { route, field, dem };
+}
+
+/** The terrain grid's own height (no road bench, cut or lake bed), as sideroads.mjs reads it. */
+function demHeight(dem: DemGrid[], x: number, z: number): number {
+  for (const g of dem) {
+    const fx = (x - g.x0) / g.cell;
+    const fz = (z - g.z0) / g.cell;
+    if (fx < 0 || fz < 0 || fx >= g.w - 1 || fz >= g.h - 1) continue;
+    const gx = Math.floor(fx), gz = Math.floor(fz), tx = fx - gx, tz = fz - gz, W = g.w, d = g.data;
+    const a = d[gz * W + gx] * (1 - tx) + d[gz * W + gx + 1] * tx;
+    const b = d[(gz + 1) * W + gx] * (1 - tx) + d[(gz + 1) * W + gx + 1] * tx;
+    return (a * (1 - tz) + b * tz) * (g.scale ?? 1);
+  }
+  return NaN;
 }
 
 describe.each(ROUTES)('side roads: %s', (id) => {
@@ -215,6 +241,67 @@ describe.each(ROUTES)('side roads: %s', (id) => {
     }
     expect(roads.length).toBeGreaterThan(100);
     expect(loose).toBeLessThan(roads.length);
+  });
+
+  it('none on a hillside', () => {
+    // The fall line over 20 m on the terrain grid: no road keeps more than about a third of its
+    // length on ground steeper than 15 % (sideroads.mjs, HILL; a little more here for the bit a
+    // loose end was carried on to the ridden road after that check).
+    const { route, dem } = world(id);
+    const H = (x: number, z: number) => demHeight(dem, x, z);
+    for (const r of route.def.sideRoads ?? []) {
+      let len = 0;
+      let hill = 0;
+      for (let k = 2; k < r.p.length; k += 2) {
+        const ax = r.p[k - 2], az = r.p[k - 1];
+        const L = Math.hypot(r.p[k] - ax, r.p[k + 1] - az);
+        const n = Math.max(1, Math.round(L / 2));
+        for (let m = 1; m <= n; m++) {
+          const x = ax + ((r.p[k] - ax) * m) / n, z = az + ((r.p[k + 1] - az) * m) / n;
+          const fall = Math.hypot(H(x + 10, z) - H(x - 10, z), H(x, z + 10) - H(x, z - 10)) / 20;
+          if (!(fall === fall)) continue;
+          len += L / n;
+          if (fall > 0.15) hill += L / n;
+        }
+      }
+      if (len < 30) continue;
+      expect(hill / len, `side road on a hillside from (${r.p[0].toFixed(0)}, ${r.p[1].toFixed(0)})`).toBeLessThan(0.45);
+    }
+  });
+
+  it('nothing towns, farms or car parks put up stands on a side road or in a mouth', () => {
+    // Pavements, lamps, bins, parked cars, hedges, yards and name boards, built as in a ride, on
+    // the field World builds (town mask and land cover: they move where houses and yards go).
+    const { route, dem } = world(id);
+    const towns = planTowns(route);
+    const town = townMask(route, towns);
+    const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, town, dem: route.terrain ?? dem, cover: route.cover, places: route.def.track?.places, ...workInput(route) });
+    const plan = planSideRoads(route, field);
+    const props = new Props();
+    keepPropsOff(props, field);
+    const site = new Site(route, field, props, styleFor(route));
+    occupySideRoads(site, plan);
+    const junctions = plan.junctions.map((j) => ({ idx: j.idx, side: j.side, length: 0, half: j.half }));
+    buildSettlements(site, towns, junctions);
+    buildFarms(site, towns, junctions);
+    placeMotorhomes(site, route.climbs);
+    buildMappedPlaces(route, field, site);
+    const group = props.batch.build();
+    group.updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    const bad: string[] = [];
+    group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const pos = o.geometry.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        const side = field.sideRoadAt(v.x, v.z);
+        // On the asphalt, standing 0.25 to 2.5 m above it (not a road passing under a bridge).
+        if (!side || side.d > side.half - 1.4 || v.y < side.y + 0.25 || v.y > side.y + 2.5) continue;
+        if (bad.length < 5 && !bad.some((b) => b.startsWith(`(${v.x.toFixed(0)}, `))) bad.push(`(${v.x.toFixed(0)}, ${v.z.toFixed(0)})`);
+      }
+    });
+    expect(bad, 'town geometry on a side road').toEqual([]);
   });
 
   it('roundabouts, islands and signs keep off the ridden road', () => {

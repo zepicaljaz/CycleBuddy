@@ -98,6 +98,13 @@ const STEEP_SHARE = 0.4;
 /** Nor a road zigzagging up a hillside: SWITCHBACKS hairpins or more on ground SWITCHBACK_SLOPE steep across, on average. */
 const SWITCHBACKS = 2;
 const SWITCHBACK_SLOPE = 0.2;
+/**
+ * Nor a road on a hillside at all: HILL_SHARE of its length on ground falling more than HILL
+ * (the fall line, over 20 m), whether or not it joins the ridden road. With no houses drawn along
+ * them, lanes wandering up a meadow or a wooded slope look like scars (reported 2026-12-10).
+ */
+const HILL = 0.15;
+const HILL_SHARE = 0.35;
 
 /**
  * Carriageway width from the way's own tags where it has them: `width` (metres; OSM's width is
@@ -508,20 +515,22 @@ function smallGroups(roads, rings) {
  * or SWITCHBACKS hairpins on ground SWITCHBACK_SLOPE steep on average.
  */
 function onSteepSlope(r, ground) {
-  let steep = 0, len = 0, sum = 0;
+  let steep = 0, len = 0, sum = 0, hill = 0;
   for (let k = 1; k < r.pts.length; k++) {
     const [x, z] = r.pts[k];
     const [ux, uz] = dirAt(r.pts, k);
     const L = Math.hypot(x - r.pts[k - 1][0], z - r.pts[k - 1][1]);
     const a = ground(x - uz * 12, z + ux * 12), b = ground(x + uz * 12, z - ux * 12);
     const slope = Math.abs(a - b) / 24;
-    if (!(slope === slope)) continue;
+    const fall = Math.hypot(ground(x + 10, z) - ground(x - 10, z), ground(x, z + 10) - ground(x, z - 10)) / 20;
+    if (!(slope === slope) || !(fall === fall)) continue;
     len += L;
     sum += slope * L;
     if (slope > STEEP) steep += L;
+    if (fall > HILL) hill += L;
   }
   if (!len) return false;
-  if (steep / len >= STEEP_SHARE) return true;
+  if (steep / len >= STEEP_SHARE || hill / len >= HILL_SHARE) return true;
   // Hairpins: the way turns back on itself (over 120°) within 20 m either side, counted once per 32 m.
   let pins = 0;
   let last = -Infinity;

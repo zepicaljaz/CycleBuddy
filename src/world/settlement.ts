@@ -405,10 +405,29 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
 /** Name boards facing traffic as it enters. */
 function nameBoards(site: Site, town: TownSpan): void {
   const mat = signMat(`town:${town.name}`, () => textTexture([{ text: town.name, size: 54, color: '#1c2430', weight: '700' }], '#f4efe4', 512, 160));
-  const a = site.at(town.s0 - 9, EDGE + 1.3);
-  board(site, a.x, site.roadY(town.s0 - 9), a.z, Math.atan2(-a.tx, -a.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
-  const b = site.at(town.s1 + 9, -EDGE - 1.3);
-  board(site, b.x, site.roadY(town.s1 + 9), b.z, Math.atan2(b.tx, b.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
+  // 9 m outside the town, or the nearest spot out to 30 m (then in to 3 m) where neither post
+  // stands on a side road coming in.
+  const spot = (s0: number, out: number, lat: number) => {
+    for (const d of [9, 12, 15, 18, 21, 24, 27, 30, 6, 3]) {
+      const s = s0 + out * d;
+      const clear = [-1.4, 0, 1.4].every((ds) => {
+        const p = site.at(s + ds, lat);
+        return !site.field.onSideRoad(p.x, p.z, 0.8);
+      });
+      if (clear) return s;
+    }
+    return NaN;
+  };
+  const sa = spot(town.s0, -1, EDGE + 1.3);
+  if (sa === sa) {
+    const a = site.at(sa, EDGE + 1.3);
+    board(site, a.x, site.roadY(sa), a.z, Math.atan2(-a.tx, -a.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
+  }
+  const sb = spot(town.s1, 1, -EDGE - 1.3);
+  if (sb === sb) {
+    const b = site.at(sb, -EDGE - 1.3);
+    board(site, b.x, site.roadY(sb), b.z, Math.atan2(b.tx, b.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
+  }
 }
 
 // --------------------------------------------------------------------------------------- real towns
@@ -636,6 +655,32 @@ function sideStreet(site: Site, s: number, side: 1 | -1, len: number, lights: Li
 
 /** Pavement on one side between s0 and s1: paving, a kerb stone edge and faces down to the road and the ground. */
 function pavement(site: Site, s0: number, s1: number, side: number): void {
+  // Not across a side road's mouth: test every metre at the kerb and the back edge, and lay
+  // the clear runs (1.5 m or longer) only.
+  if (site.route.def.sideRoads?.length) {
+    const on = (s: number) =>
+      [EDGE + 0.1, (EDGE + FRONT) / 2, FRONT - 0.1].some((l) => {
+        const p = site.at(s, side * l);
+        return site.field.onSideRoad(p.x, p.z, 0.3);
+      });
+    let run = NaN;
+    const n = Math.max(1, Math.ceil(s1 - s0));
+    for (let k = 0; k <= n; k++) {
+      const s = s0 + ((s1 - s0) * k) / n;
+      const clear = !on(s);
+      if (clear && run !== run) run = s;
+      if ((!clear || k === n) && run === run) {
+        const end = clear ? s : s - (s1 - s0) / n;
+        if (end - run >= 1.5) layPavement(site, run, end, side);
+        run = NaN;
+      }
+    }
+    return;
+  }
+  layPavement(site, s0, s1, side);
+}
+
+function layPavement(site: Site, s0: number, s1: number, side: number): void {
   const { route } = site;
   const top = (s: number) => site.roadY(s) + KERB;
   site.add(roadStrip(route, s0, s1, side * EDGE, side * (EDGE + 0.25), (s) => top(s) + 0.006, 2), KERBSTONE, 'rough', 0.02, 0.9);

@@ -531,6 +531,13 @@ function buildBridge(route: Route, field: TerrainField, w: RoadWork, out: THREE.
   const open = len >= BRIDGE_MIN_SPAN;
   const conc = new THREE.Color(CONCRETE);
   const shade = new THREE.Color(CONCRETE).multiplyScalar(0.7);
+  // A side road coming in at the bridge's end (its surface at the deck's height, not a road
+  // passing under): the parapet and its kerb stop short of its mouth.
+  const inMouth = (s: number, lat: number) => {
+    const p = at(route, s, lat, 0);
+    const side = field.sideRoadAt(p[0], p[2]);
+    return !!side && side.d < side.half + 0.6 && Math.abs(side.y - p[1]) < 2;
+  };
   for (const [p0, p1] of pieces(w.from - 1, w.to + 1)) {
     const s = stations(p0, p1);
     const mid = at(route, (p0 + p1) / 2, 0, 0);
@@ -540,6 +547,7 @@ function buildBridge(route: Route, field: TerrainField, w: RoadWork, out: THREE.
       for (const side of [-1, 1]) {
         const inner = side * (DECK_HALF - PARAPET_T);
         const outer = side * DECK_HALF;
+        if ([a, (a + b) / 2, b].some((t) => inMouth(t, outer) || inMouth(t, inner))) continue;
         const foot = open ? -DECK : -0.15;
         const iA0 = at(route, a, inner, 0), iA1 = at(route, a, inner, PARAPET_H);
         const iB0 = at(route, b, inner, 0), iB1 = at(route, b, inner, PARAPET_H);

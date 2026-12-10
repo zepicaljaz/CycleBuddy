@@ -24,7 +24,7 @@ import { buildRetainingWalls, stoneOf } from './retainingWallMesh';
 import { planRetainingWalls, type RetainingWalls } from './retainingWalls';
 import { portalViews } from './roadWorks';
 import { Site, styleFor } from './site';
-import { buildSideRoads, occupySideRoads, planSideRoads } from './sideRoads';
+import { buildSideRoads, keepPropsOff, occupySideRoads, planSideRoads } from './sideRoads';
 import type { RoadOpening } from './roadMarks';
 import { rightVector } from './road';
 import { ChunkBuilder } from './terrainChunk';
@@ -83,6 +83,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   // A real route draws its real side roads (OpenStreetMap) instead of the generated spurs. They
   // level the ground under them first, so everything placed after stands on that ground.
   const sidePlan = !corridor && route.def.sideRoads?.length ? planSideRoads(route, field) : null;
+  // Nothing stands on a side road's asphalt or a mouth's surface: lamps, bins, parked cars, hedges.
+  if (sidePlan) keepPropsOff(props, field);
   const spurs = corridor || sidePlan ? [] : planJunctions(route, field);
   // Every place a road joins: the spurs and the real side roads. Rails, fences, pavements and
   // farms leave these open.
@@ -153,7 +155,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   const cells = [...fenceCells(fences), ...fenceCells(roadsideFences)];
   if (furniture) {
     group.add(furniture.group);
-    group.add(buildArches(route));
+    group.add(buildArches(route, field));
     group.add(buildCrowds(route, junctions));
   }
   group.add(buildMappedPlaces(route, field, site));
@@ -369,6 +371,29 @@ function townSpans(route: Route, named: { section: number; along: number; length
 }
 
 /** Two or three valley streets the road actually passes through. Named extras are added on top. */
+/**
+ * Route samples in or near a town (24 m past each end): the field keeps the road's bench flat
+ * through them. A real road comes back down the same way it went up and the town is planned on
+ * the way up, so the way down through the same streets is marked too, or trees would grow in
+ * them wherever the descent happens to be the nearest road sample.
+ */
+export function townMask(route: Route, towns: TownSpan[]): Uint8Array {
+  const town = new Uint8Array(route.count);
+  for (const span of towns) {
+    const a = Math.max(0, Math.floor((span.s0 - 24) / ROUTE_DS));
+    const b = Math.min(route.count - 1, Math.ceil((span.s1 + 24) / ROUTE_DS));
+    for (let i = a; i <= b; i++) town[i] = 1;
+  }
+  if (!route.def.track) return town;
+  const cell = 16;
+  const keyOf = (x: number, z: number) => `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
+  const cells = new Set<string>();
+  for (let i = 0; i < route.count; i++) if (town[i]) cells.add(keyOf(route.x[i], route.z[i]));
+  if (!cells.size) return town;
+  for (let i = 0; i < route.count; i++) if (!town[i] && cells.has(keyOf(route.x[i], route.z[i]))) town[i] = 1;
+  return town;
+}
+
 export function planTowns(route: Route): TownSpan[] {
   const named = townSpans(route, route.def.towns);
   // A real road with no named town stays open. Generated loops still get valley towns.
@@ -1128,13 +1153,34 @@ export function buildPrimeArches(route: Route, marks: { s: number; name: string 
   return group;
 }
 
-function buildArches(route: Route): THREE.Group {
+/**
+ * Where an arch at s stands: s itself, or the nearest spot within 40 m whose two legs (and a
+ * metre round them) are clear of every side road, junction mouth and roundabout.
+ */
+export function archSpot(route: Route, field: TerrainField, s: number): number {
+  const leg = ROAD_HALF_WIDTH + 1.2;
+  const clear = (t: number) => {
+    for (const side of [-1, 1]) {
+      for (const ds of [-1, 0, 1]) {
+        const p = placeOnRoute(route, Math.round(route.wrap(t + ds) / ROUTE_DS) % route.count, side * leg);
+        if (field.onSideRoad(p.x, p.z, 1)) return false;
+      }
+    }
+    return true;
+  };
+  for (let d = 0; d <= 40; d += 2) {
+    for (const t of d ? [s + d, s - d] : [s]) if (clear(t)) return t;
+  }
+  return s;
+}
+
+function buildArches(route: Route, field: TerrainField): THREE.Group {
   const group = new THREE.Group();
   const climbAtStart = route.climbs.some((c) => Math.min(c.start, Math.abs(route.length - c.start)) < 40);
-  if (!climbAtStart) group.add(makeArch(route, 0, 'CYCLEBUDDY', `${route.def.name} - start / finish`, '#ff7f2a'));
+  if (!climbAtStart) group.add(makeArch(route, archSpot(route, field, 0), 'CYCLEBUDDY', `${route.def.name} - start / finish`, '#ff7f2a'));
   for (const c of route.climbs) {
-    group.add(makeArch(route, c.start, c.name.toUpperCase(), `Climb start - ${(c.length / 1000).toFixed(1)} km @ ${(c.avgGrade * 100).toFixed(1)}%`, '#2d6a3e'));
-    const summit = makeArch(route, c.end, 'SUMMIT', `${c.name} - ${Math.round(c.summitElevation)} m`, '#c8102e');
+    group.add(makeArch(route, archSpot(route, field, c.start), c.name.toUpperCase(), `Climb start - ${(c.length / 1000).toFixed(1)} km @ ${(c.avgGrade * 100).toFixed(1)}%`, '#2d6a3e'));
+    const summit = makeArch(route, archSpot(route, field, c.end), 'SUMMIT', `${c.name} - ${Math.round(c.summitElevation)} m`, '#c8102e');
     summit.name = `summit-arch:${c.id}`;
     group.add(summit);
   }
@@ -1211,6 +1257,8 @@ export function buildRaceFinish(route: Route, climb: Climb, field: TerrainField,
       const s = climb.end - dir * d;
       if ((s - climb.start) * dir < 8) continue;
       const sample = route.place(s, side * lat);
+      // Open across a side road's mouth.
+      if (field.onSideRoad(sample.x, sample.z, 0.6)) continue;
       pos.set(sample.x, sample.y, sample.z);
       qYaw.setFromAxisAngle(up, Math.atan2(-sample.tz, sample.tx) + (dir < 0 ? Math.PI : 0));
       qPitch.setFromAxisAngle(zAxis, Math.atan(sample.grade));
@@ -1282,7 +1330,7 @@ export function buildRaceFinish(route: Route, climb: Climb, field: TerrainField,
   group.add(finish);
 
   const ride = Math.abs(climb.end - climb.start);
-  const flammeS = climb.start + dir * Math.max(40, ride - 1000);
+  const flammeS = archSpot(route, field, climb.start + dir * Math.max(40, ride - 1000));
   const flamme = makeArch(route, flammeS, '1 KM', 'TO THE FINISH', '#9d0c18', dir);
   flamme.name = 'flamme-rouge';
   // The flamme rouge itself: a big red triangle hanging under the banner, point down,

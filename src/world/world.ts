@@ -9,7 +9,7 @@ import { perfOverlay } from './perf';
 import { RiderRenderer, type RiderColors, type RiderPose } from './riders';
 import { buildRoad, rightVector } from './road';
 import { writingSpans, type RoadWriting } from './climbs';
-import { buildPrimeArches, buildRaceFinish, buildScenery, crowdTime, cullRaceCrowd, planTowns, raceCrowdCells, type CrowdLevel, type FenceCell, type Scenery } from './scenery';
+import { buildPrimeArches, buildRaceFinish, buildScenery, crowdTime, cullRaceCrowd, planTowns, raceCrowdCells, townMask, type CrowdLevel, type FenceCell, type Scenery } from './scenery';
 import { TerrainManager, type TerrainQuality } from './terrain';
 import { TerrainField, type FieldInput } from './terrainField';
 import { Traffic, type LaneUser } from './traffic';
@@ -121,13 +121,7 @@ export class World {
     options?: WorldOptions,
   ) {
     const towns = options?.corridor ? [] : planTowns(route);
-    const town = new Uint8Array(route.count);
-    for (const span of towns) {
-      const a = Math.max(0, Math.floor((span.s0 - 24) / ROUTE_DS));
-      const b = Math.min(route.count - 1, Math.ceil((span.s1 + 24) / ROUTE_DS));
-      for (let i = a; i <= b; i++) town[i] = 1;
-    }
-    if (route.def.track) markOverlappingTown(route, town);
+    const town = townMask(route, towns);
     const input: FieldInput = { x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, town, dem: route.terrain, cover: route.cover, places: route.def.track?.places, ...workInput(route) };
     this.field = new TerrainField(input);
     // Buildings and yards first, so the terrain workers know where trees must not grow.
@@ -745,16 +739,3 @@ export function disposeObject(root: THREE.Object3D): void {
   }
 }
 
-/**
- * A real road comes back down the same way it went up. The town is planned on the
- * way up, so mark the way down through the same streets too, or trees would grow
- * in them wherever the descent happens to be the nearest road sample.
- */
-function markOverlappingTown(route: Route, town: Uint8Array): void {
-  const cell = 16;
-  const keyOf = (x: number, z: number) => `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
-  const cells = new Set<string>();
-  for (let i = 0; i < route.count; i++) if (town[i]) cells.add(keyOf(route.x[i], route.z[i]));
-  if (!cells.size) return;
-  for (let i = 0; i < route.count; i++) if (!town[i] && cells.has(keyOf(route.x[i], route.z[i]))) town[i] = 1;
-}

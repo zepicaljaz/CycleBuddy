@@ -4,6 +4,7 @@ import type { Route } from '../routes/route';
 import { ROUTE_DS } from '../routes/route';
 import { keepShared } from './materials';
 import { roadEdgeSection, roadPoint, rightVector } from './road';
+import type { Props } from './props';
 import type { Site } from './site';
 import { MOUTH_FAR, MOUTH_NEAR, ROAD_HALF_WIDTH, SIDE_SINK, type TerrainField } from './terrainField';
 import { smoothstep } from '../util/math';
@@ -702,6 +703,18 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
 }
 
 /** Keeps buildings and trees off the side roads and their shoulders. */
+/**
+ * No static prop stands on a side road's asphalt (and half a metre of its bench) or a junction
+ * mouth's surface: lamps, bins, parked cars, hedges, boards (`Props.place` tests the model's
+ * footprint). Not a road passing 3 m or more under or over it.
+ */
+export function keepPropsOff(props: Props, field: TerrainField): void {
+  props.keepOff = (x, y, z) => {
+    const side = field.sideRoadAt(x, z);
+    return !!side && side.d < side.half - 0.8 && Math.abs(y - side.y) < 3;
+  };
+}
+
 export function occupySideRoads(site: Site, plan: SideRoadPlan): void {
   // A built mouth: its whole surface and the shoulders round its returns.
   for (const r of plan.roads) {

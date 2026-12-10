@@ -1298,11 +1298,27 @@ on its own levelled bench, a little proud of the ground, joined to the ridden ro
 - **Around them:** each junction is a `Junction` with `half` (the mouth's width): no yard, rail,
   fence or summit chute rail across it; `occupySideRoads` keeps houses and trees off the road
   and its shoulders. Nothing stands on a side road, its shoulder or a mouth's surface
-  (`field.onSideRoad`, part of `blocksProp`): fence and rail posts, lamps, bins, a climb's stone
-  wall blocks. A town's traffic lights and their zebras move along the street (up to 36 m from
-  its centre) to the first spot where no pole stands in a side road's mouth and no zebra crosses
-  one; a town with no such spot has no lights.
-- **Test:** `src/world/sideRoads.test.ts`, every real route: under 1 % of sections with drawn
+  (`field.onSideRoad`, part of `blocksProp`):
+  - Every static prop (`Props.place`, guard set by `keepPropsOff`): its footprint's centre and
+    corners (the model's box) must be off the asphalt and half a metre of bench, unless 3 m or
+    more above or below it. Lamps, bins, parked cars (a yard's car at Els Àngels, an apartment
+    block's at Sella), hedges, fence bays and houses.
+  - Town pavements are tested every metre and leave out any stretch over a side road; the
+    town's name boards move out (up to 30 m) to where neither post stands in one.
+  - Bridge parapets and their kerb stop where a side road's surface at deck height comes in
+    (a road passing under keeps them): the parapet ran into the mouth after Ghisallo's first
+    bridge.
+  - Arches (start, climb start, summit, 1 km banner) move along the road (nearest first, up to
+    40 m) until both legs are clear: Ghisallo's climb-start arch stood across a roundabout. The
+    race finish arch stays on its line; its barriers leave mouths open.
+  - Hairpin plates move round their bend, the summit board up to 60 m past the line, kilometre
+    stones on past a mouth; a climb's stone wall blocks leave it out; fence and rail posts skip it.
+  - A town's traffic lights and their zebras move along the street (up to 36 m from its centre)
+    to the first spot where no pole stands in a side road's mouth and no zebra crosses one; a
+    town with no such spot has no lights.
+- **Test:** `src/world/sideRoads.test.ts`, every real route: towns, farms, motorhomes and car
+  parks built on the field World builds put no geometry 0.25 to 2.5 m above a side road's
+  asphalt; under 1 % of sections with drawn
   ground over the asphalt and never by 1 m, under 2 % lifted, under 3 % with the earth edge short
   of the ground, every junction at the ridden road's height, and every asphalt vertex of every side
   road: under the ridden road's asphalt wherever it is on it, and the drawn ground under it beside
@@ -1329,9 +1345,13 @@ and prints what it did per route:
   pair from 32 m apart and at any angle up to ~70°. So a four-lane road is one road of the wider
   one's width, not two.
 - **Small closed loops** (turning circles that simplify to a point) are left out.
-- **Steep hillsides** (`onSteepSlope`, the route's DEM grid 12 m either side): a road over 30 m
-  with 40 % of its length on ground steeper than 45 % across it, or with two hairpins or more
-  (turning back over 120° within 20 m) on ground 20 % steep across it on average.
+- **Hillsides** (`onSteepSlope`, on the route's terrain grid): a road over 30 m with 35 % of its
+  length on ground falling more than 15 % (`HILL`, the fall line over 20 m), with 40 % on ground
+  steeper than 45 % across it, or with two hairpins or more (turning back over 120° within 20 m)
+  on ground 20 % steep across it on average. Whether or not it joins the ridden road: with no
+  houses drawn along them, real lanes wandering up a meadow or a wooded slope looked like scars
+  (Ghisallo km 3.6, reported twice). This leaves a lot fewer roads on the mountain routes (Col de
+  Vence 438 → 119, Ghisallo 379 → 111, Sella Ronda 287 → 127) and few changes on the flat ones.
 - **Slips** (`SLIP`, 45 m): a link under 45 m between the ridden road and a roundabout the ridden
   road goes through (it is part of that junction, drawn by the ring and the mouth).
 - **Loose ends carried on** (`looseEnds`, `reachRoad`): an end touching no road or ring within
@@ -1343,7 +1363,8 @@ and prints what it did per route:
   dropping one can leave the next loose.
 
 Test: `sideRoads.test.ts` (every route: no loose end shorter than 59 m, no loose end within
-3.8 + 12 m of the ridden road, no side road running beside it for 30 m or more).
+3.8 + 12 m of the ridden road, no side road running beside it for 30 m or more, none with
+45 % of its length on ground over 15 % on the terrain grid).
 
 ### Junctions: roundabouts, splitter islands, markings and signs
 

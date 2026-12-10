@@ -6,6 +6,26 @@ import { paint, surface, tube, v3 } from './geometry';
 import type { MatKind, Model } from './materials';
 import type { TerrainField } from './terrainField';
 
+const footprints = new WeakMap<Prepared, [number, number, number, number]>();
+
+/** A model's ground box in its own frame (x0, x1, z0, z1), 0.2 m in from each side, cached. */
+function footprint(model: Prepared): [number, number, number, number] {
+  let f = footprints.get(model);
+  if (!f) {
+    const box = new THREE.Box3();
+    for (const g of model.groups) {
+      if (!g.geom.boundingBox) g.geom.computeBoundingBox();
+      box.union(g.geom.boundingBox!);
+    }
+    const shrink = (a: number, b: number): [number, number] => (b - a > 0.4 ? [a + 0.2, b - 0.2] : [(a + b) / 2, (a + b) / 2]);
+    const [x0, x1] = box.isEmpty() ? [0, 0] : shrink(box.min.x, box.max.x);
+    const [z0, z1] = box.isEmpty() ? [0, 0] : shrink(box.min.z, box.max.z);
+    f = [x0, x1, z0, z1];
+    footprints.set(model, f);
+  }
+  return f;
+}
+
 /** Animated props (sails, wheels, tractors, boats, lamps) only move within this range of the camera. */
 export const UPDATE_RANGE = 1500;
 
@@ -20,7 +40,25 @@ export class Props {
   private updaters: { f: (dt: number, eye: THREE.Vector3) => void; x: number; z: number; pending: number }[] = [];
   private culledAt = new THREE.Vector2(Infinity, Infinity);
 
+  /**
+   * Where no prop may stand (a real route's side roads and junction mouths): set by buildScenery
+   * once the side roads are planned. A prop whose base is there is not placed.
+   */
+  keepOff: ((x: number, y: number, z: number) => boolean) | null = null;
+
   place(model: Prepared, m: THREE.Matrix4, tints?: Record<string, number | THREE.Color>): void {
+    if (this.keepOff) {
+      // The footprint's centre and corners (the model's box, 0.2 m in), not only its origin:
+      // a parked car's middle can be off the asphalt with its bonnet on it.
+      const [x0, x1, z0, z1] = footprint(model);
+      const e = m.elements;
+      for (const [lx, lz] of [[(x0 + x1) / 2, (z0 + z1) / 2], [x0, z0], [x1, z0], [x0, z1], [x1, z1]]) {
+        const x = e[12] + e[0] * lx + e[8] * lz;
+        const y = e[13] + e[1] * lx + e[9] * lz;
+        const z = e[14] + e[2] * lx + e[10] * lz;
+        if (this.keepOff(x, y, z)) return;
+      }
+    }
     this.batch.add(model, m, tints);
   }
 
