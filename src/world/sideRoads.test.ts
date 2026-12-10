@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { ensureLoop, isRealRoute, realLoopRoute } from '../routes/real/loops';
 import { splitGrids } from '../routes/real/terrain';
-import { getRoute } from '../routes/route';
+import { getRoute, ROUTE_DS } from '../routes/route';
+import { roadPoint } from './road';
 import type { DemGrid } from '../routes/types';
 import { workInput } from './roadWorks';
 import * as THREE from 'three';
@@ -19,6 +20,25 @@ const ASPHALT_ALT = new THREE.Color(0x666462);
 const FILES = import.meta.glob('../routes/real/sideroads/*.json');
 const ROUTES = Object.keys(FILES).map((p) => p.slice(p.lastIndexOf('/') + 1, -'.json'.length)).filter(isRealRoute).sort();
 for (const id of ROUTES) await ensureLoop(id);
+
+/** The ridden road's drawn asphalt height nearest (x, z), sample `i` near it. */
+function drawnHeight(route: ReturnType<typeof getRoute>, i: number, x: number, z: number): number {
+  let best = Infinity;
+  let s = i * ROUTE_DS;
+  for (let k = i - 3; k <= i + 2; k++) {
+    const a = (k + route.count) % route.count;
+    const b = (a + 1) % route.count;
+    const vx = route.x[b] - route.x[a];
+    const vz = route.z[b] - route.z[a];
+    const t = Math.max(0, Math.min(1, ((x - route.x[a]) * vx + (z - route.z[a]) * vz) / (vx * vx + vz * vz || 1)));
+    const d = Math.hypot(route.x[a] + vx * t - x, route.z[a] + vz * t - z);
+    if (d < best) {
+      best = d;
+      s = (a + t) * ROUTE_DS;
+    }
+  }
+  return roadPoint(route, s, 0)[1];
+}
 
 function world(id: string) {
   const route = getRoute(realLoopRoute(id));
@@ -43,7 +63,11 @@ describe.each(ROUTES)('side roads: %s', (id) => {
     for (const r of plan.roads) {
       if (r.gravel || r.ring) continue;
       const rs = sideRoadRows(field, r);
-      for (let k = 1; k < rs.length; k++) {
+      // A flared mouth adds a section carried in under the ridden road; a built mouth covers its first `cut`.
+      const tuck = r.mouth[0] && !r.patch[0] && !r.taper[0] ? 1 : 0;
+      const first = r.patch[0] ? r.patch[0].cut + 1 : 1;
+      const last = r.patch[1] ? rs.length - 1 - r.patch[1].cut : rs.length - 1;
+      for (let k = first; k <= last; k++) {
         const a = rs[k - 1];
         const b = rs[k];
         if (a.shoulder < 0.79 || b.shoulder < 0.79) continue;
@@ -56,7 +80,7 @@ describe.each(ROUTES)('side roads: %s', (id) => {
         for (const o of [-a.left * 0.5, 0, a.right * 0.5]) over = Math.max(over, field.surfaceHeight(mx + a.nx * o, mz + a.nz * o) - my);
         if (over > 0.02) buried++;
         worst = Math.max(worst, over);
-        const planned = r.y[Math.min(r.y.length - 1, k - (r.mouth[0] ? 1 : 0))];
+        const planned = r.y[Math.min(r.y.length - 1, k - tuck)];
         if (b.y - planned > 0.1) lifted++;
         bump = Math.max(bump, b.y - planned);
         // The earth edge reaches the ground: no gap under the road.
@@ -105,6 +129,7 @@ describe.each(ROUTES)('side roads: %s', (id) => {
     let worst = -Infinity;
     let where = '';
     let step = 0;
+    let stepAt = '';
     const all: THREE.Mesh[] = [];
     meshes.group.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) all.push(o as THREE.Mesh);
@@ -121,22 +146,26 @@ describe.each(ROUTES)('side roads: %s', (id) => {
         const n = field.nearestRoad(x, z);
         if (!n || route.work?.[n.i]) continue;
         if (n.d < ROAD_HALF_WIDTH - 0.05) {
-          // On the ridden road's asphalt (2 cm over its samples): under it.
+          // On the ridden road's asphalt (as drawn: road.ts roadPoint): under it.
           on++;
-          const over = y - (n.elev + 0.02);
+          const over = y - drawnHeight(route, n.i, x, z);
           if (over > worst) {
             worst = over;
             where = `(${x.toFixed(1)}, ${z.toFixed(1)}) km ${((n.i * route.length) / route.count / 1000).toFixed(2)}`;
           }
         } else if (n.d < MOUTH_FAR - 2) {
           // Beside it, the drawn ground stays under the mouth's asphalt: it follows the ridden road too.
-          step = Math.max(step, field.surfaceHeight(x, z) - y);
+          const up = field.surfaceHeight(x, z) - y;
+          if (up > step) {
+            step = up;
+            stepAt = `(${x.toFixed(1)}, ${z.toFixed(1)}) km ${((n.i * route.length) / route.count / 1000).toFixed(2)} d ${n.d.toFixed(1)}`;
+          }
         }
       }
     }
     expect(on, 'vertices on the ridden road').toBeGreaterThan(0);
-    expect(worst, `highest side-road vertex over the ridden road's asphalt at ${where}`).toBeLessThan(-0.005);
-    expect(step, 'drawn ground over a mouth beside the ridden road').toBeLessThan(0.05);
+    expect(worst, `highest side-road vertex over the ridden road's asphalt at ${where}`).toBeLessThan(-0.002);
+    expect(step, `drawn ground over a mouth beside the ridden road at ${stepAt}`).toBeLessThan(0.05);
   });
 
   it('roundabouts, islands and signs keep off the ridden road', () => {

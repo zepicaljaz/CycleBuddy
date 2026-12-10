@@ -25,6 +25,7 @@ import { planRetainingWalls, type RetainingWalls } from './retainingWalls';
 import { portalViews } from './roadWorks';
 import { Site, styleFor } from './site';
 import { buildSideRoads, occupySideRoads, planSideRoads } from './sideRoads';
+import type { RoadOpening } from './roadMarks';
 import { rightVector } from './road';
 import { ChunkBuilder } from './terrainChunk';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
@@ -65,6 +66,8 @@ export interface Scenery {
   sideRoads: Float32Array;
   /** How the ridden road's own lines are painted per sample (sideRoads.ts MARK_*), on real routes. */
   roadMarks: Uint8Array | null;
+  /** Where a side road's mouth takes over the ridden road's shoulder (road.ts). */
+  roadOpenings: RoadOpening[];
   update(dt: number, eye: THREE.Vector3): void;
 }
 
@@ -167,6 +170,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     walls,
     sideRoads: sidePlan ? sidePlan.field : new Float32Array(0),
     roadMarks: sidePlan ? sidePlan.marks : null,
+    roadOpenings: sidePlan ? sidePlan.openings : [],
     update: (dt, eye) => {
       props.update(dt, eye);
       stonework.update(eye);

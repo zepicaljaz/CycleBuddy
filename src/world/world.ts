@@ -147,7 +147,7 @@ export class World {
     this.terrain.shadowView.frustum = this.atmosphere.sun.shadow.getFrustum();
     this.scene.add(this.terrain.group);
 
-    this.routeGroup.add(buildRoad(route, this.scenery.roadMarks));
+    this.routeGroup.add(buildRoad(route, this.scenery.roadMarks, this.scenery.roadOpenings));
     if (route.works.length) this.routeGroup.add(buildRoadWorks(route, this.field));
     this.routeGroup.add(this.scenery.group);
     this.scene.add(this.routeGroup);

@@ -273,6 +273,8 @@ export interface SideRoad {
    * Bit 4: the first point is at a roundabout's ring (`SideRing`); bit 8: the last point is.
    */
   j: number;
+  /** One way: 1 in the order of `p`, -1 against it; absent for two-way roads. */
+  o?: number;
   /** Polyline in the route's metres: x0, z0, x1, z1, ... */
   p: number[];
 }

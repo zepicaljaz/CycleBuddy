@@ -193,7 +193,8 @@ cyclebuddy/
 | `sideRoads.ts` | The OpenStreetMap roads a real route meets or passes (look only), from `routes/real/sideroads/`: a height profile per road, the ground levelled under it (`TerrainField.setSideRoads`), drawn like the ridden road with junctions at its height; splitter islands, give-way lines and the ridden road's markings at junctions |
 | `roundabouts.ts` | A real route's roundabouts (`RouteDef.sideRings`): surface plane, ring, apron, island with planting, or a mini roundabout's painted dome |
 | `junctionSigns.ts` | Junction signs, low poly: give-way, roundabout warning, island chevrons, keep-right bollards, direction boards |
-| `roadMarks.ts` | Per-sample bits for how the ridden road's own lines are painted at junctions and roundabouts |
+| `roadMarks.ts` | Per-sample bits for how the ridden road's own lines are painted at junctions and roundabouts; `RoadOpening` (a stretch of the ridden road's edge with no shoulder, where a junction mouth joins it) |
+| `junctionMouth.ts` | A junction's mouth built as one surface: the ridden road's own frame (along, across), the kerb returns and the grid between them that the side road's asphalt is drawn on |
 | `retainingWalls.ts`, `retainingWallMesh.ts` | Stone retaining walls on the steep banks of tight hairpins, on every route: the plan (where, how high, off the road), and the stones, capstones and grass benches drawn from it. Which stone on which road: `src/routes/stone.ts` |
 | `alpineHotel.ts`, `modernHotel.ts`, `alpineRestaurant.ts`, `ventouxAntenna.ts`, `island.ts`, `buildings.ts`, `settlement.ts`, `site.ts`, `farms.ts`, `mills.ts` | Buildings and places |
 | `traffic.ts`, `cars.ts`, `convoy.ts`, `motorcycle.ts`, `motorhome.ts`, `tractor.ts`, `boats.ts`, `birds.ts` | Things that move: traffic, the race convoy and broom car, boats (also on the mapped lakes of real routes), birds |

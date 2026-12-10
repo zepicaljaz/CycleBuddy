@@ -1338,7 +1338,7 @@ edge of the major carriageway.
 - **Splitter islands** (`isleBeside`, `islandStrip`): where a paved side road runs beside the
   ridden road (within 0.9 of parallel, at the same level) 0.5 to 6 m apart edge to edge (the
   other carriageway of a split approach, a slip lane), the gap is an island: kerbs 15 cm high
-  along both sides and across both ends, grass on top (paved under 2 m wide), its kerb 0.2 m off
+  along both sides and across both ends, grass on top (paved under 2 m wide), its kerb 0.12 m off
   the ridden road's edge. Closer than 0.5 m the two are one carriageway: the side road's asphalt
   runs on 0.6 m in under the ridden road's edge, with no shoulder between them.
 - **Markings:** a broken edge line on the ridden road across every paved mouth (2 m on, 2 m off),
@@ -1355,6 +1355,54 @@ edge of the major carriageway.
   names), blue in Italy and the Low Countries, green in the US, white elsewhere. A sign stands
   only where it is clear of every road and verge (and 1 m off the ridden road's asphalt), never
   on a structure, and never two in one spot.
+
+### Junction mouths: one surface from the ridden road's edge
+
+A flared end laid over the ridden road left both faults a rider sees at once: gravel and earth
+showing in the corners between the two roads, and two layers of asphalt fighting where they
+overlapped (reported at Sóller km 34.3 and at the Passo Gardena gantry on the Sella Ronda,
+2026-12-10). A paved mouth is now built the way a junction is built: the ridden road's edge is
+opened, two kerb returns curve from it into the side road's edges, and one surface fills the
+space between, stitched to the ridden road's edge on one side and to the side road's own section
+on the other. Code: `world/junctionMouth.ts` (shape), `world/sideRoads.ts` (`planSideRoads`,
+`drawMouth`), `world/road.ts` (openings).
+
+- **The ridden road's frame** (`RoadFrame`): a point is (s, v), metres along the ridden road and
+  out from its centre on the junction's side, mapped exactly as `road.ts` draws it (`roadPoint`:
+  the 4 m segments, the inner edge drawn in on a tight bend), and back by Newton's method. Every
+  side-road section the mouth uses must map back within 5 cm; the mouth stops at the first that
+  does not (the frame folds deep inside a hairpin) and needs at least three.
+- **Kerb returns** (`kerbReturn`): on each side a circle tangent to the ridden road's edge
+  (v = 3.8 m) and to the side road's edge. Radii from the usual curb returns: 6 m on a road 5.5 m
+  wide or more (least 2.2), 4 m on a lane, 2.5 m on a track (least 0.8), cut by a fifth until the
+  circle fits within 40 m along the edge and its tangent within six sections of the side road. A
+  side road that stops short of the ridden road is carried on to it first (`reachMain`, up to
+  16 m, turning at most 25° per 4 m step).
+- **The surface** (`mouthGrid`): a Coons patch in (s, v) between the ridden road's edge, 0.3 m in
+  under its asphalt (`MOUTH_TUCK`), the two returns and the side road's section at the cut (the
+  first section clear of both returns and 1 m off the edge, at most 18 sections in). Smoothed,
+  and refused (plain flared end instead) if any cell folds. Heights: on the ridden road's
+  asphalt the drawn plane there, 5 mm under it; out from it the side road's own height, eased in
+  between `MOUTH_NEAR` and `MOUTH_FAR`. The side road's material has a weaker polygon offset than
+  the ridden road's (`SIDE_DEPTH`), so where the two meet the ridden road's asphalt is on top.
+- **Openings** (`RoadOpening`, `buildRoad(route, marks, openings)`): along the mouth (sA to sB)
+  the ridden road draws no gravel shoulder or earth edge on that side; the mouth's own verge
+  starts from the ridden road's edge section there (`roadEdgeSection`) and turns into the side
+  road's shoulder at the cut. Its edge line is broken across the mouth (`plan.marks`).
+- **Two ways into one mouth** (a road mapped as two ways meeting at the junction): the second
+  ends in the first's mouth, 4 cm under its surface, with no mouth of its own; the mouth's verge
+  is not drawn over it.
+- **No give-way where traffic leaves:** a one-way road whose traffic runs away from the junction
+  (`o` in the side-road file, from the way's `oneway` tag) gets no give-way line or sign. A
+  slip road that joins at under ~35° (`TAPER_COS`) is a taper: no flare, no give-way.
+- **Ground:** the field gets a bench along each return and across every other row of the
+  surface, so no ground comes up through it.
+- **Where it is not built** (about one paved join in six): roads that run along the ridden one
+  instead of leaving it, ones too short or folding back within a few metres, and returns that do
+  not fit. Those keep the flared end tucked under the ridden road's asphalt.
+- **Test:** `sideRoads.test.ts` checks every asphalt vertex of every side road against the
+  ridden road's drawn surface (at least 2 mm under it wherever it is on it), the drawn ground
+  under the mouth beside it, and islands and kerbs clear of its asphalt.
 
 ### Barrier runs (`roadside`)
 

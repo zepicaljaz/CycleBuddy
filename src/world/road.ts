@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { Route } from '../routes/route';
 import { ROUTE_DS, WORK_BRIDGE, WORK_GALLERY, WORK_TUNNEL } from '../routes/route';
 import { withLamp } from './roadWorks';
-import { MARK_LEFT_BROKEN, MARK_LEFT_OFF, MARK_NO_CENTRE, MARK_RIGHT_BROKEN, MARK_RIGHT_OFF } from './roadMarks';
+import { MARK_LEFT_BROKEN, MARK_LEFT_OFF, MARK_NO_CENTRE, MARK_RIGHT_BROKEN, MARK_RIGHT_OFF, type RoadOpening } from './roadMarks';
+
+const FULL: [number, number][] = [[0, 1]];
 import { BRIDGE_MIN_SPAN, ROAD_HALF_WIDTH } from './terrainField';
 
 const PIECE_LENGTH = 1000;
@@ -110,6 +112,43 @@ export const ON_ROAD_DEPTH = { polygonOffset: true, polygonOffsetFactor: -4, pol
 /** The bank at the road's outer edge: this far out and this far down. */
 const SKIRT_OUT = 0.3;
 const SKIRT_DOWN = 1.2;
+/** How far a gravel shoulder reaching `outer` metres from the centre line falls at its outer edge. */
+const drop = (outer: number) => -0.22 * Math.min(1, Math.max(0, outer - H) / 1.4);
+const shoulders = new WeakMap<Route, { left: Float32Array; right: Float32Array }>();
+function shoulderOf(route: Route): { left: Float32Array; right: Float32Array } {
+  let s = shoulders.get(route);
+  if (!s) shoulders.set(route, (s = shoulderReach(route)));
+  return s;
+}
+
+/**
+ * The ridden road's edge on `side` at distance `s` as `buildRoad` draws it there: the asphalt's
+ * edge, the gravel shoulder's outer edge and the foot of the earth bank (x, y, z each). A side
+ * road's mouth that takes over the shoulder at `s` starts its own from exactly these points.
+ */
+export function roadEdgeSection(route: Route, s: number, side: number): [number[], number[], number[]] {
+  const L = route.length;
+  const sw = ((s % L) + L) % L;
+  const stepM = STEP * ROUTE_DS;
+  const i = Math.min(route.count - 1, Math.floor(sw / stepM) * STEP);
+  const j = segmentEnd(route, i);
+  const long = ((j || route.count) - i) * ROUTE_DS;
+  const u = Math.max(0, Math.min(1, (sw - i * ROUTE_DS) / long));
+  const reach = side < 0 ? shoulderOf(route).left : shoulderOf(route).right;
+  const at = (idx: number, lat: number, dy: number) => {
+    const [rx, rz] = rightVector(route, idx);
+    const out = drawnLat(route, idx, lat);
+    return [route.x[idx] + rx * out, route.y[idx] + LIFT + dy, route.z[idx] + rz * out];
+  };
+  const lerp = (a: number[], b: number[]) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+  const ri = reach[i];
+  const rj = reach[j];
+  return [
+    lerp(at(i, side * H, 0), at(j, side * H, 0)),
+    lerp(at(i, side * ri, drop(ri)), at(j, side * rj, drop(rj))),
+    lerp(at(i, side * (ri + SKIRT_OUT), drop(ri) - SKIRT_DOWN), at(j, side * (rj + SKIRT_OUT), drop(rj) - SKIRT_DOWN)),
+  ];
+}
 
 /**
  * Whether a point is within `reach` of the centre line of another stretch of road at the
@@ -269,12 +308,38 @@ export function roadPatch(route: Route, s0: number, s1: number, lat0: number, la
   return out;
 }
 
+/**
+ * A point on the drawn road's plane at distance `s` along the lap and `lat` metres right of the
+ * centre line, exactly as `buildRoad` places it: straight between the ends of its 4 m segment, at
+ * the asphalt's height (flat across). On the edge (|lat| = H) it lies on the drawn edge itself;
+ * past it the offset runs on straight out from the drawn edge (an inner bend's edge drawn in).
+ */
+export function roadPoint(route: Route, s: number, lat: number): [number, number, number] {
+  const L = route.length;
+  const sw = ((s % L) + L) % L;
+  const stepM = STEP * ROUTE_DS;
+  const i = Math.min(route.count - 1, Math.floor(sw / stepM) * STEP);
+  const j = segmentEnd(route, i);
+  const long = ((j || route.count) - i) * ROUTE_DS;
+  const u = Math.max(0, Math.min(1, (sw - i * ROUTE_DS) / long));
+  const corner = (idx: number) => {
+    const [rx, rz] = rightVector(route, idx);
+    const a = Math.abs(lat);
+    const out = a <= H ? drawnLat(route, idx, lat) : Math.sign(lat) * (Math.abs(drawnLat(route, idx, Math.sign(lat) * H)) + a - H);
+    return [route.x[idx] + rx * out, route.y[idx] + LIFT, route.z[idx] + rz * out];
+  };
+  const a = corner(i);
+  const b = corner(j);
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+}
+
 /** Builds the road surface as a set of 1 km meshes (for frustum culling). */
 /**
  * The ridden road. `marks` (sideRoads.ts MARK_*, per sample) breaks an edge line across a side
  * road's mouth, and on a roundabout leaves out the centre line and the island side's edge line.
+ * `openings` are the stretches where a side road's mouth takes over the shoulder and bank.
  */
-export function buildRoad(route: Route, marks: Uint8Array | null = null): THREE.Group {
+export function buildRoad(route: Route, marks: Uint8Array | null = null, openings: readonly RoadOpening[] = []): THREE.Group {
   const group = new THREE.Group();
   group.name = 'road';
   // The bike's lamp lights the asphalt in a tunnel (roadWorks.ts).
@@ -290,7 +355,43 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null): THREE.
 
   const cells = roadCells(route);
   const shoulder = shoulderReach(route, cells);
-  const drop = (outer: number) => -0.22 * Math.min(1, Math.max(0, outer - H) / 1.4);
+  // Where a side road's mouth takes over the shoulder: per segment start, the stretches of it
+  // (metres along) on each side with no shoulder or bank.
+  const stepM = STEP * ROUTE_DS;
+  const open = new Map<number, [number, number, number][]>();
+  for (const o of openings) {
+    const L = route.length;
+    const a = ((o.s0 % L) + L) % L;
+    const parts: [number, number][] = a + (o.s1 - o.s0) > L ? [[a, L], [0, a + o.s1 - o.s0 - L]] : [[a, a + o.s1 - o.s0]];
+    for (const [s0, s1] of parts) {
+      for (let k = Math.floor(s0 / stepM); k * stepM < s1; k++) {
+        const list = open.get(k * STEP) ?? [];
+        list.push([o.side, s0, s1]);
+        open.set(k * STEP, list);
+      }
+    }
+  }
+  /** The parts (0..1 along segment i to j) of a side's shoulder left to draw. */
+  const shoulderParts = (i: number, j: number, side: number): [number, number][] => {
+    const list = open.get(i);
+    if (!list) return FULL;
+    const a = i * ROUTE_DS;
+    const long = ((j || route.count) - i) * ROUTE_DS;
+    let parts: [number, number][] = [[0, 1]];
+    for (const [sd, s0, s1] of list) {
+      if (sd !== side) continue;
+      const u0 = (s0 - a) / long;
+      const u1 = (s1 - a) / long;
+      parts = parts.flatMap(([p0, p1]) => {
+        if (u1 <= p0 || u0 >= p1) return [[p0, p1]] as [number, number][];
+        const out: [number, number][] = [];
+        if (u0 > p0) out.push([p0, u0]);
+        if (u1 < p1) out.push([u1, p1]);
+        return out;
+      });
+    }
+    return parts;
+  };
 
   const samplesPerPiece = Math.round(PIECE_LENGTH / ROUTE_DS);
   for (let start = 0; start < route.count; start += samplesPerPiece) {
@@ -341,10 +442,21 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null): THREE.
       };
       const span = (
         a0: number, b0: number, a1: number, b1: number,
-        ya0: number, yb0: number, ya1: number, yb1: number, c: THREE.Color,
+        ya0: number, yb0: number, ya1: number, yb1: number, c: THREE.Color, parts: [number, number][] = FULL,
       ) => {
         if (Math.abs(b0 - a0) < 0.05 && Math.abs(b1 - a1) < 0.05) return;
-        quad(at(i, a0, ya0), at(i, b0, yb0), at(j, a1, ya1), at(j, b1, yb1), c);
+        const p = at(i, a0, ya0);
+        const q = at(i, b0, yb0);
+        const r = at(j, a1, ya1);
+        const t = at(j, b1, yb1);
+        if (parts === FULL) {
+          quad(p, q, r, t, c);
+          return;
+        }
+        const lerp = (m: number[], n: number[], u: number) => [m[0] + (n[0] - m[0]) * u, m[1] + (n[1] - m[1]) * u, m[2] + (n[2] - m[2]) * u];
+        for (const [u0, u1] of parts) {
+          if (u1 - u0 > 1e-4) quad(lerp(p, r, u0), lerp(q, t, u0), lerp(p, r, u1), lerp(q, t, u1), c);
+        }
       };
       const l0 = shoulder.left[i];
       const l1 = shoulder.left[j];
@@ -362,8 +474,9 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null): THREE.
       const ringLeft = marks ? (marks[i] | marks[j]) & MARK_LEFT_OFF : 0;
       const ringRight = marks ? (marks[i] | marks[j]) & MARK_RIGHT_OFF : 0;
       if (!deck && !ringLeft && !(crossing && over((-l0 - H) / 2 - 0.2, H))) {
-        span(-l0 - SKIRT_OUT, -l0, -l1 - SKIRT_OUT, -l1, drop(l0) - SKIRT_DOWN, drop(l0), drop(l1) - SKIRT_DOWN, drop(l1), C.skirt);
-        span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge);
+        const parts = shoulderParts(i, j, -1);
+        span(-l0 - SKIRT_OUT, -l0, -l1 - SKIRT_OUT, -l1, drop(l0) - SKIRT_DOWN, drop(l0), drop(l1) - SKIRT_DOWN, drop(l1), C.skirt, parts);
+        span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge, parts);
       }
       const left = crossing && over((farLeft + leftLine) / 2) ? C.asphalt : C.line;
       const right = crossing && over((rightLine + farRight) / 2) ? C.asphalt : C.line;
@@ -382,8 +495,9 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null): THREE.
         span(rightLine, farRight, rightLine, farRight, 0, 0, 0, 0, right);
       }
       if (!deck && !ringRight && !(crossing && over((r0 + H) / 2 + 0.2, H))) {
-        span(H, r0, H, r1, 0, drop(r0), 0, drop(r1), C.verge);
-        span(r0, r0 + SKIRT_OUT, r1, r1 + SKIRT_OUT, drop(r0), drop(r0) - SKIRT_DOWN, drop(r1), drop(r1) - SKIRT_DOWN, C.skirt);
+        const parts = shoulderParts(i, j, 1);
+        span(H, r0, H, r1, 0, drop(r0), 0, drop(r1), C.verge, parts);
+        span(r0, r0 + SKIRT_OUT, r1, r1 + SKIRT_OUT, drop(r0), drop(r0) - SKIRT_DOWN, drop(r1), drop(r1) - SKIRT_DOWN, C.skirt, parts);
       }
       // dashed centre line: 3 m dash every 9 m
       const sMeters = i * ROUTE_DS;

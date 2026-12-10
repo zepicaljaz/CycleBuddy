@@ -235,6 +235,8 @@ async function build(id, fetchNew) {
     if (tags.highway === 'service' && /^(parking_aisle|drive-through|emergency_access)$/.test(tags.service ?? '')) continue;
     if (tags.access === 'private' && tags.highway === 'service') continue;
     const paved = PAVED.test(surfaceOf(tags));
+    // One way: 1 along the way's points, -1 against them (a slip road off the ridden one has no give-way line).
+    const oneway = /^(yes|1|true)$/.test(tags.oneway ?? '') ? 1 : tags.oneway === '-1' ? -1 : 0;
     // An unpaved service or track is a field way; draw it as gravel only close to the road.
     const [fallback, reach] = cls;
     const width = paved ? widthOf(tags, fallback) : Math.min(4, widthOf(tags, fallback));
@@ -253,7 +255,7 @@ async function build(id, fetchNew) {
         for (let k = 1; k < run.length; k++) len += Math.hypot(run[k][0] - run[k - 1][0], run[k][1] - run[k - 1][1]);
         if (len >= 12) {
           const pts = simplify(run, 0.35);
-          roads.push({ w: width, s: paved ? 0 : 1, j: endJoin, p: pts.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]) });
+          roads.push({ w: width, s: paved ? 0 : 1, j: endJoin, ...(oneway ? { o: oneway } : {}), p: pts.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]) });
           kept += len;
         }
       }
@@ -313,6 +315,7 @@ async function build(id, fetchNew) {
     }
     flush(startJoin);
   }
+  // `o`: one way (1 in the order of `p`, -1 against it).
   // `j`: bit 1 the first point is a junction with the ridden road, bit 2 the last one; bit 4 the
   // first point is at a roundabout's edge, bit 8 the last one.
   const out = { source: '© OpenStreetMap contributors (ODbL)', fetched: JSON.parse(fs.readFileSync(cache, 'utf8')).fetched, roads, rings };
