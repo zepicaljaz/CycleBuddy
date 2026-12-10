@@ -128,7 +128,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   field.setClearings(clear);
   const pads = field.padData();
   // After the walls and pads: the ribbons lie on the ground as it will be drawn.
-  const sideRoads = sidePlan ? buildSideRoads(field, sidePlan) : null;
+  const sideRoads = sidePlan ? buildSideRoads(route, field, sidePlan) : null;
   if (sideRoads) group.add(sideRoads.group);
   const furniture = corridor ? null : buildClimbFurniture(route, field, writing);
   const roadside = planRoadsideFences(route, junctions, towns, field);

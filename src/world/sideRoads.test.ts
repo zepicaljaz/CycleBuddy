@@ -6,12 +6,16 @@ import { splitGrids } from '../routes/real/terrain';
 import { getRoute } from '../routes/route';
 import type { DemGrid } from '../routes/types';
 import { workInput } from './roadWorks';
-import { planSideRoads, sideRoadRows } from './sideRoads';
-import { TerrainField } from './terrainField';
+import * as THREE from 'three';
+import { buildSideRoads, planSideRoads, sideRoadRows } from './sideRoads';
+import { MOUTH_FAR, ROAD_HALF_WIDTH, TerrainField } from './terrainField';
 
 // The project ships no Node types: node:fs comes in untyped (see propAssets.test.ts).
 const FS = 'node:fs';
 const fs = await import(/* @vite-ignore */ FS);
+// The side roads' asphalt colours (sideRoads.ts C), as stored in the vertex colours.
+const ASPHALT = new THREE.Color(0x6a6866);
+const ASPHALT_ALT = new THREE.Color(0x666462);
 const FILES = import.meta.glob('../routes/real/sideroads/*.json');
 const ROUTES = Object.keys(FILES).map((p) => p.slice(p.lastIndexOf('/') + 1, -'.json'.length)).filter(isRealRoute).sort();
 for (const id of ROUTES) await ensureLoop(id);
@@ -88,5 +92,43 @@ describe.each(ROUTES)('side roads: %s', (id) => {
       }
     }
     expect(joins).toBe(plan.junctions.length);
+  });
+
+  it('every mouth follows the ridden road and never comes up through its asphalt', () => {
+    const { route, field } = world(id);
+    const plan = planSideRoads(route, field);
+    const meshes = buildSideRoads(route, field, plan);
+    let on = 0;
+    let worst = -Infinity;
+    let where = '';
+    let step = 0;
+    for (const m of meshes.group.children as THREE.Mesh[]) {
+      const pos = m.geometry.getAttribute('position');
+      const col = m.geometry.getAttribute('color');
+      for (let i = 0; i < pos.count; i++) {
+        // Asphalt only (the shoulders and earth edges run down into the ground on purpose).
+        if (Math.abs(col.getX(i) - ASPHALT.r) > 1e-4 && Math.abs(col.getX(i) - ASPHALT_ALT.r) > 1e-4) continue;
+        const x = pos.getX(i) + m.position.x;
+        const y = pos.getY(i);
+        const z = pos.getZ(i) + m.position.z;
+        const n = field.nearestRoad(x, z);
+        if (!n || route.work?.[n.i]) continue;
+        if (n.d < ROAD_HALF_WIDTH - 0.05) {
+          // On the ridden road's asphalt (2 cm over its samples): under it.
+          on++;
+          const over = y - (n.elev + 0.02);
+          if (over > worst) {
+            worst = over;
+            where = `(${x.toFixed(1)}, ${z.toFixed(1)}) km ${((n.i * route.length) / route.count / 1000).toFixed(2)}`;
+          }
+        } else if (n.d < MOUTH_FAR - 2) {
+          // Beside it, the drawn ground stays under the mouth's asphalt: it follows the ridden road too.
+          step = Math.max(step, field.surfaceHeight(x, z) - y);
+        }
+      }
+    }
+    expect(on, 'vertices on the ridden road').toBeGreaterThan(0);
+    expect(worst, `highest side-road vertex over the ridden road's asphalt at ${where}`).toBeLessThan(-0.005);
+    expect(step, 'drawn ground over a mouth beside the ridden road').toBeLessThan(0.05);
   });
 });

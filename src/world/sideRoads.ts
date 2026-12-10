@@ -4,7 +4,7 @@ import { ROUTE_DS } from '../routes/route';
 import { keepShared } from './materials';
 import { ROAD_DEPTH, rightVector } from './road';
 import type { Site } from './site';
-import { ROAD_HALF_WIDTH, SIDE_SINK, type TerrainField } from './terrainField';
+import { MOUTH_FAR, mouthHeight, ROAD_HALF_WIDTH, SIDE_SINK, type TerrainField } from './terrainField';
 import { smoothstep } from '../util/math';
 
 /**
@@ -380,10 +380,12 @@ export interface SideRow {
   left: number;
   right: number;
   shoulder: number;
+  /** The ridden road's sample nearest, when the section reaches the mouth's zone beside it; else -1. */
+  main: number;
 }
 
 /** The roads' meshes, in map cells. Call after the ground's clearings, pads and walls are set. */
-export function buildSideRoads(field: TerrainField, plan: SideRoadPlan): SideRoadMeshes {
+export function buildSideRoads(route: Route, field: TerrainField, plan: SideRoadPlan): SideRoadMeshes {
   const group = new THREE.Group();
   group.name = 'side-roads';
   const cells = new Map<number, { pos: number[]; col: number[]; cx: number; cz: number }>();
@@ -396,29 +398,61 @@ export function buildSideRoads(field: TerrainField, plan: SideRoadPlan): SideRoa
     return c;
   };
 
+  const main = new MainRoad(route, field);
   // Every road, to leave a wider road's shoulder out where a narrower one comes in.
   const all = new Profiled();
   for (const r of plan.roads) all.add(r);
   for (const r of plan.roads) {
     const rows = sideRoadRows(field, r);
+    // Which sections reach the mouth's zone beside the ridden road (and the sample nearest).
+    for (const row of rows) {
+      const reach = Math.max(row.left, row.right) + row.shoulder + SKIRT_OUT;
+      const n = field.nearestRoad(row.x, row.z);
+      row.main = n && n.d < MOUTH_FAR + reach ? n.i : -1;
+    }
     for (let k = 1; k < rows.length; k++) {
       const a = rows[k - 1];
       const b = rows[k];
       const c = cellOf((a.x + b.x) / 2, (a.z + b.z) / 2);
       // A strip from offset l0 to l1 (left to right) at heights over each row, from row a to row b
       // (or the first `upTo` share of the way, for a dash).
+      // A strip from offset la to lb (left to right) at heights ya/yb over row a, to la1..lb1 over
+      // row b (or the first `upTo` share of the way, for a dash). Near the ridden road it is cut
+      // into ~1 m cells, each corner on the ridden road's own surface (`mouthHeight`), so the
+      // mouth follows its grade and never comes up through its asphalt.
       const quad = (la: number, lb: number, ya0: number, yb0: number, la1: number, lb1: number, ya1: number, yb1: number, col: THREE.Color, upTo = 1) => {
-        const bx = a.x + (b.x - a.x) * upTo;
-        const bz = a.z + (b.z - a.z) * upTo;
-        const by = a.y + (b.y - a.y) * upTo;
-        const p0 = [a.x + a.nx * la, a.y + ya0, a.z + a.nz * la];
-        const p1 = [a.x + a.nx * lb, a.y + yb0, a.z + a.nz * lb];
-        const p2 = [bx + b.nx * la1, by + ya1, bz + b.nz * la1];
-        const p3 = [bx + b.nx * lb1, by + yb1, bz + b.nz * lb1];
-        // Right is (nx, nz) = (-tz, tx): going a → b with l growing to the right, p0 p1 p2 faces up.
-        for (const v of [p0, p1, p2, p1, p3, p2]) {
-          c.pos.push(v[0] - c.cx, v[1], v[2] - c.cz);
-          c.col.push(col.r, col.g, col.b);
+        const near = a.main >= 0 || b.main >= 0;
+        const nu = near ? Math.max(1, Math.ceil(Math.max(lb - la, lb1 - la1) / MOUTH_CELL)) : 1;
+        const nv = near ? Math.max(1, Math.ceil((Math.hypot(b.x - a.x, b.z - a.z) * upTo) / MOUTH_CELL)) : 1;
+        const hint = a.main >= 0 ? a.main : b.main;
+        const corner = (u: number, v: number): number[] => {
+          const t = v * upTo;
+          const lA = la + (lb - la) * u;
+          const lB = la1 + (lb1 - la1) * u;
+          const x = a.x + a.nx * lA + (b.x + b.nx * lB - a.x - a.nx * lA) * t;
+          const z = a.z + a.nz * lA + (b.z + b.nz * lB - a.z - a.nz * lA) * t;
+          const base = a.y + (b.y - a.y) * t;
+          const dy = ya0 + (yb0 - ya0) * u + (ya1 + (yb1 - ya1) * u - ya0 - (yb0 - ya0) * u) * v;
+          return [x, (near ? main.height(x, z, base, hint) : base) + dy, z];
+        };
+        let prev: number[][] = [];
+        for (let j = 0; j <= nv; j++) {
+          const line: number[][] = [];
+          for (let i = 0; i <= nu; i++) line.push(corner(i / nu, j / nv));
+          if (j > 0) {
+            for (let i = 0; i < nu; i++) {
+              // Right is (nx, nz) = (-tz, tx): going a → b with l growing to the right, p0 p1 p2 faces up.
+              const p0 = prev[i];
+              const p1 = prev[i + 1];
+              const p2 = line[i];
+              const p3 = line[i + 1];
+              for (const v of [p0, p1, p2, p1, p3, p2]) {
+                c.pos.push(v[0] - c.cx, v[1], v[2] - c.cz);
+                c.col.push(col.r, col.g, col.b);
+              }
+            }
+          }
+          prev = line;
         }
       };
       const surface = r.gravel ? C.gravel : k % 7 ? C.asphalt : C.asphaltAlt;
@@ -546,7 +580,7 @@ export function sideRoadRows(field: TerrainField, r: PlannedRoad): SideRow[] {
         if (gy - y > poke[k]) poke[k] = gy - y;
       }
     }
-    rows.push({ x, z, nx: -tz, nz: tx, y, left: r.w / 2 + flare * fl, right: r.w / 2 + flare * fr, shoulder });
+    rows.push({ x, z, nx: -tz, nz: tx, y, left: r.w / 2 + flare * fl, right: r.w / 2 + flare * fr, shoulder, main: -1 });
   }
   // Lift where it pokes through, eased in and out over a few sections so it is a rise, not a step.
   const lift = new Float64Array(n);
@@ -603,6 +637,54 @@ function unfold(rows: SideRow[], skirt: number): void {
       }
     }
     if (!folded) break;
+  }
+}
+
+/** Cell size of a mouth's mesh beside the ridden road, metres. */
+const MOUTH_CELL = 1;
+
+/**
+ * The ridden road's surface near a side road's mouth: nearest point and its height, searched over
+ * the samples round a hint (no hash lookup per vertex).
+ */
+class MainRoad {
+  constructor(
+    private readonly route: Route,
+    private readonly field: TerrainField,
+  ) {}
+
+  /** A side road's height `own` at (x, z), eased onto the ridden road's surface near it. */
+  height(x: number, z: number, own: number, hint: number): number {
+    const r = this.route;
+    const n = r.count;
+    let bestD = Infinity;
+    let bestE = 0;
+    let bestI = -1;
+    for (let o = -10; o < 10; o++) {
+      const i = (hint + o + n) % n;
+      const j = (i + 1) % n;
+      const vx = r.x[j] - r.x[i];
+      const vz = r.z[j] - r.z[i];
+      const l2 = vx * vx + vz * vz;
+      if (l2 < 1e-6 || l2 > 100) continue;
+      const t = Math.max(0, Math.min(1, ((x - r.x[i]) * vx + (z - r.z[i]) * vz) / l2));
+      const d = Math.hypot(r.x[i] + vx * t - x, r.z[i] + vz * t - z);
+      if (d < bestD) {
+        bestD = d;
+        bestE = r.y[i] + (r.y[j] - r.y[i]) * t;
+        bestI = i;
+      }
+    }
+    // Far along from the hint (a bend brings the road back): ask the field.
+    if (bestD > MOUTH_FAR + 6) {
+      const f = this.field.nearestRoad(x, z);
+      if (!f) return own;
+      bestD = f.d;
+      bestE = f.elev;
+      bestI = f.i;
+    }
+    if (bestI < 0) return own;
+    return mouthHeight(own, bestE, bestD, !!r.work?.[bestI]);
   }
 }
 

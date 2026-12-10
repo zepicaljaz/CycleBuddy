@@ -160,6 +160,26 @@ const WALL_FRONT = 0.9;
 const SIDE_CELL = 16;
 /** The ground under a side road lies this far below its asphalt (the main road's is 0.32). */
 export const SIDE_SINK = 0.22;
+/**
+ * A side road's mouth: within MOUTH_NEAR of the ridden road's centre line its surface is the ridden
+ * road's own (along its grade), MOUTH_UNDER under its asphalt (which is 2 cm over the samples);
+ * out to MOUTH_FAR it eases back to its own height. The ground under it does the same.
+ */
+export const MOUTH_NEAR = ROAD_HALF_WIDTH + 0.4;
+export const MOUTH_FAR = ROAD_HALF_WIDTH + 7;
+const MOUTH_UNDER = 0.03;
+
+/**
+ * A side road's surface height at a point `dMain` from the ridden road whose height there is
+ * `mainElev`. On a structure (`work`) only when the two are within 1.5 m: a road joining at a
+ * bridge's end meets it, one passing under a bridge or over a tunnel keeps its own height.
+ */
+export function mouthHeight(own: number, mainElev: number, dMain: number, work = false): number {
+  if (dMain >= MOUTH_FAR) return own;
+  if (work && Math.abs(own - mainElev) > 1.5) return own;
+  const under = mainElev + 0.02 - MOUTH_UNDER;
+  return under + (own - under) * smoothstep(MOUTH_NEAR, MOUTH_FAR, dMain);
+}
 const WALL_BEHIND = 0.5;
 
 const CELL = 8;
@@ -1262,9 +1282,11 @@ export class TerrainField {
    * width, easing back to the hillside across its fade. Off the ridden road's own shelf, which
    * keeps its ground (the side road meets it at its height anyway).
    */
-  private underSideRoad(x: number, z: number, h: number, dMain: number, roadI: number): number {
+  private underSideRoad(x: number, z: number, h: number, dMain: number, roadI: number, roadElev: number): number {
     const s = this.sideRoadAt(x, z);
     if (!s) return h;
+    // At a mouth the bench follows the ridden road's grade, as the drawn mouth does (not over a structure).
+    const own = roadI >= 0 ? mouthHeight(s.y, roadElev, dMain, !!this.work?.[roadI]) : s.y;
     let w = 1 - smoothstep(s.half, s.half + s.fade, s.d);
     w *= smoothstep(ROAD_HALF_WIDTH + 0.6, ROAD_HALF_WIDTH + 2.4, dMain);
     // Over a tunnel or gallery and round its portals the rock is shaped for the ridden road.
@@ -1272,7 +1294,14 @@ export class TerrainField {
       w *= smoothstep(BORE_HALF + 4, BORE_HALF + 14, dMain);
     }
     if (w <= 0) return h;
-    return h + (s.y - SIDE_SINK - h) * w;
+    return h + (own - SIDE_SINK - h) * w;
+  }
+
+  /** The bench height under a side road at (x, z), with the mouth's warp toward the ridden road. */
+  private sideShelf(x: number, z: number, y: number): number {
+    const n = this.nearestRoad(x, z, true);
+    if (!n) return y - SIDE_SINK;
+    return mouthHeight(y, n.elev, n.d, !!this.work?.[n.i]) - SIDE_SINK;
   }
 
   /**
@@ -1789,7 +1818,7 @@ export class TerrainField {
     if (this.masses.length) h = this.overStructure(x, z, h, mountain);
     if (this.gorges.length) h = this.underBridge(x, z, h, d, roadI);
     // After the structures: a side road over a tunnel's hill lies on that hill.
-    if (this.side) h = this.underSideRoad(x, z, h, roadI >= 0 ? d : Infinity, roadI);
+    if (this.side) h = this.underSideRoad(x, z, h, roadI >= 0 ? d : Infinity, roadI, roadElev);
     h = this.carveLake(x, z, h, d);
     h = this.applyPads(x, z, this.raiseIsland(x, z, h, d));
     h = this.paveLot(x, z, h, d, roadElev);
@@ -2916,7 +2945,8 @@ export class TerrainField {
         let y: number;
         if (split) y = u + v <= 1 ? h00 * (1 - u - v) + h10 * u + h01 * v : h11 * (u + v - 1) + h10 * (1 - v) + h01 * (1 - u);
         else y = u <= v ? h00 * (1 - v) + h01 * (v - u) + h11 * u : h00 * (1 - u) + h10 * (u - v) + h11 * v;
-        off = Math.max(off, y - (s.y - SIDE_SINK), (s.y - SIDE_SINK) - y - 0.3);
+        const shelf = this.sideShelf(x0 + u * step, z0 + v * step, s.y);
+        off = Math.max(off, y - shelf, shelf - y - 0.3);
       }
     }
     if (off > 1 && step > 2) return 2;

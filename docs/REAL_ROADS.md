@@ -1270,6 +1270,10 @@ on its own levelled bench, a little proud of the ground, joined to the ridden ro
   easing back to the hillside over 9 m (4 m for gravel). Not on the ridden road's own shelf
   (within 3.8 + 0.6 to 2.4 m of it, faded), not over a tunnel or gallery and round its portals,
   and applied after the structures, so a road over a tunnel's hill lies on that hill.
+  Within `MOUTH_FAR` (3.8 + 7 m) of the ridden road the bench follows the ridden road instead
+  (`mouthHeight`): its own height along its grade from `MOUTH_NEAR` (3.8 + 0.4 m) in, easing to the
+  side road's out to `MOUTH_FAR`. On a structure only where the two are within 1.5 m (a road at a
+  bridge's end meets it; one under a bridge or over a tunnel keeps its height).
   `meshStep` refines an 8 or 16 m ground cell to 4 m, or 2 m, where its two triangles would stray
   more than 0.12 m above the bench (or 0.3 m below) on the road (`sideMesh`, cached; the chunk
   builder stitches it to coarse neighbours). That adds about 5–10 thousand triangles per square
@@ -1283,7 +1287,11 @@ on its own levelled bench, a little proud of the ground, joined to the ridden ro
   junction with the ridden road the mouth flares out by up to 3 m (1 m gravel) over 9 m, on each
   side only as far as that side faces the ridden road (a shallow merge would otherwise spread over
   the grass), the shoulder narrows to nothing, and a last section runs 1.4 m on toward the ridden
-  road's centre under its asphalt. Where another road's surface is on a shoulder, that shoulder
+  road's centre under its asphalt. Within `MOUTH_FAR` of the ridden road the strips are cut into
+  ~1 m cells and every corner takes `mouthHeight` from the ridden road's nearest point (searched
+  round the section's nearest sample, `MainRoad`): on its asphalt the mouth lies 1 cm under it at
+  that very spot, so on a graded or bending road no corner of a flared mouth comes up through it
+  (a flat section across the mouth did, by the grade times the flare). Where another road's surface is on a shoulder, that shoulder
   is left out (the two meet asphalt to asphalt). Sections whose edges would cross on a tight bend
   are drawn in (`unfold`, like `asphaltReach`). One mesh per 400 m cell, hidden past 1.8 km.
 - **Around them:** each junction is a `Junction` with `half` (the mouth's width): no yard, rail,
@@ -1291,7 +1299,9 @@ on its own levelled bench, a little proud of the ground, joined to the ridden ro
   and its shoulders.
 - **Test:** `src/world/sideRoads.test.ts`, every real route: under 1 % of sections with drawn
   ground over the asphalt and never by 1 m, under 2 % lifted, under 3 % with the earth edge short
-  of the ground, every junction at the ridden road's height.
+  of the ground, every junction at the ridden road's height, and every asphalt vertex of every side
+  road: under the ridden road's asphalt wherever it is on it, and the drawn ground under it beside
+  the ridden road.
 
 ### Barrier runs (`roadside`)
 
