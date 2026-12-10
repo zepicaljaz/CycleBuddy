@@ -9,23 +9,35 @@
  * climbing) lets the Free ride lists draw before that.
  */
 import { flora, type FLORA } from '../flora';
-import type { ClimbDef, Difficulty, RouteDef, SceneryDef, TrackDef } from '../types';
+import type { ClimbDef, Difficulty, RoadWork, RouteDef, SceneryDef, TrackDef } from '../types';
 import { hashId, townOnTrack, type TrackTown } from './build';
 import LOOP_INDEX from './loopIndex.json';
+import ROUTE_INDEX from './routeIndex.json';
 
 export interface LoopFile {
   id: string;
   name: string;
   description: string;
   difficulty: Difficulty;
-  /** Free ride landscape id (regions.ts). */
+  /** Free ride landscape id (regions.ts). A real route has none: it has its `country`. */
   landscape: string;
+  country?: string;
   scenery: Omit<SceneryDef, 'trees'>;
   /** Tree set from flora.ts, the landscape's. */
   flora?: keyof typeof FLORA;
   climbs: ClimbDef[];
   towns: TrackTown[];
   track: TrackDef & { sections: number[]; origin: { lat: number; lon: number } };
+}
+
+/** A real route's row in routeIndex.json: like a loop's, with the country instead of a landscape. */
+export interface RouteIndexRow {
+  name: string;
+  description: string;
+  difficulty: Difficulty;
+  country: string;
+  length: number;
+  ascent: number;
 }
 
 export interface LoopIndexRow {
@@ -37,11 +49,20 @@ export interface LoopIndexRow {
   ascent: number;
 }
 
-const LOOP_LOADERS = new Map(
-  Object.entries(import.meta.glob('./loops/*.json', { import: 'default' }) as Record<string, () => Promise<LoopFile>>).map(
-    ([path, load]) => [path.slice(path.lastIndexOf('/') + 1, -'.json'.length), load] as const,
-  ),
-);
+const byName = <T,>(glob: Record<string, () => Promise<T>>) =>
+  new Map(Object.entries(glob).map(([path, load]) => [path.slice(path.lastIndexOf('/') + 1, -'.json'.length), load] as const));
+/**
+ * Landscape loops (loops/) and real routes (routes/, list A: famous loops with their real names,
+ * real towns and tunnels). Both are built by build-loop.mjs and ride the same way.
+ */
+const LANDSCAPE_LOOPS = byName(import.meta.glob('./loops/*.json', { import: 'default' }) as Record<string, () => Promise<LoopFile>>);
+const REAL_ROUTES = byName(import.meta.glob('./routes/*.json', { import: 'default' }) as Record<string, () => Promise<LoopFile>>);
+const LOOP_LOADERS = new Map([...LANDSCAPE_LOOPS, ...REAL_ROUTES]);
+/** A real route's town houses and its tunnels, galleries and bridges (towns/, works/; lazy, keyed by id). */
+type RouteTownFile = { towns: (TrackTown & { osm: { all: number }; front: [number, number][]; back: [number, number][] })[] };
+const ROUTE_TOWNS = byName(import.meta.glob('./towns/*.json', { import: 'default' }) as Record<string, () => Promise<RouteTownFile>>);
+const ROUTE_WORKS = byName(import.meta.glob('./works/*.json', { import: 'default' }) as Record<string, () => Promise<{ works: RoadWork[] }>>);
+const EXTRAS = new Map<string, { towns?: RouteTownFile; works?: RoadWork[] }>();
 const LOOPS = new Map<string, LoopFile>();
 const loopLoads = new Map<string, Promise<void>>();
 const DEFS = new Map<string, RouteDef>();
@@ -51,9 +72,24 @@ export function isRealLoop(id: string): boolean {
   return LOOP_LOADERS.has(id);
 }
 
-/** Every real loop id. */
+/** Every landscape loop id (not the real routes). */
 export function realLoopIds(): string[] {
-  return [...LOOP_LOADERS.keys()];
+  return [...LANDSCAPE_LOOPS.keys()];
+}
+
+/** Every real route id (list A). */
+export function realRouteIds(): string[] {
+  return [...REAL_ROUTES.keys()];
+}
+
+/** True for the id of a real route (list A). */
+export function isRealRoute(id: string): boolean {
+  return REAL_ROUTES.has(id);
+}
+
+/** Name, country, length and climbing of a real route from the index, before it is fetched. */
+export function routeStats(id: string): RouteIndexRow | undefined {
+  return (ROUTE_INDEX as Record<string, RouteIndexRow>)[id];
 }
 
 /** Real loop ids in one Free ride landscape. */
@@ -77,8 +113,11 @@ export function ensureLoop(id: string): Promise<void> {
   if (!load || LOOPS.has(id)) return Promise.resolve();
   let p = loopLoads.get(id);
   if (!p) {
-    p = load().then((file) => {
-      if (file.id !== id) throw new Error(`loops/${id}.json has id "${file.id}": the file name must be the loop id`);
+    const towns = REAL_ROUTES.has(id) ? ROUTE_TOWNS.get(id) : undefined;
+    const works = REAL_ROUTES.has(id) ? ROUTE_WORKS.get(id) : undefined;
+    p = Promise.all([load(), towns ? towns() : undefined, works ? works() : undefined]).then(([file, t, w]) => {
+      if (file.id !== id) throw new Error(`${REAL_ROUTES.has(id) ? 'routes' : 'loops'}/${id}.json has id "${file.id}": the file name must be the loop id`);
+      EXTRAS.set(id, { towns: t, works: w?.works });
       LOOPS.set(id, file);
     });
     p.catch(() => loopLoads.delete(id));
@@ -92,6 +131,13 @@ export function loopLandscape(id: string): string {
   const file = LOOPS.get(id);
   if (!file) throw new Error(`Real loop "${id}" is not loaded yet`);
   return file.landscape;
+}
+
+/** A real route's country, from its fetched file. */
+export function routeCountry(id: string): string {
+  const file = LOOPS.get(id);
+  if (!file) throw new Error(`Real route "${id}" is not loaded yet`);
+  return file.country ?? '';
 }
 
 /** Fetches every real loop. */
@@ -122,8 +168,14 @@ export function realLoopRoute(id: string): RouteDef {
     }),
     climbs: file.climbs,
     scenery: { ...file.scenery, ...(file.flora ? { trees: flora(file.flora) } : {}) },
-    towns: file.towns.map((place) => townOnTrack(t.sections, place)),
+    towns: file.towns.map((place) => {
+      // A real route's towns have their OpenStreetMap houses (towns/<id>.json, buildings.mjs).
+      const real = EXTRAS.get(id)?.towns?.towns.find((r) => r.name === place.name);
+      if (!real) return townOnTrack(t.sections, place);
+      return townOnTrack(t.sections, real, { osm: real.osm.all, front: real.front, back: real.back });
+    }),
     track: t,
+    ...(EXTRAS.get(id)?.works ? { works: EXTRAS.get(id)!.works } : {}),
   };
   DEFS.set(id, def);
   return def;

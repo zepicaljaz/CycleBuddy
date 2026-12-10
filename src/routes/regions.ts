@@ -12,6 +12,19 @@ export const REAL_RIDE = {
   /** Card photo: a bend on Passo Giau, as the game draws it (camera in `src/routes/CLAUDE.md`). */
   image: '/route-previews/real-climbs.jpg',
 } as const;
+/**
+ * The free-ride list of real routes: famous loops ridden on their real roads, with their real
+ * names, towns, tunnels and bridges (src/routes/real/loops.ts, `realRouteIds`). Plan:
+ * docs/FREE_RIDE_LOOPS.md, list A.
+ */
+export const REAL_ROUTES = {
+  id: 'real-routes',
+  name: 'Real routes',
+  line: 'Famous loops on their real roads, with the real passes, villages and tunnels.',
+  /** Card photo: Sella Ronda, as the game draws it. */
+  image: '/route-previews/real-routes.jpg',
+} as const;
+
 export interface RideRegion {
   id: string;
   name: string;

@@ -199,7 +199,21 @@ interface MapArea {
   maxX: number;
   minZ: number;
   maxZ: number;
+  /**
+   * Perf: a big ring (a sea cut from the coastline, thousands of points) keeps its edges in
+   * buckets, so a height sample tests a few edges instead of all of them. `rows`: edges by
+   * 32 m band of z (the inside test); `near`: edges within EDGE_REACH of each 32 m cell (the
+   * shore distance, which callers only need up to a few metres). Null for small rings.
+   */
+  rows: Map<number, number[]> | null;
+  near: Map<number, number[]> | null;
 }
+
+const BUCKET = 32;
+/** ringEdge is exact up to this distance; beyond it, a big ring answers Infinity. */
+const EDGE_REACH = 16;
+const BIG_RING = 64;
+const cellKey = (i: number, j: number) => i * 100003 + j;
 
 function compileArea(p: MapPolygon): MapArea {
   const x = Float32Array.from(p.x);
@@ -214,7 +228,29 @@ function compileArea(p: MapPolygon): MapArea {
     minZ = Math.min(minZ, z[i]);
     maxZ = Math.max(maxZ, z[i]);
   }
-  return { x, z, level: p.level ?? NaN, minX, maxX, minZ, maxZ };
+  const area: MapArea = { x, z, level: p.level ?? NaN, minX, maxX, minZ, maxZ, rows: null, near: null };
+  if (x.length > BIG_RING) {
+    const rows = new Map<number, number[]>();
+    const near = new Map<number, number[]>();
+    const add = (m: Map<number, number[]>, k: number, e: number) => {
+      const list = m.get(k);
+      if (list) list.push(e);
+      else m.set(k, [e]);
+    };
+    for (let i = 0, j = x.length - 1; i < x.length; j = i++) {
+      const z0 = Math.min(z[i], z[j]);
+      const z1 = Math.max(z[i], z[j]);
+      for (let b = Math.floor(z0 / BUCKET); b <= Math.floor(z1 / BUCKET); b++) add(rows, b, i);
+      const x0 = Math.min(x[i], x[j]) - EDGE_REACH;
+      const x1 = Math.max(x[i], x[j]) + EDGE_REACH;
+      for (let ci = Math.floor(x0 / BUCKET); ci <= Math.floor(x1 / BUCKET); ci++) {
+        for (let cj = Math.floor((z0 - EDGE_REACH) / BUCKET); cj <= Math.floor((z1 + EDGE_REACH) / BUCKET); cj++) add(near, cellKey(ci, cj), i);
+      }
+    }
+    area.rows = rows;
+    area.near = near;
+  }
+  return area;
 }
 
 function insideAny(areas: MapArea[], x: number, z: number): boolean {
@@ -229,6 +265,20 @@ function ringHas(area: MapArea, x: number, z: number): boolean {
   const xs = area.x;
   const zs = area.z;
   let inside = false;
+  if (area.rows) {
+    // Only the edges that span this band of z can cross the ray.
+    const list = area.rows.get(Math.floor(z / BUCKET));
+    if (!list) return false;
+    const n = xs.length;
+    for (let k = 0; k < list.length; k++) {
+      const i = list[k];
+      const j = i === 0 ? n - 1 : i - 1;
+      const yi = zs[i];
+      const yj = zs[j];
+      if ((yi > z) !== (yj > z) && x < ((xs[j] - xs[i]) * (z - yi)) / (yj - yi) + xs[i]) inside = !inside;
+    }
+    return inside;
+  }
   for (let i = 0, j = xs.length - 1; i < xs.length; j = i++) {
     const yi = zs[i];
     const yj = zs[j];
@@ -241,6 +291,26 @@ function ringEdge(area: MapArea, x: number, z: number): number {
   const xs = area.x;
   const zs = area.z;
   let best = Infinity;
+  if (area.near) {
+    // Exact within EDGE_REACH of the shore; farther, Infinity (every caller fades out by then).
+    const list = area.near.get(cellKey(Math.floor(x / BUCKET), Math.floor(z / BUCKET)));
+    if (!list) return Infinity;
+    const n = xs.length;
+    for (let k = 0; k < list.length; k++) {
+      const i = list[k];
+      const j = i === 0 ? n - 1 : i - 1;
+      const dx = xs[i] - xs[j];
+      const dz = zs[i] - zs[j];
+      const l2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((x - xs[j]) * dx + (z - zs[j]) * dz) / l2));
+      const ex = xs[j] + dx * t - x;
+      const ez = zs[j] + dz * t - z;
+      const d2 = ex * ex + ez * ez;
+      if (d2 < best) best = d2;
+    }
+    const d = Math.sqrt(best);
+    return d <= EDGE_REACH ? d : Infinity;
+  }
   for (let i = 0, j = xs.length - 1; i < xs.length; j = i++) {
     const dx = xs[i] - xs[j];
     const dz = zs[i] - zs[j];
@@ -2736,3 +2806,6 @@ export class TerrainField {
 }
 
 export const TERRAIN_TILE_SIZE = TILE_SIZE;
+
+/** For mapArea.test.ts: the polygon tests, big-ring buckets included. */
+export const mapAreaForTest = { compileArea, ringHas, ringEdge };

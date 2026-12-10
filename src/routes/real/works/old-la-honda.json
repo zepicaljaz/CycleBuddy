@@ -1,0 +1,45 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 57,
+   "to": 67.3,
+   "osm": [
+    1335865331
+   ],
+   "name": "Mountain Home Road",
+   "length": 10
+  },
+  {
+   "kind": "bridge",
+   "from": 326.2,
+   "to": 352.2,
+   "osm": [
+    1206775095
+   ],
+   "name": "Mountain Home Road",
+   "length": 26
+  },
+  {
+   "kind": "bridge",
+   "from": 4413.3,
+   "to": 4421,
+   "osm": [
+    961180307
+   ],
+   "name": "Old La Honda Road",
+   "length": 8
+  },
+  {
+   "kind": "bridge",
+   "from": 27935.7,
+   "to": 27949.7,
+   "osm": [
+    1206775105
+   ],
+   "name": "Kings Mountain Road",
+   "length": 14
+  }
+ ]
+}

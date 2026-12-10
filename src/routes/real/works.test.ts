@@ -3,6 +3,7 @@ import { excerptRoute, getRoute, nearWork, ROUTE_DS, WORK_BRIDGE, WORK_GALLERY, 
 import type { RoadWork } from '../types';
 import { ensureAllTracks, hasRealRoad, realClimbRoute } from './build';
 import { REAL_CLIMB_MAP, REAL_CLIMBS } from './data';
+import { isRealRoute } from './loops';
 
 // Real-road tracks load on demand in the game (routes/real/build.ts); these tests build them synchronously.
 await ensureAllTracks();
@@ -11,10 +12,10 @@ const files = import.meta.glob<{ source: string; works: (RoadWork & { length: nu
 const byId = new Map(Object.entries(files).map(([path, f]) => [path.replace(/^.*\/(.+)\.json$/, '$1'), f]));
 
 describe('tunnels, galleries, bridges and toll booths on the real roads', () => {
-  it('has a file only for real roads, each credited to OpenStreetMap', () => {
+  it('has a file only for real roads and real routes, each credited to OpenStreetMap', () => {
     expect(byId.size).toBeGreaterThan(0);
     for (const [id, f] of byId) {
-      expect(hasRealRoad(id), id).toBe(true);
+      expect(hasRealRoad(id) || isRealRoute(id), id).toBe(true);
       expect(f.source).toMatch(/OpenStreetMap/);
       for (const w of f.works) {
         expect(['tunnel', 'gallery', 'bridge', 'toll'], id).toContain(w.kind);
@@ -38,6 +39,10 @@ describe('tunnels, galleries, bridges and toll booths on the real roads', () => 
     expect(tunnels('alpe-dhuez-bourg-doisans')).toEqual([49]);
     expect(byId.get('madeleine-la-chambre')!.works.filter((w) => w.kind === 'gallery')).toHaveLength(1);
     expect(byId.get('vrsic-kranjska-gora')!.works.filter((w) => w.kind === 'tunnel')).toHaveLength(0);
+    // Real routes: only road tunnels, never a footway, cycle path or car park beside the road.
+    expect(tunnels('col-d-eze')).toEqual([36, 50, 36, 615]);
+    expect(tunnels('lake-annecy')).toEqual([]);
+    expect(tunnels('els-angels')).toEqual([12, 19]);
   });
 
   it('gives a bridge a height and arch span only where they are published', () => {

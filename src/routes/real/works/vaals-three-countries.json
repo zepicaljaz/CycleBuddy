@@ -1,0 +1,25 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 4186,
+   "to": 4204,
+   "osm": [
+    25365314
+   ],
+   "name": "Terbruggen",
+   "length": 18
+  },
+  {
+   "kind": "bridge",
+   "from": 9161.9,
+   "to": 9171,
+   "osm": [
+    500817187
+   ],
+   "name": "Terpoorterweg",
+   "length": 9
+  }
+ ]
+}

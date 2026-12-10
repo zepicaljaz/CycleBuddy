@@ -72,7 +72,8 @@ const JOIN_GAP = 4;
 
 async function overpass(q) {
   let last;
-  for (const url of ENDPOINTS) {
+  // The public mirrors are often busy: four rounds over them, waiting longer each round.
+  for (let round = 0; round < 4; round++) for (const url of ENDPOINTS) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const res = await fetch(url, {
@@ -86,7 +87,7 @@ async function overpass(q) {
       } catch (e) {
         last = e;
         console.warn(String(e));
-        await new Promise((r) => setTimeout(r, 3000));
+        await new Promise((r) => setTimeout(r, 3000 + 5000 * round));
       }
     }
   }
@@ -117,7 +118,7 @@ function onLine(line, px, pz) {
     if (d < best.d) {
       // Right of travel, with x east and z south: (-dz, dx) is the right-hand normal.
       const cross = (px - ax) * -dz + (pz - az) * dx;
-      best = { along: line.along[i] + Math.sqrt(l2) * t, d, side: cross >= 0 ? 1 : -1 };
+      best = { along: line.along[i] + Math.sqrt(l2) * t, d, side: cross >= 0 ? 1 : -1, i };
     }
   }
   return best;
@@ -155,15 +156,50 @@ async function tollBooths(fetchNew) {
   return out;
 }
 
+/**
+ * Real routes (list A, src/routes/real/routes/<id>.json, built by build-loop.mjs): their line
+ * comes from BRouter, which gives no bridge or tunnel tags, so the ways tagged bridge or tunnel
+ * within 20 m of the line are fetched once from Overpass into data/osm/route-<id>-works.json.
+ */
+async function routeWorks(id, track, fetchNew) {
+  const rel = `data/osm/route-${id}-works.json`;
+  const file = path.join(ROOT, rel);
+  if (fetchNew || !fs.existsSync(file)) {
+    const { toLL } = projection(track.origin.lat, track.origin.lon);
+    const pts = [];
+    for (let i = 0; i < track.x.length; i += 8) { const p = toLL(track.x[i], track.z[i]); pts.push(`${p.lat.toFixed(6)},${p.lon.toFixed(6)}`); }
+    const answer = await overpass(`[out:json][timeout:180];(way(around:20,${pts.join(',')})[highway][bridge];way(around:20,${pts.join(',')})[highway][tunnel];);out tags geom;`);
+    fs.writeFileSync(file, JSON.stringify({ source: '© OpenStreetMap contributors (ODbL). Overpass, ways tagged bridge or tunnel near the route.', fetched: new Date().toISOString().slice(0, 10), elements: answer.elements }));
+  }
+  return [rel];
+}
+const CARRIAGEWAY = /^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street)(_link)?$/;
+/** True when the way runs the same way as the line around its middle (|cos| of at least 0.9). */
+function alongLine(line, g, i) {
+  if (g.length < 2 || i == null) return true;
+  const ux = g.at(-1).x - g[0].x, uz = g.at(-1).z - g[0].z;
+  const a = Math.max(0, i - 5), b = Math.min(line.x.length - 1, i + 6);
+  const vx = line.x[b] - line.x[a], vz = line.z[b] - line.z[a];
+  return Math.abs(ux * vx + uz * vz) / (Math.hypot(ux, uz) * Math.hypot(vx, vz) || 1) >= 0.9;
+}
+const ROUTE_DIR = path.join(ROOT, 'src/routes/real/routes');
+const ROUTE_IDS = fs.existsSync(ROUTE_DIR) ? fs.readdirSync(ROUTE_DIR).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5)) : [];
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+
 const booths = (await tollBooths(process.argv.includes('--fetch'))).elements;
 fs.mkdirSync(path.join(ROOT, 'src/routes/real/works'), { recursive: true });
 
-for (const [id, files] of Object.entries(ROADS)) {
-  const trackFile = path.join(ROOT, `src/routes/real/tracks/${id}.json`);
+for (const [id, roadFiles] of [...Object.entries(ROADS), ...ROUTE_IDS.map((r) => [r, null])]) {
+  if (only.length && !only.includes(id)) continue;
+  const isRoute = roadFiles === null;
+  const trackFile = path.join(ROOT, isRoute ? `src/routes/real/routes/${id}.json` : `src/routes/real/tracks/${id}.json`);
   if (!fs.existsSync(trackFile)) continue;
-  const track = JSON.parse(fs.readFileSync(trackFile, 'utf8'));
+  const read1 = JSON.parse(fs.readFileSync(trackFile, 'utf8'));
+  const track = isRoute ? read1.track : read1;
+  const files = isRoute ? await routeWorks(id, track, process.argv.includes('--fetch')) : roadFiles;
   const { toXZ } = projection(track.origin.lat, track.origin.lon);
-  const line = upLine(track);
+  // A route is a loop ridden one way: the whole line. A climb's track: the way up.
+  const line = isRoute ? upLine({ ...track, sec: track.sec.map(() => 0) }) : upLine(track);
   const seen = new Set();
   const spans = [];
   for (const f of files) {
@@ -172,6 +208,9 @@ for (const [id, files] of Object.entries(ROADS)) {
       seen.add(w.id);
       const kind = GALLERIES.has(w.id) ? 'gallery' : kindOf(w.tags ?? {});
       if (!kind) continue;
+      // A route's file holds every bridge or tunnel within 20 m: only a road for cars is the
+      // route's own (not a footway, path, track, cycle path or car park beside or under it).
+      if (isRoute && !CARRIAGEWAY.test(w.tags?.highway ?? '')) continue;
       const a = toXZ(w.geometry[0]);
       const b = toXZ(w.geometry.at(-1));
       const mid = toXZ(w.geometry[Math.floor(w.geometry.length / 2)]);
@@ -180,6 +219,9 @@ for (const [id, files] of Object.entries(ROADS)) {
       const pm = onLine(line, mid.x, mid.z);
       // Not on the ride (another street in the file, or the way past the top).
       if (pa.d > END_OFF || pb.d > END_OFF || pm.d > END_OFF) continue;
+      // A route's structure runs along it: a short street crossing over or under has both ends
+      // near the line too.
+      if (isRoute && !alongLine(line, w.geometry.map((g) => toXZ(g)), pm.i)) continue;
       const from = Math.min(pa.along, pb.along);
       const to = Math.max(pa.along, pb.along);
       if (to - from < 2) continue;

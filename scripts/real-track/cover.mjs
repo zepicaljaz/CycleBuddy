@@ -361,9 +361,16 @@ export function osmBox(track) {
  * Builds src/assets/terrain/<id>.cover.bin and adds terrain.cover to the track.
  * osm: false skips OpenStreetMap (WorldCover only), for when Overpass is down.
  */
+/** A real climb's track (tracks/<id>.json), or a real route's (routes/<id>.json, its `track`). */
+function trackFile(id) {
+  const climb = path.join(TRACKS, `${id}.json`);
+  const jsonFile = fs.existsSync(climb) ? climb : path.join(ROOT, 'src/routes/real/routes', `${id}.json`);
+  const whole = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
+  return { jsonFile, whole, track: whole.track ?? whole };
+}
+
 export async function buildCover(id, { osm: useOsm = true, tries = 4 } = {}) {
-  const jsonFile = path.join(TRACKS, `${id}.json`);
-  const track = JSON.parse(fs.readFileSync(jsonFile, 'utf8'));
+  const { jsonFile, whole, track } = trackFile(id);
   if (!track.terrain?.grids?.length) throw new Error(`${id}: no terrain grids`);
   // The origin in the JSON is what the game uses to place everything, so the cover is
   // projected from it too (it is build.mjs's lat0/lon0 rounded to 1 cm).
@@ -463,7 +470,7 @@ export async function buildCover(id, { osm: useOsm = true, tries = 4 } = {}) {
     grids: track.terrain.grids.map(({ x0, z0, cell, w, h }) => ({ x0, z0, cell, w, h })),
     sources,
   };
-  fs.writeFileSync(jsonFile, JSON.stringify(track));
+  fs.writeFileSync(jsonFile, JSON.stringify(whole));
   console.log(`  wrote ${file} (${(bin.length / 1024).toFixed(0)} KB)`);
 }
 
@@ -486,7 +493,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       OVERPASS.map(async (_, w) => {
         const order = OVERPASS.map((_, k) => OVERPASS[(w + k) % OVERPASS.length]);
         for (let id = queue.shift(); id; id = queue.shift()) {
-          const track = JSON.parse(fs.readFileSync(path.join(TRACKS, `${id}.json`), 'utf8'));
+          const { track } = trackFile(id);
           console.log(`${id} (worker ${w})`);
           await overpass(id, osmBox(track), 6, order).then(
             () => console.log(`  ok ${id}`),

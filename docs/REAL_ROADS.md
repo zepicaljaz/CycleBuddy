@@ -1181,6 +1181,45 @@ at 4.2 %, 6.8 km at 3.5 % to the crest village, 1.3 km at 5.0 %. The steepest st
 the measured line: the first plan's waypoints sat on gravel tracks and the router rode two
 dead ends. Seven villages, all renamed.
 
+## Real routes (list A)
+
+Famous loops on their real roads, with their real names, towns, tunnels and bridges, in a Free
+ride category of their own ("Real routes"). Same builder as the loops
+(`node scripts/real-track/build-loop.mjs <id>`), configs in `scripts/real-track/routes.mjs`,
+output in `src/routes/real/routes/<id>.json`. Plan, decisions and the as-built table:
+`docs/FREE_RIDE_LOOPS.md` §4. What differs from a landscape loop:
+
+- **Road height from a national terrain model** (`lidar` in the config, sources in
+  `scripts/real-track/roadheight.mjs`): IGN RGE ALTI 1 m (France), MDT05 5 m (Spain), the
+  Lombardy DTM 5 m, USGS 3DEP (1 m in the Bay Area), AHN 0.5 m (Netherlands), Wallonia 0.5 m,
+  the Environment Agency 1 m (England), Vicmap 10 m (Victoria). Sampled every 10 m; a list of
+  sources fills the gaps of the first (Vaals: AHN, then Wallonia). Less smoothing than the 30 m
+  data needs (σ 12 m, λ 40). Why: the tiles mix lakes, cliffs and forest canopy into the road
+  (a 13 % pitch on the flat Annecy shore road; 20-37 m of canopy on the Dandenongs).
+- **Bridges and tunnels** from OpenStreetMap (Overpass, ways tagged bridge or tunnel within
+  20 m, cached in `data/osm/route-<id>-works.json`): a point within 5 m of such a way and
+  running along it is on the structure; runs of 3 m or more are carried straight. `works.mjs`
+  reads the same file for the tunnels, galleries and bridges the game draws.
+- **Published profiles over the climbs** (and descents, `descents` in the config) where one
+  exists; kilometres longer than 1 km take their shape from the terrain model within ±3 % of
+  the published grade, the printed heights at both ends stay. A climb with no published
+  profile from that side keeps the terrain model (`profile: { lidar: true, sources }`) and is
+  checked against the published length, gain and steepest 100 m (Talloires, Camerig, Els
+  Àngels). With profiles all the way round (Sella Ronda, `allRound`) the leftover height is
+  spread over the lap.
+- **Grids pulled onto the road** by the difference between the road and the 30 m tiles under
+  it (not the terrain model under it, which is the road), leaving out bridges and tunnels, so
+  the ground near the road is the same survey as the road and a deck does not lift its valley.
+- **Real nature**: land cover (`cover.mjs`, run at the end of the build; `NO_COVER=1` skips),
+  real towns with their OpenStreetMap houses (`buildings.mjs <id> --fetch`), the sea from the
+  OSM coastline (`sea.mjs`), lakes as on the loops but with their names kept internal.
+- **Order after a (re)build:** `build-loop.mjs` (with cover) → `works.mjs <id>` →
+  `buildings.mjs <id>` → `check-loop.mjs <id>` (strays from the mapped road, every turn over
+  60° with its roads, close passes, road against the ground grid, steepest 20 m) →
+  `npm run route-index`.
+- `surfaceOk: [[lon, lat, why]]` excuses a stretch the paved check flags within 30 m of a point
+  (a speed table mapped as fine gravel in Veyrier-du-Lac).
+
 ## Adding the next road
 
 1. Fetch the OSM ways for the road into `data/osm/<name>.json` (Overpass; ask

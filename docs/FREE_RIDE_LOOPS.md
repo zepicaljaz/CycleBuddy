@@ -101,6 +101,16 @@ Answered by the user on 2026-12-09, before building the landscape loops:
 | 6 | **A flat real route.** The famous flat loops (Central Park about 10 km, Richmond Park about 11 km) are under the 12 km minimum. Add one as two laps? | Ask; not in the 10 |
 | 7 | **Existing generated loops** stay in their landscapes | Keep them |
 
+**List A, answered by the user on 2026-12-09** (before building the real routes):
+
+| Question | Answer |
+|---|---|
+| Precision | Every turn on the real road; real terrain, nature, tunnels, villages; nothing to see through. Check each route turn by turn before showing it |
+| Tunnels | Use the tunnels and galleries built for Mangart (`works.mjs`, `roadWorks.ts`; `docs/REAL_ROADS.md` → "Adding a tunnel or gallery") |
+| Order | All ten, then the user reviews them together |
+| Git | `feature/real-routes`, from `feature/landscape-loops` with `feature/real-road-mangart` merged in |
+| Trees outside Europe | New low-poly models: redwood (A6), tree fern and gum tree (A10) |
+
 ---
 
 ## 4. List A: real routes
@@ -337,6 +347,63 @@ uses. Via points (lon,lat) are every tenth of the measured line, from its first 
 
 ---
 
+
+### 4.5 As built (2026-12-09)
+
+The route sheets above are the plan as measured on 30 m data. The routes were then built from
+`scripts/real-track/routes.mjs` (one config each), turn by turn:
+
+- **Line.** BRouter `car-eco` through the via points, checked with the names of every way along it.
+  Each stretch more than 8 m from the roads it should follow was looked at and the via moved
+  (A2 harbour road, A5 one-way pair, steps and gravel lanes, A6 the wrong side of Old La Honda,
+  A7 grass droves, A8 a gravel track and steps, A9 the C-66 expressway and the old town's setts,
+  A10 side streets beside Burwood Highway and Dorset Road). Out-and-back spurs are cut.
+- **Road height.** National terrain models at 1–10 m, sampled every 10 m (`roadheight.mjs`),
+  instead of the 30 m tiles, which mix lakes, cliffs, forest canopy and the far side of a bend
+  into the road. Bridges and tunnels from OpenStreetMap are carried straight.
+- **Published profiles** lie over each climb (and the Sella Ronda descents) where one exists;
+  the elevation model shapes kilometres longer than 1 km within ±3 % of the published grade.
+  Where none exists (Côte de Talloires, Camerig, Els Àngels from Girona, whose published
+  profile ends up the sanctuary spur) the climb keeps the high-resolution road height,
+  checked against the published length, gain and steepest 100 m.
+
+| # | km | m up | Climbs | Road height | Check against published |
+|---|---|---|---|---|---|
+| A1 | 51.3 | 1,650 | Gardena, Campolongo, Pordoi, Sella | 30 m + profiles all round | every climb and descent on a profile |
+| A2 | 38.6 | 647 | Col d'Èze | IGN RGE ALTI 1 m | 10.04 km vs 10.00; IGN 489 m vs 490 |
+| A3 | 50.1 | 989 | Can Costa, Coll de Sóller | IGN-ES MDT05 | 2–8 m per climb |
+| A4 | 33.1 | 697 | Madonna del Ghisallo | Lombardy DTM 5 m | 8.59 km vs 8.66; 489 m; DTM alone 479 m |
+| A5 | 37.5 | 200 | Côte de Talloires | IGN RGE ALTI 1 m | 1.70 km 6.2 % vs listings 1.64 km 6.2 % |
+| A6 | 30.1 | 739 | Old La Honda | USGS 3DEP 1 m | 393 m vs lidar 400; steepest 100 m 9.9 % |
+| A7 | | | none | EA LiDAR 1 m | not built yet: the EA server answers 429 |
+| A8 | 25.1 | 432 | Camerig, Vaalserberg | AHN 0.5 m + Wallonia 0.5 m | Vaalserberg AHN 139 m vs 143; Camerig steepest 100 m 8.5 % vs 8.3 % |
+| A9 | 39.9 | 500 | Els Àngels | IGN-ES MDT05 | km 0–10 333 m vs 341; Madremanya side 12.3 % vs 11.5 % |
+| A10 | | | The 1 in 20 | Vicmap 10 m | not built yet (needs the `lerc` decoder); Vicmap 197.3 / 471.8 m vs 197 / 473 at the climb's ends |
+
+Checks after the last rebuild (2026-12-10):
+
+- **Structures.** Only carriageways count as the route's own bridges and tunnels, and only when
+  they run along the line (`works.mjs`, `build-loop.mjs`). Before that, a car park ramp
+  (A9 "Parking SABA"), footway tunnels at Annecy and path bridges on the Sella were carried
+  straight or drawn as tunnels. Now: A1 2 tunnels (SS48 below Pordoi), A2 4 (Cap Estel 615 m),
+  A4 2, A5 none, A9 2 (rail underpass, C-255).
+- **Line on the map.** `check-loop.mjs` per route: worst distance from the mapped road 1.1–3.2 m.
+  Sharp turns, close passes (stacked hairpins) and stretches where the road leaves the 30 m
+  ground grid by more than 4 m were each looked at. The large grid gaps (Ghisallo km 1.7–2.3,
+  up to 30 m) are lake roads under cliffs that the 30 m grid smears; the game carves the road
+  into the ground there, and the preview shows slope, guard rail and lake, no gaps.
+- **Preview.** Cap Estel tunnel (portals, inside, the coast after it), the Èze hairpins from
+  above (each leg on its slope, retaining walls between them), the Gardena climb and the
+  Ghisallo lake road. Real routes take 40–50 s to stream in the preview page: wait for
+  `__viewReady` before judging a view.
+- **Towns.** Built from the mapped houses (`realTowns.test.ts`): 44–100 % of them stand,
+  except the steep Riviera towns of A2 (Villefranche, La Turbie, Cap-d'Ail, Èze-sur-Mer,
+  25–38 %), where the game's houses are bigger than the mapped footprints. Madremanya and
+  Sant Martí Vell (A9) are left out: their villages are 260–300 m off the road.
+
+To check with Domen: the Lombardy DTM licence (IODL 2.0 or CC BY-NC-SA 3.0 IT); climbs timed
+on lidar instead of a published profile (Talloires, Camerig, Els Àngels); the `lerc` package
+(A10); Blender for the new trees (until then `redwood` and `gum` in `flora.ts` use stand-ins).
 
 ## 5. List B: landscape loops
 

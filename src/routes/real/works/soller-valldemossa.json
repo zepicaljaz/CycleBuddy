@@ -1,0 +1,90 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 2677.3,
+   "to": 2690.1,
+   "osm": [
+    679248139
+   ],
+   "length": 13
+  },
+  {
+   "kind": "bridge",
+   "from": 6241.3,
+   "to": 6248,
+   "osm": [
+    1161617119
+   ],
+   "length": 7
+  },
+  {
+   "kind": "bridge",
+   "from": 11398.4,
+   "to": 11406.1,
+   "osm": [
+    794496527
+   ],
+   "length": 8
+  },
+  {
+   "kind": "bridge",
+   "from": 12134.7,
+   "to": 12141.7,
+   "osm": [
+    852672706
+   ],
+   "length": 7
+  },
+  {
+   "kind": "bridge",
+   "from": 21286.5,
+   "to": 21305.2,
+   "osm": [
+    155489983
+   ],
+   "name": "Carretera de Valldemossa",
+   "length": 19
+  },
+  {
+   "kind": "bridge",
+   "from": 23899.8,
+   "to": 23922.7,
+   "osm": [
+    135195435
+   ],
+   "length": 23
+  },
+  {
+   "kind": "bridge",
+   "from": 31894.7,
+   "to": 31913.4,
+   "osm": [
+    295349663
+   ],
+   "name": "carretera de Sóller",
+   "length": 19
+  },
+  {
+   "kind": "bridge",
+   "from": 38389.9,
+   "to": 38399.8,
+   "osm": [
+    844017597
+   ],
+   "name": "carretera del Coll de Sóller",
+   "length": 10
+  },
+  {
+   "kind": "bridge",
+   "from": 38438.1,
+   "to": 38450.5,
+   "osm": [
+    844017593
+   ],
+   "name": "carretera del Coll de Sóller",
+   "length": 12
+  }
+ ]
+}

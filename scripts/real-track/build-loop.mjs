@@ -15,16 +15,24 @@ import { fileURLToPath } from 'node:url';
 import { demSampler } from './dem.mjs';
 import { projection } from './geo.mjs';
 import { LOOPS } from './loops.mjs';
+import { ROUTES } from './routes.mjs';
+import { buildCover } from './cover.mjs';
+import { seaRings, simplifyRing } from './sea.mjs';
+import { roadHeights, ROAD_HEIGHT_SOURCES } from './roadheight.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const id = process.argv[2];
-const cfg = LOOPS[id];
-if (!cfg) throw new Error(`unknown loop "${id}"; known: ${Object.keys(LOOPS).join(', ')}`);
+// A real route (list A, routes.mjs) or a landscape loop (list B, loops.mjs).
+const REAL = id in ROUTES;
+const cfg = ROUTES[id] ?? LOOPS[id];
+if (!cfg) throw new Error(`unknown loop "${id}"; known: ${[...Object.keys(LOOPS), ...Object.keys(ROUTES)].join(', ')}`);
+const OUT_DIR = REAL ? 'src/routes/real/routes' : 'src/routes/real/loops';
 
 // Trainer limit is 16 %; keep a margin for the 2 m resampling in the game.
 const MAX_GRADE = 0.155;
 // Road height smoothing (Gaussian sigma, metres). The DEM is ~30 m data: shorter ramps are noise.
-const SIGMA_Y = Number(process.env.SIGMA_Y) || cfg.sigmaY || 45;
+// With a 1 m model (`cfg.lidar`) the data is the road's own ground: far less smoothing.
+const SIGMA_Y = Number(process.env.SIGMA_Y) || cfg.sigmaY || (cfg.lidar ? 12 : 45);
 
 // ---------------------------------------------------------------- the road line (OpenStreetMap via BRouter)
 const cacheFile = path.join(ROOT, `data/osm/loop-${id}.json`);
@@ -53,7 +61,11 @@ const col = (name) => head.indexOf(name);
   for (const row of msgs.slice(1)) {
     const m = +row[col('Distance')], tags = row[col('WayTags')];
     const paved = /surface=(asphalt|concrete|paved|concrete:plates)/.test(tags);
-    if (/surface=(unpaved|gravel|compacted|fine_gravel|ground|dirt|earth|sand|grass|pebblestone|wood)/.test(tags) || /highway=(footway|bridleway|steps)/.test(tags) || (/highway=(track|path|cycleway)/.test(tags) && !paved)) {
+    // `surfaceOk` in a config: [lon, lat, why] spots on the main road whose mapped surface is
+    // wrong or a short paved feature (a speed table tagged fine_gravel), each checked by hand.
+    const lon = row[col('Longitude')] / 1e6, lat = row[col('Latitude')] / 1e6;
+    const excused = (cfg.surfaceOk ?? []).some(([x, z]) => Math.hypot((x - lon) * 111320 * Math.cos((lat * Math.PI) / 180), (z - lat) * 111320) < 30);
+    if (!excused && (/surface=(unpaved|gravel|compacted|fine_gravel|ground|dirt|earth|sand|grass|pebblestone|wood)/.test(tags) || /highway=(footway|bridleway|steps)/.test(tags) || (/highway=(track|path|cycleway)/.test(tags) && !paved))) {
       bad.push(`km ${(at / 1000).toFixed(2)} ${m} m: ${tags}`);
     }
     at += m;
@@ -63,10 +75,17 @@ const col = (name) => head.indexOf(name);
 
 const near = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180), (a[1] - b[1]) * 111320) < 4;
 let ll = [];
-for (const p of feature.geometry.coordinates) {
-  if (ll.length && near(p, ll.at(-1))) continue;
-  if (ll.length > 1 && near(p, ll.at(-2))) { ll.pop(); continue; } // a dead end ridden out and back
-  ll.push(p);
+{
+  // A dead end ridden out and back (the router reaching a via point off the road): cut, and
+  // say where and how long, so a real route's via points can be moved onto its road.
+  const mOf = (a, b) => Math.hypot((a[0] - b[0]) * 111320 * Math.cos((a[1] * Math.PI) / 180), (a[1] - b[1]) * 111320);
+  let spur = 0, spurAt = null;
+  for (const p of feature.geometry.coordinates) {
+    if (ll.length && near(p, ll.at(-1))) continue;
+    if (ll.length > 1 && near(p, ll.at(-2))) { const q = ll.pop(); spur += 2 * mOf(q, ll.at(-1)); spurAt ??= q; continue; }
+    if (spur > 0) { console.log(`dead end cut: ${Math.round(spur)} m out and back, tip ${spurAt[0].toFixed(5)},${spurAt[1].toFixed(5)}`); spur = 0; spurAt = null; }
+    ll.push(p);
+  }
 }
 if (near(ll[0], ll.at(-1))) ll.pop();
 
@@ -145,7 +164,9 @@ const curvature = (p, i) => {
   return (d / Math.hypot(c.x - a.x, c.z - a.z)) * 2;
 };
 let line = blurRing(resampleRing(ll.map((p) => toXZ({ lon: p[0], lat: p[1] })), 1), 2.5);
-const MIN_RADIUS = cfg.minRadius ?? 7;
+// A real route keeps its bends as mapped, like the real climbs (`minRadius: 0` in build.mjs): opening
+// the mapped hairpins to 7 m took 0.5 km off the 7.7 km descent of the Coll de Sóller.
+const MIN_RADIUS = process.env.MIN_RADIUS !== undefined ? +process.env.MIN_RADIUS : cfg.minRadius ?? (REAL ? 0 : 7);
 for (let pass = 0; pass < 40 && MIN_RADIUS > 0; pass++) {
   const n = line.length, tight = new Uint8Array(n);
   let any = 0;
@@ -173,6 +194,45 @@ const demFine = await demSampler(grow(box, FINE_KM + 0.5), 13, cache);
 const demCoarse = await demSampler(grow(box, COARSE_KM + 0.5), 11, cache);
 const demAtXZ = (x, z, dem = demFine) => { const p = toLL(x, z); return dem(p.lat, p.lon); };
 const demRoad = line.map((p) => demAtXZ(p.x, p.z));
+// The 30 m tiles under the road, kept for pulling the height grids onto the road: with `cfg.lidar`
+// demRoad becomes the road's own ground, and the grids (still the tiles) must move by the
+// difference between the two, or a road 20-30 m off the tiles meets the ground on a long ramp.
+const demTile = demRoad.slice();
+// A real route with `cfg.lidar` (a source in roadheight.mjs: 'ign-fr', 'ign-es') takes the road
+// height from that national 1-5 m model, every 10 m along the line. The 30 m tiles mix a lake or
+// a cliff into a shore road (a 13 % pitch on the flat Annecy lake road); these are the road's own
+// ground. Points from a service are cached in data/osm/loop-<id>-<source>.json, tiles in
+// data/dem-cache. Bare earth: bridges and tunnels are carried straight below.
+if (cfg.lidar) {
+  const STEP = 10, idx = [];
+  for (let i = 0; i < N; i += STEP) idx.push(i);
+  const pts = idx.map((i) => { const p = toLL(line[i].x, line[i].z); return [+p.lon.toFixed(6), +p.lat.toFixed(6)]; });
+  const lids = [cfg.lidar].flat();
+  for (const l of lids) if (!ROAD_HEIGHT_SOURCES[l]) throw new Error(`unknown lidar source ${l}`);
+  const src = { name: lids.map((l) => ROAD_HEIGHT_SOURCES[l].name).join(' + '), cache: lids.some((l) => ROAD_HEIGHT_SOURCES[l].cache === 'points') ? 'points' : 'tiles' };
+  let z;
+  if (src.cache === 'points') {
+    const lidarFile = path.join(ROOT, `data/osm/loop-${id}-${cfg.lidar === 'ign-fr' ? 'rgealti' : lids.join('+')}.json`);
+    let got = fs.existsSync(lidarFile) ? JSON.parse(fs.readFileSync(lidarFile, 'utf8')) : null;
+    if (!got || got.n !== pts.length || JSON.stringify(got.first) !== JSON.stringify(pts[0])) {
+      const zz = await roadHeights(cfg.lidar, pts, cache);
+      got = { n: pts.length, first: pts[0], step: STEP, source: src.name, z: Array.from(zz, (v) => (Number.isFinite(v) ? +v.toFixed(2) : null)) };
+      fs.writeFileSync(lidarFile, JSON.stringify(got));
+    }
+    z = got.z.map((v) => (v == null || v < -1000 ? NaN : v));
+  } else z = Array.from(await roadHeights(cfg.lidar, pts, cache));
+  let holes = 0, worst = 0;
+  for (let k = 0; k < idx.length; k++) {
+    const a = idx[k], b = idx[k + 1] ?? N, za = z[k], zb = z[(k + 1) % idx.length];
+    for (let i = a; i < b; i++) {
+      if (!Number.isFinite(za) || !Number.isFinite(zb)) { holes++; continue; }
+      const v = za + ((zb - za) * (i - a)) / (b - a);
+      worst = Math.max(worst, Math.abs(v - demRoad[i]));
+      demRoad[i] = v;
+    }
+  }
+  console.log(`road height: ${src.name} every ${STEP} m${holes ? `, ${holes} m without data (30 m tiles there)` : ''}; up to ${worst.toFixed(1)} m from the 30 m tiles`);
+}
 
 const nearestIndex = (lon, lat) => {
   const q = toXZ({ lon, lat });
@@ -180,14 +240,70 @@ const nearestIndex = (lon, lat) => {
   for (let i = 0; i < N; i += 2) { const d = (line[i].x - q.x) ** 2 + (line[i].z - q.z) ** 2; if (d < bd) { bd = d; best = i; } }
   return { i: best, d: Math.sqrt(bd) };
 };
+// A real route: BRouter gives no bridge or tunnel tags, so the ways tagged bridge or tunnel within
+// 20 m of the line (the same Overpass answer works.mjs uses, data/osm/route-<id>-works.json) mark
+// where the line runs along one (within 5 m and parallel), and those stretches are carried
+// straight. With 1 m ground heights this matters most: over a tunnel the ground is the mountain.
+if (REAL) {
+  const rel = `data/osm/route-${id}-works.json`, file = path.join(ROOT, rel);
+  if (!fs.existsSync(file)) {
+    const pts = [];
+    for (let i = 0; i < N; i += 8) { const p = toLL(line[i].x, line[i].z); pts.push(`${p.lat.toFixed(6)},${p.lon.toFixed(6)}`); }
+    const q = `[out:json][timeout:180];(way(around:20,${pts.join(',')})[highway][bridge];way(around:20,${pts.join(',')})[highway][tunnel];);out tags geom;`;
+    let text = '';
+    for (let k = 0; k < 9 && !text.startsWith('{'); k++) {
+      const host = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'][k % 3];
+      try { text = await (await fetch(host, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'User-Agent': 'route-research/1.0', 'Content-Type': 'application/x-www-form-urlencoded' } })).text(); } catch { /* next */ }
+      if (!text.startsWith('{')) await new Promise((r) => setTimeout(r, 4000 + 3000 * k));
+    }
+    if (!text.startsWith('{')) throw new Error('Overpass did not answer for the bridges and tunnels; try again later');
+    fs.writeFileSync(file, JSON.stringify({ source: '© OpenStreetMap contributors (ODbL). Overpass, ways tagged bridge or tunnel near the route.', fetched: new Date().toISOString().slice(0, 10), elements: JSON.parse(text).elements }));
+  }
+  const segs = [];
+  for (const w of JSON.parse(fs.readFileSync(file, 'utf8')).elements) {
+    const t = w.tags ?? {};
+    if (!/^(yes|viaduct|cantilever|covered|avalanche_protector|building_passage)$/.test(t.bridge ?? '') && !/^(yes|avalanche_protector)$/.test(t.tunnel ?? '')) continue;
+    // Only a road for cars is the route's own structure: not a footway, path, track, cycle path
+    // or car park beside or under it (Annecy's lakeside footway tunnels, Girona's car park).
+    if (!/^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street)(_link)?$/.test(t.highway ?? '')) continue;
+    const g = (w.geometry ?? []).map((p) => toXZ({ lon: p.lon, lat: p.lat }));
+    for (let k = 1; k < g.length; k++) segs.push([g[k - 1], g[k]]);
+  }
+  const onStructure = new Uint8Array(N);
+  for (const [a, b] of segs) {
+    const dx = b.x - a.x, dz = b.z - a.z, L2 = dx * dx + dz * dz;
+    if (L2 < 1) continue;
+    const x0 = Math.min(a.x, b.x) - 6, x1 = Math.max(a.x, b.x) + 6, z0 = Math.min(a.z, b.z) - 6, z1 = Math.max(a.z, b.z) + 6;
+    for (let i = 0; i < N; i++) {
+      const p = line[i];
+      if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) continue;
+      const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / L2));
+      if (Math.hypot(a.x + t * dx - p.x, a.z + t * dz - p.z) > 5) continue;
+      const q = line[(i + 1) % N], ux = q.x - p.x, uz = q.z - p.z;
+      if (Math.abs(ux * dx + uz * dz) / (Math.hypot(ux, uz) * Math.sqrt(L2) || 1) < 0.9) continue; // crossing under or over, not along
+      onStructure[i] = 1;
+    }
+  }
+  let runs = 0;
+  for (let i = 0; i < N; i++) {
+    if (!onStructure[i] || onStructure[(i - 1 + N) % N]) continue;
+    let j = i; while (onStructure[(j + 1) % N] && j - i < N) j++;
+    if (j - i < 3) continue;
+    const pa = toLL(line[i].x, line[i].z), pb = toLL(line[j % N].x, line[j % N].z);
+    carried.push([pa.lon, pa.lat, pb.lon, pb.lat]);
+    runs++;
+  }
+  console.log(`bridges and tunnels from OSM along the line: ${runs}`);
+}
 let raw = demRoad.slice();
+const onWork = new Uint8Array(N);
 for (const [lo1, la1, lo2, la2] of carried) {
   const a = nearestIndex(lo1, la1), b = nearestIndex(lo2, la2);
   if (a.d > 30 || b.d > 30) continue;
   const s = Math.min(a.i, b.i) - 15, e = Math.max(a.i, b.i) + 15, span = e - s;
   if (span > N / 2) continue; // across the start: rare, skip
   const y0 = demRoad[(s + N) % N], y1 = demRoad[e % N];
-  for (let k = 0; k <= span; k++) raw[(s + k + N) % N] = y0 + ((y1 - y0) * k) / span;
+  for (let k = 0; k <= span; k++) { raw[(s + k + N) % N] = y0 + ((y1 - y0) * k) / span; onWork[(s + k + N) % N] = 1; }
 }
 console.log(`bridges and tunnels carried straight: ${carried.length}`);
 
@@ -202,7 +318,7 @@ const smoothRing = (arr, sigma) => {
 // DEM along a valley or forest road wobbles by a few metres every few hundred metres, and each
 // wobble counts as climbing. TV removes bumps whose area (height × length) is under about
 // 2·TV_LAMBDA m² and keeps the long climbs and descents; a Gaussian then rounds the steps it leaves.
-const TV_LAMBDA = Number(process.env.TV_LAMBDA) || cfg.tvLambda || 300;
+const TV_LAMBDA = Number(process.env.TV_LAMBDA) || cfg.tvLambda || (cfg.lidar ? 40 : 300);
 function tvRing(src, lambda) {
   const n = src.length, p = new Float64Array(n), x = new Float64Array(n), tau = 0.24;
   for (let it = 0; it < 6000; it++) {
@@ -284,7 +400,107 @@ for (const c of found) console.log(`climb: km ${(c.from / 1000).toFixed(1)}–${
 // printed): each end moves to the foot (start) or the top (end) within 80 m, so a climb
 // starts at its foot and ends on its top. Used where the finder's span runs long, or for a short
 // steep bump it does not count.
-if (cfg.climbs.length && cfg.climbs.every((c) => c.km)) {
+if (cfg.climbs.length && cfg.climbs.every((c) => c.foot)) {
+  // A real route's climbs: from the mapped foot (a junction, a village) to the mapped top (the
+  // pass), each a point on the road.
+  found = cfg.climbs.map((c) => {
+    const a = nearestIndex(c.foot[0], c.foot[1]), b = nearestIndex(c.top[0], c.top[1]);
+    if (a.d > 25 || b.d > 25) throw new Error(`${c.name}: foot ${Math.round(a.d)} m / top ${Math.round(b.d)} m off the road`);
+    if (b.i <= a.i) throw new Error(`${c.name}: the top comes before the foot`);
+    return { from: a.i, to: b.i, gain: y[b.i] - y[a.i], avg: (y[b.i] - y[a.i]) / (b.i - a.i) };
+  });
+  found.forEach((c, k) => { if (k && c.from <= found[k - 1].to) throw new Error(`${cfg.climbs[k].name} starts before the climb ahead of it ends`); });
+  // Road height from published profiles (house rule): each climb, and each descent that is a
+  // published climb of the other side (`cfg.descents`: from the top to the bottom, profile
+  // counted from the bottom). The road between them keeps the elevation data. `points` are the
+  // heights printed on the profile ([km from the foot, m]), stretched to the stretch's length on
+  // the line and laid relative to the road where the stretch begins. A segment longer than
+  // COARSE_KM keeps its printed end heights but takes its shape from the elevation data (a
+  // coarse profile averages a real dip away); shorter ones are the printed gradient. After each
+  // stretch the road meets the elevation data again by the next one.
+  const COARSE_KM = 1.0;
+  const SHAPE_GRADE = 0.03;
+  const demY = Float64Array.from(y);
+  const stretches = found.map((c, k) => ({ from: c.from, to: c.to, pr: cfg.climbs[k].profile, down: false, name: cfg.climbs[k].name, c }));
+  for (const d of cfg.descents ?? []) {
+    const a = nearestIndex(d.top[0], d.top[1]), b = nearestIndex(d.bottom[0], d.bottom[1]);
+    if (a.d > 25 || b.d > 25) throw new Error(`descent ${d.name}: top ${Math.round(a.d)} m / bottom ${Math.round(b.d)} m off the road`);
+    stretches.push({ from: a.i, to: b.i > a.i ? b.i : b.i + N, pr: d.profile, down: true, name: d.name });
+  }
+  stretches.sort((p, q) => p.from - q.from);
+  let allRound = false;
+  // Lay them in riding order, starting after a stretch of plain road: each one starts from the
+  // road as the one before left it, and the plain road brings it back to the elevation data.
+  {
+    const n = stretches.length;
+    const gapBefore = (k) => { const prev = stretches[(k - 1 + n) % n], cur = stretches[k]; return (k === 0 ? cur.from + N : cur.from) - prev.to > 1; };
+    let k0 = stretches.findIndex((_, k) => gapBefore(k));
+    // Published profiles all the way round (the Sella Ronda): they are laid one after another
+    // from the first, and what the profiles leave over at the end (their heights are rounded) is
+    // spread over the whole lap below.
+    if (k0 < 0) { k0 = 0; allRound = true; }
+    const order = [...stretches.slice(k0), ...stretches.slice(0, k0).map((st) => ({ ...st, from: st.from + N, to: st.to + N }))];
+    stretches.length = 0;
+    stretches.push(...order);
+  }
+  const startY0 = y[stretches[0].from % N];
+  stretches.forEach((st, k) => {
+    // A climb measured on a 1 m model (`profile.lidar`) keeps the road as built from it.
+    if (!st.pr || st.pr.lidar) return;
+    const P = st.pr.points, Lp = P.at(-1)[0], len = st.to - st.from;
+    const ph = (sk) => { for (let q = 0; q + 1 < P.length; q++) if (sk <= P[q + 1][0] || q + 2 === P.length) return P[q][1] + ((P[q + 1][1] - P[q][1]) * (sk - P[q][0])) / (P[q + 1][0] - P[q][0]); return P.at(-1)[1]; };
+    const idx = (sk) => st.from + Math.round((st.down ? 1 - sk / Lp : sk / Lp) * len);
+    const y0 = y[st.from % N], h0 = ph(st.down ? Lp : 0);
+    for (let q = 0; q + 1 < P.length; q++) {
+      const ia = Math.min(idx(P[q][0]), idx(P[q + 1][0])), ib = Math.max(idx(P[q][0]), idx(P[q + 1][0]));
+      const coarse = P[q + 1][0] - P[q][0] > COARSE_KM;
+      for (let i = ia; i <= ib; i++) {
+        const sk = st.down ? Lp * (1 - (i - st.from) / len) : (Lp * (i - st.from)) / len;
+        const f = (i - ia) / Math.max(1, ib - ia);
+        const shape = coarse ? demY[i % N] - (demY[ia % N] + (demY[ib % N] - demY[ia % N]) * f) : 0;
+        y[i % N] = y0 + ph(sk) - h0 + shape;
+      }
+      // The elevation data's shape inside a long segment may not leave the published grade by
+      // more than SHAPE_GRADE either way (it made 12-14 % ramps in 6-8 % segments, mostly where
+      // a hairpin's legs or a short tunnel confuse the 30 m data). Clamped metre by metre, the
+      // part cut off spread over the rest, so the printed end heights stay.
+      if (coarse && ib > ia) {
+        const m = ib - ia, g = (y[ib % N] - y[ia % N]) / m;
+        const dy = new Float64Array(m);
+        for (let j = 0; j < m; j++) dy[j] = y[(ia + j + 1) % N] - y[(ia + j) % N];
+        const lo = g - SHAPE_GRADE, hi = g + SHAPE_GRADE, total = g * m;
+        for (let pass = 0; pass < 60; pass++) {
+          let sum = 0, free = 0;
+          for (let j = 0; j < m; j++) { dy[j] = Math.min(hi, Math.max(lo, dy[j])); sum += dy[j]; }
+          const rest = total - sum;
+          if (Math.abs(rest) < 1e-6) break;
+          for (let j = 0; j < m; j++) if (rest > 0 ? dy[j] < hi : dy[j] > lo) free++;
+          if (!free) break;
+          for (let j = 0; j < m; j++) if (rest > 0 ? dy[j] < hi : dy[j] > lo) dy[j] += rest / free;
+        }
+        for (let j = 0; j < m; j++) y[(ia + j + 1) % N] = y[(ia + j) % N] + dy[j];
+      }
+    }
+    const delta = y[st.to % N] - demY[st.to % N];
+    const next = stretches[k + 1]?.from ?? stretches[0].from + N;
+    for (let i = st.to + 1; i < next; i++) y[i % N] = demY[i % N] + delta * (1 - (i - st.to) / (next - st.to));
+    const gain = y[st.to % N] - y[st.from % N];
+    if (st.c) { st.c.gain = gain; st.c.avg = gain / len; }
+    console.log(`${st.down ? 'descent' : 'climb'} ${st.name}: km ${((st.from % N) / 1000).toFixed(2)}–${((st.to % N) / 1000).toFixed(2)}, ${(len / 1000).toFixed(2)} km on the line vs ${Lp.toFixed(2)} published (${(((len / 1000) / Lp - 1) * 100).toFixed(1)} %), ${Math.round(gain)} m (published ${(st.down ? -1 : 1) * (P.at(-1)[1] - P[0][1])}); the elevation data had ${Math.round(demY[st.to % N] - demY[st.from % N])} m`);
+  });
+  if (allRound) {
+    // The last stretch ended on the first one's start: the difference goes round the lap.
+    const from0 = stretches[0].from % N, y0 = startY0, delta = y[from0] - y0;
+    for (let j = 1; j < N; j++) y[(from0 + j) % N] -= (delta * j) / N;
+    y[from0] = y0;
+    console.log(`profiles all the way round: ${delta.toFixed(1)} m left over, spread over the lap`);
+  }
+  const soft = smoothRing(y, 8);
+  for (let i = 0; i < N; i++) y[i] = soft[i];
+  let mg = 0;
+  for (let i = 0; i < N; i++) mg = Math.max(mg, Math.abs(y[(i + 20) % N] - y[i]) / 20);
+  if (mg > MAX_GRADE + 0.003) throw new Error(`with the published profiles the road reaches ${(mg * 100).toFixed(1)} %`);
+} else if (cfg.climbs.length && cfg.climbs.every((c) => c.km)) {
   found = cfg.climbs.map((c) => {
     const lo = (m) => Math.max(0, Math.min(N - 1, Math.round(m)));
     let from = lo(c.km[0] * 1000), to = lo(c.km[1] * 1000);
@@ -366,7 +582,12 @@ const coarse = grid(demCoarse, COARSE_KM, 100);
 // Near the road, move the terrain onto the road's height (as build.mjs). Fades out by 600 m.
 {
   const samples = [];
-  for (let i = 0; i < N; i += 8) samples.push({ x: line[i].x, z: line[i].z, r: y[i] - demRoad[i] });
+  // A real route (lidar) leaves bridges and tunnels out: a deck over a valley would lift the
+  // valley floor, a bore would sink the mountain. Landscape loops keep their old pull.
+  for (let i = 0; i < N; i += 8) {
+    if (cfg.lidar && onWork[i]) continue;
+    samples.push({ x: line[i].x, z: line[i].z, r: y[i] - (cfg.lidar ? demTile[i] : demRoad[i]) });
+  }
   const H = 100, hash = new Map();
   for (const s of samples) { const k = `${Math.floor(s.x / H)},${Math.floor(s.z / H)}`; if (!hash.has(k)) hash.set(k, []); hash.get(k).push(s); }
   for (const g of [fine, coarse]) {
@@ -407,21 +628,24 @@ if (!fs.existsSync(lakesFile)) {
   for (let i = 0; i < N; i += 250) { const p = toLL(line[i].x, line[i].z); pts.push(`${p.lat.toFixed(5)},${p.lon.toFixed(5)}`); }
   const q = `[out:json][timeout:90];(way(around:300,${pts.join(',')})[natural=water];relation(around:300,${pts.join(',')})[natural=water];);out geom;`;
   let text = '';
-  for (const host of ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+  // The public mirrors are often busy: three rounds, waiting longer each time.
+  for (let k = 0; k < 9 && !text.startsWith('{'); k++) {
+    const host = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'][k % 3];
     try {
       const res = await fetch(host, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'User-Agent': 'route-research/1.0', 'Content-Type': 'application/x-www-form-urlencoded' } });
       text = await res.text();
-      if (text.startsWith('{')) break;
     } catch { /* next mirror */ }
+    if (!text.startsWith('{')) await new Promise((r) => setTimeout(r, 4000 + 3000 * k));
   }
   if (!text.startsWith('{')) throw new Error('Overpass did not answer for the lakes; try again later');
   fs.writeFileSync(lakesFile, text);
 }
 const rings = [];
+const osmName = new Map();
 for (const el of JSON.parse(fs.readFileSync(lakesFile, 'utf8')).elements) {
   const t = el.tags ?? {};
   if (/river|stream|canal|ditch|drain|wastewater/.test(t.water ?? '') || t.waterway) continue;
-  if (el.type === 'way' && el.geometry?.length > 3) rings.push(el.geometry.map((g) => [g.lat, g.lon]));
+  if (el.type === 'way' && el.geometry?.length > 3) { const r = el.geometry.map((g) => [g.lat, g.lon]); rings.push(r); if (t.name) osmName.set(r, t.name); }
   if (el.type === 'relation') {
     // Join the outer members end to end into rings.
     const parts = (el.members ?? []).filter((m) => m.role === 'outer' && m.geometry?.length > 1).map((m) => m.geometry.map((g) => [g.lat, g.lon]));
@@ -438,7 +662,7 @@ for (const el of JSON.parse(fs.readFileSync(lakesFile, 'utf8')).elements) {
           parts.splice(k, 1); grown = true; break;
         }
       }
-      if (ring.length > 3) rings.push(ring);
+      if (ring.length > 3) { rings.push(ring); if (t.name) osmName.set(ring, t.name); }
     }
   }
 }
@@ -448,7 +672,10 @@ const inRing = (px, pz, r) => { let inside = false; for (let i = 0, j = r.x.leng
 const ringDist = (px, pz, r) => { let best = Infinity; for (let i = 0, j = r.x.length - 1; i < r.x.length; j = i++) { const dx = r.x[i] - r.x[j], dz = r.z[i] - r.z[j], l2 = dx * dx + dz * dz || 1; const t = Math.max(0, Math.min(1, ((px - r.x[j]) * dx + (pz - r.z[j]) * dz) / l2)); best = Math.min(best, Math.hypot(px - (r.x[j] + dx * t), pz - (r.z[j] + dz * t))); } return best; };
 const lakes = [];
 for (const latlon of rings) {
-  const r = ringXZ(latlon);
+  // A big lake (Lake Como's outline has thousands of points) is simplified to 3 m, well under a
+  // terrain cell; small ones are kept as mapped.
+  const full = ringXZ(latlon);
+  const r = full.x.length > 400 ? simplifyRing(full.x, full.z, 3) : full;
   const a = area(r);
   if (a < 20000) continue;
   let shore = Infinity, crosses = false;
@@ -477,9 +704,55 @@ for (const latlon of rings) {
   const byDem = hs.length >= 3 ? hs[Math.floor(hs.length * 0.5)] - 0.3 : Infinity;
   const level = Math.min(byRoad, byDem);
   if (!Number.isFinite(level)) continue;
-  const label = `lake ${lakes.length + 1}`;
+  // A real route shows the lake's real name; a landscape loop a plain label.
+  const label = (REAL && osmName.get(latlon)) || `lake ${lakes.length + 1}`;
   console.log(`${label}: ${(a / 1e4).toFixed(1)} ha, shore ${shore.toFixed(0)} m from the road, water ${level.toFixed(1)} m`);
   lakes.push({ name: label, level: Math.round(level * 10) / 10, ...r });
+}
+
+// ---------------------------------------------------------------- the sea (real routes on a coast)
+// `sea: '<name>'` in a route's config: the sea from the OpenStreetMap coastline over the whole
+// terrain box (sea.mjs), as one more mapped water area at 0 m (cached in data/osm/loop-<id>-coast.json).
+if (cfg.sea) {
+  const corners = [[coarse.x0, coarse.z0], [coarse.x0 + (coarse.w - 1) * coarse.cell, coarse.z0 + (coarse.h - 1) * coarse.cell]].map(([x, z]) => toLL(x, z));
+  const box = { west: Math.min(corners[0].lon, corners[1].lon), east: Math.max(corners[0].lon, corners[1].lon), south: Math.min(corners[0].lat, corners[1].lat), north: Math.max(corners[0].lat, corners[1].lat) };
+  const coastFile = path.join(ROOT, `data/osm/loop-${id}-coast.json`);
+  if (!fs.existsSync(coastFile)) {
+    const m = 0.05;
+    const q = `[out:json][timeout:120];way[natural=coastline](${box.south - m},${box.west - m},${box.north + m},${box.east + m});out geom;`;
+    let text = '';
+    for (let k = 0; k < 9 && !text.startsWith('{'); k++) {
+      const host = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'][k % 3];
+      try { text = await (await fetch(host, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'User-Agent': 'route-research/1.0', 'Content-Type': 'application/x-www-form-urlencoded' } })).text(); } catch { /* next */ }
+      if (!text.startsWith('{')) await new Promise((r) => setTimeout(r, 5000));
+    }
+    if (!text.startsWith('{')) throw new Error('Overpass did not answer for the coastline; try again later');
+    fs.writeFileSync(coastFile, text);
+  }
+  const dropped = [];
+  const seaList = [];
+  const rings = seaRings(JSON.parse(fs.readFileSync(coastFile, 'utf8')).elements.filter((w) => w.geometry), box, dropped);
+  for (const d of new Set(dropped)) console.log(`!! sea: ${d}`);
+  for (const ringLL of rings) {
+    const full = ringXZ(ringLL.map(([lon, lat]) => [lat, lon]));
+    // 3 m is well under a terrain cell; the coast keeps its coves.
+    const r = simplifyRing(full.x, full.z, 3);
+    if (area(r) < 20000) continue;
+    let over = 0, at = -1;
+    for (let i = 0; i < N; i += 2) if (inRing(line[i].x, line[i].z, r) && ringDist(line[i].x, line[i].z, r) > 12) { over++; if (at < 0) at = i; }
+    if (over) console.log(`!! the road is over the sea for ${over * 2} m from km ${(at / 1000).toFixed(2)} (a bridge, a tunnel under a cape, or a coastline drawn across the road)`);
+    console.log(`${cfg.sea}: ${(area(r) / 1e6).toFixed(1)} km², ${r.x.length} points (${full.x.length} before simplifying)`);
+    seaList.push({ name: cfg.sea, level: 0, ...r });
+  }
+  // Bays and harbour basins are mapped as water inside the coastline too: they are the sea, so
+  // they are not drawn a second time.
+  for (let k = lakes.length - 1; k >= 0; k--) {
+    const l = lakes[k];
+    let inSea = 0;
+    for (let i = 0; i < l.x.length; i++) if (seaList.some((r) => inRing(l.x[i], l.z[i], r) || ringDist(l.x[i], l.z[i], r) < 30)) inSea++;
+    if (inSea > l.x.length / 2) { console.log(`${l.name} is part of the sea: drawn as the sea`); lakes.splice(k, 1); }
+  }
+  lakes.push(...seaList);
 }
 
 // ---------------------------------------------------------------- loop file
@@ -491,13 +764,15 @@ const loop = {
   name: cfg.name,
   description: cfg.description,
   difficulty: cfg.difficulty,
-  landscape: cfg.landscape,
+  ...(REAL ? { country: cfg.country } : { landscape: cfg.landscape }),
   scenery,
   flora,
   climbs,
   towns,
   track: {
-    source: `Road line${lakes.length ? ' and lakes' : ''} © OpenStreetMap contributors (ODbL), routed with BRouter. Terrain and road height: Terrain Tiles (SRTM and others).`,
+    source: REAL
+      ? `Road line, towns${lakes.length ? ', lakes' : ''}, tunnels and bridges © OpenStreetMap contributors (ODbL), routed with BRouter. Climbs: published profiles (${[...new Set(cfg.climbs.flatMap((c) => c.profile?.sources ?? []).map((u) => new URL(u).hostname.replace(/^(www|profils)\./, '')))].join(', ')}). Terrain and the road between climbs: Terrain Tiles (SRTM and others).`
+      : `Road line${lakes.length ? ' and lakes' : ''} © OpenStreetMap contributors (ODbL), routed with BRouter. Terrain and road height: Terrain Tiles (SRTM and others).`,
     origin: { lat: +lat0.toFixed(7), lon: +lon0.toFixed(7) },
     loop: true,
     ...(lakes.length ? { places: { lakes, lots: [] } } : {}),
@@ -509,8 +784,11 @@ const loop = {
     terrain: { file: `${id}.bin`, grids: [fine, coarse].map(({ x0, z0, cell, w, h }) => ({ x0, z0, cell, w, h })) },
   },
 };
-fs.mkdirSync(path.join(ROOT, 'src/routes/real/loops'), { recursive: true });
-fs.writeFileSync(path.join(ROOT, `src/routes/real/loops/${id}.json`), JSON.stringify(loop));
+fs.mkdirSync(path.join(ROOT, OUT_DIR), { recursive: true });
+fs.writeFileSync(path.join(ROOT, `${OUT_DIR}/${id}.json`), JSON.stringify(loop));
 let up = 0;
 for (let i = 1; i <= N; i++) up += Math.max(0, y[i % N] - y[i - 1]);
 console.log(`wrote loop ${id}: ${(N / 1000).toFixed(2)} km, ${Math.round(up)} m up, ${out.length} points, ${secLen.length} sections; terrain ${(bin.length / 1024).toFixed(0)} KB (fine ${fine.w}×${fine.h}, coarse ${coarse.w}×${coarse.h})`);
+// A real route has the real place's land cover (forest, meadow, rock, scree, water) like the
+// real climbs (cover.mjs, written into the route file and <id>.cover.bin). Skip with NO_COVER=1.
+if (REAL && !process.env.NO_COVER) await buildCover(id);

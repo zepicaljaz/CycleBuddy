@@ -1,0 +1,265 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 205.2,
+   "to": 213.5,
+   "osm": [
+    435023074
+   ],
+   "name": "Via Luigi Cadorna",
+   "length": 8
+  },
+  {
+   "kind": "bridge",
+   "from": 587.6,
+   "to": 596.1,
+   "osm": [
+    90176813
+   ],
+   "name": "Via Luigi Cadorna",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 9022.3,
+   "to": 9029.6,
+   "osm": [
+    192249255
+   ],
+   "name": "Via Valassina",
+   "length": 7
+  },
+  {
+   "kind": "bridge",
+   "from": 13400.1,
+   "to": 13405.4,
+   "osm": [
+    192249254
+   ],
+   "name": "Via Provinciale",
+   "length": 5
+  },
+  {
+   "kind": "bridge",
+   "from": 15991.2,
+   "to": 16010.2,
+   "osm": [
+    192249252
+   ],
+   "name": "Strada provinciale 41 Vallassina",
+   "length": 19
+  },
+  {
+   "kind": "bridge",
+   "from": 16846.3,
+   "to": 16885.2,
+   "osm": [
+    192249251,
+    192249232
+   ],
+   "name": "Strada provinciale 41 Vallassina",
+   "length": 39
+  },
+  {
+   "kind": "bridge",
+   "from": 17193.6,
+   "to": 17206,
+   "osm": [
+    192156676
+   ],
+   "name": "Strada provinciale 41 Vallassina",
+   "length": 12
+  },
+  {
+   "kind": "bridge",
+   "from": 17326.9,
+   "to": 17336.6,
+   "osm": [
+    192156678
+   ],
+   "name": "Strada provinciale 41 Vallassina",
+   "length": 10
+  },
+  {
+   "kind": "bridge",
+   "from": 17603.8,
+   "to": 17615,
+   "osm": [
+    192156679
+   ],
+   "name": "Strada provinciale 41 Vallassina",
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 17722.2,
+   "to": 17733.9,
+   "osm": [
+    192156682
+   ],
+   "name": "Strada provinciale 41 Vallassina",
+   "length": 12
+  },
+  {
+   "kind": "bridge",
+   "from": 18068.1,
+   "to": 18076,
+   "osm": [
+    192156680
+   ],
+   "name": "Via Provinciale",
+   "length": 8
+  },
+  {
+   "kind": "bridge",
+   "from": 18414.2,
+   "to": 18465,
+   "osm": [
+    192156683
+   ],
+   "name": "Via Provinciale",
+   "length": 51
+  },
+  {
+   "kind": "bridge",
+   "from": 18709.6,
+   "to": 18720.9,
+   "osm": [
+    192156677
+   ],
+   "name": "Via Provinciale",
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 18983.1,
+   "to": 18992.2,
+   "osm": [
+    192156681
+   ],
+   "name": "Via Provinciale",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 20595.8,
+   "to": 20604,
+   "osm": [
+    192156705
+   ],
+   "length": 8
+  },
+  {
+   "kind": "tunnel",
+   "from": 22085.4,
+   "to": 22160.4,
+   "osm": [
+    192156697
+   ],
+   "name": "Via Circonvallazione",
+   "length": 75
+  },
+  {
+   "kind": "bridge",
+   "from": 24116.9,
+   "to": 24125.8,
+   "osm": [
+    206873304
+   ],
+   "name": "Via Aldo Moro",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 26316.4,
+   "to": 26326.9,
+   "osm": [
+    218314809
+   ],
+   "name": "Via Milano",
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 27540.9,
+   "to": 27545.3,
+   "osm": [
+    337213912
+   ],
+   "name": "Via Milano",
+   "length": 4
+  },
+  {
+   "kind": "bridge",
+   "from": 27637,
+   "to": 27644.1,
+   "osm": [
+    218314807
+   ],
+   "name": "Via Milano",
+   "length": 7
+  },
+  {
+   "kind": "bridge",
+   "from": 27755.5,
+   "to": 27763.8,
+   "osm": [
+    218314808
+   ],
+   "name": "Via Milano",
+   "length": 8
+  },
+  {
+   "kind": "bridge",
+   "from": 28248.1,
+   "to": 28259.7,
+   "osm": [
+    218314810
+   ],
+   "name": "Via Milano",
+   "length": 12
+  },
+  {
+   "kind": "tunnel",
+   "from": 29324.5,
+   "to": 29350.3,
+   "osm": [
+    337213928
+   ],
+   "name": "Via Bezzecca",
+   "length": 26
+  },
+  {
+   "kind": "bridge",
+   "from": 31742.4,
+   "to": 31756.9,
+   "osm": [
+    318871155
+   ],
+   "name": "Strada statale 583 Lariana",
+   "length": 14
+  },
+  {
+   "kind": "bridge",
+   "from": 32266.4,
+   "to": 32276.2,
+   "osm": [
+    309116814
+   ],
+   "name": "Via Giuseppe Garibaldi",
+   "length": 10
+  },
+  {
+   "kind": "bridge",
+   "from": 32310.1,
+   "to": 32329.2,
+   "osm": [
+    435426309
+   ],
+   "name": "Via Giuseppe Garibaldi",
+   "length": 19
+  }
+ ]
+}

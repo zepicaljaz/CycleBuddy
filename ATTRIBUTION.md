@@ -30,6 +30,25 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   the loop's via points with **BRouter** (brouter.de, open-source router over OpenStreetMap
   data); the router's answer is kept in `data/osm/loop-<id>.json`. © OpenStreetMap
   contributors, ODbL, as above. Road height and terrain from the Terrain Tiles below.
+- **Real routes** (`src/routes/real/routes/*.json`, list A, built by
+  `scripts/real-track/build-loop.mjs` with `scripts/real-track/roadheight.mjs`): road line,
+  bridges, tunnels, coastline and lakes from OpenStreetMap via BRouter and Overpass (ODbL, as
+  above). Road height from the national terrain models, sampled every 10 m along the road:
+  - France (Col d'Èze, Lake Annecy): IGN RGE ALTI 1 m, © IGN, Licence Ouverte 2.0.
+  - Spain (Mallorca, Els Àngels): MDT05, © Instituto Geográfico Nacional (CNIG), CC BY 4.0.
+  - Italy (Madonna del Ghisallo): DTM 5x5, © Regione Lombardia (geoportale.regione.lombardia.it).
+  - USA (Old La Honda): USGS 3D Elevation Program, public domain.
+  - Netherlands (Vaals): AHN DTM 0.5 m, Rijkswaterstaat, CC0.
+  - Belgium (Gemmenich): Relief de la Wallonie, MNT 2021-2022, © SPW, CC BY 4.0.
+  - England (Cheddar): Environment Agency LiDAR composite DTM 1 m, © Environment Agency, Open
+    Government Licence v3.0.
+  - Australia (Dandenongs): Vicmap Elevation 10 m DEM, © State of Victoria, CC BY 4.0.
+  Climb and descent heights where a profile is published (figures only, read from the charts or
+  kilometre tables): cyclefiesta.com, cols-cyclisme.com and cyclingdolomites.com (Sella Ronda
+  passes, Col d'Èze, Mallorca, Ghisallo, Els Àngels), quaeldich.de
+  (Vaalserberg from Vaalsbroek), Stanford's Old La Honda profile, theclimbingcyclist.com (the 1
+  in 20), checked against climbfinder.com and bikeclimbs.com listings. Every source is listed on
+  its climb in `scripts/real-track/routes.mjs`.
 - **Terrain:** Terrain Tiles on AWS Open Data (Mapzen/Tilezen). Sources include SRTM
   (NASA, public domain) and EU-DEM, produced using Copernicus data and information
   funded by the European Union.

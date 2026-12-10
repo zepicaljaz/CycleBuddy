@@ -1,0 +1,76 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 8097.5,
+   "to": 8116.2,
+   "osm": [
+    37427679
+   ],
+   "name": "Route d'Annecy",
+   "length": 19
+  },
+  {
+   "kind": "bridge",
+   "from": 8914.6,
+   "to": 8925.7,
+   "osm": [
+    232222029
+   ],
+   "name": "Route d'Albertville",
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 16017,
+   "to": 16028.8,
+   "osm": [
+    463013889
+   ],
+   "name": "Route d'Annecy",
+   "length": 12
+  },
+  {
+   "kind": "bridge",
+   "from": 17298.6,
+   "to": 17316.7,
+   "osm": [
+    903200372,
+    248369877
+   ],
+   "name": "Pont Monnet",
+   "length": 18
+  },
+  {
+   "kind": "bridge",
+   "from": 18635.4,
+   "to": 18651,
+   "osm": [
+    248369879
+   ],
+   "name": "Route de Talloires",
+   "length": 16
+  },
+  {
+   "kind": "bridge",
+   "from": 23219.3,
+   "to": 23235.3,
+   "osm": [
+    39010910
+   ],
+   "name": "Route d'Angon",
+   "length": 16
+  },
+  {
+   "kind": "bridge",
+   "from": 37294.9,
+   "to": 37325.4,
+   "osm": [
+    23281478
+   ],
+   "name": "Pont de la Halle",
+   "length": 31
+  }
+ ]
+}

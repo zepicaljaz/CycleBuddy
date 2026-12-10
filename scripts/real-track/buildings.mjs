@@ -46,8 +46,9 @@ const MINOR = new Set([
 
 async function overpass(q) {
   let last;
-  for (const url of ENDPOINTS) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+  // Public mirrors are often busy: go round them a few times, waiting longer each round.
+  for (let round = 0; round < 4; round++) for (const url of ENDPOINTS) {
+    for (let attempt = 0; attempt < 1; attempt++) {
       try {
         const res = await fetch(url, {
           method: 'POST',
@@ -59,8 +60,8 @@ async function overpass(q) {
         return await res.json();
       } catch (e) {
         last = e;
-        console.warn(String(e));
-        await new Promise((r) => setTimeout(r, 3000));
+        console.warn(String(e).slice(0, 120));
+        await new Promise((r) => setTimeout(r, 4000 + round * 6000));
       }
     }
   }
@@ -69,7 +70,8 @@ async function overpass(q) {
 
 /** The way up: track points from the valley end to just past the published climb, with distances. */
 function upLine(track) {
-  const upTo = track.sections[0] + track.sections[1] + 30;
+  // A real route (a loop ridden one way) uses its whole line.
+  const upTo = track.loop ? Infinity : track.sections[0] + track.sections[1] + 30;
   const xs = [];
   const zs = [];
   const cum = [];
@@ -115,14 +117,21 @@ const r1 = (v) => Math.round(v * 10) / 10;
 const fetchAgain = process.argv.includes('--fetch');
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const trackDir = path.join(ROOT, 'src/routes/real/tracks');
-const ids = fs.readdirSync(trackDir).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+// Real routes (src/routes/real/routes/<id>.json, list A) have real towns too: the track is in
+// the file's `track`, the towns (metres along the loop) beside it.
+const routeDir = path.join(ROOT, 'src/routes/real/routes');
+const ids = [
+  ...fs.readdirSync(trackDir).filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), path.join(trackDir, f)]),
+  ...(fs.existsSync(routeDir) ? fs.readdirSync(routeDir).filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), path.join(routeDir, f)]) : []),
+];
 const outDir = path.join(ROOT, 'src/routes/real/towns');
 fs.mkdirSync(outDir, { recursive: true });
 
-for (const id of ids) {
+for (const [id, file] of ids) {
   if (only.length && !only.includes(id)) continue;
-  const track = JSON.parse(fs.readFileSync(path.join(trackDir, `${id}.json`), 'utf8'));
-  const towns = track.towns ?? (track.town ? [track.town] : []);
+  const read = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const track = read.track ?? read;
+  const towns = read.track ? read.towns : track.towns ?? (track.town ? [track.town] : []);
   const out = path.join(outDir, `${id}.json`);
   if (!towns.length) {
     if (fs.existsSync(out)) fs.rmSync(out);

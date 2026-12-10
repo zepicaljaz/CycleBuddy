@@ -1,0 +1,278 @@
+// Road heights from national high-resolution terrain models, for real routes (`lidar` in a
+// routes.mjs config). The 30 m Terrain Tiles mix a lake, a cliff or the far side of a hairpin
+// into a road; these models are 1-5 m and the road's own ground. Bare earth: bridges and tunnels
+// are carried straight by the caller.
+//
+//   ign-fr  IGN RGE ALTI (1 m), Géoplateforme altimetry service, points. Licence Ouverte 2.0.
+//   ign-es  IGN/CNIG MDT05 (5 m), WCS 2.0 servicios.idee.es/wcs-inspire/mdt, 0.01° ArcGrid
+//           tiles in lat/lon, cached in data/dem-cache/ign-es. CC BY 4.0 (scne.es / IGN).
+//   rl-it   Regione Lombardia DTM 5x5 (2015), ArcGIS ImageServer getSamples, points.
+//   wal-be  Wallonia lidar DTM 2021-2022 (0.5 m), MapServer identify, points. CC BY 4.0.
+//   ahn-nl  AHN DTM 0.5 m (Netherlands), PDOK WCS, tiles. CC0.
+//   ea-uk   Environment Agency LiDAR composite DTM 1 m (England), WCS, tiles. OGL v3.
+//   usgs-3dep  USGS 3D Elevation Program, best available (1 m lidar in the Bay Area), the
+//           national ImageServer's getSamples, points. Public domain.
+//   vic-10m Vicmap Elevation 10 m DEM (Victoria), the state's tiled ImageServer (LERC tiles,
+//           level 15, ~4.8 m pixels), cached in data/dem-cache/vic-10m. CC BY 4.0. Needs the
+//           `lerc` decoder package (devDependency). The 30 m tiles read the forest canopy on the
+//           Dandenongs, up to 37 m above the road.
+//
+// roadHeights(provider, pts) → Float64Array of metres (NaN where the model has no data) for
+// pts = [[lon, lat], ...].
+import fs from 'node:fs';
+import path from 'node:path';
+
+const UA = { 'User-Agent': 'route-research/1.0' };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function ignFr(pts) {
+  const z = [];
+  for (let a = 0; a < pts.length; a += 150) {
+    const part = pts.slice(a, a + 150);
+    const url = 'https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?resource=ign_rge_alti_wld&zonly=true'
+      + `&lon=${part.map((p) => p[0].toFixed(6)).join('|')}&lat=${part.map((p) => p[1].toFixed(6)).join('|')}`;
+    let ok = null;
+    for (let k = 0; k < 6 && !ok; k++) {
+      try { const r = await fetch(url, { headers: UA }); if (r.ok) ok = (await r.json()).elevations; } catch { /* retry */ }
+      if (!ok) await wait(2000 + 2000 * k);
+    }
+    if (!ok || ok.length !== part.length) throw new Error('RGE ALTI service did not answer; try again later');
+    z.push(...ok.map((v) => (v > -1000 ? v : NaN)));
+  }
+  return Float64Array.from(z);
+}
+
+function parseAsc(text) {
+  const at = text.indexOf('ncols');
+  const lines = text.slice(at).split('\n');
+  const head = {};
+  let k = 0;
+  for (; k < lines.length; k++) { const m = lines[k].trim().match(/^([a-zA-Z_]+)\s+(-?[\d.eE+-]+)$/); if (!m) break; head[m[1].toLowerCase()] = +m[2]; }
+  const vals = lines.slice(k).join(' ').split(/\s+/).filter((s) => s && !s.startsWith('--')).map(Number);
+  const { ncols: w, nrows: h, xllcorner: x0, yllcorner: y0, cellsize: cs } = head;
+  const nodata = head.nodata_value ?? -9999;
+  if (!(w > 0 && h > 0) || vals.length < w * h) throw new Error('bad ArcGrid tile');
+  return { w, h, x0, y0, cs, nodata, v: Float64Array.from(vals.slice(0, w * h)) };
+}
+
+async function ignEs(pts, cacheDir) {
+  const dir = path.join(cacheDir, 'ign-es');
+  fs.mkdirSync(dir, { recursive: true });
+  const T = 0.01, PAD = 0.0003, tiles = new Map();
+  const tileOf = async (ty, tx) => {
+    const key = `${ty}_${tx}`;
+    if (tiles.has(key)) return tiles.get(key);
+    const file = path.join(dir, `${key}.asc`);
+    if (!fs.existsSync(file)) {
+      const s = ty * T - PAD, n = (ty + 1) * T + PAD, w = tx * T - PAD, e = (tx + 1) * T + PAD;
+      const url = 'https://servicios.idee.es/wcs-inspire/mdt?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=Elevacion4258_5&FORMAT=ArcGrid'
+        + `&SUBSET=Lat(${s.toFixed(4)},${n.toFixed(4)})&SUBSET=Long(${w.toFixed(4)},${e.toFixed(4)})`;
+      let text = '';
+      for (let k = 0; k < 6 && !text.includes('ncols'); k++) {
+        try { text = await (await fetch(url, { headers: UA })).text(); } catch { /* retry */ }
+        if (!text.includes('ncols')) await wait(2000 + 2000 * k);
+      }
+      if (!text.includes('ncols')) throw new Error('IGN-ES WCS did not answer; try again later');
+      fs.writeFileSync(file, text.slice(text.indexOf('ncols')).split('\n--')[0]);
+    }
+    const g = parseAsc(fs.readFileSync(file, 'utf8'));
+    tiles.set(key, g);
+    return g;
+  };
+  const out = new Float64Array(pts.length);
+  for (let i = 0; i < pts.length; i++) {
+    const [lon, lat] = pts[i];
+    const g = await tileOf(Math.floor(lat / T), Math.floor(lon / T));
+    // cell centres: column c at x0 + (c + 0.5) cs, row r (from the top) at y0 + (h - r - 0.5) cs
+    const fx = (lon - g.x0) / g.cs - 0.5, fy = g.h - (lat - g.y0) / g.cs - 0.5;
+    const c = Math.max(0, Math.min(g.w - 2, Math.floor(fx))), r = Math.max(0, Math.min(g.h - 2, Math.floor(fy)));
+    const tx = Math.max(0, Math.min(1, fx - c)), ty = Math.max(0, Math.min(1, fy - r));
+    const q = [g.v[r * g.w + c], g.v[r * g.w + c + 1], g.v[(r + 1) * g.w + c], g.v[(r + 1) * g.w + c + 1]];
+    out[i] = q.some((v) => v === g.nodata || v < -1000) ? NaN : (q[0] * (1 - tx) + q[1] * tx) * (1 - ty) + (q[2] * (1 - tx) + q[3] * tx) * ty;
+  }
+  return out;
+}
+
+// An ArcGIS ImageServer with getSamples (points in lon/lat, bilinear): Lombardy's DTM 5x5.
+function imageServer(base) {
+  return async (pts) => {
+    const z = [];
+    for (let a = 0; a < pts.length; a += 200) {
+      const part = pts.slice(a, a + 200);
+      const geometry = JSON.stringify({ points: part.map((p) => [+p[0].toFixed(6), +p[1].toFixed(6)]), spatialReference: { wkid: 4326 } });
+      const body = new URLSearchParams({ geometry, geometryType: 'esriGeometryMultipoint', returnFirstValueOnly: 'true', interpolation: 'RSP_BilinearInterpolation', f: 'json' });
+      let ok = null;
+      for (let k = 0; k < 6 && !ok; k++) {
+        try {
+          const r = await fetch(`${base}/getSamples`, { method: 'POST', body, headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' } });
+          const j = await r.json();
+          if (Array.isArray(j.samples)) {
+            const v = new Array(part.length).fill(NaN);
+            for (const s of j.samples) { const x = parseFloat(s.value); if (Number.isFinite(x) && x > -1000) v[s.locationId] = x; }
+            ok = v;
+          }
+        } catch { /* retry */ }
+        if (!ok) await wait(2000 + 2000 * k);
+      }
+      if (!ok) throw new Error(`${base} did not answer; try again later`);
+      z.push(...ok);
+    }
+    return Float64Array.from(z);
+  };
+}
+
+// A WCS 2.0 that cuts and reprojects to lon/lat GeoTIFF (float): 0.005° tiles round the road,
+// cached in data/dem-cache/<key>. AHN (Netherlands), the Environment Agency's LiDAR composite.
+function wcsTiff(key, url, coverage, T = 0.005) {
+  return async (pts, cacheDir) => {
+    const { fromArrayBuffer } = await import('geotiff');
+    const dir = path.join(cacheDir, key);
+    fs.mkdirSync(dir, { recursive: true });
+    const PAD = 0.0002, tiles = new Map();
+    const tileOf = async (ty, tx) => {
+      const k = `${ty}_${tx}`;
+      if (tiles.has(k)) return tiles.get(k);
+      const file = path.join(dir, `${k}.tif`);
+      if (!fs.existsSync(file)) {
+        const s = ty * T - PAD, n = (ty + 1) * T + PAD, w = tx * T - PAD, e = (tx + 1) * T + PAD;
+        const crs = 'http://www.opengis.net/def/crs/EPSG/0/4326';
+        const q = `${url}?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=${coverage}&FORMAT=image/tiff&SUBSETTINGCRS=${crs}&OUTPUTCRS=${crs}`
+          + `&SUBSET=Lat(${s.toFixed(5)},${n.toFixed(5)})&SUBSET=Long(${w.toFixed(5)},${e.toFixed(5)})`;
+        let buf = null;
+        for (let a = 0; a < 8 && !buf; a++) {
+          try {
+            const r = await fetch(q, { headers: UA });
+            const b = Buffer.from(await r.arrayBuffer());
+            if (r.ok && (b[0] === 0x49 || b[0] === 0x4d)) buf = b;
+          } catch { /* retry */ }
+          if (!buf) await wait(3000 + 4000 * a);
+        }
+        if (!buf) throw new Error(`${key} WCS did not answer; try again later`);
+        fs.writeFileSync(file, buf);
+      }
+      const b = fs.readFileSync(file);
+      const tif = await fromArrayBuffer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
+      const im = await tif.getImage();
+      const [ox, oy] = im.getOrigin(), [rx, ry] = im.getResolution();
+      const g = { w: im.getWidth(), h: im.getHeight(), ox, oy, rx, ry, nodata: im.getGDALNoData(), v: (await im.readRasters())[0] };
+      tiles.set(k, g);
+      return g;
+    };
+    const out = new Float64Array(pts.length);
+    for (let i = 0; i < pts.length; i++) {
+      const [lon, lat] = pts[i];
+      const g = await tileOf(Math.floor(lat / T), Math.floor(lon / T));
+      const fx = (lon - g.ox) / g.rx - 0.5, fy = (lat - g.oy) / g.ry - 0.5;
+      const c = Math.max(0, Math.min(g.w - 2, Math.floor(fx))), r = Math.max(0, Math.min(g.h - 2, Math.floor(fy)));
+      const tx = Math.max(0, Math.min(1, fx - c)), ty = Math.max(0, Math.min(1, fy - r));
+      const q = [g.v[r * g.w + c], g.v[r * g.w + c + 1], g.v[(r + 1) * g.w + c], g.v[(r + 1) * g.w + c + 1]];
+      out[i] = q.some((v) => !Number.isFinite(v) || v === g.nodata || v < -1000 || v > 1e30) ? NaN : (q[0] * (1 - tx) + q[1] * tx) * (1 - ty) + (q[2] * (1 - tx) + q[3] * tx) * ty;
+    }
+    return out;
+  };
+}
+
+// An ArcGIS MapServer raster layer read with identify, one point a request (6 at a time):
+// Wallonia's 2021-2022 lidar DTM. Outside its area it answers no value.
+function mapServerIdentify(base) {
+  return async (pts) => {
+    const out = new Float64Array(pts.length).fill(NaN);
+    let next = 0;
+    const one = async (i) => {
+      const [lon, lat] = pts[i];
+      const q = `${base}/identify?geometry=${lon.toFixed(6)},${lat.toFixed(6)}&geometryType=esriGeometryPoint&sr=4326&tolerance=0`
+        + `&mapExtent=${(lon - 0.01).toFixed(6)},${(lat - 0.01).toFixed(6)},${(lon + 0.01).toFixed(6)},${(lat + 0.01).toFixed(6)}&imageDisplay=400,400,96&layers=all&returnGeometry=false&f=json`;
+      for (let a = 0; a < 6; a++) {
+        try {
+          const j = await (await fetch(q, { headers: UA })).json();
+          if (Array.isArray(j.results)) {
+            const v = parseFloat(j.results[0]?.attributes?.['Stretch.Pixel Value'] ?? j.results[0]?.attributes?.['Pixel Value']);
+            if (Number.isFinite(v) && v > -1000) out[i] = v;
+            return;
+          }
+        } catch { /* retry */ }
+        await wait(1500 + 2000 * a);
+      }
+      throw new Error(`${base} did not answer; try again later`);
+    };
+    await Promise.all(Array.from({ length: 6 }, async () => { while (next < pts.length) await one(next++); }));
+    return out;
+  };
+}
+
+// An ArcGIS tiled ImageServer with LERC tiles in Web Mercator (Vicmap's 10 m DEM): level-15
+// tiles cached in data/dem-cache/<key>, read bilinear.
+function lercTiles(key, base, Z = 15) {
+  return async (pts, cacheDir) => {
+    let Lerc;
+    try { Lerc = (await import('lerc')).default; } catch { throw new Error(`${key} needs the lerc package: npm i -D lerc@3`); }
+    const dir = path.join(cacheDir, key);
+    fs.mkdirSync(dir, { recursive: true });
+    const R = 6378137, O = 20037508.342787, res = (2 * O) / 256 / 2 ** Z, tiles = new Map();
+    const tileOf = async (r, c) => {
+      const k = `${Z}_${r}_${c}`;
+      if (tiles.has(k)) return tiles.get(k);
+      const file = path.join(dir, `${k}.lerc`);
+      if (!fs.existsSync(file)) {
+        let buf = null;
+        for (let a = 0; a < 6 && !buf; a++) {
+          try {
+            const res2 = await fetch(`${base}/tile/${Z}/${r}/${c}`, { headers: UA });
+            if (res2.ok) buf = Buffer.from(await res2.arrayBuffer());
+            else if (res2.status === 404) buf = Buffer.alloc(0);
+          } catch { /* retry */ }
+          if (!buf) await wait(2000 + 3000 * a);
+        }
+        if (!buf) throw new Error(`${key} tiles did not answer; try again later`);
+        fs.writeFileSync(file, buf);
+      }
+      const b = fs.readFileSync(file);
+      const t = b.length ? Lerc.decode(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)) : null;
+      tiles.set(k, t);
+      return t;
+    };
+    const at = async (gx, gy) => {
+      const c = Math.floor(gx / 256), r = Math.floor(gy / 256), t = await tileOf(r, c);
+      if (!t) return NaN;
+      const i = gy - r * 256, j = gx - c * 256, ok = !t.maskData || t.maskData[i * t.width + j];
+      return ok ? t.pixels[0][i * t.width + j] : NaN;
+    };
+    const out = new Float64Array(pts.length);
+    for (let i = 0; i < pts.length; i++) {
+      const [lon, lat] = pts[i];
+      const x = (lon * Math.PI / 180) * R, y = Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * R;
+      const fx = (x + O) / res - 0.5, fy = (O - y) / res - 0.5, gx = Math.floor(fx), gy = Math.floor(fy), tx = fx - gx, ty = fy - gy;
+      const q = [await at(gx, gy), await at(gx + 1, gy), await at(gx, gy + 1), await at(gx + 1, gy + 1)];
+      out[i] = q.some((v) => !Number.isFinite(v) || v < -1000) ? NaN : (q[0] * (1 - tx) + q[1] * tx) * (1 - ty) + (q[2] * (1 - tx) + q[3] * tx) * ty;
+    }
+    return out;
+  };
+}
+
+export const ROAD_HEIGHT_SOURCES = {
+  'vic-10m': { name: 'Vicmap Elevation 10 m DEM', credit: 'Vicmap Elevation © State of Victoria (CC BY 4.0)', get: lercTiles('vic-10m', 'https://tiles-ap1.arcgis.com/P744lA0wf4LlBZ84/arcgis/rest/services/Vicmap_10m_DEM/ImageServer'), cache: 'tiles' },
+  'wal-be': { name: 'SPW Wallonia lidar DTM 2021-2022 (0.5 m)', credit: 'Relief de la Wallonie, MNT 2021-2022 © SPW (CC BY 4.0)', get: mapServerIdentify('https://geoservices.wallonie.be/arcgis/rest/services/RELIEF/WALLONIE_MNT_2021_2022/MapServer'), cache: 'points' },
+  'ahn-nl': { name: 'AHN DTM 0.5 m', credit: 'AHN, Rijkswaterstaat (CC0)', get: wcsTiff('ahn-nl', 'https://service.pdok.nl/rws/ahn/wcs/v1_0', 'dtm_05m'), cache: 'tiles' },
+  'ea-uk': { name: 'Environment Agency LiDAR composite DTM 1 m', credit: 'Environment Agency LiDAR, © Environment Agency (Open Government Licence v3.0)', get: wcsTiff('ea-uk', 'https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wcs', '13787b9a-26a4-4775-8523-806d13af58fc__Lidar_Composite_Elevation_DTM_1m'), cache: 'tiles' },
+  'ign-fr': { name: 'IGN RGE ALTI 1 m', credit: 'IGN RGE ALTI (Licence Ouverte 2.0)', get: ignFr, cache: 'points' },
+  'rl-it': { name: 'Regione Lombardia DTM 5x5', credit: 'DTM 5x5 © Regione Lombardia', get: imageServer('https://www.cartografia.servizirl.it/arcgis2/rest/services/BaseMap/DTM5_RL_img/ImageServer'), cache: 'points' },
+  'usgs-3dep': { name: 'USGS 3DEP (1 m where flown)', credit: 'USGS 3D Elevation Program (public domain)', get: imageServer('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer'), cache: 'points' },
+  'ign-es': { name: 'IGN-ES MDT05 5 m', credit: 'MDT05 © Instituto Geográfico Nacional (CC BY 4.0)', get: ignEs, cache: 'tiles' },
+};
+
+// `provider` may be a list (a route across a border): each later source fills the points the
+// earlier ones have no data for.
+export async function roadHeights(provider, pts, cacheDir) {
+  const list = Array.isArray(provider) ? provider : [provider];
+  const out = new Float64Array(pts.length).fill(NaN);
+  for (const p of list) {
+    const src = ROAD_HEIGHT_SOURCES[p];
+    if (!src) throw new Error(`unknown lidar source ${p}`);
+    const need = [];
+    for (let i = 0; i < pts.length; i++) if (!Number.isFinite(out[i])) need.push(i);
+    if (!need.length) break;
+    const z = await src.get(need.map((i) => pts[i]), cacheDir);
+    need.forEach((i, k) => { out[i] = z[k]; });
+  }
+  return out;
+}

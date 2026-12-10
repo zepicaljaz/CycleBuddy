@@ -1,0 +1,201 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 380,
+   "to": 406.5,
+   "osm": [
+    758704737
+   ],
+   "length": 27
+  },
+  {
+   "kind": "bridge",
+   "from": 3924.9,
+   "to": 3964.3,
+   "osm": [
+    159838263
+   ],
+   "length": 39
+  },
+  {
+   "kind": "bridge",
+   "from": 6616.7,
+   "to": 6633.9,
+   "osm": [
+    32548149
+   ],
+   "name": "Streda Frara",
+   "length": 17
+  },
+  {
+   "kind": "bridge",
+   "from": 13177.2,
+   "to": 13195.4,
+   "osm": [
+    42153289
+   ],
+   "name": "Streda Pecëi",
+   "length": 18
+  },
+  {
+   "kind": "bridge",
+   "from": 14704.6,
+   "to": 14731.8,
+   "osm": [
+    1303306454
+   ],
+   "name": "Strada Sotdlijia",
+   "length": 27
+  },
+  {
+   "kind": "bridge",
+   "from": 15248.2,
+   "to": 15267,
+   "osm": [
+    42160916
+   ],
+   "name": "Strada La Sieia",
+   "length": 19
+  },
+  {
+   "kind": "bridge",
+   "from": 15428,
+   "to": 15474.4,
+   "osm": [
+    42208928
+   ],
+   "name": "Strada La Sieia",
+   "length": 46
+  },
+  {
+   "kind": "bridge",
+   "from": 16387.2,
+   "to": 16412.5,
+   "osm": [
+    227186469
+   ],
+   "name": "Strada Col Alt",
+   "length": 25
+  },
+  {
+   "kind": "bridge",
+   "from": 18494.7,
+   "to": 18504.1,
+   "osm": [
+    761775641
+   ],
+   "name": "Strada Crep de Mont",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 25447.1,
+   "to": 25460,
+   "osm": [
+    253333859
+   ],
+   "length": 13
+  },
+  {
+   "kind": "bridge",
+   "from": 28170.9,
+   "to": 28182.5,
+   "osm": [
+    297698421
+   ],
+   "length": 12
+  },
+  {
+   "kind": "bridge",
+   "from": 29116.8,
+   "to": 29134.1,
+   "osm": [
+    315054361
+   ],
+   "length": 17
+  },
+  {
+   "kind": "tunnel",
+   "from": 33840.8,
+   "to": 33877.9,
+   "osm": [
+    119032704
+   ],
+   "length": 37
+  },
+  {
+   "kind": "tunnel",
+   "from": 34094.6,
+   "to": 34120.3,
+   "osm": [
+    468099383
+   ],
+   "length": 26
+  },
+  {
+   "kind": "bridge",
+   "from": 42286.4,
+   "to": 42330.7,
+   "osm": [
+    305773756
+   ],
+   "length": 44
+  },
+  {
+   "kind": "bridge",
+   "from": 50341.7,
+   "to": 50352.5,
+   "osm": [
+    960201261
+   ],
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 50372.5,
+   "to": 50380.1,
+   "osm": [
+    686608915
+   ],
+   "length": 8
+  },
+  {
+   "kind": "bridge",
+   "from": 50703.1,
+   "to": 50709.9,
+   "osm": [
+    960201263
+   ],
+   "length": 7
+  },
+  {
+   "kind": "bridge",
+   "from": 50810.9,
+   "to": 50823.5,
+   "osm": [
+    960201265
+   ],
+   "length": 13
+  },
+  {
+   "kind": "bridge",
+   "from": 50968.4,
+   "to": 50979.4,
+   "osm": [
+    758704742
+   ],
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 51068.3,
+   "to": 51075.6,
+   "osm": [
+    758704740
+   ],
+   "length": 7
+  }
+ ]
+}
