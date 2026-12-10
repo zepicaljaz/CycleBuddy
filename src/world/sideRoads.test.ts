@@ -41,7 +41,7 @@ describe.each(ROUTES)('side roads: %s', (id) => {
     let bump = 0;
     let floating = 0;
     for (const r of plan.roads) {
-      if (r.gravel) continue;
+      if (r.gravel || r.ring) continue;
       const rs = sideRoadRows(field, r);
       for (let k = 1; k < rs.length; k++) {
         const a = rs[k - 1];
@@ -56,7 +56,7 @@ describe.each(ROUTES)('side roads: %s', (id) => {
         for (const o of [-a.left * 0.5, 0, a.right * 0.5]) over = Math.max(over, field.surfaceHeight(mx + a.nx * o, mz + a.nz * o) - my);
         if (over > 0.02) buried++;
         worst = Math.max(worst, over);
-        const planned = r.y[Math.min(r.y.length - 1, k - (r.join[0] ? 1 : 0))];
+        const planned = r.y[Math.min(r.y.length - 1, k - (r.mouth[0] ? 1 : 0))];
         if (b.y - planned > 0.1) lifted++;
         bump = Math.max(bump, b.y - planned);
         // The earth edge reaches the ground: no gap under the road.
@@ -91,7 +91,10 @@ describe.each(ROUTES)('side roads: %s', (id) => {
         expect(at.elev + 0.02 - r.y[k]).toBeLessThan(0.05);
       }
     }
-    expect(joins).toBe(plan.junctions.length);
+    // Every junction is one of these, a roundabout's run or an arm coming into a ring beside it.
+    const ringRuns = plan.rings.reduce((n, r) => n + r.spans.length * 2, 0);
+    expect(joins).toBeLessThanOrEqual(plan.junctions.length - ringRuns);
+    expect(joins).toBeGreaterThan(10);
   });
 
   it('every mouth follows the ridden road and never comes up through its asphalt', () => {
@@ -102,7 +105,11 @@ describe.each(ROUTES)('side roads: %s', (id) => {
     let worst = -Infinity;
     let where = '';
     let step = 0;
-    for (const m of meshes.group.children as THREE.Mesh[]) {
+    const all: THREE.Mesh[] = [];
+    meshes.group.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) all.push(o as THREE.Mesh);
+    });
+    for (const m of all) {
       const pos = m.geometry.getAttribute('position');
       const col = m.geometry.getAttribute('color');
       for (let i = 0; i < pos.count; i++) {
@@ -130,5 +137,41 @@ describe.each(ROUTES)('side roads: %s', (id) => {
     expect(on, 'vertices on the ridden road').toBeGreaterThan(0);
     expect(worst, `highest side-road vertex over the ridden road's asphalt at ${where}`).toBeLessThan(-0.005);
     expect(step, 'drawn ground over a mouth beside the ridden road').toBeLessThan(0.05);
+  });
+
+  it('roundabouts, islands and signs keep off the ridden road', () => {
+    const { route, field } = world(id);
+    const plan = planSideRoads(route, field);
+    const meshes = buildSideRoads(route, field, plan);
+    // Kerbs, setts, island grass and paving (sideRoads.ts / roundabouts.ts colours).
+    const island = [0xc9c5bb, 0x9a8a78, 0x6f8a45, 0xb3aea4].map((c) => new THREE.Color(c));
+    let isle = Infinity;
+    let sign = Infinity;
+    let signs = 0;
+    meshes.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const isSign = m.parent?.name === 'junction-signs';
+      const pos = m.geometry.getAttribute('position');
+      const col = m.geometry.getAttribute('color');
+      for (let i = 0; i < pos.count; i++) {
+        if (!isSign && !island.some((c) => Math.abs(col.getX(i) - c.r) < 1e-4 && Math.abs(col.getY(i) - c.g) < 1e-4)) continue;
+        const n = field.nearestRoad(pos.getX(i) + m.position.x, pos.getZ(i) + m.position.z);
+        if (!n || route.work?.[n.i]) continue;
+        if (isSign) {
+          signs++;
+          sign = Math.min(sign, n.d);
+        } else isle = Math.min(isle, n.d);
+      }
+    });
+    // Islands stop at the ridden road's asphalt edge; signs stand clear of it.
+    expect(isle, 'nearest island or kerb vertex to the ridden road').toBeGreaterThan(ROAD_HALF_WIDTH - 0.05);
+    expect(signs, 'sign vertices').toBeGreaterThan(0);
+    expect(sign, 'nearest sign vertex to the ridden road').toBeGreaterThan(ROAD_HALF_WIDTH + 0.3);
+    for (const ring of plan.rings) {
+      // Where the ridden road rides a roundabout: no centre line, and an island clear of it or a painted dome.
+      for (const [a, b] of ring.spans) for (let i = a; i <= b; i++) expect(plan.marks[i] & 1).toBe(1);
+      if (ring.island) expect(ring.dRoute - ring.island).toBeGreaterThan(ROAD_HALF_WIDTH + 0.5);
+    }
   });
 });

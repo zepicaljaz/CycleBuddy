@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { routeCountry } from '../routes/real/loops';
 import type { Route } from '../routes/route';
 import { ROUTE_DS } from '../routes/route';
 import { keepShared } from './materials';
@@ -6,6 +7,9 @@ import { ROAD_DEPTH, rightVector } from './road';
 import type { Site } from './site';
 import { MOUTH_FAR, mouthHeight, ROAD_HALF_WIDTH, SIDE_SINK, type TerrainField } from './terrainField';
 import { smoothstep } from '../util/math';
+import { MARK_LEFT_BROKEN, MARK_LEFT_OFF, MARK_NO_CENTRE, MARK_RIGHT_BROKEN, MARK_RIGHT_OFF } from './roadMarks';
+import { JunctionSigns } from './junctionSigns';
+import { drawRing, type PlannedRing, planRing, ringFieldRecords, ringHeight, ringOuter } from './roundabouts';
 
 /**
  * Side roads of a real route: the OpenStreetMap roads that meet, cross or pass near it
@@ -51,6 +55,28 @@ const CELL = 400;
 /** Past this distance a cell is hidden: past the finer ground a coarse triangle can cover it. */
 const RANGE = 1800;
 
+/** Countries that drive on the left (give-way lines on the other lane). */
+const LEFT_HAND = /^(England|Scotland|Wales|United Kingdom|Ireland|Australia|New Zealand|Japan)/;
+/** True on a real route in a country that drives on the left. */
+export function drivesLeft(route: Route): boolean {
+  return LEFT_HAND.test(countryOf(route));
+}
+/** Painted lines' lift over the asphalt. */
+const LINE_LIFT = 0.012;
+/** Roads this wide or wider get a give-way line at a mouth (not lanes, tracks or drives). */
+const GIVE_WAY_MIN = 4.5;
+/**
+ * A splitter island fills the gap between a side road and the ridden one where they run side by
+ * side (within ISLE_PARALLEL of parallel, at the same height) ISLE_MIN to ISLE_MAX metres apart,
+ * edge to edge: the other carriageway of a split road, a slip lane. Its kerb stands ISLE_UP.
+ */
+const ISLE_MIN = 0.5;
+const ISLE_MAX = 6;
+const ISLE_PARALLEL = 0.9;
+const ISLE_UP = 0.15;
+/** A road too close for an island runs this far on in under the ridden road's edge. */
+const MERGE_TUCK = 0.6;
+
 const C = {
   asphalt: new THREE.Color(0x6a6866),
   asphaltAlt: new THREE.Color(0x666462),
@@ -59,6 +85,9 @@ const C = {
   skirt: new THREE.Color(0x6f6450),
   gravel: new THREE.Color(0x9a8d74),
   gravelEdge: new THREE.Color(0x887b62),
+  kerb: new THREE.Color(0xc9c5bb),
+  isleGrass: new THREE.Color(0x6f8a45),
+  islePaved: new THREE.Color(0xb3aea4),
 };
 
 export interface SideJunction {
@@ -72,22 +101,33 @@ export interface SideJunction {
 interface PlannedRoad {
   w: number;
   gravel: boolean;
+  /** A roundabout's ring (drawn by roundabouts.ts, not as a strip). */
+  ring?: PlannedRing;
+  /** Per end: a mouth, at the ridden road (`join`) or at a roundabout's ring. */
+  mouth: [boolean, boolean];
   /** Points every STEP metres: x, z. */
   pts: Float64Array;
   /** Height of the asphalt (or gravel) at each point. */
   y: Float64Array;
   /** Per end: joins the ridden road there. */
   join: [boolean, boolean];
-  /** Per end that joins: unit vector from the end toward the ridden road's centre line (x, z). */
+  /** Per end with a mouth: unit vector from the end toward the ridden road's centre line, or the ring's centre (x, z). */
   toward: [number, number, number, number];
 }
 
 export interface SideRoadPlan {
   roads: PlannedRoad[];
   junctions: SideJunction[];
+  rings: PlannedRing[];
+  /**
+   * Per ridden-road sample, how its own lines are painted (road.ts): MARK_NO_CENTRE, the edge
+   * lines broken across a mouth (MARK_*_BROKEN) or left out on a roundabout's island side.
+   */
+  marks: Uint8Array;
   /** The roads as TerrainField.setSideRoads takes them (also FieldInput.sideRoads, for the workers). */
   field: Float32Array;
 }
+
 
 function resample(p: number[], step: number): number[] {
   const out = [p[0], p[1]];
@@ -233,7 +273,8 @@ class Profiled {
  */
 export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
   field.setSideRoads(new Float32Array(0));
-  const runs: { w: number; gravel: boolean; pts: Float64Array; joins: [boolean, boolean] }[] = [];
+  const rings = (route.def.sideRings ?? []).map((s) => planRing(route, field, s));
+  const runs: { w: number; gravel: boolean; pts: Float64Array; joins: [boolean, boolean]; atRing: [boolean, boolean] }[] = [];
   for (const r of route.def.sideRoads ?? []) {
     const flat = resample(r.p, STEP);
     // Split where the road would cross water (a ford, or a mapped lake the line skirts).
@@ -245,6 +286,7 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
         gravel: r.s === 1,
         pts: Float64Array.from(flat.slice(a * 2, b * 2)),
         joins: [!!(r.j & 1) && a === 0, !!(r.j & 2) && b * 2 === flat.length],
+        atRing: [!!(r.j & 4) && a === 0, !!(r.j & 8) && b * 2 === flat.length],
       });
     };
     const count = flat.length / 2;
@@ -261,7 +303,41 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
 
   const roads: PlannedRoad[] = [];
   const junctions: SideJunction[] = [];
+  const marks = new Uint8Array(route.count);
+  /** A mouth on the ridden road at sample idx: its edge line broken across it. */
+  const breakEdge = (idx: number, side: number, half: number) => {
+    const reach = Math.ceil((half + 0.5) / ROUTE_DS);
+    for (let k = -reach; k <= reach; k++) {
+      const i = (idx + k + route.count) % route.count;
+      marks[i] |= side > 0 ? MARK_RIGHT_BROKEN : MARK_LEFT_BROKEN;
+    }
+  };
   const profiled = new Profiled();
+  // Roundabouts first: every road coming in takes the ring's height.
+  for (const ring of rings) {
+    const N = Math.max(12, Math.ceil((2 * Math.PI * ring.r) / STEP));
+    const pts = new Float64Array((N + 1) * 2);
+    const y = new Float64Array(N + 1);
+    for (let k = 0; k <= N; k++) {
+      const a = (k / N) * Math.PI * 2;
+      pts[k * 2] = ring.x + Math.cos(a) * ring.r;
+      pts[k * 2 + 1] = ring.z + Math.sin(a) * ring.r;
+      y[k] = ringHeight(ring, pts[k * 2], pts[k * 2 + 1]);
+    }
+    const road: PlannedRoad = { w: ring.w, gravel: false, ring, mouth: [false, false], pts, y, join: [false, false], toward: [0, 0, 0, 0] };
+    roads.push(road);
+    profiled.add(road);
+    // Where the ridden road runs through it: no rails or pavements across, no centre line, and
+    // no edge line on the island's side (the ring's asphalt runs on to the apron).
+    for (const [a, b] of ring.spans) {
+      for (const side of [-1, 1] as const) junctions.push({ idx: Math.round((a + b) / 2), side, half: ((b - a) * ROUTE_DS) / 2 + 3 });
+      for (let i = a; i <= b; i++) {
+        const [rx, rz] = rightVector(route, i);
+        const inward = (ring.x - route.x[i]) * rx + (ring.z - route.z[i]) * rz;
+        marks[i] |= MARK_NO_CENTRE | (inward > 0 ? MARK_RIGHT_OFF : MARK_LEFT_OFF);
+      }
+    }
+  }
   for (const run of runs) {
     const p = run.pts;
     const n = p.length / 2;
@@ -273,14 +349,45 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
     // Heights it must take: the ridden road at a junction end, an earlier road where it meets one.
     const pins: [number, number][] = [];
     const join: [boolean, boolean] = [false, false];
+    const mouth: [boolean, boolean] = [false, false];
     const toward: [number, number, number, number] = [0, 0, 0, 0];
     for (const e of [0, 1] as const) {
-      if (!run.joins[e]) continue;
       const k = e === 0 ? 0 : n - 1;
+      if (run.atRing[e]) {
+        // Into a roundabout: the mouth opens toward the ring's centre; the ring pins its height.
+        let best: PlannedRing | null = null;
+        let bd = Infinity;
+        for (const ring of rings) {
+          const d = Math.abs(Math.hypot(p[k * 2] - ring.x, p[k * 2 + 1] - ring.z) - ringOuter(ring));
+          if (d < bd) {
+            bd = d;
+            best = ring;
+          }
+        }
+        if (!best || bd > 3) continue;
+        mouth[e] = true;
+        const ux = best.x - p[k * 2];
+        const uz = best.z - p[k * 2 + 1];
+        const ul = Math.hypot(ux, uz) || 1;
+        toward[e * 2] = ux / ul;
+        toward[e * 2 + 1] = uz / ul;
+        // Beside the ridden road (an arm next to where it rides the ring): its rails and edge line open too.
+        const near = field.nearestRoad(p[k * 2], p[k * 2 + 1]);
+        if (near && near.d < ROAD_HALF_WIDTH + 3 && !route.work?.[near.i]) {
+          const at = joinAt(route, field, p[k * 2], p[k * 2 + 1]);
+          if (at) {
+            junctions.push({ idx: at.idx, side: at.side, half: run.w / 2 + FLARE[g] });
+            breakEdge(at.idx, at.side, run.w / 2 + FLARE[g]);
+          }
+        }
+        continue;
+      }
+      if (!run.joins[e]) continue;
       const at = joinAt(route, field, p[k * 2], p[k * 2 + 1]);
       // Into a tunnel or onto a bridge there is no junction; the road just ends.
       if (!at || route.work?.[at.idx]) continue;
       join[e] = true;
+      mouth[e] = true;
       const ux = route.x[at.idx] - p[k * 2];
       const uz = route.z[at.idx] - p[k * 2 + 1];
       const ul = Math.hypot(ux, uz) || 1;
@@ -289,26 +396,31 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
       // The ridden road's asphalt is 2 cm over its samples: the mouth lies just under it.
       pins.push([k, at.y]);
       junctions.push({ idx: at.idx, side: at.side, half: run.w / 2 + FLARE[g] });
+      if (!run.gravel) breakEdge(at.idx, at.side, run.w / 2 + FLARE[g]);
     }
     // The ridden road wins at its own mouth: no other road's height within 8 m of it.
-    const mouth = Math.ceil(8 / STEP);
+    const near = Math.ceil(8 / STEP);
     for (let k = 0; k < n; k++) {
-      if ((join[0] && k <= mouth) || (join[1] && k >= n - 1 - mouth)) continue;
+      if ((join[0] && k <= near) || (join[1] && k >= n - 1 - near)) continue;
       const y = profiled.heightAt(p[k * 2], p[k * 2 + 1]);
       if (y === y) pins.push([k, y - UNDER]);
     }
     const y = pinned(base, pins);
-    const road: PlannedRoad = { w: run.w, gravel: run.gravel, pts: p, y, join, toward };
+    const road: PlannedRoad = { w: run.w, gravel: run.gravel, mouth, pts: p, y, join, toward };
     roads.push(road);
     profiled.add(road);
   }
 
-  // The field's record per road: count, flat half width, fade, then x, y, z.
-  let size = 0;
-  for (const r of roads) size += 3 + (r.pts.length / 2) * 3;
+  // The field's record per road: count, flat half width, fade, then x, y, z. A roundabout's
+  // ring and its island have their own (roundabouts.ts).
+  const extra = rings.flatMap((ring) => ringFieldRecords(ring, BENCH[0], FADE[0]));
+  let size = extra.length;
+  for (const r of roads) if (!r.ring) size += 3 + (r.pts.length / 2) * 3;
   const data = new Float32Array(size);
   let o = 0;
+  for (const v of extra) data[o++] = v;
   for (const r of roads) {
+    if (r.ring) continue;
     const n = r.pts.length / 2;
     const g = r.gravel ? 1 : 0;
     data[o++] = n;
@@ -321,11 +433,16 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
     }
   }
   field.setSideRoads(data);
-  return { roads, junctions, field: data };
+  return { roads, junctions, rings, marks, field: data };
 }
 
 /** Keeps buildings and trees off the side roads and their shoulders. */
 export function occupySideRoads(site: Site, plan: SideRoadPlan): void {
+  // A roundabout: ring and island, nothing built or grown on it but its own planting.
+  for (const ring of plan.rings) {
+    const d = (ringOuter(ring) + SHOULDER + SKIRT_OUT) * 2;
+    site.occupy(ring.x, ring.z, 0, d, d, 1.2);
+  }
   for (const r of plan.roads) {
     const p = r.pts;
     const width = r.w + (r.gravel ? 1.2 : 2 * (SHOULDER + SKIRT_OUT) + 1.2);
@@ -382,6 +499,13 @@ export interface SideRow {
   shoulder: number;
   /** The ridden road's sample nearest, when the section reaches the mouth's zone beside it; else -1. */
   main: number;
+  /**
+   * A splitter island between this road and the ridden one: the offset (signed, + right) of the
+   * island's far edge, at the ridden road's asphalt; 0 for none.
+   */
+  isle: number;
+  /** Merged into the ridden road on this side (+1 right, -1 left): no shoulder there; 0 otherwise. */
+  merge: number;
 }
 
 /** The roads' meshes, in map cells. Call after the ground's clearings, pads and walls are set. */
@@ -399,62 +523,37 @@ export function buildSideRoads(route: Route, field: TerrainField, plan: SideRoad
   };
 
   const main = new MainRoad(route, field);
+  const leftHand = drivesLeft(route);
+  const signs = new JunctionSigns(countryOf(route));
+  // Where a sign may stand: off every side road and ring (and their verges), off the ridden road's.
+  const all0 = new Profiled();
+  for (const r of plan.roads) all0.add(r);
+  const clearSpot = (x: number, z: number) =>
+    Number.isNaN(all0.heightAt(x, z, null, 1.1)) && main.nearest(x, z, field.nearestRoad(x, z)?.i ?? 0).d > ROAD_HALF_WIDTH + 1;
+  const onIsle = (x: number, y: number, z: number, fx: number, fz: number) => {
+    if (clearSpot(x, z) || main.nearest(x, z, field.nearestRoad(x, z)?.i ?? 0).d > ROAD_HALF_WIDTH + 0.6) signs.keepRight(x, y, z, fx, fz, leftHand);
+  };
   // Every road, to leave a wider road's shoulder out where a narrower one comes in.
   const all = new Profiled();
   for (const r of plan.roads) all.add(r);
   for (const r of plan.roads) {
+    if (r.ring) continue;
     const rows = sideRoadRows(field, r);
-    // Which sections reach the mouth's zone beside the ridden road (and the sample nearest).
     for (const row of rows) {
+      // Which sections reach the mouth's zone beside the ridden road (and the sample nearest).
       const reach = Math.max(row.left, row.right) + row.shoulder + SKIRT_OUT;
       const n = field.nearestRoad(row.x, row.z);
-      row.main = n && n.d < MOUTH_FAR + reach ? n.i : -1;
+      row.main = n && n.d < MOUTH_FAR + reach + ISLE_MAX ? n.i : -1;
+      if (row.main >= 0 && !r.gravel) row.isle = isleBeside(main, route, row);
     }
+    const c = cellOf(r.pts[0], r.pts[1]);
+    const strip = new Strip(c, main);
     for (let k = 1; k < rows.length; k++) {
       const a = rows[k - 1];
       const b = rows[k];
-      const c = cellOf((a.x + b.x) / 2, (a.z + b.z) / 2);
-      // A strip from offset l0 to l1 (left to right) at heights over each row, from row a to row b
-      // (or the first `upTo` share of the way, for a dash).
-      // A strip from offset la to lb (left to right) at heights ya/yb over row a, to la1..lb1 over
-      // row b (or the first `upTo` share of the way, for a dash). Near the ridden road it is cut
-      // into ~1 m cells, each corner on the ridden road's own surface (`mouthHeight`), so the
-      // mouth follows its grade and never comes up through its asphalt.
-      const quad = (la: number, lb: number, ya0: number, yb0: number, la1: number, lb1: number, ya1: number, yb1: number, col: THREE.Color, upTo = 1) => {
-        const near = a.main >= 0 || b.main >= 0;
-        const nu = near ? Math.max(1, Math.ceil(Math.max(lb - la, lb1 - la1) / MOUTH_CELL)) : 1;
-        const nv = near ? Math.max(1, Math.ceil((Math.hypot(b.x - a.x, b.z - a.z) * upTo) / MOUTH_CELL)) : 1;
-        const hint = a.main >= 0 ? a.main : b.main;
-        const corner = (u: number, v: number): number[] => {
-          const t = v * upTo;
-          const lA = la + (lb - la) * u;
-          const lB = la1 + (lb1 - la1) * u;
-          const x = a.x + a.nx * lA + (b.x + b.nx * lB - a.x - a.nx * lA) * t;
-          const z = a.z + a.nz * lA + (b.z + b.nz * lB - a.z - a.nz * lA) * t;
-          const base = a.y + (b.y - a.y) * t;
-          const dy = ya0 + (yb0 - ya0) * u + (ya1 + (yb1 - ya1) * u - ya0 - (yb0 - ya0) * u) * v;
-          return [x, (near ? main.height(x, z, base, hint) : base) + dy, z];
-        };
-        let prev: number[][] = [];
-        for (let j = 0; j <= nv; j++) {
-          const line: number[][] = [];
-          for (let i = 0; i <= nu; i++) line.push(corner(i / nu, j / nv));
-          if (j > 0) {
-            for (let i = 0; i < nu; i++) {
-              // Right is (nx, nz) = (-tz, tx): going a → b with l growing to the right, p0 p1 p2 faces up.
-              const p0 = prev[i];
-              const p1 = prev[i + 1];
-              const p2 = line[i];
-              const p3 = line[i + 1];
-              for (const v of [p0, p1, p2, p1, p3, p2]) {
-                c.pos.push(v[0] - c.cx, v[1], v[2] - c.cz);
-                c.col.push(col.r, col.g, col.b);
-              }
-            }
-          }
-          prev = line;
-        }
-      };
+      strip.cell = cellOf((a.x + b.x) / 2, (a.z + b.z) / 2);
+      const quad = (la: number, lb: number, ya0: number, yb0: number, la1: number, lb1: number, ya1: number, yb1: number, col: THREE.Color, t1 = 1, t0 = 0) =>
+        strip.quad(a, b, la, lb, ya0, yb0, la1, lb1, ya1, yb1, col, t0, t1);
       const surface = r.gravel ? C.gravel : k % 7 ? C.asphalt : C.asphaltAlt;
       quad(-a.left, a.right, 0, 0, -b.left, b.right, 0, 0, surface);
       if (r.gravel) {
@@ -463,9 +562,13 @@ export function buildSideRoads(route: Route, field: TerrainField, plan: SideRoad
         quad(a.right, a.right + 0.15, 0, -0.2, b.right, b.right + 0.15, 0, -0.2, C.gravelEdge);
         continue;
       }
+      // A splitter island between this road and the ridden one where they run close side by side.
+      const isle = a.isle && b.isle && Math.sign(a.isle) === Math.sign(b.isle) ? Math.sign(a.isle) : 0;
+      if (isle) islandStrip(strip, a, b, isle, !rows[k - 2]?.isle, !rows[k + 1]?.isle, onIsle);
       const ad = -SHOULDER_DROP * (a.shoulder / SHOULDER);
       const bd = -SHOULDER_DROP * (b.shoulder / SHOULDER);
       for (const side of [-1, 1]) {
+        if (side === Math.sign(a.isle) || side === Math.sign(b.isle) || side === a.merge || side === b.merge) continue;
         const ah = side < 0 ? a.left : a.right;
         const bh = side < 0 ? b.left : b.right;
         const as = ah + a.shoulder;
@@ -486,7 +589,7 @@ export function buildSideRoads(route: Route, field: TerrainField, plan: SideRoad
       // Lines on the wider roads, as on the ridden one: a dashed centre line (3 m in 9 m) from
       // 5.5 m, edge lines from 6.5 m. Not in a mouth.
       if (a.shoulder < SHOULDER * 0.99 || b.shoulder < SHOULDER * 0.99) continue;
-      const lift = 0.012;
+      const lift = LINE_LIFT;
       if (r.w >= 5.5 && k % 3 === 1) {
         const L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
         quad(-0.07, 0.07, lift, lift, -0.07, 0.07, lift, lift, C.line, Math.min(1, 3 / L));
@@ -496,6 +599,63 @@ export function buildSideRoads(route: Route, field: TerrainField, plan: SideRoad
         quad(a.right - 0.25, a.right - 0.13, lift, lift, b.right - 0.25, b.right - 0.13, lift, lift, C.line);
       }
     }
+    // A give-way line across each mouth of a road (not a lane or a drive), at the edge of the
+    // road it meets: across the lane coming in where it has a centre line, else right across.
+    if (r.w >= GIVE_WAY_MIN) {
+      for (const e of [0, 1] as const) {
+        if (!r.mouth[e] || rows.length < 4) continue;
+        const [a, b] = e === 0 ? [rows[1], rows[2]] : [rows[rows.length - 3], rows[rows.length - 2]];
+        strip.cell = cellOf(a.x, a.z);
+        const L = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        const [t0, t1] = e === 0 ? [0.1 / L, 0.4 / L] : [1 - 0.4 / L, 1 - 0.1 / L];
+        if (t1 > 1 || t0 < 0) continue;
+        const half = r.w / 2 - 0.15;
+        // Heading in: along the rows at the far end, against them at the first. The lane coming
+        // in is on the right of that (left where they drive on the left).
+        const right = (e === 1) !== leftHand;
+        const [l0, l1] = r.w >= 5.5 ? (right ? [0.1, half] : [-half, -0.1]) : [-half, half];
+        for (let l = l0; l < l1 - 0.2; l += 0.9) {
+          const m = Math.min(l + 0.5, l1);
+          strip.quad(a, b, l, m, LINE_LIFT, LINE_LIFT, l, m, LINE_LIFT, LINE_LIFT, C.line, t0, t1);
+        }
+        // Its sign, a section back, beside the lane coming in, facing the traffic in it.
+        const back = e === 0 ? rows[3] : rows[rows.length - 4];
+        if (back) {
+          const side = right ? 1 : -1;
+          const off = side * ((side > 0 ? back.right : back.left) + back.shoulder + 0.6);
+          const x = back.x + back.nx * off;
+          const z = back.z + back.nz * off;
+          // Heading in is along the rows at the far end: the sign faces back along them.
+          const fx = (e === 1 ? -1 : 1) * back.nz;
+          const fz = (e === 1 ? -1 : 1) * -back.nx;
+          if (clearSpot(x, z)) signs.giveWay(x, field.surfaceHeight(x, z), z, fx, fz);
+        }
+        // A board on the ridden road before a junction with a bigger road, both ways.
+        if (r.join[e] && r.w >= DIRECTION_MIN) {
+          const end = e === 0 ? rows[1] : rows[rows.length - 2];
+          const at = joinAt(route, field, end.x, end.z);
+          if (at) directionBoards(route, field, signs, clearSpot, at.idx, at.side, leftHand);
+        }
+      }
+    }
+  }
+  // Roundabouts: ring, apron, island; signs on the way in and on the island.
+  for (const ring of plan.rings) {
+    roundaboutSigns(route, field, plan, ring, signs, clearSpot, leftHand, (x, z) => main.height(x, z, ringHeight(ring, x, z), ring.hint));
+    const road = plan.roads.find((r) => r.ring === ring)!;
+    const c = cellOf(ring.x, ring.z);
+    const dMain = (x: number, z: number) => main.nearest(x, z, ring.hint).d;
+    drawRing(ring, {
+      height: (x, z) => main.height(x, z, ringHeight(ring, x, z), ring.hint),
+      dMain,
+      open: (x, z) => !Number.isNaN(all.heightAt(x, z, road, -0.3)) || dMain(x, z) < ROAD_HALF_WIDTH + 1.6,
+      tri: (p0, p1, p2, col) => {
+        for (const v of [p0, p1, p2]) {
+          c.pos.push(v[0] - c.cx, v[1], v[2] - c.cz);
+          c.col.push(col.r, col.g, col.b);
+        }
+      },
+    });
   }
 
   const material = sideRoadMaterial();
@@ -515,6 +675,8 @@ export function buildSideRoads(route: Route, field: TerrainField, plan: SideRoad
     group.add(mesh);
     meshes.push(mesh);
   }
+  const signMeshes = signs.build();
+  group.add(signMeshes.group);
   const r2 = RANGE * RANGE;
   return {
     group,
@@ -525,8 +687,99 @@ export function buildSideRoads(route: Route, field: TerrainField, plan: SideRoad
         const dz = m.position.z - eye.z;
         m.visible = dx * dx + dz * dz < r2;
       }
+      signMeshes.update(eye);
     },
   };
+}
+
+/** Side roads this wide or wider (classified roads) get a direction board before their junction. */
+const DIRECTION_MIN = 6;
+/** How far before a junction or a roundabout its sign stands on the ridden road, metres. */
+const BOARD_BEFORE = 50;
+const ROUNDABOUT_BEFORE = 30;
+
+function countryOf(route: Route): string {
+  try {
+    return routeCountry(route.def.id);
+  } catch {
+    return '';
+  }
+}
+
+/** The ridden road's direction at sample i (unit x, z). */
+function forwardAt(route: Route, i: number): [number, number] {
+  const j = Math.min(route.count - 1, i + 1);
+  const k = Math.max(0, j - 1);
+  const fx = route.x[j] - route.x[k];
+  const fz = route.z[j] - route.z[k];
+  const l = Math.hypot(fx, fz) || 1;
+  return [fx / l, fz / l];
+}
+
+/**
+ * A sign beside the ridden road at sample i on the traveller's near side (`dir` +1 riding the
+ * route's way, -1 the other), facing that traveller: where it is clear, and not on a structure.
+ */
+function besideRoad(route: Route, field: TerrainField, clearSpot: (x: number, z: number) => boolean, i: number, dir: number, leftHand: boolean, off: number): { x: number; y: number; z: number; fx: number; fz: number } | null {
+  if (i < 0 || i >= route.count || route.work?.[i]) return null;
+  const [rx, rz] = rightVector(route, i);
+  const [fx, fz] = forwardAt(route, i);
+  const side = (leftHand ? -1 : 1) * dir;
+  const x = route.x[i] + rx * side * off;
+  const z = route.z[i] + rz * side * off;
+  if (!clearSpot(x, z)) return null;
+  return { x, y: field.surfaceHeight(x, z), z, fx: -fx * dir, fz: -fz * dir };
+}
+
+function directionBoards(route: Route, field: TerrainField, signs: JunctionSigns, clearSpot: (x: number, z: number) => boolean, idx: number, side: number, leftHand: boolean): void {
+  const n = Math.round(BOARD_BEFORE / ROUTE_DS);
+  for (const dir of [1, -1]) {
+    const s = besideRoad(route, field, clearSpot, idx - n * dir, dir, leftHand, ROAD_HALF_WIDTH + 1.6);
+    // The arrow points to the junction's side as this traveller sees it.
+    if (s) signs.direction(s.x, s.y, s.z, s.fx, s.fz, side * dir);
+  }
+}
+
+/** Roundabout signs: a warning on the ridden road before it each way, chevron boards on its island. */
+function roundaboutSigns(
+  route: Route,
+  field: TerrainField,
+  plan: SideRoadPlan,
+  ring: PlannedRing,
+  signs: JunctionSigns,
+  clearSpot: (x: number, z: number) => boolean,
+  leftHand: boolean,
+  height: (x: number, z: number) => number,
+): void {
+  const n = Math.round(ROUNDABOUT_BEFORE / ROUTE_DS);
+  const ways: [number, number][] = [];
+  for (const [a, b] of ring.spans) {
+    for (const [i, dir] of [[a - n, 1], [b + n, -1]] as const) {
+      const s = besideRoad(route, field, clearSpot, i, dir, leftHand, ROAD_HALF_WIDTH + 1.4);
+      if (s) signs.roundabout(s.x, s.y, s.z, s.fx, s.fz, leftHand);
+    }
+    for (const i of [a - 3, b + 3]) if (i >= 0 && i < route.count) ways.push([route.x[i], route.z[i]]);
+  }
+  if (ring.island < 2) return;
+  // Every road coming in: the side roads that end at its ring, and the ridden road.
+  for (const r of plan.roads) {
+    if (r.ring) continue;
+    for (const e of [0, 1] as const) {
+      if (!r.mouth[e] || r.join[e]) continue;
+      const k = e === 0 ? 0 : r.pts.length / 2 - 1;
+      const x = r.pts[k * 2];
+      const z = r.pts[k * 2 + 1];
+      if (Math.abs(Math.hypot(x - ring.x, z - ring.z) - ringOuter(ring)) < 2) ways.push([x, z]);
+    }
+  }
+  for (const [x, z] of ways) {
+    const ux = x - ring.x;
+    const uz = z - ring.z;
+    const ul = Math.hypot(ux, uz) || 1;
+    const px = ring.x + (ux / ul) * (ring.island - 0.5);
+    const pz = ring.z + (uz / ul) * (ring.island - 0.5);
+    signs.chevrons(px, height(px, pz) + 0.07, pz, ux / ul, uz / ul, leftHand);
+  }
 }
 
 /**
@@ -554,8 +807,8 @@ export function sideRoadRows(field: TerrainField, r: PlannedRoad): SideRow[] {
     const x = p[k * 2];
     const z = p[k * 2 + 1];
     let toMouth = Infinity;
-    if (r.join[0]) toMouth = along[k];
-    if (r.join[1]) toMouth = Math.min(toMouth, total - along[k]);
+    if (r.mouth[0]) toMouth = along[k];
+    if (r.mouth[1]) toMouth = Math.min(toMouth, total - along[k]);
     const m = Math.min(1, toMouth / FLARE_LEN);
     const flare = FLARE[g] * (1 - m) * (1 - m);
     const half = r.w / 2 + flare;
@@ -564,7 +817,7 @@ export function sideRoadRows(field: TerrainField, r: PlannedRoad): SideRow[] {
     let fl = 1;
     let fr = 1;
     if (flare > 0) {
-      const e = r.join[0] && along[k] <= total - along[k] ? 0 : 1;
+      const e = r.mouth[0] && (!r.mouth[1] || along[k] <= total - along[k]) ? 0 : 1;
       const facing = -tz * r.toward[e * 2] + tx * r.toward[e * 2 + 1];
       fr = 1 - smoothstep(0.3, 0.8, -facing);
       fl = 1 - smoothstep(0.3, 0.8, facing);
@@ -580,7 +833,7 @@ export function sideRoadRows(field: TerrainField, r: PlannedRoad): SideRow[] {
         if (gy - y > poke[k]) poke[k] = gy - y;
       }
     }
-    rows.push({ x, z, nx: -tz, nz: tx, y, left: r.w / 2 + flare * fl, right: r.w / 2 + flare * fr, shoulder, main: -1 });
+    rows.push({ x, z, nx: -tz, nz: tx, y, left: r.w / 2 + flare * fl, right: r.w / 2 + flare * fr, shoulder, main: -1, isle: 0, merge: 0 });
   }
   // Lift where it pokes through, eased in and out over a few sections so it is a rise, not a step.
   const lift = new Float64Array(n);
@@ -595,7 +848,7 @@ export function sideRoadRows(field: TerrainField, r: PlannedRoad): SideRow[] {
   unfold(rows, g ? 0.15 : SKIRT_OUT);
   // Carry each mouth on in under the ridden road, so no gap shows at its edge.
   for (const e of [0, 1] as const) {
-    if (!r.join[e] || rows.length < 2) continue;
+    if (!r.mouth[e] || rows.length < 2) continue;
     const end = e === 0 ? rows[0] : rows[rows.length - 1];
     // Straight toward the ridden road's centre, whatever angle the road comes in at.
     const tuck: SideRow = { ...end, x: end.x + r.toward[e * 2] * TUCK, z: end.z + r.toward[e * 2 + 1] * TUCK, y: end.y - 0.01 };
@@ -655,36 +908,207 @@ class MainRoad {
 
   /** A side road's height `own` at (x, z), eased onto the ridden road's surface near it. */
   height(x: number, z: number, own: number, hint: number): number {
+    const n = this.nearest(x, z, hint);
+    if (n.i < 0) return own;
+    return mouthHeight(own, n.elev, n.d, !!this.route.work?.[n.i]);
+  }
+
+  /** The ridden road's centre line nearest (x, z): distance, height of its samples there, sample, point. */
+  nearest(x: number, z: number, hint: number): { d: number; elev: number; i: number; px: number; pz: number } {
     const r = this.route;
     const n = r.count;
     let bestD = Infinity;
     let bestE = 0;
     let bestI = -1;
-    for (let o = -10; o < 10; o++) {
-      const i = (hint + o + n) % n;
-      const j = (i + 1) % n;
-      const vx = r.x[j] - r.x[i];
-      const vz = r.z[j] - r.z[i];
-      const l2 = vx * vx + vz * vz;
-      if (l2 < 1e-6 || l2 > 100) continue;
-      const t = Math.max(0, Math.min(1, ((x - r.x[i]) * vx + (z - r.z[i]) * vz) / l2));
-      const d = Math.hypot(r.x[i] + vx * t - x, r.z[i] + vz * t - z);
-      if (d < bestD) {
-        bestD = d;
-        bestE = r.y[i] + (r.y[j] - r.y[i]) * t;
-        bestI = i;
+    let px = x;
+    let pz = z;
+    // Round the hint, recentred on the best so far until it stops at an end of the window (a
+    // long arc round a roundabout runs past any fixed window).
+    let centre = hint;
+    for (let round = 0; round < 12; round++) {
+      let moved = false;
+      for (let o = -10; o < 10; o++) {
+        const i = (centre + o + n) % n;
+        const j = (i + 1) % n;
+        const vx = r.x[j] - r.x[i];
+        const vz = r.z[j] - r.z[i];
+        const l2 = vx * vx + vz * vz;
+        if (l2 < 1e-6 || l2 > 100) continue;
+        const t = Math.max(0, Math.min(1, ((x - r.x[i]) * vx + (z - r.z[i]) * vz) / l2));
+        const d = Math.hypot(r.x[i] + vx * t - x, r.z[i] + vz * t - z);
+        if (d < bestD - 1e-9) {
+          bestD = d;
+          bestE = r.y[i] + (r.y[j] - r.y[i]) * t;
+          bestI = i;
+          px = r.x[i] + vx * t;
+          pz = r.z[i] + vz * t;
+          moved = o <= -9 || o >= 8;
+        }
+      }
+      if (!moved) break;
+      centre = bestI;
+    }
+    // Off its asphalt near the hint: the road may come back closer elsewhere (round a
+    // roundabout, a bend further on), so ask the field too.
+    if (bestD > ROAD_HALF_WIDTH) {
+      const f = this.field.nearestRoad(x, z);
+      if (f && f.d < bestD) {
+        bestD = f.d;
+        bestE = f.elev;
+        bestI = f.i;
+        px = r.x[f.i];
+        pz = r.z[f.i];
       }
     }
-    // Far along from the hint (a bend brings the road back): ask the field.
-    if (bestD > MOUTH_FAR + 6) {
-      const f = this.field.nearestRoad(x, z);
-      if (!f) return own;
-      bestD = f.d;
-      bestE = f.elev;
-      bestI = f.i;
+    if (bestI < 0) return { d: Infinity, elev: 0, i: -1, px: x, pz: z };
+    return { d: bestD, elev: bestE, i: bestI, px, pz };
+  }
+}
+
+/**
+ * Strips of a side road between two of its sections, into one map cell's buffers. Near the
+ * ridden road each strip is cut into ~1 m cells, every corner on the ridden road's own surface
+ * (`mouthHeight`), so a mouth follows its grade and never comes up through its asphalt.
+ */
+class Strip {
+  constructor(
+    public cell: { pos: number[]; col: number[]; cx: number; cz: number },
+    private readonly main: MainRoad,
+  ) {}
+
+  /** The point at offset l (+ right) and dy over the surface, the share t of the way from a to b. */
+  at(a: SideRow, b: SideRow, t: number, l: number, dy: number): number[] {
+    const x = a.x + a.nx * l + (b.x + b.nx * l - a.x - a.nx * l) * t;
+    const z = a.z + a.nz * l + (b.z + b.nz * l - a.z - a.nz * l) * t;
+    const base = a.y + (b.y - a.y) * t;
+    const near = a.main >= 0 || b.main >= 0;
+    return [x, (near ? this.main.height(x, z, base, a.main >= 0 ? a.main : b.main) : base) + dy, z];
+  }
+
+  /**
+   * From offset la to lb (left to right) at heights ya/yb over row a, to la1..lb1 over row b,
+   * over the share t0..t1 of the way (a dash, a line across). With la = lb it is a face standing
+   * up: facing left when it rises from a to b (yb > ya), right when it falls.
+   */
+  quad(a: SideRow, b: SideRow, la: number, lb: number, ya0: number, yb0: number, la1: number, lb1: number, ya1: number, yb1: number, col: THREE.Color, t0 = 0, t1 = 1): void {
+    const near = a.main >= 0 || b.main >= 0;
+    const nu = near ? Math.max(1, Math.ceil(Math.max(lb - la, lb1 - la1) / MOUTH_CELL)) : 1;
+    const nv = near ? Math.max(1, Math.ceil((Math.hypot(b.x - a.x, b.z - a.z) * (t1 - t0)) / MOUTH_CELL)) : 1;
+    const corner = (u: number, v: number): number[] => {
+      const t = t0 + (t1 - t0) * v;
+      // Offsets and lifts across the strip, eased from row a's to row b's over the full span.
+      const s = (t - t0) / (t1 - t0 || 1);
+      const lA = la + (lb - la) * u;
+      const lB = la1 + (lb1 - la1) * u;
+      const dyA = ya0 + (yb0 - ya0) * u;
+      const dyB = ya1 + (yb1 - ya1) * u;
+      return this.at(a, b, t, lA + (lB - lA) * s, dyA + (dyB - dyA) * s);
+    };
+    let prev: number[][] = [];
+    for (let j = 0; j <= nv; j++) {
+      const line: number[][] = [];
+      for (let i = 0; i <= nu; i++) line.push(corner(i / nu, j / nv));
+      if (j > 0) {
+        for (let i = 0; i < nu; i++) {
+          // Right is (nx, nz) = (-tz, tx): going a → b with l growing to the right, p0 p1 p2 faces up.
+          this.tri(prev[i], prev[i + 1], line[i], col);
+          this.tri(prev[i + 1], line[i + 1], line[i], col);
+        }
+      }
+      prev = line;
     }
-    if (bestI < 0) return own;
-    return mouthHeight(own, bestE, bestD, !!r.work?.[bestI]);
+  }
+
+  tri(p0: number[], p1: number[], p2: number[], col: THREE.Color): void {
+    const c = this.cell;
+    for (const v of [p0, p1, p2]) {
+      c.pos.push(v[0] - c.cx, v[1], v[2] - c.cz);
+      c.col.push(col.r, col.g, col.b);
+    }
+  }
+}
+
+/**
+ * Whether a section runs beside the ridden road with room for a splitter island between them:
+ * the signed offset of the island's far edge (at the ridden road's asphalt), or 0.
+ */
+function isleBeside(main: MainRoad, route: Route, row: SideRow): number {
+  const n = main.nearest(row.x, row.z, row.main);
+  if (n.i < 0 || route.work?.[n.i]) return 0;
+  const j = (n.i + 1) % route.count;
+  const mx = route.x[j] - route.x[n.i];
+  const mz = route.z[j] - route.z[n.i];
+  const ml = Math.hypot(mx, mz) || 1;
+  // The section's direction is (nz, -nx).
+  if (Math.abs((row.nz * mx - row.nx * mz) / ml) < ISLE_PARALLEL) return 0;
+  const side = (n.px - row.x) * row.nx + (n.pz - row.z) * row.nz >= 0 ? 1 : -1;
+  const gap = n.d - (side > 0 ? row.right : row.left) - ROAD_HALF_WIDTH;
+  if (gap > ISLE_MAX) return 0;
+  // Only beside it at the same level (not a road under a wall or over a bank).
+  if (Math.abs(n.elev + 0.02 - row.y) > 0.6) return 0;
+  if (gap < ISLE_MIN) {
+    // Too close for an island: the two are one carriageway. This one's asphalt runs on in under
+    // the ridden road's edge (no shoulder between them), like a lane opening off it.
+    const reach = Math.max(0.6, n.d - ROAD_HALF_WIDTH + MERGE_TUCK);
+    if (side > 0) row.right = Math.max(row.right, reach);
+    else row.left = Math.max(row.left, reach);
+    row.merge = side;
+    return 0;
+  }
+  // Its kerb a little off the asphalt's edge (a gutter), clear of it on a bend too.
+  return side * (n.d - ROAD_HALF_WIDTH - 0.2);
+}
+
+/**
+ * The island between rows a and b on `side`: a kerb along each long edge, grass on top (paved
+ * where it is under 2 m wide), and a kerb across where it starts or ends.
+ */
+function islandStrip(
+  s: Strip,
+  a: SideRow,
+  b: SideRow,
+  side: number,
+  first: boolean,
+  last: boolean,
+  onEnd: (x: number, y: number, z: number, fx: number, fz: number) => void,
+): void {
+  const ea = side > 0 ? a.right : -a.left;
+  const eb = side > 0 ? b.right : -b.left;
+  const fa = a.isle;
+  const fb = b.isle;
+  const [la, lb, la1, lb1] = side > 0 ? [ea, fa, eb, fb] : [fa, ea, fb, eb];
+  const wide = Math.min(Math.abs(fa - ea), Math.abs(fb - eb)) >= 2;
+  s.quad(a, b, la, lb, ISLE_UP, ISLE_UP, la1, lb1, ISLE_UP, ISLE_UP, wide ? C.isleGrass : C.islePaved);
+  // Long kerbs: the one by the side road faces it, the one by the ridden road faces that.
+  const down = -0.03;
+  if (side > 0) {
+    s.quad(a, b, ea, ea, down, ISLE_UP, eb, eb, down, ISLE_UP, C.kerb);
+    s.quad(a, b, fa, fa, ISLE_UP, down, fb, fb, ISLE_UP, down, C.kerb);
+  } else {
+    s.quad(a, b, fa, fa, down, ISLE_UP, fb, fb, down, ISLE_UP, C.kerb);
+    s.quad(a, b, ea, ea, ISLE_UP, down, eb, eb, ISLE_UP, down, C.kerb);
+  }
+  // End faces: at a (facing back) where it starts, at b (facing on) where it ends.
+  const lo = Math.min(la, lb);
+  const hi = Math.max(la, lb);
+  const lo1 = Math.min(la1, lb1);
+  const hi1 = Math.max(la1, lb1);
+  if (first) {
+    const p = [s.at(a, b, 0, lo, ISLE_UP), s.at(a, b, 0, hi, ISLE_UP), s.at(a, b, 0, lo, down), s.at(a, b, 0, hi, down)];
+    s.tri(p[0], p[2], p[1], C.kerb);
+    s.tri(p[1], p[2], p[3], C.kerb);
+  }
+  if (last) {
+    const p = [s.at(a, b, 1, lo1, ISLE_UP), s.at(a, b, 1, hi1, ISLE_UP), s.at(a, b, 1, lo1, down), s.at(a, b, 1, hi1, down)];
+    s.tri(p[0], p[1], p[2], C.kerb);
+    s.tri(p[1], p[3], p[2], C.kerb);
+  }
+  // A keep-right bollard just in from each end where the island is wide enough to hold one.
+  for (const [end, t, l0, l1, dir] of [[first, 0.15, lo, hi, -1], [last, 0.85, lo1, hi1, 1]] as const) {
+    if (!end || l1 - l0 < 1) continue;
+    const p = s.at(a, b, t, (l0 + l1) / 2, ISLE_UP);
+    // Facing out of the island's end, along the road.
+    onEnd(p[0], p[1], p[2], dir * a.nz, dir * -a.nx);
   }
 }
 

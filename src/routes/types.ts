@@ -268,10 +268,21 @@ export interface SideRoad {
   w: number;
   /** Surface: 0 paved, 1 gravel. */
   s: number;
-  /** Bit 1: the first point joins the ridden road (at its edge); bit 2: the last point does. */
+  /**
+   * Bit 1: the first point joins the ridden road (at its edge); bit 2: the last point does.
+   * Bit 4: the first point is at a roundabout's ring (`SideRing`); bit 8: the last point is.
+   */
   j: number;
   /** Polyline in the route's metres: x0, z0, x1, z1, ... */
   p: number[];
+}
+
+/** A roundabout near a real route (sideroads.mjs): its ring's centre, centre-line radius and width, metres. */
+export interface SideRing {
+  x: number;
+  z: number;
+  r: number;
+  w: number;
 }
 
 /**
@@ -315,6 +326,8 @@ export interface RouteDef {
   extraTowns?: TownDef[];
   /** Roads the route meets or passes, drawn only (real routes). Replaces the generated side spurs. */
   sideRoads?: SideRoad[];
+  /** Roundabouts on or near it, drawn whole (ring, apron, island) by sideRoads.ts. */
+  sideRings?: SideRing[];
   /** Barriers along set stretches (real routes), on top of the hairpin rails. */
   roadside?: RoadsideRun[];
   /**

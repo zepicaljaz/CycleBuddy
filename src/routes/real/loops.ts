@@ -9,7 +9,7 @@
  * climbing) lets the Free ride lists draw before that.
  */
 import { flora, type FLORA } from '../flora';
-import type { ClimbDef, Difficulty, RoadsideRun, RoadWork, RouteDef, SceneryDef, SideRoad, TrackDef } from '../types';
+import type { ClimbDef, Difficulty, RoadsideRun, RoadWork, RouteDef, SceneryDef, SideRing, SideRoad, TrackDef } from '../types';
 import { hashId, townOnTrack, type TrackTown } from './build';
 import LOOP_INDEX from './loopIndex.json';
 import ROUTE_INDEX from './routeIndex.json';
@@ -68,8 +68,8 @@ type RouteTownFile = { towns: (TrackTown & { osm: { all: number }; front: [numbe
 const ROUTE_TOWNS = byName(import.meta.glob('./towns/*.json', { import: 'default' }) as Record<string, () => Promise<RouteTownFile>>);
 const ROUTE_WORKS = byName(import.meta.glob('./works/*.json', { import: 'default' }) as Record<string, () => Promise<{ works: RoadWork[] }>>);
 /** A real route's side roads (sideroads/, scripts/real-track/sideroads.mjs; lazy, keyed by id). */
-const ROUTE_SIDEROADS = byName(import.meta.glob('./sideroads/*.json', { import: 'default' }) as Record<string, () => Promise<{ roads: SideRoad[] }>>);
-const EXTRAS = new Map<string, { towns?: RouteTownFile; works?: RoadWork[]; sideRoads?: SideRoad[] }>();
+const ROUTE_SIDEROADS = byName(import.meta.glob('./sideroads/*.json', { import: 'default' }) as Record<string, () => Promise<{ roads: SideRoad[]; rings?: SideRing[] }>>);
+const EXTRAS = new Map<string, { towns?: RouteTownFile; works?: RoadWork[]; sideRoads?: SideRoad[]; sideRings?: SideRing[] }>();
 const LOOPS = new Map<string, LoopFile>();
 const loopLoads = new Map<string, Promise<void>>();
 const DEFS = new Map<string, RouteDef>();
@@ -125,7 +125,7 @@ export function ensureLoop(id: string): Promise<void> {
     const sides = REAL_ROUTES.has(id) ? ROUTE_SIDEROADS.get(id) : undefined;
     p = Promise.all([load(), towns ? towns() : undefined, works ? works() : undefined, sides ? sides() : undefined]).then(([file, t, w, sr]) => {
       if (file.id !== id) throw new Error(`${REAL_ROUTES.has(id) ? 'routes' : 'loops'}/${id}.json has id "${file.id}": the file name must be the loop id`);
-      EXTRAS.set(id, { towns: t, works: w?.works, sideRoads: sr?.roads });
+      EXTRAS.set(id, { towns: t, works: w?.works, sideRoads: sr?.roads, sideRings: sr?.rings });
       LOOPS.set(id, file);
     });
     p.catch(() => loopLoads.delete(id));
@@ -190,6 +190,7 @@ export function realLoopRoute(id: string): RouteDef {
     track: t,
     ...(EXTRAS.get(id)?.works ? { works: EXTRAS.get(id)!.works } : {}),
     ...(EXTRAS.get(id)?.sideRoads ? { sideRoads: EXTRAS.get(id)!.sideRoads } : {}),
+    ...(EXTRAS.get(id)?.sideRings?.length ? { sideRings: EXTRAS.get(id)!.sideRings } : {}),
     ...(file.roadside?.length ? { roadside: file.roadside } : {}),
   };
   DEFS.set(id, def);

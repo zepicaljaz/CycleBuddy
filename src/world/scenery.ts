@@ -63,6 +63,8 @@ export interface Scenery {
   walls: RetainingWalls;
   /** The side roads the ground is levelled under (TerrainField.setSideRoads); empty without any. */
   sideRoads: Float32Array;
+  /** How the ridden road's own lines are painted per sample (sideRoads.ts MARK_*), on real routes. */
+  roadMarks: Uint8Array | null;
   update(dt: number, eye: THREE.Vector3): void;
 }
 
@@ -164,6 +166,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     solids,
     walls,
     sideRoads: sidePlan ? sidePlan.field : new Float32Array(0),
+    roadMarks: sidePlan ? sidePlan.marks : null,
     update: (dt, eye) => {
       props.update(dt, eye);
       stonework.update(eye);

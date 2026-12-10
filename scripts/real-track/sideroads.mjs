@@ -41,6 +41,15 @@ const CLASSES = {
 const SHORT_BRIDGE = 25;
 /** A way that comes within reach of the ridden road is followed this far (m) along its own path to the edge. */
 const APPROACH = 40;
+/**
+ * Roundabouts: the ring's ways (`junction=roundabout|circular`) are one roundabout, drawn whole
+ * (ring, apron, island) instead of as roads. Circulating width kept between these (m); a ring is
+ * kept when its ways go at least RING_CLOSED of the way round. Roads coming in stop RING_IN short
+ * of its outer edge (their mouth tucks in under the ring).
+ */
+const RING_WIDTH = [6, 9];
+const RING_CLOSED = 0.85;
+const RING_IN = 0.3;
 
 /**
  * Carriageway width from the way's own tags where it has them: `width` (metres; OSM's width is
@@ -187,6 +196,21 @@ async function build(id, fetchNew) {
   }
   const ways = JSON.parse(fs.readFileSync(cache, 'utf8')).elements.filter((w) => w.type === 'way');
   const dist = lineIndex(t.x, t.z);
+  const { rings, ringWays } = roundabouts(ways, toXZ, dist);
+  /** The roundabout whose ring (x, z) is on or inside, or -1. */
+  const inRing = (x, z) => {
+    for (let i = 0; i < rings.length; i++) if (Math.hypot(x - rings[i].x, z - rings[i].z) < rings[i].r + rings[i].w / 2 - RING_IN) return i;
+    return -1;
+  };
+  /** From `a` (inside ring `i`) toward `b` (outside), the point on its edge. */
+  const ringEdge = (a, b, i) => {
+    let lo = a, hi = b;
+    for (let k = 0; k < 20; k++) {
+      const m = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2];
+      if (inRing(m[0], m[1]) === i) lo = m; else hi = m;
+    }
+    return hi;
+  };
   const roads = [];
   let kept = 0;
   let total = 0;
@@ -194,6 +218,7 @@ async function build(id, fetchNew) {
     const tags = w.tags ?? {};
     const cls = CLASSES[tags.highway];
     if (!cls) continue;
+    if (ringWays.has(w)) continue;
     if (tags.area === 'yes') continue;
     if ((tags.tunnel && tags.tunnel !== 'no') || tags.covered === 'yes') continue;
     const bridge = tags.bridge && tags.bridge !== 'no';
@@ -219,6 +244,7 @@ async function build(id, fetchNew) {
     const line = resample((w.geometry ?? []).map((p) => { const q = toXZ({ lat: p.lat, lon: p.lon }); return [q.x, q.z]; }), 2);
     if (line.length < 2) continue;
     const d = line.map(([x, z]) => dist(x, z, Math.min(reach + 50, 450)));
+    const rg = line.map(([x, z]) => inRing(x, z));
     // Runs of points kept: past the ridden road's edge and within reach.
     let run = [];
     const flush = (endJoin) => {
@@ -240,6 +266,8 @@ async function build(id, fetchNew) {
     const approach = (from, dir) => {
       const pts = [];
       for (let j = from; j >= 0 && j < line.length && Math.abs(j - from) * 2 <= APPROACH; j += dir) {
+        // Through a roundabout first: it meets the ring, not the road.
+        if (rg[j] >= 0) return null;
         if (d[j] < edge) {
           const e = edgePoint(line[j], line[j - dir], dist, edge);
           return e ? [...pts, e] : null;
@@ -252,11 +280,15 @@ async function build(id, fetchNew) {
       total += k ? 2 : 0;
       const inReach = d[k] <= reach;
       const clearOf = d[k] >= clear;
-      if (inReach && clearOf) {
+      if (inReach && clearOf && rg[k] < 0) {
         if (!run.length) {
           // Coming off the ridden road: the way's own path from its edge (the junction).
           startJoin = 0;
-          if (k > 0 && d[k - 1] < clear) {
+          if (k > 0 && rg[k - 1] >= 0) {
+            // Out of a roundabout: from its ring's edge.
+            run.push(ringEdge(line[k - 1], line[k], rg[k - 1]));
+            startJoin = 4;
+          } else if (k > 0 && d[k - 1] < clear) {
             const back = approach(k - 1, -1);
             if (back) {
               run.push(...back.reverse());
@@ -266,7 +298,11 @@ async function build(id, fetchNew) {
         }
         run.push(line[k]);
       } else {
-        if (run.length && d[k] < clear) {
+        if (run.length && rg[k] >= 0) {
+          // Into a roundabout: to its ring's edge.
+          run.push(ringEdge(line[k], line[k - 1], rg[k]));
+          flush(startJoin | 8);
+        } else if (run.length && d[k] < clear) {
           const on = approach(k, 1);
           if (on) {
             run.push(...on);
@@ -277,12 +313,56 @@ async function build(id, fetchNew) {
     }
     flush(startJoin);
   }
-  // `j`: bit 1 the first point is a junction with the ridden road, bit 2 the last one.
-  const out = { source: '© OpenStreetMap contributors (ODbL)', fetched: JSON.parse(fs.readFileSync(cache, 'utf8')).fetched, roads };
+  // `j`: bit 1 the first point is a junction with the ridden road, bit 2 the last one; bit 4 the
+  // first point is at a roundabout's edge, bit 8 the last one.
+  const out = { source: '© OpenStreetMap contributors (ODbL)', fetched: JSON.parse(fs.readFileSync(cache, 'utf8')).fetched, roads, rings };
   fs.mkdirSync(path.join(ROOT, 'src/routes/real/sideroads'), { recursive: true });
   const outFile = path.join(ROOT, `src/routes/real/sideroads/${id}.json`);
   fs.writeFileSync(outFile, JSON.stringify(out));
-  console.log(`${id}: ${roads.length} side roads, ${(kept / 1000).toFixed(1)} km drawn (of ${(total / 1000).toFixed(1)} km of ways fetched), ${(fs.statSync(outFile).size / 1024).toFixed(0)} KB`);
+  console.log(`${id}: ${roads.length} side roads, ${rings.length} roundabouts, ${(kept / 1000).toFixed(1)} km drawn (of ${(total / 1000).toFixed(1)} km of ways fetched), ${(fs.statSync(outFile).size / 1024).toFixed(0)} KB`);
+}
+
+/**
+ * The roundabouts among the ways: ring ways joined end to end into rings, each fitted with a
+ * centre and the radius of its ring's centre line, and its width from its tags. Rings that do
+ * not close (a `circular` arc) stay roads. Out: `rings` [{x, z, r, w}] and the ways they used.
+ */
+function roundabouts(ways, toXZ, dist) {
+  const ring = ways.filter((w) => /^(roundabout|circular)$/.test(w.tags?.junction ?? '') && CLASSES[w.tags?.highway] && (w.geometry?.length ?? 0) >= 2);
+  const parent = ring.map((_, i) => i);
+  const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+  const ends = new Map();
+  ring.forEach((w, i) => {
+    for (const g of [w.geometry[0], w.geometry[w.geometry.length - 1]]) {
+      const k = `${g.lat.toFixed(7)},${g.lon.toFixed(7)}`;
+      if (ends.has(k)) parent[find(i)] = find(ends.get(k));
+      else ends.set(k, i);
+    }
+  });
+  const groups = new Map();
+  ring.forEach((w, i) => {
+    const g = find(i);
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(w);
+  });
+  const rings = [];
+  const ringWays = new Set();
+  for (const ws of groups.values()) {
+    const pts = ws.flatMap((w) => resample(w.geometry.map((p) => { const q = toXZ(p); return [q.x, q.z]; }), 1));
+    const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length;
+    const cz = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    const r = pts.reduce((a, p) => a + Math.hypot(p[0] - cx, p[1] - cz), 0) / pts.length;
+    // How far round the ring the ways go, in 10° steps.
+    const bins = new Set(pts.map((p) => Math.floor(((Math.atan2(p[1] - cz, p[0] - cx) + Math.PI) / (2 * Math.PI)) * 36) % 36));
+    if (bins.size < 36 * RING_CLOSED || r < 2) continue;
+    const tags = ws[0].tags;
+    const cls = CLASSES[tags.highway];
+    if (dist(cx, cz, Math.min(cls[1] + 50, 450)) > cls[1]) continue;
+    const w = Math.max(RING_WIDTH[0], Math.min(RING_WIDTH[1], widthOf(tags, cls[0])));
+    rings.push({ x: Math.round(cx * 10) / 10, z: Math.round(cz * 10) / 10, r: Math.round(r * 10) / 10, w });
+    for (const way of ws) ringWays.add(way);
+  }
+  return { rings, ringWays };
 }
 
 /**

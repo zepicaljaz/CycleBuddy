@@ -1256,8 +1256,9 @@ on its own levelled bench, a little proud of the ground, joined to the ridden ro
   on the ridden road's asphalt (within 3.8 m + 0.2 of its line) is cut; a way that comes in to
   the road keeps its own path to the road's edge for up to 40 m (`APPROACH`), so a lane running
   alongside before it turns in still reaches the junction (`j` bit 1 start, bit 2 end). Output
-  `src/routes/real/sideroads/<id>.json`: `{w, s (1 gravel), j, p: [x, z, ...]}`. Re-run after a
-  rebuild (positions are in the route's frame).
+  `src/routes/real/sideroads/<id>.json`: `{roads: [{w, s (1 gravel), j, p: [x, z, ...]}], rings:
+  [{x, z, r, w}]}` (roundabouts: see "Junctions" below). Re-run after a rebuild (positions are in
+  the route's frame).
 - **Profile** (`planSideRoads`, first thing in `buildScenery`): every 4 m along the road the
   ground's height plus `SIDE_SINK` (0.22 m), smoothed along the road (Gaussian, 10 m paved, 6 m
   gravel). Wider roads go first. A road takes exact heights ("pins"): at a junction the ridden
@@ -1301,7 +1302,59 @@ on its own levelled bench, a little proud of the ground, joined to the ridden ro
   ground over the asphalt and never by 1 m, under 2 % lifted, under 3 % with the earth edge short
   of the ground, every junction at the ridden road's height, and every asphalt vertex of every side
   road: under the ridden road's asphalt wherever it is on it, and the drawn ground under it beside
-  the ridden road.
+  the ridden road; every roundabout island, splitter island and sign clear of the ridden road's
+  asphalt, and no centre line where it rides a roundabout.
+
+### Junctions: roundabouts, splitter islands, markings and signs
+
+Drawing every OpenStreetMap way as its own strip made a mess where several meet: a roundabout
+mapped as five ring ways came out as five short roads with their own shoulders, flares and
+centre lines over each other, and the second carriageway of a split approach as a road
+overlapping the ridden one with gravel and earth between them. Junctions are now drawn as built.
+Dimensions from the US roundabout guide (FHWA / NCHRP 672) and the British DMRB CD 123: single-lane
+roundabouts 27 to 55 m across, mini ones under 24 m; a mountable apron round the island for
+lorries; splitter islands at least 15 m long; give-way control at a minor road, its line at the
+edge of the major carriageway.
+
+- **Roundabouts** (`sideroads.mjs` → `rings` in the side-road file, `RouteDef.sideRings`;
+  `world/roundabouts.ts`). Ways tagged `junction=roundabout|circular` are joined end to end into
+  rings; a ring that goes at least 85 % of the way round (`RING_CLOSED`) is one roundabout: its
+  centre, the radius of its centre line and its width (tags, kept between 6 and 9 m). Its ways are
+  no longer roads, and every road that comes in stops 0.3 m inside its outer edge (`j` bit 4 at
+  the start, 8 at the end) with a flared mouth toward its centre. In the game (`planRing`) the
+  ring's surface is a plane fitted to the ridden road where it rides round it (to the ground
+  elsewhere, no steeper than 7 %), so it meets the ridden road flush, and near the ridden road it
+  takes its height (`mouthHeight`) like a mouth. The island is as big as the ring allows but its
+  kerb keeps 0.6 m off the ridden road's asphalt: a 1.4 m apron of setts behind a 7 cm kerb, then
+  grass behind a 20 cm kerb, a low mound, a tree on a big island and shrubs round it. Under 1.2 m
+  of room it is a mini roundabout with a painted white dome (left out where the ridden road
+  covers the middle). A white edge line runs round the outside, broken where a road comes in;
+  shoulder and earth edge like a side road's. The ground is levelled under ring and island (the
+  island's bench tilts with the ring). The arms take the ring's height (pins, like a wider road).
+- **The ridden road through a roundabout** (`plan.marks`, `world/roadMarks.ts`, `buildRoad(route,
+  marks)`): no centre line, and on the island's side no edge line, gravel shoulder or bank (the
+  ring's asphalt runs on to the apron). Rails, fences and pavements leave it open (a `Junction`
+  over the run, both sides).
+- **Splitter islands** (`isleBeside`, `islandStrip`): where a paved side road runs beside the
+  ridden road (within 0.9 of parallel, at the same level) 0.5 to 6 m apart edge to edge (the
+  other carriageway of a split approach, a slip lane), the gap is an island: kerbs 15 cm high
+  along both sides and across both ends, grass on top (paved under 2 m wide), its kerb 0.2 m off
+  the ridden road's edge. Closer than 0.5 m the two are one carriageway: the side road's asphalt
+  runs on 0.6 m in under the ridden road's edge, with no shoulder between them.
+- **Markings:** a broken edge line on the ridden road across every paved mouth (2 m on, 2 m off),
+  and a give-way line (0.5 m dashes) across the lane coming in at the mouth of every road 4.5 m
+  wide or more, at the ridden road's (or ring's) edge: the lane on the right of the way in, on the
+  left where they drive on the left (`drivesLeft`: England and the rest of that list), the whole
+  width on a road with no centre line.
+- **Signs** (`world/junctionSigns.ts`, one mesh per 400 m cell, hidden past 900 m): a give-way
+  triangle a section back from each of those mouths, beside the lane coming in; a roundabout
+  warning (blue disc with three arrows over a give-way triangle) 30 m before each roundabout on
+  the ridden road, both ways; a chevron board on the island facing every road coming in; a
+  keep-right bollard at each end of a splitter island wide enough; a direction board 50 m before
+  a junction with a road 6 m wide or more, both ways, arrow toward its side, bars for the text (no
+  names), blue in Italy and the Low Countries, green in the US, white elsewhere. A sign stands
+  only where it is clear of every road and verge (and 1 m off the ridden road's asphalt), never
+  on a structure, and never two in one spot.
 
 ### Barrier runs (`roadside`)
 

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Route } from '../routes/route';
 import { ROUTE_DS, WORK_BRIDGE, WORK_GALLERY, WORK_TUNNEL } from '../routes/route';
 import { withLamp } from './roadWorks';
+import { MARK_LEFT_BROKEN, MARK_LEFT_OFF, MARK_NO_CENTRE, MARK_RIGHT_BROKEN, MARK_RIGHT_OFF } from './roadMarks';
 import { BRIDGE_MIN_SPAN, ROAD_HALF_WIDTH } from './terrainField';
 
 const PIECE_LENGTH = 1000;
@@ -269,7 +270,11 @@ export function roadPatch(route: Route, s0: number, s1: number, lat0: number, la
 }
 
 /** Builds the road surface as a set of 1 km meshes (for frustum culling). */
-export function buildRoad(route: Route): THREE.Group {
+/**
+ * The ridden road. `marks` (sideRoads.ts MARK_*, per sample) breaks an edge line across a side
+ * road's mouth, and on a roundabout leaves out the centre line and the island side's edge line.
+ */
+export function buildRoad(route: Route, marks: Uint8Array | null = null): THREE.Group {
   const group = new THREE.Group();
   group.name = 'road';
   // The bike's lamp lights the asphalt in a tunnel (roadWorks.ts).
@@ -327,6 +332,13 @@ export function buildRoad(route: Route): THREE.Group {
         return onOtherRoad(route, cells, i, (p[0] + q[0]) / 2 + ox, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + oz, reach);
       };
       const crossing = over(0, H * 2);
+      /** One sample's length of an edge line (a to b), painted, gapped or left as asphalt per `marks`. */
+      const edgeLine = (a: number, b: number, l0: number, l1: number, c: THREE.Color, broken: number, off: number, dash: boolean) => {
+        const m = marks![a] | marks![b];
+        const paint = m & off ? false : m & broken ? dash : true;
+        if (a === b) return;
+        quad(at(a, l0, 0), at(a, l1, 0), at(b, l0, 0), at(b, l1, 0), paint ? c : C.asphalt);
+      };
       const span = (
         a0: number, b0: number, a1: number, b1: number,
         ya0: number, yb0: number, ya1: number, yb1: number, c: THREE.Color,
@@ -346,23 +358,36 @@ export function buildRoad(route: Route): THREE.Group {
       // On a bridge over a drop the deck's kerb and parapets are the edge: a gravel shoulder
       // and an earth bank would hang in the air outside the parapet.
       const deck = overDrop(route, i) && overDrop(route, j);
-      if (!deck && !(crossing && over((-l0 - H) / 2 - 0.2, H))) {
+      // On a roundabout's island side the ring's asphalt runs on: no shoulder or bank there.
+      const ringLeft = marks ? (marks[i] | marks[j]) & MARK_LEFT_OFF : 0;
+      const ringRight = marks ? (marks[i] | marks[j]) & MARK_RIGHT_OFF : 0;
+      if (!deck && !ringLeft && !(crossing && over((-l0 - H) / 2 - 0.2, H))) {
         span(-l0 - SKIRT_OUT, -l0, -l1 - SKIRT_OUT, -l1, drop(l0) - SKIRT_DOWN, drop(l0), drop(l1) - SKIRT_DOWN, drop(l1), C.skirt);
         span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge);
       }
       const left = crossing && over((farLeft + leftLine) / 2) ? C.asphalt : C.line;
       const right = crossing && over((rightLine + farRight) / 2) ? C.asphalt : C.line;
-      span(farLeft, leftLine, farLeft, leftLine, 0, 0, 0, 0, left);
+      const mk = marks ? marks[i] | marks[j] : 0;
       span(leftLine, centre, leftLine, centre, 0, 0, 0, 0, C.asphalt);
       span(centre, rightLine, centre, rightLine, 0, 0, 0, 0, crossing ? C.asphalt : C.asphaltAlt);
-      span(rightLine, farRight, rightLine, farRight, 0, 0, 0, 0, right);
-      if (!deck && !(crossing && over((r0 + H) / 2 + 0.2, H))) {
+      if (mk & (MARK_LEFT_BROKEN | MARK_LEFT_OFF | MARK_RIGHT_BROKEN | MARK_RIGHT_OFF)) {
+        // Across a mouth the edge line is broken (2 m on, 2 m off, one sample each); on a
+        // roundabout's island side it is left out.
+        edgeLine(i, Math.min(i + 1, j), farLeft, leftLine, left, MARK_LEFT_BROKEN, MARK_LEFT_OFF, true);
+        edgeLine(Math.min(i + 1, j), j, farLeft, leftLine, left, MARK_LEFT_BROKEN, MARK_LEFT_OFF, false);
+        edgeLine(i, Math.min(i + 1, j), rightLine, farRight, right, MARK_RIGHT_BROKEN, MARK_RIGHT_OFF, true);
+        edgeLine(Math.min(i + 1, j), j, rightLine, farRight, right, MARK_RIGHT_BROKEN, MARK_RIGHT_OFF, false);
+      } else {
+        span(farLeft, leftLine, farLeft, leftLine, 0, 0, 0, 0, left);
+        span(rightLine, farRight, rightLine, farRight, 0, 0, 0, 0, right);
+      }
+      if (!deck && !ringRight && !(crossing && over((r0 + H) / 2 + 0.2, H))) {
         span(H, r0, H, r1, 0, drop(r0), 0, drop(r1), C.verge);
         span(r0, r0 + SKIRT_OUT, r1, r1 + SKIRT_OUT, drop(r0), drop(r0) - SKIRT_DOWN, drop(r1), drop(r1) - SKIRT_DOWN, C.skirt);
       }
       // dashed centre line: 3 m dash every 9 m
       const sMeters = i * ROUTE_DS;
-      if (sMeters % 9 < 4 && !(crossing && over(0, H))) {
+      if (sMeters % 9 < 4 && !(crossing && over(0, H)) && !(mk & MARK_NO_CENTRE)) {
         quad(at(i, -0.07, 0.01), at(i, 0.07, 0.01), at(j, -0.07, 0.01), at(j, 0.07, 0.01), C.line);
       }
     }
