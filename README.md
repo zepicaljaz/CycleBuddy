@@ -104,7 +104,7 @@ cyclebuddy/
 ├── server/                    Node API: accounts, sessions, ride sync, static files
 ├── api/index.js                Vercel: every /api/... request runs the same API handler
 ├── vercel.json                Vercel: build, page routes, asset caching
-├── scripts/real-track/        Offline builder for real roads (OSM + elevation) and their mapped landmarks (landmarks.mjs), town houses (buildings.mjs), tunnels, bridges and toll booths (works.mjs); real loops: build-loop.mjs + loops.mjs; real routes (list A): routes.mjs configs, roadheight.mjs (national 1-10 m terrain models), sea.mjs (coastline to sea), check-loop.mjs (turn-by-turn check)
+├── scripts/real-track/        Offline builder for real roads (OSM + elevation) and their mapped landmarks (landmarks.mjs), town houses (buildings.mjs), tunnels, bridges and toll booths (works.mjs); real loops: build-loop.mjs + loops.mjs; real routes (list A): routes.mjs configs, roadheight.mjs (national 1-10 m terrain models), sea.mjs (coastline to sea), check-loop.mjs (turn-by-turn check), sideroads.mjs (the OSM roads beside a route, look only), route-meta.mjs (region, towns, barrier runs and scenery from the config into a built route without routing it again)
 ├── scripts/blender/           Blender scripts that build the low-poly tree, rock and landmark models (GLB)
 ├── scripts/smoke.mjs          After a build: checks the production server serves the game
 ├── scripts/track-index.mjs    `npm run track-index`: regenerates the real-road length/climbing index
@@ -175,7 +175,7 @@ cyclebuddy/
 | `routes/flora.ts` | Tree sets per kind of world (Alps, Dolomites, Jura, Pyrenees, uplands, lowland, Mediterranean...): which Blender tree models a generated world grows |
 | `routes/regions.ts` | The six Free ride landscapes, the loops in each, and the Real climbs category |
 | `routes/sections.ts`, `grades.ts`, `types.ts`, `validate.ts` | Section shapes, gradient resolution, types, definition checks |
-| `routes/real/` | Real climbs and stages: `climbs.json`, `stages.json`, checks (`data.ts`), builders (`build.ts`), real tracks (`tracks/`, loaded on demand), real loops in the Free ride landscapes (`loops.ts`, `loops/`, `loopIndex.json`, `npm run loop-index`), real routes in their own Free ride category (`routes/`, `routeIndex.json`, `npm run route-index`), real town houses (`towns/`, loaded with the track), tunnels, galleries, bridges and toll booths (`works/`, loaded with the track), their length/climbing index (`trackIndex.json`, `npm run track-index`), terrain and land-cover loading (`terrain.ts`) |
+| `routes/real/` | Real climbs and stages: `climbs.json`, `stages.json`, checks (`data.ts`), builders (`build.ts`), real tracks (`tracks/`, loaded on demand), real loops in the Free ride landscapes (`loops.ts`, `loops/`, `loopIndex.json`, `npm run loop-index`), real routes in their own Free ride category (`routes/`, `routeIndex.json`, `npm run route-index`), real town houses (`towns/`, loaded with the track), tunnels, galleries, bridges and toll booths (`works/`, loaded with the track), the side roads beside each real route (`sideroads/`, loaded with the route), their length/climbing index (`trackIndex.json`, `npm run track-index`), terrain and land-cover loading (`terrain.ts`) |
 
 **The 3D world** (`world/`)
 
@@ -189,10 +189,11 @@ cyclebuddy/
 | `riders.ts`, `riderBody.ts`, `riderHips.ts`, `riderArms.ts`, `riderTorso.ts`, `bikes.ts` | Instanced riders with three levels of detail; body and bike; the skinned shorts and thighs (one piece, bent at the hips in the vertex shader); sleeves grown out of the jersey and each bare arm one piece to the fingertips; the torso the jersey is lofted from, as a distance field to blend into |
 | `riderHead.ts` | The rider's head: face, ears, hair, vented helmet with straps and cradle, wraparound glasses (fit checked by `riderHead.test.ts`) |
 | `riderPick.ts` | Which rider is under the mouse, found on screen without raycasting |
-| `spectators.ts`, `fences.ts` | Spectator figures; hairpin fences (metal or stone by region) |
+| `spectators.ts`, `fences.ts` | Spectator figures; hairpin fences (metal or stone by region); road rails (steel, timber-clad, stone) |
+| `sideRoads.ts` | The OpenStreetMap roads a real route meets or passes, drawn on the ground (look only), from `routes/real/sideroads/` |
 | `retainingWalls.ts`, `retainingWallMesh.ts` | Stone retaining walls on the steep banks of tight hairpins, on every route: the plan (where, how high, off the road), and the stones, capstones and grass benches drawn from it. Which stone on which road: `src/routes/stone.ts` |
 | `alpineHotel.ts`, `modernHotel.ts`, `alpineRestaurant.ts`, `ventouxAntenna.ts`, `island.ts`, `buildings.ts`, `settlement.ts`, `site.ts`, `farms.ts`, `mills.ts` | Buildings and places |
-| `traffic.ts`, `cars.ts`, `convoy.ts`, `motorcycle.ts`, `motorhome.ts`, `tractor.ts`, `boats.ts`, `birds.ts` | Things that move: traffic, the race convoy and broom car, boats, birds |
+| `traffic.ts`, `cars.ts`, `convoy.ts`, `motorcycle.ts`, `motorhome.ts`, `tractor.ts`, `boats.ts`, `birds.ts` | Things that move: traffic, the race convoy and broom car, boats (also on the mapped lakes of real routes), birds |
 | `props.ts`, `batch.ts`, `models.ts`, `geometry.ts`, `materials.ts`, `textures.ts` | Shared model building, merging and instancing |
 | `isosurface.ts` | Meshes a blended distance field (surface nets) for organic shapes a loft cannot make in one piece |
 | `propAssets.ts` | Loads the Blender tree and rock models (`assets/models/`) on ride start; terrain falls back to the code-built ones in `models.ts` |

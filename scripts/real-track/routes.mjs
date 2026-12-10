@@ -19,15 +19,18 @@ export const ROUTES = {
     code: 'A1',
     name: 'Sella Ronda',
     country: 'Italy',
+    region: 'Dolomites',
     description: 'Four Dolomite passes round the Sella massif: Gardena, Campolongo, Pordoi and Sella, with Colfosco, Corvara and Arabba between them.',
     difficulty: 'mountain',
     scenery: { mountainHeight: 1700, treeline: 2150, snowline: 2900, waterLevel: null, forestDensity: 0.7, rockTone: 'pale', flora: 'dolomites' },
     profile: 'car-eco',
     // Start on the Sella descent 0.76 km before the Plan de Gralba junction (SS242/SS243), then
-    // over Gardena, Campolongo, Pordoi and Sella back to it.
+    // over Gardena, Campolongo, Pordoi and Sella back to it. In Arabba the line leaves the SP244
+    // by Via Boè (way 32123169) straight onto the SR48 west: by the roundabout (one way in, one
+    // way out) it went 60 m east and turned back, and the two legs overlapped (Domen, Dec 2026).
     via: [
       [11.7801064, 46.5295425], [11.80512, 46.54605], [11.82884, 46.54993], [11.87241, 46.55196], [11.87382, 46.52117],
-      [11.87489, 46.49772], [11.87423, 46.49729], [11.83543, 46.48438], [11.80317, 46.48891], [11.78744, 46.49584], [11.7709, 46.5062],
+      [11.87445, 46.49770], [11.87423, 46.49729], [11.83543, 46.48438], [11.80317, 46.48891], [11.78744, 46.49584], [11.7709, 46.5062],
     ],
     // Feet are the junctions the published profiles start from; tops the mountain_pass nodes.
     // Profiles: heights printed on cols-cyclisme.com profiles, segment ends measured on the image
@@ -52,9 +55,11 @@ export const ROUTES = {
       },
       {
         name: 'Passo Pordoi', inspiredBy: 'From Arabba',
-        foot: [11.87506, 46.49745], top: [11.8121935, 46.4875517],
+        foot: [11.87423, 46.49729], top: [11.8121935, 46.4875517],
         profile: {
-          points: [[0, 1601], [0.45, 1625], [1.0, 1666], [1.39, 1688], [2.04, 1751], [3.0, 1804], [3.5, 1843], [4.19, 1900], [4.69, 1935], [5.74, 2000], [6.49, 2058], [7.29, 2100], [7.89, 2143], [8.38, 2175], [9.39, 2239]],
+          // From the end of Via Boè, 66 m along the SR48 from the crossroads the profile starts at
+          // (1601 m; 5.3 % to km 0.45, so 1604.5 m here): every distance 0.066 km shorter.
+          points: [[0, 1604.5], [0.384, 1625], [0.934, 1666], [1.324, 1688], [1.974, 1751], [2.934, 1804], [3.434, 1843], [4.124, 1900], [4.624, 1935], [5.674, 2000], [6.424, 2058], [7.224, 2100], [7.824, 2143], [8.314, 2175], [9.324, 2239]],
           sources: ['https://www.cols-cyclisme.com/dolomites/italie/passo-pordoi-depuis-arabba-c1744.htm', 'https://profils.cols-cyclisme.com/1744.gif', 'https://www.cyclingdolomites.com/passo-pordoi-from-arabba/'],
         },
       },
@@ -74,9 +79,11 @@ export const ROUTES = {
     // over 100 m at the hairpins, on roads published at 5-8 % a km.
     descents: [
       {
-        name: 'Passo Campolongo to Arabba', top: [11.8723674, 46.5138595], bottom: [11.87506, 46.49745],
+        name: 'Passo Campolongo to Arabba', top: [11.8723674, 46.5138595], bottom: [11.87450, 46.49784],
         profile: {
-          points: [[0, 1591], [1, 1647], [2, 1726], [3, 1807], [4, 1873]],
+          // From where the line leaves the SP244 for Via Boè, 45 m above the crossroads (5.6 %
+          // there): every distance 0.045 km shorter.
+          points: [[0, 1593.5], [0.955, 1647], [1.955, 1726], [2.955, 1807], [3.955, 1873]],
           sources: ['https://www.cyclefiesta.com/multimedia/climbs/italy/campolongo-arabba.htm', 'https://www.cyclefiesta.com/multimedia/climbs/italy/images/campolongo-arabba-profile.png', 'https://www.cyclingdolomites.com/passo-campolongo-from-arabba/'],
           note: 'Cyclefiesta from below Arabba (5 km, 1535 m) from its km 1, the Arabba crossroads (1591 m; 1601 m on cyclingdolomites, 3.93 km, 274 m).',
         },
@@ -112,56 +119,70 @@ export const ROUTES = {
       { name: 'Colfosco', at: [11.8548454, 46.5543844], length: 700 },
       { name: 'Corvara', at: [11.8740339, 46.5495743], length: 900 },
       { name: 'Passo Campolongo', at: [11.8723674, 46.5138595], length: 250 },
-      { name: 'Arabba', at: [11.8740902, 46.4971763], length: 600 },
+      { name: 'Arabba', at: [11.87423, 46.49729], length: 600 },
       { name: 'Passo Pordoi', at: [11.8121935, 46.4875517], length: 300 },
       { name: 'Passo Sella', at: [11.7673265, 46.5080689], length: 200 },
     ],
   },
-  'col-d-eze': {
+  'col-de-vence': {
     code: 'A2',
-    name: "Col d'Èze from Nice",
+    name: 'Col de Vence loop',
     country: 'France',
-    description: "The Côte d'Azur: along the sea to Nice, up the Grande Corniche to the Col d'Èze and La Turbie above Monaco, and down to the coast at Èze-sur-Mer.",
+    region: "Côte d'Azur",
+    description: 'Behind the Riviera: from Vence up the Col de Vence to the bare limestone plateau, through Coursegoules and Bouyon, down by Le Broc and Carros to Gattières and back under the cliff of the Baou de Saint-Jeannet.',
     difficulty: 'mountain',
-    scenery: { mountainHeight: 700, treeline: 1800, snowline: 3200, waterLevel: null, forestDensity: 0.35, rockTone: 'pale', flora: 'mediterranean' },
-    // The sea from the OpenStreetMap coastline (sea.mjs), not the generated worlds' sea.
+    // Replaces the Col d'Èze loop (Domen, Dec 2026: most of it was Nice and the coast towns).
+    // The dry limestone Préalpes: Mediterranean ground, grey rock, pine and holm oak.
+    scenery: { mountainHeight: 1300, treeline: 1900, snowline: 3200, waterLevel: null, forestDensity: 0.4, biome: 'mediterranean', rockTone: 'limestone', foliageTint: [1.02, 0.94, 0.86], flora: 'mediterranean' },
     lidar: 'ign-fr',
-    sea: 'Mediterranean Sea',
     profile: 'car-eco',
-    // Start on the coast road (Basse Corniche) at Èze-sur-Mer, west through Beaulieu and
-    // Villefranche to Nice, up the Grande Corniche, over La Turbie and down to the coast.
+    // Start on the Route de Saint-Jeannet (M2210) above Vence. Into Vence by Avenue Henri Matisse
+    // and the one-way Avenue Maréchal Joffre to the crossroads at the foot of the climb, the M2
+    // (Avenue Henri Giraud, Route de Coursegoules) over the col, the D8 by Coursegoules and
+    // Bézaudun to Bouyon, the D1 and M1 through Le Broc and past Carros-Village, the M2209 to
+    // Gattières and the M2210 back by Saint-Jeannet. Every via point sits on that road.
     via: [
-      [7.35422, 43.72084], [7.32668, 43.70442], [7.30562, 43.69449], [7.28397, 43.69875], [7.29525, 43.71095], [7.298, 43.71829],
-      [7.34265, 43.72608], [7.36923, 43.73325], [7.39933, 43.74226], [7.39906, 43.72702], [7.38696, 43.72362],
+      [7.1307, 43.745], [7.113, 43.7276], [7.1072, 43.726], [7.1063, 43.7254], [7.105, 43.7256], [7.1045, 43.739], [7.0746, 43.7612],
+      [7.0369, 43.792], [7.0766, 43.7973], [7.0928, 43.8118], [7.1065, 43.8151], [7.1229, 43.8252], [7.14, 43.8195],
+      [7.16594, 43.81157], [7.17415, 43.80317], [7.1821, 43.79811], [7.18496, 43.79055], [7.18055, 43.78089], [7.17431, 43.76758],
+      [7.17753, 43.75769], [7.17236, 43.75601], [7.16657, 43.74889], [7.15693, 43.74549],
     ],
-    // The published climb starts on Boulevard Bischoffsheim (17 m) and follows the Grande
-    // Corniche (M2564) past the Col des Quatre Chemins to the col (507 m).
+    // The published climb starts in Vence (320 m) at the crossroads of Avenue Maréchal Joffre and
+    // Avenue Henri Giraud and follows the M2 to the col (963 m; OSM pass node 962 m).
     climbs: [
       {
-        name: "Col d'Èze", inspiredBy: 'From Nice, by the Grande Corniche',
-        foot: [7.29279, 43.70831], top: [7.3466312, 43.7340405],
+        name: 'Col de Vence', inspiredBy: 'From Vence, by the Route de Coursegoules',
+        foot: [7.10708, 43.72461], top: [7.07512, 43.76062],
         profile: {
-          points: [[0, 17], [1.0, 93], [1.5, 136], [2.11, 182], [2.73, 219], [3.5, 270], [4.59, 292], [5.5, 329], [6.2, 391], [7.0, 434], [7.81, 490], [10.0, 507]],
-          sources: ['https://www.cols-cyclisme.com/alpes-maritimes/france/col-d-eze-depuis-nice-c1066.htm', 'https://profils.cols-cyclisme.com/1066.gif'],
+          points: [[0, 320], [0.776, 372], [1.794, 440], [2.445, 470], [3.173, 518], [3.776, 572], [4.476, 625], [5.196, 665], [5.993, 720], [7.094, 798], [7.399, 815], [7.995, 855], [9.097, 930], [9.7, 963]],
+          sources: ['https://www.cols-cyclisme.com/prealpes-de-castellane/france/col-de-vence-depuis-vence-c594.htm', 'https://profils.cols-cyclisme.com/594.svg'],
+          note: 'Segment end heights printed on the profile (320 to 963 m, 9.70 km, 643 m); segment ends measured on the SVG scale (144.33 px a km), each checked against its printed gradient.',
         },
       },
     ],
     towns: [
-      { name: 'Beaulieu-sur-Mer', at: [7.33375, 43.7088], length: 900 },
-      { name: 'Villefranche-sur-Mer', at: [7.30997, 43.70423], length: 1000 },
-      { name: 'Nice', at: [7.28514, 43.6986], length: 2400 },
-      { name: 'La Turbie', at: [7.40113, 43.7453], length: 700 },
-      { name: "Cap-d'Ail", at: [7.39694, 43.72305], length: 900 },
-      { name: 'Èze-sur-Mer', at: [7.35959, 43.723], length: 700 },
+      { name: 'Vence', at: [7.10708, 43.72461], length: 1600 },
+      { name: 'Coursegoules', at: [7.044, 43.793], length: 400 },
+      { name: 'Bézaudun-les-Alpes', at: [7.0935, 43.8105], length: 300 },
+      { name: 'Bouyon', at: [7.12286, 43.82515], length: 400 },
+      { name: 'Le Broc', at: [7.16845, 43.8092], length: 500 },
+      { name: 'Carros-Village', at: [7.18419, 43.79326], length: 400 },
+      { name: 'Gattières', at: [7.1759, 43.76007], length: 600 },
+      { name: 'Saint-Jeannet', at: [7.1443, 43.74339], length: 400 },
     ],
   },
   'soller-valldemossa': {
     code: 'A3',
     name: 'Sóller and Valldemossa',
-    country: 'Spain (Mallorca)',
+    country: 'Spain',
+    region: 'Mallorca',
     description: "The Serra de Tramuntana: from Sóller along the cliffs to Deià, up to Valldemossa, down to s'Esgleieta and back over the hairpins of the Coll de Sóller.",
     difficulty: 'mountain',
-    scenery: { mountainHeight: 900, treeline: 1800, snowline: 3200, waterLevel: null, forestDensity: 0.45, rockTone: 'pale', flora: 'mediterranean' },
+    // Dry Mediterranean ground and grey limestone (Domen, Dec 2026: too green, white tops read
+    // as snow). Aleppo pine and holm oak over olive terraces; the Serra is limestone and
+    // dolomite, weathered grey (Govern de les Illes Balears, geologia de Mallorca); snow on
+    // these hills only in rare storms (2023), so none.
+    scenery: { mountainHeight: 900, treeline: 1800, snowline: 3200, waterLevel: null, forestDensity: 0.45, biome: 'mediterranean', rockTone: 'limestone', foliageTint: [1.04, 0.9, 0.8], flora: 'mediterranean' },
     lidar: 'ign-es',
     sea: 'Mediterranean Sea',
     profile: 'car-eco',
@@ -201,6 +222,21 @@ export const ROUTES = {
         },
       },
     ],
+    // What lines the road (research Dec 2026; where no source says, the Consell's programme):
+    // dry-stone walls on the Ma-10 between Sóller and Deià (BOIB 2014/127, a dry-stone wall
+    // contract on that stretch); the Consell's steel barriers clad in timber on the Ma-10,
+    // Ma-1110 and Ma-11A (Majorca Daily Bulletin 11.3.2020, Última Hora 21.10.2020, fitted
+    // 2021 by CYDSA); traditional dry-stone walls on both sides of the Coll de Sóller from
+    // Bunyola (cyclefiesta.com); stone walls both sides on the plain from s'Esgleieta to
+    // Bunyola (Domen, Dec 2026). Valley runs stand only where the ground falls away.
+    roadside: [
+      { km: [0, 11.8], kind: 'stone', side: 'both', valley: true, note: 'Ma-10 Sóller–Deià: dry-stone parapet (BOIB 2014/127)' },
+      { climb: 'Can Costa', kind: 'wood', side: 'both', valley: true, note: 'Ma-10: timber-clad barrier (Consell programme 2020-21)' },
+      { km: [18, 29.5], kind: 'wood', side: 'both', valley: true, note: 'Ma-10 and Ma-1110 through and below Valldemossa: timber-clad barrier' },
+      { km: [29.5, 35.5], kind: 'stone', side: 'both', note: 'The plain by Palmanyola and Bunyola: stone walls both sides (Domen)' },
+      { climb: 'Coll de Sóller', kind: 'stone', side: 'both', note: 'Ma-11A from Bunyola: dry-stone walls both sides (cyclefiesta.com)' },
+      { km: [41.85, 50.1], kind: 'wood', side: 'both', valley: true, note: 'Ma-11A down to Sóller: timber-clad barrier (Consell programme)' },
+    ],
     towns: [
       { name: 'Llucalcari', at: [2.65356, 39.76527], length: 250 },
       { name: 'Deià', at: [2.64834, 39.74774], length: 700 },
@@ -213,9 +249,12 @@ export const ROUTES = {
     code: 'A4',
     name: 'Madonna del Ghisallo loop',
     country: 'Italy',
+    region: 'Lake Como',
     description: "Lake Como: along the Lecco shore to above Bellagio, up through Guello and Civenna to the cyclists' chapel at the Ghisallo, down through Magreglio and Valbrona to Onno and back by the lake.",
     difficulty: 'mountain',
-    scenery: { mountainHeight: 1100, treeline: 1700, snowline: 2600, waterLevel: null, forestDensity: 0.75, flora: 'alps' },
+    // Hedges: most of the villa and house plots along the lake and up the climb are behind
+    // laurel and privet hedges (Domen, Dec 2026).
+    scenery: { mountainHeight: 1100, treeline: 1700, snowline: 2600, waterLevel: null, forestDensity: 0.75, flora: 'alps', hedges: 0.8 },
     // Lombardy's DTM 5x5: the 30 m tiles gave 12-15 % pitches on the flat lake road (cliffs and
     // the lake in one cell). Licence to confirm before release (IODL 2.0 or CC BY-NC-SA 3.0 IT).
     lidar: 'rl-it',
@@ -241,6 +280,12 @@ export const ROUTES = {
         },
       },
     ],
+    // Steel guardrail wherever the ground falls away from the road: up the Ghisallo on both
+    // sides, and on the lake side of the shore road and the Valbrona descent (Domen: more rails).
+    roadside: [
+      { climb: 'Madonna del Ghisallo', kind: 'metal', side: 'both', valley: true, note: 'Guardrail on the falling side of the climb' },
+      { km: [0, 45], kind: 'metal', side: 'both', valley: true, note: 'Guardrail where the bank drops (lake side, ravines)' },
+    ],
     towns: [
       { name: 'Vassena', at: [9.28474, 45.93054], length: 300 },
       { name: 'Limonta', at: [9.26799, 45.95709], length: 400 },
@@ -259,6 +304,7 @@ export const ROUTES = {
     code: 'A5',
     name: 'Lake Annecy',
     country: 'France',
+    region: 'Haute-Savoie',
     description: 'Round the lake from Annecy: the west shore through Sévrier and Duingt to Doussard, back by Talloires, over the shoulder of the Roc de Chère and through Menthon and Veyrier.',
     difficulty: 'flat',
     scenery: { mountainHeight: 1500, treeline: 1800, snowline: 2600, waterLevel: null, forestDensity: 0.7, rockTone: 'pale', flora: 'alps' },
@@ -294,18 +340,31 @@ export const ROUTES = {
       { name: 'Talloires', at: [6.21667, 45.83997], length: 500 },
       { name: 'Menthon-Saint-Bernard', at: [6.19598, 45.85983], length: 500 },
       { name: 'Veyrier-du-Lac', at: [6.17838, 45.88182], length: 600 },
-      { name: 'Annecy', at: [6.14397, 45.90507], length: 1600 },
+      // Annecy in three pieces, all the way the road runs through the town (Domen: more houses):
+      // Albigny in Annecy-le-Vieux, the town centre along the lake to the finish, and the
+      // Marquisats quarter after the start.
+      { name: 'Annecy-le-Vieux', at: [6.15852, 45.90544], length: 900 },
+      { name: 'Annecy', at: [6.13881, 45.90417], length: 1800 },
+      { name: 'Les Marquisats', at: [6.13817, 45.89201], length: 900 },
     ],
   },
   'old-la-honda': {
     code: 'A6',
     name: 'Old La Honda loop',
-    country: 'USA (California)',
+    country: 'USA',
+    region: 'Santa Cruz Mountains, California',
     description: 'Woodside, Portola Road under the oaks, Old La Honda through the redwoods to Skyline, north along the ridge and down Kings Mountain Road back to Woodside.',
     difficulty: 'hilly',
-    scenery: { mountainHeight: 700, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.8, flora: 'redwood' },
+    // Closed redwood and Douglas fir forest up the whole climb (Domen: more forest climbing).
+    scenery: { mountainHeight: 700, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.95, flora: 'redwood' },
     profile: 'car-eco',
     lidar: 'usgs-3dep',
+    // OpenStreetMap maps Old La Honda with nodes 20 m apart on average and up to 100 m (way
+    // 8940690): bends rounded through every node, not kinks (Domen, Dec 2026: not precise).
+    roundBends: true,
+    // OpenStreetMap draws residential land over the wooded hillsides along the climb; the
+    // houses stand in the redwoods, so the trees stay (cover.mjs woodedHomes).
+    woodedHomes: true,
     // From Woodside down Mountain Home Road to Portola Road, Old La Honda (its east side, to the
     // stop sign on Skyline: south of there the same name is the west side down to La Honda
     // Road), Skyline north, Kings Mountain Road down to Woodside Road.
@@ -333,11 +392,15 @@ export const ROUTES = {
     code: 'A7',
     name: 'Cheddar and the Somerset Levels',
     country: 'England',
+    region: 'Somerset',
     description: "From Cheddar along the foot of the Mendips to Draycott, out across the flat Levels with their rhynes and willows to Wedmore, and back by Theale and Clewer to Cheddar.",
     difficulty: 'flat',
     scenery: { mountainHeight: 300, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.25, rockTone: 'pale', flora: 'lowland' },
     profile: 'car-eco',
-    lidar: 'ea-uk',
+    // The Environment Agency's 1 m LiDAR (`lidar: 'ea-uk'`) answered every request with 429 on
+    // 2026-12-09 and 12-10 (not one tile served). The loop has no climb and stays within
+    // 5-60 m, so its road height comes from the 30 m tiles with the landscape loops' smoothing
+    // (σ 45 m, total variation): rebuild with `lidar: 'ea-uk'` once the service answers.
     via: [
       // Knowle Moor Drove across the moor (paved), then the B3139 to Wedmore and the B3151 back:
       // no grass droves, no out-and-backs into side lanes.
@@ -345,12 +408,23 @@ export const ROUTES = {
       [-2.80359, 51.22567], [-2.80727, 51.24126], [-2.79309, 51.26714], [-2.78805, 51.27393],
     ],
     climbs: [],
-    towns: [],
+    // OpenStreetMap village nodes; the build leaves out any more than 700 m off the road.
+    towns: [
+      { name: 'Cheddar', at: [-2.77665, 51.27534], length: 900 },
+      { name: 'Draycott', at: [-2.75094, 51.25567], length: 600 },
+      { name: 'Rodney Stoke', at: [-2.73691, 51.24799], length: 400 },
+      { name: 'Westbury-sub-Mendip', at: [-2.72085, 51.23572], length: 500 },
+      { name: 'Theale', at: [-2.77154, 51.21373], length: 400 },
+      { name: 'Wedmore', at: [-2.81144, 51.2255], length: 700 },
+      { name: 'Cocklake', at: [-2.80224, 51.24194], length: 300 },
+      { name: 'Hythe', at: [-2.79289, 51.26761], length: 300 },
+    ],
   },
   'vaals-three-countries': {
     code: 'A8',
     name: 'Vaalserberg and the three-country point',
     country: 'Netherlands and Belgium',
+    region: 'South Limburg',
     description: 'Border lanes above Gemmenich, down into the Geul valley at Epen, over the hills to Vaals and up the Vaalserberg to where the Netherlands, Belgium and Germany meet.',
     difficulty: 'hilly',
     scenery: { mountainHeight: 350, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.45, flora: 'lowland' },
@@ -393,7 +467,8 @@ export const ROUTES = {
   'els-angels': {
     code: 'A9',
     name: 'Els Àngels from Girona',
-    country: 'Spain (Catalonia)',
+    country: 'Spain',
+    region: 'Catalonia',
     description: "From Sant Martí Vell across the plain to Girona, up the GIV-6703 through the oaks and pines to the Àngels pass, down to Madremanya and back through the villages of the plain.",
     difficulty: 'hilly',
     scenery: { mountainHeight: 600, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.6, rockTone: 'pale', flora: 'mediterranean' },
@@ -402,7 +477,7 @@ export const ROUTES = {
     via: [
       // Through Girona on the N-IIa (Devesa, Ronda de Ferran Puig, Carrer de Barcelona) to the
       // C-250, not across the old town's setts.
-      [2.92957, 42.02419], [2.90227, 42.03449], [2.85938, 42.02418], [2.82567, 42.01247], [2.818, 41.9835],
+      [2.92939, 42.02468], [2.90227, 42.03449], [2.85938, 42.02418], [2.82567, 42.01247], [2.818, 41.9835],
       [2.818, 41.979], [2.822, 41.9745], [2.84984, 41.96054], [2.86807, 41.97533], [2.89494, 41.98464], [2.92642, 41.9823],
       [2.95221, 41.99222],
     ],
@@ -420,8 +495,17 @@ export const ROUTES = {
         },
       },
     ],
+    // Up the Àngels road the slope falls away on the right nearly all the way, behind a steel
+    // guardrail (Domen, Dec 2026): the whole climb on the right (gaps at junctions).
+    roadside: [
+      { climb: 'Els Àngels', kind: 'metal', side: 'right', note: 'Guardrail on the valley side of the GIV-6703' },
+    ],
     towns: [
-      { name: 'Celrà', at: [2.87661, 42.02831], length: 600 },
+      // The plain road south of Bordils (its station and the houses along the road; the village
+      // is 0.8 km north): only the houses beside the road (Domen: "just some").
+      { name: 'Bordils', at: [2.91456, 42.03744], length: 900, reach: 28 },
+      // Celrà: the street front only, not its back streets and the industrial estate (Domen: fewer houses).
+      { name: 'Celrà', at: [2.87661, 42.02831], length: 600, reach: 35 },
       { name: 'Pont Major', at: [2.82487, 42.00614], length: 700 },
       { name: 'Girona', at: [2.81822, 41.97952], length: 2400 },
       // Madremanya and Sant Martí Vell are 260-300 m off the road (2 and 4 houses on it): left out.
@@ -430,7 +514,8 @@ export const ROUTES = {
   'dandenongs-1in20': {
     code: 'A10',
     name: 'The 1 in 20, Dandenong Ranges',
-    country: 'Australia (Victoria)',
+    country: 'Australia',
+    region: 'Dandenong Ranges, Victoria',
     description: "From Boronia to The Basin, up the 1 in 20 on Mountain Highway through the mountain ash and tree ferns to Sassafras, down the Tourist Road through Ferny Creek to Upper Ferntree Gully and back along the foot of the hills.",
     difficulty: 'hilly',
     scenery: { mountainHeight: 650, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.85, rockTone: 'dark', flora: 'gum' },

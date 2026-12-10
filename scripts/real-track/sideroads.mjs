@@ -1,0 +1,255 @@
+// Side roads of a real route: the OpenStreetMap roads that meet, cross or run near the ridden
+// line, drawn in the world for the look only (nobody rides them).
+//   node scripts/real-track/sideroads.mjs              (every real route, cached answers)
+//   node scripts/real-track/sideroads.mjs <id> --fetch (ask Overpass again for this route)
+// In:  src/routes/real/routes/<id>.json (line + origin), highways round it from Overpass,
+//      cached in data/osm/sideroads-<id>.json.
+// Out: src/routes/real/sideroads/<id>.json: each road as a polyline in the route's metres
+//      (x east, z south), with its width and surface. Rules: docs/REAL_ROADS.md → "Side roads".
+//
+// What is kept: roads for cars, lanes and paved farm tracks (footways, paths, cycle paths and
+// steps are not: they would double the road or cross fields as tarmac). A road on a bridge or in
+// a tunnel is left out (it would be draped over the valley or the hill). The ridden road's own
+// ways lie on the line and fall away; the part of a way within reach of the ridden road's edge
+// is cut, and a way that touches the road gets a stub to the edge (the junction).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { projection } from './geo.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const ENDPOINTS = [
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+/** The ridden road's half width (ROAD_HALF_WIDTH in terrainField.ts). */
+const ROAD_HALF = 3.8;
+
+/**
+ * Per OSM class: drawn width (m) and how far from the ridden line it is kept (m). Main roads are
+ * seen from further away; a farm track only near the road.
+ */
+const CLASSES = {
+  motorway: [11, 400], trunk: [9, 400], primary: [7.5, 400], secondary: [6.5, 400], tertiary: [6, 400],
+  motorway_link: [5, 250], trunk_link: [5, 250], primary_link: [5, 250], secondary_link: [5, 250], tertiary_link: [5, 250],
+  unclassified: [5, 300], residential: [5, 220], living_street: [4.5, 200], pedestrian: [4, 160],
+  service: [3.5, 140], track: [3, 140],
+};
+const PAVED = /^(asphalt|paved|concrete|concrete:plates|paving_stones|sett|cobblestone|chipseal|metal|unhewn_cobblestone)$/;
+
+async function overpass(q) {
+  let last;
+  for (let round = 0; round < 4; round++) for (const url of ENDPOINTS) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'route-research/1.0' },
+        body: 'data=' + encodeURIComponent(q),
+        signal: AbortSignal.timeout(240000),
+      });
+      const text = await res.text();
+      if (res.ok && text.startsWith('{')) return JSON.parse(text);
+      throw new Error(`${url} HTTP ${res.status}`);
+    } catch (e) {
+      last = e;
+      console.warn('  ' + String(e).slice(0, 120));
+      await new Promise((r) => setTimeout(r, 4000 + 6000 * round));
+    }
+  }
+  throw last;
+}
+
+/** Grid hash of the line's segments, for nearest-distance lookups. */
+function lineIndex(xs, zs) {
+  const CELL = 50;
+  const cells = new Map();
+  const key = (i, j) => i * 100003 + j;
+  for (let i = 0; i < xs.length; i++) {
+    const k = (i + 1) % xs.length;
+    const x0 = Math.min(xs[i], xs[k]), x1 = Math.max(xs[i], xs[k]), z0 = Math.min(zs[i], zs[k]), z1 = Math.max(zs[i], zs[k]);
+    for (let a = Math.floor(x0 / CELL); a <= Math.floor(x1 / CELL); a++) {
+      for (let b = Math.floor(z0 / CELL); b <= Math.floor(z1 / CELL); b++) {
+        const kk = key(a, b);
+        let list = cells.get(kk);
+        if (!list) cells.set(kk, (list = []));
+        list.push(i);
+      }
+    }
+  }
+  /** Distance from (x, z) to the line, searching `reach` metres round it (Infinity past that). */
+  return (x, z, reach = 60) => {
+    let best = Infinity;
+    const r = Math.ceil(reach / CELL);
+    const ci = Math.floor(x / CELL), cj = Math.floor(z / CELL);
+    for (let a = ci - r; a <= ci + r; a++) {
+      for (let b = cj - r; b <= cj + r; b++) {
+        const list = cells.get(key(a, b));
+        if (!list) continue;
+        for (const i of list) {
+          const k = (i + 1) % xs.length;
+          const dx = xs[k] - xs[i], dz = zs[k] - zs[i];
+          const l2 = dx * dx + dz * dz || 1;
+          const t = Math.max(0, Math.min(1, ((x - xs[i]) * dx + (z - zs[i]) * dz) / l2));
+          const d = Math.hypot(xs[i] + dx * t - x, zs[i] + dz * t - z);
+          if (d < best) best = d;
+        }
+      }
+    }
+    return best;
+  };
+}
+
+/** Douglas-Peucker on [x, z] points. */
+function simplify(pts, tol) {
+  if (pts.length < 3) return pts;
+  const keep = new Uint8Array(pts.length);
+  keep[0] = keep[pts.length - 1] = 1;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    const [ax, az] = pts[a], [bx, bz] = pts[b];
+    const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1;
+    let far = -1, fd = tol;
+    for (let i = a + 1; i < b; i++) {
+      const d = Math.abs((pts[i][0] - ax) * dz - (pts[i][1] - az) * dx) / L;
+      if (d > fd) { fd = d; far = i; }
+    }
+    if (far > 0) { keep[far] = 1; stack.push([a, far], [far, b]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+
+/** Points every `step` metres along a polyline. */
+function resample(pts, step) {
+  const out = [pts[0]];
+  let carry = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, az] = pts[i - 1], [bx, bz] = pts[i];
+    const L = Math.hypot(bx - ax, bz - az);
+    let t = step - carry;
+    while (t <= L) { out.push([ax + ((bx - ax) * t) / L, az + ((bz - az) * t) / L]); t += step; }
+    carry = L - (t - step);
+  }
+  const last = pts[pts.length - 1];
+  const tail = out[out.length - 1];
+  if (Math.hypot(last[0] - tail[0], last[1] - tail[1]) > 0.5) out.push(last);
+  return out;
+}
+
+async function build(id, fetchNew) {
+  const file = JSON.parse(fs.readFileSync(path.join(ROOT, `src/routes/real/routes/${id}.json`), 'utf8'));
+  const t = file.track;
+  const { toXZ, toLL } = projection(t.origin.lat, t.origin.lon);
+  const cache = path.join(ROOT, `data/osm/sideroads-${id}.json`);
+  if (fetchNew || !fs.existsSync(cache)) {
+    // Points every ~120 m along the line, `around` the widest reach.
+    const pts = [];
+    let acc = Infinity;
+    for (let i = 0; i < t.x.length; i++) {
+      if (i > 0) acc += Math.hypot(t.x[i] - t.x[i - 1], t.z[i] - t.z[i - 1]);
+      if (acc < 120) continue;
+      acc = 0;
+      const p = toLL(t.x[i], t.z[i]);
+      pts.push(`${p.lat.toFixed(5)},${p.lon.toFixed(5)}`);
+    }
+    const classes = Object.keys(CLASSES).join('|');
+    const q = `[out:json][timeout:220];way(around:400,${pts.join(',')})[highway~"^(${classes})$"];out tags geom;`;
+    console.log(`${id}: asking Overpass (${pts.length} points)…`);
+    const json = await overpass(q);
+    fs.writeFileSync(cache, JSON.stringify({ source: '© OpenStreetMap contributors (ODbL). Overpass, roads within 400 m of the route.', fetched: new Date().toISOString().slice(0, 10), elements: json.elements }));
+  }
+  const ways = JSON.parse(fs.readFileSync(cache, 'utf8')).elements.filter((w) => w.type === 'way');
+  const dist = lineIndex(t.x, t.z);
+  const roads = [];
+  let kept = 0;
+  let total = 0;
+  for (const w of ways) {
+    const tags = w.tags ?? {};
+    const cls = CLASSES[tags.highway];
+    if (!cls) continue;
+    if (tags.area === 'yes') continue;
+    if ((tags.bridge && tags.bridge !== 'no') || (tags.tunnel && tags.tunnel !== 'no') || tags.covered === 'yes') continue;
+    if (Number(tags.layer ?? 0) !== 0) continue;
+    if (tags.highway === 'service' && /^(parking_aisle|drive-through|emergency_access)$/.test(tags.service ?? '')) continue;
+    if (tags.access === 'private' && tags.highway === 'service') continue;
+    const surface = tags.surface ?? (tags.highway === 'track' ? (tags.tracktype === 'grade1' ? 'paved' : 'unpaved') : 'paved');
+    const paved = PAVED.test(surface);
+    // An unpaved service or track is a field way; draw it as gravel only close to the road.
+    const [width, reach] = cls;
+    const half = width / 2;
+    // Off the ridden road's asphalt and its verge: the side road's own edge stays 0.6 m clear.
+    const clear = ROAD_HALF + half + 0.6;
+    const line = resample((w.geometry ?? []).map((p) => { const q = toXZ({ lat: p.lat, lon: p.lon }); return [q.x, q.z]; }), 2);
+    if (line.length < 2) continue;
+    const d = line.map(([x, z]) => dist(x, z, Math.min(reach + 50, 450)));
+    // Runs of points kept: past the ridden road's edge and within reach.
+    let run = [];
+    const flush = (endJoin) => {
+      if (run.length >= 2) {
+        let len = 0;
+        for (let k = 1; k < run.length; k++) len += Math.hypot(run[k][0] - run[k - 1][0], run[k][1] - run[k - 1][1]);
+        if (len >= 12) {
+          const pts = simplify(run, 0.35);
+          roads.push({ w: width, s: paved ? 0 : 1, j: endJoin, p: pts.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]) });
+          kept += len;
+        }
+      }
+      run = [];
+    };
+    let startJoin = 0;
+    for (let k = 0; k < line.length; k++) {
+      total += k ? 2 : 0;
+      const inReach = d[k] <= reach;
+      const clearOf = d[k] >= clear;
+      if (inReach && clearOf) {
+        if (!run.length) {
+          // Coming off the ridden road: a stub from its edge (where the way reaches it).
+          startJoin = 0;
+          if (k > 0 && d[k - 1] < clear) {
+            const j = edgePoint(line[k - 1], line[k], dist, ROAD_HALF + 0.2);
+            if (j) { run.push(j); startJoin = 1; }
+          }
+        }
+        run.push(line[k]);
+      } else {
+        if (run.length && d[k] < clear) {
+          const j = edgePoint(line[k], line[k - 1], dist, ROAD_HALF + 0.2);
+          if (j) run.push(j);
+          flush(startJoin | 2);
+        } else flush(startJoin);
+      }
+    }
+    flush(startJoin);
+  }
+  // `j`: bit 1 the first point is a junction with the ridden road, bit 2 the last one.
+  const out = { source: '© OpenStreetMap contributors (ODbL)', fetched: JSON.parse(fs.readFileSync(cache, 'utf8')).fetched, roads };
+  fs.mkdirSync(path.join(ROOT, 'src/routes/real/sideroads'), { recursive: true });
+  const outFile = path.join(ROOT, `src/routes/real/sideroads/${id}.json`);
+  fs.writeFileSync(outFile, JSON.stringify(out));
+  console.log(`${id}: ${roads.length} side roads, ${(kept / 1000).toFixed(1)} km drawn (of ${(total / 1000).toFixed(1)} km of ways fetched), ${(fs.statSync(outFile).size / 1024).toFixed(0)} KB`);
+}
+
+/**
+ * Where a way meets the ridden road: from `inside` (near the line) toward `outside`, the point at
+ * `edge` metres from the line, found by halving. Null when the way never comes that close
+ * (it passes by, it does not join).
+ */
+function edgePoint(inside, outside, dist, edge) {
+  if (dist(inside[0], inside[1]) > edge + 2.5) {
+    // The way's nearest sample is still off the road: it ends near it (a lane stopping short).
+    return null;
+  }
+  let a = inside, b = outside;
+  for (let k = 0; k < 20; k++) {
+    const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (dist(m[0], m[1]) < edge) a = m; else b = m;
+  }
+  return b;
+}
+
+const args = process.argv.slice(2);
+const fetchNew = args.includes('--fetch');
+const ids = args.filter((a) => !a.startsWith('--'));
+const all = fs.readdirSync(path.join(ROOT, 'src/routes/real/routes')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+for (const id of ids.length ? ids : all) await build(id, fetchNew);

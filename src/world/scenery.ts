@@ -4,7 +4,7 @@ import type { Climb, Route } from '../routes/route';
 import { nearWork, ROUTE_DS, WORK_APPROACH } from '../routes/route';
 import { wallStones } from '../routes/stone';
 import { lerp, mulberry32, smoothstep } from '../util/math';
-import { buildWaterfront } from './boats';
+import { buildWaterfront, placeMappedLakeBoats } from './boats';
 import { buildClimbFurniture, isBigClimb, raceGraffiti, type RoadWriting } from './climbs';
 import { placeLakeIsland } from './island';
 import { placeAlpineHotel } from './alpineHotel';
@@ -13,7 +13,7 @@ import { ventouxAntennaGroup } from './ventouxAntenna';
 import { placeAlpineRestaurants } from './alpineRestaurant';
 import { placeMappedLandmarks } from './landmarks';
 import { buildFarms, placeMotorhomes } from './farms';
-import { fencePost, fenceSpan, guardrailBeam, guardrailPost, stoneWall, woodPost, woodRails } from './fences';
+import { fencePost, fenceSpan, guardrailBeam, guardrailPost, postLeg, stoneFooting, stoneWall, timberRailBeam, timberRailPost, woodPost, woodRails } from './fences';
 import { addCrowdMotion, colored, flagPole, nationFlag } from './models';
 import { buildSpectator, pickSpectator, type SpectatorKind } from './spectators';
 import { Props } from './props';
@@ -24,6 +24,7 @@ import { buildRetainingWalls, stoneOf } from './retainingWallMesh';
 import { planRetainingWalls, type RetainingWalls } from './retainingWalls';
 import { portalViews } from './roadWorks';
 import { Site, styleFor } from './site';
+import { buildSideRoads, occupySideRoads, planSideRoads } from './sideRoads';
 import { rightVector } from './road';
 import { ChunkBuilder } from './terrainChunk';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
@@ -37,7 +38,10 @@ function placeOnRoute(route: Route, idx: number, lateral: number) {
 export interface Junction {
   idx: number;
   side: -1 | 1;
+  /** A generated spur's length; 0 for a real side road (drawn by sideRoads.ts, not here). */
   length: number;
+  /** A real side road: half its width, metres (the gap it needs in rails and pavements). */
+  half?: number;
 }
 
 /** Shared clock for the crowd cheer and flag wave. */
@@ -69,19 +73,25 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   const group = new THREE.Group();
   group.name = 'scenery';
   const props = new Props();
-  const junctions = corridor ? [] : planJunctions(route, field);
+  // A real route draws its real side roads (OpenStreetMap) instead of the generated spurs.
+  const sidePlan = !corridor && route.def.sideRoads?.length ? planSideRoads(route, field) : null;
+  const spurs = corridor || sidePlan ? [] : planJunctions(route, field);
+  // Every place a road joins: the spurs and the real side roads. Rails, fences, pavements and
+  // farms leave these open.
+  const junctions: Junction[] = sidePlan ? sidePlan.junctions.map((j) => ({ idx: j.idx, side: j.side, length: 0, half: j.half })) : spurs;
   let signals: Signal[] = [];
   let solids: Scenery['solids'] = new Float32Array(0);
   let site: Site | null = null;
   if (!corridor) {
-    group.add(buildJunctions(route, field, junctions));
+    group.add(buildJunctions(route, field, spurs));
     site = new Site(route, field, props, styleFor(route));
+    if (sidePlan) occupySideRoads(site, sidePlan);
     // No house, car park or hut in a tunnel's cutting or against a bridge.
     for (const w of route.works) {
       const pad = w.kind === 'tunnel' || w.kind === 'gallery' ? WORK_APPROACH : w.kind === 'toll' ? 10 : 4;
       for (const side of [-1, 1]) site.reserveStrip(w.from - pad, w.to + pad, ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + 24, side);
     }
-    for (const j of junctions) {
+    for (const j of spurs) {
       const js = j.idx * ROUTE_DS;
       site.occupyStrip(js - 3.6, js + 3.6, ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + j.length + 1, j.side, 0.5);
     }
@@ -89,6 +99,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     buildFarms(site, towns, junctions);
     placeMotorhomes(site, route.climbs);
     buildWaterfront(site);
+    placeMappedLakeBoats(site);
     placeLakeIsland(site);
     placeAlpineHotel(site);
     placeModernHotel(site);
@@ -113,8 +124,11 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   const clear = Float32Array.from(props.clear);
   field.setClearings(clear);
   const pads = field.padData();
+  // After the walls and pads: the ribbons lie on the ground as it will be drawn.
+  const sideRoads = sidePlan ? buildSideRoads(field, sidePlan) : null;
+  if (sideRoads) group.add(sideRoads.group);
   const furniture = corridor ? null : buildClimbFurniture(route, field, writing);
-  const roadside = planRoadsideFences(route, junctions, towns);
+  const roadside = planRoadsideFences(route, junctions, towns, field);
   // A bridge has its parapets and a tunnel its walls: no fence in them or in a portal's cutting.
   if (route.work) {
     for (let i = 0; i < route.count; i++) {
@@ -150,6 +164,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
       props.update(dt, eye);
       stonework.update(eye);
       cullFences(cells, eye);
+      sideRoads?.update(eye);
     },
   };
 }
@@ -301,7 +316,8 @@ function buildJunctions(route: Route, field: TerrainField, junctions: Junction[]
 
 function nearJunction(junctions: Junction[], idx: number, side: number, samples: number): boolean {
   for (const j of junctions) {
-    if (j.side === side && Math.abs(j.idx - idx) <= samples) return true;
+    const reach = j.half === undefined ? samples : samples + Math.ceil(j.half / ROUTE_DS);
+    if (j.side === side && Math.abs(j.idx - idx) <= reach) return true;
   }
   return false;
 }
@@ -552,6 +568,41 @@ function nearFinish(route: Route, s: number): boolean {
 
 const FENCE_METAL = 1;
 const FENCE_STONE = 2;
+const FENCE_WOOD = 3;
+const CONFIGURED = 8;
+const RUN_KIND = { metal: FENCE_METAL, stone: FENCE_STONE, wood: FENCE_WOOD } as const;
+/** A configured run on the valley side: the ground this far out from the road's edge... */
+const VALLEY_OUT = 6;
+/** ...lies at least this much below the road, */
+const VALLEY_DROP = 1.6;
+/** or the ground this far out lies this much below it (past the levelled bench). */
+const VALLEY_FAR = 16;
+const VALLEY_FAR_DROP = 3.5;
+
+/**
+ * Sample ranges of a real route's configured barrier runs (`RouteDef.roadside`), in this
+ * route's travel direction: metres along the track's own points, like `works`.
+ */
+function roadsideRuns(route: Route): { a: number; b: number; kind: number; side: number; valley: boolean }[] {
+  const runs = route.def.roadside;
+  const t = route.def.track;
+  if (!runs?.length || !t) return [];
+  let total = 0;
+  for (let i = 1; i < t.x.length; i++) total += Math.hypot(t.x[i] - t.x[i - 1], t.z[i] - t.z[i - 1]);
+  if (t.loop) total += Math.hypot(t.x[0] - t.x[t.x.length - 1], t.z[0] - t.z[t.z.length - 1]);
+  const n = route.count;
+  const scale = n / total;
+  return runs.map((r) => {
+    let a = Math.round(r.from * scale);
+    let b = Math.round(r.to * scale);
+    let side = r.side;
+    if (route.def.reversed) {
+      [a, b] = [n - b, n - a];
+      side = -side as -1 | 0 | 1;
+    }
+    return { a: Math.max(0, a), b: Math.min(n - 1, b), kind: RUN_KIND[r.kind], side, valley: !!r.valley };
+  });
+}
 
 /**
  * Outside of a tight bend, +1 to the right of travel. 0 on a straight.
@@ -631,7 +682,7 @@ function cullShortFence(mark: Uint8Array, force: Uint8Array, minLen: number): vo
  * High mountains, green hills and sprucelands get the metal rail.
  * Limestone, desert and grassland get the stone wall. The inside of the bend stays open.
  */
-export function planRoadsideFences(route: Route, junctions: Junction[], towns: TownSpan[]): Uint8Array[] {
+export function planRoadsideFences(route: Route, junctions: Junction[], towns: TownSpan[], field?: TerrainField): Uint8Array[] {
   const n = route.count;
   const marks = [new Uint8Array(n), new Uint8Array(n)];
   const forced = [new Uint8Array(n), new Uint8Array(n)];
@@ -657,6 +708,37 @@ export function planRoadsideFences(route: Route, junctions: Junction[], towns: T
     else if (outside[i] < 0) marks[1][i] = 0;
   }
   for (const side of [-1, 1] as const) cullShortFence(marks[side > 0 ? 1 : 0], forced[side > 0 ? 1 : 0], 8);
+  // A real route's configured runs (routes.mjs `roadside`): a guardrail, parapet or timber rail
+  // along a stretch, on one side or both, or only where the ground falls away (`valley`).
+  // Not in towns, at a junction or by a climb's finish; a hairpin's own rail stays.
+  const runs = field ? roadsideRuns(route) : [];
+  for (const run of runs) {
+    for (const side of [-1, 1] as const) {
+      if (run.side && run.side !== side) continue;
+      const si = side > 0 ? 1 : 0;
+      const mark = new Uint8Array(n);
+      for (let i = run.a; i <= run.b; i++) {
+        const s = i * ROUTE_DS;
+        if (marks[si][i] || route.work?.[i] || coversTown(towns, s, 18) || nearJunction(junctions, i, side, 4) || nearFinish(route, s)) continue;
+        if (run.valley) {
+          // The bench beside the road is levelled, so look past it too.
+          const near = placeOnRoute(route, i, side * (ROAD_HALF_WIDTH + VALLEY_OUT));
+          const nearDrop = route.y[i] - field!.heightAt(near.x, near.z);
+          const far = placeOnRoute(route, i, side * (ROAD_HALF_WIDTH + VALLEY_FAR));
+          if (nearDrop < VALLEY_DROP && route.y[i] - field!.heightAt(far.x, far.z) < VALLEY_FAR_DROP) continue;
+        }
+        mark[i] = run.kind;
+      }
+      // Close gaps of up to 30 m in a valley run (one bump in the slope), then drop pieces under 16 m.
+      if (run.valley) {
+        const none = new Uint8Array(n);
+        dilateFence(mark, none, (i) => i >= run.a && i <= run.b && !marks[si][i] && !route.work?.[i] && !coversTown(towns, i * ROUTE_DS, 18) && !nearJunction(junctions, i, side, 4), 7);
+      }
+      cullShortFence(mark, new Uint8Array(n), 8);
+      // Bit 8: a configured run (its posts may stand on legs down a falling verge).
+      for (let i = 0; i < n; i++) if (mark[i] && !marks[si][i]) marks[si][i] = mark[i] | CONFIGURED;
+    }
+  }
   return marks;
 }
 
@@ -665,49 +747,77 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
 
   const metalPosts: THREE.Matrix4[] = [];
   const metalBeams: THREE.Matrix4[] = [];
+  const metalLegs: THREE.Matrix4[] = [];
+  const woodPosts: THREE.Matrix4[][] = [[], [], []];
+  const woodBeams: THREE.Matrix4[] = [];
+  const woodLegs: THREE.Matrix4[] = [];
   const stones: THREE.Matrix4[][] = [[], [], [], []];
+  const footings: THREE.Matrix4[] = [];
   for (const side of [-1, 1] as const) {
     const mark = marks[side > 0 ? 1 : 0];
     let prev: { x: number; y: number; z: number; kind: number } | null = null;
     for (let i = 0; i < n; i++) {
-      const kind = mark[i];
+      const kind = mark[i] & 7;
+      const configured = (mark[i] & CONFIGURED) !== 0;
       if (!kind) {
         prev = null;
         continue;
       }
       const s = i * ROUTE_DS;
-      if (coversTown(towns, s, 18) || nearJunction(junctions, i, side, 5) || nearFinish(route, s)) {
+      if (coversTown(towns, s, 18) || nearJunction(junctions, i, side, configured ? 4 : 5) || nearFinish(route, s)) {
         prev = null;
         continue;
       }
-      const setback = kind === 2 ? 0.7 : 0.78;
+      const setback = kind === FENCE_STONE ? 0.7 : 0.78;
       const lateral = side * (ROAD_HALF_WIDTH + setback);
       const p = placeOnRoute(route, i, lateral);
       const [rx, rz] = rightVector(route, i);
       const ox = p.x + rx * side;
       const oz = p.z + rz * side;
       // Another carriageway owns this spot, or the bank falls away within a metre.
-      // A rail post here would hang over the next leg of a stacked hairpin.
+      // A rail post here would hang over the next leg of a stacked hairpin. A configured run
+      // (a valley-side rail) stands on the falling verge: its posts get legs to the ground,
+      // and only another road right below stops it.
       const drop = (x: number, z: number) => route.y[i] - field.heightAt(x, z);
-      if (field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.4 || drop(p.x, p.z) > 1.2 || drop(ox, oz) > 1.2) {
+      const blocked = configured
+        ? field.roadDistance(ox, oz) < ROAD_HALF_WIDTH + 1.2 || drop(p.x, p.z) > 1.6
+        : drop(p.x, p.z) > 1.2 || drop(ox, oz) > 1.2;
+      if (field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.4 || blocked) {
         prev = null;
         continue;
       }
       const toward = new THREE.Vector3(-rx * side, 0, -rz * side);
       const t = Math.min(1, Math.max(0, (Math.abs(lateral) - ROAD_HALF_WIDTH) / 1.4));
       const y = route.y[i] + 0.02 - 0.22 * t - 0.02;
-      if (kind === 1) metalPosts.push(fencePost(new THREE.Vector3(p.x, y, p.z), toward));
+      const below = y - field.heightAt(p.x, p.z);
+      if (kind === FENCE_METAL || kind === FENCE_WOOD) {
+        const post = fencePost(new THREE.Vector3(p.x, y, p.z), toward);
+        if (kind === FENCE_METAL) metalPosts.push(post);
+        else woodPosts[i % 3].push(post);
+        // A leg down to the ground where the verge falls away under the post.
+        if (below > 0.04) {
+          const leg = post.clone().multiply(new THREE.Matrix4().makeScale(1, below + 0.25, 1));
+          (kind === FENCE_METAL ? metalLegs : woodLegs).push(leg);
+        }
+      }
       if (prev && prev.kind === kind) {
         const dx = p.x - prev.x;
         const dy = y - prev.y;
         const dz = p.z - prev.z;
         const dist = Math.hypot(dx, dy, dz);
-        const max = kind === 2 ? 2.7 : 3.4;
+        const max = kind === FENCE_STONE ? 2.7 : 3.4;
         if (dist > 0.8 && dist < max) {
           const mid = new THREE.Vector3((p.x + prev.x) / 2, (y + prev.y) / 2, (p.z + prev.z) / 2);
           const along = new THREE.Vector3(dx, dy, dz);
-          if (kind === 1) metalBeams.push(fenceSpan(mid, along, toward, dist));
-          else stones[(i + (side > 0 ? 1 : 0)) % 4].push(fenceSpan(mid, along, toward, dist / 2));
+          if (kind === FENCE_METAL) metalBeams.push(fenceSpan(mid, along, toward, dist));
+          else if (kind === FENCE_WOOD) woodBeams.push(fenceSpan(mid, along, toward, dist));
+          else {
+            const span = fenceSpan(mid, along, toward, dist / 2);
+            stones[(i + (side > 0 ? 1 : 0)) % 4].push(span);
+            // A parapet on a falling verge stands on a masonry footing down to the ground.
+            const under = mid.y - Math.min(field.heightAt(p.x, p.z), field.heightAt(prev.x, prev.z));
+            if (configured && under > 0.08) footings.push(span.clone().multiply(new THREE.Matrix4().makeScale(1, under + 0.3, 1)));
+          }
         }
       }
       prev = { x: p.x, y, z: p.z, kind };
@@ -718,9 +828,15 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
   group.name = 'roadside-fence';
   const metal = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.68, metalness: 0.16 });
   const stone = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.97 });
+  const wood = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.9 });
   addInstances(group, guardrailPost(), metal, metalPosts);
   addInstances(group, guardrailBeam(), metal, metalBeams);
+  addInstances(group, postLeg(0.086, 0.074, 0xb7bcc3, -0.055), metal, metalLegs);
+  woodPosts.forEach((list, variant) => addInstances(group, timberRailPost(variant), wood, list));
+  addInstances(group, timberRailBeam(), wood, woodBeams);
+  addInstances(group, postLeg(0.15, 0.15, 0x7b5b39), wood, woodLegs);
   stones.forEach((list, variant) => addInstances(group, stoneWall(variant), stone, list));
+  addInstances(group, stoneFooting(), stone, footings);
   return group;
 }
 

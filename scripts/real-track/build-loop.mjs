@@ -163,7 +163,37 @@ const curvature = (p, i) => {
   while (d < -Math.PI) d += 2 * Math.PI;
   return (d / Math.hypot(c.x - a.x, c.z - a.z)) * 2;
 };
-let line = blurRing(resampleRing(ll.map((p) => toXZ({ lon: p[0], lat: p[1] })), 1), 2.5);
+/**
+ * A centripetal Catmull-Rom curve through every mapped node (a closed ring), at most `step`
+ * metres between points: where OpenStreetMap maps a winding road with nodes 20-100 m apart
+ * (Old La Honda), the straight pieces between them meet in kinks the real road does not have.
+ * The curve passes through each mapped node and stays straight where the nodes are in line.
+ */
+function splineRing(pts, step) {
+  const p = pts.filter((q, i) => i === 0 || Math.hypot(q.x - pts[i - 1].x, q.z - pts[i - 1].z) > 0.05);
+  const n = p.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = p[(i - 1 + n) % n], p1 = p[i], p2 = p[(i + 1) % n], p3 = p[(i + 2) % n];
+    const t01 = Math.sqrt(Math.hypot(p1.x - p0.x, p1.z - p0.z)) || 1e-3;
+    const t12 = Math.sqrt(Math.hypot(p2.x - p1.x, p2.z - p1.z)) || 1e-3;
+    const t23 = Math.sqrt(Math.hypot(p3.x - p2.x, p3.z - p2.z)) || 1e-3;
+    const m1 = {}, m2 = {};
+    for (const c of ['x', 'z']) {
+      m1[c] = t12 * ((p1[c] - p0[c]) / t01 - (p2[c] - p0[c]) / (t01 + t12) + (p2[c] - p1[c]) / t12);
+      m2[c] = t12 * ((p2[c] - p1[c]) / t12 - (p3[c] - p1[c]) / (t12 + t23) + (p3[c] - p2[c]) / t23);
+    }
+    const k = Math.max(1, Math.ceil(Math.hypot(p2.x - p1.x, p2.z - p1.z) / step));
+    for (let j = 0; j < k; j++) {
+      const t = j / k, t2 = t * t, t3 = t2 * t;
+      const h00 = 2 * t3 - 3 * t2 + 1, h10 = t3 - 2 * t2 + t, h01 = -2 * t3 + 3 * t2, h11 = t3 - t2;
+      out.push({ x: h00 * p1.x + h10 * m1.x + h01 * p2.x + h11 * m2.x, z: h00 * p1.z + h10 * m1.z + h01 * p2.z + h11 * m2.z });
+    }
+  }
+  return out;
+}
+const mapped = ll.map((p) => toXZ({ lon: p[0], lat: p[1] }));
+// routes.mjs `roundBends`: bends rounded through the mapped nodes (see splineRing).
+let line = blurRing(resampleRing(cfg.roundBends ? splineRing(mapped, 1) : mapped, 1), 2.5);
 // A real route keeps its bends as mapped, like the real climbs (`minRadius: 0` in build.mjs): opening
 // the mapped hairpins to 7 m took 0.5 km off the 7.7 km descent of the Coll de Sóller.
 const MIN_RADIUS = process.env.MIN_RADIUS !== undefined ? +process.env.MIN_RADIUS : cfg.minRadius ?? (REAL ? 0 : 7);
@@ -764,7 +794,22 @@ const loop = {
   name: cfg.name,
   description: cfg.description,
   difficulty: cfg.difficulty,
-  ...(REAL ? { country: cfg.country } : { landscape: cfg.landscape }),
+  ...(REAL ? { country: cfg.country, region: cfg.region } : { landscape: cfg.landscape }),
+  // Barriers on set stretches (routes.mjs `roadside`): km on the built line, or a whole climb
+  // by name (its section), → metres along the line.
+  ...(REAL && cfg.roadside?.length ? {
+    roadside: cfg.roadside.map((r) => {
+      let span = r.km?.map((k) => Math.round(k * 1000));
+      if (r.climb) {
+        const c = climbs.find((q) => q.name === r.climb);
+        if (!c) throw new Error(`roadside: no climb "${r.climb}"`);
+        const a = secLen.slice(0, c.fromSection).reduce((p, q) => p + q, 0);
+        span = [a, a + secLen.slice(c.fromSection, c.toSection + 1).reduce((p, q) => p + q, 0)];
+      }
+      if (!span) throw new Error('roadside: give km or climb');
+      return { from: span[0], to: span[1], kind: r.kind, side: r.side === 'left' ? -1 : r.side === 'right' ? 1 : 0, ...(r.valley ? { valley: true } : {}), note: r.note };
+    }),
+  } : {}),
   scenery,
   flora,
   climbs,
@@ -791,4 +836,4 @@ for (let i = 1; i <= N; i++) up += Math.max(0, y[i % N] - y[i - 1]);
 console.log(`wrote loop ${id}: ${(N / 1000).toFixed(2)} km, ${Math.round(up)} m up, ${out.length} points, ${secLen.length} sections; terrain ${(bin.length / 1024).toFixed(0)} KB (fine ${fine.w}×${fine.h}, coarse ${coarse.w}×${coarse.h})`);
 // A real route has the real place's land cover (forest, meadow, rock, scree, water) like the
 // real climbs (cover.mjs, written into the route file and <id>.cover.bin). Skip with NO_COVER=1.
-if (REAL && !process.env.NO_COVER) await buildCover(id);
+if (REAL && !process.env.NO_COVER) await buildCover(id, { woodedHomes: !!cfg.woodedHomes });

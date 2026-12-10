@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { projection } from './geo.mjs';
+import { ROUTES } from './routes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -42,6 +43,8 @@ const SEARCH_M = 600;
 const MINOR = new Set([
   'garage', 'garages', 'shed', 'roof', 'carport', 'hut', 'kiosk', 'service', 'transformer_tower',
   'container', 'cabin', 'shelter', 'toilets', 'bunker', 'ruins', 'construction', 'greenhouse', 'storage_tank',
+  // Sheds of an industrial estate are not houses (Celrà's polígon on the plain road).
+  'industrial', 'warehouse', 'manufacture',
 ]);
 
 async function overpass(q) {
@@ -141,9 +144,12 @@ for (const [id, file] of ids) {
   const { toXZ, toLL } = projection(track.origin.lat, track.origin.lon);
   const line = upLine(track);
   const cache = path.join(ROOT, `data/osm/buildings-${id}.json`);
-  if (fetchAgain || !fs.existsSync(cache)) {
-    const raw = { source: 'Buildings © OpenStreetMap contributors (ODbL), via Overpass. Centre and building=* value; only those within ' + BACK_M + ' m of the road.', towns: {} };
-    for (const town of towns) {
+  // A town added since the last fetch is fetched on its own; --fetch asks again for all.
+  const cached = !fetchAgain && fs.existsSync(cache) ? JSON.parse(fs.readFileSync(cache, 'utf8')) : null;
+  const missing = cached ? towns.filter((t) => !cached.towns[t.name]) : towns;
+  if (missing.length) {
+    const raw = cached ?? { source: 'Buildings © OpenStreetMap contributors (ODbL), via Overpass. Centre and building=* value; only those within ' + BACK_M + ' m of the road.', towns: {} };
+    for (const town of missing) {
       // Box around the stretch of road the town could cover, plus the back row.
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
       line.cum.forEach((s, i) => {
@@ -178,6 +184,10 @@ for (const [id, file] of ids) {
   const sorted = [...towns].sort((p, q) => p.fromM - q.fromM);
   for (const town of towns) {
     const got = raw.towns[town.name];
+    // A real route's town may keep only the houses nearest the road (routes.mjs `reach`, metres):
+    // Celrà's back streets and warehouses, Bordils' few houses by the plain road.
+    const reach = ROUTES[id]?.towns?.find((t) => t.name === town.name)?.reach ?? BACK_M;
+    const frontM = Math.min(FRONT_M, reach);
     // Never reach into the next village: stop halfway to its configured street.
     const k = sorted.indexOf(town);
     const lo = k > 0 ? (sorted[k - 1].toM + town.fromM) / 2 : -Infinity;
@@ -188,12 +198,12 @@ for (const [id, file] of ids) {
       const key = `${lat},${lon}`;
       const p = toXZ({ lat, lon });
       const at = project(line, p.x, p.z);
-      if (!at || at.d > BACK_M) continue;
+      if (!at || at.d > reach) continue;
       all.push({ ...at, kind, key, minor: MINOR.has(kind) });
     }
     // The real street: clusters of street-front houses, split where they stop for GAP_M,
     // keeping every cluster that reaches the configured span (or the nearest one).
-    const front = all.filter((b) => b.d <= FRONT_M && b.s >= Math.max(lo, town.fromM - SEARCH_M) && b.s <= Math.min(hi, town.toM + SEARCH_M)).sort((p, q) => p.s - q.s);
+    const front = all.filter((b) => b.d <= frontM && b.s >= Math.max(lo, town.fromM - SEARCH_M) && b.s <= Math.min(hi, town.toM + SEARCH_M)).sort((p, q) => p.s - q.s);
     const clusters = [];
     for (const b of front) {
       const c = clusters.at(-1);
@@ -233,11 +243,11 @@ for (const [id, file] of ids) {
       fromM,
       toM,
       configured: [town.fromM, town.toM],
-      osm: { all: inTown.length, houses: houses.length, front: houses.filter((b) => b.d <= FRONT_M).length },
+      osm: { all: inTown.length, houses: houses.length, front: houses.filter((b) => b.d <= frontM).length },
       // [metres from the street's middle, side] for houses on the street front, and
       // [metres from the middle, signed distance from the centre line] for the back row.
-      front: houses.filter((b) => b.d <= FRONT_M).sort((p, q) => p.s - q.s).map((b) => [r1(b.s - mid), b.side]),
-      back: houses.filter((b) => b.d > FRONT_M).sort((p, q) => p.s - q.s).map((b) => [r1(b.s - mid), r1(b.side * b.d)]),
+      front: houses.filter((b) => b.d <= frontM).sort((p, q) => p.s - q.s).map((b) => [r1(b.s - mid), b.side]),
+      back: houses.filter((b) => b.d > frontM).sort((p, q) => p.s - q.s).map((b) => [r1(b.s - mid), r1(b.side * b.d)]),
     };
     result.towns.push(entry);
     console.log(

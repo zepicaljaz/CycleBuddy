@@ -82,7 +82,7 @@ const DIFFICULTY_RANK: Record<Difficulty, number> = { flat: 0, hilly: 1, mountai
 
 type FreeSort = 'distance' | 'climbing' | 'type';
 /** One Free ride card; `route` is null while a real road's track is still being fetched. */
-type FreeRow = { id: string; name: string; description: string; difficulty: Difficulty; length: number; ascent: number; route: Route | null };
+type FreeRow = { id: string; name: string; description: string; difficulty: Difficulty; length: number; ascent: number; route: Route | null; region?: string };
 const FREE_SORTS: { id: FreeSort; label: string }[] = [
   { id: 'distance', label: 'Distance' },
   { id: 'climbing', label: 'Climbing' },
@@ -1058,9 +1058,11 @@ export class App {
 
   /** A real loop's card; before its file arrives, from the loop index (equal to what it builds, `loops.test.ts`). */
   private loopFreeRow(id: string): FreeRow {
-    if (loopReady(id)) return this.freeRow(realLoopRoute(id));
+    // A real route shows where it is (Dolomites, Mallorca...) and its country under its name.
+    const place = routeStats(id) ? [routeStats(id)!.region, routeStats(id)!.country].filter(Boolean).join(' · ') : undefined;
+    if (loopReady(id)) return { ...this.freeRow(realLoopRoute(id)), region: place };
     const stats = loopStats(id) ?? routeStats(id)!;
-    return { id, name: stats.name, description: stats.description, difficulty: stats.difficulty, length: stats.length, ascent: stats.ascent, route: null };
+    return { id, name: stats.name, description: stats.description, difficulty: stats.difficulty, length: stats.length, ascent: stats.ascent, route: null, region: place };
   }
 
   /** The road behind this id can be built now (its real track or real loop is fetched, or it needs none). */
@@ -1182,7 +1184,7 @@ export class App {
               <span><small>Est. lap</small><span data-lap>${lap}</span></span>
             </div>
           </div>
-          <div class="route-card-head"><b>${esc(def.name)}</b><span class="badge ${def.difficulty}">${DIFFICULTY_LABEL[def.difficulty]}</span></div>
+          <div class="route-card-head"><span class="route-title"><b>${esc(def.name)}</b>${def.region ? `<small class="route-region">${esc(def.region)}</small>` : ''}</span><span class="badge ${def.difficulty}">${DIFFICULTY_LABEL[def.difficulty]}</span></div>
           <p class="route-blurb">${esc(def.description)}</p>
           <div class="climbs" ${climbs ? '' : 'hidden'}>${climbs}</div>
           <label class="route-reverse" data-reverse>

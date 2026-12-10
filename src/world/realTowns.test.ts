@@ -74,13 +74,14 @@ const rows: string[] = [];
 /**
  * Measured exceptions on the real routes (Dec 2026), each with its reason. Nothing is missing
  * from the ground or left open; the town is only thinner or has a few more garages.
- * - The Riviera hillside towns on col-d-eze (Villefranche 1146 mapped houses on 1.9 km, La Turbie,
- *   Cap-d'Ail, Èze-sur-Mer): the game's house models are bigger than the mapped footprints, so most
- *   back rows collide or are too steep (Site.put); 25-38 % stand, against 44-100 % everywhere else.
- * - Llucalcari: a 29-house hamlet; each yard brings its garage, 37 in all.
+ * - The perched villages on the Col de Vence loop (Coursegoules, Bouyon, Le Broc, Gattières):
+ *   packed tight on steep spurs beside the road; the game's houses need more room than their
+ *   footprints, so 24-32 % of their mapped buildings stand (92/319, 55/230, 77/313, 272/859).
+ * Villages build no more than OpenStreetMap maps: a yard's garage only while there is room
+ * (`buildRealVillage`), so Llucalcari no longer needs an exception.
  */
-const MIN_SHARE: Record<string, number> = { 'Villefranche-sur-Mer': 0.25, 'La Turbie': 0.25, "Cap-d'Ail": 0.25, 'Èze-sur-Mer': 0.25 };
-const MAX_EXTRA: Record<string, number> = { Llucalcari: 8 };
+const MIN_SHARE: Record<string, number> = { Coursegoules: 0.28, Bouyon: 0.23, 'Le Broc': 0.24, Gattières: 0.31 };
+const MAX_EXTRA: Record<string, number> = {};
 
 describe('real towns from OpenStreetMap', () => {
   for (const id of ROADS) {

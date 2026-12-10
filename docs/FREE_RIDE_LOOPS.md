@@ -145,7 +145,7 @@ and do not start on a climb. The dropped routes stay in `real-routes.json` with 
 | # | Id | Name in game | Country | km | m up | Height m | Type | Climbs (ride order) |
 |---|---|---|---|---|---|---|---|---|
 | A1 | `sella-ronda` | Sella Ronda | Italy | 51.3 | 1,655 | 1523–2241 | Epic | Gardena, Campolongo, Pordoi, Sella |
-| A2 | `col-d-eze` | Col d'Èze from Nice | France | 35.9 | 641 | 5–530 | Mountain, coast | Col d'Èze (from km 11) |
+| A2 | `col-de-vence` | Col de Vence loop | France | 54.5 | — | 140–990 | Mountain | Col de Vence (replaced `col-d-eze` on 2026-12-10) |
 | A3 | `soller-valldemossa` | Sóller and Valldemossa | Spain (Mallorca) | 52.7 | 975 | 19–496 | Mountain, coast | Deià to Valldemossa, Coll de Sóller |
 | A4 | `ghisallo` | Madonna del Ghisallo loop | Italy | 38.9 | 759 | 200–754 | Mountain, lake | Bellagio to Civenna, Ghisallo |
 | A5 | `lake-annecy` | Lake Annecy | France | 39.4 | 187 | 448–553 | Flat, lake | one short rise |
@@ -155,8 +155,7 @@ and do not start on a climb. The dropped routes stay in `real-routes.json` with 
 | A9 | `els-angels` | Els Àngels from Girona | Spain (Catalonia) | 40.2 | 459 | 48–467 | Hilly | Els Àngels |
 | A10 | `dandenongs-1in20` | The 1 in 20, Dandenong Ranges | Australia | 35.3 | 629 | 117–570 | Hilly, forest | The 1 in 20 |
 
-Names are places, not race trademarks. "The Paris–Nice climb" (A2) may appear in a description,
-not as a product name; check with the user.
+Names are places, not race trademarks.
 
 ### 4.3 How far to trust the numbers
 
@@ -204,23 +203,22 @@ uses. Via points (lon,lat) are every tenth of the measured line, from its first 
   hairpins: numbered signs where published.
 - Elevation: Bolzano (South Tyrol) and Trento DTMs; check licences.
 
-#### A2 `col-d-eze`: Col d'Èze from Nice
+#### A2 `col-de-vence`: Col de Vence loop
 
-- Côte d'Azur, France. Nice (old port) → Grande Corniche → Col d'Èze → La Turbie above Monaco →
-  down to Èze-sur-Mer → Basse Corniche (coast road) through Beaulieu and Villefranche → Nice.
-  The Col d'Èze is the climb of Paris–Nice's last stage.
-- **Start:** `7.35422,43.72084`, 21 m, on the coast road near Èze-sur-Mer (km 25 of the measured
-  line, which starts in Nice), so the ride does not start with the climb. The ride goes along the
-  coast to Nice, then up.
-- Climbs: a rise on the coast road `3.2 · 2 km · 63 m · 3.1 % · 72`; Col d'Èze
-  `11.0 · 9.7 km · 523 m · 5.4 % · 530` (steepest 500 m 13.7 %, in the Nice streets at the foot:
-  check).
-- Via: `7.28397,43.69875` `7.31239,43.71451` `7.34265,43.72608` `7.36923,43.73325`
-  `7.39933,43.74226` `7.39906,43.72702` `7.38696,43.72362` `7.35284,43.72`
-  `7.32682,43.70151` `7.30562,43.69449`
-- Scenery: Mediterranean (Aleppo pine, holm oak), pale limestone cliffs, the sea as water at
-  sea level (`waterLevel` 0). Towns: Nice is a city: check the game's town look copes.
-- Elevation: IGN RGE ALTI.
+- Côte d'Azur, France. Replaces the Col d'Èze loop (Domen, 2026-12-10): most of that one ran
+  through Nice and the coast towns, which the game's towns cannot draw well.
+- Vence → the M2 (Avenue Henri Giraud, Route de Coursegoules) over the Col de Vence (963 m) →
+  the bare limestone plateau → D8 by Coursegoules and Bézaudun to Bouyon → D1/M1 through Le Broc
+  past Carros-Village → M2209 to Gattières → M2210 under the Baou de Saint-Jeannet back to Vence.
+  Secondary and tertiary roads only.
+- **Start:** `7.1307,43.745`, on the Route de Saint-Jeannet above Vence, so the ride does not
+  start on the climb.
+- Climb: Col de Vence from Vence, 9.70 km, 320 to 963 m, from the cols-cyclisme profile c594
+  (segment ends read off its SVG). Foot: the crossroads of Avenue Maréchal Joffre and Avenue Henri
+  Giraud `7.10708,43.72461`; top: the OSM pass node `7.07512,43.76062`. In Vence the line rounds
+  one block by the one-way Avenue Joffre, as the traffic does.
+- Scenery: `mediterranean` ground (dry grass, grey limestone), Aleppo pine and holm oak.
+  Elevation: IGN RGE ALTI 1 m.
 
 #### A3 `soller-valldemossa`: Sóller and Valldemossa
 
@@ -370,12 +368,12 @@ The route sheets above are the plan as measured on 30 m data. The routes were th
 | # | km | m up | Climbs | Road height | Check against published |
 |---|---|---|---|---|---|
 | A1 | 51.3 | 1,650 | Gardena, Campolongo, Pordoi, Sella | 30 m + profiles all round | every climb and descent on a profile |
-| A2 | 38.6 | 647 | Col d'Èze | IGN RGE ALTI 1 m | 10.04 km vs 10.00; IGN 489 m vs 490 |
+| A2 | 54.5 | 889 | Col de Vence (replaced Col d'Èze, 2026-12-10) | IGN RGE ALTI 1 m | 9.67 km / 643 m vs 9.70 / 643 |
 | A3 | 50.1 | 989 | Can Costa, Coll de Sóller | IGN-ES MDT05 | 2–8 m per climb |
 | A4 | 33.1 | 697 | Madonna del Ghisallo | Lombardy DTM 5 m | 8.59 km vs 8.66; 489 m; DTM alone 479 m |
 | A5 | 37.5 | 200 | Côte de Talloires | IGN RGE ALTI 1 m | 1.70 km 6.2 % vs listings 1.64 km 6.2 % |
 | A6 | 30.1 | 739 | Old La Honda | USGS 3DEP 1 m | 393 m vs lidar 400; steepest 100 m 9.9 % |
-| A7 | | | none | EA LiDAR 1 m | not built yet: the EA server answers 429 |
+| A7 | 24.4 | 109 | none | 30 m Terrain Tiles, smoothed (EA server answers 429 to every request) | flat; built 2026-12-10 |
 | A8 | 25.1 | 432 | Camerig, Vaalserberg | AHN 0.5 m + Wallonia 0.5 m | Vaalserberg AHN 139 m vs 143; Camerig steepest 100 m 8.5 % vs 8.3 % |
 | A9 | 39.9 | 500 | Els Àngels | IGN-ES MDT05 | km 0–10 333 m vs 341; Madremanya side 12.3 % vs 11.5 % |
 | A10 | | | The 1 in 20 | Vicmap 10 m | not built yet (needs the `lerc` decoder); Vicmap 197.3 / 471.8 m vs 197 / 473 at the climb's ends |
@@ -404,6 +402,60 @@ Checks after the last rebuild (2026-12-10):
 To check with Domen: the Lombardy DTM licence (IODL 2.0 or CC BY-NC-SA 3.0 IT); climbs timed
 on lidar instead of a published profile (Talloires, Camerig, Els Àngels); the `lerc` package
 (A10); Blender for the new trees (until then `redwood` and `gum` in `flora.ts` use stand-ins).
+
+### 4.6 Changes asked on 2026-12-10
+
+Domen rode the routes through and asked for these. All built and checked in the preview.
+
+**All routes**
+- **Side roads.** The OSM roads a route meets or passes are drawn on the ground, look only
+  (`sideroads.mjs`, `src/world/sideRoads.ts`, 450–1,060 per route). Junctions reach the road's
+  edge; houses and trees keep off them. Roads on bridges or in tunnels are left out.
+- **Region** under each name: Dolomites, Côte d'Azur, Mallorca, Lake Como, Haute-Savoie, Santa
+  Cruz Mountains, Somerset, South Limburg, Catalonia (config `region`, shown on the card).
+- **Pictures**: a 400×225 still per route in `public/route-previews/<id>.jpg`, and a new category
+  picture `real-routes.jpg` (1200×712): the Sella Ronda from above the Pordoi road, camera at
+  km 32.4, 30 m to the side, 45 m up, aimed 40 m below the road at km 31.0, FOV 55, golden hour.
+- **No route crosses or runs over itself** (new test in `routes.test.ts`).
+
+**Per route**
+- **A1 Sella Ronda.** The via at Arabba moved onto the road, so the start no longer loops over
+  itself (Pordoi profile shifted 66 m, Campolongo descent 45 m to match). The two OSM tunnels
+  near the top of Pordoi (km 34) carry ski slopes over the road: `works.mjs` `UNDERPASSES`,
+  drawn low with no hill over them.
+- **A2.** The Col d'Èze loop ran mostly through Nice. Replaced by the **Col de Vence** loop
+  (Domen picked it): Vence, the col (9.67 km, 643 m; cols-cyclisme.com c594 gives 9.70 / 643),
+  the plateau through Coursegoules, Bézaudun, Bouyon, down by Le Broc, Carros-Village, Gattières
+  and Saint-Jeannet. Bézaudun has only 3 mapped houses near the road. The perched villages
+  (Coursegoules, Bouyon, Le Broc, Gattières) are packed on steep spurs: 24–32 % of their mapped
+  buildings fit (`realTowns.test.ts` exceptions); Vence, Carros and Saint-Jeannet 42–50 %.
+- **A3 Mallorca.** Biome `mediterranean`: olive-brown grass, red soil patches, grey limestone
+  (`rockTone: 'limestone'`) with garrigue on the ridges, no pale tops; foliage tinted duller
+  (`scenery.foliageTint`). Barrier runs (`roadside`): dry-stone parapet on the Ma-10 Sóller–Deià
+  (BOIB 2014/127), timber-clad barrier on the Ma-10 and Ma-1110 by Valldemossa and down the
+  Ma-11A (Consell de Mallorca programme), stone walls both sides on the plain at km 29.5–35.5
+  and up the Coll de Sóller.
+- **A4 Ghisallo.** Steel guardrail on the valley side along the lake road and the climb; hedges
+  round gardens (`scenery.hedges`); rowing, motor and sailing boats with a few jetties on the lake
+  (`placeMappedLakeBoats`, about one every 330 m of shore road).
+- **A5 Annecy.** Boats as A4; the town takes houses farther from the road (`reach`),
+  301 instead of 95.
+- **A6 Old La Honda.** The line was within 1 m of OSM, but OSM's nodes are 20–100 m apart there,
+  so bends are splined (`roundBends`). Houses under the forest keep the forest cover
+  (`woodedHomes`): the climb is now forest all the way (was 40–60 % built-up).
+- **A7 Cheddar and the Somerset Levels.** Built (24.4 km, 109 m up). The Environment Agency
+  LiDAR server refused every request, so the ground is the 30 m tiles smoothed (σ 45 m); the
+  loop is flat, so it matters little. Land cover is WorldCover only (Overpass was down).
+- **A8.** Left as it is.
+- **A9 Els Àngels.** The start no longer loops over itself. The "tunnel" 2 km out is the railway
+  bridge over the road (`NOT_TUNNELS`); only the 19 m C-255 underpass is left. A few houses
+  along the flat by Bordils (its 38 mapped houses, no extra garages: a village never builds more
+  than OSM maps), fewer in Celrà (58 instead of 100). Steel
+  guardrail on the right side the whole climb.
+- **A10.** Not built (Domen: don't).
+
+Still to check: the Lombardy DTM licence; climbs timed on lidar (Talloires, Camerig, Els Àngels);
+A7's height on 30 m data until the EA server answers.
 
 ## 5. List B: landscape loops
 

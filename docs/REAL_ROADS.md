@@ -1219,6 +1219,53 @@ output in `src/routes/real/routes/<id>.json`. Plan, decisions and the as-built t
   `npm run route-index`.
 - `surfaceOk: [[lon, lat, why]]` excuses a stretch the paved check flags within 30 m of a point
   (a speed table mapped as fine gravel in Veyrier-du-Lac).
+- **Labels.** `region` (Dolomites, Mallorca, Lake Como...) and `country` go into the route file
+  and `routeIndex.json`; the Free ride card shows them under the name. `route-meta.mjs <id>`
+  writes the labels, towns, `roadside` and scenery from `routes.mjs` into a built file without
+  routing it again (use it when only those changed).
+- **Rounded bends** (`roundBends: true`): a centripetal Catmull-Rom curve through every mapped
+  node instead of straight pieces between them, where OSM maps a winding road with nodes far
+  apart (Old La Honda: 20 m on average, up to 100 m). It passes through each node.
+- **Wooded homes** (`woodedHomes: true`, `cover.mjs`): residential land under WorldCover tree
+  cover stays forest (houses in the redwoods above Woodside); elsewhere it is built ground.
+- **Not a tunnel / underpass** (`works.mjs`): `NOT_TUNNELS` drops a way OSM tags as a tunnel
+  that is a bridge over the road (the railway over the GIV-6701 at Bordils). `UNDERPASSES`
+  marks a short tunnel under a ski piste (the two below the Passo Pordoi): `RoadWork.underpass`,
+  and the field shapes a low bank of earth `ROOF` over the road, level over the portal wings (7 m past the bore) and then falling at 0.35 to both sides
+  and 0.9 past the portals, with no hump, shoulder, approach rock face or DEM mountain.
+- **Towns** may set `reach` (metres): only houses that close to the road are kept (Celrà's
+  street front, Bordils' houses on the plain road). Industrial sheds are not houses.
+  `buildings.mjs` fetches a town missing from its cache on its own.
+
+### Side roads (look only)
+
+The roads the route meets or passes, from OpenStreetMap, drawn so a real route is not a lone
+ribbon through the fields. They are never ridden.
+
+- **Data:** `node scripts/real-track/sideroads.mjs [id] [--fetch]`. One Overpass query for
+  every highway within 400 m of the line (cache `data/osm/sideroads-<id>.json`), kept where it
+  is 3.8 m + half its width to its class's reach from the route (motorway to tertiary 400 m,
+  residential 220 m, service and track 140 m). Not kept: bridges, tunnels and other layers,
+  areas, parking aisles, drive-throughs, private service roads, footways, paths and cycle
+  paths. A way that reaches the route gets a stub to the road's edge (`j` bit 1 start, bit 2
+  end). Output `src/routes/real/sideroads/<id>.json`: `{w, s (1 paved), j, p: [x, z, ...]}`.
+  Re-run after a rebuild (positions are in the route's frame).
+- **Runtime** (`src/world/sideRoads.ts`): a ribbon 3 vertices across, laid on the drawn ground
+  7 cm up and blended over the last 10 m to the route's height at a junction; asphalt or
+  gravel colour, a dashed centre line on paved roads 6 m or wider; one mesh per 400 m cell,
+  hidden past 2.6 km. Each junction is a `Junction` with `half` (no yard, no rail, no made-up
+  side street); `occupySideRoads` keeps houses, trees and fences off them.
+
+### Barrier runs (`roadside`)
+
+What lines a real road on set stretches, with the reason in `note`:
+`roadside: [{ km: [a, b] | climb: '<name>', kind: 'metal' | 'stone' | 'wood', side: 'left' |
+'right' | 'both', valley?: true, note }]`. `valley` puts it only where the ground 6 m out
+falls 1.6 m or more below the road, or 16 m out 3.5 m (past the levelled bench) (gaps up to 30 m closed, pieces under 16 m dropped).
+Never in a town, at a junction, by a climb's finish or on a structure; a hairpin's own rail
+stays. Posts on a falling verge stand on legs down to the ground; a stone parapet there on a
+masonry footing. `wood` is the timber-clad steel barrier of scenic roads (Mallorca). Sources
+per route are in its `routes.mjs` comment.
 
 ## Adding the next road
 
@@ -1300,7 +1347,8 @@ data section; this is what the terrain does with it.
   so a high slope reads as stony grass, not one pale sheet; a road with
   `screeLine` (Ventoux) keeps its bare gravel.
 - **Rock tone.** `scenery.rockTone` ('pale' limestone/dolomite, 'grey' schist
-  or granite, 'dark' shale) replaces the biome's rock, dark rock and scree
+  or granite, 'dark' shale, 'limestone' the weathered mid-grey of the Mediterranean ranges,
+  so a bare top does not read as snow) replaces the biome's rock, dark rock and scree
   colours (`paletteFor` in `terrainChunk.ts`) and tints the rock props
   (`ROCK_TINT` in `terrain.ts`). Omitted keeps the biome's.
 - **Props.** Forest keeps its trees up to about 45° of real slope (they shrink
@@ -1338,6 +1386,10 @@ data section; this is what the terrain does with it.
   Atlas cedar; Vršič: beech, larch, some spruce; Stelvio: larch, spruce_b for
   stone pine; Alpe d'Huez: mostly larch; Tre Cime: larch, some spruce_b. Each road's `sceneryNote` cites the
   source; `sceneryHints.test.ts` checks the names exist and reach the route.
+- **Mediterranean ground** (`biome: 'mediterranean'`, Mallorca, Col de Vence): olive and straw
+  grass with patches of red-brown soil, a dark olive forest floor, grey limestone; houses in the
+  Mediterranean style. `scenery.foliageTint` multiplies tree and bush colours (Mallorca's dusty
+  olive-grey pines and oaks).
 - **Treeline.** Cover wins over `treeline` wherever it is known, except that
   forest above it grows dwarf pine (above). Roads without cover still need the
   scenery hints in `climbs.json` (with a `sceneryNote` giving the sources).

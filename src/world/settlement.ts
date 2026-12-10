@@ -239,15 +239,17 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   for (const j of junctions) {
     const js = j.idx * ROUTE_DS;
     if (js > town.s0 - 10 && js < town.s1 + 10) {
-      gaps[j.side].push([js - 2.7, js + 2.7]);
-      reserved[j.side].push([js - 4, js + 4]);
+      const half = j.half ?? 2.7;
+      gaps[j.side].push([js - half, js + half]);
+      reserved[j.side].push([js - half - 1.3, js + half + 1.3]);
     }
   }
 
   // Side street at the centre, on whichever side has room.
   let ss: 1 | -1 = rng() < 0.5 ? 1 : -1;
-  let street = streetFits(site, sc, ss);
-  if (!street) {
+  // A real route draws its real streets (side roads): no made-up one.
+  let street = site.route.def.sideRoads?.length ? 0 : streetFits(site, sc, ss);
+  if (!street && !site.route.def.sideRoads?.length) {
     ss = -ss as 1 | -1;
     street = streetFits(site, sc, ss);
   }
@@ -463,9 +465,15 @@ function buildRealVillage(site: Site, town: TownSpan): void {
   const { rng, style } = site;
   const real = town.real!;
   const sc = town.mid ?? (town.s0 + town.s1) / 2;
+  // Never more buildings than the map has there: a garage only while the houses still to come
+  // leave room for it (a 38-house Bordils was 64 buildings with every yard's garage).
+  const start = site.buildings;
+  let left = real.front.length + real.back.length;
   const place = (s: number, side: 1 | -1, front: number) => {
+    left--;
+    const garage = site.buildings - start + left + 2 <= real.osm;
     for (const n of NUDGE) {
-      if (yard(site, s + n, side, front)) return;
+      if (yard(site, s + n, side, front, garage)) return;
     }
     // Too steep for a yard (Trafoi, Ambrož): the house alone, a little further along or back.
     const b = building(weighted(rng(), YARD_KINDS[style]), Math.floor(rng() * 6));
@@ -612,7 +620,7 @@ function frontGarden(site: Site, s: number, side: number, b: Building, setback: 
   const door = s + side * b.door;
   const lat = side * (FRONT + 0.45);
   const style = site.rng();
-  const hedged = style < 0.55;
+  const hedged = style < (site.route.def.scenery.hedges ?? 0.55);
   const fence = hedged ? plotHedge(site) : style < 0.8 ? picketFence() : null;
   if (fence) {
     const bay = hedged ? 1 : 2;
@@ -772,11 +780,12 @@ function carPark(site: Site, a: number, side: 1 | -1): boolean {
 
 // --------------------------------------------------------------------------------------- country houses
 
-/** A house with its garage, drive, parked car, fence and garden trees. */
-function yard(site: Site, s: number, side: 1 | -1, front: number): boolean {
+/** A house with its garage (unless `withGarage` is false), drive, parked car, fence and garden trees. */
+function yard(site: Site, s: number, side: 1 | -1, front: number, withGarage = true): boolean {
   const { rng, style } = site;
   const b = building(weighted(rng(), YARD_KINDS[style]), Math.floor(rng() * 6));
-  const garageKind: BuildingKind | null = style === 'desert' ? (rng() < 0.4 ? 'garage' : null) : rng() < 0.85 ? (rng() < 0.35 ? 'garage2' : 'garage') : null;
+  const rolled: BuildingKind | null = style === 'desert' ? (rng() < 0.4 ? 'garage' : null) : rng() < 0.85 ? (rng() < 0.35 ? 'garage2' : 'garage') : null;
+  const garageKind = withGarage ? rolled : null;
   const g = garageKind ? building(garageKind, Math.floor(rng() * 4)) : null;
   const gDir = rng() < 0.5 ? 1 : -1;
   const driveW = g ? Math.max(2.8, g.w - 0.9) : 2.8;
@@ -836,7 +845,8 @@ function yard(site: Site, s: number, side: 1 | -1, front: number): boolean {
   }
 
   // Fence or hedge round the plot, open for the drive and the path.
-  const kind = weighted(rng(), FENCES[style]);
+  const hedges = site.route.def.scenery.hedges;
+  const kind = hedges === undefined ? weighted(rng(), FENCES[style]) : rng() < hedges ? 'hedge' : weighted(rng(), FENCES[style]);
   if (kind) {
     const model = kind === 'rail' ? railFence() : kind === 'picket' ? picketFence() : plotHedge(site);
     const bay = kind === 'hedge' ? 1 : 2;
@@ -904,7 +914,8 @@ function buildYards(site: Site, towns: TownSpan[], junctions: Junction[]): void 
   }
 
   for (const j of junctions) {
-    if (site.field.isOpenRoad(j.idx)) continue;
+    // A yard by each generated spur; a real side road has its real houses.
+    if (!j.length || site.field.isOpenRoad(j.idx)) continue;
     tryYard(j.idx * ROUTE_DS + 34, j.side, EDGE + 10 + rng() * 4);
     tryYard(j.idx * ROUTE_DS - 34, j.side, EDGE + 13 + rng() * 5);
   }

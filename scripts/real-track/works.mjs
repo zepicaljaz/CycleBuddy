@@ -55,6 +55,23 @@ const GALLERIES = new Set([66363692, 66363702, 66363704]);
 const BRIDGE_FACTS = new Map([[39858272, { height: 60, span: 85 }]]);
 
 /**
+ * Ways OSM tags as a tunnel that are not one to drive through, with the reason. The GIV-6701
+ * south of Bordils passes 12 m under the railway (Girona-Portbou): a railway bridge over the
+ * road, not a bore through a hill (Domen, Dec 2026).
+ */
+const NOT_TUNNELS = new Map([[210883369, 'GIV-6701 under the railway bridge at Bordils']]);
+
+/**
+ * Short tunnels under a ski piste (or a road) laid over the road, not bored through a mountain:
+ * a low bank of earth over the roof and no rock face in front (Domen, Dec 2026: the two on the
+ * Pordoi's last kilometre carry the Arabba-side pistes over the SR48).
+ */
+const UNDERPASSES = new Map([
+  [119032704, 'Ski piste over the SR48 below the Passo Pordoi'],
+  [468099383, 'Ski piste over the SR48 below the Passo Pordoi'],
+]);
+
+/**
  * Structures OSM does not map, placed by hand (metres along the track's points on the way up),
  * each with the reason. Mangart: a barrier at the saddle parking at the top, just before the
  * climb ends (Domen's request, Dec 2026; OSM has no barrier there).
@@ -207,7 +224,7 @@ for (const [id, roadFiles] of [...Object.entries(ROADS), ...ROUTE_IDS.map((r) =>
       if (w.type !== 'way' || !w.geometry?.length || seen.has(w.id)) continue;
       seen.add(w.id);
       const kind = GALLERIES.has(w.id) ? 'gallery' : kindOf(w.tags ?? {});
-      if (!kind) continue;
+      if (!kind || (kind === 'tunnel' && NOT_TUNNELS.has(w.id))) continue;
       // A route's file holds every bridge or tunnel within 20 m: only a road for cars is the
       // route's own (not a footway, path, track, cycle path or car park beside or under it).
       if (isRoute && !CARRIAGEWAY.test(w.tags?.highway ?? '')) continue;
@@ -234,6 +251,7 @@ for (const [id, roadFiles] of [...Object.entries(ROADS), ...ROUTE_IDS.map((r) =>
         ...(tags.name || tags['bridge:name'] || tags['tunnel:name'] ? { name: tags['bridge:name'] || tags['tunnel:name'] || tags.name } : {}),
         ...(kind === 'bridge' && tags['bridge:structure'] ? { structure: tags['bridge:structure'] } : {}),
         ...(kind === 'bridge' ? (BRIDGE_FACTS.get(w.id) ?? {}) : {}),
+        ...(kind === 'tunnel' && UNDERPASSES.has(w.id) ? { underpass: true, note: UNDERPASSES.get(w.id) } : {}),
       });
     }
   }

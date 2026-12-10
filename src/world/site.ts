@@ -15,6 +15,7 @@ export type Style = keyof typeof PALETTES;
 export function styleFor(route: Route): Style {
   const biome = route.def.scenery.biome;
   if (biome === 'desert' || biome === 'moor' || biome === 'limestone') return biome;
+  if (biome === 'mediterranean') return 'mediterranean';
   return ['riviera', 'cypress', 'provence', 'hills'].includes(route.def.id) ? 'mediterranean' : 'alpine';
 }
 

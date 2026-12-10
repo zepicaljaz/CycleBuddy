@@ -17,7 +17,7 @@ describe('scenery hints', () => {
   });
 
   it.each(hinted.map((c) => [c.id, c] as const))('%s: valid tone and tree models, with a sourced sceneryNote', (_id, c) => {
-    if (c.rockTone) expect(['pale', 'grey', 'dark']).toContain(c.rockTone);
+    if (c.rockTone) expect(['pale', 'grey', 'dark', 'limestone']).toContain(c.rockTone);
     for (const name of [...(c.trees?.conifers ?? []), ...(c.trees?.broadleaves ?? [])]) expect(TREES, name).toContain(name);
     expect(c.sceneryNote, 'hints need their sources').toMatch(/https?:\/\//);
   });

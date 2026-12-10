@@ -88,6 +88,20 @@ interface Palette {
 }
 
 const BIOMES: Record<Biome, Palette> = {
+  // Dry Mediterranean hills (Mallorca's Serra de Tramuntana, the Préalpes behind Nice): olive
+  // and straw grass, a dark olive floor under pine and holm oak, grey limestone, red-brown verges.
+  mediterranean: {
+    grassLow: srgb(0x8d8a50),
+    grassHigh: srgb(0xa29862),
+    forest: srgb(0x46522f),
+    rock: srgb(0x8c887f),
+    rockDark: srgb(0x66625b),
+    scree: srgb(0x958f85),
+    snow: srgb(0xeef3f8),
+    sand: srgb(0xdcc994),
+    verge: srgb(0x9c7a58),
+    seabed: srgb(0x2f8f96),
+  },
   alpine: {
     grassLow: srgb(0x6f9a3a),
     grassHigh: srgb(0x8f9c4e),
@@ -161,7 +175,11 @@ const ROCK_TONES: Record<RockTone, [RGB, RGB, RGB]> = {
   pale: [srgb(0xc4bdae), srgb(0x958d80), srgb(0xd3ccbd)],
   grey: [srgb(0x6f685f), srgb(0x4b463f), srgb(0x857d72)],
   dark: [srgb(0x5c5a58), srgb(0x3c3a39), srgb(0x84817c)],
+  // Weathered grey limestone (Serra de Tramuntana): mid grey, so a bare top never reads as snow.
+  limestone: [srgb(0x8c887f), srgb(0x66625b), srgb(0x958f85)],
 };
+/** Terra rossa, the red-brown soil between the olives on Mediterranean limestone. */
+const RED_SOIL = srgb(0x9a6a48);
 
 /** Dry high-alpine grass, late summer (see coverColor). */
 const ALPINE_DRY = srgb(0x7d7650);
@@ -346,11 +364,17 @@ export class ChunkBuilder {
             mix(pal.scree, pal.rock, patch * 0.35, part);
             // Below the alpine zone "bare / sparse vegetation" is stony ground with grass in it, not a
             // clean stone sheet: soft 40 m patches of dry grass, fewer the higher it is.
-            const tuft = smoothstep(0.35, 0.75, n.noise(cx / 40 + 7, cz / 40) * 0.5 + 0.5) * 0.45 * (1 - smoothstep(sc.treeline + 200, sc.treeline + 700, cy));
+            // Mediterranean limestone: garrigue (rosemary, carritx grass, dwarf palm) between the
+            // stones, more of it and in its own darker olive, so a bare top reads grey-green.
+            const med = biome === 'mediterranean';
+            const tuft = smoothstep(med ? 0.2 : 0.35, 0.75, n.noise(cx / 40 + 7, cz / 40) * 0.5 + 0.5) * (med ? 0.65 : 0.45) * (1 - smoothstep(sc.treeline + 200, sc.treeline + 700, cy));
             const dry = this.dry;
-            dry[0] = grass[0] * 0.95;
-            dry[1] = grass[1] * 0.82;
-            dry[2] = grass[2] * 0.7;
+            if (med) mix(grass, scrubColor(pal), 0.6, dry);
+            else {
+              dry[0] = grass[0] * 0.95;
+              dry[1] = grass[1] * 0.82;
+              dry[2] = grass[2] * 0.7;
+            }
             mix(part, dry, tuft, part);
           }
           break;
@@ -493,6 +517,16 @@ export class ChunkBuilder {
     const sc = this.field.scenery;
     const grass = mix(pal.grassLow, pal.grassHigh, smoothstep(sc.treeline - 900, sc.treeline + 150, cy), this.grass);
     if (biome === 'desert') return grass;
+    if (biome === 'mediterranean') {
+      // Dry grass with red soil showing through in 90 m patches; never the alpine summer green.
+      const soil = smoothstep(0.45, 0.85, this.noise.noise(cx / 90 - 31, cz / 90 + 17) * 0.5 + 0.5) * 0.32;
+      mix(grass, RED_SOIL, soil, grass);
+      const k = 0.95 + 0.1 * (this.noise.noise(cx / 70 + 13, cz / 70 - 5) * 0.5 + 0.5);
+      grass[0] *= k;
+      grass[1] *= k;
+      grass[2] *= k;
+      return grass;
+    }
     // High alpine grass is thin and dry by late summer: from 150 m above the treeline it fades
     // towards an olive brown, up to 70 % 600 m up.
     mix(grass, ALPINE_DRY, 0.7 * smoothstep(sc.treeline + 50, sc.treeline + 600, cy) + 0.08 * Math.max(0, -north), grass);

@@ -5,14 +5,14 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { RIDE_REGIONS } from '../regions';
 import { getRoute, riddenClimbs, Route, ROUTE_DS, routeStarts, WORK_TUNNEL } from '../route';
 import type { RouteDef } from '../types';
-import { ensureLoop, isRealLoop, isRealRoute, loopReady, realLoopIds, realLoopRoute, realRouteIds, routeCountry, routeStats, type RouteIndexRow } from './loops';
+import { ensureLoop, isRealLoop, isRealRoute, loopReady, realLoopIds, realLoopRoute, realRouteIds, routeCountry, routeRegion, routeStats, type RouteIndexRow } from './loops';
 
 // The project ships no Node types: node:fs comes in untyped (see propAssets.test.ts).
 const FS = 'node:fs';
 const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
 
 const IDS = realRouteIds().sort();
-type Config = { climbs: { name: string; profile?: { sources: string[] } }[]; towns: { name: string }[] };
+type Config = { region: string; climbs: { name: string; profile?: { sources: string[] } }[]; towns: { name: string }[] };
 const { ROUTES } = (await import(/* @vite-ignore */ new URL('../../../scripts/real-track/routes.mjs', import.meta.url).href)) as { ROUTES: Record<string, Config> };
 
 describe('real routes: loading and index', () => {
@@ -34,7 +34,7 @@ describe('real routes: loading and index', () => {
     for (const id of IDS) {
       const def = realLoopRoute(id);
       const route = getRoute(def);
-      fresh[id] = { name: def.name, description: def.description, difficulty: def.difficulty, country: routeCountry(id), length: route.length, ascent: route.totalAscent };
+      fresh[id] = { name: def.name, description: def.description, difficulty: def.difficulty, country: routeCountry(id), region: routeRegion(id), length: route.length, ascent: route.totalAscent };
     }
     if (env.UPDATE_ROUTE_INDEX) {
       const fs = await import(/* @vite-ignore */ FS);
@@ -101,8 +101,43 @@ describe('real routes: the road', () => {
 
       it('has its real towns, each with OpenStreetMap houses', () => {
         const names = (def.towns ?? []).map((t) => t.name);
-        expect(names).toEqual(ROUTES[id].towns.map((t) => t.name));
+        // In ride order, which need not be the config's (Cheddar is passed last, at the finish).
+        expect([...names].sort()).toEqual(ROUTES[id].towns.map((t) => t.name).sort());
         for (const t of def.towns ?? []) expect(t.real?.osm, `${t.name} houses (buildings.mjs ${id})`).toBeGreaterThan(0);
+      });
+
+      it('never crosses or runs over itself, except over or under a mapped bridge or tunnel', () => {
+        // Segments more than 60 m apart along the lap that intersect, or pass within 3 m
+        // (Arabba's roundabout turned the line back over itself, Dec 2026).
+        const n = route.count;
+        const cell = 20;
+        const grid = new Map<number, number[]>();
+        const key = (x: number, z: number) => Math.floor(x / cell) * 100003 + Math.floor(z / cell);
+        for (let i = 0; i < n; i++) {
+          const k = key(route.x[i], route.z[i]);
+          (grid.get(k) ?? grid.set(k, []).get(k)!).push(i);
+        }
+        const bad: string[] = [];
+        for (let i = 0; i < n; i++) {
+          if (route.work?.[i]) continue;
+          const cx = Math.floor(route.x[i] / cell), cz = Math.floor(route.z[i] / cell);
+          for (let a = -1; a <= 1; a++) {
+            for (let b = -1; b <= 1; b++) {
+              for (const j of grid.get((cx + a) * 100003 + cz + b) ?? []) {
+                const along = Math.min(Math.abs(i - j), n - Math.abs(i - j)) * ROUTE_DS;
+                if (along < 60 || route.work?.[j] || j < i) continue;
+                if (Math.hypot(route.x[i] - route.x[j], route.z[i] - route.z[j]) < 3) bad.push(`${(i * ROUTE_DS / 1000).toFixed(2)} km on ${(j * ROUTE_DS / 1000).toFixed(2)} km`);
+              }
+            }
+          }
+        }
+        expect(bad.slice(0, 5)).toEqual([]);
+      });
+
+      it('shows its region, and draws the side roads it meets', () => {
+        expect(routeRegion(id), `region in routes.mjs (${id})`).toBe(ROUTES[id].region);
+        expect(routeRegion(id).length).toBeGreaterThan(2);
+        expect(def.sideRoads?.length, `sideroads/${id}.json (sideroads.mjs ${id})`).toBeGreaterThan(20);
       });
 
       it('has its tunnels and bridges from OpenStreetMap, covered in the road marks', () => {

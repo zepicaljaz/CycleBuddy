@@ -1,0 +1,74 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 3803.1,
+   "to": 3818.1,
+   "osm": [
+    174631956
+   ],
+   "name": "Avenue Maréchal Joffre",
+   "length": 15
+  },
+  {
+   "kind": "bridge",
+   "from": 5125.1,
+   "to": 5140.8,
+   "osm": [
+    174631954
+   ],
+   "name": "Avenue des Templiers",
+   "length": 16
+  },
+  {
+   "kind": "bridge",
+   "from": 19483.7,
+   "to": 19544.9,
+   "osm": [
+    224990869
+   ],
+   "name": "Route de Bézaudun",
+   "length": 61
+  },
+  {
+   "kind": "bridge",
+   "from": 28141.4,
+   "to": 28164.4,
+   "osm": [
+    208114129
+   ],
+   "name": "Route de Coursegoules",
+   "length": 23
+  },
+  {
+   "kind": "bridge",
+   "from": 40026.8,
+   "to": 40050.3,
+   "osm": [
+    271266097
+   ],
+   "name": "Route de Nice",
+   "length": 24
+  },
+  {
+   "kind": "bridge",
+   "from": 44710.4,
+   "to": 44720.7,
+   "osm": [
+    1058054521
+   ],
+   "name": "Route Nationale de Cagne sur Mer",
+   "length": 10
+  },
+  {
+   "kind": "bridge",
+   "from": 53915.6,
+   "to": 53977.9,
+   "osm": [
+    132191235
+   ],
+   "length": 62
+  }
+ ]
+}

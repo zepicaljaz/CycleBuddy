@@ -38,10 +38,10 @@ export interface ClimbDef {
 export type Difficulty = 'flat' | 'hilly' | 'mountain' | 'epic';
 
 /** Ground colours and vegetation. Existing routes stay alpine when this is omitted. */
-export type Biome = 'alpine' | 'limestone' | 'desert' | 'moor' | 'spruce';
+export type Biome = 'alpine' | 'limestone' | 'desert' | 'moor' | 'spruce' | 'mediterranean';
 
 /** 'pale' limestone/dolomite, 'grey' schist or granite, 'dark' shale. */
-export type RockTone = 'pale' | 'grey' | 'dark';
+export type RockTone = 'pale' | 'grey' | 'dark' | 'limestone';
 
 export interface TreeHints {
   conifers?: string[];
@@ -51,6 +51,10 @@ export interface TreeHints {
 export interface SceneryDef {
   /** Height of procedural mountains around the road, metres. */
   mountainHeight: number;
+  /** Multiplies tree and bush colours (r, g, b): Mallorca's dusty olive-grey pines, oaks and olives. */
+  foliageTint?: [number, number, number];
+  /** Share of house plots and front gardens behind a hedge (real routes: Lake Como's villages). Default by building style. */
+  hedges?: number;
   treeline: number;
   snowline: number;
   /** Metres. Above this the ground is loose gravel. Omitted on routes that stay grass or rock. */
@@ -245,12 +249,44 @@ export interface RoadWork {
   span?: number;
   /** Toll booth: +1 stands right of travel, -1 left. */
   side?: number;
-  /** Placed by hand (not in OpenStreetMap): why. */
+  /** Placed by hand (not in OpenStreetMap), or an override of what OpenStreetMap says: why. */
   note?: string;
+  /** Tunnels: a short one under a ski piste or a road on a bank of earth, not through a mountain (low cover, no rock face). */
+  underpass?: boolean;
   /** OpenStreetMap way or node ids it comes from. */
   osm?: number[];
   /** Generated roads: stands at the timed start of this climb (by id) instead of at `from`. */
   atClimbStart?: string;
+}
+
+/**
+ * A road the route does not ride, drawn for the look (real routes: the OpenStreetMap roads that
+ * meet or cross it, `src/routes/real/sideroads/<id>.json`, scripts/real-track/sideroads.mjs).
+ */
+export interface SideRoad {
+  /** Drawn width, metres. */
+  w: number;
+  /** Surface: 0 paved, 1 gravel. */
+  s: number;
+  /** Bit 1: the first point joins the ridden road (at its edge); bit 2: the last point does. */
+  j: number;
+  /** Polyline in the route's metres: x0, z0, x1, z1, ... */
+  p: number[];
+}
+
+/**
+ * A barrier along a stretch of a real route, from the route's config (routes.mjs `roadside`):
+ * metal guardrail, low stone parapet or wooden rail. `side` +1 right of travel, -1 left, 0 both;
+ * `valley` puts it only where the ground falls away on that side.
+ */
+export interface RoadsideRun {
+  from: number;
+  to: number;
+  kind: 'metal' | 'stone' | 'wood';
+  side: -1 | 0 | 1;
+  valley?: boolean;
+  /** Why it is there (the source: street-level imagery, a description). */
+  note?: string;
 }
 
 export interface RouteDef {
@@ -277,6 +313,10 @@ export interface RouteDef {
   works?: RoadWork[];
   /** Streets added on top of the villages the route already has. */
   extraTowns?: TownDef[];
+  /** Roads the route meets or passes, drawn only (real routes). Replaces the generated side spurs. */
+  sideRoads?: SideRoad[];
+  /** Barriers along set stretches (real routes), on top of the hairpin rails. */
+  roadside?: RoadsideRun[];
   /**
    * Ride the finished loop the other way from the same start. The road stays
    * where it is; only the direction, profile and climbs turn around.

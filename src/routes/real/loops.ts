@@ -9,7 +9,7 @@
  * climbing) lets the Free ride lists draw before that.
  */
 import { flora, type FLORA } from '../flora';
-import type { ClimbDef, Difficulty, RoadWork, RouteDef, SceneryDef, TrackDef } from '../types';
+import type { ClimbDef, Difficulty, RoadsideRun, RoadWork, RouteDef, SceneryDef, SideRoad, TrackDef } from '../types';
 import { hashId, townOnTrack, type TrackTown } from './build';
 import LOOP_INDEX from './loopIndex.json';
 import ROUTE_INDEX from './routeIndex.json';
@@ -22,6 +22,10 @@ export interface LoopFile {
   /** Free ride landscape id (regions.ts). A real route has none: it has its `country`. */
   landscape: string;
   country?: string;
+  /** A real route's region (Dolomites, Mallorca...), shown with its name. */
+  region?: string;
+  /** A real route's barriers on set stretches (routes.mjs `roadside`). */
+  roadside?: RoadsideRun[];
   scenery: Omit<SceneryDef, 'trees'>;
   /** Tree set from flora.ts, the landscape's. */
   flora?: keyof typeof FLORA;
@@ -36,6 +40,7 @@ export interface RouteIndexRow {
   description: string;
   difficulty: Difficulty;
   country: string;
+  region: string;
   length: number;
   ascent: number;
 }
@@ -62,7 +67,9 @@ const LOOP_LOADERS = new Map([...LANDSCAPE_LOOPS, ...REAL_ROUTES]);
 type RouteTownFile = { towns: (TrackTown & { osm: { all: number }; front: [number, number][]; back: [number, number][] })[] };
 const ROUTE_TOWNS = byName(import.meta.glob('./towns/*.json', { import: 'default' }) as Record<string, () => Promise<RouteTownFile>>);
 const ROUTE_WORKS = byName(import.meta.glob('./works/*.json', { import: 'default' }) as Record<string, () => Promise<{ works: RoadWork[] }>>);
-const EXTRAS = new Map<string, { towns?: RouteTownFile; works?: RoadWork[] }>();
+/** A real route's side roads (sideroads/, scripts/real-track/sideroads.mjs; lazy, keyed by id). */
+const ROUTE_SIDEROADS = byName(import.meta.glob('./sideroads/*.json', { import: 'default' }) as Record<string, () => Promise<{ roads: SideRoad[] }>>);
+const EXTRAS = new Map<string, { towns?: RouteTownFile; works?: RoadWork[]; sideRoads?: SideRoad[] }>();
 const LOOPS = new Map<string, LoopFile>();
 const loopLoads = new Map<string, Promise<void>>();
 const DEFS = new Map<string, RouteDef>();
@@ -115,9 +122,10 @@ export function ensureLoop(id: string): Promise<void> {
   if (!p) {
     const towns = REAL_ROUTES.has(id) ? ROUTE_TOWNS.get(id) : undefined;
     const works = REAL_ROUTES.has(id) ? ROUTE_WORKS.get(id) : undefined;
-    p = Promise.all([load(), towns ? towns() : undefined, works ? works() : undefined]).then(([file, t, w]) => {
+    const sides = REAL_ROUTES.has(id) ? ROUTE_SIDEROADS.get(id) : undefined;
+    p = Promise.all([load(), towns ? towns() : undefined, works ? works() : undefined, sides ? sides() : undefined]).then(([file, t, w, sr]) => {
       if (file.id !== id) throw new Error(`${REAL_ROUTES.has(id) ? 'routes' : 'loops'}/${id}.json has id "${file.id}": the file name must be the loop id`);
-      EXTRAS.set(id, { towns: t, works: w?.works });
+      EXTRAS.set(id, { towns: t, works: w?.works, sideRoads: sr?.roads });
       LOOPS.set(id, file);
     });
     p.catch(() => loopLoads.delete(id));
@@ -138,6 +146,11 @@ export function routeCountry(id: string): string {
   const file = LOOPS.get(id);
   if (!file) throw new Error(`Real route "${id}" is not loaded yet`);
   return file.country ?? '';
+}
+
+/** A real route's region, from its fetched file. */
+export function routeRegion(id: string): string {
+  return LOOPS.get(id)?.region ?? '';
 }
 
 /** Fetches every real loop. */
@@ -176,6 +189,8 @@ export function realLoopRoute(id: string): RouteDef {
     }),
     track: t,
     ...(EXTRAS.get(id)?.works ? { works: EXTRAS.get(id)!.works } : {}),
+    ...(EXTRAS.get(id)?.sideRoads ? { sideRoads: EXTRAS.get(id)!.sideRoads } : {}),
+    ...(file.roadside?.length ? { roadside: file.roadside } : {}),
   };
   DEFS.set(id, def);
   return def;

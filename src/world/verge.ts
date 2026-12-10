@@ -17,6 +17,7 @@ const GRASS: Record<string, number[]> = {
   limestone: [0x84984a, 0x96a356, 0x7a8f45, 0xa3a560],
   moor: [0x7f7d4c, 0x8c8452, 0x6f7446, 0x998d5a],
   desert: [0xb09a5e, 0xc2a868, 0x9e8b55, 0xb8a46e],
+  mediterranean: [0x8f8a52, 0xa09660, 0x7f7f4a, 0xaa9c66],
 };
 
 /** Integer hash to 0..1. Same site, same tuft, every time it is laid. */

@@ -41,6 +41,8 @@ export interface FieldInput {
   workLength?: Float32Array | null;
   /** Each sample's bridge height over the valley floor where it is published (RoadWork.height), else 0. */
   workDrop?: Float32Array | null;
+  /** 1 on each sample of a tunnel that is an underpass (RoadWork.underpass): low earth cover, no rock face. */
+  workLow?: Uint8Array | null;
 }
 
 /** Half the width of a tunnel bore: the game's carriageway and a gutter. */
@@ -80,6 +82,8 @@ interface Mass {
   maxZ: number;
   /** Which side of the line (sign of `lateral`) the mountain rises on. */
   up: number;
+  /** An underpass (RoadWork.underpass): a bank of earth ROOF over the road, no hump, shoulder or rock face. */
+  low?: boolean;
 }
 
 /** Deeper than this inside a tunnel the road no longer shapes the ground (TerrainField.buried). */
@@ -110,6 +114,8 @@ const APPROACH_ROCK = 65;
 const APPROACH_FACE = 3;
 /** Past a portal the face falls this much per metre (the approach road keeps its own ground). */
 const MASS_FACE = 0.9;
+/** An underpass's bank of earth falls this much per metre out from the bore, across the road. */
+const UNDERPASS_FALL = 0.35;
 /** How high the rounded shoulder on a tunnel's uphill side rises over its crest (metres). */
 const MASS_SHOULDER = 26;
 
@@ -401,6 +407,7 @@ export class TerrainField {
   private readonly workDepth: Float32Array | null;
   private readonly workLength: Float32Array | null;
   private readonly workDrop: Float32Array | null;
+  private readonly workLow: Uint8Array | null;
   private readonly gorges: Gorge[];
   private masses: Mass[] = [];
   /**
@@ -431,6 +438,7 @@ export class TerrainField {
     this.workDepth = this.work ? input.workDepth! : null;
     this.workLength = this.work ? (input.workLength ?? null) : null;
     this.workDrop = this.work ? (input.workDrop ?? null) : null;
+    this.workLow = this.work ? (input.workLow ?? null) : null;
     this.portals = this.findPortals();
     this.gorges = this.findGorges();
     this.markOpenRoad();
@@ -1720,7 +1728,7 @@ export class TerrainField {
         if (this.dem) lean += (this.demAt(ax, az).h - this.demAt(bx, bz).h) * side;
         else lean += this.uphill[k];
       }
-      out.push({ gallery: work[i] === W_GALLERY, i0: i, i1: j, minX, maxX, minZ, maxZ, up: lean >= 0 ? 1 : -1 });
+      out.push({ gallery: work[i] === W_GALLERY, i0: i, i1: j, minX, maxX, minZ, maxZ, up: lean >= 0 ? 1 : -1, ...(this.workLow?.[i] ? { low: true } : {}) });
     }
     // The road leading out of each portal: open samples up to 64 m along the road from a roofed
     // one (on either leg), not road that merely passes near a portal after a hairpin.
@@ -1861,7 +1869,17 @@ export class TerrainField {
       const dl = Math.abs(lat);
       let cover: number;
       let faceSide = lat >= 0;
-      if (m.gallery) {
+      if (m.low) {
+        // An underpass: the piste runs over the roof on a bank of earth that meets the real
+        // slope on both sides, falling at UNDERPASS_FALL past the portals and to the valley.
+        // No hump, no shoulder, no rock face before the portals, no DEM mountain laid over it.
+        if (beyond > 20) continue;
+        // Level over the bore and the portal's wings (BORE_HALF + 6 m), then falling away.
+        const e = Math.max(0, dl - (BORE_HALF + 7));
+        const v = ROOF - Math.max(0, beyond) * MASS_FACE - e * UNDERPASS_FALL;
+        if (v <= 0) continue;
+        cover = base + v;
+      } else if (m.gallery) {
         if (beyond > 20 || lat < 0) continue;
         const e = dl - (BORE_HALF + 0.6);
         if (e < 0) continue;

@@ -38,17 +38,19 @@ const MASONRY = 0x938d82;
 // ------------------------------------------------------------------------------------ terrain input
 
 /** Route.work and Route.workDepth for the terrain field, with each sample's structure length. */
-export function workInput(route: Route): Pick<FieldInput, 'work' | 'workDepth' | 'workLength' | 'workDrop'> {
+export function workInput(route: Route): Pick<FieldInput, 'work' | 'workDepth' | 'workLength' | 'workDrop' | 'workLow'> {
   if (!route.work || !route.workDepth || !route.workIndex) return {};
   const len = new Float32Array(route.count);
   const drop = new Float32Array(route.count);
+  const low = route.works.some((w) => w.underpass) ? new Uint8Array(route.count) : null;
   for (let i = 0; i < route.count; i++) {
     const k = route.workIndex[i];
     if (k < 0) continue;
     len[i] = route.works[k].to - route.works[k].from;
     drop[i] = route.works[k].height ?? 0;
+    if (low && route.works[k].underpass) low[i] = 1;
   }
-  return { work: route.work, workDepth: route.workDepth, workLength: len, workDrop: drop };
+  return { work: route.work, workDepth: route.workDepth, workLength: len, workDrop: drop, ...(low ? { workLow: low } : {}) };
 }
 
 /**

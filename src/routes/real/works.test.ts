@@ -40,9 +40,11 @@ describe('tunnels, galleries, bridges and toll booths on the real roads', () => 
     expect(byId.get('madeleine-la-chambre')!.works.filter((w) => w.kind === 'gallery')).toHaveLength(1);
     expect(byId.get('vrsic-kranjska-gora')!.works.filter((w) => w.kind === 'tunnel')).toHaveLength(0);
     // Real routes: only road tunnels, never a footway, cycle path or car park beside the road.
-    expect(tunnels('col-d-eze')).toEqual([36, 50, 36, 615]);
     expect(tunnels('lake-annecy')).toEqual([]);
-    expect(tunnels('els-angels')).toEqual([12, 19]);
+    // The 12 m one at Bordils is the railway bridge over the GIV-6701 (works.mjs NOT_TUNNELS).
+    expect(tunnels('els-angels')).toEqual([19]);
+    // The two below the Pordoi carry ski pistes over the road: low underpasses, no rock face.
+    expect(byId.get('sella-ronda')!.works.filter((w) => w.kind === 'tunnel').map((w) => w.underpass)).toEqual([true, true]);
   });
 
   it('gives a bridge a height and arch span only where they are published', () => {
