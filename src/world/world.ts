@@ -136,6 +136,7 @@ export class World {
     input.clear = this.scenery.clear;
     input.pads = this.scenery.pads;
     input.walls = this.scenery.underlay;
+    input.sideRoads = this.scenery.sideRoads;
     this.graphics = graphics ?? new Graphics(canvas, this.scene, this.camera);
     if (graphics) graphics.setTarget(this.scene, this.camera);
 

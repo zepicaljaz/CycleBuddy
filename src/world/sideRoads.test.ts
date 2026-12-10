@@ -1,0 +1,92 @@
+// Side roads on the real routes (sideRoads.ts): each sits on its own levelled bench, like the
+// ridden road, and the drawn ground never covers its asphalt.
+import { describe, expect, it } from 'vitest';
+import { ensureLoop, isRealRoute, realLoopRoute } from '../routes/real/loops';
+import { splitGrids } from '../routes/real/terrain';
+import { getRoute } from '../routes/route';
+import type { DemGrid } from '../routes/types';
+import { workInput } from './roadWorks';
+import { planSideRoads, sideRoadRows } from './sideRoads';
+import { TerrainField } from './terrainField';
+
+// The project ships no Node types: node:fs comes in untyped (see propAssets.test.ts).
+const FS = 'node:fs';
+const fs = await import(/* @vite-ignore */ FS);
+const FILES = import.meta.glob('../routes/real/sideroads/*.json');
+const ROUTES = Object.keys(FILES).map((p) => p.slice(p.lastIndexOf('/') + 1, -'.json'.length)).filter(isRealRoute).sort();
+for (const id of ROUTES) await ensureLoop(id);
+
+function world(id: string) {
+  const route = getRoute(realLoopRoute(id));
+  const t = route.def.track!.terrain!;
+  const raw: Uint8Array = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));
+  const u16 = new Uint16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
+  const dem: DemGrid[] = splitGrids(u16, t.grids)!.map(({ info, data }) => ({ ...info, data, scale: 0.1 }));
+  const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, places: route.def.track?.places, dem, ...workInput(route) });
+  return { route, field };
+}
+
+describe.each(ROUTES)('side roads: %s', (id) => {
+  it('sit on their bench, never under the drawn ground', () => {
+    const { route, field } = world(id);
+    const plan = planSideRoads(route, field);
+    let rows = 0;
+    let buried = 0;
+    let worst = 0;
+    let lifted = 0;
+    let bump = 0;
+    let floating = 0;
+    for (const r of plan.roads) {
+      if (r.gravel) continue;
+      const rs = sideRoadRows(field, r);
+      for (let k = 1; k < rs.length; k++) {
+        const a = rs[k - 1];
+        const b = rs[k];
+        if (a.shoulder < 0.79 || b.shoulder < 0.79) continue;
+        rows++;
+        // Between two sections: the ground under the asphalt's edges and middle.
+        const mx = (a.x + b.x) / 2;
+        const mz = (a.z + b.z) / 2;
+        const my = (a.y + b.y) / 2;
+        let over = -Infinity;
+        for (const o of [-a.left * 0.5, 0, a.right * 0.5]) over = Math.max(over, field.surfaceHeight(mx + a.nx * o, mz + a.nz * o) - my);
+        if (over > 0.02) buried++;
+        worst = Math.max(worst, over);
+        const planned = r.y[Math.min(r.y.length - 1, k - (r.join[0] ? 1 : 0))];
+        if (b.y - planned > 0.1) lifted++;
+        bump = Math.max(bump, b.y - planned);
+        // The earth edge reaches the ground: no gap under the road.
+        for (const s of [-1, 1]) {
+          const o = s * ((s < 0 ? b.left : b.right) + b.shoulder + 0.3);
+          if (field.surfaceHeight(b.x + b.nx * o, b.z + b.nz * o) < b.y - 0.15 - 1.0) floating++;
+        }
+      }
+    }
+    const what = `${id}: ${rows} sections; buried ${buried} (worst ${worst.toFixed(2)} m), lifted ${lifted} (most ${bump.toFixed(2)} m), floating edges ${floating}`;
+    expect(rows, what).toBeGreaterThan(100);
+    // Under 1 % of sections with ground through the asphalt, never by much; under 2 % lifted off
+    // their profile (a lane alongside a higher one, the end of a road at an overpass).
+    expect(buried / rows, what).toBeLessThan(0.01);
+    expect(worst, what).toBeLessThan(1);
+    expect(lifted / rows, what).toBeLessThan(0.02);
+    expect(floating / rows, what).toBeLessThan(0.03);
+  });
+
+  it('meet the ridden road at its height, just under its asphalt', () => {
+    const { route, field } = world(id);
+    const plan = planSideRoads(route, field);
+    let joins = 0;
+    for (const r of plan.roads) {
+      for (const e of [0, 1] as const) {
+        if (!r.join[e]) continue;
+        const k = e === 0 ? 0 : r.y.length - 1;
+        const at = field.nearestRoad(r.pts[k * 2], r.pts[k * 2 + 1])!;
+        joins++;
+        // The ridden road's asphalt is 2 cm over its samples.
+        expect(at.elev + 0.02 - r.y[k]).toBeGreaterThan(0.005);
+        expect(at.elev + 0.02 - r.y[k]).toBeLessThan(0.05);
+      }
+    }
+    expect(joins).toBe(plan.junctions.length);
+  });
+});

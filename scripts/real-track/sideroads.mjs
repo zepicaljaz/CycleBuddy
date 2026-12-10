@@ -8,10 +8,11 @@
 //      (x east, z south), with its width and surface. Rules: docs/REAL_ROADS.md → "Side roads".
 //
 // What is kept: roads for cars, lanes and paved farm tracks (footways, paths, cycle paths and
-// steps are not: they would double the road or cross fields as tarmac). A road on a bridge or in
-// a tunnel is left out (it would be draped over the valley or the hill). The ridden road's own
+// steps are not: they would double the road or cross fields as tarmac). A road in a tunnel, or on
+// a bridge longer than SHORT_BRIDGE, is left out (it would be laid over the valley or the hill);
+// a short bridge over a brook stays, so the road does not break there. The ridden road's own
 // ways lie on the line and fall away; the part of a way within reach of the ridden road's edge
-// is cut, and a way that touches the road gets a stub to the edge (the junction).
+// is cut, and a way that reaches the road keeps its own path in to the road's edge (the junction).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,11 +32,36 @@ const ROAD_HALF = 3.8;
  * seen from further away; a farm track only near the road.
  */
 const CLASSES = {
-  motorway: [11, 400], trunk: [9, 400], primary: [7.5, 400], secondary: [6.5, 400], tertiary: [6, 400],
+  motorway: [11, 400], trunk: [9, 400], primary: [7, 400], secondary: [6.5, 400], tertiary: [6, 400],
   motorway_link: [5, 250], trunk_link: [5, 250], primary_link: [5, 250], secondary_link: [5, 250], tertiary_link: [5, 250],
   unclassified: [5, 300], residential: [5, 220], living_street: [4.5, 200], pedestrian: [4, 160],
   service: [3.5, 140], track: [3, 140],
 };
+/** A bridge this long or shorter (a brook, a ditch) is kept as road; longer ones are left out. */
+const SHORT_BRIDGE = 25;
+/** A way that comes within reach of the ridden road is followed this far (m) along its own path to the edge. */
+const APPROACH = 40;
+
+/**
+ * Carriageway width from the way's own tags where it has them: `width` (metres; OSM's width is
+ * the carriageway), else `lanes` × 3 m, else the class default. Kept between 2.5 and 12 m.
+ */
+function widthOf(tags, fallback) {
+  const raw = String(tags.width ?? tags['width:carriageway'] ?? '').replace(',', '.').trim();
+  const m = /^([0-9.]+)\s*(m)?$/.exec(raw);
+  if (m && Number(m[1]) >= 2.5 && Number(m[1]) <= 12) return Math.round(Number(m[1]) * 10) / 10;
+  const lanes = Number(tags.lanes);
+  if (Number.isFinite(lanes) && lanes >= 1 && lanes <= 4 && tags.highway !== 'track') return Math.max(fallback, Math.min(12, lanes * 3));
+  if (tags.highway === 'service' && tags.service === 'driveway') return 3;
+  return fallback;
+}
+
+/** Paved or not: the `surface` tag, else the track's grade, else paved (roads for cars). */
+function surfaceOf(tags) {
+  if (tags.surface) return tags.surface;
+  if (tags.highway === 'track') return tags.tracktype === 'grade1' ? 'paved' : 'unpaved';
+  return 'paved';
+}
 const PAVED = /^(asphalt|paved|concrete|concrete:plates|paving_stones|sett|cobblestone|chipseal|metal|unhewn_cobblestone)$/;
 
 async function overpass(q) {
@@ -169,14 +195,24 @@ async function build(id, fetchNew) {
     const cls = CLASSES[tags.highway];
     if (!cls) continue;
     if (tags.area === 'yes') continue;
-    if ((tags.bridge && tags.bridge !== 'no') || (tags.tunnel && tags.tunnel !== 'no') || tags.covered === 'yes') continue;
-    if (Number(tags.layer ?? 0) !== 0) continue;
+    if ((tags.tunnel && tags.tunnel !== 'no') || tags.covered === 'yes') continue;
+    const bridge = tags.bridge && tags.bridge !== 'no';
+    if (bridge) {
+      let len = 0;
+      const g = w.geometry ?? [];
+      for (let k = 1; k < g.length; k++) {
+        const a = toXZ(g[k - 1]);
+        const b = toXZ(g[k]);
+        len += Math.hypot(b.x - a.x, b.z - a.z);
+      }
+      if (len > SHORT_BRIDGE) continue;
+    } else if (Number(tags.layer ?? 0) !== 0) continue;
     if (tags.highway === 'service' && /^(parking_aisle|drive-through|emergency_access)$/.test(tags.service ?? '')) continue;
     if (tags.access === 'private' && tags.highway === 'service') continue;
-    const surface = tags.surface ?? (tags.highway === 'track' ? (tags.tracktype === 'grade1' ? 'paved' : 'unpaved') : 'paved');
-    const paved = PAVED.test(surface);
+    const paved = PAVED.test(surfaceOf(tags));
     // An unpaved service or track is a field way; draw it as gravel only close to the road.
-    const [width, reach] = cls;
+    const [fallback, reach] = cls;
+    const width = paved ? widthOf(tags, fallback) : Math.min(4, widthOf(tags, fallback));
     const half = width / 2;
     // Off the ridden road's asphalt and its verge: the side road's own edge stays 0.6 m clear.
     const clear = ROAD_HALF + half + 0.6;
@@ -198,25 +234,44 @@ async function build(id, fetchNew) {
       run = [];
     };
     let startJoin = 0;
+    const edge = ROAD_HALF + 0.2;
+    // From sample `from` toward `dir`, the samples the way runs through before it reaches the
+    // ridden road's edge (within APPROACH metres), with the edge point last; null when it does not.
+    const approach = (from, dir) => {
+      const pts = [];
+      for (let j = from; j >= 0 && j < line.length && Math.abs(j - from) * 2 <= APPROACH; j += dir) {
+        if (d[j] < edge) {
+          const e = edgePoint(line[j], line[j - dir], dist, edge);
+          return e ? [...pts, e] : null;
+        }
+        pts.push(line[j]);
+      }
+      return null;
+    };
     for (let k = 0; k < line.length; k++) {
       total += k ? 2 : 0;
       const inReach = d[k] <= reach;
       const clearOf = d[k] >= clear;
       if (inReach && clearOf) {
         if (!run.length) {
-          // Coming off the ridden road: a stub from its edge (where the way reaches it).
+          // Coming off the ridden road: the way's own path from its edge (the junction).
           startJoin = 0;
           if (k > 0 && d[k - 1] < clear) {
-            const j = edgePoint(line[k - 1], line[k], dist, ROAD_HALF + 0.2);
-            if (j) { run.push(j); startJoin = 1; }
+            const back = approach(k - 1, -1);
+            if (back) {
+              run.push(...back.reverse());
+              startJoin = 1;
+            }
           }
         }
         run.push(line[k]);
       } else {
         if (run.length && d[k] < clear) {
-          const j = edgePoint(line[k], line[k - 1], dist, ROAD_HALF + 0.2);
-          if (j) run.push(j);
-          flush(startJoin | 2);
+          const on = approach(k, 1);
+          if (on) {
+            run.push(...on);
+            flush(startJoin | 2);
+          } else flush(startJoin);
         } else flush(startJoin);
       }
     }

@@ -1240,21 +1240,58 @@ output in `src/routes/real/routes/<id>.json`. Plan, decisions and the as-built t
 ### Side roads (look only)
 
 The roads the route meets or passes, from OpenStreetMap, drawn so a real route is not a lone
-ribbon through the fields. They are never ridden.
+ribbon through the fields. They are never ridden, but a paved one is built like the ridden road:
+on its own levelled bench, a little proud of the ground, joined to the ridden road at its height.
 
 - **Data:** `node scripts/real-track/sideroads.mjs [id] [--fetch]`. One Overpass query for
-  every highway within 400 m of the line (cache `data/osm/sideroads-<id>.json`), kept where it
-  is 3.8 m + half its width to its class's reach from the route (motorway to tertiary 400 m,
-  residential 220 m, service and track 140 m). Not kept: bridges, tunnels and other layers,
-  areas, parking aisles, drive-throughs, private service roads, footways, paths and cycle
-  paths. A way that reaches the route gets a stub to the road's edge (`j` bit 1 start, bit 2
-  end). Output `src/routes/real/sideroads/<id>.json`: `{w, s (1 paved), j, p: [x, z, ...]}`.
-  Re-run after a rebuild (positions are in the route's frame).
-- **Runtime** (`src/world/sideRoads.ts`): a ribbon 3 vertices across, laid on the drawn ground
-  7 cm up and blended over the last 10 m to the route's height at a junction; asphalt or
-  gravel colour, a dashed centre line on paved roads 6 m or wider; one mesh per 400 m cell,
-  hidden past 2.6 km. Each junction is a `Junction` with `half` (no yard, no rail, no made-up
-  side street); `occupySideRoads` keeps houses, trees and fences off them.
+  every highway within 400 m of the line (cache `data/osm/sideroads-<id>.json`, with tags and
+  geometry, so a re-run needs no `--fetch`), kept within its class's reach of the route
+  (motorway to tertiary 400 m, residential 220 m, service and track 140 m). Not kept: tunnels,
+  bridges longer than 25 m (`SHORT_BRIDGE`; a culvert or a brook's bridge stays, so the road does
+  not break there) and other layers, areas, parking aisles, drive-throughs, private service
+  roads, footways, paths and cycle paths. Width: the way's `width` (or `width:carriageway`)
+  tag between 2.5 and 12 m, else `lanes` × 3 m, else the class (primary 7, secondary 6.5,
+  tertiary 6, unclassified and residential 5, service 3.5, driveway 3, track 3). Paved from
+  `surface`, else a track's `tracktype=grade1`, else paved for roads for cars. The part of a way
+  on the ridden road's asphalt (within 3.8 m + 0.2 of its line) is cut; a way that comes in to
+  the road keeps its own path to the road's edge for up to 40 m (`APPROACH`), so a lane running
+  alongside before it turns in still reaches the junction (`j` bit 1 start, bit 2 end). Output
+  `src/routes/real/sideroads/<id>.json`: `{w, s (1 gravel), j, p: [x, z, ...]}`. Re-run after a
+  rebuild (positions are in the route's frame).
+- **Profile** (`planSideRoads`, first thing in `buildScenery`): every 4 m along the road the
+  ground's height plus `SIDE_SINK` (0.22 m), smoothed along the road (Gaussian, 10 m paved, 6 m
+  gravel). Wider roads go first. A road takes exact heights ("pins"): at a junction the ridden
+  road's (its asphalt is 2 cm over that, so the mouth lies just under it), and where it runs onto
+  an earlier, wider side road that road's height less 1.5 cm (never within 8 m of a junction with
+  the ridden road, which wins there). Between two pins the change is eased from one to the next;
+  past the outer ones it fades over 14 to 80 m, no steeper than 10 %.
+- **Ground** (`TerrainField.setSideRoads`, `FieldInput.sideRoads` for the workers): within the
+  road's half width plus 1.3 m (0.5 m for gravel) the ground is `SIDE_SINK` under the road,
+  easing back to the hillside over 9 m (4 m for gravel). Not on the ridden road's own shelf
+  (within 3.8 + 0.6 to 2.4 m of it, faded), not over a tunnel or gallery and round its portals,
+  and applied after the structures, so a road over a tunnel's hill lies on that hill.
+  `meshStep` refines an 8 or 16 m ground cell to 4 m, or 2 m, where its two triangles would stray
+  more than 0.12 m above the bench (or 0.3 m below) on the road (`sideMesh`, cached; the chunk
+  builder stitches it to coarse neighbours). That adds about 5–10 thousand triangles per square
+  kilometre round the rider.
+- **Drawing** (`buildSideRoads`): sections every 4 m. Paved: asphalt (same colours as the ridden
+  road), a 0.8 m gravel shoulder dropping 0.15 m and an earth edge 0.3 m out and 1 m down into the
+  ground; a dashed centre line from 5.5 m wide, edge lines from 6.5 m. Gravel: a plain strip with
+  a low edge in its own colour. Where the drawn ground still pokes through the middle of the
+  asphalt a section is lifted to clear it, eased over three sections each way (under 1 % of
+  sections; the edges are left alone, a higher road alongside is a bank against the verge). At a
+  junction with the ridden road the mouth flares out by up to 3 m (1 m gravel) over 9 m, on each
+  side only as far as that side faces the ridden road (a shallow merge would otherwise spread over
+  the grass), the shoulder narrows to nothing, and a last section runs 1.4 m on toward the ridden
+  road's centre under its asphalt. Where another road's surface is on a shoulder, that shoulder
+  is left out (the two meet asphalt to asphalt). Sections whose edges would cross on a tight bend
+  are drawn in (`unfold`, like `asphaltReach`). One mesh per 400 m cell, hidden past 1.8 km.
+- **Around them:** each junction is a `Junction` with `half` (the mouth's width): no yard, rail,
+  fence or summit chute rail across it; `occupySideRoads` keeps houses and trees off the road
+  and its shoulders.
+- **Test:** `src/world/sideRoads.test.ts`, every real route: under 1 % of sections with drawn
+  ground over the asphalt and never by 1 m, under 2 % lifted, under 3 % with the earth edge short
+  of the ground, every junction at the ridden road's height.
 
 ### Barrier runs (`roadside`)
 

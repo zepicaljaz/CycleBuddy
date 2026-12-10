@@ -61,6 +61,8 @@ export interface Scenery {
   solids: Float32Array;
   /** Stone retaining walls on the hairpins' banks. The camera and the crowd stay off them. */
   walls: RetainingWalls;
+  /** The side roads the ground is levelled under (TerrainField.setSideRoads); empty without any. */
+  sideRoads: Float32Array;
   update(dt: number, eye: THREE.Vector3): void;
 }
 
@@ -73,7 +75,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   const group = new THREE.Group();
   group.name = 'scenery';
   const props = new Props();
-  // A real route draws its real side roads (OpenStreetMap) instead of the generated spurs.
+  // A real route draws its real side roads (OpenStreetMap) instead of the generated spurs. They
+  // level the ground under them first, so everything placed after stands on that ground.
   const sidePlan = !corridor && route.def.sideRoads?.length ? planSideRoads(route, field) : null;
   const spurs = corridor || sidePlan ? [] : planJunctions(route, field);
   // Every place a road joins: the spurs and the real side roads. Rails, fences, pavements and
@@ -146,7 +149,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   if (furniture) {
     group.add(furniture.group);
     group.add(buildArches(route));
-    group.add(buildCrowds(route));
+    group.add(buildCrowds(route, junctions));
   }
   group.add(buildMappedPlaces(route, field, site));
   const antenna = ventouxAntennaGroup(route, field);
@@ -160,6 +163,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     underlay,
     solids,
     walls,
+    sideRoads: sidePlan ? sidePlan.field : new Float32Array(0),
     update: (dt, eye) => {
       props.update(dt, eye);
       stonework.update(eye);
@@ -850,8 +854,8 @@ export interface Spectator {
   look: number;
 }
 
-/** Small summit rails. Spectators and flags are added only for a hill-climb race. */
-function buildCrowds(route: Route): THREE.Group {
+/** Small summit rails, open where a road joins. Spectators and flags are added only for a hill-climb race. */
+function buildCrowds(route: Route, junctions: Junction[]): THREE.Group {
   const rails: { x: number; y: number; z: number; yaw: number; color: number }[] = [];
 
   for (const climb of route.climbs) {
@@ -859,6 +863,7 @@ function buildCrowds(route: Route): THREE.Group {
     for (const side of [-1, 1]) {
       for (let d = 1.5; d < chute; d += 1.8) {
         const idx = Math.floor(route.wrap(climb.end - d) / ROUTE_DS) % route.count;
+        if (nearJunction(junctions, idx, side, 1)) continue;
         const p = placeOnRoute(route, idx, side * (ROAD_HALF_WIDTH + 0.95));
         rails.push({
           x: p.x,

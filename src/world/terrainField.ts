@@ -33,6 +33,11 @@ export interface FieldInput {
    * segment: ax, az, bx, bz, normals at a and b, foot, top and depth at a and b.
    */
   walls?: Float32Array;
+  /**
+   * Side roads of a real route (sideRoads.ts) the ground is levelled under, one record per road:
+   * point count, flat half width, fade, then x, z and road height per point.
+   */
+  sideRoads?: Float32Array;
   /** OpenStreetMap lakes and parking lots, in the same local metres as the road. */
   places?: TrackPlaces;
   /** Route.work, Route.workDepth and each sample's structure length: tunnels, galleries and bridges. */
@@ -151,6 +156,10 @@ export const WALL_STRIDE = 14;
 const WALL_CELL = 8;
 /** The ground is held down to the wall's foot this far in front of the face and this far behind it. */
 const WALL_FRONT = 0.9;
+/** Hash cell for the side roads' segments, metres. */
+const SIDE_CELL = 16;
+/** The ground under a side road lies this far below its asphalt (the main road's is 0.32). */
+export const SIDE_SINK = 0.22;
 const WALL_BEHIND = 0.5;
 
 const CELL = 8;
@@ -397,6 +406,11 @@ export class TerrainField {
   /** Retaining walls. See FieldInput.walls. */
   private walls: Float32Array | null = null;
   private readonly wallHash = new Map<number, number[]>();
+  /** Side roads. See FieldInput.sideRoads. */
+  private side: Float32Array | null = null;
+  /** Per hash cell: pairs of (segment's first point offset, its road's record offset). */
+  private readonly sideHash = new Map<number, number[]>();
+  private readonly sideOut = { d: 0, y: 0, half: 0, fade: 0 };
   private readonly lakes: MapArea[] = [];
   private readonly lots: MapArea[] = [];
   private readonly woods: MapArea[] = [];
@@ -425,6 +439,7 @@ export class TerrainField {
     this.cover = input.cover?.length ? input.cover : null;
     this.pads = input.pads ?? null;
     if (input.walls) this.setWalls(input.walls);
+    if (input.sideRoads) this.setSideRoads(input.sideRoads);
     for (const lake of input.places?.lakes ?? []) this.lakes.push(compileArea(lake));
     for (const lot of input.places?.lots ?? []) this.lots.push(compileArea(lot));
     for (const wood of input.places?.cover?.wood ?? []) this.woods.push(compileArea(wood));
@@ -1172,6 +1187,94 @@ export class TerrainField {
     }
   }
 
+  /** Level the ground under these side roads. Pass the same array on FieldInput for the workers. */
+  setSideRoads(data: Float32Array): void {
+    this.side = data.length ? data : null;
+    this.sideHash.clear();
+    this.bankCache.clear();
+    this.sideCache.clear();
+    for (let o = 0; o < data.length; o += 3 + data[o] * 3) {
+      const n = data[o];
+      const reach = data[o + 1] + data[o + 2];
+      for (let k = 0; k + 1 < n; k++) {
+        const a = o + 3 + k * 3;
+        const x0 = Math.min(data[a], data[a + 3]) - reach;
+        const x1 = Math.max(data[a], data[a + 3]) + reach;
+        const z0 = Math.min(data[a + 2], data[a + 5]) - reach;
+        const z1 = Math.max(data[a + 2], data[a + 5]) + reach;
+        for (let ix = Math.floor(x0 / SIDE_CELL); ix <= Math.floor(x1 / SIDE_CELL); ix++) {
+          for (let iz = Math.floor(z0 / SIDE_CELL); iz <= Math.floor(z1 / SIDE_CELL); iz++) {
+            const kk = key(ix, iz);
+            const list = this.sideHash.get(kk);
+            if (list) list.push(a, o);
+            else this.sideHash.set(kk, [a, o]);
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * The side road nearest (x, z) within its flat half width plus fade: distance from its centre
+   * line, its asphalt height there, its flat half width and fade. Null elsewhere. The result is
+   * shared scratch.
+   */
+  sideRoadAt(x: number, z: number): { d: number; y: number; half: number; fade: number } | null {
+    const data = this.side;
+    if (!data) return null;
+    const list = this.sideHash.get(key(Math.floor(x / SIDE_CELL), Math.floor(z / SIDE_CELL)));
+    if (!list) return null;
+    let best = Infinity;
+    let by = 0;
+    let bo = -1;
+    for (let e = 0; e < list.length; e += 2) {
+      const a = list[e];
+      const o = list[e + 1];
+      const ax = data[a];
+      const az = data[a + 2];
+      const dx = data[a + 3] - ax;
+      const dz = data[a + 5] - az;
+      const l2 = dx * dx + dz * dz || 1;
+      let t = ((x - ax) * dx + (z - az) * dz) / l2;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const px = ax + dx * t - x;
+      const pz = az + dz * t - z;
+      const d = Math.sqrt(px * px + pz * pz);
+      // Measured from the edge of the flat, so a wide road wins over a lane beside it.
+      const edge = d - data[o + 1];
+      if (edge < best && d < data[o + 1] + data[o + 2]) {
+        best = edge;
+        by = data[a + 1] + (data[a + 4] - data[a + 1]) * t;
+        bo = o;
+      }
+    }
+    if (bo < 0) return null;
+    const out = this.sideOut;
+    out.half = data[bo + 1];
+    out.fade = data[bo + 2];
+    out.d = best + out.half;
+    out.y = by;
+    return out;
+  }
+
+  /**
+   * The ground under and beside a side road: flat SIDE_SINK under its asphalt across its flat half
+   * width, easing back to the hillside across its fade. Off the ridden road's own shelf, which
+   * keeps its ground (the side road meets it at its height anyway).
+   */
+  private underSideRoad(x: number, z: number, h: number, dMain: number, roadI: number): number {
+    const s = this.sideRoadAt(x, z);
+    if (!s) return h;
+    let w = 1 - smoothstep(s.half, s.half + s.fade, s.d);
+    w *= smoothstep(ROAD_HALF_WIDTH + 0.6, ROAD_HALF_WIDTH + 2.4, dMain);
+    // Over a tunnel or gallery and round its portals the rock is shaped for the ridden road.
+    if (w > 0 && roadI >= 0 && this.work && (this.work[roadI] === W_TUNNEL || this.work[roadI] === W_GALLERY)) {
+      w *= smoothstep(BORE_HALF + 4, BORE_HALF + 14, dMain);
+    }
+    if (w <= 0) return h;
+    return h + (s.y - SIDE_SINK - h) * w;
+  }
+
   /**
    * The ground in front of a retaining wall's face lies at its foot, and behind it stays under the
    * bench, rising to it only near its back edge. Without this a steep bank's triangles, a metre
@@ -1685,6 +1788,8 @@ export class TerrainField {
     if (this.work && roadI >= 0 && this.work[roadI]) h = this.overWork(x, z, h, d, roadI, roadElev);
     if (this.masses.length) h = this.overStructure(x, z, h, mountain);
     if (this.gorges.length) h = this.underBridge(x, z, h, d, roadI);
+    // After the structures: a side road over a tunnel's hill lies on that hill.
+    if (this.side) h = this.underSideRoad(x, z, h, roadI >= 0 ? d : Infinity, roadI);
     h = this.carveLake(x, z, h, d);
     h = this.applyPads(x, z, this.raiseIsland(x, z, h, d));
     h = this.paveLot(x, z, h, d, roadElev);
@@ -2213,6 +2318,7 @@ export class TerrainField {
   /** otherLeg cache: road sample, then the 1 m cell the query sits in. -1 means none. */
   private readonly legCache = new Map<number, Float64Array>();
   private readonly bankCache = new Map<number, number>();
+  private readonly sideCache = new Map<number, number>();
   /** Lowest 0.9 cone of the carriageways near a 1 m cell. */
   private readonly coneCache = new Map<number, number>();
   private readonly coneFloorCache = new Map<number, number>();
@@ -2685,6 +2791,9 @@ export class TerrainField {
       want = Math.min(want, this.cellBankMesh(x0, z0 + step, step));
       want = Math.min(want, this.cellBankMesh(x0, z0 - step, step));
     }
+    // A side road's cell alone: the chunk builder stitches it to its coarse neighbours.
+    // Decided once, on the 8 or 16 m grid: groundMesh asks again on the finer one and must get it.
+    if (this.side && want > 2 && step >= 8) want = Math.min(want, this.sideMesh(x0, z0, step));
     return want < step ? want : step;
   }
 
@@ -2767,6 +2876,52 @@ export class TerrainField {
     }
     this.bankCache.set(k, mesh);
     return mesh;
+  }
+
+  /**
+   * A cell a side road crosses keeps its triangles flat under the asphalt: one corner up the bank
+   * and the diagonal runs through the road. 4 m where a corner is off the road's bench, 2 m where
+   * it is well off. Cells beside it stay as they are.
+   */
+  private sideMesh(x0: number, z0: number, step: number): number {
+    const k = ((Math.round(x0) + 100000) * 400000 + (Math.round(z0) + 100000)) * 8 + Math.round(step);
+    const cached = this.sideCache.get(k);
+    if (cached !== undefined) return cached;
+    const want = this.sideMeshOf(x0, z0, step);
+    this.sideCache.set(k, want);
+    return want;
+  }
+
+  private sideMeshOf(x0: number, z0: number, step: number): number {
+    // How far the cell's two triangles stray from the road's bench, on points of the road.
+    let h00 = NaN;
+    let h10 = 0;
+    let h01 = 0;
+    let h11 = 0;
+    let split = false;
+    let off = 0;
+    for (let b = 0; b <= 4; b++) {
+      for (let a = 0; a <= 4; a++) {
+        const u = a / 4;
+        const v = b / 4;
+        const s = this.sideRoadAt(x0 + u * step, z0 + v * step);
+        if (!s || s.d > s.half) continue;
+        if (h00 !== h00) {
+          h00 = this.heightAt(x0, z0);
+          h10 = this.heightAt(x0 + step, z0);
+          h01 = this.heightAt(x0, z0 + step);
+          h11 = this.heightAt(x0 + step, z0 + step);
+          split = crossSplit(Math.floor(x0 / step), Math.floor(z0 / step), h00, h10, h01, h11);
+        }
+        let y: number;
+        if (split) y = u + v <= 1 ? h00 * (1 - u - v) + h10 * u + h01 * v : h11 * (u + v - 1) + h10 * (1 - v) + h01 * (1 - u);
+        else y = u <= v ? h00 * (1 - v) + h01 * (v - u) + h11 * u : h00 * (1 - u) + h10 * (u - v) + h11 * v;
+        off = Math.max(off, y - (s.y - SIDE_SINK), (s.y - SIDE_SINK) - y - 0.3);
+      }
+    }
+    if (off > 1 && step > 2) return 2;
+    if (off > 0.12 && step > 4) return 4;
+    return 32;
   }
 
   /**
