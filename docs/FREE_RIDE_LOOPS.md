@@ -446,8 +446,7 @@ Domen rode the routes through and asked for these. All built and checked in the 
 - **Region** under each name: Dolomites, Côte d'Azur, Mallorca, Lake Como, Haute-Savoie, Santa
   Cruz Mountains, Somerset, South Limburg, Catalonia (config `region`, shown on the card).
 - **Pictures**: a 400×225 still per route in `public/route-previews/<id>.jpg`, and a new category
-  picture `real-routes.jpg` (1200×712): the Sella Ronda from above the Pordoi road, camera at
-  km 32.4, 30 m to the side, 45 m up, aimed 40 m below the road at km 31.0, FOV 55, golden hour.
+  picture `real-routes.jpg` (1200×712). Changed 2026-12-11 (Domen: the Sella shots were bare grass, "the world looks empty"): the category picture is the Ghisallo card's view at full size (`id=ghisallo&km=0.39&t=golden&h=30&pitch=-10`, 1200×712 viewport), and the Sella Ronda card looks back down the Passo Gardena road through the forest: camera 50 m left of the road at km 3.6, 75 m up, aimed 75 m below a point 105 m left of the road at km 1.6, FOV 55, golden hour, the 1200×712 canvas cropped to 16:9 and scaled to 400×225.
 - **No route crosses or runs over itself** (new test in `routes.test.ts`).
 
 **Per route**
