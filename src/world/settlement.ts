@@ -239,15 +239,17 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   for (const j of junctions) {
     const js = j.idx * ROUTE_DS;
     if (js > town.s0 - 10 && js < town.s1 + 10) {
-      gaps[j.side].push([js - 2.7, js + 2.7]);
-      reserved[j.side].push([js - 4, js + 4]);
+      const half = j.half ?? 2.7;
+      gaps[j.side].push([js - half, js + half]);
+      reserved[j.side].push([js - half - 1.3, js + half + 1.3]);
     }
   }
 
   // Side street at the centre, on whichever side has room.
   let ss: 1 | -1 = rng() < 0.5 ? 1 : -1;
-  let street = streetFits(site, sc, ss);
-  if (!street) {
+  // A real route draws its real streets (side roads): no made-up one.
+  let street = site.route.def.sideRoads?.length ? 0 : streetFits(site, sc, ss);
+  if (!street && !site.route.def.sideRoads?.length) {
     ss = -ss as 1 | -1;
     street = streetFits(site, sc, ss);
   }
@@ -287,25 +289,27 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   const zebra = (s: number) => {
     for (let l = -EDGE + 0.45; l < EDGE - 0.6; l += 1) marks(roadStrip(route, s - 1.5, s + 1.5, l, l + 0.5, (ss2) => site.roadY(ss2) + 0.008, 3));
   };
-  for (const s of [sc - 10.5, sc + 10.5]) zebra(s);
-  for (const s of [town.s0 + 10, town.s1 - 10]) if (half > 70) zebra(s);
-
-  // Stop lines and lights for both directions.
-  const stopA = sc - 13.5;
-  const stopB = sc + 13.5;
-  marks(roadStrip(route, stopA - 0.2, stopA + 0.2, 0.1, EDGE - 0.2, (s) => site.roadY(s) + 0.008, 1));
-  marks(roadStrip(route, stopB - 0.2, stopB + 0.2, -EDGE + 0.2, -0.1, (s) => site.roadY(s) + 0.008, 1));
-  const sigA: Signal = { s: stopA, dir: 1, red: false };
-  const sigB: Signal = { s: stopB, dir: -1, red: false };
-  signals.push(sigA, sigB);
-  lights.signal(id, 0, sigA);
-  lights.signal(id, 0, sigB);
-  {
-    const a = site.at(stopA - 0.4, EDGE + 0.55);
-    lights.pole(site, id, 0, a.x, top(stopA), a.z, Math.atan2(a.tz, -a.tx), 2.6);
-    const b = site.at(stopB + 0.4, -EDGE - 0.55);
-    lights.pole(site, id, 0, b.x, top(stopB), b.z, Math.atan2(-b.tz, b.tx), 2.6);
+  // On a real route the lights and crossings go where no real side road comes in: never a pole
+  // in a junction's mouth. None in a town with no such stretch.
+  const inGap = (side: number, s: number, pad: number) => gaps[side].some(([g0, g1]) => s > g0 - pad && s < g1 + pad);
+  const poleClear = (s: number, lat: number) => {
+    const p = site.at(s, lat);
+    return !site.field.onSideRoad(p.x, p.z, 0.6) && !inGap(Math.sign(lat), s, 1);
+  };
+  let cross: number = sc;
+  if (site.route.def.sideRoads?.length) {
+    cross = NaN;
+    for (const d of [0, 6, -6, 12, -12, 18, -18, 24, -24, 30, -30, 36, -36]) {
+      const c = sc + d;
+      if (Math.abs(d) > half - 16) continue;
+      if (poleClear(c - 13.9, EDGE + 0.55) && poleClear(c + 13.9, -EDGE - 0.55) && !inGap(1, c - 10.5, 1.5) && !inGap(-1, c - 10.5, 1.5) && !inGap(1, c + 10.5, 1.5) && !inGap(-1, c + 10.5, 1.5)) {
+        cross = c;
+        break;
+      }
+    }
   }
+  for (const s of [town.s0 + 10, town.s1 - 10]) if (half > 70 && !inGap(1, s, 1.5) && !inGap(-1, s, 1.5)) zebra(s);
+  if (cross === cross) buildCrossing(site, cross, id, lights, signals, marks, zebra, top);
   if (street) sideStreet(site, sc, ss, street, lights, id);
 
   // Pavements with kerbs, broken at the side street and the car park entrance.
@@ -318,9 +322,15 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
     }
   }
 
-  // Lamps, bins and benches on the pavement.
+  // Lamps, bins and benches on the pavement (never on a side road coming in).
+  const stopA = cross - 13.5;
+  const stopB = cross + 13.5;
+  const onSide = (s: number, lat: number) => {
+    const p = site.at(s, lat);
+    return site.field.onSideRoad(p.x, p.z, 0.3);
+  };
   const busy = (side: number, s: number, pad: number) =>
-    gaps[side].some(([g0, g1]) => s > g0 - pad && s < g1 + pad) || Math.abs(s - stopA) < 2 || Math.abs(s - stopB) < 2 || Math.abs(s - sc + 10.5) < 2.5 || Math.abs(s - sc - 10.5) < 2.5;
+    inGap(side, s, pad) || onSide(s, side * (EDGE + 0.45)) || Math.abs(s - stopA) < 2 || Math.abs(s - stopB) < 2 || Math.abs(s - cross + 10.5) < 2.5 || Math.abs(s - cross - 10.5) < 2.5;
   for (const side of [-1, 1] as const) {
     let k = 0;
     for (let s = town.s0 - 4 + (side > 0 ? 0 : 12); s < town.s1 + 4; s += 24, k++) {
@@ -379,7 +389,9 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
     const front = FRONT + 18 + rng() * 6;
     if (site.put(b, s, side, front, { minRoad: front - 1.5 })) backLot(site, s, side, front, b);
   }
-  if ((town.real ? town.real.front.length >= REAL_TOWER : half > 95) && site.style !== 'moor') {
+  // Never on a real road: none of its towns has a tower block, and a 40 m one stood over
+  // Log pod Mangartom like a skyscraper (Dec 2026).
+  if (!town.real && half > 95 && site.style !== 'moor') {
     for (let i = 0; i < 6; i++) {
       const s = town.s0 + 20 + rng() * (2 * half - 40);
       const front = FRONT + 22 + rng() * 6;
@@ -393,10 +405,29 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
 /** Name boards facing traffic as it enters. */
 function nameBoards(site: Site, town: TownSpan): void {
   const mat = signMat(`town:${town.name}`, () => textTexture([{ text: town.name, size: 54, color: '#1c2430', weight: '700' }], '#f4efe4', 512, 160));
-  const a = site.at(town.s0 - 9, EDGE + 1.3);
-  board(site, a.x, site.roadY(town.s0 - 9), a.z, Math.atan2(-a.tx, -a.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
-  const b = site.at(town.s1 + 9, -EDGE - 1.3);
-  board(site, b.x, site.roadY(town.s1 + 9), b.z, Math.atan2(b.tx, b.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
+  // 9 m outside the town, or the nearest spot out to 30 m (then in to 3 m) where neither post
+  // stands on a side road coming in.
+  const spot = (s0: number, out: number, lat: number) => {
+    for (const d of [9, 12, 15, 18, 21, 24, 27, 30, 6, 3]) {
+      const s = s0 + out * d;
+      const clear = [-1.4, 0, 1.4].every((ds) => {
+        const p = site.at(s + ds, lat);
+        return !site.field.onSideRoad(p.x, p.z, 0.8);
+      });
+      if (clear) return s;
+    }
+    return NaN;
+  };
+  const sa = spot(town.s0, -1, EDGE + 1.3);
+  if (sa === sa) {
+    const a = site.at(sa, EDGE + 1.3);
+    board(site, a.x, site.roadY(sa), a.z, Math.atan2(-a.tx, -a.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
+  }
+  const sb = spot(town.s1, 1, -EDGE - 1.3);
+  if (sb === sb) {
+    const b = site.at(sb, -EDGE - 1.3);
+    board(site, b.x, site.roadY(sb), b.z, Math.atan2(b.tx, b.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
+  }
 }
 
 // --------------------------------------------------------------------------------------- real towns
@@ -407,8 +438,6 @@ function nameBoards(site: Site, town: TownSpan): void {
 
 /** Fewer street-front houses than this is a hamlet or village: houses and yards only. */
 export const REAL_VILLAGE = 40;
-/** A real town this big (street-front houses) may get a tower block behind. */
-export const REAL_TOWER = 120;
 /** Nudges (metres along the road) tried when a house does not fit exactly where the map has it. */
 const NUDGE = [0, 3, -3, 6, -6];
 /** A village house on its own may move further: there is no street front to keep. */
@@ -463,9 +492,15 @@ function buildRealVillage(site: Site, town: TownSpan): void {
   const { rng, style } = site;
   const real = town.real!;
   const sc = town.mid ?? (town.s0 + town.s1) / 2;
+  // Never more buildings than the map has there: a garage only while the houses still to come
+  // leave room for it (a 38-house Bordils was 64 buildings with every yard's garage).
+  const start = site.buildings;
+  let left = real.front.length + real.back.length;
   const place = (s: number, side: 1 | -1, front: number) => {
+    left--;
+    const garage = site.buildings - start + left + 2 <= real.osm;
     for (const n of NUDGE) {
-      if (yard(site, s + n, side, front)) return;
+      if (yard(site, s + n, side, front, garage)) return;
     }
     // Too steep for a yard (Trafoi, Ambrož): the house alone, a little further along or back.
     const b = building(weighted(rng(), YARD_KINDS[style]), Math.floor(rng() * 6));
@@ -497,6 +532,34 @@ function streetFits(site: Site, s: number, side: number): number {
 }
 
 /** A short street off the main road: asphalt, pavements, houses along it and cars at the kerb. */
+/** The town's lights: a zebra either side of `c`, stop lines and a light on a pole for both directions. */
+function buildCrossing(
+  site: Site,
+  c: number,
+  id: number,
+  lights: Lights,
+  signals: Signal[],
+  marks: (g: THREE.BufferGeometry) => void,
+  zebra: (s: number) => void,
+  top: (s: number) => number,
+): void {
+  const route = site.route;
+  for (const s of [c - 10.5, c + 10.5]) zebra(s);
+  const stopA = c - 13.5;
+  const stopB = c + 13.5;
+  marks(roadStrip(route, stopA - 0.2, stopA + 0.2, 0.1, EDGE - 0.2, (s) => site.roadY(s) + 0.008, 1));
+  marks(roadStrip(route, stopB - 0.2, stopB + 0.2, -EDGE + 0.2, -0.1, (s) => site.roadY(s) + 0.008, 1));
+  const sigA: Signal = { s: stopA, dir: 1, red: false };
+  const sigB: Signal = { s: stopB, dir: -1, red: false };
+  signals.push(sigA, sigB);
+  lights.signal(id, 0, sigA);
+  lights.signal(id, 0, sigB);
+  const a = site.at(stopA - 0.4, EDGE + 0.55);
+  lights.pole(site, id, 0, a.x, top(stopA), a.z, Math.atan2(a.tz, -a.tx), 2.6);
+  const b = site.at(stopB + 0.4, -EDGE - 0.55);
+  lights.pole(site, id, 0, b.x, top(stopB), b.z, Math.atan2(-b.tz, b.tx), 2.6);
+}
+
 function sideStreet(site: Site, s: number, side: 1 | -1, len: number, lights: Lights, id: number): void {
   const { rng } = site;
   const f = new Frame(site, s, side);
@@ -592,6 +655,32 @@ function sideStreet(site: Site, s: number, side: 1 | -1, len: number, lights: Li
 
 /** Pavement on one side between s0 and s1: paving, a kerb stone edge and faces down to the road and the ground. */
 function pavement(site: Site, s0: number, s1: number, side: number): void {
+  // Not across a side road's mouth: test every metre at the kerb and the back edge, and lay
+  // the clear runs (1.5 m or longer) only.
+  if (site.route.def.sideRoads?.length) {
+    const on = (s: number) =>
+      [EDGE + 0.1, (EDGE + FRONT) / 2, FRONT - 0.1].some((l) => {
+        const p = site.at(s, side * l);
+        return site.field.onSideRoad(p.x, p.z, 0.3);
+      });
+    let run = NaN;
+    const n = Math.max(1, Math.ceil(s1 - s0));
+    for (let k = 0; k <= n; k++) {
+      const s = s0 + ((s1 - s0) * k) / n;
+      const clear = !on(s);
+      if (clear && run !== run) run = s;
+      if ((!clear || k === n) && run === run) {
+        const end = clear ? s : s - (s1 - s0) / n;
+        if (end - run >= 1.5) layPavement(site, run, end, side);
+        run = NaN;
+      }
+    }
+    return;
+  }
+  layPavement(site, s0, s1, side);
+}
+
+function layPavement(site: Site, s0: number, s1: number, side: number): void {
   const { route } = site;
   const top = (s: number) => site.roadY(s) + KERB;
   site.add(roadStrip(route, s0, s1, side * EDGE, side * (EDGE + 0.25), (s) => top(s) + 0.006, 2), KERBSTONE, 'rough', 0.02, 0.9);
@@ -612,7 +701,7 @@ function frontGarden(site: Site, s: number, side: number, b: Building, setback: 
   const door = s + side * b.door;
   const lat = side * (FRONT + 0.45);
   const style = site.rng();
-  const hedged = style < 0.55;
+  const hedged = style < (site.route.def.scenery.hedges ?? 0.55);
   const fence = hedged ? plotHedge(site) : style < 0.8 ? picketFence() : null;
   if (fence) {
     const bay = hedged ? 1 : 2;
@@ -772,11 +861,12 @@ function carPark(site: Site, a: number, side: 1 | -1): boolean {
 
 // --------------------------------------------------------------------------------------- country houses
 
-/** A house with its garage, drive, parked car, fence and garden trees. */
-function yard(site: Site, s: number, side: 1 | -1, front: number): boolean {
+/** A house with its garage (unless `withGarage` is false), drive, parked car, fence and garden trees. */
+function yard(site: Site, s: number, side: 1 | -1, front: number, withGarage = true): boolean {
   const { rng, style } = site;
   const b = building(weighted(rng(), YARD_KINDS[style]), Math.floor(rng() * 6));
-  const garageKind: BuildingKind | null = style === 'desert' ? (rng() < 0.4 ? 'garage' : null) : rng() < 0.85 ? (rng() < 0.35 ? 'garage2' : 'garage') : null;
+  const rolled: BuildingKind | null = style === 'desert' ? (rng() < 0.4 ? 'garage' : null) : rng() < 0.85 ? (rng() < 0.35 ? 'garage2' : 'garage') : null;
+  const garageKind = withGarage ? rolled : null;
   const g = garageKind ? building(garageKind, Math.floor(rng() * 4)) : null;
   const gDir = rng() < 0.5 ? 1 : -1;
   const driveW = g ? Math.max(2.8, g.w - 0.9) : 2.8;
@@ -836,7 +926,8 @@ function yard(site: Site, s: number, side: 1 | -1, front: number): boolean {
   }
 
   // Fence or hedge round the plot, open for the drive and the path.
-  const kind = weighted(rng(), FENCES[style]);
+  const hedges = site.route.def.scenery.hedges;
+  const kind = hedges === undefined ? weighted(rng(), FENCES[style]) : rng() < hedges ? 'hedge' : weighted(rng(), FENCES[style]);
   if (kind) {
     const model = kind === 'rail' ? railFence() : kind === 'picket' ? picketFence() : plotHedge(site);
     const bay = kind === 'hedge' ? 1 : 2;
@@ -904,7 +995,8 @@ function buildYards(site: Site, towns: TownSpan[], junctions: Junction[]): void 
   }
 
   for (const j of junctions) {
-    if (site.field.isOpenRoad(j.idx)) continue;
+    // A yard by each generated spur; a real side road has its real houses.
+    if (!j.length || site.field.isOpenRoad(j.idx)) continue;
     tryYard(j.idx * ROUTE_DS + 34, j.side, EDGE + 10 + rng() * 4);
     tryYard(j.idx * ROUTE_DS - 34, j.side, EDGE + 13 + rng() * 5);
   }

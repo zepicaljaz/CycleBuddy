@@ -1,0 +1,283 @@
+{
+ "query": "[out:json][timeout:60];(nwr[\"tourism\"~\"^(alpine_hut|wilderness_hut)$\"](46.39588,13.59030,46.44681,13.65029);nwr[\"building\"=\"hut\"][\"name\"](46.39588,13.59030,46.44681,13.65029);nwr[\"amenity\"=\"restaurant\"](46.39588,13.59030,46.44681,13.65029);nwr[\"historic\"~\"^(wayside_shrine|wayside_cross)$\"](46.39588,13.59030,46.44681,13.65029);nwr[\"name\"~\"Ruska kapelica\"](46.39588,13.59030,46.44681,13.65029););out tags geom;",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-08T19:22:52Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 6016162935,
+   "lat": 46.4088521,
+   "lon": 13.6063141,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6467899725,
+   "lat": 46.4157654,
+   "lon": 13.6123822,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6897159614,
+   "lat": 46.4034415,
+   "lon": 13.5992955,
+   "tags": {
+    "historic": "wayside_shrine",
+    "inscription": "S. Barbara, ora pro nobis.",
+    "name": "Znamenje sv. Barbare",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7622856466,
+   "lat": 46.4238071,
+   "lon": 13.59437,
+   "tags": {
+    "historic": "wayside_shrine"
+   }
+  },
+  {
+   "type": "way",
+   "id": 378961421,
+   "bounds": {
+    "minlat": 46.4387958,
+    "minlon": 13.6403958,
+    "maxlat": 46.4389661,
+    "maxlon": 13.6406503
+   },
+   "geometry": [
+    {
+     "lat": 46.4388968,
+     "lon": 13.6403958
+    },
+    {
+     "lat": 46.4389661,
+     "lon": 13.6405611
+    },
+    {
+     "lat": 46.4388651,
+     "lon": 13.6406503
+    },
+    {
+     "lat": 46.4387958,
+     "lon": 13.6404851
+    },
+    {
+     "lat": 46.4388968,
+     "lon": 13.6403958
+    }
+   ],
+   "tags": {
+    "addr:city": "Log pod Mangartom",
+    "addr:housenumber": "34",
+    "addr:postcode": "5231",
+    "addr:street": "Strmec na Predelu",
+    "beds": "34",
+    "building": "hut",
+    "check_date": "2026-07-07",
+    "disused:tourism": "alpine_hut",
+    "ele": "1906",
+    "name": "Koča na Mangrtskem sedlu",
+    "name:de": "Unterkunftshütte",
+    "note": "Closed due to renovation.",
+    "operator": "PD Bovec",
+    "phone": "+386 51 630 863",
+    "ref:gurs:hs_mid": "15313269",
+    "ref:gurs:sta_sid": "10144896",
+    "source": "PZS",
+    "source:addr": "GURS",
+    "website": "https://planinske-koce.si/koca_na_mangrtskem_sedlu",
+    "wikidata": "Q12794208",
+    "wikipedia": "sl:Koča na Mangrtskem sedlu"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1244956943,
+   "bounds": {
+    "minlat": 46.4295868,
+    "minlon": 13.6087821,
+    "maxlat": 46.4297405,
+    "maxlon": 13.6090285
+   },
+   "geometry": [
+    {
+     "lat": 46.4295995,
+     "lon": 13.608881
+    },
+    {
+     "lat": 46.4296067,
+     "lon": 13.6088727
+    },
+    {
+     "lat": 46.4295868,
+     "lon": 13.6088366
+    },
+    {
+     "lat": 46.429634,
+     "lon": 13.6087821
+    },
+    {
+     "lat": 46.4296548,
+     "lon": 13.6088199
+    },
+    {
+     "lat": 46.4296608,
+     "lon": 13.608813
+    },
+    {
+     "lat": 46.4297405,
+     "lon": 13.6089609
+    },
+    {
+     "lat": 46.4296814,
+     "lon": 13.6090285
+    },
+    {
+     "lat": 46.4295995,
+     "lon": 13.608881
+    }
+   ],
+   "tags": {
+    "building": "hut",
+    "construction_date": "1991",
+    "ele": "1300",
+    "name": "Planina Mangart",
+    "name:de": "Käsehütte",
+    "name:sl": "Mangartska planina",
+    "ref:gurs:sta_sid": "10144925",
+    "shop": "cheese",
+    "source:construction_date": "GURS",
+    "source:geometry": "GURS"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1249157674,
+   "bounds": {
+    "minlat": 46.4061036,
+    "minlon": 13.6031194,
+    "maxlat": 46.4063005,
+    "maxlon": 13.6034273
+   },
+   "geometry": [
+    {
+     "lat": 46.4062556,
+     "lon": 13.603298
+    },
+    {
+     "lat": 46.4061871,
+     "lon": 13.6034273
+    },
+    {
+     "lat": 46.4061036,
+     "lon": 13.6033357
+    },
+    {
+     "lat": 46.4061564,
+     "lon": 13.6032409
+    },
+    {
+     "lat": 46.4062194,
+     "lon": 13.6031194
+    },
+    {
+     "lat": 46.4063005,
+     "lon": 13.6032096
+    },
+    {
+     "lat": 46.4062997,
+     "lon": 13.603211
+    },
+    {
+     "lat": 46.4062556,
+     "lon": 13.603298
+    }
+   ],
+   "tags": {
+    "addr:city": "Log pod Mangartom",
+    "addr:housenumber": "57",
+    "addr:postcode": "5231",
+    "addr:street": "Log pod Mangartom",
+    "amenity": "restaurant",
+    "building": "detached",
+    "construction_date": "1750",
+    "name": "Restavracija Mangrt (Pr Mêrtnə)",
+    "ref:gurs:hs_mid": "15290161",
+    "ref:gurs:sta_sid": "10146523"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1249180005,
+   "bounds": {
+    "minlat": 46.4022112,
+    "minlon": 13.5978873,
+    "maxlat": 46.4023697,
+    "maxlon": 13.5981323
+   },
+   "geometry": [
+    {
+     "lat": 46.4023001,
+     "lon": 13.5979116
+    },
+    {
+     "lat": 46.4023254,
+     "lon": 13.5978873
+    },
+    {
+     "lat": 46.4023536,
+     "lon": 13.5979086
+    },
+    {
+     "lat": 46.4023539,
+     "lon": 13.5979509
+    },
+    {
+     "lat": 46.4023609,
+     "lon": 13.5979757
+    },
+    {
+     "lat": 46.4023493,
+     "lon": 13.5979885
+    },
+    {
+     "lat": 46.4023697,
+     "lon": 13.5980463
+    },
+    {
+     "lat": 46.4022501,
+     "lon": 13.5981323
+    },
+    {
+     "lat": 46.4022112,
+     "lon": 13.5980128
+    },
+    {
+     "lat": 46.4023001,
+     "lon": 13.5979116
+    }
+   ],
+   "tags": {
+    "addr:city": "Log pod Mangartom",
+    "addr:housenumber": "31",
+    "addr:postcode": "5231",
+    "addr:street": "Log pod Mangartom",
+    "amenity": "restaurant",
+    "building": "retail",
+    "name": "Brunarica",
+    "opening_hours": "PH,Tu-Su 12:00-22:00",
+    "outdoor_seating": "terrace",
+    "ref:gurs:sta_sid": "21775744"
+   }
+  }
+ ]
+}

@@ -211,6 +211,7 @@ export const ROCK_TINT: Record<NonNullable<SceneryDef['rockTone']>, [number, num
   pale: [1.45, 1.42, 1.36],
   grey: [0.72, 0.72, 0.74],
   dark: [0.5, 0.5, 0.52],
+  limestone: [0.92, 0.91, 0.89],
 };
 
 /** Cliffs and scree only come from Blender models; without them the slot draws nothing. */
@@ -302,6 +303,8 @@ export class TerrainManager {
   private propMaterial: THREE.MeshLambertMaterial;
   private rockMaterial: THREE.MeshLambertMaterial;
   private rockTint: [number, number, number];
+  /** SceneryDef.foliageTint: multiplies tree and bush colours. */
+  private leafTint: [number, number, number];
   private propGeoms: { detailed: PropSlots; simple: PropSlots; distant: PropSlots };
   readonly windTime = { value: 0 };
   /** The sun's shadow frustum (`light.shadow.getFrustum()`), set by World. Shadow casters draw only for it. */
@@ -323,6 +326,7 @@ export class TerrainManager {
     // 2 m and would bend a 14 m cliff face (scripts/blender/CLAUDE.md).
     this.rockMaterial = skyLit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     this.rockTint = input.scenery.rockTone ? ROCK_TINT[input.scenery.rockTone] : [1, 1, 1];
+    this.leafTint = input.scenery.foliageTint ?? [1, 1, 1];
     const n = Math.min(3, Math.max(2, (navigator.hardwareConcurrency || 4) - 2));
     for (let i = 0; i < n; i++) {
       const w = new Worker(new URL('./terrainWorker.ts', import.meta.url), { type: 'module' });
@@ -472,7 +476,10 @@ export class TerrainManager {
                 tint * (base[2] + (to(2) - base[2]) * GROUND_TINT),
               ),
             );
-          } else inst.setColorAt(k, c.setRGB(tint * (0.9 + h1 * 0.2), tint * (1.0 + h2 * 0.05), tint * (0.84 + (1 - h1) * 0.14)));
+          } else {
+            const [lr, lg, lb] = this.leafTint;
+            inst.setColorAt(k, c.setRGB(tint * (0.9 + h1 * 0.2) * lr, tint * (1.0 + h2 * 0.05) * lg, tint * (0.84 + (1 - h1) * 0.14) * lb));
+          }
         });
         inst.receiveShadow = true;
         inst.computeBoundingSphere();

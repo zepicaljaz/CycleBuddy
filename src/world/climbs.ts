@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Climb, Route } from '../routes/route';
-import { ROUTE_DS } from '../routes/route';
+import { nearWork, ROUTE_DS } from '../routes/route';
 import { mulberry32 } from '../util/math';
 import { keepShared } from './materials';
 import { ON_ROAD_DEPTH, ROAD_SEGMENT, roadPatch } from './road';
@@ -320,6 +320,12 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     posts.push({ x, y: foot, z, height: top - foot });
   };
   const idxAt = (s: number) => Math.min(route.count - 1, Math.max(0, Math.floor(route.wrap(s) / ROUTE_DS)));
+  // No board, plate or stone in a side road's mouth (a real route's junctions).
+  const inMouth = (idx: number, lateral: number) => {
+    const x = route.x[idx] - route.tz[idx] * lateral;
+    const z = route.z[idx] + route.tx[idx] * lateral;
+    return field.onSideRoad(x, z, 0.8);
+  };
 
   const rng = mulberry32(route.def.seed + 4049);
   const paintedNames = ROAD_WORDS.slice(CHEER_COUNT);
@@ -332,8 +338,13 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     // Hairpins: a numbered plate on a post at the outside of each bend, facing the way in.
     const pins = findHairpins(route, climb);
     for (const pin of pins) {
+      // No plate on a bridge or in a tunnel's mouth.
+      if (nearWork(route, pin.idx, 6)) continue;
       const into = idxAt((pin.from - 12) * ROUTE_DS);
-      const board = boardAt(pin.idx, pin.outside * (H + 1.55), { x: route.x[into], z: route.z[into] });
+      // At the bend's apex, or the nearest spot round the bend clear of a side road.
+      const at = [0, 1, -1, 2, -2, 3, -3, 4, -4].map((d) => pin.idx + d).find((i) => i >= pin.from && i <= pin.to && !inMouth(i, pin.outside * (H + 1.55)));
+      if (at === undefined) continue;
+      const board = boardAt(at, pin.outside * (H + 1.55), { x: route.x[into], z: route.z[into] });
       const cell = atlas.add(1, paintHairpin(pin.number, route.y[pin.idx], paintedNames[Math.floor(rng() * paintedNames.length)]));
       // The post stands just behind the plate, not through it.
       addPost(board.x - board.nx * 0.08, board.z - board.nz * 0.08, board.y + 2.2);
@@ -346,7 +357,8 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
 
     // Summit sign: two posts, brown board, past the line on the right.
     {
-      const idx = idxAt(climb.end + 30);
+      const past = [30, 36, 42, 48, 54, 60, 24, 18].find((d) => !inMouth(idxAt(climb.end + d), H + 2.3) && !inMouth(idxAt(climb.end + d), H + 3.1)) ?? 30;
+      const idx = idxAt(climb.end + past);
       const back = idxAt(climb.end - 10);
       const board = boardAt(idx, H + 2.3, { x: route.x[back], z: route.z[back] });
       const rx = board.nz;
@@ -382,8 +394,10 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
         const s = climb.end - km * 1000;
         if (s < climb.foot + 150) continue;
         const grade = (route.elevationAt(Math.min(climb.end, s + 1000)) - route.elevationAt(s)) / Math.min(1000, climb.end - s);
-        const idx = idxAt(s);
-        const back = idxAt(s - 20);
+        let idx = idxAt(s);
+        // On a bridge, in a tunnel or in a side road's mouth the stone stands just past it.
+        for (let tries = 0; tries < 400 && (nearWork(route, idx, 4) || inMouth(idx, H + 0.55)); tries++) idx = (idx + 1) % route.count;
+        const back = idxAt(idx * ROUTE_DS - 20);
         // On the verge, or tucked in front of a stone wall where there is one.
         const board = boardAt(idx, walls[1][idx] ? H + 0.24 : H + 0.55, { x: route.x[back], z: route.z[back] });
         board.y -= 0.12;
@@ -391,6 +405,18 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
         const cell = atlas.add(1, paintBorne(climb.name, km, grade));
         faces.push({ board, w: 0.44, h: 0.6, lift: 0.43, cell });
       }
+    }
+  }
+
+  // A bridge has parapets and a tunnel its walls: no stone blocks on them.
+  if (route.work) for (let i = 0; i < route.count; i++) if (route.work[i]) walls[0][i] = walls[1][i] = 0;
+  // Nor across a side road coming in (a real route's junction mouths).
+  for (const side of [0, 1] as const) {
+    const lateral = (side ? 1 : -1) * (H + 0.75);
+    for (let i = 0; i < route.count; i++) {
+      if (!walls[side][i]) continue;
+      route.place(i * ROUTE_DS + ROUTE_DS / 2, lateral, tmpSample);
+      if (field.onSideRoad(tmpSample.x, tmpSample.z)) walls[side][i] = 0;
     }
   }
 

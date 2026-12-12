@@ -1,0 +1,32 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 73.9,
+   "to": 84.1,
+   "osm": [
+    434055724
+   ],
+   "length": 10
+  },
+  {
+   "kind": "bridge",
+   "from": 344.4,
+   "to": 357.6,
+   "osm": [
+    1446059891
+   ],
+   "length": 13
+  },
+  {
+   "kind": "bridge",
+   "from": 1932.8,
+   "to": 1945.2,
+   "osm": [
+    1485715024
+   ],
+   "length": 12
+  }
+ ]
+}

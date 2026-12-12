@@ -364,6 +364,41 @@ const CONFIGS = {
     // The campsite at Alla Baita, 1.5 km in, is not part of it.
     towns: [{ name: 'Misurina', fromM: 0, toM: 1150 }],
   },
+  mangart: {
+    id: 'mangart-log-pod-mangartom',
+    climbId: 'mangart-log-pod-mangartom',
+    // Road 203 from the south end of Log pod Mangartom up past Strmec na Predelu and over the
+    // Predel viaduct, then the Mangart road (902) through its five tunnels to the one-way loop
+    // at the top. Fetched from Overpass (maps.mail.ru mirror), 8 Dec 2026.
+    osm: 'data/osm/mangart-road.json',
+    places: 'data/osm/mangart-places.json',
+    // South end of way 475051091, the 203 through Log pod Mangartom (Spodnji Log).
+    from: { lat: 46.3984904, lon: 13.5954302 },
+    // The loop at the top is ridden as the arrows say: up its east side (ways 1191909563 and
+    // 23909252) to this node, then round and down its west side (`loopBack`).
+    to: { lat: 46.4437218, lon: 13.6418156 },
+    skipWays: [1553621298, 1191909562],
+    loopBack: [1553621298, 1191909562],
+    // The cols-cyclisme Predel chart starts at "Log Pod Mangartom", 645 m: the OSM village node.
+    climbStart: { lat: 46.40669, lon: 13.60361 },
+    summit: { lat: 46.4437218, lon: 13.6418156 },
+    startElevation: 645,
+    summitElevation: 2084,
+    // The two charts meet at the Mangart turn-off ("bivio Mangart", 1,084 m), the end of the
+    // Predel viaduct. Pinned there: the Mangart road is 10 % shorter on the map than on chart 2491.
+    anchors: [{ name: 'Mangart turn-off, north end of the Predel viaduct (1,084 m)', km: 5.192, at: { lat: 46.423093, lon: 13.5940569 } }],
+    lotMaxDistance: 25,
+    minRadius: 0,
+    // No published numbered series. Signs count up from the foot, on the sharp bends only.
+    hairpins: 'up',
+    // Log pod Mangartom from the start of the ride to the village node (Gorenji Log); the
+    // houses come from OpenStreetMap (buildings.mjs). Strmec na Predelu: the hamlet node
+    // (OSM 89237561) is 19 m off the road at 4.75 km; its houses show where you are.
+    towns: [
+      { name: 'Log pod Mangartom', fromM: 0, toM: 1250 },
+      { name: 'Strmec na Predelu', fromM: 4600, toM: 4900 },
+    ],
+  },
 };
 
 const cfg = CONFIGS[process.argv[2]];
@@ -382,7 +417,11 @@ for (const file of osmFiles) {
 const ways = elements.filter((w) => w.type === 'way' && w.geometry?.length >= 2);
 const key = (p) => `${p.lat.toFixed(7)},${p.lon.toFixed(7)}`;
 const adj = new Map();
+// `skipWays`: ways the path search must not use (the return leg of a one-way loop, which
+// would otherwise be the shorter way to the top, ridden against the arrows).
+const skip = new Set(cfg.skipWays ?? []);
 for (const w of ways) {
+  if (skip.has(w.id)) continue;
   for (const [end, rev] of [[w.geometry[0], false], [w.geometry.at(-1), true]]) {
     if (!adj.has(key(end))) adj.set(key(end), []);
     adj.get(key(end)).push({ w, rev });

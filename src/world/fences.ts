@@ -168,6 +168,34 @@ export function stoneWall(variant = 0): THREE.BufferGeometry {
   return merge(parts);
 }
 
+/**
+ * Timber road rail (the wooden crash barrier of scenic roads, Mallorca's Tramuntana): round
+ * posts with one thick half-log along the road face. Post at the origin, +Z to the road.
+ */
+export function timberRailPost(variant = 0): THREE.BufferGeometry {
+  const v = ((variant % 3) + 3) % 3;
+  return colored(taperedLog(v, 0.82, 0.085, 0.075), POST_COLOR[v], 0.05, 60 + v);
+}
+
+/** One metre of the timber rail's beam, in front of the posts on +Z. Scale X to the bay. */
+export function timberRailBeam(): THREE.BufferGeometry {
+  const beam = new THREE.CylinderGeometry(0.1, 0.1, 1, 6, 1, true);
+  beam.rotateZ(Math.PI / 2);
+  beam.scale(1, 1, 0.75);
+  beam.translate(0, 0.6, 0.12);
+  return colored(beam, 0xa07448, 0.06, 64);
+}
+
+/** A post's leg below its base, 1 m tall from y = 0 down to -1: scale Y by the drop to the ground. */
+export function postLeg(width: number, depth: number, color: number, z = 0): THREE.BufferGeometry {
+  return colored(new THREE.BoxGeometry(width, 1, depth).translate(0, -0.5, z), color, 0.03, 70);
+}
+
+/** Under a 2 m bay of stone wall: the masonry down to the ground, 1 m tall below y = 0 (scale Y by the drop). */
+export function stoneFooting(): THREE.BufferGeometry {
+  return colored(new THREE.BoxGeometry(2.04, 1, 0.5).translate(0, -0.5, 0), STONE_COLOR[1], 0.05, 72);
+}
+
 /** Property fence the towns already use: post at the origin, rails running 2 m along +Z. */
 export function yardRailFence(): Model {
   const post = woodPost(0);

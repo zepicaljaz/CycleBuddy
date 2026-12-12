@@ -59,6 +59,7 @@ describe('real road climbs', () => {
       'giau-selva',
       'krvavec-cerklje',
       'madeleine-la-chambre',
+      'mangart-log-pod-mangartom',
       'stelvio-prato',
       'tourmalet-luz',
       'tre-cime-misurina',

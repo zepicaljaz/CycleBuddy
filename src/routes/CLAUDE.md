@@ -6,15 +6,15 @@ style) or **real** (a traced OpenStreetMap line with the published profile, see
 physics, AI, world and HUD read.
 
 ## What lives here
-- `types.ts`: `RouteDef`, `SectionDef`, `SectionStyle` (straight, winding, hairpins, traced), `ClimbDef`, `TrackDef`, `DemGrid`, scenery and towns.
-- `route.ts`: `Route` (turtle path or `trackPath`, grades, loop closing, climbs, reverse travel), `getRoute` (cached by id), `routeStarts`, `riddenClimbs`, `excerptRoute`.
+- `types.ts`: `RouteDef`, `SectionDef`, `SectionStyle` (straight, winding, hairpins, traced), `ClimbDef`, `TrackDef`, `DemGrid`, scenery, towns and `RoadWork` (tunnel, gallery, bridge, toll booth).
+- `route.ts`: `Route` (turtle path or `trackPath`, grades, loop closing, climbs, reverse travel), `getRoute` (cached by id), `routeStarts`, `riddenClimbs`, `excerptRoute`. Structures: `Route.works`, per sample `work` / `workDepth` / `workIndex` (null on a road without tunnels, galleries or bridges; the way down is marked like the way up), `coveredAt(s)`, `nearWork(route, i, reach)`.
 - `retrace.ts`: on a real road the way down is laid onto the way up (`layOntoRoad`, `Route.retraceOf`), so it is one road to draw. Rules in `docs/REAL_ROADS.md` → "One road up and down".
 - `sections.ts`: section helpers: `climb`, `profile`, `steady`, `level`, `rolling`, `descent`, `lakeside`; styles `bend`, `winding`, `hairpins`, `larchBends`.
 - `grades.ts`: km pieces to 100 m grade steps (`kmPieces`, `piecesToGrades`, `piecesGain`).
 - `definitions.ts`: the hand-written loops plus `...CAREER_WORLDS` = `ROUTES`; `getRouteDef` falls back to `ROUTES[0]` for an unknown id.
 - `moreWorlds.ts`, `careerWorlds.ts`: spec-built worlds and career worlds, with `STAGE_SEGMENTS` (stretches of a world used as stages).
 - `flora.ts`: `FLORA` tree sets and `flora(name)`. Every generated world with forest sets `scenery.trees: flora('...')` (a `moreWorlds` spec: `flora: '...'`), so a Mediterranean coast grows Aleppo pine and holm oak and not spruce. Desert, moor and spruce-biome worlds keep their biome's own set.
-- `regions.ts`: the six Free ride landscapes, `REAL_RIDE` category and its picture, `climbHairpinFence` (stone or metal by landscape). The picture (`public/route-previews/real-climbs.jpg`, 1200×712) is `/preview.html?scene=road&id=giau-selva&km=5.55&t=golden` in a 1600×950 window, camera moved through `window.preview`: 30 m back from km 5.55, 23 m above the road, aimed 18 m below the road at km 6.1, FOV 55, near plane 2.
+- `regions.ts`: the six Free ride landscapes, `REAL_RIDE` and `REAL_ROUTES` categories and their pictures, `climbHairpinFence` (stone or metal by landscape). The picture (`public/route-previews/real-climbs.jpg`, 1200×712) is `/preview.html?scene=road&id=giau-selva&km=5.55&t=golden` in a 1600×950 window, camera moved through `window.preview`: 30 m back from km 5.55, 23 m above the road, aimed 18 m below the road at km 6.1, FOV 55, near plane 2. The Real routes picture (`real-routes.jpg`, 1200×712) is the Ghisallo card's view at full size: `/preview.html?scene=road&id=ghisallo&km=0.39&t=golden&h=30&pitch=-10` in a 1200×712 viewport, the canvas saved once the terrain and trees are in (`__viewReady`; keep the Browser pane visible, a hidden page stops streaming terrain).
 - `validate.ts`: `routeDefProblems`, run by `getRoute` (throws on a broken def).
 - `real/`: real climbs, stages and real roads. Own CLAUDE.md.
 

@@ -38,10 +38,10 @@ export interface ClimbDef {
 export type Difficulty = 'flat' | 'hilly' | 'mountain' | 'epic';
 
 /** Ground colours and vegetation. Existing routes stay alpine when this is omitted. */
-export type Biome = 'alpine' | 'limestone' | 'desert' | 'moor' | 'spruce';
+export type Biome = 'alpine' | 'limestone' | 'desert' | 'moor' | 'spruce' | 'mediterranean';
 
 /** 'pale' limestone/dolomite, 'grey' schist or granite, 'dark' shale. */
-export type RockTone = 'pale' | 'grey' | 'dark';
+export type RockTone = 'pale' | 'grey' | 'dark' | 'limestone';
 
 export interface TreeHints {
   conifers?: string[];
@@ -51,6 +51,10 @@ export interface TreeHints {
 export interface SceneryDef {
   /** Height of procedural mountains around the road, metres. */
   mountainHeight: number;
+  /** Multiplies tree and bush colours (r, g, b): Mallorca's dusty olive-grey pines, oaks and olives. */
+  foliageTint?: [number, number, number];
+  /** Share of house plots and front gardens behind a hedge (real routes: Lake Como's villages). Default by building style. */
+  hedges?: number;
   treeline: number;
   snowline: number;
   /** Metres. Above this the ground is loose gravel. Omitted on routes that stay grass or rock. */
@@ -217,6 +221,85 @@ export interface TrackDef {
   terrain?: { file: string; grids: DemGridInfo[]; cover?: TrackLandCover };
   /** Where the data comes from, for the credits. */
   source?: string;
+  /**
+   * A real loop (src/routes/real/loops): a closed lap on real roads, not a climb ridden up
+   * and back down. Section 2 is then ordinary road, not the way back.
+   */
+  loop?: boolean;
+}
+
+/** A built structure on the road. */
+export type RoadWorkKind = 'tunnel' | 'gallery' | 'bridge' | 'toll';
+
+/**
+ * A tunnel, an avalanche gallery, a bridge or a toll booth. Real roads get them from
+ * OpenStreetMap (`src/routes/real/works/<id>.json`, scripts/real-track/works.mjs).
+ */
+export interface RoadWork {
+  kind: RoadWorkKind;
+  /** Metres along the lap, on the way up: where it starts and ends. A toll booth has from = to. */
+  from: number;
+  to: number;
+  name?: string;
+  /** Bridges: OpenStreetMap `bridge:structure` ('arch', 'beam', ...). */
+  structure?: string;
+  /** Bridges: published height of the deck over the valley floor, metres (the terrain grid misses narrow gorges). */
+  height?: number;
+  /** Arch bridges: published span of the arch, metres (it springs this far apart, centred on the deck). */
+  span?: number;
+  /** Toll booth: +1 stands right of travel, -1 left. */
+  side?: number;
+  /** Placed by hand (not in OpenStreetMap), or an override of what OpenStreetMap says: why. */
+  note?: string;
+  /** Tunnels: a short one under a ski piste or a road on a bank of earth, not through a mountain (low cover, no rock face). */
+  underpass?: boolean;
+  /** OpenStreetMap way or node ids it comes from. */
+  osm?: number[];
+  /** Generated roads: stands at the timed start of this climb (by id) instead of at `from`. */
+  atClimbStart?: string;
+}
+
+/**
+ * A road the route does not ride, drawn for the look (real routes: the OpenStreetMap roads that
+ * meet or cross it, `src/routes/real/sideroads/<id>.json`, scripts/real-track/sideroads.mjs).
+ */
+export interface SideRoad {
+  /** Drawn width, metres. */
+  w: number;
+  /** Surface: 0 paved, 1 gravel. */
+  s: number;
+  /**
+   * Bit 1: the first point joins the ridden road (at its edge); bit 2: the last point does.
+   * Bit 4: the first point is at a roundabout's ring (`SideRing`); bit 8: the last point is.
+   */
+  j: number;
+  /** One way: 1 in the order of `p`, -1 against it; absent for two-way roads. */
+  o?: number;
+  /** Polyline in the route's metres: x0, z0, x1, z1, ... */
+  p: number[];
+}
+
+/** A roundabout near a real route (sideroads.mjs): its ring's centre, centre-line radius and width, metres. */
+export interface SideRing {
+  x: number;
+  z: number;
+  r: number;
+  w: number;
+}
+
+/**
+ * A barrier along a stretch of a real route, from the route's config (routes.mjs `roadside`):
+ * metal guardrail, low stone parapet or wooden rail. `side` +1 right of travel, -1 left, 0 both;
+ * `valley` puts it only where the ground falls away on that side.
+ */
+export interface RoadsideRun {
+  from: number;
+  to: number;
+  kind: 'metal' | 'stone' | 'wood';
+  side: -1 | 0 | 1;
+  valley?: boolean;
+  /** Why it is there (the source: street-level imagery, a description). */
+  note?: string;
 }
 
 export interface RouteDef {
@@ -239,8 +322,16 @@ export interface RouteDef {
   towns?: TownDef[];
   /** A real road line. When set, it replaces the generated shape and elevation. */
   track?: TrackDef;
+  /** Tunnels, galleries, bridges and toll booths on this road. */
+  works?: RoadWork[];
   /** Streets added on top of the villages the route already has. */
   extraTowns?: TownDef[];
+  /** Roads the route meets or passes, drawn only (real routes). Replaces the generated side spurs. */
+  sideRoads?: SideRoad[];
+  /** Roundabouts on or near it, drawn whole (ring, apron, island) by sideRoads.ts. */
+  sideRings?: SideRing[];
+  /** Barriers along set stretches (real routes), on top of the hairpin rails. */
+  roadside?: RoadsideRun[];
   /**
    * Ride the finished loop the other way from the same start. The road stays
    * where it is; only the direction, profile and climbs turn around.

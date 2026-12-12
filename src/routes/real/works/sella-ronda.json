@@ -1,0 +1,205 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 380,
+   "to": 406.6,
+   "osm": [
+    758704737
+   ],
+   "length": 27
+  },
+  {
+   "kind": "bridge",
+   "from": 3925,
+   "to": 3964.4,
+   "osm": [
+    159838263
+   ],
+   "length": 39
+  },
+  {
+   "kind": "bridge",
+   "from": 6616.8,
+   "to": 6633.9,
+   "osm": [
+    32548149
+   ],
+   "name": "Streda Frara",
+   "length": 17
+  },
+  {
+   "kind": "bridge",
+   "from": 13177.1,
+   "to": 13195.3,
+   "osm": [
+    42153289
+   ],
+   "name": "Streda Pecëi",
+   "length": 18
+  },
+  {
+   "kind": "bridge",
+   "from": 14704.6,
+   "to": 14731.8,
+   "osm": [
+    1303306454
+   ],
+   "name": "Strada Sotdlijia",
+   "length": 27
+  },
+  {
+   "kind": "bridge",
+   "from": 15248.2,
+   "to": 15267,
+   "osm": [
+    42160916
+   ],
+   "name": "Strada La Sieia",
+   "length": 19
+  },
+  {
+   "kind": "bridge",
+   "from": 15428,
+   "to": 15474.4,
+   "osm": [
+    42208928
+   ],
+   "name": "Strada La Sieia",
+   "length": 46
+  },
+  {
+   "kind": "bridge",
+   "from": 16387.3,
+   "to": 16412.6,
+   "osm": [
+    227186469
+   ],
+   "name": "Strada Col Alt",
+   "length": 25
+  },
+  {
+   "kind": "bridge",
+   "from": 18494.8,
+   "to": 18504.3,
+   "osm": [
+    761775641
+   ],
+   "name": "Strada Crep de Mont",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 25447.4,
+   "to": 25460.2,
+   "osm": [
+    253333859
+   ],
+   "length": 13
+  },
+  {
+   "kind": "bridge",
+   "from": 27993.3,
+   "to": 28004.9,
+   "osm": [
+    297698421
+   ],
+   "length": 12
+  },
+  {
+   "kind": "bridge",
+   "from": 28939.2,
+   "to": 28956.6,
+   "osm": [
+    315054361
+   ],
+   "length": 17
+  },
+  {
+   "kind": "tunnel",
+   "from": 33663.2,
+   "to": 33700.3,
+   "osm": [
+    119032704
+   ],
+   "underpass": true,
+   "note": "Ski piste over the SR48 below the Passo Pordoi",
+   "length": 37
+  },
+  {
+   "kind": "tunnel",
+   "from": 33917,
+   "to": 33942.7,
+   "osm": [
+    468099383
+   ],
+   "underpass": true,
+   "note": "Ski piste over the SR48 below the Passo Pordoi",
+   "length": 26
+  },
+  {
+   "kind": "bridge",
+   "from": 42108.8,
+   "to": 42153,
+   "osm": [
+    305773756
+   ],
+   "length": 44
+  },
+  {
+   "kind": "bridge",
+   "from": 50164,
+   "to": 50174.8,
+   "osm": [
+    960201261
+   ],
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 50194.8,
+   "to": 50202.3,
+   "osm": [
+    686608915
+   ],
+   "length": 8
+  },
+  {
+   "kind": "bridge",
+   "from": 50525.4,
+   "to": 50532.1,
+   "osm": [
+    960201263
+   ],
+   "length": 7
+  },
+  {
+   "kind": "bridge",
+   "from": 50633.1,
+   "to": 50645.8,
+   "osm": [
+    960201265
+   ],
+   "length": 13
+  },
+  {
+   "kind": "bridge",
+   "from": 50790.6,
+   "to": 50801.6,
+   "osm": [
+    758704742
+   ],
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 50890.5,
+   "to": 50897.8,
+   "osm": [
+    758704740
+   ],
+   "length": 7
+  }
+ ]
+}

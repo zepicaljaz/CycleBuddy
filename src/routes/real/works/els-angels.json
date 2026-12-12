@@ -1,0 +1,71 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "tunnel",
+   "from": 8749.2,
+   "to": 8768,
+   "osm": [
+    61946799
+   ],
+   "length": 19
+  },
+  {
+   "kind": "bridge",
+   "from": 10045.7,
+   "to": 10068.3,
+   "osm": [
+    62041548
+   ],
+   "length": 23
+  },
+  {
+   "kind": "bridge",
+   "from": 13650.6,
+   "to": 13709.2,
+   "osm": [
+    361238469
+   ],
+   "name": "Pont de Pedret",
+   "length": 59
+  },
+  {
+   "kind": "bridge",
+   "from": 18350.9,
+   "to": 18499.4,
+   "osm": [
+    61946467
+   ],
+   "length": 149
+  },
+  {
+   "kind": "bridge",
+   "from": 20530.4,
+   "to": 20558.2,
+   "osm": [
+    423440835
+   ],
+   "length": 28
+  },
+  {
+   "kind": "bridge",
+   "from": 38951.4,
+   "to": 38977.8,
+   "osm": [
+    1565654793
+   ],
+   "name": "Carretera de Madremanya",
+   "length": 26
+  },
+  {
+   "kind": "bridge",
+   "from": 39463.8,
+   "to": 39481.6,
+   "osm": [
+    875511730
+   ],
+   "name": "Carretera de Madremanya",
+   "length": 18
+  }
+ ]
+}

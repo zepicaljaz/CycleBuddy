@@ -1,0 +1,46 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "toll",
+   "from": 3403.4,
+   "to": 3403.4,
+   "length": 0,
+   "osm": [
+    277726434
+   ],
+   "side": 1,
+   "off": 0
+  },
+  {
+   "kind": "bridge",
+   "from": 3757.5,
+   "to": 3766.5,
+   "osm": [
+    828483448
+   ],
+   "name": "Strada per il Rifugio Auronzo",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 4326.8,
+   "to": 4356.7,
+   "osm": [
+    1094351784
+   ],
+   "name": "Strada per il Rifugio Auronzo",
+   "length": 30
+  },
+  {
+   "kind": "bridge",
+   "from": 5957.2,
+   "to": 5966.3,
+   "osm": [
+    1076689968
+   ],
+   "name": "Strada per il Rifugio Auronzo",
+   "length": 9
+  }
+ ]
+}

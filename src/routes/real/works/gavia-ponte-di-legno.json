@@ -1,0 +1,71 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 0.1,
+   "to": 5.5,
+   "osm": [
+    568644282
+   ],
+   "name": "Via Quattro Novembre",
+   "length": 5
+  },
+  {
+   "kind": "bridge",
+   "from": 34.9,
+   "to": 45.8,
+   "osm": [
+    31666864
+   ],
+   "name": "Via Giacomo Carettoni",
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 457.2,
+   "to": 480.1,
+   "osm": [
+    62283646
+   ],
+   "length": 23
+  },
+  {
+   "kind": "bridge",
+   "from": 1367.9,
+   "to": 1381.3,
+   "osm": [
+    62283059
+   ],
+   "length": 13
+  },
+  {
+   "kind": "bridge",
+   "from": 2185.3,
+   "to": 2211.5,
+   "osm": [
+    30668504
+   ],
+   "length": 26
+  },
+  {
+   "kind": "tunnel",
+   "from": 14556.2,
+   "to": 15089.9,
+   "osm": [
+    727488901,
+    445178462
+   ],
+   "length": 534
+  },
+  {
+   "kind": "bridge",
+   "from": 17545.7,
+   "to": 17557.9,
+   "osm": [
+    302220371
+   ],
+   "length": 12
+  }
+ ]
+}

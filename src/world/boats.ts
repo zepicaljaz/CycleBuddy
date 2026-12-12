@@ -309,7 +309,8 @@ export function buildWaterfront(site: Site): void {
   const m = new THREE.Matrix4();
   const r2 = UPDATE_RANGE * UPDATE_RANGE;
   site.props.onUpdate((dt, eye) => {
-    for (const layer of layers) {
+    for (let li = 0; li < layers.length; li++) {
+      const layer = layers[li];
       let moved = false;
       layer.list.forEach((c, i) => {
         c.phase += dt * c.speed;
@@ -330,4 +331,124 @@ export function buildWaterfront(site: Site): void {
     }
   });
   void piers;
+}
+
+/** Point in a mapped lake's outline (x, z rings in route metres). */
+function inRing(l: { x: number[]; z: number[] }, x: number, z: number): boolean {
+  let inside = false;
+  const n = l.x.length;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    if (l.z[i] > z !== l.z[j] > z && x < ((l.x[j] - l.x[i]) * (z - l.z[i])) / (l.z[j] - l.z[i]) + l.x[i]) inside = !inside;
+  }
+  return inside;
+}
+
+/**
+ * Boats on a real road's mapped lakes (Lake Como, Lake Annecy: `track.places.lakes`, not the
+ * sea): every ~330 m of shore road a rowing boat or motor boat moored off the bank, sailing
+ * boats further out, and a wooden jetty where the bank is low and free. Each drifts on a small
+ * circle that stays on the water (`overWater` at its centre and round its whole circle).
+ */
+export function placeMappedLakeBoats(site: Site): void {
+  const { route, field, rng } = site;
+  const lakes = (route.def.track?.places?.lakes ?? []).filter((l) => !/sea|ocean/i.test(l.name ?? ''));
+  if (!lakes.length) return;
+  const levelAt = (x: number, z: number): number | null => {
+    for (const l of lakes) {
+      if (inRing(l, x, z)) return l.level ?? null;
+    }
+    return null;
+  };
+  const wet = (x: number, z: number) => field.overWater(x, z) && levelAt(x, z) !== null;
+  const crafts: { kind: BoatKind; x: number; z: number; y: number; r: number; speed: number; phase: number }[] = [];
+  let s = 200;
+  let jetties = 0;
+  while (s < route.length - 200 && crafts.length < 80) {
+    let placed = false;
+    for (const side of [-1, 1] as const) {
+      // The shore: the first point off this side that is lake.
+      let shoreLat = 0;
+      for (let lat = EDGE + 3; lat <= 90; lat += 3) {
+        const p = site.at(s, side * lat);
+        if (wet(p.x, p.z)) {
+          shoreLat = lat;
+          break;
+        }
+      }
+      if (!shoreLat) continue;
+      const y = levelAt(site.at(s, side * shoreLat).x, site.at(s, side * shoreLat).z)!;
+      // A jetty where the bank is low and nothing stands there.
+      const root = site.at(s, side * Math.max(EDGE + 2, shoreLat - 2));
+      const yaw = site.facing(s, side) + Math.PI;
+      const bank = field.heightAt(root.x, root.z);
+      if (jetties < 14 && rng() < 0.45 && bank - y < 2.2 && bank - y > 0.2 && site.free(root.x, root.z, yaw, 16, 5)) {
+        const tip = site.at(s, side * (shoreLat + 12));
+        if (wet(tip.x, tip.z)) {
+          const deck = y + 0.95;
+          site.props.place(pier(12, 2.2, deck - y + 1.2), placement(root.x, deck, root.z, yaw));
+          const mid = site.at(s, side * (shoreLat + 4));
+          site.occupy(mid.x, mid.z, yaw, 16, 5, 1.5);
+          jetties++;
+        }
+      }
+      // Moored off the bank, and sailing further out.
+      for (const [kind, off] of [[rng() < 0.5 ? 'row' : 'runabout', 14 + rng() * 10], ['sail', 70 + rng() * 90]] as [BoatKind, number][]) {
+        if (kind === 'sail' && rng() < 0.35) continue;
+        const c = site.at(s + (rng() - 0.5) * 60, side * (shoreLat + off));
+        const r = kind === 'sail' ? 10 + rng() * 14 : 2 + rng() * 3;
+        let ok = wet(c.x, c.z);
+        for (let k = 0; k < 8 && ok; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          ok = wet(c.x + Math.cos(a) * (r + 6), c.z + Math.sin(a) * (r + 6));
+        }
+        if (!ok) continue;
+        crafts.push({ kind, x: c.x, z: c.z, y: levelAt(c.x, c.z) ?? y, r, speed: kind === 'sail' ? 0.02 + rng() * 0.03 : 0.01 + rng() * 0.015, phase: rng() * Math.PI * 2 });
+        placed = true;
+      }
+      break;
+    }
+    s += placed ? 200 + rng() * 260 : 120;
+  }
+  if (!crafts.length) return;
+  const m = new THREE.Matrix4();
+  const layers = BOAT_KINDS.map((kind) => {
+    const list = crafts.filter((c) => c.kind === kind);
+    if (!list.length) return null;
+    const im = new InstancedModel(boat(kind), list.length, { shadows: true });
+    im.count = list.length;
+    if (kind === 'sail') list.forEach((_, i) => paintSail(im, i, HULL_COLOURS[i % HULL_COLOURS.length], SAIL_COLOURS[i % SAIL_COLOURS.length]));
+    site.props.group.add(im.group);
+    return { im, list };
+  }).filter((x): x is { im: InstancedModel; list: typeof crafts } => !!x);
+  const pose = (c: (typeof crafts)[number]) => {
+    const x = c.x + Math.cos(c.phase) * c.r;
+    const z = c.z + Math.sin(c.phase) * c.r;
+    const yaw = c.phase + Math.PI / 2;
+    placement(x, c.y + Math.sin(c.phase * 2.2) * 0.05, z, yaw, 1, Math.sin(c.phase * 1.6) * 0.03, 0, m);
+  };
+  for (const layer of layers) {
+    layer.list.forEach((c, i) => {
+      pose(c);
+      layer.im.setMatrix(i, m);
+    });
+    layer.im.commit();
+  }
+  const r2 = UPDATE_RANGE * UPDATE_RANGE;
+  site.props.onUpdate((dt, eye) => {
+    for (let li = 0; li < layers.length; li++) {
+      const layer = layers[li];
+      let moved = false;
+      for (let i = 0; i < layer.list.length; i++) {
+        const c = layer.list[i];
+        c.phase += dt * c.speed;
+        const ex = c.x - eye.x;
+        const ez = c.z - eye.z;
+        if (ex * ex + ez * ez > r2) continue;
+        moved = true;
+        pose(c);
+        layer.im.setMatrix(i, m);
+      }
+      if (moved) layer.im.commit();
+    }
+  });
 }

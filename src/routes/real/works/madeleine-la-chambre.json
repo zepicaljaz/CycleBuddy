@@ -1,0 +1,34 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 1603.5,
+   "to": 1631.1,
+   "osm": [
+    256107161
+   ],
+   "name": "Route de Saint-François",
+   "length": 28
+  },
+  {
+   "kind": "bridge",
+   "from": 7843.1,
+   "to": 7863.2,
+   "osm": [
+    807581487
+   ],
+   "length": 20
+  },
+  {
+   "kind": "gallery",
+   "from": 7954.2,
+   "to": 7977.5,
+   "osm": [
+    1266620919
+   ],
+   "name": "Route du Col de la Madeleine",
+   "length": 23
+  }
+ ]
+}

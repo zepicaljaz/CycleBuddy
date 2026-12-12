@@ -1,0 +1,127 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 1236.5,
+   "to": 1286.1,
+   "osm": [
+    390516783
+   ],
+   "length": 50
+  },
+  {
+   "kind": "bridge",
+   "from": 4937.6,
+   "to": 4963.4,
+   "osm": [
+    1191909588
+   ],
+   "length": 26
+  },
+  {
+   "kind": "bridge",
+   "from": 6153.9,
+   "to": 6259.6,
+   "osm": [
+    39858272
+   ],
+   "name": "Viadukt Predel",
+   "structure": "arch",
+   "height": 60,
+   "span": 85,
+   "length": 106
+  },
+  {
+   "kind": "bridge",
+   "from": 6364,
+   "to": 6370,
+   "osm": [
+    1505106246
+   ],
+   "name": "Cesta na Mangart",
+   "structure": "beam",
+   "length": 6
+  },
+  {
+   "kind": "bridge",
+   "from": 6844.6,
+   "to": 6859.9,
+   "osm": [
+    223313394
+   ],
+   "name": "Cesta na Mangart",
+   "length": 15
+  },
+  {
+   "kind": "toll",
+   "from": 8264.5,
+   "to": 8264.5,
+   "length": 0,
+   "osm": [
+    259153114
+   ],
+   "side": -1,
+   "off": 0
+  },
+  {
+   "kind": "tunnel",
+   "from": 9909.9,
+   "to": 10046.9,
+   "osm": [
+    520967260
+   ],
+   "name": "Cesta na Mangart",
+   "length": 137
+  },
+  {
+   "kind": "tunnel",
+   "from": 10994,
+   "to": 11277.1,
+   "osm": [
+    23909257
+   ],
+   "name": "Cesta na Mangart",
+   "length": 283
+  },
+  {
+   "kind": "tunnel",
+   "from": 11845.1,
+   "to": 11880.3,
+   "osm": [
+    618210639
+   ],
+   "name": "Cesta na Mangart",
+   "length": 35
+  },
+  {
+   "kind": "tunnel",
+   "from": 12086,
+   "to": 12269.4,
+   "osm": [
+    23909255
+   ],
+   "name": "Cesta na Mangart",
+   "length": 183
+  },
+  {
+   "kind": "tunnel",
+   "from": 14427.6,
+   "to": 14560.6,
+   "osm": [
+    24804493
+   ],
+   "name": "Cesta na Mangart",
+   "length": 133
+  },
+  {
+   "kind": "toll",
+   "from": 15240,
+   "to": 15240,
+   "length": 0,
+   "side": -1,
+   "off": 0,
+   "note": "Barrier at the top parking (OSM lot at 15,206-15,232 m), placed by hand (not mapped in OSM)."
+  }
+ ]
+}

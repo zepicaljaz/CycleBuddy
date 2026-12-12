@@ -15,6 +15,7 @@ export type Style = keyof typeof PALETTES;
 export function styleFor(route: Route): Style {
   const biome = route.def.scenery.biome;
   if (biome === 'desert' || biome === 'moor' || biome === 'limestone') return biome;
+  if (biome === 'mediterranean') return 'mediterranean';
   return ['riviera', 'cypress', 'provence', 'hills'].includes(route.def.id) ? 'mediterranean' : 'alpine';
 }
 
@@ -169,6 +170,20 @@ export class Site {
     for (let i = 0; i < n; i++) {
       const k = ((i + 0.5) / n - 0.5) * long;
       this.props.clearing(x + ax * k, z + az * k, r);
+    }
+  }
+
+  /**
+   * Keep buildings off a stretch of roadside without clearing its trees: the ground over a
+   * tunnel, beside a bridge. In 40 m boxes, so it follows the bends.
+   */
+  reserveStrip(s0: number, s1: number, lat0: number, lat1: number, side: number): void {
+    for (let a = s0; a < s1; a += 40) {
+      const b = Math.min(s1, a + 40);
+      const sm = (a + b) / 2;
+      const c = this.at(sm, (side * (lat0 + lat1)) / 2);
+      const yaw = this.facing(sm, side);
+      this.taken.push(c.x, c.z, Math.cos(yaw), Math.sin(yaw), (lat1 - lat0) / 2, (b - a) / 2);
     }
   }
 

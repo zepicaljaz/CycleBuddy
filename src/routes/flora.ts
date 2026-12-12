@@ -35,6 +35,18 @@ export const FLORA = {
   mediterraneanMountain: { conifers: ['aleppo_pine', 'scots_pine'], broadleaves: ['holm_oak'] },
   /** Riviera and Tuscan hills: umbrella pines with cypress, holm oak. */
   cypressCoast: { conifers: ['aleppo_pine', 'aleppo_pine', 'cypress'], broadleaves: ['holm_oak'] },
+  /**
+   * California Coast Ranges (Old La Honda): redwood and Douglas fir, live oak and tanoak.
+   * Stand-ins until the redwood model is made: the tall narrow spruce_b, holm_oak for the
+   * evergreen oaks.
+   */
+  redwood: { conifers: ['spruce_b', 'spruce_b', 'spruce_a'], broadleaves: ['holm_oak'] },
+  /**
+   * Victoria's wet hills (Dandenongs): mountain ash and other gums over tree ferns.
+   * Stand-ins until the gum and tree fern models are made: beech for the tall gums,
+   * holm_oak for the low dense understorey.
+   */
+  gum: { conifers: ['beech', 'beech'], broadleaves: ['holm_oak'] },
 } as const satisfies Record<string, TreeHints>;
 
 /** A copy the world can own (the scenery object is not frozen). */

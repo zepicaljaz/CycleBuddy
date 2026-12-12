@@ -123,4 +123,16 @@ describe('free ride picker', () => {
       .filter((id) => !existsSync(path.join(ROOT, 'public/route-previews', `${id}.jpg`)));
     expect(missing).toEqual([]);
   });
+
+  it('every real loop has its preview image', () => {
+    const loops = readdirSync(path.join(ROOT, 'src/routes/real/loops')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+    expect(loops.length).toBeGreaterThan(0);
+    expect(loops.filter((id) => !existsSync(path.join(ROOT, 'public/route-previews', `${id}.jpg`)))).toEqual([]);
+  });
+
+  it('every real route has its preview image', () => {
+    const routes = readdirSync(path.join(ROOT, 'src/routes/real/routes')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+    expect(routes.length).toBeGreaterThan(0);
+    expect(routes.filter((id) => !existsSync(path.join(ROOT, 'public/route-previews', `${id}.jpg`)))).toEqual([]);
+  });
 });

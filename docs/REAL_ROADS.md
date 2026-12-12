@@ -220,7 +220,7 @@ Built with `node scripts/real-track/build.mjs giau`. Same rules as Vršič, with
 
 - The line is the SP 638 from Via IV Novembre in Selva di Cadore to OpenStreetMap pass node 141490497 (2,236 m). It stops at the pass. The north side, toward Pocol and Cortina, is not in the file.
 - The timed climb starts 30 m down Via IV Novembre from the junction where the SP 638 leaves the valley road. OpenStreetMap measures 9.76 km from that junction to the pass, 9.74 km after the corner rounding. The cols-cyclisme drawing is 10.12 km, from 1,314 m to 2,236 m, 922 m of climbing. The ridden climb stays inside 4% of that drawing, and the gain is the published 922 m. On a full kilometre the gradient stays within 0.8 points of the drawing. The 30 m terrain is about 14 m off along the road, so it is used for the mountains and not for the slope.
-- The 29 tornanti are numbered down, 29 on the way out of the village and 1 at the last bend before the pass. The bends stay as mapped (`minRadius: 0`). The three avalanche galleries are the `tunnel=yes` ways on this line.
+- The 29 tornanti are numbered down, 29 on the way out of the village and 1 at the last bend before the pass. The bends stay as mapped (`minRadius: 0`). The three avalanche galleries are the `tunnel=yes` ways on this line; `works.mjs` builds them as galleries (`GALLERIES`), after the published descriptions ("3 gallerie per la protezione dalle valanghe", it.wikipedia; "three short avalanche galleries", PJAMM).
 - The turn at the pass and the turn on Via IV Novembre are the same small balloon as Vršič, so the ride comes back down this road and can climb it again.
 - Towns, measured from the valley end: Selva di Cadore on the opening street (the square is about 160 m along). The pass is not a town. There is one restaurant there, the same cabin used on the cols, and the OpenStreetMap parking stays. Rifugio Fedare is beside the road at about 1,990 m. It is not a town.
 - Parking from OpenStreetMap: three lots at the pass, and the lot at Rifugio Piezza (Da Aurelio) at about 2,150 m. The mountain is the limestone colours. The treeline is 2,000 m, so the forest holds to Fedare and the top is open meadow. Woods and houses are still generated.
@@ -251,7 +251,9 @@ Built with `node scripts/real-track/build.mjs gavia`. Same rules as Vršič, wit
   those kilometres ride 4 to 7 % gentler than the printed gradients. The whole climb is
   17.78 km, 2.2 % longer than published. The terrain is 14 m off along the road (rms); it
   is used for the mountains and not for the slope.
-- The tunnel is ridden in the open, as a cut through the hillside. The game has no tunnels yet.
+- The tunnel (534 m, `tunnel=yes`) is a real bore in the game: the mountain stays over it, the
+  camera goes to first person and the bike's lamp lights the road (see "Tunnels, galleries,
+  bridges and toll booths").
 - There is no published numbered hairpin series. Signs count up from the foot, on the sharp
   bends of this line only. The bends stay as mapped (`minRadius: 0`).
 - The turn at the pass and the turn in the village are the same small balloon as Vršič, so
@@ -306,7 +308,8 @@ Built with `node scripts/real-track/build.mjs madeleine`. Same rules as Vršič,
   the pass node is 1,991 m, so it is used for the mountains and not for the slope.
 - The bends stay as mapped (`minRadius: 0`). There is no published numbered hairpin series.
   Signs count up from the foot, on the sharp bends of this line only (29 found). One way on
-  the road is tagged `tunnel=avalanche_protector`, about 8 km up; it is ridden in the open.
+  the road is tagged `tunnel=avalanche_protector`, about 8 km up; it is drawn as a 23 m
+  avalanche gallery (see "Tunnels, galleries, bridges and toll booths").
 - The turn at the pass and the turn in La Chambre are the same small balloon as Vršič, so
   the ride comes back down this road and can climb it again.
 - Towns, from the OpenStreetMap buildings (`buildings.mjs`), measured from the valley end:
@@ -401,7 +404,7 @@ Built with `node scripts/real-track/build.mjs trecime`. Same rules as Vršič, w
   the one-way loop, whose lane runs along its south wall; at its mapped size (27 × 23 m) it
   has no room beside a 7.6 m road, so it is drawn a step smaller (`planLandmarks` tries
   smaller down to 0.75 before leaving a hut out; here 1.05, about 22 × 16 m). The toll booth
-  is not drawn: the game has no model for it.
+  is OSM's (3.40 km), drawn with its barrier up (`works.mjs`).
 - There is no published numbered hairpin series. Signs count up from the foot on the sharp
   bends; the builder finds 10 bends over 120°. The bends stay as mapped (`minRadius: 0`).
 - Land cover is the usual `cover.mjs` grid, OpenStreetMap then ESA WorldCover. The first build
@@ -420,6 +423,64 @@ Built with `node scripts/real-track/build.mjs trecime`. Same rules as Vršič, w
   (the Drei Zinnen park's lower slopes are larch, spruce and mountain pine woods and larch
   meadows; the mountain pine is the `mugo` on scrub cells); snowline 3,000 m, the snow line
   given for the Alps. The retaining walls are limestone and cream (`stone.ts`), like Giau.
+
+## Mangart Saddle from Log pod Mangartom
+
+Built with `node scripts/real-track/build.mjs mangart`. Same rules as Vršič, with these choices:
+
+- Replaces the old generated `mangart-predel-junction` entry (the Mangart road from the Predel
+  junction only). The climb is now the whole ride from Log pod Mangartom, 17.4 km from 645 m to
+  2,084 m, joined from two cols-cyclisme charts at the junction (1,084 m): chart 1961 from Log
+  up road 203 to the junction (km 0-5.19), chart 2491 from the junction to the saddle. Chart
+  2491's own lower part (4.4 km at 1-3 % from 597 m) is another road and is not used. Both
+  charts are in `sources`; the join is in the research file's `notes`.
+- The line: road 203 from Log (the village node is `climbStart`), over the Predel viaduct
+  (Viadukt Predel, 106 m, `bridge:structure=arch`, the concrete arch that replaced the bridge
+  the 2000 landslide took; 85 m arch, 60 m over the gorge, `BRIDGE_FACTS` in `works.mjs`), then the Mangart road (Cesta na Mangart, ref 902) to the saddle.
+  One `anchor` pins the junction (km 5.19) to its map point, so the lower chart holds exactly.
+- OSM is shorter than the chart on the Mangart road: the chart gives it 12.2 km, every mapped
+  way of it (the ring at the top included) adds up to 11.7 km, and the ridden line is 11.0 km.
+  The heights stay the chart's, so the climb is 16.1 km on the road (7.5 % short of 17.4) and
+  the Mangart road rides about 9 % on average where the chart prints 8.3 %. `data.test.ts`
+  allows 8 % for this road only (`LENGTH_TOLERANCE`) and says why.
+- The summit is the chart's 2,084 m (house rule: the profile wins). Wikipedia gives the saddle
+  2,072 m and the road 2,055 m; the 30 m terrain says 2,029 m at the road's top. The terrain
+  is 23 m off along the road (rms), so it is used for the mountains and not for the slope.
+- The top is the real one-way ring under the saddle (`loopBack`, `skipWays`): 994 m up to the
+  top of the road and 699 m back down to where it rejoins, then down the same road. `skipWays`
+  keeps the path search from riding the return leg the wrong way up. The ring has no
+  published profile: its height runs evenly back down (2,084 to 2,010 m, 10.6 %). Not timed.
+- One way on the upper road (OSM 691384316, 592 m, about 15.2 km up) is tagged `access=no`
+  with a lift gate: the road is closed beyond about km 9 since the June 2026 notice. The game
+  rides it anyway, as the road was built.
+- Five unlit rock tunnels on the Mangart road (OSM `tunnel=yes`): 137 m at 9.9 km, 283 m at
+  11.0 km, 35 m at 11.8 km, 183 m at 12.1 km, 133 m at 14.4 km (metres along the track, from
+  Log). The toll booth is OSM's node, 8.26 km, left of the road. A second barrier stands just
+  past the top parking (OSM lot at 15.21-15.23 km), 15.24 km: OSM maps none there, so it is placed by hand
+  (`EXTRA` in `works.mjs`, with a `note`; asked for in Dec 2026). Bridges: 50 m at 1.24 km,
+  26 m, the viaduct, and two short ones on the Mangart road. There is no bridge near 12 km:
+  what looked like one was the road at 11.54 km crossing 22 m over the second tunnel on a
+  thin fin of ground; it now runs on the mountain over the tunnel (see "Ground over tunnels
+  and galleries").
+- The steepest bit: climbfinder gives "steepest 100 m 18.8 %", but no published source says
+  where it is, and the charts the climb is built from print 0.5-1.1 km averages. The game
+  does not invent a ramp to show it (house rule: gradients only from published profiles).
+- The real road is 3.5-4 m wide; the game's is 7.6 m, so the bores are sized to the game's
+  road (`BORE_HALF`), not the real ones (about 4 m wide, 2.2 m `maxheight`).
+- 20 bends over 120° are found; there is no published numbered series (`hairpinsKnown: false`).
+  Signs count up from the foot. The bends stay as mapped (`minRadius: 0`).
+- Log pod Mangartom is built from its OpenStreetMap houses (`buildings.mjs`: 176 buildings,
+  131 on the street front, 19-1,362 m from the valley end). Strmec na Predelu, the hamlet
+  under the Predel road (OSM node 89237561, 19 m off the road at 4.75 km), is a town too
+  (4,555-4,902 m, 31 buildings, 30 houses on the road): it tells the rider where they are.
+  Real towns get no tower block (one 40 m tower stood over Log pod Mangartom). `landmarks.mjs` adds three wayside
+  shrines and crosses beside the road (the mountain hut at the saddle is further than 180 m).
+- Land cover: OpenStreetMap then ESA WorldCover. Overpass timed out on the one query for the
+  first build (WorldCover only); the rebuild on 8 Dec 2026 got the answer from maps.mail.ru.
+  OSM decides 68 % of the near grid: forest 59 %, meadow 26 %, scrub 5 %, rock 5 %, scree 4 %,
+  cliffs 1 %. Treeline 1,600 m, measured from that grid (90 % of the forest cells within 4 km
+  below 1,556 m, 95 % below 1,658 m). Biome limestone, as Vršič. No rock tone or tree models:
+  no source read names them (`sceneryNote`).
 
 ## One road up and down
 
@@ -459,6 +520,284 @@ Three more things hid names or spoiled the tightest bends, found by looking at t
   read. `placeRoadPaint` (`climbs.ts`) slides it up to 32 m to open road, or drops it.
 
 `src/world/road.test.ts` holds all of it on every real road.
+
+## Tunnels, galleries, bridges and toll booths
+
+`scripts/real-track/works.mjs` reads the same OSM files `build.mjs` used (tunnel and bridge are
+tags on the road's own ways) and writes `src/routes/real/works/<id>.json`: each structure as
+metres along the track's own points on the way up, with its OSM ids, kind and length. Toll
+booths are `barrier=toll_booth` nodes within 20 m of the road (`--fetch` asks Overpass, cached
+in `data/osm/works-tolls.json`). Re-run it after a track is rebuilt. Kinds:
+
+- `tunnel=yes` (and every other tunnel value but `building_passage` and `culvert`): a tunnel.
+  `tunnel=avalanche_protector`: a gallery. `bridge=*`: a bridge (`bridge:structure` kept).
+  Pieces of one structure mapped as two ways less than 4 m apart are one.
+- On the roads now: Mangart 5 tunnels and the Predel viaduct; Stelvio 25 m and 348 m; Gavia
+  534 m; Alpe d'Huez 49 m. Galleries: Madeleine 23 m, and Giau 41, 40 and 179 m. OSM tags
+  Giau's as `tunnel=yes`, but every description calls them avalanche galleries, so `works.mjs`
+  overrides those three ways (`GALLERIES`, sources in the script). A way OSM gets wrong like
+  that goes in `GALLERIES` with its source. A bridge's height over the valley floor and its
+  arch span, where published, go in `BRIDGE_FACTS` (with sources) and onto the work as `height`
+  and `span`: the 25 m terrain grid smooths a narrow gorge away (under the Predel viaduct it
+  shows 15 m, the published figure is 60 m). Only the Predel viaduct has them. Toll booths:
+  Mangart and Tre Cime (OSM), and the Großglockner on its generated road
+  (`tollAtTimedStart` in `climbs.json`: the booth stands at the timed start).
+
+In the game:
+
+- `Route.works` (metres along the lap), and per sample `Route.work` (tunnel, gallery, bridge),
+  `workDepth` (metres inside from the nearer end, negative on the 30 m approach of a portal)
+  and `workIndex`. The way back down gets the same marks (`retraceOf`). `coveredAt(s)` says
+  whether a rider is under a roof.
+- Ground (`TerrainField.overWork`): over a tunnel the mountain stays at least 8.6 m over the
+  road (crown 6.2 m plus rock), falling away beside it; the 30 m in front of a portal is a
+  cutting that deepens to the portal; a gallery does that on the uphill side only. Under a
+  bridge of 12 m or more (`TerrainField.underBridge`) the ground is a gully across the road,
+  shaped on the bridge's chord (not on the nearest road sample, which left walls where two
+  samples met): deepest under the middle of the span and rising to the abutments like an
+  arch, cut into the slopes either side and fading out. Its depth is the published `height`,
+  else the real valley floor if lower, else 2.5 m + 12 % of the span. Around it the real
+  elevation shows through the fill that keeps ground near a road at road height, fading out
+  past the ends; another road nearby keeps its ground. At a tunnel's mouth (`inMouth`, from
+  0.35 m in front of a portal to 6 m inside, across the bore) the chunk builder keeps only the
+  part of each ground triangle above the portal wall's top. At a gallery it leaves out ground
+  triangles with a corner inside it or within 2.5 m behind its wall that reach more than 1 m
+  over the road (`underGallery`), and the earth on the gallery's roof closes the gap from
+  above. The full rules: "Ground over tunnels and galleries".
+- Meshes (`src/world/roadWorks.ts`): the bore is rough-hewn rock in the road's rock tone,
+  darker from the portal in (the asphalt too, `road.ts`), so the mouth reads as a hole; stone
+  portal walls with the bore's outline as the hole; galleries an uphill wall, a roof,
+  pillars on the valley side, earth on the roof in the ground's own colours, and a stone
+  headwall at each end; bridges parapets on both sides, from 12 m a deck edge and
+  underside (no gravel shoulder or earth bank outside the parapets, `road.ts`), from 40 m
+  piers every ~28 m, and the arch viaduct a concrete vault with cross walls, springing the
+  published `span` apart; the toll booth a cabin with its barrier raised. Each mesh covers at most ~100 m of road.
+- Ride: inside a tunnel or gallery (and 18 m past it) a ride camera turns to first person and
+  back. The sky light fades in a tunnel (a gallery a little) and comes back toward the exit;
+  the bike's lamp (a shader term on the road and bore materials, `withLamp`, one set of
+  uniforms, no recompiles) turns on 20 m before a portal. The camera and the motorbikes keep
+  to the road under a roof (`TerrainField.roofedRoad`), not to the mountain over it.
+- Nothing else stands in them: no fences, stone wall blocks, hairpin plates or side roads on
+  a structure or a portal's approach; a km stone moves just past it; buildings, car parks and
+  huts keep 24 m off (`Site.reserveStrip`, trees stay).
+- Structures OSM does not map go in `EXTRA` in `works.mjs`, per road, each with a `note`
+  saying why (no OSM id): the Mangart top-parking barrier.
+- Tests: `src/routes/real/works.test.ts` (files, marks up and down, excerpts, Großglockner),
+  `src/world/structureGround.test.ts` (every tunnel and gallery on every real road, see
+  "Ground over tunnels and galleries")
+  and the Mangart block in `track.test.ts` (portals where OSM has them, ground over the bores,
+  the gorge under the viaduct 50 m deep or more and nowhere steeper than 4:1).
+- Looked at in the browser (Dec 2026): `?scene=world&route=<id>&s=<m>&cam=chase` rides into a
+  tunnel or gallery with the first-person camera and the lamp; `preview.free(...)` puts the
+  camera beside or under a structure.
+
+## Ground over tunnels and galleries
+
+A road goes into a tunnel because the mountain is too steep and too high to carry it round:
+the tunnel sits in the middle of a steep slope, and the portal is a hole in a rock face (the
+Street View of Mangart's first tunnel: rock straight up on one side, the valley on the
+other). An avalanche gallery is buried in the slope: its roof carries the hillside, so the
+snow slides over it. Four rounds of feedback (Dec 2026) found the opposite in the game; the
+list below is what each round found, the rules after it are what holds now, and "Adding a
+tunnel or gallery" is the checklist for the next one.
+`src/world/structureGround.test.ts` checks the rules below on every real road with a tunnel
+or gallery; add a new road to its `ROADS` list.
+
+What went wrong:
+
+- Tunnels stood "in the middle of nowhere": a box of ground over the bore with a lid on top,
+  cut off by a vertical plane at each portal, while the real mountain round it was flattened.
+  The road bench (the flat ground at road height out to ~40 m) flattened the mountain the
+  DEM has there (Mangart's second tunnel runs 47 m under the slope).
+- Walls inside the bore: ground triangles shaped by the nearest road sample, sagging into
+  the vault where another road passes over.
+- Deformed ground around 11.5 km on Mangart: the road there runs 45 m above the second
+  tunnel, 14 m to one side. The ground took the tunnel's road as its nearest road and pulled
+  the slope down to it, leaving an 8 m sheer face at the upper road's verge.
+- Galleries with no ground on the roof: the slope stopped at the back wall.
+- (Third round) A hole above every portal: the chunk builder dropped every ground triangle
+  touching the mouth, and with the mountain higher those triangles reached far above the
+  9.6 m portal wall, so the slope behind showed through.
+- Ground over the road at 11.97 km: that stretch runs 40 m beside the fourth tunnel after a
+  hairpin, was taken for the tunnel's own approach road, and the rock was allowed over it.
+- Three-tier stone retaining walls on the cut out of the second tunnel ("walls again").
+- No rock before tunnel 3's portal: the DEM there is 12-20 m below the road on both sides,
+  so the steep face only began at the portal.
+- Sawtooth "combs" of pale triangles along steep creases (11.5 km, the summit): each 8 m
+  ground square was split on a fixed checkerboard diagonal, so a crease across the grid
+  zig-zagged.
+
+The rules (`TerrainField`: `buried`, `groundHash`, `findMasses`, `overStructure`, `openCap`;
+`roadWorks.ts` `buildGallery`, `portalViews`):
+
+1. **The road deep inside a tunnel does not shape the ground.** More than `BURY` (12 m) in
+   from a portal a tunnel's road is left out of the ground's own spatial hash and of the fine
+   tiles (road height, DEM under the road): no bench, cut, bank or cap from it. Over the bore
+   the ground is the mountain, and a road above keeps its own slope. The near 12 m at each
+   portal stay, for the cutting in front of it. `nearestRoad(x, z)` (cameras, props,
+   `roofedRoad`, `inMouth`) still sees every sample.
+2. **The real mountain stands over a tunnel.** The fine tiles carry the DEM under each open
+   road sample; in a tunnel that offset is carried across from the portals
+   (`groundOffsets`). Near the road the ground keeps the DEM's rise above that (uphill, from
+   4 m past the verge) and its fall (valley side, from 8 m). Over a tunnel the whole DEM rise
+   is laid onto the road's own ground at any distance (`mountain`), faded in from 25 m before
+   each portal.
+3. **At least a rock shape, on the structure's own line.** Each tunnel and gallery (the way
+   down shares the way up's) is one mass, shaped on its nearest sample of that structure,
+   never the nearest road, and measured from the nearer portal while that sample is within
+   10 m of it. A tunnel: `ROOF` (8.6 m) over the bore, rising in from each portal at 0.8 per
+   metre to 18 m more; on the uphill side (from the DEM, 40 m out, per tunnel) a rounded
+   shoulder up to 26 m (`massSide`), on the valley side a fall of 0.8 from 2 m past the
+   bore; the raised part fades out toward the 110 m reach (`massFade`), so it has no ridge or
+   edge sharper than the 8 m mesh can draw. Past each portal a face falls at 0.9 per metre
+   (1.35 on the valley side): the portal is in a face, not at the end of a box. The roof over
+   the bore itself is kept whatever road runs below (checked on the 8 m mesh from 4 m inside
+   each portal).
+4. **A rock face before each portal.** Uphill of the road leading into a tunnel, measured
+   across that road (`nearestApproach`), the face the portal is cut into stands full height
+   for 35 m before the portal and dies away by 65 m (`APPROACH_ROCK`), fading out 30-60 m
+   from the road. Against its own approach road it may stand at 3 in 1 from just past the
+   verge (`APPROACH_FACE`), so the rider rides along a rock wall into the tunnel, as at the
+   real third tunnel. The approach road is the open road within 64 m along the road of a
+   roofed sample (either leg), never road that merely passes near a portal after a hairpin.
+5. **No stone retaining walls within 120 m of a tunnel** (`nearTunnel` in
+   `retainingWalls.ts`): the cut there is the mountain's rock.
+6. **Every open road keeps its ground** (`openCap`): each open road sample allows the rock
+   its own height − 0.4 m, plus 1 m per metre past its verge. The minimum over all samples
+   is continuous: no seam where the nearest road changes. Samples under a roof are left out,
+   and so is the road into a tunnel's own portal for points inside it. For a gallery, roads
+   more than 2 m below it (a hairpin leg on the valley side) do not count. The test checks
+   the centre and both edges of every open sample on every road with a tunnel.
+7. **In front of a portal the cutting is on the uphill side only.** The valley side stays
+   open, as on the real roads.
+8. **A gallery is buried in the slope.** Behind its back wall the ground starts at the roof
+   and climbs at 0.45 per metre, handing over to the real slope 6-30 m out (no ridge: an
+   earlier turn down at 0.7 left a ridge and a trough that drew as a line of grey steps on
+   Giau), fading out 20 m past its ends. On the roof the gallery mesh carries a layer of
+   earth: a thin lip at the valley edge, thickening to the wall, then following the ground up
+   the slope just under it. The ground mesh leaves out triangles that would cut the wall, out
+   to 2.5 m behind it (`underGallery`; at 0.5 m a vertex between the wall and the slope's
+   start stood at road height and drew a near-vertical face through the earth); the earth
+   layer closes that gap. The earth has the ground's own colour and material
+   (`ChunkBuilder.faceColor` per quad, read at least 8.3 m from the road, past the tan verge),
+   so cover and slope are one surface. Each end has a stone headwall like a tunnel portal
+   (`buildGalleryHead`): a lintel over the opening up to just above the earth, and a wing up
+   the slope behind the wall into the ground, so the end shows no daylight under the earth.
+   The valley side stays open: the pillars look out over it.
+9. **The valley side falls with the real ground** near the road, from the DEM under the road
+   (`fine().under`, open samples only), so a road the profile puts off the DEM gets no
+   embankment. Not near a town (`fine().town`): houses stand on the bench.
+10. **A view out of every portal.** For 160 m past each portal the valley side has no trees
+   where the ground falls 8 m or more within 40 m (`portalViews`).
+11. **No hole over a portal.** The chunk builder keeps the part of each ground triangle at a
+   tunnel's mouth that lies above the portal wall's top (`MOUTH_TOP`, ROOF + 0.4 over the
+   road; `mouthRoad`) and drops only the part below, which the wall covers.
+12. **Smooth creases.** Each ground square is split along the diagonal joining its two
+   corners closer in height (`crossSplit`, shared by the chunk builder and `groundMesh`), so
+   a crease across the grid follows the triangle edges instead of drawing as a sawtooth.
+   Around tunnels (within the reach of a tunnel's rock, from 12 m off any road and away from
+   the bore) the ground gets a light blur over 6 m (`SMOOTH_STEP`).
+13. **Check it in the browser** from the road before each portal and from inside each bore,
+   and compare with street-level photos of the real portal.
+
+Hairpin banks that met it: at the inside of a tight bend the nearest road jumps from one
+stretch to the other and each can have its own partner leg (Mangart's summit ring: an 8 m
+step 25 m off the road). The bank is now interpolated between road samples (`bankAt`),
+blended with the other stretch's bank over the last 6 m before the switch
+(`otherStretch`), and two near-tied partner legs are blended where they would put the bank
+metres apart (`otherLegs`).
+
+## Adding a tunnel or gallery
+
+Tunnels and galleries are data plus shared rules: nothing in the ground or the meshes is set
+per structure. Done right, a new one on any real road needs no code. The steps:
+
+1. **Get it into the works file.** It must be on the road's own OSM ways (`tunnel=*`,
+   `tunnel=avalanche_protector`). Add the road and its OSM files to `ROADS` in
+   `scripts/real-track/works.mjs` and run `node scripts/real-track/works.mjs`. Check
+   `src/routes/real/works/<id>.json`: kind, `from` and `to` (metres along the way up) and
+   length against the published length.
+   - OSM calls it a tunnel but sources call it a gallery (open on the valley side, pillars):
+     add the way to `GALLERIES` with its source. Giau's three are like that.
+   - Not on OSM at all: an `EXTRA` entry with a `note` saying why and what it is based on.
+   - Re-run after every track rebuild: the metres follow the track's points.
+2. **Add the road to `ROADS` in `src/world/structureGround.test.ts`**, and its tunnel and
+   gallery lengths to "lists the mapped tunnels" in `src/routes/real/works.test.ts`. Run both, and
+   `npx vitest run src/world/retainingWalls.test.ts src/world/terrainField.test.ts`.
+3. **Look at it in the browser** (below). The tests catch ground in a bore, a lid instead of
+   a mountain, rock over an open road and a missing slope behind a gallery. They do not catch
+   a hole over a portal, a colour seam or an odd ridge, so the look is part of the job.
+4. **Compare with photos** of the real portal (Street View, Mapillary): which side the rock
+   is on, how steep, how far before the portal it starts. If the game is wrong, change a
+   shared rule (and check every road with a structure again), never a per-structure fix.
+5. **Docs:** the road's own section (its structures and anything special), the "On the
+   roads now" list above, and `CHANGES.md`.
+
+### Looking at it
+
+`npm run dev:local`, then
+`/preview.html?scene=world&route=<id>&s=<metres just before it>&v=0.01&cam=chase&riders=1`.
+Load near the structure: chunks far from the load point are the coarse distant ones and look
+wrong. Wait about 12 s, then in the console:
+
+```js
+const p = window.preview, r = p.route; p.pause(true);
+// camera at metre a, `up` above the road, `lat` to the left; looking at metre b
+const look = (a, b, up = 4, lat = 0) => { const i = Math.round(a / 2), j = Math.round(b / 2);
+  p.free(r.x[i] - r.tz[i] * lat, r.y[i] + up, r.z[i] + r.tx[i] * lat, r.x[j], r.y[j] + 3, r.z[j]); };
+```
+
+Then look from these places at each structure, both ways:
+
+| Camera | What should be true |
+|---|---|
+| On the road 30-45 m before each portal, 3-5 m up | Rock straight up on the uphill side from well before the portal; rock above the portal wall with no gap or sky in it; the valley side open |
+| Inside the bore or gallery, 1.6 m up | No ground in the vault, no wall across the road, a view out of each end |
+| 15-20 m above the road before it (the chase camera's view) | Over a tunnel a mountainside, not a box; over a gallery one slope from the roof up, the same colour as the ground beside it |
+| Beside each end, 8 m uphill, 9 m up | A gallery's headwall closes the end: no daylight between the earth, the wall and the slope |
+| From the valley side, 25 m out | No ridge, step or line of grey teeth along the top; no stone retaining walls near a tunnel |
+| Any road that passes above or beside it (after a hairpin) | The road keeps its own verge and slope: no rock over it, no sheer face at its edge |
+
+Workers keep the old code after an edit: reload the page fully, not with hot reload.
+
+### If you see this, look here
+
+| What you see | Cause it had | Where |
+|---|---|---|
+| Sky or slope showing through above a portal | Ground triangles at the mouth dropped whole | `inMouth`, `mouthRoad`, `clipAbove` / `MOUTH_TOP` in `terrainChunk.ts` |
+| A box over the bore, ending in a vertical cut | Rock shaped on the nearest road; mountain flattened by the road bench | `findMasses`, `overStructure`, `mountain` (rules 2-3) |
+| Walls or sheets inside the bore | Ground shaped by a road deep inside the tunnel | `buried`, `groundHash` (rule 1); the bore check in `structureGround.test.ts` |
+| Rock over a road beside the tunnel | That road taken for the tunnel's approach | approach flags in `findMasses` (index-based, 64 m), `openCap` (rule 6) |
+| The rock only starts at the portal | DEM lower than the road there | `nearestApproach`, `APPROACH_ROCK`, `APPROACH_FACE` (rule 4) |
+| Stone retaining walls in the cut by a portal | Hairpin walls planned there | `nearTunnel`, `TUNNEL_ROCK` in `retainingWalls.ts` (rule 5) |
+| Sawtooth combs of pale triangles along a crease | Fixed checkerboard diagonals | `crossSplit` (rule 12) |
+| A second green on a gallery's roof | Fixed earth colour, or the tan verge colour | `buildGallery` earth colour, `COVER_TINT_LAT` (rule 8) |
+| Daylight at a gallery's end | No headwall | `buildGalleryHead` |
+| Grey steps along the top of a gallery | Ground poking through the earth behind the wall; a ridge in the slope | `underGallery` (2.5 m), the gallery branch of `overStructure` (rule 8) |
+
+### Numbers
+
+| Constant | Value | What |
+|---|---|---|
+| `ROAD_HALF_WIDTH` | 3.8 m | Asphalt half width |
+| `BORE_HALF` | 4.7 m | Bore and gallery half width |
+| `BORE_CROWN` | 6.2 m | Top of the vault over the road |
+| `ROOF` | 8.6 m | Least rock over the road in a tunnel; where a gallery's slope starts |
+| `MOUTH_TOP` | 9.0 m | Ground at a mouth is kept above this (the portal wall's top is 9.6 m) |
+| `BURY` | 12 m | A tunnel's road further in than this does not shape the ground |
+| `MASS_RISE`, `MASS_HUMP` | 0.8, 18 m | Rock rising in from each portal, and how much higher it gets |
+| `MASS_SHOULDER` | 26 m | Highest rounded shoulder on a tunnel's uphill side |
+| `MASS_FACE` | 0.9 | Fall per metre past a portal (1.35 on the valley side) |
+| `MASS_REACH` | 110 m | How far the rock reaches across |
+| `APPROACH_ROCK`, `APPROACH_FACE` | 65 m, 3 in 1 | The rock face before a portal: length and steepest slope |
+| `SMOOTH_STEP` | 6 m | The blur round tunnels |
+| `TUNNEL_ROCK` | 120 m | No retaining walls this close to a tunnel |
+| `PORTAL_WING` | 6 m | Portal wall reaches this far past the bore each side |
+| `COVER_TINT_LAT` | 8.3 m | A gallery's earth takes its colour no nearer the road than this |
+
+Change one of these and every road with a structure changes: run `structureGround.test.ts`
+and look at Mangart (five tunnels, roads above and beside them) and Giau (three galleries,
+one 179 m long) again.
 
 ## Hairpins and the ground mesh
 
@@ -746,6 +1085,403 @@ within 150 m of the road), and writes `src/routes/real/towns/<id>.json`:
   measured on the track's line. A town renamed or added in `build.mjs` needs `--fetch`.
   `src/world/realTowns.test.ts` checks each town against its file (slow, ~3 min).
 
+## Real loops
+
+Closed laps on real roads for the Free ride landscapes (plan, decisions and every loop's
+research: `docs/FREE_RIDE_LOOPS.md`). Built with
+`node scripts/real-track/build-loop.mjs <id>` from a config in `scripts/real-track/loops.mjs`.
+What differs from the real climbs:
+
+- **The line.** BRouter routes through the config's via points, the first being the start
+  (profile `fastbike`, or `car-eco` where `fastbike` takes cycle paths or farm tracks:
+  Cellar Ridge, Drystone Plateau, Hollow Lake, Twin Tarns, Lakewall Pass). Its answer
+  (OpenStreetMap geometry and way tags) is kept in `data/osm/loop-<id>.json`; delete it to
+  route again. A dead end ridden out and back is cut, and so is a turn the router takes
+  through a junction's slip-road loop (the line crosses itself within 800 m: the circle is cut
+  at the crossing). The build stops on anything not paved:
+  a surface of gravel, dirt, ground, grass and the like, a footway, bridleway or steps, or a
+  track, path or cycleway without `surface=asphalt|concrete|paved`. So paved farm lanes and
+  cycle roads count (Peatland Plateau uses asphalt forest lanes). Via points are moved until
+  the router stays on paved road and does not double back. Corners are rounded as on the
+  climbs (1 m points, Gaussian blur 2.5 m, bends widened to 7 m), on a closed ring.
+- **The road height.** A loop has no published profile, so (decided by Domen, 2026-12-09) the
+  height comes from the terrain data: Terrain Tiles sampled every metre along the line. The
+  30 m data is noisy along a road on a slope, and plain smoothing kept the noise as fake
+  climbing (Reservoir Ridge came out 765 m against 443 m measured on the router's profile).
+  So: Gaussian σ 15 m, then total-variation denoising on 5 m points (Chambolle, λ 300,
+  `TV_LAMBDA` to tune), which flattens small bumps and keeps real climbs, then Gaussian σ 45 m
+  (`SIGMA_Y`). Bridges and tunnels (from the way tags) are carried in a straight line. Where
+  20 m would be over 15.5 % the profile is smoothed again there, and a forward/back grade
+  clamp is the last resort. National LiDAR can replace the tiles where it is free and
+  reachable (the Slovenian ARSO portal was down). Expect about ±10 % on the climbing.
+- **Climbs** are found on that profile (the same rule as `data/loops/measure.mjs`: split where
+  the road drops 25 m below its high, flat ends trimmed, kept from 50 m and 2.5 %). Only those
+  over 3 % on average are timed; gentler ones are printed as "rise" and stay plain road. The
+  config names them in riding order; the build stops if it finds a different number, or if
+  the ride starts on one. A config can instead place every climb by hand (`km: [from, to]`,
+  set from the profile after a ride-through): the start moves to the foot within 80 m (the
+  last point within 0.5 m of the low, so not onto the flat before it), the end to the first
+  point of the top, and each must still average over 3 %. That is how a climb is cut to its
+  steep part, split at a flat middle, or a short bump is timed (Cellar Ridge, 0.44 km; the
+  Hill climb race only lists climbs of 2.5 km or more from generated loops, and no real loops).
+  Each climb is a section; the road between climbs is a section.
+- **Nature is the landscape's** (decision 5): the loop file carries the landscape's scenery
+  values and tree set, and no land-cover grid, so forest and meadow follow the generated
+  pattern. The real ground shape and water stay.
+- **Lakes.** OpenStreetMap `natural=water` over 2 ha within 300 m of the road (Overpass,
+  cached in `data/osm/loop-<id>-lakes.json`; rivers left out, multipolygons joined). Water
+  level: the median of the terrain inside the outline (over water the data is the flat
+  surface), never above the road beside it less 0.8 m. A polygon the road crosses is left
+  out (a bridge or a bad outline). They are `track.places.lakes`, drawn and carved like the
+  real climbs' lakes; the label is plain ("lake 1"), no real name.
+- **Names are made up.** Towns are streets at the real village centres with made-up names;
+  a village whose centre is more than 700 m from the road is left out. `realPlaces` in the
+  config lists the real names, and `loops.test.ts` fails if one shows.
+- **Terrain grids** as on the climbs (25 m within 4 km, 100 m to 15 km, pulled onto the road).
+- **In the game** a loop is listed in its landscape after the generated loops (from
+  `loopIndex.json` until the file arrives). The track has `loop: true`: the minimap does not
+  treat section 2 as the way back. Card picture: `public/route-previews/<id>.jpg`, a
+  400×225 still of `/preview.html?scene=road&id=<id>&km=..&h=30&pitch=-10&t=golden` in an
+  800×450 window.
+
+### The landscape loops (built 2026-12-09)
+
+Length and climbing as the game counts them. Real places stay in `scripts/real-track/loops.mjs`.
+
+| Loop | Landscape | km | m up | Timed climbs (km, %) | Lakes |
+|---|---|---|---|---|---|
+| Belltower Hills | Green Hills | 20.3 | 366 | Vine Ramp 1.0 km 5.0, Lower Ridge 2.8 km 3.5, Belltower Ridge 1.3 km 8.1, Chapel Rise 1.2 km 4.8 | – |
+| Steepbank Valley | Green Hills | 25.1 | 448 | Steepbank Wall 1.9 km 8.8, Hollyside Rise 0.6 km 5.2, Hollyside Kick 0.8 km 7.7 | – |
+| Cellar Ridge | Green Hills | 32.1 | 419 | Press House Kick 0.4 km 9.2, Vine Ridge 3.7 km 3.8, Cellar Rise 1.5 km 4.6 | 1 |
+| Whitecrag Hill | Limestone Hills | 13.2 | 183 | Whitecrag Climb 3.8 km 4.1 | – |
+| Drystone Plateau | Limestone Hills | 27.5 | 254 | none | – |
+| Peatland Plateau | Sprucelands | 13.6 | 202 | Moor Road 2.0 km 6.2 | – |
+| Darkwater Shore | Sprucelands | 21.6 | 403 | Shore Rise 1.3 km 6.1, Ridge Road 4.0 km 5.6 | 2 |
+| Hollow Lake | Sprucelands | 18.9 | 304 | Hollow Climb 5.2 km 4.7 | – |
+| Reservoir Ridge | Sprucelands | 36.2 | 546 | Fir Ridge 2.1 km 5.2, Abbey Climb 1.3 km 8.1 | 3 |
+| Twin Tarns | Sprucelands | 36.3 | 716 | Tarn Steps 2.7 km 6.3, Greystone Col 5.0 km 6.3 | 2 |
+| Sunflat Basin | Desert | 20.6 | 54 | none | – |
+| Scarlet Escarpment | Desert | 23.5 | 408 | Sandstone Drive 6.7 km 4.8 | – |
+| Lakewall Pass | High Mountains | 38.2 | 843 | Lakewall Pass, Lake Shelf, Saddle Rise (found) | 2 |
+
+Darkwater Shore: the reservoir's far shore is a gravel path and the paved road above it, like
+the roads up to the hill villages north and east, is a dead end. So the loop rides the near
+shore, goes into the next valley north and comes back over the hills (decided 2026-12-09).
+Hollow Lake is ridden the other way round from the lake road, so its long descent is the
+climb; two slip-road circles at main-road junctions (km 1.3 and km 15.6) are cut; its own lake is more than 300 m from the road, so it is not drawn. Sunflat Basin
+starts on a straight north of the town roundabout, not on it.
+
+### Belltower Hills (G1, Green Hills)
+
+Real road: the vineyard hills of Goriška Brda in Slovenia, with a few km in Italy. 20.3 km,
+about 400 m of climbing as the game counts it, 59–304 m. Start at the foot of the descent after
+the old second climb (`13.56013,45.96415`), so the ride opens on the valley lane. Climbs: 1.3 km
+at 4.2 %, 6.8 km at 3.5 % to the crest village, 1.3 km at 5.0 %. The steepest stretch is a
+13–14 % descent from the last hilltop hamlet (km 17.4–17.8). Routed through ten via points on
+the measured line: the first plan's waypoints sat on gravel tracks and the router rode two
+dead ends. Seven villages, all renamed.
+
+## Real routes (list A)
+
+Famous loops on their real roads, with their real names, towns, tunnels and bridges, in a Free
+ride category of their own ("Real routes"). Same builder as the loops
+(`node scripts/real-track/build-loop.mjs <id>`), configs in `scripts/real-track/routes.mjs`,
+output in `src/routes/real/routes/<id>.json`. Plan, decisions and the as-built table:
+`docs/FREE_RIDE_LOOPS.md` §4. What differs from a landscape loop:
+
+- **Road height from a national terrain model** (`lidar` in the config, sources in
+  `scripts/real-track/roadheight.mjs`): IGN RGE ALTI 1 m (France), MDT05 5 m (Spain), the
+  Lombardy DTM 5 m, USGS 3DEP (1 m in the Bay Area), AHN 0.5 m (Netherlands), Wallonia 0.5 m,
+  the Environment Agency 1 m (England), Vicmap 10 m (Victoria). Sampled every 10 m; a list of
+  sources fills the gaps of the first (Vaals: AHN, then Wallonia). Less smoothing than the 30 m
+  data needs (σ 12 m, λ 40). Why: the tiles mix lakes, cliffs and forest canopy into the road
+  (a 13 % pitch on the flat Annecy shore road; 20-37 m of canopy on the Dandenongs).
+- **Bridges and tunnels** from OpenStreetMap (Overpass, ways tagged bridge or tunnel within
+  20 m, cached in `data/osm/route-<id>-works.json`): a point within 5 m of such a way and
+  running along it is on the structure; runs of 3 m or more are carried straight. `works.mjs`
+  reads the same file for the tunnels, galleries and bridges the game draws.
+- **Published profiles over the climbs** (and descents, `descents` in the config) where one
+  exists; kilometres longer than 1 km take their shape from the terrain model within ±3 % of
+  the published grade, the printed heights at both ends stay. A climb with no published
+  profile from that side keeps the terrain model (`profile: { lidar: true, sources }`) and is
+  checked against the published length, gain and steepest 100 m (Talloires, Camerig, Els
+  Àngels). With profiles all the way round (Sella Ronda, `allRound`) the leftover height is
+  spread over the lap.
+- **Grids pulled onto the road** by the difference between the road and the 30 m tiles under
+  it (not the terrain model under it, which is the road), leaving out bridges and tunnels, so
+  the ground near the road is the same survey as the road and a deck does not lift its valley.
+- **Real nature**: land cover (`cover.mjs`, run at the end of the build; `NO_COVER=1` skips),
+  real towns with their OpenStreetMap houses (`buildings.mjs <id> --fetch`), the sea from the
+  OSM coastline (`sea.mjs`), lakes as on the loops but with their names kept internal.
+- **Order after a (re)build:** `build-loop.mjs` (with cover) → `works.mjs <id>` →
+  `buildings.mjs <id>` → `check-loop.mjs <id>` (strays from the mapped road, every turn over
+  60° with its roads, close passes, road against the ground grid, steepest 20 m) →
+  `npm run route-index`.
+- `surfaceOk: [[lon, lat, why]]` excuses a stretch the paved check flags within 30 m of a point
+  (a speed table mapped as fine gravel in Veyrier-du-Lac).
+- **Labels.** `region` (Dolomites, Mallorca, Lake Como...) and `country` go into the route file
+  and `routeIndex.json`; the Free ride card shows them under the name. `route-meta.mjs <id>`
+  writes the labels, towns, `roadside` and scenery from `routes.mjs` into a built file without
+  routing it again (use it when only those changed).
+- **Rounded bends** (`roundBends: true`): a centripetal Catmull-Rom curve through every mapped
+  node instead of straight pieces between them, where OSM maps a winding road with nodes far
+  apart (Old La Honda: 20 m on average, up to 100 m). It passes through each node.
+- **Wooded homes** (`woodedHomes: true`, `cover.mjs`): residential land under WorldCover tree
+  cover stays forest (houses in the redwoods above Woodside); elsewhere it is built ground.
+- **Not a tunnel / underpass** (`works.mjs`): `NOT_TUNNELS` drops a way OSM tags as a tunnel
+  that is a bridge over the road (the railway over the GIV-6701 at Bordils). `UNDERPASSES`
+  marks a short tunnel under a ski piste (the two below the Passo Pordoi): `RoadWork.underpass`,
+  and the field shapes a low bank of earth `ROOF` over the road, level over the portal wings (7 m past the bore) and then falling at 0.35 to both sides
+  and 0.9 past the portals, with no hump, shoulder, approach rock face or DEM mountain.
+- **Towns** may set `reach` (metres): only houses that close to the road are kept (Celrà's
+  street front, Bordils' houses on the plain road). Industrial sheds are not houses.
+  `buildings.mjs` fetches a town missing from its cache on its own.
+
+### Side roads (look only)
+
+The roads the route meets or passes, from OpenStreetMap, drawn so a real route is not a lone
+ribbon through the fields. They are never ridden, but a paved one is built like the ridden road:
+on its own levelled bench, a little proud of the ground, joined to the ridden road at its height.
+
+- **Data:** `node scripts/real-track/sideroads.mjs [id] [--fetch]`. One Overpass query for
+  every highway within 400 m of the line (cache `data/osm/sideroads-<id>.json`, with tags and
+  geometry, so a re-run needs no `--fetch`), kept within its class's reach of the route
+  (motorway to tertiary 400 m, residential 220 m, service and track 140 m). Not kept: tunnels,
+  bridges longer than 25 m (`SHORT_BRIDGE`; a culvert or a brook's bridge stays, so the road does
+  not break there) and other layers, areas, parking aisles, drive-throughs, private service
+  roads, footways, paths and cycle paths. Width: the way's `width` (or `width:carriageway`)
+  tag between 2.5 and 12 m, else `lanes` × 3 m, else the class (primary 7, secondary 6.5,
+  tertiary 6, unclassified and residential 5, service 3.5, driveway 3, track 3). Paved from
+  `surface`, else a track's `tracktype=grade1`, else paved for roads for cars. The part of a way
+  on the ridden road's asphalt (within 3.8 m + 0.2 of its line) is cut; a way that comes in to
+  the road keeps its own path to the road's edge for up to 40 m (`APPROACH`), so a lane running
+  alongside before it turns in still reaches the junction (`j` bit 1 start, bit 2 end). Output
+  `src/routes/real/sideroads/<id>.json`: `{roads: [{w, s (1 gravel), j, p: [x, z, ...]}], rings:
+  [{x, z, r, w}]}` (roundabouts: see "Junctions" below). Re-run after a rebuild (positions are in
+  the route's frame).
+- **Profile** (`planSideRoads`, first thing in `buildScenery`): every 4 m along the road the
+  ground's height plus `SIDE_SINK` (0.22 m), smoothed along the road (Gaussian, 10 m paved, 6 m
+  gravel). Wider roads go first. A road takes exact heights ("pins"): at a junction the ridden
+  road's (its asphalt is 2 cm over that, so the mouth lies just under it), and where it runs onto
+  an earlier, wider side road that road's height less 1.5 cm (never within 8 m of a junction with
+  the ridden road, which wins there). Between two pins the change is eased from one to the next;
+  past the outer ones it fades over 14 to 80 m, no steeper than 10 %.
+- **Ground** (`TerrainField.setSideRoads`, `FieldInput.sideRoads` for the workers): within the
+  road's half width plus 1.3 m (0.5 m for gravel) the ground is `SIDE_SINK` under the road,
+  easing back to the hillside over 9 m (4 m for gravel). Not on the ridden road's own shelf
+  (within 3.8 + 0.6 to 2.4 m of it, faded), not over a tunnel or gallery and round its portals,
+  and applied after the structures, so a road over a tunnel's hill lies on that hill.
+  Within `MOUTH_FAR` (3.8 + 7 m) of the ridden road the bench follows the ridden road instead
+  (`mouthHeight`): its own height along its grade from `MOUTH_NEAR` (3.8 + 0.4 m) in, easing to the
+  side road's out to `MOUTH_FAR`. On a structure only where the two are within 1.5 m (a road at a
+  bridge's end meets it; one under a bridge or over a tunnel keeps its height).
+  `meshStep` refines an 8 or 16 m ground cell to 4 m, or 2 m, where its two triangles would stray
+  more than 0.12 m above the bench (or 0.3 m below) on the road (`sideMesh`, cached; the chunk
+  builder stitches it to coarse neighbours). That adds about 5–10 thousand triangles per square
+  kilometre round the rider.
+- **Drawing** (`buildSideRoads`): sections every 4 m. Paved: asphalt (same colours as the ridden
+  road), a 0.8 m gravel shoulder dropping 0.15 m and an earth edge 0.3 m out and 1 m down into the
+  ground; a dashed centre line from 5.5 m wide, edge lines from 6.5 m. Gravel: a plain strip with
+  a low edge in its own colour. Where the drawn ground still pokes through the middle of the
+  asphalt a section is lifted to clear it, eased over three sections each way (under 1 % of
+  sections; the edges are left alone, a higher road alongside is a bank against the verge). At a
+  junction with the ridden road the mouth flares out by up to 3 m (1 m gravel) over 9 m, on each
+  side only as far as that side faces the ridden road (a shallow merge would otherwise spread over
+  the grass), the shoulder narrows to nothing, and a last section runs 1.4 m on toward the ridden
+  road's centre under its asphalt. Within `MOUTH_FAR` of the ridden road the strips are cut into
+  ~1 m cells and every corner takes `mouthHeight` from the ridden road's nearest point (searched
+  round the section's nearest sample, `MainRoad`): on its asphalt the mouth lies 1 cm under it at
+  that very spot, so on a graded or bending road no corner of a flared mouth comes up through it
+  (a flat section across the mouth did, by the grade times the flare). Where another road's surface is on a shoulder, that shoulder
+  is left out (the two meet asphalt to asphalt). Sections whose edges would cross on a tight bend
+  are drawn in (`unfold`, like `asphaltReach`). One mesh per 400 m cell, hidden past 1.8 km.
+- **Around them:** each junction is a `Junction` with `half` (the mouth's width): no yard, rail,
+  fence or summit chute rail across it; `occupySideRoads` keeps houses and trees off the road
+  and its shoulders. Nothing stands on a side road, its shoulder or a mouth's surface
+  (`field.onSideRoad`, part of `blocksProp`):
+  - Every static prop (`Props.place`, guard set by `keepPropsOff`): its footprint's centre and
+    corners (the model's box) must be off the asphalt and half a metre of bench, unless 3 m or
+    more above or below it. Lamps, bins, parked cars (a yard's car at Els Àngels, an apartment
+    block's at Sella), hedges, fence bays and houses.
+  - Town pavements are tested every metre and leave out any stretch over a side road; the
+    town's name boards move out (up to 30 m) to where neither post stands in one.
+  - Bridge parapets and their kerb stop where a side road's surface at deck height comes in
+    (a road passing under keeps them): the parapet ran into the mouth after Ghisallo's first
+    bridge.
+  - Arches (start, climb start, summit, 1 km banner) move along the road (nearest first, up to
+    40 m) until both legs are clear: Ghisallo's climb-start arch stood across a roundabout. The
+    race finish arch stays on its line; its barriers leave mouths open.
+  - Hairpin plates move round their bend, the summit board up to 60 m past the line, kilometre
+    stones on past a mouth; a climb's stone wall blocks leave it out; fence and rail posts skip it.
+  - A town's traffic lights and their zebras move along the street (up to 36 m from its centre)
+    to the first spot where no pole stands in a side road's mouth and no zebra crosses one; a
+    town with no such spot has no lights.
+- **Test:** `src/world/sideRoads.test.ts`, every real route: towns, farms, motorhomes and car
+  parks built on the field World builds put no geometry 0.25 to 2.5 m above a side road's
+  asphalt; under 1 % of sections with drawn
+  ground over the asphalt and never by 1 m, under 2 % lifted, under 3 % with the earth edge short
+  of the ground, every junction at the ridden road's height, and every asphalt vertex of every side
+  road: under the ridden road's asphalt wherever it is on it, and the drawn ground under it beside
+  the ridden road; every roundabout island, splitter island and sign clear of the ridden road's
+  asphalt, and no centre line where it rides a roundabout.
+
+### Tidying the side roads (`tidy` in `sideroads.mjs`)
+
+OpenStreetMap maps every carriageway, slip and turning circle, and cutting ways at the ridden
+road leaves pieces. Drawn as they came, a route had short roads ending in the grass, roads
+stopping a few metres short of the ridden road, a second carriageway running beside it, side
+roads zigzagging up hillsides no one would drive, and four-lane roads drawn as two strips
+(reported 2026-12-10). The builder tidies each route's roads before writing them, in this order,
+and prints what it did per route:
+
+- **Beside the ridden road:** way points within `BESIDE_GAP` (10 m) of its edge and running
+  along it (|cos| > 0.92) are not drawn (the ridden road's other carriageway, a frontage lane);
+  a piece under 60 m cut off by that is dropped.
+- **Dual carriageways as one road** (`mergePairs`): two one-way roads in opposite directions,
+  within 26 m and within ~30° of parallel, for at least 20 m, become one two-way road on their
+  midline (the shift smoothed over 10 m each way, an end on a roundabout put back on its edge);
+  the second one's paired part is dropped and what is left of it is kept as its own pieces.
+  Ring arms (both ending on the same roundabout, an entry and an exit round a splitter island)
+  pair from 32 m apart and at any angle up to ~70°. So a four-lane road is one road of the wider
+  one's width, not two.
+- **Small closed loops** (turning circles that simplify to a point) are left out.
+- **Hillsides** (`onSteepSlope`, on the route's terrain grid): a road over 30 m with 35 % of its
+  length on ground falling more than 15 % (`HILL`, the fall line over 20 m), with 40 % on ground
+  steeper than 45 % across it, or with two hairpins or more (turning back over 120° within 20 m)
+  on ground 20 % steep across it on average. Whether or not it joins the ridden road: with no
+  houses drawn along them, real lanes wandering up a meadow or a wooded slope looked like scars
+  (Ghisallo km 3.6, reported twice). This leaves a lot fewer roads on the mountain routes (Col de
+  Vence 438 → 119, Ghisallo 379 → 111, Sella Ronda 287 → 127) and few changes on the flat ones.
+- **Slips** (`SLIP`, 45 m): a link under 45 m between the ridden road and a roundabout the ridden
+  road goes through (it is part of that junction, drawn by the ring and the mouth).
+- **Loose ends carried on** (`looseEnds`, `reachRoad`): an end touching no road or ring within
+  20 m of the ridden road's edge is carried on to it, 2 m steps turning toward it (at most 0.21
+  rad a step, 45 m in all), and joins it (`j` bit 1 or 2).
+- **Stubs**: a road under 60 m (`STUB`) with a loose end, one under 120 m (`LONE`) with both ends
+  loose, and a group of roads joined only to each other and the ridden road under 60 m in all
+  (`smallGroups`; not one on a roundabout). Repeated (up to 8 rounds) until nothing changes, as
+  dropping one can leave the next loose.
+
+Test: `sideRoads.test.ts` (every route: no loose end shorter than 59 m, no loose end within
+3.8 + 12 m of the ridden road, no side road running beside it for 30 m or more, none with
+45 % of its length on ground over 15 % on the terrain grid).
+
+### Junctions: roundabouts, splitter islands, markings and signs
+
+Drawing every OpenStreetMap way as its own strip made a mess where several meet: a roundabout
+mapped as five ring ways came out as five short roads with their own shoulders, flares and
+centre lines over each other, and the second carriageway of a split approach as a road
+overlapping the ridden one with gravel and earth between them. Junctions are now drawn as built.
+Dimensions from the US roundabout guide (FHWA / NCHRP 672) and the British DMRB CD 123: single-lane
+roundabouts 27 to 55 m across, mini ones under 24 m; a mountable apron round the island for
+lorries; splitter islands at least 15 m long; give-way control at a minor road, its line at the
+edge of the major carriageway.
+
+- **Roundabouts** (`sideroads.mjs` → `rings` in the side-road file, `RouteDef.sideRings`;
+  `world/roundabouts.ts`). Ways tagged `junction=roundabout|circular` are joined end to end into
+  rings; a ring that goes at least 85 % of the way round (`RING_CLOSED`) is one roundabout: its
+  centre, the radius of its centre line and its width (tags, kept between 6 and 9 m). Its ways are
+  no longer roads, and every road that comes in stops 0.3 m inside its outer edge (`j` bit 4 at
+  the start, 8 at the end) with a flared mouth toward its centre. In the game (`planRing`) the
+  ring's surface is a plane fitted to the ridden road where it rides round it (to the ground
+  elsewhere, no steeper than 7 %), so it meets the ridden road flush, and near the ridden road it
+  takes its height (`mouthHeight`) like a mouth. The island is as big as the ring allows but its
+  kerb keeps 0.6 m off the ridden road's asphalt: a 1.4 m apron of setts behind a 7 cm kerb, then
+  grass behind a 20 cm kerb, a low mound, a tree on a big island and shrubs round it. Under 1.2 m
+  of room it is a mini roundabout with a painted white dome (left out where the ridden road
+  covers the middle). A white edge line runs round the outside, broken where a road comes in;
+  shoulder and earth edge like a side road's. The ground is levelled under ring and island (the
+  island's bench tilts with the ring). The arms take the ring's height (pins, like a wider road).
+- **The ridden road through a roundabout** (`plan.marks`, `world/roadMarks.ts`, `buildRoad(route,
+  marks)`): no centre line, and on the island's side no edge line, gravel shoulder or bank (the
+  ring's asphalt runs on to the apron). Rails, fences and pavements leave it open (a `Junction`
+  over the run, both sides).
+- **Splitter islands** (`isleBeside`, `islandStrip`): where a paved side road runs beside the
+  ridden road (within 0.9 of parallel, at the same level) 0.5 to 6 m apart edge to edge (the
+  other carriageway of a split approach, a slip lane), the gap is an island: kerbs 15 cm high
+  along both sides and across both ends, grass on top (paved under 2 m wide), its kerb 0.12 m off
+  the ridden road's edge. Closer than 0.5 m the two are one carriageway: the side road's asphalt
+  runs on 0.6 m in under the ridden road's edge, with no shoulder between them.
+- **Markings:** a broken edge line on the ridden road across every paved mouth (2 m on, 2 m off),
+  and a give-way line (0.5 m dashes) across the lane coming in at the mouth of every road 4.5 m
+  wide or more, at the ridden road's (or ring's) edge: the lane on the right of the way in, on the
+  left where they drive on the left (`drivesLeft`: England and the rest of that list), the whole
+  width on a road with no centre line.
+- **Signs** (`world/junctionSigns.ts`, one mesh per 400 m cell, hidden past 900 m): a give-way
+  triangle a section back from each of those mouths, beside the lane coming in; a roundabout
+  warning (blue disc with three arrows over a give-way triangle) 30 m before each roundabout on
+  the ridden road, both ways; a chevron board on the island facing every road coming in; a
+  keep-right bollard at each end of a splitter island wide enough; a direction board 50 m before
+  a junction with a road 6 m wide or more, both ways, arrow toward its side, bars for the text (no
+  names), blue in Italy and the Low Countries, green in the US, white elsewhere. A sign stands
+  only where it is clear of every road and verge (and 1 m off the ridden road's asphalt), never
+  on a structure, and never two in one spot.
+
+### Junction mouths: one surface from the ridden road's edge
+
+A flared end laid over the ridden road left both faults a rider sees at once: gravel and earth
+showing in the corners between the two roads, and two layers of asphalt fighting where they
+overlapped (reported at Sóller km 34.3 and at the Passo Gardena gantry on the Sella Ronda,
+2026-12-10). A paved mouth is now built the way a junction is built: the ridden road's edge is
+opened, two kerb returns curve from it into the side road's edges, and one surface fills the
+space between, stitched to the ridden road's edge on one side and to the side road's own section
+on the other. Code: `world/junctionMouth.ts` (shape), `world/sideRoads.ts` (`planSideRoads`,
+`drawMouth`), `world/road.ts` (openings).
+
+- **The ridden road's frame** (`RoadFrame`): a point is (s, v), metres along the ridden road and
+  out from its centre on the junction's side, mapped exactly as `road.ts` draws it (`roadPoint`:
+  the 4 m segments, the inner edge drawn in on a tight bend), and back by Newton's method. Every
+  side-road section the mouth uses must map back within 5 cm; the mouth stops at the first that
+  does not (the frame folds deep inside a hairpin) and needs at least three.
+- **Kerb returns** (`kerbReturn`): on each side a circle tangent to the ridden road's edge
+  (v = 3.8 m) and to the side road's edge. Radii from the usual curb returns: 6 m on a road 5.5 m
+  wide or more (least 2.2), 4 m on a lane, 2.5 m on a track (least 0.8), cut by a fifth until the
+  circle fits within 40 m along the edge and its tangent within six sections of the side road. A
+  side road that stops short of the ridden road is carried on to it first (`reachMain`, up to
+  16 m, turning at most 25° per 4 m step).
+- **The surface** (`mouthGrid`): a Coons patch in (s, v) between the ridden road's edge, 0.3 m in
+  under its asphalt (`MOUTH_TUCK`), the two returns and the side road's section at the cut (the
+  first section clear of both returns and 1 m off the edge, at most 18 sections in). Smoothed,
+  and refused (plain flared end instead) if any cell folds. Heights: on the ridden road's
+  asphalt the drawn plane there, 5 mm under it; out from it the side road's own height, eased in
+  between `MOUTH_NEAR` and `MOUTH_FAR`. The side road's material has a weaker polygon offset than
+  the ridden road's (`SIDE_DEPTH`), so where the two meet the ridden road's asphalt is on top.
+- **Openings** (`RoadOpening`, `buildRoad(route, marks, openings)`): along the mouth (sA to sB)
+  the ridden road draws no gravel shoulder or earth edge on that side; the mouth's own verge
+  starts from the ridden road's edge section there (`roadEdgeSection`) and turns into the side
+  road's shoulder at the cut. Its edge line is broken across the mouth (`plan.marks`).
+- **Two ways into one mouth** (a road mapped as two ways meeting at the junction): the second
+  ends in the first's mouth, 4 cm under its surface, with no mouth of its own; the mouth's verge
+  is not drawn over it.
+- **No give-way where traffic leaves:** a one-way road whose traffic runs away from the junction
+  (`o` in the side-road file, from the way's `oneway` tag) gets no give-way line or sign. A
+  slip road that joins at under ~35° (`TAPER_COS`) is a taper: no flare, no give-way.
+- **Ground:** the field gets a bench along each return and across every other row of the
+  surface, so no ground comes up through it.
+- **At a roundabout** (`RingFrame`): the same mouth, in the ring's own frame instead of the
+  ridden road's. s runs round the ring's outer edge, v out from it, through a log-polar map
+  (s = -θ·ro, v = half + ro·ln(ρ/ro), ro the outer radius), which keeps angles, so the kerb
+  returns are still circles. The ring's shoulder, skirt and edge line are left out across each
+  opening (`PlannedRing.openings`). About two arms in three get one (Annecy 24 of 27); the
+  rest are too short or meet another mouth or the ridden road's own arm, and keep the flared end.
+- **Where it is not built** (about one paved join in six): roads that run along the ridden one
+  instead of leaving it, ones too short or folding back within a few metres, and returns that do
+  not fit. Those keep the flared end tucked under the ridden road's asphalt.
+- **Test:** `sideRoads.test.ts` checks every asphalt vertex of every side road against the
+  ridden road's drawn surface (at least 2 mm under it wherever it is on it), the drawn ground
+  under the mouth beside it, and islands and kerbs clear of its asphalt.
+
+### Barrier runs (`roadside`)
+
+What lines a real road on set stretches, with the reason in `note`:
+`roadside: [{ km: [a, b] | climb: '<name>', kind: 'metal' | 'stone' | 'wood', side: 'left' |
+'right' | 'both', valley?: true, note }]`. `valley` puts it only where the ground 6 m out
+falls 1.6 m or more below the road, or 16 m out 3.5 m (past the levelled bench) (gaps up to 30 m closed, pieces under 16 m dropped).
+Never in a town, at a junction, by a climb's finish or on a structure; a hairpin's own rail
+stays. Posts on a falling verge stand on legs down to the ground; a stone parapet there on a
+masonry footing. `wood` is the timber-clad steel barrier of scenic roads (Mallorca). Sources
+per route are in its `routes.mjs` comment.
+
 ## Adding the next road
 
 1. Fetch the OSM ways for the road into `data/osm/<name>.json` (Overpass; ask
@@ -776,6 +1512,9 @@ within 150 m of the road), and writes `src/routes/real/towns/<id>.json`:
    road by its file name (`tracks/<id>.json` = climb id) and fetches it when it is needed.
    Merging two branches that each added a road: take either index, then run
    `npm run track-index` again.
+7. `node scripts/real-track/works.mjs` (add the road and its OSM files to `ROADS` first):
+   tunnels, galleries, bridges and toll booths. `--fetch` asks Overpass for toll booths again.
+   A road with a tunnel or gallery: follow "Adding a tunnel or gallery".
 
 ## Land cover at runtime
 
@@ -823,7 +1562,8 @@ data section; this is what the terrain does with it.
   so a high slope reads as stony grass, not one pale sheet; a road with
   `screeLine` (Ventoux) keeps its bare gravel.
 - **Rock tone.** `scenery.rockTone` ('pale' limestone/dolomite, 'grey' schist
-  or granite, 'dark' shale) replaces the biome's rock, dark rock and scree
+  or granite, 'dark' shale, 'limestone' the weathered mid-grey of the Mediterranean ranges,
+  so a bare top does not read as snow) replaces the biome's rock, dark rock and scree
   colours (`paletteFor` in `terrainChunk.ts`) and tints the rock props
   (`ROCK_TINT` in `terrain.ts`). Omitted keeps the biome's.
 - **Props.** Forest keeps its trees up to about 45° of real slope (they shrink
@@ -861,6 +1601,10 @@ data section; this is what the terrain does with it.
   Atlas cedar; Vršič: beech, larch, some spruce; Stelvio: larch, spruce_b for
   stone pine; Alpe d'Huez: mostly larch; Tre Cime: larch, some spruce_b. Each road's `sceneryNote` cites the
   source; `sceneryHints.test.ts` checks the names exist and reach the route.
+- **Mediterranean ground** (`biome: 'mediterranean'`, Mallorca, Col de Vence): olive and straw
+  grass with patches of red-brown soil, a dark olive forest floor, grey limestone; houses in the
+  Mediterranean style. `scenery.foliageTint` multiplies tree and bush colours (Mallorca's dusty
+  olive-grey pines and oaks).
 - **Treeline.** Cover wins over `treeline` wherever it is known, except that
   forest above it grows dwarf pine (above). Roads without cover still need the
   scenery hints in `climbs.json` (with a `sceneryNote` giving the sources).

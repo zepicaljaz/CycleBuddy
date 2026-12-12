@@ -277,7 +277,7 @@ export class Minimap {
     const reach = nearbyReachMetres(w, h, metres) + step * ROUTE_DS;
     const reach2 = reach * reach;
     const playerI = Math.min(route.count - 1, Math.max(0, Math.floor(route.wrap(session.player.s) / ROUTE_DS)));
-    const outAndBack = !!route.def.track;
+    const outAndBack = !!route.def.track && !route.def.track.loop;
     const onReturn = outAndBack && route.section[playerI] === 2;
     const segs: { x0: number; y0: number; x1: number; y1: number; color: string; rank: number }[] = [];
     // Only the grid cells around the rider, not every sample of the route. A stretch
