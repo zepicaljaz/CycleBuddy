@@ -196,7 +196,7 @@ export function climbHighlightSpans(route: Route, reverse: boolean): { start: nu
 }
 
 /** Side profile for a route card: grade colours, with the climb traced on top. Reverse mirrors the lap. */
-export function drawRouteCard(canvas: HTMLCanvasElement, route: Route, reverse = false): void {
+export function drawRouteCard(canvas: HTMLCanvasElement, route: Route, reverse = false, only?: { start: number; end: number }): void {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = Math.max(10, Math.round(canvas.clientWidth * dpr));
   const h = Math.max(10, Math.round(canvas.clientHeight * dpr));
@@ -205,7 +205,11 @@ export function drawRouteCard(canvas: HTMLCanvasElement, route: Route, reverse =
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const n = 220;
-  const along = (i: number) => (reverse ? route.length * (1 - i / n) : (route.length * i) / n);
+  // `only` draws that stretch of the road, the way it is ridden up: a real climb without its way down.
+  const back = reverse && !only;
+  const from = only?.start ?? 0;
+  const length = only ? only.end - only.start : route.length;
+  const along = (i: number) => (back ? length * (1 - i / n) : from + (length * i) / n);
   const ys: number[] = [];
   let minY = Infinity;
   let maxY = -Infinity;
@@ -216,18 +220,18 @@ export function drawRouteCard(canvas: HTMLCanvasElement, route: Route, reverse =
     maxY = Math.max(maxY, y);
   }
   const range = Math.max(1, maxY - minY);
-  const span = freeRideProfileSpan(route.length, range);
+  const span = freeRideProfileSpan(length, range);
   const base = minY - span * 0.04;
   const bar = 3 * dpr;
   const plotH = h - bar - 4 * dpr;
   const Y = (y: number) => h - bar - 2 * dpr - ((y - base) / span) * plotH;
-  const spans = climbHighlightSpans(route, reverse);
+  const spans = only ? [only] : climbHighlightSpans(route, back);
   const onClimb = (i: number) => {
     const s = along(i);
     return spans.some((c) => s >= c.start && s <= c.end);
   };
   const fillSlice = (i: number) => {
-    const g = (ys[i + 1] - ys[i]) / (route.length / n);
+    const g = (ys[i + 1] - ys[i]) / (length / n);
     ctx.fillStyle = gradeColor(g);
     ctx.beginPath();
     ctx.moveTo((i / n) * w, h - bar);
@@ -257,7 +261,7 @@ export function drawRouteCard(canvas: HTMLCanvasElement, route: Route, reverse =
   ctx.lineJoin = 'round';
   ctx.fillStyle = '#ff7f2a';
   for (const c of spans) {
-    const chartIndex = (s: number) => (reverse ? 1 - s / route.length : s / route.length) * n;
+    const chartIndex = (s: number) => (back ? 1 - s / length : (s - from) / length) * n;
     const i0 = Math.max(0, Math.floor(Math.min(chartIndex(c.start), chartIndex(c.end))));
     const i1 = Math.min(n, Math.ceil(Math.max(chartIndex(c.start), chartIndex(c.end))));
     ctx.beginPath();
