@@ -60,6 +60,7 @@ export class Hud {
         <div><small>Distance</small><b id="h-dist">0.00 km</b></div>
         <div><small>Elevation</small><b id="h-alt">0 m</b></div>
         <div><small>Avg power</small><b id="h-avg">0 W</b></div>
+        <div><small>Climb power</small><b id="h-climb">--</b></div>
         <div><small>Avg speed</small><b id="h-avgs">0.0 km/h</b></div>
       </div>
       <div class="hud-side glass" id="h-side-wrap">
@@ -274,6 +275,8 @@ export class Hud {
     this.text('#h-dist', `${(session.distance / 1000).toFixed(2)} km`);
     this.text('#h-alt', `+${Math.round(session.climbedM)} m`);
     this.text('#h-avg', `${Math.round(session.avgPower)} W`);
+    const climbW = session.climbAvgPower;
+    this.text('#h-climb', climbW == null ? '--' : `${Math.round(climbW)} W`);
     this.text('#h-avgs', `${session.avgSpeedKmh.toFixed(1)} km/h`);
 
     // Profile

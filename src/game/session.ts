@@ -69,6 +69,10 @@ export class RideSession {
   energyJ = 0;
   /** Metres of climbing already ridden. Descents do not add to this. */
   climbedM = 0;
+  /** Energy and time spent riding up the route's named climbs. */
+  private climbEnergyJ = 0;
+  private climbTimeSec = 0;
+  private readonly climbZones: readonly Climb[];
   private startS: number;
   /** Last 3 s of power. Sized for 120 updates a second, the most the window keeps. */
   private powerWindow = new RollingMean(361);
@@ -130,6 +134,7 @@ export class RideSession {
     this.state = mode === 'race' ? 'countdown' : 'riding';
     if (mode !== 'race') this.sim.started = true;
     this.climbTrackers = this.trackersForRoute();
+    this.climbZones = mode === 'race' && climb && !config.career ? [climb] : route.climbs;
     this.poses = this.sim.racers.map(() => ({ x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0, crank: 0, wheel: 0, effort: 0, visible: true }));
   }
 
@@ -171,6 +176,17 @@ export class RideSession {
 
   get avgPower(): number {
     return this.rideTime > 0 ? this.energyJ / this.rideTime : 0;
+  }
+
+  /** Average power on climbs only, part-ridden ones included. Null before any climbing. */
+  get climbAvgPower(): number | null {
+    return this.climbTimeSec >= 1 ? this.climbEnergyJ / this.climbTimeSec : null;
+  }
+
+  private onClimb(s: number): boolean {
+    const at = this.route.wrap(s);
+    for (const c of this.climbZones) if (at >= c.start && at <= c.end) return true;
+    return false;
   }
 
   /**
@@ -246,6 +262,11 @@ export class RideSession {
     }
 
     const moving = p.v > 0.3 || power > 0;
+    // Backwards along the route a named climb is a descent.
+    if (recording && moving && p.direction > 0 && this.onClimb(p.s)) {
+      this.climbEnergyJ += power * dt;
+      this.climbTimeSec += dt;
+    }
     if (recording && (this.config.mode === 'race' || moving)) {
       this.recorder.add(dt, {
         power,
