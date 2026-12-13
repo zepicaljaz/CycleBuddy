@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { prepare, type Prepared } from './batch';
-import { loft, merge, paint, roundedBox, tube, v3 } from './geometry';
+import { loft, merge, paint, tube, v3 } from './geometry';
 import type { Model } from './materials';
 import { buildCarWheel, WHEEL_BASE_R } from './cars';
 
@@ -90,35 +90,4 @@ export function parkedMotorhome(): Prepared {
     parked.set('mh', (p = prepare(model)));
   }
   return p;
-}
-
-export function organizerCar(): Prepared {
-  return parked.get('org') ?? (parked.set('org', prepare(organizerModel())), parked.get('org')!);
-}
-
-/** Race director car: a long estate with a roof bar, yellow panels and a board. */
-function organizerModel(): Model {
-  const body = roundedBox(4.7, 1.05, 1.78, 0.12, 3).translate(0, 0.92, 0);
-  const cabin = roundedBox(2.35, 0.72, 1.62, 0.1, 3).translate(-0.15, 1.72, 0);
-  const screen = box(0.85, 1.15, 1.28, 1.95, -0.72, 0.72);
-  const rear = box(-1.35, -1.15, 1.32, 1.92, -0.7, 0.7);
-  const bar = box(-0.6, 0.6, 2.08, 2.18, -0.7, 0.7);
-  const lamp = (x: number, z: number, c: THREE.Color) => ({ geom: paint(new THREE.CylinderGeometry(0.07, 0.07, 0.08, 10).translate(x, 2.22, z), c, { crease: 0.5 }), mat: 'glow' as const });
-  const board = box(-0.05, 0.05, 1.55, 1.95, -0.55, 0.55);
-  const lightsF = [box(2.28, 2.36, 0.72, 0.92, -0.62, -0.32), box(2.28, 2.36, 0.72, 0.92, 0.32, 0.62)];
-  const lightsR = [box(-2.36, -2.28, 0.78, 0.98, -0.58, -0.3), box(-2.36, -2.28, 0.78, 0.98, 0.3, 0.58)];
-  const wheels: THREE.BufferGeometry[] = [];
-  for (const x of [-1.35, 1.4]) for (const z of [-0.78, 0.78]) {
-    wheels.push(new THREE.CylinderGeometry(0.34, 0.34, 0.22, 14).rotateX(Math.PI / 2).translate(x, 0.34, z));
-  }
-  return [
-    { geom: merge([paint(body, 0xf2f2f0, { crease: 0.9 }), paint(cabin, 0xf2f2f0, { crease: 0.9 })]), mat: 'carpaint', tint: 'paint' },
-    { geom: merge([paint(screen, GLASS, { crease: 0.5 }), paint(rear, GLASS, { crease: 0.5 })]), mat: 'glass' },
-    { geom: merge([paint(bar, 0x1c1d22, { crease: 0.5 }), paint(board, 0xf4c400, { crease: 0.4 })]), mat: 'gloss' },
-    lamp(-0.25, -0.45, new THREE.Color(3.4, 2.8, 0.2)),
-    lamp(0.25, 0.45, new THREE.Color(3.4, 2.8, 0.2)),
-    { geom: merge(lightsF.map((g) => paint(g, new THREE.Color(3.2, 3.1, 2.7), { crease: 0.5 }))), mat: 'glow' },
-    { geom: merge(lightsR.map((g) => paint(g, new THREE.Color(0.9, 0.05, 0.04), { crease: 0.5 }))), mat: 'glow' },
-    { geom: merge(wheels.map((g) => paint(g, 0x1c1c1e, { crease: 0.8 }))), mat: 'rubber' },
-  ];
 }

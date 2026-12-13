@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import type { Route } from '../routes/route';
 import { InstancedModel } from './batch';
+import { ESTATE_SPEC, wheelMatrices } from './cars';
 import { motorcycle } from './motorcycle';
-import { organizerCar } from './motorhome';
+import { organizerCar, organizerWheel, ORGANIZER_PAINT, type OrganizerLivery } from './organizerCar';
 import { placement } from './geometry';
 import type { LaneUser } from './traffic';
 import type { TerrainField } from './terrainField';
 
 const _m = new THREE.Matrix4();
+const _wheels = Array.from({ length: 4 }, () => new THREE.Matrix4());
 const TAIL_GAP = 14;
 
 /** Where the tail bike sits. In a time trial it waits at the ramp until the last rider leaves, then follows that rider. */
@@ -28,45 +30,40 @@ export function tailAnchor(riders: LaneUser[], ramp?: { s: number; dir: 1 | -1 }
 export class RaceConvoy {
   readonly group = new THREE.Group();
   private org = new InstancedModel(organizerCar(), 1);
+  private orgWheels = new InstancedModel(organizerWheel(), 4);
   private nose = new InstancedModel(motorcycle(true), 1);
   private tail = new InstancedModel(motorcycle(true), 1);
   private on = false;
   private orgS = 0;
   private noseS = 0;
   private tailS = 0;
+  private spin = 0;
   private init = false;
 
   constructor() {
     this.group.name = 'race-convoy';
-    this.group.add(this.org.group, this.nose.group, this.tail.group);
-    this.org.count = 0;
-    this.nose.count = 0;
-    this.tail.count = 0;
+    this.group.add(this.org.group, this.orgWheels.group, this.nose.group, this.tail.group);
+    this.hide();
   }
 
-  setEnabled(on: boolean): void {
+  /** Career races get the red car, Hill Climb races the blue one. */
+  setEnabled(on: boolean, livery: OrganizerLivery = 'hillclimb'): void {
     this.on = on;
     this.init = false;
-    if (!on) {
-      this.org.count = 0;
-      this.nose.count = 0;
-      this.tail.count = 0;
-      this.org.commit();
-      this.nose.commit();
-      this.tail.commit();
+    if (on) this.org.setTint(0, 'paint', ORGANIZER_PAINT[livery]);
+    else this.hide();
+  }
+
+  private hide(): void {
+    for (const model of [this.org, this.orgWheels, this.nose, this.tail]) {
+      model.count = 0;
+      model.commit();
     }
   }
 
   update(dt: number, route: Route, field: TerrainField, riders: LaneUser[], ramp?: { s: number; dir: 1 | -1 }): void {
     if (!this.on || !riders.length) {
-      if (this.org.count) {
-        this.org.count = 0;
-        this.nose.count = 0;
-        this.tail.count = 0;
-        this.org.commit();
-        this.nose.commit();
-        this.tail.commit();
-      }
+      if (this.org.count) this.hide();
       return;
     }
     let lead = riders[0].s;
@@ -89,14 +86,21 @@ export class RaceConvoy {
       const step = Math.sign(d) * Math.min(Math.abs(d), max * dt);
       return cur + step;
     };
+    const orgWas = this.orgS;
     this.orgS = chase(this.orgS, wantOrg, 18);
     this.noseS = chase(this.noseS, wantNose, 20);
     this.tailS = chase(this.tailS, wantTail, 18);
+    this.spin += (this.orgS - orgWas) / ESTATE_SPEC.wheelR;
     this.place(this.org, route, field, this.orgS, 1.55, 0);
+    wheelMatrices(ESTATE_SPEC, _m, this.spin, _wheels);
+    for (let i = 0; i < 4; i++) this.orgWheels.setMatrix(i, _wheels[i]);
+    this.orgWheels.count = 4;
+    this.orgWheels.commit();
     this.place(this.nose, route, field, this.noseS, -1.35, 0);
     this.place(this.tail, route, field, this.tailS, -1.35, 0);
   }
 
+  /** Leaves the placed matrix in `_m`. */
   private place(model: InstancedModel, route: Route, field: TerrainField, s: number, lat: number, pitchExtra: number): void {
     const p = route.place(s, lat);
     // Under a tunnel's roof the ground is the mountain over the bore: ride on the road.
