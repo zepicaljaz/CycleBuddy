@@ -1,3 +1,4 @@
+import { formatDuration } from '../util/math';
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document): T => {
   const el = root.querySelector<T>(sel);
   if (!el) throw new Error(`Missing element ${sel}`);
@@ -15,15 +16,34 @@ export const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 export function toast(message: string, kind: 'info' | 'error' | 'success' = 'info', ms = 4000): void {
+  const el = document.createElement('div');
+  el.className = `toast ${kind}`;
+  el.textContent = message;
+  showToast(el, ms);
+}
+
+/** The card for a finished climb: time, average power and W/kg, big enough to read from the saddle. */
+export function climbCardHtml(e: { climbName: string; timeSec: number; avgPower: number; wkg: number }, note = ''): string {
+  const stat = (label: string, value: string, unit = '') => `<div><small>${label}</small><b>${value}${unit ? `<i>${unit}</i>` : ''}</b></div>`;
+  return `<h4>${esc(e.climbName)}</h4>
+    <div class="climb-stats">${stat('Time', formatDuration(e.timeSec))}${stat('Avg power', String(Math.round(e.avgPower)), 'W')}${stat('Avg W/kg', e.wkg.toFixed(1))}</div>
+    ${note ? `<p>${esc(note)}</p>` : ''}`;
+}
+
+export function climbToast(e: Parameters<typeof climbCardHtml>[0], note: string, kind: 'info' | 'success', ms = 10000): void {
+  const el = document.createElement('div');
+  el.className = `toast climb ${kind}`;
+  el.innerHTML = climbCardHtml(e, note);
+  showToast(el, ms);
+}
+
+function showToast(el: HTMLElement, ms: number): void {
   let host = document.getElementById('toasts');
   if (!host) {
     host = document.createElement('div');
     host.id = 'toasts';
     document.body.appendChild(host);
   }
-  const el = document.createElement('div');
-  el.className = `toast ${kind}`;
-  el.textContent = message;
   host.appendChild(el);
   setTimeout(() => el.classList.add('out'), ms);
   setTimeout(() => el.remove(), ms + 400);

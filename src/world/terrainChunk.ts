@@ -1,7 +1,13 @@
 import { LandCover, type Biome, type RockTone, type SceneryDef } from '../routes/types';
 import { clamp, lerp, smoothstep } from '../util/math';
 import { Noise2D } from '../util/noise';
-import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
+import { ROAD_HALF_WIDTH, ROOF, crossSplit, type TerrainField } from './terrainField';
+
+/**
+ * At a tunnel's mouth the ground is kept only above this height over the road: just under the
+ * portal wall's top (ROOF + 1 in roadWorks), so the rock over the portal meets the wall.
+ */
+const MOUTH_TOP = ROOF + 0.4;
 
 export interface ChunkRequest {
   id: number;
@@ -82,6 +88,20 @@ interface Palette {
 }
 
 const BIOMES: Record<Biome, Palette> = {
+  // Dry Mediterranean hills (Mallorca's Serra de Tramuntana, the Préalpes behind Nice): olive
+  // and straw grass, a dark olive floor under pine and holm oak, grey limestone, red-brown verges.
+  mediterranean: {
+    grassLow: srgb(0x8d8a50),
+    grassHigh: srgb(0xa29862),
+    forest: srgb(0x46522f),
+    rock: srgb(0x8c887f),
+    rockDark: srgb(0x66625b),
+    scree: srgb(0x958f85),
+    snow: srgb(0xeef3f8),
+    sand: srgb(0xdcc994),
+    verge: srgb(0x9c7a58),
+    seabed: srgb(0x2f8f96),
+  },
   alpine: {
     grassLow: srgb(0x6f9a3a),
     grassHigh: srgb(0x8f9c4e),
@@ -155,7 +175,11 @@ const ROCK_TONES: Record<RockTone, [RGB, RGB, RGB]> = {
   pale: [srgb(0xc4bdae), srgb(0x958d80), srgb(0xd3ccbd)],
   grey: [srgb(0x6f685f), srgb(0x4b463f), srgb(0x857d72)],
   dark: [srgb(0x5c5a58), srgb(0x3c3a39), srgb(0x84817c)],
+  // Weathered grey limestone (Serra de Tramuntana): mid grey, so a bare top never reads as snow.
+  limestone: [srgb(0x8c887f), srgb(0x66625b), srgb(0x958f85)],
 };
+/** Terra rossa, the red-brown soil between the olives on Mediterranean limestone. */
+const RED_SOIL = srgb(0x9a6a48);
 
 /** Dry high-alpine grass, late summer (see coverColor). */
 const ALPINE_DRY = srgb(0x7d7650);
@@ -340,11 +364,17 @@ export class ChunkBuilder {
             mix(pal.scree, pal.rock, patch * 0.35, part);
             // Below the alpine zone "bare / sparse vegetation" is stony ground with grass in it, not a
             // clean stone sheet: soft 40 m patches of dry grass, fewer the higher it is.
-            const tuft = smoothstep(0.35, 0.75, n.noise(cx / 40 + 7, cz / 40) * 0.5 + 0.5) * 0.45 * (1 - smoothstep(sc.treeline + 200, sc.treeline + 700, cy));
+            // Mediterranean limestone: garrigue (rosemary, carritx grass, dwarf palm) between the
+            // stones, more of it and in its own darker olive, so a bare top reads grey-green.
+            const med = biome === 'mediterranean';
+            const tuft = smoothstep(med ? 0.2 : 0.35, 0.75, n.noise(cx / 40 + 7, cz / 40) * 0.5 + 0.5) * (med ? 0.65 : 0.45) * (1 - smoothstep(sc.treeline + 200, sc.treeline + 700, cy));
             const dry = this.dry;
-            dry[0] = grass[0] * 0.95;
-            dry[1] = grass[1] * 0.82;
-            dry[2] = grass[2] * 0.7;
+            if (med) mix(grass, scrubColor(pal), 0.6, dry);
+            else {
+              dry[0] = grass[0] * 0.95;
+              dry[1] = grass[1] * 0.82;
+              dry[2] = grass[2] * 0.7;
+            }
             mix(part, dry, tuft, part);
           }
           break;
@@ -487,6 +517,16 @@ export class ChunkBuilder {
     const sc = this.field.scenery;
     const grass = mix(pal.grassLow, pal.grassHigh, smoothstep(sc.treeline - 900, sc.treeline + 150, cy), this.grass);
     if (biome === 'desert') return grass;
+    if (biome === 'mediterranean') {
+      // Dry grass with red soil showing through in 90 m patches; never the alpine summer green.
+      const soil = smoothstep(0.45, 0.85, this.noise.noise(cx / 90 - 31, cz / 90 + 17) * 0.5 + 0.5) * 0.32;
+      mix(grass, RED_SOIL, soil, grass);
+      const k = 0.95 + 0.1 * (this.noise.noise(cx / 70 + 13, cz / 70 - 5) * 0.5 + 0.5);
+      grass[0] *= k;
+      grass[1] *= k;
+      grass[2] *= k;
+      return grass;
+    }
     // High alpine grass is thin and dry by late summer: from 150 m above the treeline it fades
     // towards an olive brown, up to 70 % 600 m up.
     mix(grass, ALPINE_DRY, 0.7 * smoothstep(sc.treeline + 50, sc.treeline + 600, cy) + 0.08 * Math.max(0, -north), grass);
@@ -739,12 +779,72 @@ export class ChunkBuilder {
     const faceColor = (cx: number, cy: number, cz: number, ny: number, aoV: number, jitter: number): RGB =>
       this.faceColor(cx + x0, cy, cz + z0, ny, aoV, jitter);
 
+    // A tunnel's mouth: the ground there would be a curtain from the road up to the mountain
+    // over the bore. Only chunks near a portal look; the portal wall frames the hole.
+    const portals = field.portals;
+    let mouth = false;
+    for (let k = 0; k < portals.length; k += 2) {
+      if (portals[k] > x0 - 24 && portals[k] < x0 + size + 24 && portals[k + 1] > z0 - 24 && portals[k + 1] < z0 + size + 24) mouth = true;
+    }
+    // An avalanche gallery: the slope behind its wall rises to the roof, and a ground triangle
+    // with one corner inside would cut through the wall. Only chunks near a gallery look.
+    const gallery = field.galleryNear(x0, z0, size);
+    const inGallery = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number): boolean => {
+      const top = Math.max(ay, by, cy);
+      for (let k = 0; k < 3; k++) {
+        const x = (k === 0 ? ax : k === 1 ? bx : cx) + x0;
+        const z = (k === 0 ? az : k === 1 ? bz : cz) + z0;
+        const road = field.underGallery(x, z);
+        if (road === road && top > road + 1) return true;
+      }
+      return false;
+    };
+    // Clip a triangle to y >= top and push what is left (0, 1 or 2 triangles, same winding).
+    let clipping = false;
+    const poly: number[] = [];
+    const clipAbove = (
+      ax: number, ay: number, az: number,
+      bx: number, by: number, bz: number,
+      cx: number, cy: number, cz: number,
+      top: number, aoV: number, jitter: number,
+    ) => {
+      poly.length = 0;
+      const vs = [ax, ay, az, bx, by, bz, cx, cy, cz];
+      for (let k = 0; k < 3; k++) {
+        const p = k * 3, q = ((k + 1) % 3) * 3;
+        const pIn = vs[p + 1] >= top, qIn = vs[q + 1] >= top;
+        if (pIn) poly.push(vs[p], vs[p + 1], vs[p + 2]);
+        if (pIn !== qIn) {
+          const t = (top - vs[p + 1]) / (vs[q + 1] - vs[p + 1]);
+          poly.push(vs[p] + (vs[q] - vs[p]) * t, top, vs[p + 2] + (vs[q + 2] - vs[p + 2]) * t);
+        }
+      }
+      if (poly.length < 9) return;
+      clipping = true;
+      for (let k = 3; k + 5 < poly.length; k += 3) {
+        pushTri(poly[0], poly[1], poly[2], poly[k], poly[k + 1], poly[k + 2], poly[k + 3], poly[k + 4], poly[k + 5], aoV, jitter);
+      }
+      clipping = false;
+    };
     const pushTri = (
       ax: number, ay: number, az: number,
       bx: number, by: number, bz: number,
       cx: number, cy: number, cz: number,
       aoV: number, jitter: number,
     ) => {
+      if (gallery && inGallery(ax, ay, az, bx, by, bz, cx, cy, cz)) return;
+      if (mouth && !clipping) {
+        let road = field.mouthRoad((ax + bx + cx) / 3 + x0, (az + bz + cz) / 3 + z0);
+        if (road !== road) road = field.mouthRoad(ax + x0, az + z0);
+        if (road !== road) road = field.mouthRoad(bx + x0, bz + z0);
+        if (road !== road) road = field.mouthRoad(cx + x0, cz + z0);
+        if (road === road) {
+          // A triangle at a tunnel's mouth would cut across the bore: keep only its part above
+          // the portal wall's top, so the rock face over the portal has no hole in it.
+          clipAbove(ax, ay, az, bx, by, bz, cx, cy, cz, road + MOUTH_TOP, aoV, jitter);
+          return;
+        }
+      }
       const ux = bx - ax, uy = by - ay, uz = bz - az;
       const vx = cx - ax, vy = cy - ay, vz = cz - az;
       let nx = uy * vz - uz * vy;
@@ -782,7 +882,7 @@ export class ChunkBuilder {
       const gz = Math.floor(wz / q);
       const lx = wx - x0;
       const lz = wz - z0;
-      if ((gx + gz) & 1) {
+      if (crossSplit(gx, gz, h00, h10, h01, h11)) {
         pushTri(lx, h00, lz, lx, h01, lz + q, lx + q, h10, lz, aoV, hash2(gx, gz * 2));
         pushTri(lx + q, h10, lz, lx, h01, lz + q, lx + q, h11, lz + q, aoV, hash2(gx, gz * 2 + 1));
       } else {
@@ -868,7 +968,7 @@ export class ChunkBuilder {
         const a00 = ao(i, j), a10 = ao(i + 1, j), a01 = ao(i, j + 1), a11 = ao(i + 1, j + 1);
         const gx = Math.floor(wx / step);
         const gz = Math.floor(wz / step);
-        if ((gx + gz) & 1) {
+        if (crossSplit(gx, gz, h00, h10, h01, h11)) {
           pushTri(xa, h00, za, xa, h01, zb, xb, h10, za, (a00 + a01 + a10) / 3, hash2(gx, gz * 2));
           pushTri(xb, h10, za, xa, h01, zb, xb, h11, zb, (a10 + a01 + a11) / 3, hash2(gx, gz * 2 + 1));
         } else {

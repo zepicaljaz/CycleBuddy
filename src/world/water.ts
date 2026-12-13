@@ -117,6 +117,7 @@ const COLORS: Record<string, { deep: number; shallow: number }> = {
   desert: { deep: 0x1c6a7a, shallow: 0x4aa8b0 },
   moor: { deep: 0x2a4650, shallow: 0x4d6e78 },
   spruce: { deep: 0x1a4040, shallow: 0x3a6e62 },
+  mediterranean: { deep: 0x125f86, shallow: 0x36a6c0 },
 };
 
 export class Water {

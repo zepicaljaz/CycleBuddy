@@ -34,6 +34,8 @@ export interface RealClimb {
    * its gradients are unchanged. Omitted: timed from the foot.
    */
   timedFromKm?: number;
+  /** A toll gate stands where the timed climb starts (generated roads; real roads take theirs from OpenStreetMap). */
+  tollAtTimedStart?: boolean;
   /** Where along the climb the hairpins sit: 'top' (most in the upper part), 'bottom', 'even', 'steep'. */
   hairpinsWhere?: 'top' | 'bottom' | 'even' | 'steep';
   description: string;

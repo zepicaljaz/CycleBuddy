@@ -1,10 +1,16 @@
 import { clamp, mulberry32 } from '../util/math';
 import { Noise2D } from '../util/noise';
-import type { ClimbDef, CoverGrid, DemGrid, RouteDef, SectionDef, SectionStyle, TrackDef } from './types';
+import type { ClimbDef, CoverGrid, DemGrid, RoadWork, RouteDef, SectionDef, SectionStyle, TrackDef } from './types';
 import { findRetraced, layOntoRoad } from './retrace';
 import { routeDefProblems } from './validate';
 
 export const ROUTE_DS = 2; // metres between route samples
+/** `Route.work` codes. */
+export const WORK_TUNNEL = 1;
+export const WORK_GALLERY = 2;
+export const WORK_BRIDGE = 3;
+/** Metres in front of a tunnel or gallery portal that belong to it (the cutting it is dug from). */
+export const WORK_APPROACH = 30;
 
 export interface RouteSample {
   x: number;
@@ -674,6 +680,22 @@ export class Route {
    * road (a fractional sample index), or -1. That road is drawn once. See `retrace.ts`.
    */
   retraceOf: Float32Array | null = null;
+  /**
+   * Tunnels, avalanche galleries, bridges and toll booths, in metres along this lap on the
+   * first pass (`from` ≤ `to`; a toll booth has from = to). Empty on most roads.
+   */
+  works: RoadWork[] = [];
+  /**
+   * Per sample, null on a road without tunnels, galleries or bridges: WORK_TUNNEL,
+   * WORK_GALLERY, WORK_BRIDGE or 0. The WORK_APPROACH metres in front of each tunnel or
+   * gallery portal carry its kind too, with a negative `workDepth`. The way back down a real
+   * road is marked like the way up.
+   */
+  work: Uint8Array | null = null;
+  /** Per sample: metres inside the structure from its nearer end, negative on the approach. */
+  workDepth: Float32Array | null = null;
+  /** Per sample: index into `works`, or -1. */
+  workIndex: Int16Array | null = null;
   /** totalAscent, once asked for. Undefined until then (also on routes made by excerptRoute). */
   private ascentCache: number | undefined = undefined;
 
@@ -844,6 +866,80 @@ export class Route {
       if (this.sectionStart[this.section[i]] === undefined) this.sectionStart[this.section[i]] = i * ROUTE_DS;
     }
     this.climbs = def.climbs.map((c) => this.buildClimb(c));
+    if (def.works?.length) this.markWorks(def.works, total);
+  }
+
+  /**
+   * Lays the road's structures onto the samples. A real road gives them in metres along its
+   * track's own points (`total` long), the way up; a generated one ties a toll booth to a
+   * climb's timed start.
+   */
+  private markWorks(list: RoadWork[], total: number): void {
+    const n = this.count;
+    const scale = n / total;
+    const work = new Uint8Array(n);
+    const depth = new Float32Array(n).fill(-1e4);
+    const index = new Int16Array(n).fill(-1);
+    for (const w of list) {
+      let a: number;
+      let b: number;
+      if (w.atClimbStart) {
+        const c = this.climbs.find((cl) => cl.id === w.atClimbStart);
+        if (!c) continue;
+        a = b = c.start / ROUTE_DS;
+      } else {
+        a = w.from * scale;
+        b = w.to * scale;
+        if (this.def.reversed) [a, b] = [n - b, n - a];
+      }
+      const k = this.works.length;
+      this.works.push({ ...w, from: a * ROUTE_DS, to: b * ROUTE_DS });
+      const code = w.kind === 'tunnel' ? WORK_TUNNEL : w.kind === 'gallery' ? WORK_GALLERY : w.kind === 'bridge' ? WORK_BRIDGE : 0;
+      if (!code) continue;
+      const reach = code === WORK_BRIDGE ? 0 : WORK_APPROACH / ROUTE_DS;
+      for (let s = Math.floor(a - reach); s <= Math.ceil(b + reach); s++) {
+        const i = ((s % n) + n) % n;
+        const d = Math.min(s - a, b - s) * ROUTE_DS;
+        if (d < -WORK_APPROACH || (code === WORK_BRIDGE && d < 0)) continue;
+        // Inside a structure wins over another's approach; between two, the nearer.
+        if (d <= depth[i]) continue;
+        work[i] = code;
+        depth[i] = d;
+        index[i] = k;
+      }
+    }
+    // The way back down a real road is the same road: it goes through the same tunnels.
+    const back = this.retraceOf;
+    if (back) {
+      for (let i = 0; i < n; i++) {
+        if (back[i] < 0) continue;
+        const j = Math.round(back[i]) % n;
+        if (depth[j] > depth[i]) {
+          work[i] = work[j];
+          depth[i] = depth[j];
+          index[i] = index[j];
+        } else if (depth[i] > depth[j]) {
+          work[j] = work[i];
+          depth[j] = depth[i];
+          index[j] = index[i];
+        }
+      }
+    }
+    let any = false;
+    for (let i = 0; i < n && !any; i++) if (work[i]) any = true;
+    if (!any) return;
+    this.work = work;
+    this.workDepth = depth;
+    this.workIndex = index;
+  }
+
+  /** The tunnel or gallery a distance along the lap is inside (not on its approach), or 0. */
+  coveredAt(s: number): number {
+    const work = this.work;
+    if (!work) return 0;
+    const i = ((Math.round(s / ROUTE_DS) % this.count) + this.count) % this.count;
+    const k = work[i];
+    return (k === WORK_TUNNEL || k === WORK_GALLERY) && this.workDepth![i] > 0 ? k : 0;
   }
 
   /** Samples inside a bend that turns more than 60° within 40 m count as hairpin road. */
@@ -1275,6 +1371,16 @@ export function getRoute(def: RouteDef): Route {
   return r;
 }
 
+/** Whether a tunnel, gallery or bridge (or a portal's approach) is within `reach` metres of sample i. */
+export function nearWork(route: Route, i: number, reach: number): boolean {
+  const work = route.work;
+  if (!work) return false;
+  const n = route.count;
+  const k = Math.ceil(reach / ROUTE_DS);
+  for (let d = -k; d <= k; d++) if (work[(((i + d) % n) + n) % n]) return true;
+  return false;
+}
+
 /**
  * A short open piece of an existing route, in the same world position.
  * The homepage uses this so the valley in frame does not build the whole loop.
@@ -1316,6 +1422,12 @@ export function excerptRoute(route: Route, fromS: number, toS: number): { route:
   data.hairpin = cut(route.hairpin);
   // Found again on the piece: the road a sample runs over may be outside it.
   data.retraceOf = route.retraceOf ? findRetraced({ count, x: data.x, y: data.y, z: data.z }) : null;
+  const shift = fromIndex * ROUTE_DS;
+  // Same order as the source, so workIndex still points at the right one.
+  out.works = route.works.map((w) => ({ ...w, from: w.from - shift, to: w.to - shift }));
+  out.work = route.work ? cut(route.work) : null;
+  out.workDepth = route.workDepth ? cut(route.workDepth) : null;
+  out.workIndex = route.workIndex ? route.workIndex.slice(fromIndex, toIndex + 1) : null;
   data.climbs = [];
   data.sectionStart = [];
   for (let i = 0; i < count; i++) {

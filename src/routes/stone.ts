@@ -74,6 +74,7 @@ const BY_TONE: Record<RockTone, readonly WallStone[]> = {
   pale: ['limestone', 'cream', 'grey'],
   grey: ['grey', 'granite', 'rust'],
   dark: ['slate', 'basalt', 'grey'],
+  limestone: ['limestone', 'grey', 'cream'],
 };
 
 const BY_BIOME: Record<Biome, readonly WallStone[]> = {
@@ -82,6 +83,7 @@ const BY_BIOME: Record<Biome, readonly WallStone[]> = {
   desert: ['redstone', 'ochre'],
   moor: ['granite', 'mossy', 'slate'],
   spruce: ['grey', 'mossy', 'rust'],
+  mediterranean: ['limestone', 'grey', 'ochre'],
 };
 
 /** The stones this road's walls may be built of. Never empty. */

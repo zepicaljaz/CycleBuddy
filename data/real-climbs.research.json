@@ -2540,48 +2540,58 @@
    "notes": "Read from the profile image: segment boundaries measured from pixel positions, elevations from labels; one unlabelled break at ~km 3.24 derived from the printed 12.8 % grade. 25 of 27 printed grades checked within 0.6 %. Starts at the Velika Pišnica bridge (850 m), matching cols-cyclisme header (9.3 km, 761 m, 8.18 %)."
   },
   {
-   "id": "mangart-predel-junction",
+   "id": "mangart-log-pod-mangartom",
    "name": "Mangart Saddle road (Mangartsko sedlo)",
-   "side": "Junction with the Predel road above Log pod Mangartom",
+   "treeline": 1600,
+   "snowline": 3000,
+   "biome": "limestone",
+   "sceneryNote": "Treeline measured, not published: the forest of the road's land-cover grid (OpenStreetMap, then ESA WorldCover https://esa-worldcover.org , within 4 km of the road) ends at about 1,600 m (90 % of forest cells below 1,556 m, 95 % below 1,658 m); above it the grid is meadow, dwarf pine, scree and rock. Biome: limestone, as Vršič in the same range. Snowline 3,000 m: the snow line given for the Alps in https://en.wikipedia.org/wiki/Snow_line , above Mangart's 2,679 m, so only north-facing hollows keep snow. No rock tone or tree models are set: the pages read (https://en.wikipedia.org/wiki/Mangart , https://en.wikipedia.org/wiki/Mangart_Saddle) name neither. Land cover, where a road has it, wins over these.",
+   "side": "Log pod Mangartom",
    "country": "Slovenia",
    "region": "Goriška (Soča valley, Julian Alps)",
-   "length_km": 12.22,
-   "start_elevation_m": 1084,
+   "length_km": 17.402,
+   "start_elevation_m": 645,
    "summit_elevation_m": 2084,
-   "elevation_gain_m": 1000,
-   "total_ascent_m": 1000,
-   "avg_grade_pct": 8.2,
-   "max_grade_pct": 9.7,
-   "max_grade_note": "steepest segment in this coarse (~0.9 km) profile; real short pitches are much steeper (climbfinder: steepest 100 m 18.8 %)",
+   "elevation_gain_m": 1439,
+   "total_ascent_m": 1439,
+   "avg_grade_pct": 8.3,
+   "max_grade_pct": 9.8,
+   "max_grade_note": "steepest piece of the two cols-cyclisme charts (674 to 728 m above Log); the charts use 0.5-1.1 km pieces, so the short ramps are averaged out (climbfinder gives 18.8 % for the steepest 100 m of the Mangart road)",
    "hairpins": null,
    "km_grades": [
-    7.3,
+    9.2,
     8.2,
-    9.5,
-    8.9,
+    8.1,
+    8.3,
+    8.3,
     7.7,
-    6.9,
-    7.7,
-    8.7,
-    9,
-    8.8,
+    7.9,
+    9.4,
     9.1,
-    7.1,
-    6.2
+    7.8,
+    7.0,
+    7.5,
+    8.4,
+    9.2,
+    8.5,
+    9.2,
+    7.6,
+    6.1
    ],
-   "last_km_length_km": 0.22,
+   "last_km_length_km": 0.402,
    "gain_check": {
-    "sum_of_km_grades_m": 1003,
-    "elevation_gain_m": 1000,
-    "diff_pct": 0.3,
+    "sum_of_km_grades_m": 1439,
+    "elevation_gain_m": 1439,
+    "diff_pct": 0.0,
     "independent_references": [
      {
-      "source": "soca-valley.com",
-      "length_km": 12,
-      "gain_m": 980
+      "source": "cols-cyclisme 2491 (from 597 m, lower part not used)",
+      "length_km": 21.1,
+      "gain_m": 1487,
+      "avg_pct": 7.05
      },
      {
-      "source": "climbfinder",
+      "source": "climbfinder (Mangart road from the Predel road)",
       "length_km": 10.9,
       "gain_m": 980,
       "avg_pct": 9,
@@ -2592,86 +2602,127 @@
    "source_segments": [
     [
      0,
-     0.79,
-     7.2
+     0.341,
+     8.5
     ],
     [
-     0.79,
-     1.67,
-     7.7
+     0.341,
+     0.891,
+     9.82
     ],
     [
-     1.67,
-     2.54,
-     9.4
+     0.891,
+     1.641,
+     8.13
     ],
     [
-     2.54,
-     3.43,
-     9.6
+     1.641,
+     2.299,
+     8.36
     ],
     [
-     3.43,
-     4.31,
+     2.299,
+     3.093,
+     8.06
+    ],
+    [
+     3.093,
+     3.595,
+     8.76
+    ],
+    [
+     3.595,
+     4.696,
+     7.81
+    ],
+    [
+     4.696,
+     5.192,
+     9.27
+    ],
+    [
+     5.192,
+     5.973,
+     7.3
+    ],
+    [
+     5.973,
+     6.852,
+     7.62
+    ],
+    [
+     6.852,
+     7.731,
+     9.33
+    ],
+    [
+     7.731,
+     8.61,
+     9.67
+    ],
+    [
+     8.61,
+     9.489,
      8.3
     ],
     [
-     4.31,
-     5.19,
-     7.4
+     9.489,
+     10.369,
+     7.39
     ],
     [
-     5.19,
-     6.07,
-     6.7
+     10.369,
+     11.248,
+     6.71
     ],
     [
-     6.07,
-     6.95,
-     7.7
+     11.248,
+     12.127,
+     7.73
     ],
     [
-     6.95,
-     7.82,
-     8.6
+     12.127,
+     13.006,
+     8.53
     ],
     [
-     7.82,
-     8.71,
-     9.2
+     13.006,
+     13.885,
+     9.33
     ],
     [
-     8.71,
-     9.59,
+     13.885,
+     14.765,
      8.3
     ],
     [
-     9.59,
-     10.46,
-     9.4
+     14.765,
+     15.644,
+     9.33
     ],
     [
-     10.46,
-     11.35,
-     8.8
+     15.644,
+     16.523,
+     8.87
     ],
     [
-     11.35,
-     12.22,
-     6.2
+     16.523,
+     17.402,
+     6.14
     ]
    ],
-   "description": "The highest road in Slovenia leaves the Predel road at a bridge and climbs a narrow balcony road through five rock tunnels and across sheer cliffs to the saddle below Mangart (2,055 m) and a loop at the top. Views over the Julian Alps and into Italy make it one of the most spectacular climbs in the Alps.",
-   "famous_for": "Highest road in Slovenia; five rock tunnels; Julian Alps views",
+   "description": "From Log pod Mangartom the Predel road climbs at 8-10 % past Strmec na Predelu to the Predel viaduct, a concrete arch that replaced the bridge the 2000 landslide swept away. Just over it the Mangart road turns off: Slovenia's highest road, built by the Italian army in the late 1930s, a narrow balcony road with five unlit rock tunnels and a toll booth, climbing under the walls of Mangart to a one-way loop below the saddle at over 2,000 m.",
+   "famous_for": "Highest road in Slovenia; five rock tunnels; the one-way loop under Mangart",
    "sources": [
-    "https://www.cols-cyclisme.com/alpes-juliennes/slovenie/mangart-depuis-log-pod-mangartom-c2491.htm",
-    "https://profils.cols-cyclisme.com/2491.gif",
     "https://www.cols-cyclisme.com/alpes-juliennes/slovenie/passo-del-predil-depuis-log-pod-mangartom-c1961.htm",
     "https://profils.cols-cyclisme.com/1961.gif",
-    "https://www.soca-valley.com/sl/iskanje-dogodivscin/narava/2021010713523320/",
-    "https://climbfinder.com/en/climbs/klanska-skrbina-predel-mangart"
+    "https://www.cols-cyclisme.com/alpes-juliennes/slovenie/mangart-depuis-log-pod-mangartom-c2491.htm",
+    "https://profils.cols-cyclisme.com/2491.gif",
+    "https://climbfinder.com/en/climbs/klanska-skrbina-predel-mangart",
+    "https://en.wikipedia.org/wiki/Mangart_road",
+    "https://www.soca-valley.com/en/in-search-of-adventure/nature/pearls-of-nature/2021010713523320/"
    ],
-   "notes": "Sliced from the cols-cyclisme Log pod Mangartom profile (21.1 km, 597 -> 2,084 m) at the \"bivio Mangart\" junction elevation (1,084 m, from the cols-cyclisme Predel profile), i.e. km 8.89 of the full profile. The source profile uses ~0.9 km segments, so the per-km values are smoothed; treat as approximate. Ends at the top of the summit loop (2,084 m), not the saddle sign (2,055 m)."
+   "notes": "Two cols-cyclisme charts joined at the Mangart turn-off (\"bivio Mangart\", 1,084 m), which sits at the north end of the Predel viaduct. Log pod Mangartom to the turn-off: chart 1961 (Predel from Log pod Mangartom), 5.19 km, breaks read off the chart and the height printed at each. Turn-off to the top: chart 2491 (Mangart from Log pod Mangartom) from its km 8.89, where it passes 1,084 m, to its end at 2,084 m; 24 equal pieces of 0.879 km, the height printed at each break. Grades are worked out from the printed heights (they match the printed grades to 0.2 %). Chart 2491's own first 8.9 km start at 597 m and run at 1-3 % for 4.4 km, which is not the road from the village (8-10 % from Log on chart 1961, as on the map), so that part is not used. On OpenStreetMap the Mangart road is 11.0 km from the turn-off to the top of the loop, 10 % shorter than chart 2491 says (12.2 km); climbfinder gives 10.9 km and 980 m. The profile is laid on the mapped road, so the real grades are steeper than the chart's (about 9 % on average)."
   },
   {
    "id": "krvavec-cerklje",

@@ -18,6 +18,14 @@ describe('real climb data', () => {
     expect(REAL_STAGES.length).toBe(stagesJson.length);
   });
 
+  /**
+   * Roads whose published chart is longer than the mapped road. Mangart: cols-cyclisme 2491 gives
+   * the Mangart road 12.2 km from the junction; every way of it in OpenStreetMap, the ring at the
+   * top included, adds up to 11.7 km and the ridden line is 11.0 km. The chart's heights are kept,
+   * so the climb is 7.5 % short and a little steeper (docs/REAL_ROADS.md → Mangart).
+   */
+  const LENGTH_TOLERANCE: Record<string, number> = { 'mangart-log-pod-mangartom': 0.08 };
+
   it('builds each climb to its published length, gain and hairpin count', () => {
     for (const c of REAL_CLIMBS) {
       const route = getRoute(realClimbRoute(c));
@@ -26,7 +34,7 @@ describe('real climb data', () => {
       // The road carries the whole published profile, from the foot of section 1 to the summit.
       const foot = Math.round(climb.foot / ROUTE_DS);
       expect(climb.foot, `${c.id} foot`).toBe(route.sectionStart[1]);
-      expect(Math.abs((climb.end - climb.foot) / 1000 - c.lengthKm) / c.lengthKm, `${c.id} length`).toBeLessThan(0.04);
+      expect(Math.abs((climb.end - climb.foot) / 1000 - c.lengthKm) / c.lengthKm, `${c.id} length`).toBeLessThan(LENGTH_TOLERANCE[c.id] ?? 0.04);
       expect(Math.abs(route.y[foot] - c.startElevation), `${c.id} profile start`).toBeLessThan(8);
       expect(Math.abs(climb.summitElevation - route.y[foot] - c.gain) / c.gain, `${c.id} gain`).toBeLessThan(0.06);
       // The timed climb starts `timedFromKm` up that profile and ends at the same summit.

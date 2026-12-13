@@ -257,6 +257,17 @@ export class Atmosphere {
     scene.add(this.clouds);
   }
 
+  /** 1 in daylight, lower in a tunnel: the sun, sky and fill lights are scaled by it. */
+  private shade = 1;
+
+  setShade(k: number): void {
+    if (Math.abs(k - this.shade) < 0.002 && (k === 1) === (this.shade === 1)) return;
+    this.shade = k;
+    this.sun.intensity = this.preset.sunIntensity * k;
+    this.hemi.intensity = this.preset.hemiIntensity * k;
+    this.fill.intensity = this.preset.fillIntensity * k;
+  }
+
   setShadowExtent(halfSize: number): void {
     const cam = this.sun.shadow.camera;
     cam.left = -halfSize;
@@ -272,15 +283,15 @@ export class Atmosphere {
     const az = THREE.MathUtils.degToRad(preset.sunAzimuth);
     this.sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)).normalize();
     this.sun.color.set(preset.sunColor);
-    this.sun.intensity = preset.sunIntensity;
+    this.sun.intensity = preset.sunIntensity * this.shade;
     this.sun.shadow.intensity = 1;
     this.sun.shadow.normalBias = 0.005;
     this.sun.shadow.radius = 1;
     this.hemi.color.set(preset.hemiSky);
     this.hemi.groundColor.set(preset.hemiGround);
-    this.hemi.intensity = preset.hemiIntensity;
+    this.hemi.intensity = preset.hemiIntensity * this.shade;
     this.fill.color.set(preset.fillColor);
-    this.fill.intensity = preset.fillIntensity;
+    this.fill.intensity = preset.fillIntensity * this.shade;
     const u = this.skyMat.uniforms;
     u.uZenith.value.set(preset.zenith);
     u.uHorizon.value.set(preset.horizon);

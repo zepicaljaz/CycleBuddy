@@ -37,7 +37,7 @@ describe('lazy real-road tracks', () => {
       const climb = REAL_CLIMB_MAP.get(id);
       if (!climb) continue;
       const route = getRoute(realClimbRoute(climb));
-      fresh[id] = { length: route.length, ascent: route.totalAscent };
+      fresh[id] = { climbLength: route.climbs[0].length, climbGain: route.climbs[0].gain };
     }
     if (env.UPDATE_TRACK_INDEX) {
       const fs = await import(/* @vite-ignore */ FS);

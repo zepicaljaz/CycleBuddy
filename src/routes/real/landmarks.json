@@ -299,5 +299,38 @@
    "z": 1523,
    "road": 9.2
   }
+ ],
+ "mangart-log-pod-mangartom": [
+  {
+   "kind": "shrine",
+   "name": "Znamenje sv. Barbare",
+   "osm": "node/6897159614",
+   "lat": 46.4034415,
+   "lon": 13.5992955,
+   "x": -1632,
+   "z": 2831.3,
+   "road": 7.3
+  },
+  {
+   "kind": "shrine",
+   "name": "Wayside cross",
+   "osm": "node/6467899725",
+   "cross": true,
+   "lat": 46.4157654,
+   "lon": 13.6123822,
+   "x": -629,
+   "z": 1460.9,
+   "road": 6.1
+  },
+  {
+   "kind": "shrine",
+   "name": "Wayside shrine",
+   "osm": "node/7622856466",
+   "lat": 46.4238071,
+   "lon": 13.59437,
+   "x": -2009.5,
+   "z": 566.7,
+   "road": 24
+  }
  ]
 }

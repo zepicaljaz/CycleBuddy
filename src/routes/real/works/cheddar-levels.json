@@ -1,0 +1,91 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 212.3,
+   "to": 222.2,
+   "osm": [
+    129742368
+   ],
+   "length": 10
+  },
+  {
+   "kind": "bridge",
+   "from": 7092.1,
+   "to": 7099.2,
+   "osm": [
+    133408216
+   ],
+   "name": "Wells Road",
+   "length": 7
+  },
+  {
+   "kind": "bridge",
+   "from": 7591.5,
+   "to": 7618.1,
+   "osm": [
+    136940072
+   ],
+   "name": "Wells Road",
+   "length": 27
+  },
+  {
+   "kind": "bridge",
+   "from": 9346.7,
+   "to": 9357.5,
+   "osm": [
+    132757106
+   ],
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 12272.3,
+   "to": 12279.9,
+   "osm": [
+    136858062
+   ],
+   "name": "Barrow Causeway",
+   "length": 8
+  },
+  {
+   "kind": "bridge",
+   "from": 21129.7,
+   "to": 21143.2,
+   "osm": [
+    54905942
+   ],
+   "name": "Clewer Bridge",
+   "length": 14
+  },
+  {
+   "kind": "bridge",
+   "from": 21382.3,
+   "to": 21397.9,
+   "osm": [
+    136817920
+   ],
+   "length": 16
+  },
+  {
+   "kind": "bridge",
+   "from": 22051.8,
+   "to": 22064.9,
+   "osm": [
+    168248817
+   ],
+   "name": "Canal Bridge",
+   "length": 13
+  },
+  {
+   "kind": "bridge",
+   "from": 22634,
+   "to": 22641.9,
+   "osm": [
+    30093204
+   ],
+   "length": 8
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are built by
 `scripts/real-track/build.mjs` from:
 
-- **Road lines (Vršič, Alpe d'Huez, the Stelvio from Prato, the D 974 up Mont Ventoux from Bédoin, the D 918 up the Tourmalet from Luz-Saint-Sauveur, the RI-2 and Carretera a L'Angliru from La Vega, the D 902 up the Galibier from Valloire, the SP 638 up Passo Giau from Selva di Cadore, the streets of Ponte di Legno and the SS 300 up the Passo di Gavia, the D 213 up the Col de la Madeleine from La Chambre, road 639 from Dvorje through Grad and on to Plaža on Krvavec, the SP 49 from Misurina and the Strada per il Rifugio Auronzo to Tre Cime di Lavaredo), Lake Jasna, the Vršič parking lots, the Angliru summit parking, the meadows and woods along the Angliru, the Galibier summit parking, the Passo Giau parking, Lago Nero, Lago Bianco and the parking on the Passo di Gavia, the parking on the Col de la Madeleine, and Lago di Misurina, Lago d'Antorno and the parking along the road to Rifugio Auronzo:** © OpenStreetMap contributors,
+- **Road lines (Vršič, Alpe d'Huez, the Stelvio from Prato, the D 974 up Mont Ventoux from Bédoin, the D 918 up the Tourmalet from Luz-Saint-Sauveur, the RI-2 and Carretera a L'Angliru from La Vega, the D 902 up the Galibier from Valloire, the SP 638 up Passo Giau from Selva di Cadore, the streets of Ponte di Legno and the SS 300 up the Passo di Gavia, the D 213 up the Col de la Madeleine from La Chambre, road 639 from Dvorje through Grad and on to Plaža on Krvavec, the SP 49 from Misurina and the Strada per il Rifugio Auronzo to Tre Cime di Lavaredo, road 203 from Log pod Mangartom over the Predel viaduct and the Mangart road (Cesta na Mangart) to Mangart Saddle), Lake Jasna, the Vršič parking lots, the Angliru summit parking, the meadows and woods along the Angliru, the Galibier summit parking, the Passo Giau parking, Lago Nero, Lago Bianco and the parking on the Passo di Gavia, the parking on the Col de la Madeleine, and Lago di Misurina, Lago d'Antorno and the parking along the road to Rifugio Auronzo, and the parking on the Mangart road:** © OpenStreetMap contributors,
   available under the Open Database License (ODbL). The track files are derived
   databases and are shared under the same licence. Raw extracts are in `data/osm/`.
 - **Land cover** (`src/assets/terrain/*.cover.bin`, built by `scripts/real-track/cover.mjs`):
@@ -16,16 +16,50 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
 - **Landmarks beside the real roads** (`src/routes/real/landmarks.json`, built by
   `scripts/real-track/landmarks.mjs`; Overpass answers in `data/osm/landmarks-<id>.json`):
   the Russian Chapel, mountain huts and refuges, wayside shrines and crosses on Vršič,
-  the Galibier, the Stelvio, Passo Giau, the Passo di Gavia, the Col de la Madeleine and Tre Cime di Lavaredo. © OpenStreetMap contributors, ODbL.
+  the Galibier, the Stelvio, Passo Giau, the Passo di Gavia, the Col de la Madeleine, Tre Cime di Lavaredo and the Mangart road. © OpenStreetMap contributors, ODbL.
+- **Tunnels, avalanche galleries, bridges and toll booths** (`src/routes/real/works/<id>.json`,
+  built by `scripts/real-track/works.mjs` from the `tunnel=*` and `bridge=*` tags on the road
+  ways in `data/osm/`, and `barrier=toll_booth` nodes cached in `data/osm/works-tolls.json`):
+  © OpenStreetMap contributors, ODbL.
 - **Towns on the real roads** (`src/routes/real/towns/<id>.json`, built by
   `scripts/real-track/buildings.mjs`; Overpass answers in `data/osm/buildings-<id>.json`):
   how many buildings each real town has, where its street begins and ends, and where along
   the road its houses stand. © OpenStreetMap contributors, ODbL.
+- **Real loops** (`src/routes/real/loops/*.json`, `src/assets/terrain/<id>.bin`, built by
+  `scripts/real-track/build-loop.mjs`): the road line is OpenStreetMap road, routed through
+  the loop's via points with **BRouter** (brouter.de, open-source router over OpenStreetMap
+  data); the router's answer is kept in `data/osm/loop-<id>.json`. © OpenStreetMap
+  contributors, ODbL, as above. Road height and terrain from the Terrain Tiles below.
+- **Real routes** (`src/routes/real/routes/*.json`, list A, built by
+  `scripts/real-track/build-loop.mjs` with `scripts/real-track/roadheight.mjs`): road line,
+  bridges, tunnels, coastline and lakes from OpenStreetMap via BRouter and Overpass (ODbL, as
+  above). Road height from the national terrain models, sampled every 10 m along the road:
+  - France (Col de Vence, Lake Annecy): IGN RGE ALTI 1 m, © IGN, Licence Ouverte 2.0.
+  - Spain (Mallorca, Els Àngels): MDT05, © Instituto Geográfico Nacional (CNIG), CC BY 4.0.
+  - Italy (Madonna del Ghisallo): DTM 5x5, © Regione Lombardia (geoportale.regione.lombardia.it).
+  - USA (Old La Honda): USGS 3D Elevation Program, public domain.
+  - Netherlands (Vaals): AHN DTM 0.5 m, Rijkswaterstaat, CC0.
+  - Belgium (Gemmenich): Relief de la Wallonie, MNT 2021-2022, © SPW, CC BY 4.0.
+  - England (Cheddar): the Environment Agency LiDAR server refused every request (429), so the
+    Cheddar loop is built on the Terrain Tiles below (30 m, smoothed). It is flat (109 m up).
+  - Australia (Dandenongs): Vicmap Elevation 10 m DEM, © State of Victoria, CC BY 4.0.
+  Climb and descent heights where a profile is published (figures only, read from the charts or
+  kilometre tables): cyclefiesta.com, cols-cyclisme.com and cyclingdolomites.com (Sella Ronda
+  passes, Col de Vence (cols-cyclisme.com c594), Mallorca, Ghisallo, Els Àngels), quaeldich.de
+  (Vaalserberg from Vaalsbroek), Stanford's Old La Honda profile, theclimbingcyclist.com (the 1
+  in 20), checked against climbfinder.com and bikeclimbs.com listings. Every source is listed on
+  its climb in `scripts/real-track/routes.mjs`.
+  Side roads drawn beside each route (`src/routes/real/sideroads/`, `scripts/real-track/sideroads.mjs`):
+  OpenStreetMap via Overpass, ODbL, as above. Where the Mallorca roads have stone parapets and
+  timber-clad rails: the Consell de Mallorca road programmes and BOIB 2014/127 (notes on each
+  run in `routes.mjs`).
 - **Terrain:** Terrain Tiles on AWS Open Data (Mapzen/Tilezen). Sources include SRTM
   (NASA, public domain) and EU-DEM, produced using Copernicus data and information
   funded by the European Union.
 - **Road profiles (gradients):** the published climb profiles listed in
-  `data/real-climbs.research.json` for each climb.
+  `data/real-climbs.research.json` for each climb. Mangart Saddle from Log pod Mangartom joins
+  two cols-cyclisme.com profiles at the Predel junction: 1961 (Log pod Mangartom to the
+  junction) and 2491 (the junction to the saddle). Figures only.
 - **Scenery hints on the Passo di Gavia** (rock tone, wall stone, tree models, snowline; quoted
   in its `sceneryNote` in `src/routes/real/climbs.json`): ISPRA, the geology of the Ponte di
   Legno - Passo Gavia climb (isprambiente.gov.it, 2014), and the Italian Wikipedia article

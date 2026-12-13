@@ -74,6 +74,23 @@ describe('Free ride climb timing', () => {
   });
 });
 
+describe('climbing power', () => {
+  it('counts only the power ridden on a climb, going up it', () => {
+    const route = real('alpe-dhuez-bourg-doisans');
+    const line = route.climbs[0].start;
+    const session = new RideSession({ mode: 'free', route, profile, startS: line - 100, aiCount: 0, seed: 1 });
+    let watts = 100;
+    const rider = { ...devices, currentPower: () => watts } as unknown as DeviceManager;
+    while (session.playerS < line) session.update(0.1, rider);
+    expect(session.climbAvgPower).toBeNull();
+    watts = 300;
+    for (let i = 0; i < 300; i++) session.update(0.1, rider);
+    // The step that crossed the line still carried the old power.
+    expect(session.climbAvgPower).toBeGreaterThan(299);
+    expect(session.avgPower).toBeLessThan(300);
+  });
+});
+
 describe('hill climb race clock', () => {
   it('runs from the start line to the finish line, not from GO', () => {
     // Mur de Huy: 1.3 km, so the whole race fits in a test.
