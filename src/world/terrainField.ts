@@ -226,6 +226,69 @@ interface Tile {
 
 const key = (ix: number, iz: number) => (ix + 32768) * 65536 + (iz + 32768);
 
+/**
+ * Road samples by HASH_CELL cell, in flat typed arrays. Perf (2026-12-13): the bank, cone and
+ * nearest-road searches look up 9-49 cells per call, millions of calls per ride start, and a
+ * Map keyed by `key` (above 2^31, so a heap number in V8) cost more than the work in the cell.
+ * Same cells, same samples in the same order as the Map it replaces, so every result is
+ * bit-identical. Open addressing on the occupied cells only: a long stage spans 100 km, too big
+ * for a dense grid in every worker.
+ */
+class SampleCells {
+  /** Samples of cell c: items[start[c]] .. items[start[c + 1] - 1], ascending. */
+  readonly start: Int32Array;
+  readonly items: Int32Array;
+  private readonly keys: Int32Array;
+  /** Cell number at each table slot, -1 where the slot is free. */
+  private readonly slots: Int32Array;
+  private readonly mask: number;
+  private readonly shift: number;
+
+  constructor(cells: Map<number, number[]>) {
+    let size = 16;
+    while (size < cells.size * 2) size *= 2;
+    this.mask = size - 1;
+    this.shift = 32 - Math.log2(size);
+    this.keys = new Int32Array(size);
+    this.slots = new Int32Array(size).fill(-1);
+    this.start = new Int32Array(cells.size + 1);
+    let total = 0;
+    for (const list of cells.values()) total += list.length;
+    this.items = new Int32Array(total);
+    let c = 0;
+    let at = 0;
+    for (const [k, list] of cells) {
+      const ix = Math.floor(k / 65536) - 32768;
+      const iz = (k % 65536) - 32768;
+      const packed = SampleCells.pack(ix, iz);
+      let h = Math.imul(packed, 0x9e3779b1) >>> this.shift;
+      while (this.slots[h] >= 0) h = (h + 1) & this.mask;
+      this.keys[h] = packed;
+      this.slots[h] = c;
+      this.start[c] = at;
+      for (const i of list) this.items[at++] = i;
+      c++;
+    }
+    this.start[c] = at;
+  }
+
+  /** The same 16 bits per axis as `key`, packed into one int32. */
+  private static pack(ix: number, iz: number): number {
+    return ((ix & 0xffff) << 16) | (iz & 0xffff);
+  }
+
+  /** Cell number of (ix, iz), or -1 when no sample is in it. */
+  cell(ix: number, iz: number): number {
+    const packed = SampleCells.pack(ix, iz);
+    let h = Math.imul(packed, 0x9e3779b1) >>> this.shift;
+    for (;;) {
+      const c = this.slots[h];
+      if (c < 0 || this.keys[h] === packed) return c;
+      h = (h + 1) & this.mask;
+    }
+  }
+}
+
 interface MapArea {
   x: Float32Array;
   z: Float32Array;
@@ -390,9 +453,9 @@ export class TerrainField {
   private readonly ry: Float32Array;
   private readonly n: number;
   private readonly tiles = new Map<number, Tile>();
-  private readonly hash = new Map<number, number[]>();
+  private readonly hash: SampleCells;
   /** The same without the road deep inside tunnels (`buried`): what the ground is shaped from. */
-  private readonly groundHash = new Map<number, number[]>();
+  private readonly groundHash: SampleCells;
   private readonly noise: Noise2D;
   private readonly coarse: Float32Array;
   private readonly coarseW: number;
@@ -502,18 +565,22 @@ export class TerrainField {
     const meanY = sumY / this.n;
 
     // Spatial hash of all road samples for exact nearest-road queries.
+    const hash = new Map<number, number[]>();
+    const groundHash = new Map<number, number[]>();
     for (let i = 0; i < this.n; i++) {
       const k = key(Math.floor(this.rx[i] / HASH_CELL), Math.floor(this.rz[i] / HASH_CELL));
-      let arr = this.hash.get(k);
-      if (!arr) this.hash.set(k, (arr = []));
+      let arr = hash.get(k);
+      if (!arr) hash.set(k, (arr = []));
       arr.push(i);
       // The ground's own hash leaves out the road deep inside a tunnel: the ground there is the
       // mountain, and a road above (Mangart's crosses its own tunnel 45 m higher) keeps its slope.
       if (this.buried(i)) continue;
-      let g = this.groundHash.get(k);
-      if (!g) this.groundHash.set(k, (g = []));
+      let g = groundHash.get(k);
+      if (!g) groundHash.set(k, (g = []));
       g.push(i);
     }
+    this.hash = new SampleCells(hash);
+    this.groundHash = new SampleCells(groundHash);
     this.buildCuts();
 
     // The real ground under each road sample, relative to the road (DEM minus road). On a
@@ -803,9 +870,10 @@ export class TerrainField {
     let bestD = Infinity;
     for (let dz = -1; dz <= 1; dz++) {
       for (let dx = -1; dx <= 1; dx++) {
-        const arr = this.hash.get(key(cx + dx, cz + dz));
-        if (!arr) continue;
-        for (const j of arr) {
+        const cell = this.hash.cell(cx + dx, cz + dz);
+        if (cell < 0) continue;
+        for (let q = this.hash.start[cell], qEnd = this.hash.start[cell + 1]; q < qEnd; q++) {
+          const j = this.hash.items[q];
           let along = Math.abs(j - i);
           if (along > n / 2) along = n - along;
           if (along < minAlong) continue;
@@ -1108,9 +1176,10 @@ export class TerrainField {
     const span = Math.ceil(reach / HASH_CELL);
     for (let dz = -span; dz <= span; dz++) {
       for (let dx = -span; dx <= span; dx++) {
-        const arr = this.groundHash.get(key(cx + dx, cz + dz));
-        if (!arr) continue;
-        for (const i of arr) {
+        const cell = this.groundHash.cell(cx + dx, cz + dz);
+        if (cell < 0) continue;
+        for (let q = this.groundHash.start[cell], qEnd = this.groundHash.start[cell + 1]; q < qEnd; q++) {
+          const i = this.groundHash.items[q];
           const along = Math.abs(i - roadI);
           if (Math.min(along, this.n - along) <= 12) continue;
           const bx = this.rx[i] - x, bz = this.rz[i] - z;
@@ -1143,9 +1212,10 @@ export class TerrainField {
     // to the terrace on the other side.
     for (let dz = -2; dz <= 2; dz++) {
       for (let dx = -2; dx <= 2; dx++) {
-        const arr = table.get(key(cx + dx, cz + dz));
-        if (!arr) continue;
-        for (const i of arr) {
+        const cell = table.cell(cx + dx, cz + dz);
+        if (cell < 0) continue;
+        for (let q = table.start[cell], qEnd = table.start[cell + 1]; q < qEnd; q++) {
+          const i = table.items[q];
           const ddx = this.rx[i] - x;
           const ddz = this.rz[i] - z;
           const d2 = ddx * ddx + ddz * ddz;
@@ -1907,9 +1977,10 @@ export class TerrainField {
     let bestD = 64 * 64;
     for (let dz = -2; dz <= 2; dz++) {
       for (let dx = -2; dx <= 2; dx++) {
-        const arr = this.groundHash.get(key(cx + dx, cz + dz));
-        if (!arr) continue;
-        for (const i of arr) {
+        const cell = this.groundHash.cell(cx + dx, cz + dz);
+        if (cell < 0) continue;
+        for (let q = this.groundHash.start[cell], qEnd = this.groundHash.start[cell + 1]; q < qEnd; q++) {
+          const i = this.groundHash.items[q];
           if (approach[i] !== mi + 1) continue;
           const d2 = (this.rx[i] - x) ** 2 + (this.rz[i] - z) ** 2;
           if (d2 < bestD) {
@@ -1940,9 +2011,10 @@ export class TerrainField {
     const lift = Math.max(0, inside) * 2.5;
     for (let dz = -3; dz <= 3; dz++) {
       for (let dx = -3; dx <= 3; dx++) {
-        const arr = this.hash.get(key(cx + dx, cz + dz));
-        if (!arr) continue;
-        for (const i of arr) {
+        const cell = this.hash.cell(cx + dx, cz + dz);
+        if (cell < 0) continue;
+        for (let q = this.hash.start[cell], qEnd = this.hash.start[cell + 1]; q < qEnd; q++) {
+          const i = this.hash.items[q];
           if ((work[i] === W_TUNNEL || work[i] === W_GALLERY) && depth[i] > 0) continue;
           const e = this.ry[i];
           if (e < floor - 2) continue;
@@ -2396,9 +2468,10 @@ export class TerrainField {
     // the result out by the exact road distance before the reach ends.
     for (let dz = -2; dz <= 2; dz++) {
       for (let dx = -2; dx <= 2; dx++) {
-        const arr = this.groundHash.get(key(cx + dx, cz + dz));
-        if (!arr) continue;
-        for (const i of arr) {
+        const cell = this.groundHash.cell(cx + dx, cz + dz);
+        if (cell < 0) continue;
+        for (let q = this.groundHash.start[cell], qEnd = this.groundHash.start[cell + 1]; q < qEnd; q++) {
+          const i = this.groundHash.items[q];
           const ddx = this.rx[i] - x;
           const ddz = this.rz[i] - z;
           const d2 = ddx * ddx + ddz * ddz;
@@ -2435,47 +2508,44 @@ export class TerrainField {
     const cached = this.legCache.get(k);
     if (cached) return cached;
     const n = this.n;
-    const cx = Math.floor(x / HASH_CELL);
-    const cz = Math.floor(z / HASH_CELL);
     const here = this.footInto(i, x, z, this.footA);
     const hereX = here.x, hereZ = here.z, hereD = here.d;
-    // A sample further than this from the point cannot have its foot within 80 m.
-    const far = 80 + this.longestStep();
-    const far2 = far * far;
+    const cand = this.legCandidates(x, z);
+    const feet = this.legFeet;
     let best = -1;
     // The closest other sample is often a wiggle of this same bend. The leg
     // that matters is the one this point actually sits between.
     let bestScore = Infinity;
     const scores: number[] = [];
-    for (let dz = -3; dz <= 3; dz++) {
-      for (let dx = -3; dx <= 3; dx++) {
-        const arr = this.groundHash.get(key(cx + dx, cz + dz));
-        if (!arr) continue;
-        for (const j of arr) {
-          const ddx = this.rx[j] - x;
-          const ddz = this.rz[j] - z;
-          if (ddx * ddx + ddz * ddz > far2) continue;
-          let along = Math.abs(j - i);
-          if (along > n / 2) along = n - along;
-          const dy = Math.abs(this.ry[j] - this.ry[i]);
-          // A few samples along this carriageway are this same bend. The next
-          // terrace of a tight hairpin can be that close in index too, so only
-          // skip the ones that have not actually climbed.
-          if (along < 16 && dy < 8) continue;
-          if (dy < 2.5) continue;
-          const there = this.footInto(j, x, z, this.footB);
-          if (there.d > 80) continue;
-          const sep = Math.sqrt((hereX - there.x) * (hereX - there.x) + (hereZ - there.z) * (hereZ - there.z));
-          if (sep < 6.5 || sep > 100) continue;
-          const slack = hereD + there.d - sep;
-          if (slack > 20) continue;
-          const score = slack * 3 + sep;
-          scores.push(j, score);
-          if (score < bestScore) {
-            bestScore = score;
-            best = j;
-          }
-        }
+    for (let c = 0; c < this.legCandN; c++) {
+      const j = cand[c];
+      let along = Math.abs(j - i);
+      if (along > n / 2) along = n - along;
+      const dy = Math.abs(this.ry[j] - this.ry[i]);
+      // A few samples along this carriageway are this same bend. The next
+      // terrace of a tight hairpin can be that close in index too, so only
+      // skip the ones that have not actually climbed.
+      if (along < 16 && dy < 8) continue;
+      if (dy < 2.5) continue;
+      // Perf: each foot is worked out once per point and kept for the next sample's search.
+      const f = c * 4;
+      if (feet[f + 2] < 0) {
+        const there = this.footInto(j, x, z, this.footB);
+        feet[f] = there.x;
+        feet[f + 1] = there.z;
+        feet[f + 2] = there.d;
+      }
+      const thereX = feet[f], thereZ = feet[f + 1], thereD = feet[f + 2];
+      if (thereD > 80) continue;
+      const sep = Math.sqrt((hereX - thereX) * (hereX - thereX) + (hereZ - thereZ) * (hereZ - thereZ));
+      if (sep < 6.5 || sep > 100) continue;
+      const slack = hereD + thereD - sep;
+      if (slack > 20) continue;
+      const score = slack * 3 + sep;
+      scores.push(j, score);
+      if (score < bestScore) {
+        bestScore = score;
+        best = j;
       }
     }
     let second = -1;
@@ -2494,6 +2564,58 @@ export class TerrainField {
     this.legCache.set(k, out);
     return out;
   }
+
+  /**
+   * The ground road samples otherLegs weighs for the point (x, z): every one within 80 m plus a
+   * step, in the hash's order. Perf (2026-12-13): bankAt asks otherLegs for two neighbouring
+   * road samples at the same point, and pairBank may ask again for the runner-up. The samples in
+   * reach and their feet (footInto) depend on the point alone, so the second search reuses both
+   * instead of scanning 49 cells and projecting onto every sample again (half the bank search's
+   * time on Stelvio). Same samples, same order, same numbers: the ground is bit-identical.
+   * The feet (x, z, d per sample, d = -1 until worked out) are in legFeet.
+   */
+  private legCandidates(x: number, z: number): Int32Array {
+    if (x === this.legQX && z === this.legQZ) return this.legCand;
+    this.legQX = x;
+    this.legQZ = z;
+    const cx = Math.floor(x / HASH_CELL);
+    const cz = Math.floor(z / HASH_CELL);
+    // A sample further than this from the point cannot have its foot within 80 m.
+    const far = 80 + this.longestStep();
+    const far2 = far * far;
+    const g = this.groundHash;
+    let m = 0;
+    for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -3; dx <= 3; dx++) {
+        const cell = g.cell(cx + dx, cz + dz);
+        if (cell < 0) continue;
+        for (let q = g.start[cell], qEnd = g.start[cell + 1]; q < qEnd; q++) {
+          const j = g.items[q];
+          const ddx = this.rx[j] - x;
+          const ddz = this.rz[j] - z;
+          if (ddx * ddx + ddz * ddz > far2) continue;
+          if (m === this.legCand.length) {
+            const grown = new Int32Array(m * 2);
+            grown.set(this.legCand);
+            this.legCand = grown;
+            const feet = new Float64Array(m * 8);
+            feet.set(this.legFeet);
+            this.legFeet = feet;
+          }
+          this.legCand[m] = j;
+          this.legFeet[m * 4 + 2] = -1;
+          m++;
+        }
+      }
+    }
+    this.legCandN = m;
+    return this.legCand;
+  }
+  private legQX = NaN;
+  private legQZ = NaN;
+  private legCand = new Int32Array(512);
+  private legCandN = 0;
+  private legFeet = new Float64Array(512 * 4);
 
   /**
    * The ground beside a road may not sit above a 0.9 slope from any carriageway
@@ -2520,9 +2642,10 @@ export class TerrainField {
     const cz = Math.floor(z / HASH_CELL);
     for (let dz = -3; dz <= 3; dz++) {
       for (let dx = -3; dx <= 3; dx++) {
-        const arr = this.groundHash.get(key(cx + dx, cz + dz));
-        if (!arr) continue;
-        for (const i of arr) {
+        const cell = this.groundHash.cell(cx + dx, cz + dz);
+        if (cell < 0) continue;
+        for (let q = this.groundHash.start[cell], qEnd = this.groundHash.start[cell + 1]; q < qEnd; q++) {
+          const i = this.groundHash.items[q];
           const ddx = this.rx[i] - x;
           const ddz = this.rz[i] - z;
           const d2 = ddx * ddx + ddz * ddz;
@@ -2572,10 +2695,15 @@ export class TerrainField {
     let pz = this.rz[i];
     let elev = this.ry[i];
     // Perf: Math.sqrt, not Math.hypot (several times slower in V8, and this is the hottest call).
-    let best = Math.sqrt((x - px) * (x - px) + (z - pz) * (z - pz));
+    let best2 = (x - px) * (x - px) + (z - pz) * (z - pz);
+    let best = Math.sqrt(best2);
     const n = this.n;
     for (let o = -1; o <= 1; o += 2) {
-      const j = (i + o + n) % n;
+      // Perf (2026-12-13): a branch, not `% n`, and no square root for a segment that is not
+      // nearer. sqrt never decreases, so d2 >= best2 can never give dist < best: same result.
+      let j = i + o;
+      if (j < 0) j += n;
+      else if (j >= n) j -= n;
       const vx = this.rx[j] - this.rx[i];
       const vz = this.rz[j] - this.rz[i];
       const len2 = vx * vx + vz * vz;
@@ -2583,8 +2711,11 @@ export class TerrainField {
       const t = Math.max(0, Math.min(1, ((x - this.rx[i]) * vx + (z - this.rz[i]) * vz) / len2));
       const qx = this.rx[i] + vx * t;
       const qz = this.rz[i] + vz * t;
-      const dist = Math.sqrt((x - qx) * (x - qx) + (z - qz) * (z - qz));
+      const d2 = (x - qx) * (x - qx) + (z - qz) * (z - qz);
+      if (d2 >= best2) continue;
+      const dist = Math.sqrt(d2);
       if (dist < best) {
+        best2 = d2;
         best = dist;
         px = qx;
         pz = qz;
@@ -2699,9 +2830,10 @@ export class TerrainField {
     const cz = Math.floor(z / HASH_CELL);
     for (let dz = -1; dz <= 1; dz++) {
       for (let dx = -1; dx <= 1; dx++) {
-        const arr = this.groundHash.get(key(cx + dx, cz + dz));
-        if (!arr) continue;
-        for (const i of arr) {
+        const cell = this.groundHash.cell(cx + dx, cz + dz);
+        if (cell < 0) continue;
+        for (let q = this.groundHash.start[cell], qEnd = this.groundHash.start[cell + 1]; q < qEnd; q++) {
+          const i = this.groundHash.items[q];
           let along = Math.abs(i - roadI);
           if (along > this.n / 2) along = this.n - along;
           if (along < 12) continue;
