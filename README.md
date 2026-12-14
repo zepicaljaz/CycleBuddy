@@ -216,7 +216,7 @@ cyclebuddy/
 | `minimap.ts` | Nearby-road, wider-road and full-loop map |
 | `riderTag.ts` | The label over the AI rider under the mouse: W/kg, plus name and overall standing where the ride has them |
 | `profileChart.ts` | Elevation profiles (HUD, cards, stages) |
-| `roadAhead.ts`, `roadbook.ts`, `rideBar.ts` | Road-ahead panel, roadbook profile, lap bar |
+| `roadAhead.ts`, `roadbook.ts`, `rideBar.ts`, `climbPace.ts` | Road-ahead panel, roadbook profile, lap bar and climb banner numbers, gap to your best |
 | `helpContent.ts` | Trainer setup and help text |
 | `dom.ts` | Small DOM helpers (`$`, `esc`) and the gradient colours |
 | `menus.css` | Home menu styles |
