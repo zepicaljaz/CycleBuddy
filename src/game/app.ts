@@ -25,7 +25,7 @@ import { DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/rider
 import type { RoadWriting } from '../world/climbs';
 import { CAMERA_LABEL, RIDE_CAMERAS, World, type CameraMode } from '../world/world';
 import type { LaneUser } from '../world/traffic';
-import { $, $$, climbToast, esc, toast } from '../ui/dom';
+import { $, $$, climbToast, personalBestPopup, esc, toast } from '../ui/dom';
 import { HELP_SECTIONS } from '../ui/helpContent';
 import { Hud } from '../ui/hud';
 import { drawClimbCard, drawLoadProfile, drawRouteCard, FREE_RIDE_RISE, primeUnder } from '../ui/profileChart';
@@ -394,6 +394,7 @@ export class App {
     this.panel = $('#panel', this.ui);
     this.overlay = $('#overlay', this.ui);
     this.hud = new Hud(this.ui);
+    this.hud.bestTime = (climbId) => this.segmentBests.get(climbId);
     this.riderTag = new RiderTag(this.ui);
     const left = this.ui.querySelector<HTMLElement>('#hud .hud-left');
     this.roadAhead = new RoadAhead(left ?? this.ui);
@@ -3121,14 +3122,6 @@ export class App {
       });
       this.quickRide = !!launch && 'quick' in launch;
       this.finishSting = false;
-      this.roadAhead.best = null;
-      if (mode === 'race' && climb && !launch) {
-        const { id, length } = climb;
-        void this.storage.listClimbEfforts().then((list) => {
-          const times = list.filter((e) => e.climbId === id && sameClimbLength(e.lengthM, length)).map((e) => e.timeSec);
-          if (times.length && this.session === session) this.roadAhead.best = Math.min(...times);
-        });
-      }
       this.afterRide = launch ? (this.quickRide ? 'pro' : 'career') : mode === 'train' ? 'plan' : mode === 'race' ? 'race' : 'home';
       this.pendingLaunch = null;
       this.seenEfforts = 0;
@@ -3390,7 +3383,9 @@ export class App {
       this.seenEfforts++;
       const best = this.segmentBests.get(e.climbId);
       if (best === undefined || e.timeSec < best - 0.05) {
-        climbToast(e, 'New best', 'success');
+        // Beating an earlier time is celebrated; a first time on the climb gets the usual card.
+        if (best === undefined) climbToast(e, 'New best', 'success');
+        else personalBestPopup(e, best);
         this.segmentBests.set(e.climbId, e.timeSec);
       } else {
         climbToast(e, e.timeSec > best + 0.5 ? `${formatDuration(e.timeSec - best)} off your best` : '', 'info');

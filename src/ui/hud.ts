@@ -11,7 +11,8 @@ import { CAMERA_LABEL } from '../world/world';
 import { $, esc, gradeColor } from './dom';
 import { Minimap, type MapMode } from './minimap';
 import { ProfileChart, type ChartMarker } from './profileChart';
-import { climbAhead, climbProgress, rideBar } from './rideBar';
+import { climbShares, deltaText } from './climbPace';
+import { climbAhead, climbProgress, rideBar, type BarClimb } from './rideBar';
 
 const ICON = {
   power: '<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>',
@@ -31,6 +32,10 @@ export class Hud {
   private chart: ProfileChart;
   private map: Minimap;
   private lastStandings = 0;
+  /** The rider's saved best on a climb, set by the app. */
+  bestTime: (climbId: string) => number | undefined = () => undefined;
+  /** How the best is assumed to have been spread over the climb shown now. */
+  private pace: { key: string; share: (s: number) => number } | null = null;
   private tools: { camera: () => void; time: () => void; map: () => void; reverse: () => void; brake: (held: boolean) => void; lookBack: (held: boolean) => void } | null = null;
   private onOrder: ((kind: 'pace' | 'wait' | 'wkg', value?: number) => void) | null = null;
 
@@ -58,6 +63,11 @@ export class Hud {
           <div><small>To summit</small><b><span id="h-climb-km"></span><i>km</i></b></div>
           <div><small>To climb</small><b><span id="h-climb-m"></span><i>m</i></b></div>
           <div><small>Climb power</small><b><span id="h-climb-w"></span><i>W</i></b></div>
+        </div>
+        <div class="climb-nums climb-times">
+          <div><small>Climb time</small><b id="h-climb-time"></b></div>
+          <div><small>Vs best</small><b id="h-climb-delta"></b></div>
+          <div><small>Your best</small><b id="h-climb-best"></b></div>
         </div>
         <div class="climb-track"><div class="fill" id="h-climb-fill"></div><div class="mark" id="h-climb-mark"></div></div>
         <div class="climb-ends"><span>Start</span><span id="h-climb-top"></span></div>
@@ -440,7 +450,8 @@ export class Hud {
     this.hide('#h-climb', !climb);
     this.hide('#h-top', climb != null && !career);
     if (!climb) return;
-    const at = climbProgress(climb, hillClimb ? session.player.s : s, (m) => session.route.elevationAt(m));
+    const along = hillClimb ? session.player.s : s;
+    const at = climbProgress(climb, along, (m) => session.route.elevationAt(m));
     const watts = session.climbPowerOn(climb.id);
     this.text('#h-climb-name', climb.name);
     this.text('#h-climb-starts', at.startsIn > 0 ? `Starts in ${at.startsIn} m` : '');
@@ -451,6 +462,35 @@ export class Hud {
     this.style('#h-climb-fill', 'width', pct);
     this.style('#h-climb-mark', 'left', pct);
     this.text('#h-climb-top', `Summit ${Math.round(climb.summitElevation)} m`);
+    this.updateClimbTime(session, climb, along);
+  }
+
+  private updateClimbTime(session: RideSession, climb: BarClimb & { id: string }, s: number): void {
+    const elapsed = session.climbElapsed(climb.id);
+    const best = this.bestTime(climb.id);
+    this.text('#h-climb-time', elapsed == null ? '--' : formatDuration(elapsed));
+    this.text('#h-climb-best', best == null ? '--' : formatDuration(best));
+    let delta: number | null = null;
+    if (elapsed != null && best != null) {
+      const { route, config } = session;
+      const key = `${route.def.id}|${climb.id}|${climb.start}|${climb.end}|${config.profile.weightKg}`;
+      if (this.pace?.key !== key) {
+        this.pace = {
+          key,
+          share: climbShares({
+            start: climb.start,
+            end: climb.end,
+            massKg: config.profile.weightKg,
+            watts: config.profile.ftp,
+            gradeAt: (m) => route.gradeAt(m),
+            elevationAt: (m) => route.elevationAt(m),
+          }),
+        };
+      }
+      delta = elapsed - best * this.pace.share(s);
+    }
+    this.text('#h-climb-delta', delta == null ? '--' : deltaText(delta));
+    this.style('#h-climb-delta', 'color', delta == null || Math.round(Math.abs(delta)) === 0 ? '' : delta < 0 ? 'var(--ok)' : 'var(--danger)');
   }
 
   private updateSide(session: RideSession) {
@@ -528,7 +568,7 @@ export class Hud {
       : '';
     // On a short window the climb banner sits under the list, so the list is shorter.
     const short = window.innerHeight <= 760 && !this.node('#h-climb').hidden;
-    const board = session.config.career ? '' : standingsBoard(session.sim, st, me, short ? Math.min(5, nearbyCount()) : nearbyCount());
+    const board = session.config.career ? '' : standingsBoard(session.sim, st, me, short ? Math.min(3, nearbyCount()) : nearbyCount());
     const prime = primeBoard(session);
     const still = trial ? session.sim.racers.filter((r) => r.finishTime == null).length : 0;
     const waiting = trial && session.sim.time < session.player.ttStart;

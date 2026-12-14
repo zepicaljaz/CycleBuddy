@@ -147,3 +147,19 @@ describe('power on the climb being ridden', () => {
     expect(session.climbPowerOn(climb.id)).toBeNull();
   });
 });
+
+describe('climb clock shown while riding', () => {
+  it('runs from the start line, and not for a rider who joined part way up', () => {
+    const route = getRoute(getRouteDef('hautecombe'));
+    const climb = route.climbs.find((c) => c.id === 'hcb-cimes')!;
+    const ride = new RideSession({ mode: 'free', route, profile, startS: climb.start - 20, aiCount: 0, seed: 1 });
+    expect(ride.climbElapsed(climb.id)).toBeNull();
+    for (let i = 0; i < 200; i++) ride.update(0.1, devices);
+    expect(ride.climbElapsed(climb.id)!).toBeGreaterThan(10);
+    expect(ride.climbElapsed(climb.id)!).toBeLessThan(20);
+
+    const joined = new RideSession({ mode: 'free', route, profile, startS: climb.start + 100, aiCount: 0, seed: 1 });
+    for (let i = 0; i < 50; i++) joined.update(0.1, devices);
+    expect(joined.climbElapsed(climb.id)).toBeNull();
+  });
+});

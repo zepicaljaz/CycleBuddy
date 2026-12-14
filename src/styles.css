@@ -1931,19 +1931,41 @@ html.site-reveal .site-nav-actions { opacity: 1; transition: opacity .55s ease .
 .climb-nums small { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
 .climb-nums b { display: block; margin-top: 3px; font-family: var(--display); font-size: 46px; font-weight: 800; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .climb-nums i { margin-left: 4px; font-size: 20px; font-style: normal; font-weight: 700; }
+.climb-times > div { flex: 1; }
+.climb-times > div + div { text-align: right; }
+.climb-times b { font-size: 36px; }
 .climb-track { position: relative; height: 18px; margin: 16px 0 8px; background: rgba(255, 255, 255, 0.16); border-radius: 2px; }
 .climb-track .fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--accent); border-radius: 2px; }
 .climb-track .mark { position: absolute; top: -6px; width: 6px; height: 30px; margin-left: -3px; background: #fff; border-radius: 2px; }
 .climb-ends { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--label); }
 @media (min-width: 1001px) {
-  #hud:has(.hud-climb:not([hidden])) .hud-side { max-height: calc(100vh - var(--dock) - 288px); }
+  #hud:has(.hud-climb:not([hidden])) .hud-side { max-height: calc(100vh - var(--dock) - 364px); }
+}
+@media (max-height: 760px) {
+  .hud-climb { padding: 8px 18px 10px; }
+  .climb-nums { margin-top: 6px; }
+  .climb-nums b { font-size: 34px; }
+  .climb-times b { font-size: 28px; }
+  .climb-track { margin: 12px 0 8px; }
+  .climb-ends { display: none; }
+  #hud:has(.hud-climb:not([hidden])) .hud-side:not(.coach) { max-height: calc(100vh - var(--dock) - 302px); }
 }
 @media (max-height: 640px) {
   .hud-climb { width: min(360px, calc(100vw - 36px)); padding: 8px 16px 10px; }
-  .climb-nums b { font-size: 34px; }
+  .climb-nums b { font-size: 28px; }
+  .climb-times b { font-size: 24px; }
   .climb-track { margin: 10px 0 6px; }
-  .climb-ends { display: none; }
 }
+
+/* New personal best, over the ride at the summit. */
+.pb-popup { position: fixed; left: 50%; bottom: 170px; transform: translateX(-50%); z-index: 60; width: min(560px, calc(100vw - 32px)); padding: 18px 28px 20px; text-align: center; pointer-events: none; background: var(--plate); border-top: 5px solid var(--accent); border-radius: 3px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4); transition: opacity 0.4s; }
+.pb-popup.out { opacity: 0; }
+.pb-popup small { display: block; font-size: 15px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); }
+.pb-popup h3 { margin: 6px 0 0; font-size: 34px; line-height: 1.1; }
+.pb-popup p { margin: 4px 0 0; font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pb-popup .pb-climb { color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.pb-popup .pb-time { display: block; margin: 8px 0 2px; font-family: var(--display); font-size: 76px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.pb-popup .pb-power { color: var(--muted); }
 
 /* ---------------- Top bar */
 #topbar { padding: 12px 18px; background: linear-gradient(to bottom, rgba(5, 8, 12, 0.6), transparent); }

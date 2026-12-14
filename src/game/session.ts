@@ -192,6 +192,17 @@ export class RideSession {
     return this.nowClimbId === climbId && this.nowClimbTimeSec >= 1 ? this.nowClimbEnergyJ / this.nowClimbTimeSec : null;
   }
 
+  /**
+   * The clock on a climb being ridden, the same one its saved time comes from. Null before
+   * the start line, and for a rider who joined the climb part way up.
+   */
+  climbElapsed(climbId: string): number | null {
+    const { mode, climb, career } = this.config;
+    if (mode === 'race' && !career && climb?.id === climbId) return this.raceClock > 0 ? this.raceClock : null;
+    const started = this.climbTrackers.find((t) => t.climb.id === climbId)?.startTime;
+    return started == null ? null : this.rideTime - started;
+  }
+
   private climbAt(s: number): Climb | null {
     const at = this.route.wrap(s);
     for (const c of this.climbZones) if (at >= c.start && at <= c.end) return c;
