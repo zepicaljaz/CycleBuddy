@@ -1935,8 +1935,14 @@ html.site-reveal .site-nav-actions { opacity: 1; transition: opacity .55s ease .
 .climb-track .fill { position: absolute; top: 0; bottom: 0; left: 0; background: var(--accent); border-radius: 2px; }
 .climb-track .mark { position: absolute; top: -6px; width: 6px; height: 30px; margin-left: -3px; background: #fff; border-radius: 2px; }
 .climb-ends { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--label); }
+/* A short window has no room for the map above the banner: it moves to the bottom right,
+   over the key strip. Beside the coach panel it sits to the panel's left. */
 @media (max-height: 760px) {
-  .hud-left:has(.hud-climb:not([hidden])) .hud-map { display: none; }
+  #hud .hud-left:has(.hud-climb:not([hidden])) .hud-map { position: fixed; right: 18px; bottom: calc(var(--dock) + 48px); flex: none; width: 248px; height: 180px; }
+  #hud:has(.hud-side.coach) .hud-left:has(.hud-climb:not([hidden])) .hud-map { right: calc(min(440px, 40vw) + 26px); }
+}
+@media (max-height: 760px) and (min-width: 1001px) {
+  #hud:has(.hud-climb:not([hidden])) .hud-side:not(.coach) { max-height: calc(100vh - var(--dock) - 262px); }
 }
 @media (max-height: 640px) {
   .hud-climb { width: min(360px, calc(100vw - 36px)); padding: 8px 16px 10px; }

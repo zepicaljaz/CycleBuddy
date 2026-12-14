@@ -525,7 +525,9 @@ export class Hud {
         return `<div class="energy-row"><span>${esc(r.name)}</span><span class="energy-bar ${tone}" title="${left}%"><i style="width:${left}%"></i></span></div>`;
       }).join('')}`
       : '';
-    const board = session.config.career ? '' : standingsBoard(session.sim, st, me);
+    // On a short window the map sits under the list while climbing, so the list is shorter.
+    const short = window.innerHeight <= 760 && !this.node('#h-climb').hidden;
+    const board = session.config.career ? '' : standingsBoard(session.sim, st, me, short ? Math.min(5, nearbyCount()) : nearbyCount());
     const prime = primeBoard(session);
     const still = trial ? session.sim.racers.filter((r) => r.finishTime == null).length : 0;
     const waiting = trial && session.sim.time < session.player.ttStart;
@@ -611,10 +613,10 @@ function jerseyPips(badges: string[]): string {
 const STANDINGS_NEARBY = 11;
 
 /** Leader on the first row, last place on the last row, and the riders around you between them. */
-function standingsBoard(sim: RideSim, st: Racer[], me: number): string {
+function standingsBoard(sim: RideSim, st: Racer[], me: number, nearby: number): string {
   if (me < 0 || st.length === 0) return '';
   const leader = st[0];
-  const ranks = standingRanks(st.length, me, nearbyCount());
+  const ranks = standingRanks(st.length, me, nearby);
   let prev = -1;
   const rows: string[] = [];
   for (const rank of ranks) {
