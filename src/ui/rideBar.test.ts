@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceAhead, rideBar, type BarClimb } from './rideBar';
+import { climbAhead, climbProgress, distanceAhead, rideBar, type BarClimb } from './rideBar';
 
 const climbs: BarClimb[] = [
   { name: 'Oak Ridge', start: 4300, end: 7800, length: 3500, startElevation: 200, summitElevation: 400 },
@@ -68,3 +68,28 @@ describe('ride bar', () => {
     expect(flat(0, -1).detail).toBe('15.0 km to lap finish');
   });
 });
+
+describe('climb banner', () => {
+  it('appears 500 m before the foot and goes at the summit', () => {
+    expect(climbAhead(climbs, 3700)).toBeNull();
+    expect(climbAhead(climbs, 3900)?.name).toBe('Oak Ridge');
+    expect(climbAhead(climbs, 7800)?.name).toBe('Oak Ridge');
+    expect(climbAhead(climbs, 7801)).toBeNull();
+  });
+
+  it('counts down to the foot, then to the summit', () => {
+    expect(climbProgress(climbs[0], 3900, elevationAt)).toEqual({ frac: 0, startsIn: 400, kmToSummit: 3.5, mToClimb: 180 });
+    const on = climbProgress(climbs[0], 6000, elevationAt);
+    expect(on.startsIn).toBe(0);
+    expect(on.kmToSummit).toBeCloseTo(1.8);
+    expect(on.frac).toBeCloseTo(1700 / 3500);
+  });
+
+  it('follows a hill climb that runs against the route', () => {
+    const back: BarClimb = { ...climbs[0], start: 7800, end: 4300 };
+    const on = climbProgress(back, 6800, elevationAt);
+    expect(on.frac).toBeCloseTo(1000 / 3500);
+    expect(on.kmToSummit).toBeCloseTo(2.5);
+  });
+});
+

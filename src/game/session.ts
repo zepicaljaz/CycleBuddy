@@ -72,6 +72,10 @@ export class RideSession {
   /** Energy and time spent riding up the route's named climbs. */
   private climbEnergyJ = 0;
   private climbTimeSec = 0;
+  /** The same, for the climb being ridden now only. */
+  private nowClimbId: string | null = null;
+  private nowClimbEnergyJ = 0;
+  private nowClimbTimeSec = 0;
   private readonly climbZones: readonly Climb[];
   private startS: number;
   /** Last 3 s of power. Sized for 120 updates a second, the most the window keeps. */
@@ -183,10 +187,15 @@ export class RideSession {
     return this.climbTimeSec >= 1 ? this.climbEnergyJ / this.climbTimeSec : null;
   }
 
-  private onClimb(s: number): boolean {
+  /** Average power on this climb since the rider came onto it. Null before its foot and after its summit. */
+  climbPowerOn(climbId: string): number | null {
+    return this.nowClimbId === climbId && this.nowClimbTimeSec >= 1 ? this.nowClimbEnergyJ / this.nowClimbTimeSec : null;
+  }
+
+  private climbAt(s: number): Climb | null {
     const at = this.route.wrap(s);
-    for (const c of this.climbZones) if (at >= c.start && at <= c.end) return true;
-    return false;
+    for (const c of this.climbZones) if (at >= c.start && at <= c.end) return c;
+    return null;
   }
 
   /**
@@ -263,9 +272,17 @@ export class RideSession {
 
     const moving = p.v > 0.3 || power > 0;
     // Backwards along the route a named climb is a descent.
-    if (recording && moving && p.direction > 0 && this.onClimb(p.s)) {
+    const climbNow = this.climbAt(p.s);
+    if ((climbNow?.id ?? null) !== this.nowClimbId) {
+      this.nowClimbId = climbNow?.id ?? null;
+      this.nowClimbEnergyJ = 0;
+      this.nowClimbTimeSec = 0;
+    }
+    if (recording && moving && p.direction > 0 && climbNow) {
       this.climbEnergyJ += power * dt;
       this.climbTimeSec += dt;
+      this.nowClimbEnergyJ += power * dt;
+      this.nowClimbTimeSec += dt;
     }
     if (recording && (this.config.mode === 'race' || moving)) {
       this.recorder.add(dt, {

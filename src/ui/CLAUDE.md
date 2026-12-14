@@ -3,11 +3,11 @@
 What the rider sees during a ride, plus shared DOM helpers. Menu screens are built in `game/app.ts`, `game/*View.ts`, `career/panel.ts` and `analytics/view.ts`, but the same look rules apply there.
 
 ## What lives here
-- `hud.ts` (`Hud`): metrics (power, W/kg, cadence, HR, speed), brake/draft flags, map, top bar (climb or lap), ride stats, standings / coach side panel, profile, group gaps, countdown.
+- `hud.ts` (`Hud`): metrics (power, W/kg, cadence, HR, speed), brake/draft flags, map, top bar (climb or lap), ride stats, standings / coach side panel, profile, group gaps, countdown. While climbing, the big climb banner at the bottom left (`updateClimb`, `.hud-climb`) stands in for the top bar; career stages and workouts keep both.
 - `minimap.ts` (`Minimap`): nearby road, wider road and full loop maps.
 - `profileChart.ts` (`ProfileChart`, `CssSize`): elevation profiles for the HUD, cards and stages.
 - `roadAhead.ts` (`RoadAhead`): grade, next pitch, km to the top, zone, pace line.
-- `roadbook.ts`: roadbook profile (`drawRoadbook`). `rideBar.ts`: lap bar. `riderTag.ts`: label over the AI rider under the mouse.
+- `roadbook.ts`: roadbook profile (`drawRoadbook`). `rideBar.ts`: lap bar and the climb banner's numbers (`climbAhead`, `climbProgress`). `riderTag.ts`: label over the AI rider under the mouse.
 - `helpContent.ts`: trainer setup and help text (`HELP_SECTIONS`).
 - `dom.ts`: `$`, `$$`, `esc`, `toast`, `climbToast` (finished climb: time, watts, W/kg), `gradeColor`.
 - `menus.css`: home menu styles. Most HUD styles are in `src/styles.css` → "Broadcast skin" section.

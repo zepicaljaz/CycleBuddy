@@ -122,3 +122,28 @@ describe('hill climb race clock', () => {
     expect(race.raceClock).toBe(result);
   });
 });
+
+describe('power on the climb being ridden', () => {
+  it('starts afresh at the foot and is gone past the summit', () => {
+    const route = getRoute(getRouteDef('hautecombe'));
+    const climb = route.climbs.find((c) => c.id === 'hcb-cimes')!;
+    let watts = 200;
+    const pedals = { ...devices, currentPower: () => watts } as unknown as DeviceManager;
+    const session = new RideSession({ mode: 'free', route, profile, startS: climb.start - 50, aiCount: 0, seed: 1 });
+    session.update(0.1, pedals);
+    expect(session.climbPowerOn(climb.id)).toBeNull();
+    while (session.playerS < climb.start + 30) session.update(0.1, pedals);
+    expect(session.climbPowerOn(climb.id)).toBeCloseTo(200);
+    // Turned back to the foot (moved by hand) and onto it again: only the new effort counts.
+    session.player.s = climb.start - 20;
+    session.update(0.1, pedals);
+    watts = 300;
+    while (session.playerS < climb.start + 30) session.update(0.1, pedals);
+    expect(session.climbPowerOn(climb.id)).toBeCloseTo(300);
+    expect(session.climbAvgPower!).toBeGreaterThan(200);
+    expect(session.climbAvgPower!).toBeLessThan(300);
+    session.player.s = climb.end + 5;
+    session.update(0.1, pedals);
+    expect(session.climbPowerOn(climb.id)).toBeNull();
+  });
+});

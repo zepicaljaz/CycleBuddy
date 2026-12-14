@@ -11,7 +11,7 @@ import { CAMERA_LABEL } from '../world/world';
 import { $, esc, gradeColor } from './dom';
 import { Minimap, type MapMode } from './minimap';
 import { ProfileChart, type ChartMarker } from './profileChart';
-import { rideBar } from './rideBar';
+import { climbAhead, climbProgress, rideBar } from './rideBar';
 
 const ICON = {
   power: '<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>',
@@ -48,6 +48,19 @@ export class Hud {
           <div class="hud-draft" id="h-draft">DRAFT</div>
         </div>
         <div class="hud-map glass"><canvas id="h-map"></canvas></div>
+        <div class="hud-climb glass" id="h-climb" hidden>
+          <div class="climb-head">
+            <div><h4 id="h-climb-name"></h4><p id="h-climb-starts"></p></div>
+            <span class="climb-grade" id="h-climb-grade"></span>
+          </div>
+          <div class="climb-nums">
+            <div><small>To summit</small><b><span id="h-climb-km"></span><i>km</i></b></div>
+            <div><small>To climb</small><b><span id="h-climb-m"></span><i>m</i></b></div>
+            <div><small>Climb power</small><b><span id="h-climb-w"></span><i>W</i></b></div>
+          </div>
+          <div class="climb-track"><div class="fill" id="h-climb-fill"></div><div class="mark" id="h-climb-mark"></div></div>
+          <div class="climb-ends"><span>Start</span><span id="h-climb-top"></span></div>
+        </div>
       </div>
       <div class="hud-top glass" id="h-top">
         <div class="hud-top-title" id="h-title"></div>
@@ -60,7 +73,6 @@ export class Hud {
         <div><small>Distance</small><b id="h-dist">0.00 km</b></div>
         <div><small>Elevation</small><b id="h-alt">0 m</b></div>
         <div><small>Avg power</small><b id="h-avg">0 W</b></div>
-        <div><small>Climb power</small><b id="h-climb">--</b></div>
         <div><small>Avg speed</small><b id="h-avgs">0.0 km/h</b></div>
       </div>
       <div class="hud-side glass" id="h-side-wrap">
@@ -226,9 +238,14 @@ export class Hud {
 
     const grade = session.feltGrade(0);
     const gradeFill = gradeColor(grade);
+    const gradeInk = gradeFill === '#f39237' ? '#fff' : '#111';
     this.text('#h-grade', `${(grade * 100).toFixed(1)}%`);
     this.style('#h-grade', 'background', gradeFill);
-    this.style('#h-grade', 'color', gradeFill === '#f39237' ? '#fff' : '#111');
+    this.style('#h-grade', 'color', gradeInk);
+    this.text('#h-climb-grade', `${(grade * 100).toFixed(1)}%`);
+    this.style('#h-climb-grade', 'background', gradeFill);
+    this.style('#h-climb-grade', 'color', gradeInk);
+    this.updateClimb(session);
 
     // Top bar: current climb or lap info. A race always runs forward.
     const s = route.wrap(p.s);
@@ -275,8 +292,6 @@ export class Hud {
     this.text('#h-dist', `${(session.distance / 1000).toFixed(2)} km`);
     this.text('#h-alt', `+${Math.round(session.climbedM)} m`);
     this.text('#h-avg', `${Math.round(session.avgPower)} W`);
-    const climbW = session.climbAvgPower;
-    this.text('#h-climb', climbW == null ? '--' : `${Math.round(climbW)} W`);
     this.text('#h-avgs', `${session.avgSpeedKmh.toFixed(1)} km/h`);
 
     // Profile
@@ -386,6 +401,13 @@ export class Hud {
     this.node(sel).innerHTML = value;
   }
 
+  private hide(sel: string, hidden: boolean): void {
+    const key = `${sel}|hidden`;
+    if (this.written.get(key) === String(hidden)) return;
+    this.written.set(key, String(hidden));
+    this.node(sel).hidden = hidden;
+  }
+
   private style(sel: string, prop: 'color' | 'background' | 'width' | 'left' | 'display', value: string): void {
     const key = `${sel}|${prop}`;
     if (this.written.get(key) === value) return;
@@ -402,6 +424,34 @@ export class Hud {
 
   // Perf: runs every 400 ms. The panel's HTML goes through html(), which writes only when the string
   // changed, so an unchanged board does not rebuild its DOM and dirty layout.
+  /**
+   * The big climb banner. A hill climb shows its own climb from start to finish; other rides
+   * show a named climb from 500 m before its foot, riding forward. It stands in for the top
+   * bar, except where that bar carries something else (a career stage, a workout).
+   */
+  private updateClimb(session: RideSession): void {
+    const { mode, career } = session.config;
+    const hillClimb = mode === 'race' && !career;
+    const s = session.route.wrap(session.player.s);
+    const climb = hillClimb
+      ? session.config.climb!
+      : session.player.direction > 0 ? climbAhead(session.route.climbs, s) : null;
+    this.hide('#h-climb', !climb);
+    this.hide('#h-top', climb != null && !career && mode !== 'train');
+    if (!climb) return;
+    const at = climbProgress(climb, hillClimb ? session.player.s : s, (m) => session.route.elevationAt(m));
+    const watts = session.climbPowerOn(climb.id);
+    this.text('#h-climb-name', climb.name);
+    this.text('#h-climb-starts', at.startsIn > 0 ? `Starts in ${at.startsIn} m` : '');
+    this.text('#h-climb-km', at.kmToSummit.toFixed(1));
+    this.text('#h-climb-m', String(at.mToClimb));
+    this.text('#h-climb-w', watts == null ? '--' : String(Math.round(watts)));
+    const pct = `${(at.frac * 100).toFixed(1)}%`;
+    this.style('#h-climb-fill', 'width', pct);
+    this.style('#h-climb-mark', 'left', pct);
+    this.text('#h-climb-top', `Summit ${Math.round(climb.summitElevation)} m`);
+  }
+
   private updateSide(session: RideSession) {
     if (session.config.mode === 'train') {
       this.sideCoach(true);
