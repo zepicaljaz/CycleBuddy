@@ -1,4 +1,4 @@
-import { RideSim, type Racer } from '../ai/peloton';
+import { FREE_WINDOW_M, RideSim, type Racer } from '../ai/peloton';
 import { PowerMeter } from '../ai/powerMeter';
 import type { RoadBody, RoadPlan, RoadStarter } from '../ai/road';
 import type { DeviceManager } from '../ble/devices';
@@ -53,9 +53,12 @@ interface ClimbTracker {
 const COUNTDOWN = 10;
 const VISIBLE_RANGE = 450;
 
-/** Other riders out on a free-ride loop, dense enough that the road stays busy. */
+/**
+ * Other riders out on a free ride. They share the stretch of road around the player
+ * (`FREE_WINDOW_M` in ai/peloton.ts), one every 30 m, whatever the length of the loop.
+ */
 export function freeRiderCount(lengthM: number): number {
-  return Math.max(80, Math.min(240, Math.round(lengthM / 150)));
+  return Math.round(Math.min(2 * FREE_WINDOW_M, lengthM) / 30);
 }
 
 export class RideSession {
