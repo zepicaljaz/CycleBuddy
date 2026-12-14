@@ -48,19 +48,19 @@ export class Hud {
           <div class="hud-draft" id="h-draft">DRAFT</div>
         </div>
         <div class="hud-map glass"><canvas id="h-map"></canvas></div>
-        <div class="hud-climb glass" id="h-climb" hidden>
-          <div class="climb-head">
-            <div><h4 id="h-climb-name"></h4><p id="h-climb-starts"></p></div>
-            <span class="climb-grade" id="h-climb-grade"></span>
-          </div>
-          <div class="climb-nums">
-            <div><small>To summit</small><b><span id="h-climb-km"></span><i>km</i></b></div>
-            <div><small>To climb</small><b><span id="h-climb-m"></span><i>m</i></b></div>
-            <div><small>Climb power</small><b><span id="h-climb-w"></span><i>W</i></b></div>
-          </div>
-          <div class="climb-track"><div class="fill" id="h-climb-fill"></div><div class="mark" id="h-climb-mark"></div></div>
-          <div class="climb-ends"><span>Start</span><span id="h-climb-top"></span></div>
+      </div>
+      <div class="hud-climb glass" id="h-climb" hidden>
+        <div class="climb-head">
+          <div><h4 id="h-climb-name"></h4><p id="h-climb-starts"></p></div>
+          <span class="climb-grade" id="h-climb-grade"></span>
         </div>
+        <div class="climb-nums">
+          <div><small>To summit</small><b><span id="h-climb-km"></span><i>km</i></b></div>
+          <div><small>To climb</small><b><span id="h-climb-m"></span><i>m</i></b></div>
+          <div><small>Climb power</small><b><span id="h-climb-w"></span><i>W</i></b></div>
+        </div>
+        <div class="climb-track"><div class="fill" id="h-climb-fill"></div><div class="mark" id="h-climb-mark"></div></div>
+        <div class="climb-ends"><span>Start</span><span id="h-climb-top"></span></div>
       </div>
       <div class="hud-top glass" id="h-top">
         <div class="hud-top-title" id="h-title"></div>
@@ -427,7 +427,8 @@ export class Hud {
   /**
    * The big climb banner. A hill climb shows its own climb from start to finish; other rides
    * show a named climb from 500 m before its foot, riding forward. It stands in for the top
-   * bar, except where that bar carries something else (a career stage, a workout).
+   * bar, except in a career stage, where that bar carries the stage. A workout has no banner:
+   * the coach panel fills the right side.
    */
   private updateClimb(session: RideSession): void {
     const { mode, career } = session.config;
@@ -435,9 +436,9 @@ export class Hud {
     const s = session.route.wrap(session.player.s);
     const climb = hillClimb
       ? session.config.climb!
-      : session.player.direction > 0 ? climbAhead(session.route.climbs, s) : null;
+      : mode !== 'train' && session.player.direction > 0 ? climbAhead(session.route.climbs, s) : null;
     this.hide('#h-climb', !climb);
-    this.hide('#h-top', climb != null && !career && mode !== 'train');
+    this.hide('#h-top', climb != null && !career);
     if (!climb) return;
     const at = climbProgress(climb, hillClimb ? session.player.s : s, (m) => session.route.elevationAt(m));
     const watts = session.climbPowerOn(climb.id);
@@ -525,7 +526,7 @@ export class Hud {
         return `<div class="energy-row"><span>${esc(r.name)}</span><span class="energy-bar ${tone}" title="${left}%"><i style="width:${left}%"></i></span></div>`;
       }).join('')}`
       : '';
-    // On a short window the map sits under the list while climbing, so the list is shorter.
+    // On a short window the climb banner sits under the list, so the list is shorter.
     const short = window.innerHeight <= 760 && !this.node('#h-climb').hidden;
     const board = session.config.career ? '' : standingsBoard(session.sim, st, me, short ? Math.min(5, nearbyCount()) : nearbyCount());
     const prime = primeBoard(session);
