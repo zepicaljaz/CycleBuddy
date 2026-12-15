@@ -73,6 +73,7 @@ function fieldPatch(site: Site, s: number, side: 1 | -1, lat0: number, lat1: num
 }
 
 function gravelLane(site: Site, s: number, side: 1 | -1, end: number): void {
+  site.openAt(side, s - 2, s + 2);
   const f = new Frame(site, s, side);
   const yAt = (d: number, w: number) => Math.max(site.ground(f.x(d, w), f.z(d, w)) + 0.03, lerp(f.y + 0.01, site.ground(f.x(end, 0), f.z(end, 0)) + 0.03, smoothstep(EDGE, end, d)));
   site.add(

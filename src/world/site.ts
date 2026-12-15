@@ -60,6 +60,8 @@ export class Site {
   private seed = 1;
   /** Buildings put down so far (houses, garages, churches...). */
   buildings = 0;
+  /** Where a drive, lane or path leaves the road: roadside rails stay open there. Metres along the route. */
+  readonly openings: { side: number; s0: number; s1: number }[] = [];
 
   constructor(
     readonly route: Route,
@@ -192,6 +194,11 @@ export class Site {
     const sm = (s0 + s1) / 2;
     const c = this.at(sm, side * (lat0 + lat1) / 2);
     this.occupy(c.x, c.z, this.facing(sm, side), lat1 - lat0, s1 - s0, treePad);
+  }
+
+  /** A drive or lane leaves the road on `side` between s0 and s1: no guardrail across it. */
+  openAt(side: number, s0: number, s1: number): void {
+    this.openings.push({ side, s0, s1 });
   }
 
   freeStrip(s0: number, s1: number, lat0: number, lat1: number, side: number): boolean {

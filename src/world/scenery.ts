@@ -153,7 +153,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     for (const si of [0, 1]) for (let i = 0; i < route.count; i++) if (furniture.walls[si][i]) roadside[si][i] = 0;
   }
   const fences = buildFences(route, field, junctions, towns, roadside);
-  const roadsideFences = buildRoadsideFences(route, field, junctions, towns, roadside);
+  const roadsideFences = buildRoadsideFences(route, field, junctions, towns, roadside, site?.openings);
   group.add(fences, roadsideFences);
   const cells = [...fenceCells(fences), ...fenceCells(roadsideFences)];
   if (furniture) {
@@ -900,8 +900,10 @@ export function planRoadsideFences(route: Route, junctions: Junction[], towns: T
   return marks;
 }
 
-function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junction[], towns: TownSpan[], marks: Uint8Array[]): THREE.Group {
+function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junction[], towns: TownSpan[], marks: Uint8Array[], openings: Site['openings'] = []): THREE.Group {
   const n = route.count;
+  // A drive, lane or car park entrance leaves the road here: the rail stops short of it.
+  const opened = (s: number, side: number) => openings.some((o) => o.side === side && s >= o.s0 - 0.8 && s <= o.s1 + 0.8);
 
   const metalPosts: THREE.Matrix4[] = [];
   const metalBeams: THREE.Matrix4[] = [];
@@ -922,7 +924,7 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
         continue;
       }
       const s = i * ROUTE_DS;
-      if (coversTown(towns, s, 18) || nearJunction(junctions, i, side, configured ? 4 : 5) || nearFinish(route, s)) {
+      if (coversTown(towns, s, 18) || nearJunction(junctions, i, side, configured ? 4 : 5) || nearFinish(route, s) || opened(s, side)) {
         prev = null;
         continue;
       }
