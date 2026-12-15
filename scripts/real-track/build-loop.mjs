@@ -65,7 +65,7 @@ const col = (name) => head.indexOf(name);
     // wrong or a short paved feature (a speed table tagged fine_gravel), each checked by hand.
     const lon = row[col('Longitude')] / 1e6, lat = row[col('Latitude')] / 1e6;
     const excused = (cfg.surfaceOk ?? []).some(([x, z]) => Math.hypot((x - lon) * 111320 * Math.cos((lat * Math.PI) / 180), (z - lat) * 111320) < 30);
-    if (!excused && (/surface=(unpaved|gravel|compacted|fine_gravel|ground|dirt|earth|sand|grass|pebblestone|wood)/.test(tags) || /highway=(footway|bridleway|steps)/.test(tags) || (/highway=(track|path|cycleway)/.test(tags) && !paved))) {
+    if (!excused && !cfg.allPaved && (/surface=(unpaved|gravel|compacted|fine_gravel|ground|dirt|earth|sand|grass|pebblestone|wood)/.test(tags) || /highway=(footway|bridleway|steps)/.test(tags) || (/highway=(track|path|cycleway)/.test(tags) && !paved))) {
       bad.push(`km ${(at / 1000).toFixed(2)} ${m} m: ${tags}`);
     }
     at += m;
@@ -99,9 +99,18 @@ if (near(ll[0], ll.at(-1))) ll.pop();
     const P = ll.map(([lo, la]) => [lo * kx, la * ky]);
     for (let i = 0; i < P.length - 1 && !again; i++) {
       let way = 0;
-      for (let j = i + 1; j < P.length - 1 && way < 800; j++) {
+      // On a planned loop also a longer detour that comes back to the same point: it would ride
+      // the road to it twice, at two heights (1.6 km of it on Jura Crest).
+      for (let j = i + 1; j < P.length - 1 && way < (cfg.design ? 3000 : 800); j++) {
         way += Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]);
         if (j < i + 2) continue;
+        if (cfg.design && way > 30 && near(ll[i], ll[j])) {
+          console.log(`junction loop cut, road ridden twice: ${Math.round(way)} m at ${ll[i][0].toFixed(5)},${ll[i][1].toFixed(5)}`);
+          ll.splice(i + 1, j - i);
+          again = true;
+          break;
+        }
+        if (way >= 800) continue;
         const a = P[i], b = P[i + 1], c = P[j], e = P[j + 1];
         const ab = cr(a, b, c) * cr(a, b, e), ce = cr(c, e, a) * cr(c, e, b);
         if (ab >= 0 || ce >= 0) continue;
@@ -191,17 +200,67 @@ function splineRing(pts, step) {
   }
   return out;
 }
+/**
+ * Widens every hairpin (the road turns 95° or more within 50 m) of a 1 m ring in place: near the
+ * apex each leg moves sideways, away from the other, until they stand 2·R apart, easing back to the
+ * mapped line 70 m on. Returns 1 for the points at a hairpin.
+ */
+function widenHairpins(pts, R) {
+  const n = pts.length, P = pts.map((p) => ({ x: p.x, z: p.z }));
+  const head = (i) => Math.atan2(P[(i + 3 + n) % n].z - P[(i - 3 + n) % n].z, P[(i + 3 + n) % n].x - P[(i - 3 + n) % n].x);
+  const wrap = (d) => d - 2 * Math.PI * Math.round(d / (2 * Math.PI));
+  const sweep = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let t = 0; for (let k = -25; k < 25; k += 5) t += wrap(head(i + k + 5) - head(i + k)); sweep[i] = Math.abs(t); }
+  const apexes = [];
+  for (let i = 0; i < n; i++) {
+    if (sweep[i] < (95 * Math.PI) / 180) continue;
+    // The middle of the run of hairpin points.
+    let j = i;
+    while (j + 1 < n && sweep[j + 1] >= (95 * Math.PI) / 180) j++;
+    apexes.push(Math.round((i + j) / 2));
+    i = j + 15;
+  }
+  const mark = new Uint8Array(n);
+  const ease = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
+  apexes.forEach((a, k) => {
+    for (let d = -40; d <= 40; d++) mark[(a + d + n) % n] = 1;
+    const gap = Math.min(k ? a - apexes[k - 1] : 1e9, k + 1 < apexes.length ? apexes[k + 1] - a : 1e9);
+    const reach = Math.max(30, Math.min(70, gap * 0.75)), full = Math.min(18, reach / 2);
+    const A = P[a], B = P[(a - 25 + n) % n], C = P[(a + 25) % n];
+    let ux = (B.x + C.x) / 2 - A.x, uz = (B.z + C.z) / 2 - A.z;
+    const len = Math.hypot(ux, uz);
+    if (len < 2) return;
+    const vx = -uz / len, vz = ux / len;
+    const at = (d) => { const q = P[(a + d + n) % n]; return (q.x - A.x) * vx + (q.z - A.z) * vz; };
+    const side = Math.sign(at(20) - at(-20)) || 1;
+    const push = Math.max(0, R - Math.abs(at(20) - at(-20)) / 2);
+    for (let d = -Math.floor(reach); d <= reach; d++) {
+      const ad = Math.abs(d);
+      const w = ad < full ? ease(ad / full) : 1 - ease((ad - full) / (reach - full));
+      const q = pts[(a + d + n) % n];
+      q.x += side * Math.sign(d) * push * w * vx;
+      q.z += side * Math.sign(d) * push * w * vz;
+    }
+  });
+  console.log(`hairpins widened: ${apexes.length}`);
+  return mark;
+}
 const mapped = ll.map((p) => toXZ({ lon: p[0], lat: p[1] }));
 // routes.mjs `roundBends`: bends rounded through the mapped nodes (see splineRing).
 let line = blurRing(resampleRing(cfg.roundBends ? splineRing(mapped, 1) : mapped, 1), 2.5);
 // A real route keeps its bends as mapped, like the real climbs (`minRadius: 0` in build.mjs): opening
 // the mapped hairpins to 7 m took 0.5 km off the 7.7 km descent of the Coll de Sóller.
+// Planned loops: hairpins are first widened outward (the legs move apart near the apex, so the
+// switchback stays where it is), then corners open to 11 m and hairpins to 8 m. Blurring alone
+// opened a hairpin by cutting its top off.
+const atHairpin = cfg.design ? widenHairpins(line, 11) : null;
 const MIN_RADIUS = process.env.MIN_RADIUS !== undefined ? +process.env.MIN_RADIUS : cfg.minRadius ?? (REAL ? 0 : 7);
-for (let pass = 0; pass < 40 && MIN_RADIUS > 0; pass++) {
+const minAt = (i, n) => (!atHairpin ? MIN_RADIUS : atHairpin[Math.min(atHairpin.length - 1, Math.round((i * atHairpin.length) / n))] ? 8 : 11);
+for (let pass = 0; pass < (cfg.design ? 400 : 40) && MIN_RADIUS > 0; pass++) {
   const n = line.length, tight = new Uint8Array(n);
   let any = 0;
   for (let i = 0; i < n; i++) {
-    if (Math.abs(curvature(line, i)) > 1 / MIN_RADIUS) { for (let k = -12; k <= 12; k++) tight[(i + k + n) % n] = 1; any++; }
+    if (Math.abs(curvature(line, i)) > 1 / minAt(i, n)) { for (let k = -12; k <= 12; k++) tight[(i + k + n) % n] = 1; any++; }
   }
   if (!any) break;
   line = blurRing(line, 2, tight);
@@ -369,6 +428,80 @@ let y;
   for (let i = 0; i < N; i++) { const f = i / K, j = Math.floor(f) % m, t = f - Math.floor(f); back[i] = tv[j] * (1 - t) + tv[(j + 1) % m] * t; }
   y = smoothRing(back, SIGMA_Y);
 }
+// `design: true`: the planned profile (design/<id>.json, points along the road with the height the
+// user approved) replaces the height from the elevation data. Each point is matched to the line in
+// riding order; where the line runs elsewhere than the plan did, the height goes straight across.
+// A planned climb as steady pitches: blocks of about 600 m at one gradient each (the planned
+// profile's average there, in half percents, kept off the colour edges at 5, 8 and 11 %), blended
+// over ~100 m, plus the config's steep ramps (`ramps: [km from the foot, metres, %]`). The foot
+// and the top keep their heights.
+function steadyClimb(a, b, climb) {
+  const L = b - a, total = y[b] - y[a];
+  const ramps = (climb.ramps ?? []).map(([km, len, pct]) => ({ from: Math.round(km * 1000), to: Math.round(km * 1000) + len, g: pct / 100 }));
+  const free = [];
+  let at = 0;
+  for (const r of [...ramps, { from: L, to: L }]) {
+    const len = r.from - at;
+    if (len < 0 || r.to > L) throw new Error(`${climb.name}: ramps overlap or run past the top`);
+    const n = len > 0 ? Math.max(1, Math.round(len / 600)) : 0;
+    for (let j = 0; j < n; j++) {
+      const from = at + Math.round((len * j) / n), to = at + Math.round((len * (j + 1)) / n);
+      free.push({ from, to, g: (y[a + to] - y[a + from]) / (to - from) });
+    }
+    at = r.to;
+  }
+  const gainOf = (list) => list.reduce((p, q) => p + q.g * (q.to - q.from), 0);
+  const freeLen = free.reduce((p, q) => p + q.to - q.from, 0);
+  const level = () => (total - gainOf(ramps) - gainOf(free)) / freeLen;
+  let shift = level();
+  // No pitch over 2 % from the climb's own average: the steep stuff is the ramps'.
+  const mean = (total - gainOf(ramps)) / freeLen;
+  for (const q of free) {
+    const g = Math.max(0.035, mean - 0.02, Math.min(0.105, mean + 0.02, q.g + shift));
+    let s = Math.round(g * 200) / 200;
+    if ([0.05, 0.08, 0.105].some((e) => Math.abs(s - e) < 0.002)) s += g >= s ? 0.005 : -0.005;
+    q.g = s;
+  }
+  shift = level();
+  for (const q of free) q.g += shift;
+  const g = new Float64Array(L);
+  for (const q of [...free, ...ramps]) g.fill(q.g, q.from, q.to);
+  const SIG = 30, R = 90, w = [];
+  for (let k = -R; k <= R; k++) w.push(Math.exp(-(k * k) / (2 * SIG * SIG)));
+  const soft = new Float64Array(L);
+  for (let i = 0; i < L; i++) { let s = 0, sw = 0; for (let k = -R; k <= R; k++) { s += g[Math.max(0, Math.min(L - 1, i + k))] * w[k + R]; sw += w[k + R]; } soft[i] = s / sw; }
+  const err = (total - soft.reduce((p, q) => p + q, 0)) / L;
+  let h = y[a];
+  for (let i = 0; i < L; i++) { y[a + i] = h; h += soft[i] + err; }
+  console.log(`${climb.name}: ${free.length} steady pitches ${(Math.min(...free.map((q) => q.g)) * 100).toFixed(1)}–${(Math.max(...free.map((q) => q.g)) * 100).toFixed(1)} %${ramps.length ? `, ramps ${ramps.map((r) => (r.g * 100).toFixed(1)).join(', ')} %` : ''}`);
+}
+const design = cfg.design ? JSON.parse(fs.readFileSync(path.join(ROOT, `scripts/real-track/design/${id}.json`), 'utf8')) : null;
+if (design) {
+  const anchors = [];
+  let used = 0;
+  design.points.forEach(([lon, lat, h], k) => {
+    let { i, d } = nearestIndex(lon, lat);
+    if (d > 150) return;
+    const last = anchors.at(-1);
+    // The first points can match just behind the start, at the far end of the ring.
+    if (!last && i > N / 2) i = 0;
+    // In order along the line: a match far ahead or behind is another road passing close by.
+    if (last && (i <= last.i || i - last.i > (k - last.k) * 100 * 1.6 + 1500)) return;
+    anchors.push({ i, k, h });
+    used++;
+  });
+  console.log(`design: ${used} of ${design.points.length} planned points on the line`);
+  if (used < design.points.length * 0.6) throw new Error('the line does not follow the planned road: move the via points');
+  const next = new Float64Array(N);
+  anchors.forEach((a, k) => {
+    const b = anchors[(k + 1) % anchors.length];
+    const span = (b.i - a.i + N) % N || N;
+    for (let j = 0; j < span; j++) next[(a.i + j) % N] = a.h + ((b.h - a.h) * j) / span;
+  });
+  y = smoothRing(next, 60);
+  design.climbs.forEach((c, k) => steadyClimb(nearestIndex(c.foot[0], c.foot[1]).i, nearestIndex(c.top[0], c.top[1]).i, cfg.climbs[k]));
+  y = smoothRing(y, 12);
+}
 // Trainer limit: smooth again only where a 20 m stretch is too steep.
 let capped = 0;
 for (let pass = 0; pass < 60; pass++) {
@@ -430,7 +563,17 @@ for (const c of found) console.log(`climb: km ${(c.from / 1000).toFixed(1)}–${
 // printed): each end moves to the foot (start) or the top (end) within 80 m, so a climb
 // starts at its foot and ends on its top. Used where the finder's span runs long, or for a short
 // steep bump it does not count.
-if (cfg.climbs.length && cfg.climbs.every((c) => c.foot)) {
+if (design) {
+  // A planned loop: each climb from its planned foot to its planned top.
+  found = design.climbs.map((c, k) => {
+    const a = nearestIndex(c.foot[0], c.foot[1]), b = nearestIndex(c.top[0], c.top[1]);
+    if (a.d > 200 || b.d > 200) throw new Error(`${cfg.climbs[k].name}: foot ${Math.round(a.d)} m / top ${Math.round(b.d)} m off the road`);
+    if (b.i <= a.i) throw new Error(`${cfg.climbs[k].name}: the top comes before the foot`);
+    const gain = y[b.i] - y[a.i], avg = gain / (b.i - a.i);
+    console.log(`planned climb, ${cfg.climbs[k].name}: km ${(a.i / 1000).toFixed(2)}–${(b.i / 1000).toFixed(2)}, ${((b.i - a.i) / 1000).toFixed(2)} km, ${Math.round(gain)} m, ${(avg * 100).toFixed(1)} %`);
+    return { from: a.i, to: b.i, gain, avg };
+  });
+} else if (cfg.climbs.length && cfg.climbs.every((c) => c.foot)) {
   // A real route's climbs: from the mapped foot (a junction, a village) to the mapped top (the
   // pass), each a point on the road.
   found = cfg.climbs.map((c) => {
@@ -569,13 +712,81 @@ const climbs = found.map((c, k) => ({
 // ---------------------------------------------------------------- towns (made-up names on real villages)
 // A village whose centre is over 700 m from the road is not on it: no street. Closer, the street
 // sits where the road passes the village.
+/** Where a village near metre `c` has room: the straightest 200 m within 900 m, with no other leg of the road beside it. */
+function villageSpot(c) {
+  const head = (i) => Math.atan2(line[(i + 5) % N].z - line[i % N].z, line[(i + 5) % N].x - line[i % N].x);
+  let best = c, bestCost = Infinity;
+  for (let m = Math.max(250, c - 900); m <= Math.min(N - 250, c + 900); m += 50) {
+    let cost = Math.abs(m - c) / 3000;
+    for (let i = m - 100; i < m + 100; i += 10) { let d = head(i + 10) - head(i); while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; cost += Math.abs(d); }
+    let crowded = 0;
+    for (let i = m - 100; i <= m + 100; i += 25) {
+      for (let j = 0; j < N; j += 5) {
+        const away = Math.abs(j - i);
+        if (Math.min(away, N - away) > 200 && (line[j].x - line[i].x) ** 2 + (line[j].z - line[i].z) ** 2 < 55 * 55) { crowded++; break; }
+      }
+    }
+    cost += crowded;
+    if (cost < bestCost) { bestCost = cost; best = m; }
+  }
+  return best;
+}
 const towns = cfg.towns.flatMap((t) => {
-  const { i, d } = nearestIndex(t.at[0], t.at[1]);
+  // `km` places a made-up village on a planned loop; `at` is a real village's centre.
+  const { i, d } = t.km !== undefined ? { i: villageSpot(Math.round(t.km * 1000)), d: 0 } : nearestIndex(t.at[0], t.at[1]);
   if (d > 700) { console.log(`!! ${t.name} is ${Math.round(d)} m off the road: left out`); return []; }
   const half = t.length / 2;
-  return [{ name: t.name, fromM: Math.max(0, Math.round(i - half)), toM: Math.min(N - 1, Math.round(i + half)) }];
+  return [{ name: t.name, fromM: Math.max(0, Math.round(i - half)), toM: Math.min(N - 1, Math.round(i + half)), ...(t.village ? { village: true } : {}) }];
 }).sort((a, b) => a.fromM - b.fromM);
 for (const t of towns) console.log(`town ${t.name}: ${t.fromM}–${t.toM} m`);
+
+// ---------------------------------------------------------------- rails on a planned loop
+// The ground beside a planned road is level, so barriers are placed by the road's shape: on the
+// outside of every bend on a climb or descent (metal on the tight ones), and in runs along the
+// downhill side between the bends of each climb.
+const rails = [];
+if (design) {
+  const turnAt = (i) => {
+    const h = (a, b) => Math.atan2(line[b % N].z - line[a % N].z, line[b % N].x - line[a % N].x);
+    let d = h(i + 2, i + 12) - h(i - 12 + N, i - 2 + N);
+    while (d > Math.PI) d -= 2 * Math.PI;
+    while (d < -Math.PI) d += 2 * Math.PI;
+    return d;
+  };
+  const sloped = (i) => Math.abs(y[(i + 150) % N] - y[(i - 150 + N) % N]) / 300 > 0.03;
+  let run = null;
+  const close = () => {
+    // Only a real bend (35° or more), not a wiggle in the mapped line.
+    const head = (i) => Math.atan2(line[(i + 1) % N].z - line[i % N].z, line[(i + 1) % N].x - line[i % N].x);
+    let swept = 0;
+    if (run) for (let i = run.from - 10 + N; i < run.to + 10 + N; i += 4) { let d = head(i + 4) - head(i); while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; swept += d; }
+    if (run && Math.abs(swept) > 0.6) rails.push({ from: Math.max(0, run.from - 25), to: Math.min(N - 1, run.to + 25), kind: run.min < 40 ? 'metal' : rails.length % 2 ? 'wood' : 'stone', side: run.side });
+    run = null;
+  };
+  for (let i = 0; i < N; i += 2) {
+    const d = turnAt(i), radius = 14 / Math.max(1e-6, Math.abs(d));
+    if (radius > 55 || !sloped(i)) { close(); continue; }
+    const side = d >= 0 ? -1 : 1;
+    if (run && run.side !== side) close();
+    run ??= { from: i, to: i, side, min: radius };
+    run.to = i;
+    run.min = Math.min(run.min, radius);
+  }
+  close();
+  const bends = rails.length;
+  found.forEach((c, k) => {
+    const kinds = ['wood', 'metal', 'stone'];
+    for (let from = c.from + 120, n = k; from + 220 < c.to - 120; from += 420, n++) {
+      const to = from + 220;
+      if (rails.slice(0, bends).some((r) => r.from < to && r.to > from)) continue;
+      const m = from + 110, a = line[(m - 5 + N) % N], b = line[(m + 5) % N];
+      const len = Math.hypot(b.x - a.x, b.z - a.z) || 1, rx = -(b.z - a.z) / len, rz = (b.x - a.x) / len;
+      const low = demAtXZ(line[m].x + rx * 150, line[m].z + rz * 150) <= demAtXZ(line[m].x - rx * 150, line[m].z - rz * 150);
+      rails.push({ from, to, kind: kinds[n % 3], side: low ? 1 : -1 });
+    }
+  });
+  console.log(`rails: ${bends} on bends, ${rails.length - bends} along climbs`);
+}
 
 // ---------------------------------------------------------------- points for the game
 // Every 4 m on straights, closer in bends (no more than 4° between points), and at every section change.
@@ -593,6 +804,142 @@ const out = [];
       acc = 0;
       lastH = h;
     }
+  }
+}
+
+/** No step over 45° between neighbouring nodes of a planned loop's ground; nodes by the road stay. */
+function limitSlopes(g, fixed) {
+  const max = g.cell;
+  let worst = Infinity;
+  for (let pass = 0; pass < 600 && worst > 0.05; pass++) {
+    worst = 0;
+    const back = pass % 2 === 1;
+    for (let n = 0; n < g.w * g.h; n++) {
+      const k = back ? g.w * g.h - 1 - n : n;
+      if (fixed[k]) continue;
+      const i = k % g.w, j = (k / g.w) | 0;
+      let lo = -Infinity, hi = Infinity;
+      for (const m of [i > 0 ? k - 1 : -1, i < g.w - 1 ? k + 1 : -1, j > 0 ? k - g.w : -1, j < g.h - 1 ? k + g.w : -1]) {
+        if (m < 0) continue;
+        lo = Math.max(lo, g.data[m] - max);
+        hi = Math.min(hi, g.data[m] + max);
+      }
+      const h = g.data[k], to = lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, h));
+      if (to !== h) { worst = Math.max(worst, Math.abs(to - h)); g.data[k] = to; }
+    }
+  }
+  console.log(`slopes limited (${g.cell} m grid), last change ${worst.toFixed(2)} m`);
+}
+
+// ---------------------------------------------------------------- made-up water on a planned loop
+const sideOfLine = (i) => {
+  const a = line[(i - 50 + N) % N], b = line[(i + 50) % N], len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  return { x: -(b.z - a.z) / len, z: (b.x - a.x) / len };
+};
+/** Distance from (x, z) to the road, leaving out the stretch within 150 m of `i`. */
+const otherRoad = (x, z, i) => {
+  let best = Infinity;
+  for (let j = 0; j < N; j += 4) {
+    const away = Math.abs(j - i);
+    if (Math.min(away, N - away) > 150) best = Math.min(best, (line[j].x - x) ** 2 + (line[j].z - z) ** 2);
+  }
+  return Math.sqrt(best);
+};
+// The nearest the road comes to a point at all, its own bends included (a wide river needs room).
+const anyRoad = (x, z) => {
+  let best = Infinity;
+  for (let j = 0; j < N; j += 4) best = Math.min(best, (line[j].x - x) ** 2 + (line[j].z - z) ** 2);
+  return Math.sqrt(best);
+};
+const easeIn = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
+const lowerSide = (from, to, lat) => {
+  let sum = 0;
+  for (let i = from; i <= to; i += 100) { const n = sideOfLine(i); sum += demAtXZ(line[i].x + n.x * lat, line[i].z + n.z * lat) - demAtXZ(line[i].x - n.x * lat, line[i].z - n.z * lat); }
+  return sum <= 0 ? 1 : -1;
+};
+// `lakes: [[fromKm, toKm, width]]`: a lake along that stretch, its shore about 25 m from the road.
+const madeLakes = [];
+for (const [fromKm, toKm, width] of (design && cfg.lakes) || []) {
+  const from = Math.round(fromKm * 1000), to = Math.round(toKm * 1000);
+  let low = Infinity, high = -Infinity;
+  for (let i = from; i <= to; i++) { low = Math.min(low, y[i]); high = Math.max(high, y[i]); }
+  let side = lowerSide(from, to, 120);
+  const shore = (s) => {
+    const near = [], far = [];
+    for (let i = from; i <= to; i += 40) {
+      const n = sideOfLine(i), t = (i - from) / (to - from), bulge = Math.sin(Math.PI * t) ** 0.6;
+      const a = 26 + 7 * Math.sin(i / 90) + 40 * (1 - bulge), b = a + 8 + width * bulge * (1 + 0.15 * Math.sin(i / 170));
+      near.push([line[i].x + n.x * s * a, line[i].z + n.z * s * a, i]);
+      far.push([line[i].x + n.x * s * b, line[i].z + n.z * s * b, i]);
+    }
+    const all = near.concat(far.reverse());
+    return { all, clear: all.every(([x, z, i]) => otherRoad(x, z, i) > 45) };
+  };
+  let ring = shore(side);
+  if (!ring.clear) ring = shore((side = -side));
+  if (!ring.clear || high - low > 9) { console.log(`!! lake at km ${fromKm}: ${ring.clear ? `the road climbs ${(high - low).toFixed(0)} m there` : 'another stretch of road in it'}: left out`); continue; }
+  const level = Math.round((low - 1.2) * 10) / 10;
+  madeLakes.push({ name: `lake ${madeLakes.length + 1}`, level, x: ring.all.map((p) => Math.round(p[0] * 10) / 10), z: ring.all.map((p) => Math.round(p[1] * 10) / 10) });
+  console.log(`made lake: km ${fromKm}–${toKm}, about ${width} m wide, water ${level} m`);
+}
+// `river: km`: that much river beside the flattest stretches, 30-45 m out, running downhill.
+const rivers = [];
+if (design && cfg.river) {
+  const flat = [];
+  let start = -1;
+  for (let i = 200; i <= N - 200; i += 50) {
+    const ok = i < N - 200 && Math.abs(y[i + 100] - y[i - 100]) / 200 < 0.02;
+    if (ok && start < 0) start = i;
+    if (!ok && start >= 0) { if (i - start >= 400) flat.push([start, i]); start = -1; }
+  }
+  flat.sort((a, b) => b[1] - b[0] - (a[1] - a[0]));
+  let left = cfg.river * 1000;
+  // Each flat stretch has its own river width, from a narrow stream to a broad river.
+  const WIDTHS = [7, 18, 11, 24, 9, 15, 21];
+  let reachNo = [...id].reduce((h, c) => h + c.charCodeAt(0), 0);
+  const villages = cfg.towns.map((t) => (t.km !== undefined ? villageSpot(Math.round(t.km * 1000)) : null)).filter((v) => v !== null);
+  for (const [a, b] of flat) {
+    if (left < 400) break;
+    const to = Math.min(b, a + Math.min(left, 4000));
+    const side = lowerSide(a, to, 40);
+    const wide = WIDTHS[reachNo++ % WIDTHS.length];
+    let run = [];
+    const close = () => {
+      if (run.length >= 35) {
+        // Downhill from the higher end, never up again; narrow and further out at both ends.
+        const down = run[0].road >= run.at(-1).road;
+        const order = down ? run : [...run].reverse();
+        let level = Infinity;
+        for (const p of order) { level = Math.min(level, p.road - 1.8); p.y = level; }
+        const n = order.length;
+        const smooth = order.map((p, k) => { let x = 0, z = 0, c = 0; for (let d = -3; d <= 3; d++) { const q = order[Math.max(0, Math.min(n - 1, k + d))]; x += q.x; z += q.z; c++; } return { x: x / c, z: z / c }; });
+        rivers.push({
+          x: smooth.map((p) => Math.round(p.x * 10) / 10),
+          z: smooth.map((p) => Math.round(p.z * 10) / 10),
+          y: order.map((p) => Math.round(p.y * 100) / 100),
+          // Narrowed where a bend comes close: the bank stays 9 m off the road's middle.
+          w: order.map((_, k) => Math.round(Math.max(3, Math.min(2 * (anyRoad(smooth[k].x, smooth[k].z) - 9), 3 + (wide * (1 + 0.16 * Math.sin(k / 7) + 0.08 * Math.sin(k / 3.1)) - 3) * easeIn(Math.min(k, n - 1 - k) / 15))) * 10) / 10),
+        });
+        left -= n * 10;
+        console.log(`river: km ${(Math.min(order[0].i, order[n - 1].i) / 1000).toFixed(1)}–${(Math.max(order[0].i, order[n - 1].i) / 1000).toFixed(1)}`);
+      }
+      run = [];
+    };
+    for (let i = a; i <= to; i += 10) {
+      const n = sideOfLine(i), end = Math.min(i - a, to - i);
+      const village = Math.max(0, ...villages.map((v) => 1 - easeIn((Math.abs(v - i) - 120) / 150)));
+      // A broad river sits further out, so its bank stays clear of the road.
+      const off = 30 + Math.max(0, wide - 11) / 2 + 5 * Math.sin(i / 130) + 3 * Math.sin(i / 47) + 40 * (1 - easeIn(end / 150)) + 18 * village;
+      const x = line[i].x + n.x * side * off, z = line[i].z + n.z * side * off;
+      const wet = madeLakes.some((l) => { let inside = false; for (let k = 0, j = l.x.length - 1; k < l.x.length; j = k++) if ((l.z[k] > z) !== (l.z[j] > z) && x < ((l.x[j] - l.x[k]) * (z - l.z[k])) / (l.z[j] - l.z[k] || 1e-9) + l.x[k]) inside = !inside; return inside; });
+      const lastLevel = run.length ? run[0].road : y[i];
+      if (wet || otherRoad(x, z, i) < 30 || anyRoad(x, z) < 12 + wide * 0.65 || Math.abs(y[i] - lastLevel) > 12) { close(); continue; }
+      // On the inside of a bend the offset points bunch up and run backwards: skip them.
+      const prev = run.at(-1);
+      if (prev && Math.hypot(x - prev.x, z - prev.z) < 4) continue;
+      run.push({ x, z, road: y[i], i });
+    }
+    close();
   }
 }
 
@@ -616,11 +963,39 @@ const coarse = grid(demCoarse, COARSE_KM, 100);
   // valley floor, a bore would sink the mountain. Landscape loops keep their old pull.
   for (let i = 0; i < N; i += 8) {
     if (cfg.lidar && onWork[i]) continue;
-    samples.push({ x: line[i].x, z: line[i].z, r: y[i] - (cfg.lidar ? demTile[i] : demRoad[i]) });
+    samples.push({ x: line[i].x, z: line[i].z, r: y[i] - (cfg.lidar ? demTile[i] : demRoad[i]), y: y[i] });
   }
   const H = 100, hash = new Map();
   for (const s of samples) { const k = `${Math.floor(s.x / H)},${Math.floor(s.z / H)}`; if (!hash.has(k)) hash.set(k, []); hash.get(k).push(s); }
+  // A planned loop can sit hundreds of metres above or below the elevation data: the ground then
+  // follows the road much further out (up to 3 km), or the road would stand on a wall. Beyond
+  // 300 m the shift is read from a 200 m lattice.
+  const thin = samples.filter((_, k) => k % 25 === 0);
+  const far = new Map();
+  const farAt = (ix, iz) => {
+    const key = `${ix},${iz}`;
+    let v = far.get(key);
+    if (v) return v;
+    const x = ix * 200, z = iz * 200;
+    let dmin = Infinity;
+    for (const s of thin) dmin = Math.min(dmin, (s.x - x) ** 2 + (s.z - z) ** 2);
+    dmin = Math.sqrt(dmin);
+    const sigma = Math.max(90, dmin * 0.5);
+    let ws = 0, rs = 0;
+    for (const s of thin) { const w = Math.exp(-((s.x - x) ** 2 + (s.z - z) ** 2 - dmin * dmin) / (2 * sigma * sigma)); ws += w; rs += w * s.r; }
+    v = { r: rs / ws, d: dmin };
+    far.set(key, v);
+    return v;
+  };
+  const ease = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
+  const shiftFar = (x, z) => {
+    const fx = x / 200, fz = z / 200, ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
+    const a = farAt(ix, iz), b = farAt(ix + 1, iz), c = farAt(ix, iz + 1), d = farAt(ix + 1, iz + 1);
+    const mix = (k) => (a[k] * (1 - tx) + b[k] * tx) * (1 - tz) + (c[k] * (1 - tx) + d[k] * tx) * tz;
+    return { r: mix('r'), d: mix('d') };
+  };
   for (const g of [fine, coarse]) {
+    const fixed = new Uint8Array(g.w * g.h);
     for (let j = 0; j < g.h; j++) {
       for (let i = 0; i < g.w; i++) {
         const x = g.x0 + i * g.cell, z = g.z0 + j * g.cell;
@@ -634,12 +1009,60 @@ const coarse = grid(demCoarse, COARSE_KM, 100);
             ws += wgt; rs += wgt * s.r;
           }
         }
-        if (ws < 1e-9) continue;
-        const d = Math.sqrt(dmin);
-        const f = d < 150 ? 1 : d > 600 ? 0 : 1 - ((d - 150) / 450) ** 2 * (3 - 2 * ((d - 150) / 450));
-        g.data[j * g.w + i] += (rs / ws) * f;
+        let shift = ws < 1e-9 ? 0 : rs / ws, d = Math.sqrt(dmin), reach = 600;
+        if (design) {
+          if (d > 300) {
+            const wide = shiftFar(x, z);
+            const t = ws < 1e-9 ? 1 : ease((d - 300) / 300);
+            shift = shift * (1 - t) + wide.r * t;
+            if (!Number.isFinite(d)) d = wide.d;
+            else d = d * (1 - t) + wide.d * t;
+          }
+          reach = Math.max(600, Math.min(3000, Math.abs(shift) * 8));
+        } else if (ws < 1e-9) continue;
+        const f = 1 - ease((d - 150) / (reach - 150));
+        g.data[j * g.w + i] += shift * f;
+        // A planned road's own height differs from the data's by too much for an averaged shift:
+        // next to it the ground is the road's height (the nearest stretch), easing out by 220 m.
+        if (design && dmin < 30 * 30) fixed[j * g.w + i] = 1;
+        if (design && Math.sqrt(dmin) < 220) {
+          let hs = 0, hw = 0;
+          // Weighted by distance, so the ground between two stretches at different heights is a
+          // slope: a sharp nearest-stretch pick left a sheer 40 m wall halfway between them.
+          const near = Math.sqrt(dmin) + 6;
+          for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) {
+            for (const s of hash.get(`${cx + a},${cz + b}`) ?? []) {
+              const wgt = (near / (Math.sqrt((s.x - x) ** 2 + (s.z - z) ** 2) + 6)) ** 6;
+              hw += wgt; hs += wgt * s.y;
+            }
+          }
+          const t = ease((Math.sqrt(dmin) - 35) / 185);
+          g.data[j * g.w + i] = (hs / hw) * (1 - t) + g.data[j * g.w + i] * t;
+        }
       }
     }
+    // Level ground round a made-up lake, easing out from 40 m to 160 m off its shore.
+    for (const lake of madeLakes) {
+      const x0 = Math.min(...lake.x) - 160, x1 = Math.max(...lake.x) + 160, z0 = Math.min(...lake.z) - 160, z1 = Math.max(...lake.z) + 160;
+      for (let j = 0; j < g.h; j++) {
+        const z = g.z0 + j * g.cell;
+        if (z < z0 || z > z1) continue;
+        for (let i = 0; i < g.w; i++) {
+          const x = g.x0 + i * g.cell;
+          if (x < x0 || x > x1 || fixed[j * g.w + i]) continue;
+          let inside = false, edge = Infinity;
+          for (let k = 0, m = lake.x.length - 1; k < lake.x.length; m = k++) {
+            const dx = lake.x[k] - lake.x[m], dz = lake.z[k] - lake.z[m], l2 = dx * dx + dz * dz || 1;
+            const t = Math.max(0, Math.min(1, ((x - lake.x[m]) * dx + (z - lake.z[m]) * dz) / l2));
+            edge = Math.min(edge, Math.hypot(x - lake.x[m] - dx * t, z - lake.z[m] - dz * t));
+            if ((lake.z[k] > z) !== (lake.z[m] > z) && x < ((lake.x[m] - lake.x[k]) * (z - lake.z[k])) / (lake.z[m] - lake.z[k] || 1e-9) + lake.x[k]) inside = !inside;
+          }
+          const t = inside ? 0 : easeIn((edge - 40) / 120);
+          g.data[j * g.w + i] = (lake.level + 0.8) * (1 - t) + g.data[j * g.w + i] * t;
+        }
+      }
+    }
+    if (design) limitSlopes(g, fixed);
   }
 }
 const toU16 = (g) => Uint16Array.from(g.data, (v) => Math.max(0, Math.min(65535, Math.round(v * 10))));
@@ -725,12 +1148,15 @@ for (const latlon of rings) {
   const bx0 = Math.min(...r.x), bx1 = Math.max(...r.x), bz0 = Math.min(...r.z), bz1 = Math.max(...r.z);
   for (let gz = Math.max(0, Math.ceil((bz0 - fine.z0) / fine.cell)); gz < fine.h && fine.z0 + gz * fine.cell <= bz1; gz++) {
     for (let gx = Math.max(0, Math.ceil((bx0 - fine.x0) / fine.cell)); gx < fine.w && fine.x0 + gx * fine.cell <= bx1; gx++) {
-      if (inRing(fine.x0 + gx * fine.cell, fine.z0 + gz * fine.cell, r)) hs.push(demAtXZ(fine.x0 + gx * fine.cell, fine.z0 + gz * fine.cell));
+      // A planned loop's ground is no longer the elevation data: the level comes from the ground as built.
+      if (inRing(fine.x0 + gx * fine.cell, fine.z0 + gz * fine.cell, r)) hs.push(design ? fine.data[gz * fine.w + gx] : demAtXZ(fine.x0 + gx * fine.cell, fine.z0 + gz * fine.cell));
     }
   }
   hs.sort((p, q) => p - q);
   near.sort((p, q) => p - q);
   const byRoad = near.length ? near[Math.floor(near.length / 2)] - 0.8 : Infinity;
+  // The reshaped ground can leave a lake's bed on a slope; a basin cut into it was a 170 m pit.
+  if (design && (!hs.length || hs[Math.floor(hs.length * 0.9)] - hs[Math.floor(hs.length * 0.1)] > 8)) { console.log(`a lake of ${(a / 1e4).toFixed(1)} ha has no flat bed on the planned ground: left out`); continue; }
   const byDem = hs.length >= 3 ? hs[Math.floor(hs.length * 0.5)] - 0.3 : Infinity;
   const level = Math.min(byRoad, byDem);
   if (!Number.isFinite(level)) continue;
@@ -739,6 +1165,8 @@ for (const latlon of rings) {
   console.log(`${label}: ${(a / 1e4).toFixed(1)} ha, shore ${shore.toFixed(0)} m from the road, water ${level.toFixed(1)} m`);
   lakes.push({ name: label, level: Math.round(level * 10) / 10, ...r });
 }
+
+lakes.push(...madeLakes);
 
 // ---------------------------------------------------------------- the sea (real routes on a coast)
 // `sea: '<name>'` in a route's config: the sea from the OpenStreetMap coastline over the whole
@@ -810,6 +1238,7 @@ const loop = {
       return { from: span[0], to: span[1], kind: r.kind, side: r.side === 'left' ? -1 : r.side === 'right' ? 1 : 0, ...(r.valley ? { valley: true } : {}), note: r.note };
     }),
   } : {}),
+  ...(rails.length ? { roadside: rails.map((r) => ({ ...r, note: 'planned loop' })) } : {}),
   scenery,
   flora,
   climbs,
@@ -820,11 +1249,12 @@ const loop = {
       : `Road line${lakes.length ? ' and lakes' : ''} © OpenStreetMap contributors (ODbL), routed with BRouter. Terrain and road height: Terrain Tiles (SRTM and others).`,
     origin: { lat: +lat0.toFixed(7), lon: +lon0.toFixed(7) },
     loop: true,
-    ...(lakes.length ? { places: { lakes, lots: [] } } : {}),
+    ...(lakes.length || rivers.length ? { places: { lakes, lots: [], ...(rivers.length ? { rivers } : {}) } } : {}),
     sections: secLen,
     x: out.map((p) => r1(p.x)),
     z: out.map((p) => r1(p.z)),
-    y: out.map((p) => r1(p.y)),
+    // A planned road keeps centimetres: at 10 cm the gradient jumped by 1-2 % every few metres.
+    y: out.map((p) => (design ? Math.round(p.y * 100) / 100 : r1(p.y))),
     sec: out.map((p) => p.sec),
     terrain: { file: `${id}.bin`, grids: [fine, coarse].map(({ x0, z0, cell, w, h }) => ({ x0, z0, cell, w, h })) },
   },

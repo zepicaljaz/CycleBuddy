@@ -1,7 +1,7 @@
 import { brandLogo } from '../brand';
 import { bluetoothSupported, DeviceManager, type DeviceStatus } from '../ble/devices';
 import { ROUTES, getRouteDef } from '../routes/definitions';
-import { REAL_RIDE, REAL_ROUTES, RIDE_REGIONS, rideRegion } from '../routes/regions';
+import { listedRoutes, REAL_RIDE, REAL_ROUTES, RETIRED_ROUTES, RIDE_REGIONS, rideRegion } from '../routes/regions';
 import { getRoute, riddenClimbs, routeStarts, type Climb, type Route } from '../routes/route';
 import { loadRouteTerrain, prefetchTerrain } from '../routes/real/terrain';
 import { preloadPropAssets } from '../world/propAssets';
@@ -28,7 +28,7 @@ import type { LaneUser } from '../world/traffic';
 import { $, $$, climbToast, personalBestPopup, esc, toast } from '../ui/dom';
 import { HELP_SECTIONS } from '../ui/helpContent';
 import { Hud } from '../ui/hud';
-import { drawClimbCard, drawLoadProfile, drawRouteCard, FREE_RIDE_RISE, primeUnder } from '../ui/profileChart';
+import { drawClimbCard, drawLoadProfile, drawRouteCard, primeUnder } from '../ui/profileChart';
 import { hidePlayBoot } from './playBoot';
 import { activateWorkout, FTP_TEST_PLAN, GROUPS, nextWorkout, planById, planStats, PLANS, workoutPeakWatts, type PlanGroup, type TrainingPlan } from '../training/plans';
 import type { ActiveWorkout, Workout } from '../training/workout';
@@ -72,13 +72,13 @@ const FRAME_CATCH_UP_SEC = 5;
  */
 const BACKGROUND_CATCH_UP_SEC = 75;
 
-const DIFFICULTY_LABEL: Record<Difficulty, string> = { flat: 'Flat', hilly: 'Hilly', mountain: 'Mountain', epic: 'Epic' };
+const DIFFICULTY_LABEL: Record<Difficulty, string> = { flat: 'Flat', hilly: 'Hilly', medium: 'Medium mountain', mountain: 'Mountain', epic: 'Epic' };
 
 function cssEscape(value: string): string {
   if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(value);
   return value.replace(/[^a-zA-Z0-9_-]/g, (char) => `\\${char}`);
 }
-const DIFFICULTY_RANK: Record<Difficulty, number> = { flat: 0, hilly: 1, mountain: 2, epic: 3 };
+const DIFFICULTY_RANK: Record<Difficulty, number> = { flat: 0, hilly: 1, medium: 2, mountain: 3, epic: 4 };
 
 type FreeSort = 'distance' | 'climbing' | 'type';
 /** One Free ride card; `route` is null while a real road's track is still being fetched. */
@@ -1104,7 +1104,7 @@ export class App {
     const real = this.freeRegion === REAL_RIDE.id;
     const routesCat = this.freeRegion === REAL_ROUTES.id;
     const region = !real && !routesCat && this.freeRegion ? rideRegion(this.freeRegion) : undefined;
-    const allowed = region ? new Set(region.routes) : null;
+    const allowed = region ? new Set(listedRoutes(region)) : null;
     let list: FreeRow[];
     if (routesCat) {
       // Real routes: famous loops on their real roads (src/routes/real/loops.ts, routes/).
@@ -1116,7 +1116,7 @@ export class App {
       if (chosen && !climbs.some((c) => c.id === chosen.id)) climbs.push(chosen);
       list = climbs.map((c) => this.realFreeRow(c));
     } else {
-      list = ROUTES.filter((def) => !allowed || allowed.has(def.id)).map((def) => this.freeRow(def));
+      list = ROUTES.filter((def) => (allowed ? allowed.has(def.id) : !RETIRED_ROUTES.has(def.id))).map((def) => this.freeRow(def));
       // Real loops: real roads in this landscape's nature (src/routes/real/loops.ts).
       if (region) for (const id of loopsIn(region.id)) list.push(this.loopFreeRow(id));
     }
@@ -1139,7 +1139,7 @@ export class App {
 
   private regionCards(): string {
     return RIDE_REGIONS.map((region) => {
-      const count = region.routes.length + loopsIn(region.id).length;
+      const count = listedRoutes(region).length + loopsIn(region.id).length;
       const loops = count === 1 ? '1 loop' : `${count} loops`;
       return `
         <button class="region-card" type="button" data-region="${region.id}">
@@ -1465,6 +1465,7 @@ export class App {
   private allClimbs(): { route: Route; climb: Climb }[] {
     const list: { route: Route; climb: Climb }[] = [];
     for (const def of ROUTES) {
+      if (RETIRED_ROUTES.has(def.id)) continue;
       const r = getRoute(def);
       for (const c of r.climbs) if (c.length >= 2500) list.push({ route: r, climb: c });
     }
@@ -1759,13 +1760,10 @@ export class App {
       return;
     }
     const all = this.allClimbs();
-    const scale = {
-      maxLength: Math.max(1, ...all.map((item) => item.climb.length)),
-      maxGain: Math.max(1, ...all.map((item) => Math.max(1, item.climb.gain))),
-    };
+    const longest = Math.max(1, ...all.map((item) => item.climb.length));
     $$<HTMLCanvasElement>('canvas.climb-profile', this.panel).forEach((canvas) => {
       const found = all.find((c) => c.climb.id === canvas.dataset.climbProfile);
-      if (found) drawClimbCard(canvas, found.route, found.climb.start, found.climb.end, 12, 0, [], scale);
+      if (found) drawClimbCard(canvas, found.route, found.climb.start, found.climb.end, [], longest);
     });
     $$('[data-climb]', this.panel).forEach((el) =>
       el.addEventListener('click', () => {
@@ -2052,7 +2050,7 @@ export class App {
           <div class="region-grid">${this.regionCards()}</div>
         </div>`;
     }
-    const roads = this.sortedTrainRoutes(region.routes);
+    const roads = this.sortedTrainRoutes(listedRoutes(region));
     const road = getRouteDef(this.trainRoute);
     return `
       ${this.header(workout.name, `${line} · ${region.name}`)}
@@ -2072,7 +2070,7 @@ export class App {
       el.addEventListener('click', () => {
         const region = rideRegion(el.dataset.region ?? '');
         if (!region) return;
-        const roads = this.sortedTrainRoutes(region.routes);
+        const roads = this.sortedTrainRoutes(listedRoutes(region));
         this.trainRegion = region.id;
         if (!roads.some((def) => def.id === this.trainRoute)) this.trainRoute = roads[0]?.id ?? this.trainRoute;
         this.render();
@@ -3745,7 +3743,7 @@ export class App {
       const stage = race?.stages[Number(indexRaw)];
       if (!race || !stage) return;
       const span = stageWindow(stage);
-      drawClimbCard(canvas, getRoute(getRouteDef(span.routeId)), span.start, span.end, 12, FREE_RIDE_RISE, stagePrimes(stage, race.stages.length === 1), undefined, span.reverse);
+      drawClimbCard(canvas, getRoute(getRouteDef(span.routeId)), span.start, span.end, stagePrimes(stage, race.stages.length === 1), 0, span.reverse);
     });
   }
 

@@ -5,7 +5,7 @@ What the rider sees during a ride, plus shared DOM helpers. Menu screens are bui
 ## What lives here
 - `hud.ts` (`Hud`): metrics (power, W/kg, cadence, HR, speed), brake/draft flags, map, top bar (climb or lap), ride stats, standings / coach side panel, profile, group gaps, countdown. While climbing, the big climb banner at the bottom right (`updateClimb`, `.hud-climb`) stands in for the top bar; career stages keep both, workouts have no banner. The map stays on the left; on windows 760 px tall or less the standings list is shortened to clear the banner.
 - `minimap.ts` (`Minimap`): nearby road, wider road and full loop maps.
-- `profileChart.ts` (`ProfileChart`, `CssSize`): elevation profiles for the HUD, cards and stages.
+- `profileChart.ts` (`ProfileChart`, `CssSize`): elevation profiles for the HUD, cards, loading screen and stages. All share one height scale (`profileScale`: a chart is `PROFILE_METRES` high), so never fit a route's profile to its own range.
 - `roadAhead.ts` (`RoadAhead`): grade, next pitch, km to the top, zone. It sits in the left column between the metrics and the map.
 - `climbPace.ts`: the banner's gap to your best. Saved bests hold only a total time, so it assumes an even effort over the climb's gradients.
 - `roadbook.ts`: roadbook profile (`drawRoadbook`). `rideBar.ts`: lap bar and the climb banner's numbers (`climbAhead`, `climbProgress`). `riderTag.ts`: label over the AI rider under the mouse.

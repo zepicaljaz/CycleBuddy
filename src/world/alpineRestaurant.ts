@@ -4,6 +4,7 @@ import { merge, paint, placement } from './geometry';
 import type { Model } from './materials';
 import { ROAD_HALF_WIDTH } from './terrainField';
 import type { Site } from './site';
+import { carPark } from './settlement';
 
 /**
  * Alpine restaurant from the reference: gabled timber cabin, stone chimney,
@@ -411,9 +412,41 @@ export function placeAlpineRestaurants(site: Site): void {
   placeOne(site, 'twins-sud', 'grey');
   placeOne(site, 'giau-selva', 'wood');
   placeOne(site, 'gavia-ponte-di-legno', 'grey');
+  // The planned loops' high passes: a restaurant and its car park on top.
+  for (const [id, scheme] of PASS_STOPS) placeOne(site, id, scheme, true);
 }
 
-function placeOne(site: Site, climbId: string, scheme: Scheme): void {
+const PASS_STOPS: [string, Scheme][] = [
+  ['passo-del-cielo-1', 'wood'],
+  ['twin-cols-1', 'grey'],
+  ['twin-cols-2', 'wood'],
+  ['val-dargent-3', 'grey'],
+  ['pyrenean-crest-2', 'wood'],
+  ['savoy-alps-2', 'wood'],
+  ['apennine-spine-1', 'grey'],
+  ['jura-crest-1', 'wood'],
+  ['lombardy-lakes-1', 'grey'],
+  ['haute-combe-1', 'wood'],
+  ['beech-plateau-2', 'wood'],
+  ['vintner-hills-2', 'grey'],
+  ['rook-valleys-3', 'wood'],
+  ['charcoal-woods-2', 'grey'],
+  ['lavender-ridge-1', 'wood'],
+  ['larch-gorge-1', 'wood'],
+  ['cypress-island-1', 'grey'],
+  ['hermit-sierra-1', 'wood'],
+  ['eagle-sierra-2', 'grey'],
+  ['buzzard-hills-1', 'wood'],
+  ['shepherd-road-4', 'grey'],
+  ['stone-serpent-1', 'wood'],
+  ['black-spruce-3', 'wood'],
+  ['ember-fields-4', 'grey'],
+  ['red-mesa-1', 'grey'],
+  ['granite-coves-1', 'wood'],
+  ['heron-estuary-1', 'wood'],
+];
+
+function placeOne(site: Site, climbId: string, scheme: Scheme, parking = false): void {
   const climb = site.route.climbs.find((item) => item.id === climbId);
   if (!climb) return;
   const dir = climb.end >= climb.start ? 1 : -1;
@@ -427,6 +460,14 @@ function placeOne(site: Site, climbId: string, scheme: Scheme): void {
     if (rise < lowest) {
       lowest = rise;
       side = candidate;
+    }
+  }
+  if (parking) {
+    // Just before the top, on the restaurant's side if the ground allows, else across or further back.
+    search: for (let back = 52; back <= 452; back += 20) {
+      for (const at of [side, -side as 1 | -1]) {
+        if (carPark(site, s - dir * back - (dir > 0 ? 0 : 36), at)) break search;
+      }
     }
   }
   const lat = side * (ROAD_HALF_WIDTH + HALF_W + 6);

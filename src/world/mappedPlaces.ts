@@ -42,6 +42,35 @@ export function buildMappedPlaces(route: Route, field: TerrainField, site: Site 
     group.add(mesh);
   }
 
+  for (const river of places.rivers ?? []) {
+    // In pieces of 400 m, so the ones behind and far ahead are not drawn.
+    for (let from = 0; from < river.x.length - 1; from += 40) {
+      const to = Math.min(river.x.length - 1, from + 40);
+      const pos: number[] = [];
+      const index: number[] = [];
+      for (let i = from; i <= to; i++) {
+        const a = Math.max(0, i - 1), b = Math.min(river.x.length - 1, i + 1);
+        const dx = river.x[b] - river.x[a], dz = river.z[b] - river.z[a];
+        const len = Math.hypot(dx, dz) || 1;
+        // A little past the channel's edge: the banks hide it.
+        const half = river.w[i] / 2 + 1.2;
+        for (const side of [1, -1]) pos.push(river.x[i] - (dz / len) * half * side, river.y[i], river.z[i] + (dx / len) * half * side);
+        if (i > from) {
+          const v = (i - from) * 2;
+          index.push(v - 2, v - 1, v, v, v - 1, v + 1);
+        }
+      }
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geom.setIndex(index);
+      geom.computeVertexNormals();
+      geom.computeBoundingSphere();
+      const mesh = new THREE.Mesh(geom, waterMat);
+      mesh.name = 'river';
+      group.add(mesh);
+    }
+  }
+
   for (const lot of places.lots) {
     const geom = polygonGeometry(lot.x, lot.z, (x, z) => {
       const p = clearOfRoad(route, field, x, z, ROAD_HALF_WIDTH + 0.5);

@@ -328,7 +328,7 @@ export class Hud {
       const backward = c.end < c.start;
       this.chart.draw(route, lo - (backward ? 100 : 150), hi + (backward ? 150 : 100), markers, { reverse: backward });
       this.html('#h-gaps', session.config.career && !session.config.career.road.timeTrial ? groupGaps(session) : '');
-      // Top label is the top of the chart: the higher of start and finish.
+      // Top label: the higher of start and finish; bottom label: the lower.
       const high = Math.max(c.startElevation, c.summitElevation);
       const low = Math.min(c.startElevation, c.summitElevation);
       this.text('#h-elev-a', `${Math.round(high)} m`);
