@@ -40,6 +40,23 @@ export const PROP_MODELS = {
    * so they bed into a slope. Static, never under the wind-sway material.
    */
   landmarks: ['ruska_kapelica', 'mountain_hut_a', 'mountain_hut_b', 'wayside_shrine', 'wayside_cross'],
+  /**
+   * Desert sandstone formations, 3.5-10 m tall at scale 1: arches, hoodoo, spire,
+   * stacked pillar, mushroom rock, window arch, rubble heap, and a patch of small
+   * stones. Bases bedded up to 0.3 m below y = 0. `_far` versions exist for the arch,
+   * hoodoo, spire and rubble; the rest are cheap enough near and far. Static, never
+   * under the wind-sway material. Not placed in any world yet.
+   */
+  desert: [
+    'desert_arch', 'desert_hoodoo', 'desert_spire', 'desert_pillar', 'desert_mushroom',
+    'desert_window', 'desert_rubble', 'desert_stones',
+  ],
+  /**
+   * Sandstone arch that spans the road (one per road, like a landmark): 29.5 m across,
+   * 15 m tall, the road runs along Z under it with 13 m clear between the legs
+   * (|x| < 6.5) and at least 7.5 m of headroom. Has a `_far` version.
+   */
+  desertArch: ['desert_road_arch'],
 } as const;
 
 const geoms = new Map<string, THREE.BufferGeometry>();

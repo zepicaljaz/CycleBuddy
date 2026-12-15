@@ -34,6 +34,10 @@ const FAMILY: Record<string, { tris: [number, number]; width: [number, number]; 
   chapel: { tris: [200, 1500], width: [6, 14], height: [9, 16] },
   hut: { tris: [150, 800], width: [9, 22], height: [8, 15] },
   wayside: { tris: [24, 200], width: [0.8, 3], height: [2.5, 5] },
+  // Desert sandstone: formations a few per road, the road arch one per road.
+  desert_rock: { tris: [60, 400], width: [3, 15], height: [3, 11] },
+  desert_stones: { tris: [30, 200], width: [3, 7], height: [0.2, 1.2] },
+  desert_road_arch: { tris: [300, 1000], width: [20, 35], height: [10, 18] },
 };
 
 const LANDMARK_FAMILY: Record<string, string> = {
@@ -43,19 +47,31 @@ const LANDMARK_FAMILY: Record<string, string> = {
   wayside_shrine: 'wayside',
   wayside_cross: 'wayside',
 };
+/** Desert formations: 64 KB files and bases bedded below y = 0 like the landmarks. */
+const DESERT_FAMILY = (name: string): string | undefined =>
+  !name.startsWith('desert_')
+    ? undefined
+    : name.startsWith('desert_road_arch')
+      ? 'desert_road_arch'
+      : name.startsWith('desert_stones')
+        ? 'desert_stones'
+        : 'desert_rock';
+/** Desert formations that have a far version. */
+const DESERT_FAR = ['desert_arch', 'desert_hoodoo', 'desert_spire', 'desert_rubble', 'desert_road_arch'];
 /** Landmark walls run this far below y = 0 to bed into a slope. */
 const LANDMARK_SINK = 0.65;
 
 const familyOf = (name: string) =>
   LANDMARK_FAMILY[name] ??
+  DESERT_FAMILY(name) ??
   (name.startsWith('mugo') ? 'mugo' : name.startsWith('boulder') ? 'boulder' : name.startsWith('scree') ? 'scree' : name.startsWith('cliff') ? 'cliff' : 'tree');
 
 describe('prop models (GLB)', () => {
   it('has a file for every registered model, and a far version of every tree', () => {
     const names = new Set(files.map((f) => f.replace(/\.glb$/, '')));
-    const all = [...PROP_MODELS.trees, ...PROP_MODELS.boulders, ...PROP_MODELS.scree, ...PROP_MODELS.cliffs, ...PROP_MODELS.landmarks];
+    const all = [...PROP_MODELS.trees, ...PROP_MODELS.boulders, ...PROP_MODELS.scree, ...PROP_MODELS.cliffs, ...PROP_MODELS.landmarks, ...PROP_MODELS.desert, ...PROP_MODELS.desertArch];
     for (const n of all) expect(names.has(n), n).toBe(true);
-    for (const n of PROP_MODELS.trees) expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
+    for (const n of [...PROP_MODELS.trees, ...DESERT_FAR]) expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
   });
 
   for (const file of files) {
@@ -63,7 +79,7 @@ describe('prop models (GLB)', () => {
     it(`${name}: small, only POSITION/NORMAL/COLOR_0, within budget and size, on the ground`, async () => {
       const { gltf, bytes } = await load(file);
       // Plain GLB is about 70-100 bytes a triangle; landmarks (one copy per road) may be bigger.
-      expect(bytes).toBeLessThan((LANDMARK_FAMILY[name] ? 64 : 30) * 1024);
+      expect(bytes).toBeLessThan((LANDMARK_FAMILY[name] || DESERT_FAMILY(name) ? 64 : 30) * 1024);
       const json = gltf.parser.json;
       expect(json.meshes).toHaveLength(1);
       expect(json.images ?? []).toHaveLength(0);
@@ -101,7 +117,7 @@ describe('prop models (GLB)', () => {
 
       const box = geom.boundingBox!;
       // Origin at the ground centre, +Y up: the base sits on y = 0 (scree bedded in a little).
-      if (LANDMARK_FAMILY[name]) {
+      if (LANDMARK_FAMILY[name] || DESERT_FAMILY(name)) {
         expect(box.min.y).toBeLessThan(0);
         expect(box.min.y).toBeGreaterThanOrEqual(-LANDMARK_SINK);
       } else expect(Math.abs(box.min.y)).toBeLessThan(0.15);
@@ -163,6 +179,28 @@ describe('landmark models (GLB)', () => {
       expect(size.x, name).toBeLessThanOrEqual(dims.foot[0] + 0.3);
       expect(size.z, name).toBeLessThanOrEqual(dims.foot[1] + 0.3);
       expect(Math.abs(size.y - dims.h), name).toBeLessThan(0.5);
+    }
+  });
+});
+
+describe('desert road arch (GLB)', () => {
+  it('leaves the road clear: no rock within 6.5 m of the centre line below 7.5 m', async () => {
+    for (const name of ['desert_road_arch', 'desert_road_arch_far']) {
+      const g = toPropGeometry((await load(`${name}.glb`)).gltf.scene)!;
+      const pos = g.getAttribute('position');
+      let lowest = Infinity;
+      // Triangles, not just corners: an edge can dip into the road between two corners.
+      for (let i = 0; i < pos.count; i += 3) {
+        for (let t = 0; t <= 1; t += 0.25) {
+          for (let u = 0; u <= 1 - t; u += 0.25) {
+            const w = 1 - t - u;
+            const x = pos.getX(i) * w + pos.getX(i + 1) * t + pos.getX(i + 2) * u;
+            const y = pos.getY(i) * w + pos.getY(i + 1) * t + pos.getY(i + 2) * u;
+            if (Math.abs(x) < 6.5 && y > 0.5) lowest = Math.min(lowest, y);
+          }
+        }
+      }
+      expect(lowest, name).toBeGreaterThan(7.5);
     }
   });
 });
