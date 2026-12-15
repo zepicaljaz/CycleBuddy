@@ -40,6 +40,13 @@ export const PROP_MODELS = {
    * so they bed into a slope. Static, never under the wind-sway material.
    */
   landmarks: ['ruska_kapelica', 'mountain_hut_a', 'mountain_hut_b', 'wayside_shrine', 'wayside_cross'],
+  /**
+   * Vineyard rows (scripts/blender/vineyard.py). `vine_a` / `vine_b` are one 2.4 m bay
+   * along X: a post at x = -1.2, two wires to x = +1.2 and one trained vine with grapes,
+   * about 2 m tall. Bays tile every 2.4 m; `vine_post` closes a row at its +X end (no far
+   * version, 10 triangles). Not placed in any world yet.
+   */
+  vineyard: ['vine_a', 'vine_b', 'vine_post'],
 } as const;
 
 const geoms = new Map<string, THREE.BufferGeometry>();

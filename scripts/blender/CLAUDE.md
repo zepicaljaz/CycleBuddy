@@ -14,6 +14,7 @@ Blender 5.3 CLI, headless, from the repo root. No Blender MCP, no paid or AI 3D 
 blender -b --factory-startup --python scripts/blender/trees.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/rocks.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview DIR] [name ...]
+blender -b --factory-startup --python scripts/blender/vineyard.py -- [--preview DIR] [name ...]
 ```
 
 - No names = every model in that script. Each run prints triangles, KB and size per model.
@@ -32,6 +33,7 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 | `common.py` | `Model` (verts + faces with one linear colour per face), primitives (`frustum`, `star_cone`, `blob`, `lathe`, `hull`), `xform`, GLB export, preview sheets |
 | `trees.py` | One function per species, `far=True` gives the far version |
 | `rocks.py` | Boulders (sliced-box convex hulls), scree patches, cliff faces |
+| `vineyard.py` | Vineyard bays (post, wires, vine, grapes) and the row-end post. `--preview` renders only (nothing exported): `vine_3q.png`, `vine_side.png` (one bay), `vine_row.png`, `vine_far.png` (five rows of six bays on a slope) |
 | `landmarks.py` | Russian Chapel, two mountain huts, wayside shrine and cross: boxes, gable/hip prisms, lathed onion domes. Preview `landmarks.png` (front) and `landmarks_turned.png` (back, from above) |
 
 ## Models
@@ -50,12 +52,25 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 | `boulder_a`..`e` | 32-46 | 1.4-3.1 m | Angular limestone / granite: block, slab, shard, split, chunky |
 | `scree_patch_a`, `_b` | 144 | 5.5-6 m across, 0.4 m tall | 12 small flat stones as one mesh |
 | `cliff_face_a`, `_b`, `_c` | 84 / 112 / 72 | 14x10, 18x14, 11x8 m | Rock face with ledges (green tops), ribs, ragged top |
+| `vine_a`, `vine_b` | 292 / 102 | 2.4 m bay, 0.8 m deep, 2 m tall | One bay of a vineyard row: post at -X, two wires to +X, twisted trunk, two cordon arms on the 0.85 m wire, 7 touching leaf clumps (4 low, 3 on the 1.55 m wire), 4 grape bunches. Far: 2 long clumps along the row |
+| `vine_post` | 10 | 1.95 m | Row-end post at the last bay's +X end (no far version) |
 
 | `ruska_kapelica` | 429 | 9.5 x 6.3 m, 13.5 m to the cross | Russian Chapel on Vršič: dark log walls on a stone plinth, steep grey shingle roof, octagonal drum + big onion dome, porch tower + small dome; door end at +X |
 | `mountain_hut_a` | 242 | 11.8 x 9.8 m, 10.4 m | Small hut: stone ground floor, board upper floor, steep gable, front balcony (+Z), green shutters |
 | `mountain_hut_b` | 430 | 18.4 x 14.7 m, 13.2 m | Big dom/refuge: two stone storeys, board top floor, hipped roof, front terrace, lean-to at -X |
 | `wayside_shrine` | 68 | 1.9 x 2 m, 4.2 m | Whitewashed kapelica, blue niche facing +Z, gable toward the road |
 | `wayside_cross` | 58 | 1.7 x 0.9 m, 4.2 m | Wooden crucifix with a little roof, on a stone foot |
+
+## Vineyards
+
+- A row is bays along X every 2.4 m (`vine_a` / `vine_b` alternating) and one `vine_post`
+  at its +X end; rows about 2.5 m apart. Leaf clumps of a bay reach its posts, so a row
+  reads as one line of leaves; far versions keep that with two long clumps along X (no
+  random spin on them, or they stand across the row like small trees).
+- Leaves are touching clumps, like the trees (Domen, 2026-12-15: preferred over a
+  single lofted hedge, which looked like a sausage). Nothing floats above the top wire.
+- Budget as trees (family `vine` in `propAssets.test.ts`, 10-300 triangles); posts go
+  0.1 m into the ground.
 
 ## Landmarks
 
