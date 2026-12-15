@@ -14,6 +14,7 @@ Blender 5.3 CLI, headless, from the repo root. No Blender MCP, no paid or AI 3D 
 blender -b --factory-startup --python scripts/blender/trees.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/rocks.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview DIR] [name ...]
+blender -b --factory-startup --python scripts/blender/desert_rocks.py -- [--preview DIR] [name ...]
 ```
 
 - No names = every model in that script. Each run prints triangles, KB and size per model.
@@ -32,6 +33,7 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 | `common.py` | `Model` (verts + faces with one linear colour per face), primitives (`frustum`, `star_cone`, `blob`, `lathe`, `hull`), `xform`, GLB export, preview sheets |
 | `trees.py` | One function per species, `far=True` gives the far version |
 | `rocks.py` | Boulders (sliced-box convex hulls), scree patches, cliff faces |
+| `desert_rocks.py` | Desert sandstone formations from stacked `slab`s (hulls of `rocks.sliced_box`) and the road arch's span (`bent_rock`, a lofted lumpy tube). Far versions are collected while the near one is built (`build()`). `--preview` renders only: `road_arch_saddle.png`, `_near.png`, `_3q.png`, `_front.png` (the road arch over a road), `desert_lineup.png`, `desert_road.png`, `desert_close.png`, `desert_near_far.png`. Prints the road arch's clearance |
 | `landmarks.py` | Russian Chapel, two mountain huts, wayside shrine and cross: boxes, gable/hip prisms, lathed onion domes. Preview `landmarks.png` (front) and `landmarks_turned.png` (back, from above) |
 
 ## Models
@@ -56,6 +58,30 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 | `mountain_hut_b` | 430 | 18.4 x 14.7 m, 13.2 m | Big dom/refuge: two stone storeys, board top floor, hipped roof, front terrace, lean-to at -X |
 | `wayside_shrine` | 68 | 1.9 x 2 m, 4.2 m | Whitewashed kapelica, blue niche facing +Z, gable toward the road |
 | `wayside_cross` | 58 | 1.7 x 0.9 m, 4.2 m | Wooden crucifix with a little roof, on a stone foot |
+| `desert_road_arch` | 612 / 200 | 29.5 x 8 m, 15 m | Road arch: one bent rock heavy over a fat leg of four big boulders (-X), thin over a crooked column of five (+X); road along Y, 13 m clear, >= 7.5 m headroom |
+| `desert_arch` | 292 / 132 | 13.3 x 3.8 m, 8.5 m | Roadside arch: stacked legs, a span of five chunks |
+| `desert_hoodoo` | 222 / 84 | 5.8 m, 7.2 m | Uneven stack under a wide flat cap, skirt of blocks |
+| `desert_spire` | 208 / 60 | 5.5 m, 9.8 m | Three tapered stacked chunks, leaning blocks at the foot |
+| `desert_pillar` | 162 | 5.4 m, 6.4 m | Stout stack of shifted blocks |
+| `desert_mushroom` | 88 | 5.7 m, 5.1 m | Narrow stem under a broad table cap |
+| `desert_window` | 184 | 6.6 m, 4.9 m | Two block pillars and a lintel |
+| `desert_rubble` | 310 / 72 | 8.3 m, 3.5 m | Heap of fallen blocks round a broken stump |
+| `desert_stones` | 140 | 5 m patch, 0.7 m | Nine small stones as one mesh |
+
+## Desert rocks
+
+- After Domen's reference sheet (2026-12-15): layered orange sandstone, every formation
+  stacked from blocks. Strata colour by height (`STRATA`, 1.3 m bands), lighter tops.
+- The road arch is the one Domen shaped: "too organized" (a neat ring of blocks) became
+  one big bent rock across two legs that differ, and "bigger on one side and thinner on
+  the other so it won't look so mirrored": heavy over the fat leg, thin over the column,
+  crown off-centre. The road runs along Y (three.js Z); `propAssets.test.ts` checks no
+  rock within 6.5 m of the centre line below 7.5 m.
+- Far versions come from the same blocks (each block's 8 sliced corners, blocks under
+  1.9 m dropped, rubble 1.5 m; the span with half its rings and a four-point section),
+  so the layout matches the near model exactly. Formations under 200 triangles have none.
+- Budgets: families `desert_rock` (60-400), `desert_stones` (30-200), `desert_road_arch`
+  (300-1,000); 64 KB files and bases down to -0.65 m like the landmarks.
 
 ## Landmarks
 
