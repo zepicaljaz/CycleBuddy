@@ -86,6 +86,13 @@ export const PROP_MODELS = {
    * script. Not placed in any world yet.
    */
   pylons: ['power_pylon'],
+  /**
+   * The railway (scripts/blender/railway.py): locomotive and coach bodies (origin on the
+   * rail tops, long axis X, sitting 0.55 m up on their bogies), their bogies (origin at
+   * the pivot on the rail tops) and a 12 m piece of track that tiles along X and bends
+   * along a curve. Placed and moved by src/world/trainMotion.ts. Not in the game yet.
+   */
+  railway: ['train_loco', 'train_coach', 'train_bogie_loco', 'train_bogie_coach', 'rail_track'],
 } as const;
 
 const geoms = new Map<string, THREE.BufferGeometry>();

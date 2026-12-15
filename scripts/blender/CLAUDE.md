@@ -19,6 +19,7 @@ blender -b --factory-startup --python scripts/blender/vineyard.py -- [--preview 
 blender -b --factory-startup --python scripts/blender/crops.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/hayrack.py -- [--preview DIR]
 blender -b --factory-startup --python scripts/blender/pylon.py -- [--preview DIR]
+blender -b --factory-startup --python scripts/blender/railway.py -- [--preview DIR]
 ```
 
 - No names = every model in that script. Each run prints triangles, KB and size per model.
@@ -42,6 +43,7 @@ blender -b --factory-startup --python scripts/blender/pylon.py -- [--preview DIR
 | `crops.py` | Field crop clumps (wheat, maize, rapeseed, sunflower) and the hay bale. `--preview` renders only (nothing exported): `crops_wheat.png`, `crops_wheat_side.png` (a filled wheat field), `crops_kinds.png` (every kind, ploughed included), `fields_road.png` (fields of mixed sizes from the saddle), `fields_high.png` (from above). The preview also holds the field layout the game should follow (`crop_field`, `sheet`, `furrows`, `meadow`) |
 | `hayrack.py` | Double hayrack (kozolec), near and far. `--preview` renders only: `hayrack_3q.png` (near and far side by side), `hayrack_side.png` (gable end), `hayrack_field.png` (two in a meadow from the road), `hayrack_small.png` (both at ~80 m) |
 | `pylon.py` | Lattice power pylon at three detail levels (`DETAIL`: full, medium, light) plus far; exports medium as `power_pylon` and far. `--preview` renders only: `pylon_compare.png` / `_small.png` (the three side by side, big and at ~150 m), `pylon_3q.png`, `pylon_side.png`, `pylon_line.png` / `pylon_far.png` (three pylons with sagging cables) |
+| `railway.py` | Locomotive and coach bodies (livery painted on convex cells: `painted_side`, `hull_body`), their bogies on their own, and a 12 m track piece cut every 2 m. `--preview` renders only: `rail_loco.png`, `rail_coach.png`, `rail_side.png`, `rail_track.png`, `rail_train.png`, and a train going into a 190 m curve with the game's placing rules (`Arc`): `rail_curve.png`, `rail_curve_top.png`, `rail_curve_in.png` |
 | `landmarks.py` | Russian Chapel, two mountain huts, wayside shrine and cross: boxes, gable/hip prisms, lathed onion domes. Preview `landmarks.png` (front) and `landmarks_turned.png` (back, from above) |
 
 ## Models
@@ -148,6 +150,29 @@ blender -b --factory-startup --python scripts/blender/pylon.py -- [--preview DIR
   points (insulator bottoms, apex) come from `pylon()`; real spans are 250-400 m.
 - In the game: one batch per line, far model past a few hundred metres, simple shadows.
   Budget: family `pylon` in `propAssets.test.ts` (300-1,000 triangles, 64 KB).
+
+| `train_loco` | 522 / 152 | 19.8 m over buffers, 3.2 m wide, 5.2 m to the raised pantograph | Electric locomotive body: red, dark skirt, long white band with diagonal kicks, raked split windscreen, two pantographs (one raised) |
+| `train_coach` | 390 / 118 | 24.8 m, 3.1 m, 3.6 m | Passenger coach body: red with the white diagonal band, six windows a side, gangway ends |
+| `train_bogie_loco`, `_coach` | 134 / 28 | 3.2 x 2.3 m | Two axles, four wheels, side frames; origin at the pivot on the rail tops |
+| `rail_track` | 360 / 108 | 12 x 4.8 m, rail tops 0.59 m | Embankment, ballast, 18 sleepers, two rails; ends open so pieces join |
+
+## Railway
+
+- After Domen's reference pictures (2026-12-15): a red/white electric locomotive, a red
+  coach with a white diagonal band, ballasted track on an earth embankment. Generic
+  livery, no real operator's branding.
+- **Bodies and bogies are separate models** so the train turns like a real one: each
+  bogie follows the rails, the body hangs between the two pivots (loco +-5.3 m, coach
+  +-8.4 m from the middle). Body origin on the rail tops, long axis X (front +X), its
+  lowest point the underframe at 0.55 m. If a length or pivot changes, change
+  `TRAIN_CARS` in `src/world/trainMotion.ts` (a test compares them).
+- **Track bends**: rails and bed are cut every 2 m (`TRACK_SEG`) so the game can move
+  each vertex onto a curve (`bendTrackPiece`). Rail tops at 0.59 m (`RAIL_TOP`), gauge
+  1.435 m. Sleepers sit in the gravel; the far version has none.
+- Far versions: bodies keep the shape and the main livery bands, no handrails, grilles,
+  buffers or pantographs; bogies are six-sided wheel faces and plain frames.
+- Budgets (families `train_body`, `train_bogie`, `rail_track` in `propAssets.test.ts`):
+  bodies 200-800 triangles, bogies 60-250, track 150-500, files under 64 KB.
 
 ## Landmarks
 
