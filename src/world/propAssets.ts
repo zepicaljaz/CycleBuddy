@@ -40,6 +40,12 @@ export const PROP_MODELS = {
    * so they bed into a slope. Static, never under the wind-sway material.
    */
   landmarks: ['ruska_kapelica', 'mountain_hut_a', 'mountain_hut_b', 'wayside_shrine', 'wayside_cross'],
+  /**
+   * Farm buildings. `hayrack`: double hayrack (kozolec), 8.9 x 4 m, 6.5 m tall, three
+   * bays along X, hay on the rungs, front +Z; stone footings 0.25 m below y = 0.
+   * Static, never under the wind-sway material. Not placed in any world yet.
+   */
+  farm: ['hayrack'],
 } as const;
 
 const geoms = new Map<string, THREE.BufferGeometry>();

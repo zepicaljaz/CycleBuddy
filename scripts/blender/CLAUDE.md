@@ -14,6 +14,7 @@ Blender 5.3 CLI, headless, from the repo root. No Blender MCP, no paid or AI 3D 
 blender -b --factory-startup --python scripts/blender/trees.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/rocks.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview DIR] [name ...]
+blender -b --factory-startup --python scripts/blender/hayrack.py -- [--preview DIR]
 ```
 
 - No names = every model in that script. Each run prints triangles, KB and size per model.
@@ -32,6 +33,7 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 | `common.py` | `Model` (verts + faces with one linear colour per face), primitives (`frustum`, `star_cone`, `blob`, `lathe`, `hull`), `xform`, GLB export, preview sheets |
 | `trees.py` | One function per species, `far=True` gives the far version |
 | `rocks.py` | Boulders (sliced-box convex hulls), scree patches, cliff faces |
+| `hayrack.py` | Double hayrack (kozolec), near and far. `--preview` renders only: `hayrack_3q.png` (near and far side by side), `hayrack_side.png` (gable end), `hayrack_field.png` (two in a meadow from the road), `hayrack_small.png` (both at ~80 m) |
 | `landmarks.py` | Russian Chapel, two mountain huts, wayside shrine and cross: boxes, gable/hip prisms, lathed onion domes. Preview `landmarks.png` (front) and `landmarks_turned.png` (back, from above) |
 
 ## Models
@@ -56,6 +58,19 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 | `mountain_hut_b` | 430 | 18.4 x 14.7 m, 13.2 m | Big dom/refuge: two stone storeys, board top floor, hipped roof, front terrace, lean-to at -X |
 | `wayside_shrine` | 68 | 1.9 x 2 m, 4.2 m | Whitewashed kapelica, blue niche facing +Z, gable toward the road |
 | `wayside_cross` | 58 | 1.7 x 0.9 m, 4.2 m | Wooden crucifix with a little roof, on a stone foot |
+| `hayrack` | 766 / 230 | 8.9 x 4 m, 6.5 m | Double hayrack (kozolec): two rows of four posts on stone footings, three bays along X, seven rungs a row sticking out past the ends, knee braces, open gable trusses, five staggered shingle courses; hay bundles folded over the rungs, mostly on the front (+Z). Far: no footings, braces or trusses, four rungs a row, one roof plate a slope, three bundles |
+
+## Farm buildings
+
+- Hayrack approved by Domen from the preview on 2026-12-15 ("Looks right, export"),
+  modelled on his reference picture. One or two per farm, so a building's budget:
+  family `hayrack` in `propAssets.test.ts` (300-900 triangles, 64 KB), footings 0.25 m
+  below z = 0 like the landmarks.
+- Cost: hay about 240 triangles (ten folded bundles, convex hulls of 14 points each),
+  rungs and braces about 160, roof about 110. A lighter or hay-free variant would drop
+  bundles and the truss rafters first.
+- Long axis X, front (hay side) -Y = three.js +Z, origin at the ground centre.
+  Static: never under the wind-sway material. Not placed in any world yet.
 
 ## Landmarks
 
