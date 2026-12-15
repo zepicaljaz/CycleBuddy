@@ -18,6 +18,7 @@ blender -b --factory-startup --python scripts/blender/desert_rocks.py -- [--prev
 blender -b --factory-startup --python scripts/blender/vineyard.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/crops.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/hayrack.py -- [--preview DIR]
+blender -b --factory-startup --python scripts/blender/pylon.py -- [--preview DIR]
 ```
 
 - No names = every model in that script. Each run prints triangles, KB and size per model.
@@ -40,6 +41,7 @@ blender -b --factory-startup --python scripts/blender/hayrack.py -- [--preview D
 | `vineyard.py` | Vineyard bays (post, wires, vine, grapes) and the row-end post. `--preview` renders only (nothing exported): `vine_3q.png`, `vine_side.png` (one bay), `vine_row.png`, `vine_far.png` (five rows of six bays on a slope) |
 | `crops.py` | Field crop clumps (wheat, maize, rapeseed, sunflower) and the hay bale. `--preview` renders only (nothing exported): `crops_wheat.png`, `crops_wheat_side.png` (a filled wheat field), `crops_kinds.png` (every kind, ploughed included), `fields_road.png` (fields of mixed sizes from the saddle), `fields_high.png` (from above). The preview also holds the field layout the game should follow (`crop_field`, `sheet`, `furrows`, `meadow`) |
 | `hayrack.py` | Double hayrack (kozolec), near and far. `--preview` renders only: `hayrack_3q.png` (near and far side by side), `hayrack_side.png` (gable end), `hayrack_field.png` (two in a meadow from the road), `hayrack_small.png` (both at ~80 m) |
+| `pylon.py` | Lattice power pylon at three detail levels (`DETAIL`: full, medium, light) plus far; exports medium as `power_pylon` and far. `--preview` renders only: `pylon_compare.png` / `_small.png` (the three side by side, big and at ~150 m), `pylon_3q.png`, `pylon_side.png`, `pylon_line.png` / `pylon_far.png` (three pylons with sagging cables) |
 | `landmarks.py` | Russian Chapel, two mountain huts, wayside shrine and cross: boxes, gable/hip prisms, lathed onion domes. Preview `landmarks.png` (front) and `landmarks_turned.png` (back, from above) |
 
 ## Models
@@ -134,6 +136,18 @@ blender -b --factory-startup --python scripts/blender/hayrack.py -- [--preview D
   bundles and the truss rafters first.
 - Long axis X, front (hay side) -Y = three.js +Z, origin at the ground centre.
   Static: never under the wind-sway material. Not placed in any world yet.
+| `power_pylon` | 872 / 384 | 7.5 x 10.5 m, 33.4 m | Galvanised lattice pylon, double circuit: four legs on concrete footings, five panels of zigzag bracing, three crossarms a side (middle longest), two-disc brown insulator strings, pointed peak with the earth wire. Far: four panels, three bars an arm, rod insulators |
+
+## Pylons
+
+- Every lattice bar is a 3-sided open prism (6 triangles), so the lattice is the cost.
+  Domen chose the medium level (2026-12-15: "I can't afford the game to lag because of
+  electricity pylon"); full (1,804) stays in the script for comparison only.
+- Line along Blender X, crossarms along Y, origin between the legs, legs and footings
+  0.3 m below z = 0 (bedded into a slope). Cables are not part of the model: the cable
+  points (insulator bottoms, apex) come from `pylon()`; real spans are 250-400 m.
+- In the game: one batch per line, far model past a few hundred metres, simple shadows.
+  Budget: family `pylon` in `propAssets.test.ts` (300-1,000 triangles, 64 KB).
 
 ## Landmarks
 

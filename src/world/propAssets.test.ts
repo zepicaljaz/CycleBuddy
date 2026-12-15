@@ -45,6 +45,9 @@ const FAMILY: Record<string, { tris: [number, number]; width: [number, number]; 
   desert_road_arch: { tris: [300, 1000], width: [20, 35], height: [10, 18] },
   // Farm buildings: one or two per farm, so a building's budget, not a tree's.
   hayrack: { tris: [300, 900], width: [6, 11], height: [5, 8] },
+  // A lattice pylon: few per road, every bar costs triangles (Domen chose the medium
+  // level, 2026-12-15). Legs reach 0.3 m below ground, like a landmark's walls.
+  pylon: { tris: [300, 1000], width: [6, 12], height: [30, 36] },
 };
 
 const LANDMARK_FAMILY: Record<string, string> = {
@@ -70,18 +73,21 @@ const FARM_FAMILY: Record<string, string> = { hayrack: 'hayrack', hayrack_far: '
 /** Landmark walls run this far below y = 0 to bed into a slope. */
 const LANDMARK_SINK = 0.65;
 
+const PYLON_FAMILY: Record<string, string> = { power_pylon: 'pylon', power_pylon_far: 'pylon' };
+
 const familyOf = (name: string) =>
   LANDMARK_FAMILY[name] ??
   DESERT_FAMILY(name) ??
   FARM_FAMILY[name] ??
+  PYLON_FAMILY[name] ??
   (name.startsWith('mugo') ? 'mugo' : name.startsWith('boulder') ? 'boulder' : name.startsWith('scree') ? 'scree' : name.startsWith('cliff') ? 'cliff' : name.startsWith('vine') ? 'vine' : name.startsWith('crop') ? 'crop' : name.startsWith('hay_bale') ? 'bale' : 'tree');
 
 describe('prop models (GLB)', () => {
   it('has a file for every registered model, and a far version of every tree', () => {
     const names = new Set(files.map((f) => f.replace(/\.glb$/, '')));
-    const all = [...PROP_MODELS.trees, ...PROP_MODELS.boulders, ...PROP_MODELS.scree, ...PROP_MODELS.cliffs, ...PROP_MODELS.landmarks, ...PROP_MODELS.desert, ...PROP_MODELS.desertArch, ...PROP_MODELS.vineyard, ...PROP_MODELS.crops, ...PROP_MODELS.farm];
+    const all = [...PROP_MODELS.trees, ...PROP_MODELS.boulders, ...PROP_MODELS.scree, ...PROP_MODELS.cliffs, ...PROP_MODELS.landmarks, ...PROP_MODELS.desert, ...PROP_MODELS.desertArch, ...PROP_MODELS.vineyard, ...PROP_MODELS.crops, ...PROP_MODELS.farm, ...PROP_MODELS.pylons];
     for (const n of all) expect(names.has(n), n).toBe(true);
-    for (const n of [...PROP_MODELS.trees, ...DESERT_FAR, 'vine_a', 'vine_b', ...PROP_MODELS.crops.filter((c) => c !== 'hay_bale'), ...PROP_MODELS.farm]) expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
+    for (const n of [...PROP_MODELS.trees, ...DESERT_FAR, 'vine_a', 'vine_b', ...PROP_MODELS.crops.filter((c) => c !== 'hay_bale'), ...PROP_MODELS.farm, ...PROP_MODELS.pylons]) expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
   });
 
   for (const file of files) {
@@ -89,7 +95,7 @@ describe('prop models (GLB)', () => {
     it(`${name}: small, only POSITION/NORMAL/COLOR_0, within budget and size, on the ground`, async () => {
       const { gltf, bytes } = await load(file);
       // Plain GLB is about 70-100 bytes a triangle; landmarks (one copy per road) may be bigger.
-      expect(bytes).toBeLessThan((LANDMARK_FAMILY[name] || DESERT_FAMILY(name) || FARM_FAMILY[name] ? 64 : 30) * 1024);
+      expect(bytes).toBeLessThan((LANDMARK_FAMILY[name] || DESERT_FAMILY(name) || FARM_FAMILY[name] || PYLON_FAMILY[name] ? 64 : 30) * 1024);
       const json = gltf.parser.json;
       expect(json.meshes).toHaveLength(1);
       expect(json.images ?? []).toHaveLength(0);
@@ -127,7 +133,7 @@ describe('prop models (GLB)', () => {
 
       const box = geom.boundingBox!;
       // Origin at the ground centre, +Y up: the base sits on y = 0 (scree bedded in a little).
-      if (LANDMARK_FAMILY[name] || DESERT_FAMILY(name) || FARM_FAMILY[name]) {
+      if (LANDMARK_FAMILY[name] || DESERT_FAMILY(name) || FARM_FAMILY[name] || PYLON_FAMILY[name]) {
         expect(box.min.y).toBeLessThan(0);
         expect(box.min.y).toBeGreaterThanOrEqual(-LANDMARK_SINK);
       } else expect(Math.abs(box.min.y)).toBeLessThan(0.15);
