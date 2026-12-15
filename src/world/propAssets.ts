@@ -57,6 +57,21 @@ export const PROP_MODELS = {
    * (|x| < 6.5) and at least 7.5 m of headroom. Has a `_far` version.
    */
   desertArch: ['desert_road_arch'],
+  /**
+   * Vineyard rows (scripts/blender/vineyard.py). `vine_a` / `vine_b` are one 2.4 m bay
+   * along X: a post at x = -1.2, two wires to x = +1.2 and one trained vine with grapes,
+   * about 2 m tall. Bays tile every 2.4 m; `vine_post` closes a row at its +X end (no far
+   * version, 10 triangles). Not placed in any world yet.
+   */
+  vineyard: ['vine_a', 'vine_b', 'vine_post'],
+  /**
+   * Field crops (scripts/blender/crops.py): one clump each, about 1.5 m across, base at
+   * y = 0. Wheat 1.2 m, rapeseed 1.4 m, sunflower 2.1 m (heads face -Z), maize 2.4 m.
+   * Near a rider a field is filled with clumps about 0.93 m apart; far away it is a
+   * crop-coloured carpet with one row of clumps round it. `hay_bale` (no far version)
+   * lies along X on meadows. Not placed in any world yet.
+   */
+  crops: ['crop_wheat', 'crop_maize', 'crop_rapeseed', 'crop_sunflower', 'hay_bale'],
 } as const;
 
 const geoms = new Map<string, THREE.BufferGeometry>();
