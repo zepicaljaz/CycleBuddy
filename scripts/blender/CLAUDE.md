@@ -15,6 +15,7 @@ blender -b --factory-startup --python scripts/blender/trees.py -- [--preview DIR
 blender -b --factory-startup --python scripts/blender/rocks.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/vineyard.py -- [--preview DIR] [name ...]
+blender -b --factory-startup --python scripts/blender/crops.py -- [--preview DIR] [name ...]
 ```
 
 - No names = every model in that script. Each run prints triangles, KB and size per model.
@@ -34,6 +35,7 @@ blender -b --factory-startup --python scripts/blender/vineyard.py -- [--preview 
 | `trees.py` | One function per species, `far=True` gives the far version |
 | `rocks.py` | Boulders (sliced-box convex hulls), scree patches, cliff faces |
 | `vineyard.py` | Vineyard bays (post, wires, vine, grapes) and the row-end post. `--preview` renders only (nothing exported): `vine_3q.png`, `vine_side.png` (one bay), `vine_row.png`, `vine_far.png` (five rows of six bays on a slope) |
+| `crops.py` | Field crop clumps (wheat, maize, rapeseed, sunflower) and the hay bale. `--preview` renders only (nothing exported): `crops_wheat.png`, `crops_wheat_side.png` (a filled wheat field), `crops_kinds.png` (every kind, ploughed included), `fields_road.png` (fields of mixed sizes from the saddle), `fields_high.png` (from above). The preview also holds the field layout the game should follow (`crop_field`, `sheet`, `furrows`, `meadow`) |
 | `landmarks.py` | Russian Chapel, two mountain huts, wayside shrine and cross: boxes, gable/hip prisms, lathed onion domes. Preview `landmarks.png` (front) and `landmarks_turned.png` (back, from above) |
 
 ## Models
@@ -54,6 +56,11 @@ blender -b --factory-startup --python scripts/blender/vineyard.py -- [--preview 
 | `cliff_face_a`, `_b`, `_c` | 84 / 112 / 72 | 14x10, 18x14, 11x8 m | Rock face with ledges (green tops), ribs, ragged top |
 | `vine_a`, `vine_b` | 292 / 102 | 2.4 m bay, 0.8 m deep, 2 m tall | One bay of a vineyard row: post at -X, two wires to +X, twisted trunk, two cordon arms on the 0.85 m wire, 7 touching leaf clumps (4 low, 3 on the 1.55 m wire), 4 grape bunches. Far: 2 long clumps along the row |
 | `vine_post` | 10 | 1.95 m | Row-end post at the last bay's +X end (no far version) |
+| `crop_wheat` | 298 / 98 | 1.3 m across, 1.2 m | Five tufts of 2-3 stalks, segmented golden ears (two square rings turned 45 degrees), two bent leaves |
+| `crop_maize` | 260 / 90 | 2.1 m across, 2.4 m | Five plants, wide arching leaves, pale tassel, a cob |
+| `crop_rapeseed` | 216 / 80 | 1.7 m across, 1.4 m | Three low flat dark-green mounds, six yellow flower heads on stems |
+| `crop_sunflower` | 174 / 60 | 1.2 m across, 2.1 m | Three plants, leaves, heads facing -Y (three.js +Z) |
+| `hay_bale` | 32 | 1.5 m across, 1.2 m long | Round bale lying along X (no far version) |
 
 | `ruska_kapelica` | 429 | 9.5 x 6.3 m, 13.5 m to the cross | Russian Chapel on Vršič: dark log walls on a stone plinth, steep grey shingle roof, octagonal drum + big onion dome, porch tower + small dome; door end at +X |
 | `mountain_hut_a` | 242 | 11.8 x 9.8 m, 10.4 m | Small hut: stone ground floor, board upper floor, steep gable, front balcony (+Z), green shutters |
@@ -71,6 +78,21 @@ blender -b --factory-startup --python scripts/blender/vineyard.py -- [--preview 
   single lofted hedge, which looked like a sausage). Nothing floats above the top wire.
 - Budget as trees (family `vine` in `propAssets.test.ts`, 10-300 triangles); posts go
   0.1 m into the ground.
+
+## Crops and fields
+
+- A clump is about 1.5 m square; fields tile it about 0.93 m apart (clumps overlap), turned
+  by quarter turns (sunflowers never: every head faces the same way, as in a real field).
+- Near the rider a field is filled with clumps edge to edge and nothing else. A flat or
+  jagged crop surface inside a field read as a box (Domen, 2026-12-15), so the carpet
+  (`sheet`: a peak in every 0.8 m cell, outer edge at half height) is for far fields only,
+  with one row of clumps round it.
+- Cost: a filled field is about 345 triangles per square metre (a 46 x 30 m field is
+  ~0.5 M). In the game fill only a band along the road side (10-15 m) and put the carpet
+  behind it, where the band hides its edge from the saddle; carpet only further out.
+- Ploughed land is low ridges (`furrows`), a meadow is green with `hay_bale`s: no clumps.
+- Budget: family `crop` (100-300 triangles, far at most half) and `bale` in
+  `propAssets.test.ts`.
 
 ## Landmarks
 

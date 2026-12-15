@@ -31,6 +31,9 @@ const FAMILY: Record<string, { tris: [number, number]; width: [number, number]; 
   cliff: { tris: [30, 150], width: [10, 20], height: [6, 15] },
   // One vineyard bay (post, wires, vine) or the 10-triangle row-end post.
   vine: { tris: [10, 300], width: [0.05, 2.6], height: [1.8, 2.6] },
+  // A clump of one field crop (wheat to maize), or a round hay bale.
+  crop: { tris: [100, 300], width: [0.6, 2.6], height: [0.9, 2.6] },
+  bale: { tris: [20, 100], width: [1.2, 1.8], height: [1.2, 1.8] },
   // Landmarks: one copy each per road, so a richer budget: chapel up to 1,500 triangles,
   // huts up to 800, wayside pieces small.
   chapel: { tris: [200, 1500], width: [6, 14], height: [9, 16] },
@@ -50,14 +53,14 @@ const LANDMARK_SINK = 0.65;
 
 const familyOf = (name: string) =>
   LANDMARK_FAMILY[name] ??
-  (name.startsWith('mugo') ? 'mugo' : name.startsWith('boulder') ? 'boulder' : name.startsWith('scree') ? 'scree' : name.startsWith('cliff') ? 'cliff' : name.startsWith('vine') ? 'vine' : 'tree');
+  (name.startsWith('mugo') ? 'mugo' : name.startsWith('boulder') ? 'boulder' : name.startsWith('scree') ? 'scree' : name.startsWith('cliff') ? 'cliff' : name.startsWith('vine') ? 'vine' : name.startsWith('crop') ? 'crop' : name.startsWith('hay_bale') ? 'bale' : 'tree');
 
 describe('prop models (GLB)', () => {
   it('has a file for every registered model, and a far version of every tree', () => {
     const names = new Set(files.map((f) => f.replace(/\.glb$/, '')));
-    const all = [...PROP_MODELS.trees, ...PROP_MODELS.boulders, ...PROP_MODELS.scree, ...PROP_MODELS.cliffs, ...PROP_MODELS.landmarks, ...PROP_MODELS.vineyard];
+    const all = [...PROP_MODELS.trees, ...PROP_MODELS.boulders, ...PROP_MODELS.scree, ...PROP_MODELS.cliffs, ...PROP_MODELS.landmarks, ...PROP_MODELS.vineyard, ...PROP_MODELS.crops];
     for (const n of all) expect(names.has(n), n).toBe(true);
-    for (const n of [...PROP_MODELS.trees, 'vine_a', 'vine_b']) expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
+    for (const n of [...PROP_MODELS.trees, 'vine_a', 'vine_b', ...PROP_MODELS.crops.filter((c) => c !== 'hay_bale')]) expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
   });
 
   for (const file of files) {
