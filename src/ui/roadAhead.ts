@@ -1,11 +1,10 @@
 import type { RideSession } from '../game/session';
-import { formatDuration } from '../util/math';
 import { gradeColour } from './roadbook';
 
 /**
  * The panel riders look at most on a climb: the gradient under the wheels, big
  * enough to read from the saddle, the next kilometre coloured by steepness, how far
- * to the top, the power zone, and in a hill-climb race the pace against your best.
+ * to the top and the power zone.
  * Lives beside the main HUD and writes only what changed.
  */
 
@@ -50,8 +49,6 @@ export class RoadAhead {
   private lastDraw = 0;
   private cssW = 0;
   private cssH = 0;
-  /** Best time on this climb, set by the app when a hill-climb race starts. */
-  best: number | null = null;
 
   constructor(host: HTMLElement) {
     this.root = document.createElement('div');
@@ -60,8 +57,7 @@ export class RoadAhead {
       <div class="ra-grade"><b data-ra="grade">0.0</b><span>%</span></div>
       <canvas class="ra-next" aria-hidden="true"></canvas>
       <div class="ra-line" data-ra="left"></div>
-      <div class="ra-line ra-zone"><i data-ra="zone-dot"></i><span data-ra="zone"></span></div>
-      <div class="ra-line ra-pace" data-ra="pace"></div>`;
+      <div class="ra-line ra-zone"><i data-ra="zone-dot"></i><span data-ra="zone"></span></div>`;
     host.appendChild(this.root);
     this.canvas = this.root.querySelector('canvas')!;
   }
@@ -93,24 +89,10 @@ export class RoadAhead {
     this.set('zone', `Z${zone.id} ${zone.name}`);
     this.set('zone-dot', zone.colour, 'bg');
 
-    this.set('pace', this.paceLine(session));
-
     if (now - this.lastDraw > 500) {
       this.lastDraw = now;
       this.drawNext(session);
     }
-  }
-
-  private paceLine(session: RideSession): string {
-    const c = session.config.climb;
-    if (session.config.mode !== 'race' || !c || session.config.career || this.best == null) return '';
-    const p = session.player;
-    const frac = (p.s - c.start) / Math.max(1, c.length);
-    if (frac < 0.08 || p.finishTime != null) return '';
-    const projected = session.raceClock / frac;
-    const delta = projected - this.best;
-    const sign = delta < 0 ? '−' : '+';
-    return `On pace for ${formatDuration(projected)} · ${sign}${formatDuration(Math.abs(delta))} on your best`;
   }
 
   /** The next kilometre, each 100 m filled in its gradient colour. */
