@@ -900,6 +900,7 @@ export function carPark(site: Site, a: number, side: 1 | -1): boolean {
   }
   if (!site.freeStrip(a, a + L, lat0, lat1 + 1, side)) return false;
   site.occupyStrip(a, a + L, lat0, lat1 + 1, side, 1.5);
+  site.openAt(side, a, a + 8.5); // the entrance: no rail across it
   const lotY = (s: number, lat: number) => {
     const p = site.at(s, side * lat);
     // The grass mesh is coarser than this lot, so its triangles rise above the
@@ -995,7 +996,8 @@ function yard(site: Site, s: number, side: 1 | -1, front: number, withGarage = t
   const garage = g ? site.put(g, sDrive, side, front + 0.6, { tints, bury: 1 }) : null;
   site.occupyStrip(sA, sB, latF, latB, side, 1.5);
 
-  // Drive from the road to the garage door, or to a gravel pad.
+  // Drive from the road to the garage door, or to a gravel pad. Roadside rails stay open across it.
+  site.openAt(side, sDrive - driveW / 2 - 0.6, sDrive + driveW / 2 + 0.6);
   const f = new Frame(site, sDrive, side);
   const end = garage ? front + 0.6 : front + 4;
   const endY = garage ? garage.y + 0.02 : site.ground(f.x(end, 0), f.z(end, 0)) + 0.04;
@@ -1021,6 +1023,7 @@ function yard(site: Site, s: number, side: 1 | -1, front: number, withGarage = t
   // Path to the front door.
   const door = s + side * b.door;
   if (Math.abs(door - sDrive) > driveW / 2 + 1) {
+    site.openAt(side, door - 1.2, door + 1.2);
     const pf = new Frame(site, door, side);
     const pathY = (d: number, w: number) => site.ground(pf.x(d, w), pf.z(d, w)) + 0.03;
     site.add(patch(Math.max(2, Math.ceil((front - latF) / 2)), 1, (u, v) => {
