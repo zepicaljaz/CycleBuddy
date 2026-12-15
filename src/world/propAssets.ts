@@ -40,7 +40,21 @@ export const PROP_MODELS = {
    * so they bed into a slope. Static, never under the wind-sway material.
    */
   landmarks: ['ruska_kapelica', 'mountain_hut_a', 'mountain_hut_b', 'wayside_shrine', 'wayside_cross'],
+  /**
+   * Wind turbine in two parts so the rotor can turn: `wind_turbine` (40 m tower,
+   * nacelle; base 0.3 m below y = 0, rotor side +Z) and `wind_turbine_rotor` (spinner
+   * and three 22 m blades, origin at the hub). Put the rotor at WIND_TURBINE_HUB on the
+   * tower and turn it about its own Z axis at WIND_TURBINE_SPIN, like the windmill
+   * sails in farms.ts. Static otherwise, never under the wind-sway material. Not placed
+   * in any world yet.
+   */
+  turbines: ['wind_turbine', 'wind_turbine_rotor'],
 } as const;
+
+/** Where `wind_turbine_rotor` goes on `wind_turbine`, in the tower's own frame (metres). */
+export const WIND_TURBINE_HUB = new THREE.Vector3(0, 42.2, 4.3);
+/** Rotor speed, rad/s about its local Z: about 10 rpm, slow as big rotors turn. */
+export const WIND_TURBINE_SPIN = 1.0;
 
 const geoms = new Map<string, THREE.BufferGeometry>();
 const owned = new WeakSet<THREE.BufferGeometry>();

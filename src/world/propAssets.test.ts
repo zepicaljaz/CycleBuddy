@@ -34,6 +34,9 @@ const FAMILY: Record<string, { tris: [number, number]; width: [number, number]; 
   chapel: { tris: [200, 1500], width: [6, 14], height: [9, 16] },
   hut: { tris: [150, 800], width: [9, 22], height: [8, 15] },
   wayside: { tris: [24, 200], width: [0.8, 3], height: [2.5, 5] },
+  // Wind turbine: the tower and the rotor are separate models so the rotor can turn.
+  turbine: { tris: [100, 400], width: [5, 12], height: [40, 50] },
+  turbine_rotor: { tris: [80, 300], width: [30, 45], height: [28, 40] },
 };
 
 const LANDMARK_FAMILY: Record<string, string> = {
@@ -43,19 +46,27 @@ const LANDMARK_FAMILY: Record<string, string> = {
   wayside_shrine: 'wayside',
   wayside_cross: 'wayside',
 };
+/** Wind turbine parts: the tower's base is bedded below y = 0; the rotor's origin is its hub. */
+const TURBINE_FAMILY: Record<string, string> = {
+  wind_turbine: 'turbine',
+  wind_turbine_far: 'turbine',
+  wind_turbine_rotor: 'turbine_rotor',
+  wind_turbine_rotor_far: 'turbine_rotor',
+};
 /** Landmark walls run this far below y = 0 to bed into a slope. */
 const LANDMARK_SINK = 0.65;
 
 const familyOf = (name: string) =>
   LANDMARK_FAMILY[name] ??
+  TURBINE_FAMILY[name] ??
   (name.startsWith('mugo') ? 'mugo' : name.startsWith('boulder') ? 'boulder' : name.startsWith('scree') ? 'scree' : name.startsWith('cliff') ? 'cliff' : 'tree');
 
 describe('prop models (GLB)', () => {
   it('has a file for every registered model, and a far version of every tree', () => {
     const names = new Set(files.map((f) => f.replace(/\.glb$/, '')));
-    const all = [...PROP_MODELS.trees, ...PROP_MODELS.boulders, ...PROP_MODELS.scree, ...PROP_MODELS.cliffs, ...PROP_MODELS.landmarks];
+    const all = [...PROP_MODELS.trees, ...PROP_MODELS.boulders, ...PROP_MODELS.scree, ...PROP_MODELS.cliffs, ...PROP_MODELS.landmarks, ...PROP_MODELS.turbines];
     for (const n of all) expect(names.has(n), n).toBe(true);
-    for (const n of PROP_MODELS.trees) expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
+    for (const n of [...PROP_MODELS.trees, ...PROP_MODELS.turbines]) expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
   });
 
   for (const file of files) {
@@ -101,7 +112,13 @@ describe('prop models (GLB)', () => {
 
       const box = geom.boundingBox!;
       // Origin at the ground centre, +Y up: the base sits on y = 0 (scree bedded in a little).
-      if (LANDMARK_FAMILY[name]) {
+      if (familyOf(name) === 'turbine_rotor') {
+        // The rotor turns about its origin: the hub sits there, blades all round it.
+        expect(box.min.y).toBeLessThan(-5);
+        expect(box.max.y).toBeGreaterThan(5);
+        // Depth: the spinner nose sticks out 2.9 m in front (+Z), so the box centre sits ~1 m forward.
+        expect(Math.abs(box.min.z + box.max.z) / 2).toBeLessThan(2);
+      } else if (LANDMARK_FAMILY[name] || TURBINE_FAMILY[name]) {
         expect(box.min.y).toBeLessThan(0);
         expect(box.min.y).toBeGreaterThanOrEqual(-LANDMARK_SINK);
       } else expect(Math.abs(box.min.y)).toBeLessThan(0.15);

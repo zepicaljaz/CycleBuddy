@@ -14,6 +14,7 @@ Blender 5.3 CLI, headless, from the repo root. No Blender MCP, no paid or AI 3D 
 blender -b --factory-startup --python scripts/blender/trees.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/rocks.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview DIR] [name ...]
+blender -b --factory-startup --python scripts/blender/turbine.py -- [--preview DIR]
 ```
 
 - No names = every model in that script. Each run prints triangles, KB and size per model.
@@ -32,6 +33,7 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 | `common.py` | `Model` (verts + faces with one linear colour per face), primitives (`frustum`, `star_cone`, `blob`, `lathe`, `hull`), `xform`, GLB export, preview sheets |
 | `trees.py` | One function per species, `far=True` gives the far version |
 | `rocks.py` | Boulders (sliced-box convex hulls), scree patches, cliff faces |
+| `turbine.py` | Wind turbine tower and its separate rotor, near and far. `--preview` renders only: `turbine_3q.png`, `turbine_side.png`, `turbine_far.png` (near and far), `turbine_farm.png` (three on a ridge from the road) and `_spin_NN.png` frames of the rotor turning at the game's speed (a third of a turn, which loops); Blender's Python has no PIL, so join them into a GIF with the system `python3` and Pillow |
 | `landmarks.py` | Russian Chapel, two mountain huts, wayside shrine and cross: boxes, gable/hip prisms, lathed onion domes. Preview `landmarks.png` (front) and `landmarks_turned.png` (back, from above) |
 
 ## Models
@@ -56,6 +58,22 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 | `mountain_hut_b` | 430 | 18.4 x 14.7 m, 13.2 m | Big dom/refuge: two stone storeys, board top floor, hipped roof, front terrace, lean-to at -X |
 | `wayside_shrine` | 68 | 1.9 x 2 m, 4.2 m | Whitewashed kapelica, blue niche facing +Z, gable toward the road |
 | `wayside_cross` | 58 | 1.7 x 0.9 m, 4.2 m | Wooden crucifix with a little roof, on a stone foot |
+| `wind_turbine` | 166 / 24 | 6.3 x 9.9 m, 46 m | 40 m ten-sided white tower in three sections on a concrete ring, door at the foot, faceted nacelle (longer behind the tower) with two masts. Far: six sides, box nacelle |
+| `wind_turbine_rotor` | 180 / 84 | 38 m across | Blunt spinner and three twisted 22 m blades, widest near the root, grey tips. Origin at the hub, turns about Blender Y (three.js Z) |
+
+## Wind turbines
+
+- Two models so the game can turn the rotor every frame like the windmill sails in
+  `src/world/farms.ts`: put `wind_turbine_rotor` at `WIND_TURBINE_HUB` (`propAssets.ts`,
+  three.js (0, 42.2, 4.3); Blender `HUB` in `turbine.py`) and rotate it about its Z axis
+  at `WIND_TURBINE_SPIN` (1 rad/s, about 10 rpm). If the tower or hub moves, change both.
+- Domen's decisions (2026-12-15): "make sure it is slowly rotating"; after the first
+  preview (60 m tower, 32 m blades) "they look kinda thin", so the turbine is two-thirds
+  that size with the tower, nacelle and hub kept as wide and the blades wider. The lowest
+  blade tip is 20 m off the ground.
+- Budget: families `turbine` (100-400 triangles) and `turbine_rotor` (80-300) in
+  `propAssets.test.ts`; the tower base goes 0.3 m below y = 0, the rotor test checks the
+  hub is at the origin. Rotor faces Blender -Y = three.js +Z.
 
 ## Landmarks
 
