@@ -20,6 +20,7 @@ blender -b --factory-startup --python scripts/blender/crops.py -- [--preview DIR
 blender -b --factory-startup --python scripts/blender/hayrack.py -- [--preview DIR]
 blender -b --factory-startup --python scripts/blender/pylon.py -- [--preview DIR]
 blender -b --factory-startup --python scripts/blender/railway.py -- [--preview DIR]
+blender -b --factory-startup --python scripts/blender/turbine.py -- [--preview DIR]
 ```
 
 - No names = every model in that script. Each run prints triangles, KB and size per model.
@@ -44,6 +45,7 @@ blender -b --factory-startup --python scripts/blender/railway.py -- [--preview D
 | `hayrack.py` | Double hayrack (kozolec), near and far. `--preview` renders only: `hayrack_3q.png` (near and far side by side), `hayrack_side.png` (gable end), `hayrack_field.png` (two in a meadow from the road), `hayrack_small.png` (both at ~80 m) |
 | `pylon.py` | Lattice power pylon at three detail levels (`DETAIL`: full, medium, light) plus far; exports medium as `power_pylon` and far. `--preview` renders only: `pylon_compare.png` / `_small.png` (the three side by side, big and at ~150 m), `pylon_3q.png`, `pylon_side.png`, `pylon_line.png` / `pylon_far.png` (three pylons with sagging cables) |
 | `railway.py` | Locomotive and coach bodies (livery painted on convex cells: `painted_side`, `hull_body`), their bogies on their own, and a 12 m track piece cut every 2 m. `--preview` renders only: `rail_loco.png`, `rail_coach.png`, `rail_side.png`, `rail_track.png`, `rail_train.png`, and a train going into a 190 m curve with the game's placing rules (`Arc`): `rail_curve.png`, `rail_curve_top.png`, `rail_curve_in.png` |
+| `turbine.py` | Wind turbine tower and its separate rotor, near and far. `--preview` renders only: `turbine_3q.png`, `turbine_side.png`, `turbine_far.png` (near and far), `turbine_farm.png` (three on a ridge from the road) and `_spin_NN.png` frames of the rotor turning at the game's speed (a third of a turn, which loops); Blender's Python has no PIL, so join them into a GIF with the system `python3` and Pillow |
 | `landmarks.py` | Russian Chapel, two mountain huts, wayside shrine and cross: boxes, gable/hip prisms, lathed onion domes. Preview `landmarks.png` (front) and `landmarks_turned.png` (back, from above) |
 
 ## Models
@@ -173,6 +175,22 @@ blender -b --factory-startup --python scripts/blender/railway.py -- [--preview D
   buffers or pantographs; bogies are six-sided wheel faces and plain frames.
 - Budgets (families `train_body`, `train_bogie`, `rail_track` in `propAssets.test.ts`):
   bodies 200-800 triangles, bogies 60-250, track 150-500, files under 64 KB.
+| `wind_turbine` | 166 / 24 | 6.3 x 9.9 m, 46 m | 40 m ten-sided white tower in three sections on a concrete ring, door at the foot, faceted nacelle (longer behind the tower) with two masts. Far: six sides, box nacelle |
+| `wind_turbine_rotor` | 180 / 84 | 38 m across | Blunt spinner and three twisted 22 m blades, widest near the root, grey tips. Origin at the hub, turns about Blender Y (three.js Z) |
+
+## Wind turbines
+
+- Two models so the game can turn the rotor every frame like the windmill sails in
+  `src/world/farms.ts`: put `wind_turbine_rotor` at `WIND_TURBINE_HUB` (`propAssets.ts`,
+  three.js (0, 42.2, 4.3); Blender `HUB` in `turbine.py`) and rotate it about its Z axis
+  at `WIND_TURBINE_SPIN` (1 rad/s, about 10 rpm). If the tower or hub moves, change both.
+- Domen's decisions (2026-12-15): "make sure it is slowly rotating"; after the first
+  preview (60 m tower, 32 m blades) "they look kinda thin", so the turbine is two-thirds
+  that size with the tower, nacelle and hub kept as wide and the blades wider. The lowest
+  blade tip is 20 m off the ground.
+- Budget: families `turbine` (100-400 triangles) and `turbine_rotor` (80-300) in
+  `propAssets.test.ts`; the tower base goes 0.3 m below y = 0, the rotor test checks the
+  hub is at the origin. Rotor faces Blender -Y = three.js +Z.
 
 ## Landmarks
 

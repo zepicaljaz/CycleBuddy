@@ -52,6 +52,9 @@ const FAMILY: Record<string, { tris: [number, number]; width: [number, number]; 
   train_body: { tris: [200, 800], width: [18, 26], height: [3, 6] },
   train_bogie: { tris: [60, 250], width: [2.8, 3.6], height: [0.6, 1.3] },
   rail_track: { tris: [150, 500], width: [11.9, 12.1], height: [0.4, 0.8] },
+  // Wind turbine: the tower and the rotor are separate models so the rotor can turn.
+  turbine: { tris: [100, 400], width: [5, 12], height: [40, 50] },
+  turbine_rotor: { tris: [80, 300], width: [30, 45], height: [28, 40] },
 };
 
 const RAIL_FAMILY: Record<string, string> = {
@@ -85,6 +88,13 @@ const DESERT_FAMILY = (name: string): string | undefined =>
 const DESERT_FAR = ['desert_arch', 'desert_hoodoo', 'desert_spire', 'desert_rubble', 'desert_road_arch'];
 /** Farm buildings: building budget, 64 KB files, footings bedded below y = 0 like landmarks. */
 const FARM_FAMILY: Record<string, string> = { hayrack: 'hayrack', hayrack_far: 'hayrack' };
+/** Wind turbine parts: the tower's base is bedded below y = 0; the rotor's origin is its hub. */
+const TURBINE_FAMILY: Record<string, string> = {
+  wind_turbine: 'turbine',
+  wind_turbine_far: 'turbine',
+  wind_turbine_rotor: 'turbine_rotor',
+  wind_turbine_rotor_far: 'turbine_rotor',
+};
 /** Landmark walls run this far below y = 0 to bed into a slope. */
 const LANDMARK_SINK = 0.65;
 
@@ -96,14 +106,15 @@ const familyOf = (name: string) =>
   FARM_FAMILY[name] ??
   PYLON_FAMILY[name] ??
   railFamily(name) ??
+  TURBINE_FAMILY[name] ??
   (name.startsWith('mugo') ? 'mugo' : name.startsWith('boulder') ? 'boulder' : name.startsWith('scree') ? 'scree' : name.startsWith('cliff') ? 'cliff' : name.startsWith('vine') ? 'vine' : name.startsWith('crop') ? 'crop' : name.startsWith('hay_bale') ? 'bale' : 'tree');
 
 describe('prop models (GLB)', () => {
   it('has a file for every registered model, and a far version of every tree', () => {
     const names = new Set(files.map((f) => f.replace(/\.glb$/, '')));
-    const all = [...PROP_MODELS.trees, ...PROP_MODELS.boulders, ...PROP_MODELS.scree, ...PROP_MODELS.cliffs, ...PROP_MODELS.landmarks, ...PROP_MODELS.desert, ...PROP_MODELS.desertArch, ...PROP_MODELS.vineyard, ...PROP_MODELS.crops, ...PROP_MODELS.farm, ...PROP_MODELS.pylons];
+    const all = [...PROP_MODELS.trees, ...PROP_MODELS.boulders, ...PROP_MODELS.scree, ...PROP_MODELS.cliffs, ...PROP_MODELS.landmarks, ...PROP_MODELS.desert, ...PROP_MODELS.desertArch, ...PROP_MODELS.vineyard, ...PROP_MODELS.crops, ...PROP_MODELS.farm, ...PROP_MODELS.pylons, ...PROP_MODELS.turbines];
     for (const n of all) expect(names.has(n), n).toBe(true);
-    for (const n of [...PROP_MODELS.trees, ...DESERT_FAR, 'vine_a', 'vine_b', ...PROP_MODELS.crops.filter((c) => c !== 'hay_bale'), ...PROP_MODELS.farm, ...PROP_MODELS.pylons]) expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
+    for (const n of [...PROP_MODELS.trees, ...DESERT_FAR, 'vine_a', 'vine_b', ...PROP_MODELS.crops.filter((c) => c !== 'hay_bale'), ...PROP_MODELS.farm, ...PROP_MODELS.pylons, ...PROP_MODELS.turbines]) expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
     for (const n of PROP_MODELS.railway) {
       expect(names.has(n), n).toBe(true);
       expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
@@ -153,10 +164,16 @@ describe('prop models (GLB)', () => {
 
       const box = geom.boundingBox!;
       // Origin at the ground centre, +Y up: the base sits on y = 0 (scree bedded in a little).
-      if (railFamily(name) === 'train_body') {
+      if (familyOf(name) === 'turbine_rotor') {
+        // The rotor turns about its origin: the hub sits there, blades all round it.
+        expect(box.min.y).toBeLessThan(-5);
+        expect(box.max.y).toBeGreaterThan(5);
+        // Depth: the spinner nose sticks out 2.9 m in front (+Z), so the box centre sits ~1 m forward.
+        expect(Math.abs(box.min.z + box.max.z) / 2).toBeLessThan(2);
+      } else if (railFamily(name) === 'train_body') {
         expect(box.min.y).toBeGreaterThanOrEqual(BODY_FLOOR[0]);
         expect(box.min.y).toBeLessThanOrEqual(BODY_FLOOR[1]);
-      } else if (LANDMARK_FAMILY[name] || DESERT_FAMILY(name) || FARM_FAMILY[name] || PYLON_FAMILY[name]) {
+      } else if (LANDMARK_FAMILY[name] || DESERT_FAMILY(name) || FARM_FAMILY[name] || PYLON_FAMILY[name] || TURBINE_FAMILY[name]) {
         expect(box.min.y).toBeLessThan(0);
         expect(box.min.y).toBeGreaterThanOrEqual(-LANDMARK_SINK);
       } else expect(Math.abs(box.min.y)).toBeLessThan(0.15);
