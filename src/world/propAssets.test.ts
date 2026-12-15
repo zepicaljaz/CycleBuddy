@@ -34,7 +34,22 @@ const FAMILY: Record<string, { tris: [number, number]; width: [number, number]; 
   chapel: { tris: [200, 1500], width: [6, 14], height: [9, 16] },
   hut: { tris: [150, 800], width: [9, 22], height: [8, 15] },
   wayside: { tris: [24, 200], width: [0.8, 3], height: [2.5, 5] },
+  // Railway: a few copies per route, moving; bodies ride 0.55 m up on separate bogies.
+  train_body: { tris: [200, 800], width: [18, 26], height: [3, 6] },
+  train_bogie: { tris: [60, 250], width: [2.8, 3.6], height: [0.6, 1.3] },
+  rail_track: { tris: [150, 500], width: [11.9, 12.1], height: [0.4, 0.8] },
 };
+
+const RAIL_FAMILY: Record<string, string> = {
+  train_loco: 'train_body',
+  train_coach: 'train_body',
+  train_bogie_loco: 'train_bogie',
+  train_bogie_coach: 'train_bogie',
+  rail_track: 'rail_track',
+};
+const railFamily = (name: string) => RAIL_FAMILY[name.replace(/_far$/, '')];
+/** Train bodies sit on their bogies: the lowest point is the underframe, this high. */
+const BODY_FLOOR: [number, number] = [0.4, 0.7];
 
 const LANDMARK_FAMILY: Record<string, string> = {
   ruska_kapelica: 'chapel',
@@ -48,6 +63,7 @@ const LANDMARK_SINK = 0.65;
 
 const familyOf = (name: string) =>
   LANDMARK_FAMILY[name] ??
+  railFamily(name) ??
   (name.startsWith('mugo') ? 'mugo' : name.startsWith('boulder') ? 'boulder' : name.startsWith('scree') ? 'scree' : name.startsWith('cliff') ? 'cliff' : 'tree');
 
 describe('prop models (GLB)', () => {
@@ -56,6 +72,10 @@ describe('prop models (GLB)', () => {
     const all = [...PROP_MODELS.trees, ...PROP_MODELS.boulders, ...PROP_MODELS.scree, ...PROP_MODELS.cliffs, ...PROP_MODELS.landmarks];
     for (const n of all) expect(names.has(n), n).toBe(true);
     for (const n of PROP_MODELS.trees) expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
+    for (const n of PROP_MODELS.railway) {
+      expect(names.has(n), n).toBe(true);
+      expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
+    }
   });
 
   for (const file of files) {
@@ -63,7 +83,7 @@ describe('prop models (GLB)', () => {
     it(`${name}: small, only POSITION/NORMAL/COLOR_0, within budget and size, on the ground`, async () => {
       const { gltf, bytes } = await load(file);
       // Plain GLB is about 70-100 bytes a triangle; landmarks (one copy per road) may be bigger.
-      expect(bytes).toBeLessThan((LANDMARK_FAMILY[name] ? 64 : 30) * 1024);
+      expect(bytes).toBeLessThan((LANDMARK_FAMILY[name] || railFamily(name) ? 64 : 30) * 1024);
       const json = gltf.parser.json;
       expect(json.meshes).toHaveLength(1);
       expect(json.images ?? []).toHaveLength(0);
@@ -101,7 +121,10 @@ describe('prop models (GLB)', () => {
 
       const box = geom.boundingBox!;
       // Origin at the ground centre, +Y up: the base sits on y = 0 (scree bedded in a little).
-      if (LANDMARK_FAMILY[name]) {
+      if (railFamily(name) === 'train_body') {
+        expect(box.min.y).toBeGreaterThanOrEqual(BODY_FLOOR[0]);
+        expect(box.min.y).toBeLessThanOrEqual(BODY_FLOOR[1]);
+      } else if (LANDMARK_FAMILY[name]) {
         expect(box.min.y).toBeLessThan(0);
         expect(box.min.y).toBeGreaterThanOrEqual(-LANDMARK_SINK);
       } else expect(Math.abs(box.min.y)).toBeLessThan(0.15);
@@ -163,6 +186,50 @@ describe('landmark models (GLB)', () => {
       expect(size.x, name).toBeLessThanOrEqual(dims.foot[0] + 0.3);
       expect(size.z, name).toBeLessThanOrEqual(dims.foot[1] + 0.3);
       expect(Math.abs(size.y - dims.h), name).toBeLessThan(0.5);
+    }
+  });
+});
+
+describe('railway models (GLB)', () => {
+  const box = async (name: string) => {
+    const g = toPropGeometry((await load(`${name}.glb`)).gltf.scene)!;
+    g.computeBoundingBox();
+    return g;
+  };
+
+  it('match the lengths and heights src/world/trainMotion.ts moves them with', async () => {
+    const { TRAIN_CARS, RAIL_TOP, TRACK_PIECE, GAUGE } = await import('./trainMotion');
+    for (const car of Object.values(TRAIN_CARS)) {
+      const b = (await box(car.model)).boundingBox!;
+      expect(b.max.x - b.min.x, car.model).toBeCloseTo(car.length, 1);
+      expect(Math.abs(b.max.x + b.min.x), car.model).toBeLessThan(0.05);
+      // The bogie's wheels stand on the rail tops (its origin).
+      const w = (await box(car.bogie)).boundingBox!;
+      expect(w.min.y, car.bogie).toBeGreaterThan(-0.01);
+      expect(w.min.y, car.bogie).toBeLessThan(0.1);
+      // Wheels between the rails' outer faces' reach: centred over the track.
+      expect(Math.abs(w.max.z + w.min.z), car.bogie).toBeLessThan(0.05);
+    }
+    const t = await box('rail_track');
+    const tb = t.boundingBox!;
+    expect(tb.max.x - tb.min.x).toBeCloseTo(TRACK_PIECE, 3);
+    expect(tb.max.y).toBeCloseTo(RAIL_TOP, 3);
+    // The rail heads' inner edges are the gauge apart.
+    const p = t.getAttribute('position').array as Float32Array;
+    let inner = Infinity;
+    for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i + 1] - RAIL_TOP) < 1e-3) inner = Math.min(inner, Math.abs(p[i + 2]));
+    expect(2 * inner).toBeCloseTo(GAUGE, 2);
+  });
+
+  it('track is cut every 2 m along its length, so it bends smoothly along a curve', async () => {
+    for (const name of ['rail_track', 'rail_track_far']) {
+      const p = (await box(name)).getAttribute('position').array as Float32Array;
+      // Every rail-top edge spans at most 2 m.
+      for (let i = 0; i < p.length; i += 9) {
+        const xs = [p[i], p[i + 3], p[i + 6]];
+        const onRail = [p[i + 1], p[i + 4], p[i + 7]].every((y) => y > 0.4);
+        if (onRail) expect(Math.max(...xs) - Math.min(...xs), name).toBeLessThanOrEqual(2.01);
+      }
     }
   });
 });

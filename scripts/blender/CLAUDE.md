@@ -14,6 +14,7 @@ Blender 5.3 CLI, headless, from the repo root. No Blender MCP, no paid or AI 3D 
 blender -b --factory-startup --python scripts/blender/trees.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/rocks.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview DIR] [name ...]
+blender -b --factory-startup --python scripts/blender/railway.py -- [--preview DIR]
 ```
 
 - No names = every model in that script. Each run prints triangles, KB and size per model.
@@ -32,6 +33,7 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 | `common.py` | `Model` (verts + faces with one linear colour per face), primitives (`frustum`, `star_cone`, `blob`, `lathe`, `hull`), `xform`, GLB export, preview sheets |
 | `trees.py` | One function per species, `far=True` gives the far version |
 | `rocks.py` | Boulders (sliced-box convex hulls), scree patches, cliff faces |
+| `railway.py` | Locomotive and coach bodies (livery painted on convex cells: `painted_side`, `hull_body`), their bogies on their own, and a 12 m track piece cut every 2 m. `--preview` renders only: `rail_loco.png`, `rail_coach.png`, `rail_side.png`, `rail_track.png`, `rail_train.png`, and a train going into a 190 m curve with the game's placing rules (`Arc`): `rail_curve.png`, `rail_curve_top.png`, `rail_curve_in.png` |
 | `landmarks.py` | Russian Chapel, two mountain huts, wayside shrine and cross: boxes, gable/hip prisms, lathed onion domes. Preview `landmarks.png` (front) and `landmarks_turned.png` (back, from above) |
 
 ## Models
@@ -56,6 +58,29 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 | `mountain_hut_b` | 430 | 18.4 x 14.7 m, 13.2 m | Big dom/refuge: two stone storeys, board top floor, hipped roof, front terrace, lean-to at -X |
 | `wayside_shrine` | 68 | 1.9 x 2 m, 4.2 m | Whitewashed kapelica, blue niche facing +Z, gable toward the road |
 | `wayside_cross` | 58 | 1.7 x 0.9 m, 4.2 m | Wooden crucifix with a little roof, on a stone foot |
+
+| `train_loco` | 522 / 152 | 19.8 m over buffers, 3.2 m wide, 5.2 m to the raised pantograph | Electric locomotive body: red, dark skirt, long white band with diagonal kicks, raked split windscreen, two pantographs (one raised) |
+| `train_coach` | 390 / 118 | 24.8 m, 3.1 m, 3.6 m | Passenger coach body: red with the white diagonal band, six windows a side, gangway ends |
+| `train_bogie_loco`, `_coach` | 134 / 28 | 3.2 x 2.3 m | Two axles, four wheels, side frames; origin at the pivot on the rail tops |
+| `rail_track` | 360 / 108 | 12 x 4.8 m, rail tops 0.59 m | Embankment, ballast, 18 sleepers, two rails; ends open so pieces join |
+
+## Railway
+
+- After Domen's reference pictures (2026-12-15): a red/white electric locomotive, a red
+  coach with a white diagonal band, ballasted track on an earth embankment. Generic
+  livery, no real operator's branding.
+- **Bodies and bogies are separate models** so the train turns like a real one: each
+  bogie follows the rails, the body hangs between the two pivots (loco +-5.3 m, coach
+  +-8.4 m from the middle). Body origin on the rail tops, long axis X (front +X), its
+  lowest point the underframe at 0.55 m. If a length or pivot changes, change
+  `TRAIN_CARS` in `src/world/trainMotion.ts` (a test compares them).
+- **Track bends**: rails and bed are cut every 2 m (`TRACK_SEG`) so the game can move
+  each vertex onto a curve (`bendTrackPiece`). Rail tops at 0.59 m (`RAIL_TOP`), gauge
+  1.435 m. Sleepers sit in the gravel; the far version has none.
+- Far versions: bodies keep the shape and the main livery bands, no handrails, grilles,
+  buffers or pantographs; bogies are six-sided wheel faces and plain frames.
+- Budgets (families `train_body`, `train_bogie`, `rail_track` in `propAssets.test.ts`):
+  bodies 200-800 triangles, bogies 60-250, track 150-500, files under 64 KB.
 
 ## Landmarks
 
