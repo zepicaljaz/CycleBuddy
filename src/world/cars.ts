@@ -4,6 +4,8 @@ import { prepare, type Prepared } from './batch';
 import type { Model } from './materials';
 
 export type CarKind = 'city' | 'hatch' | 'sedan' | 'suv' | 'van';
+/** Bodies the builder knows. The estate is the organiser's car only, never traffic. */
+export type BodyKind = CarKind | 'estate';
 
 interface Lamp {
   /** Centre height, height, width across the car, and centre distance from the middle. */
@@ -16,7 +18,7 @@ interface Lamp {
 }
 
 export interface CarSpec {
-  kind: CarKind;
+  kind: BodyKind;
   length: number;
   width: number;
   wheelbase: number;
@@ -57,7 +59,7 @@ export interface CarSpec {
   rails?: boolean;
 }
 
-export const CAR_SPECS: CarSpec[] = [
+export const CAR_SPECS: (CarSpec & { kind: CarKind })[] = [
   {
     kind: 'city', length: 3.6, width: 1.66, wheelbase: 2.32, overhang: 0.62, wheelR: 0.29, sill: 0.25,
     top: [[-1.8, 0.62], [-1.79, 0.84], [-1.74, 0.93], [0.95, 0.93], [1.2, 0.89], [1.6, 0.8], [1.76, 0.7], [1.8, 0.55]],
@@ -110,6 +112,18 @@ export const CAR_SPECS: CarSpec[] = [
   },
 ];
 
+/** Compact estate with Octavia Combi proportions: 4.69 m long, 2.69 m wheelbase, 1.47 m tall. */
+export const ESTATE_SPEC: CarSpec = {
+  kind: 'estate', length: 4.69, width: 1.83, wheelbase: 2.69, overhang: 0.93, wheelR: 0.325, sill: 0.27,
+  top: [[-2.345, 0.6], [-2.335, 0.88], [-2.29, 0.99], [-1.6, 0.99], [1.02, 0.96], [1.35, 0.95], [2.0, 0.89], [2.24, 0.85], [2.33, 0.8], [2.345, 0.62]],
+  roof: [[-2.29, 0.99], [-2.23, 1.3], [-2.08, 1.43], [-0.1, 1.45], [0.3, 1.41], [1.02, 0.96]],
+  tumble: 0.8, plan: 5, ends: [18, 8], inset: 0.88,
+  windows: [[-2.02, -1.32], [-1.22, -0.38], [-0.3, 0.99]], doors: [0.99, -0.34, -1.27], handles: [-0.48, -1.38],
+  screen: [[0.99, 0.97], [0.32, 1.4]], back: [[-2.28, 1.02], [-2.15, 1.39]], backGlass: [0.1, 0.92],
+  head: { y: 0.74, h: 0.09, w: 0.36, z: 0.54, slant: 0.05 }, tail: { y: 0.92, h: 0.1, w: 0.3, z: 0.58, slant: -0.01 },
+  grille: { y: 0.64, h: 0.2, w: 0.62 }, plateFront: 0.44, plateRear: 0.7, trim: 0.1, rails: true,
+};
+
 export const CAR_KINDS = CAR_SPECS.map((s) => s.kind);
 export const carSpec = (kind: CarKind): CarSpec => CAR_SPECS.find((s) => s.kind === kind)!;
 
@@ -153,7 +167,7 @@ const BODY_EXP = 5;
 const CABIN_EXP = 3.2;
 
 /** The car body as formulas, so details can be laid exactly onto it. */
-class Shape {
+export class CarShape {
   readonly half: number;
   readonly halfW: number;
   readonly front: number;
@@ -315,7 +329,7 @@ class Shape {
 }
 
 /** Patch facing the viewer that a direction points away from. */
-function faceOut(g: THREE.BufferGeometry, outward: THREE.Vector3): THREE.BufferGeometry {
+export function faceOut(g: THREE.BufferGeometry, outward: THREE.Vector3): THREE.BufferGeometry {
   g.computeVertexNormals();
   const n = g.getAttribute('normal');
   let dot = 0;
@@ -352,12 +366,16 @@ const CHROME = 0xc9cdd3;
 
 /** Body, glass, lights and trim in the car frame: +x forward, ground at y = 0. Paint is tinted per car. */
 export function buildCar(kind: CarKind, detail: Detail): Model {
-  return atDetail(detail, () => carAt(carSpec(kind), detail));
+  return buildBody(carSpec(kind), detail);
+}
+
+export function buildBody(spec: CarSpec, detail: Detail): Model {
+  return atDetail(detail, () => carAt(spec, detail));
 }
 
 function carAt(spec: CarSpec, detail: Detail): Model {
   const hi = detail === 0;
-  const S = new Shape(spec);
+  const S = new CarShape(spec);
   const L = S.half;
 
   // Stations: even spacing, denser round the wheel arches and at the ends.

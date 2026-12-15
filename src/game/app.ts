@@ -3151,7 +3151,7 @@ export class App {
       this.session = session;
       this.world!.setRiderColors(session.sim.racers.map((r) => r.colors));
       this.world!.setTrafficEnabled(mode !== 'race');
-      this.world!.setRaceClimb(mode === 'race' ? climb ?? null : null, launch?.crowd ?? 'normal');
+      this.world!.setRaceClimb(mode === 'race' ? climb ?? null : null, launch?.crowd ?? 'normal', launch ? 'career' : 'hillclimb');
       const sprints = mode === 'race' ? (launch?.plan.features ?? []).filter((feature) => feature.kind === 'sprint').map((feature) => ({ s: feature.s, name: feature.name })) : [];
       this.world!.setPrimeArches(sprints, launch?.plan.dir === -1 ? -1 : 1);
       this.world!.cameraMode = RIDE_CAMERAS[this.cameraIndex];

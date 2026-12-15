@@ -197,7 +197,7 @@ cyclebuddy/
 | `junctionMouth.ts` | A junction's mouth built as one surface: the ridden road's own frame (along, across), the kerb returns and the grid between them that the side road's asphalt is drawn on |
 | `retainingWalls.ts`, `retainingWallMesh.ts` | Stone retaining walls on the steep banks of tight hairpins, on every route: the plan (where, how high, off the road), and the stones, capstones and grass benches drawn from it. Which stone on which road: `src/routes/stone.ts` |
 | `alpineHotel.ts`, `modernHotel.ts`, `alpineRestaurant.ts`, `ventouxAntenna.ts`, `island.ts`, `buildings.ts`, `settlement.ts`, `site.ts`, `farms.ts`, `mills.ts` | Buildings and places |
-| `traffic.ts`, `cars.ts`, `convoy.ts`, `motorcycle.ts`, `motorhome.ts`, `tractor.ts`, `boats.ts`, `birds.ts` | Things that move: traffic, the race convoy and broom car, boats (also on the mapped lakes of real routes), birds |
+| `traffic.ts`, `cars.ts`, `convoy.ts`, `organizerCar.ts`, `motorcycle.ts`, `motorhome.ts`, `tractor.ts`, `boats.ts`, `birds.ts` | Things that move: traffic, the race convoy and broom car, the organiser's estate (red in career, blue in Hill Climb races), boats (also on the mapped lakes of real routes), birds |
 | `props.ts`, `batch.ts`, `models.ts`, `geometry.ts`, `materials.ts`, `textures.ts` | Shared model building, merging and instancing |
 | `isosurface.ts` | Meshes a blended distance field (surface nets) for organic shapes a loft cannot make in one piece |
 | `propAssets.ts` | Loads the Blender tree, rock, landmark and desert rock models (`assets/models/`) on ride start; terrain falls back to the code-built ones in `models.ts` |

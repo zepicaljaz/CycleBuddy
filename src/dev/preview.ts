@@ -5,13 +5,14 @@ import { Graphics, QUALITY } from '../world/graphics';
 import { InstancedModel, StaticBatch } from '../world/batch';
 import { building, PALETTES, type BuildingKind } from '../world/buildings';
 import { BRANDS } from '../world/bikes';
-import { buildCar, buildCarWheel, CAR_SPECS, wheelMatrices } from '../world/cars';
+import { buildCar, buildCarWheel, CAR_SPECS, ESTATE_SPEC, wheelMatrices } from '../world/cars';
 import { RiderRenderer, DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/riders';
 import { material } from '../world/materials';
 import { boat, BOAT_KINDS, pier } from '../world/boats';
 import { flume, waterWheel, windmillSails, windmillTower, WINDMILL_HUB } from '../world/mills';
 import { motorcycle } from '../world/motorcycle';
-import { parkedMotorhome, organizerCar } from '../world/motorhome';
+import { parkedMotorhome } from '../world/motorhome';
+import { organizerCar, organizerWheel, ORGANIZER_PAINT } from '../world/organizerCar';
 import { parkedTractor, TRACTOR_SCHEMES, TractorRig } from '../world/tractor';
 import { addCrowdMotion } from '../world/models';
 import { alpineHotel } from '../world/alpineHotel';
@@ -316,9 +317,31 @@ scenes.waterfront = () => {
   batch.add(pier(14, 2.4), new THREE.Matrix4().makeTranslation(-8, 0, 6));
   BOAT_KINDS.forEach((kind, i) => batch.add(boat(kind), new THREE.Matrix4().makeTranslation(i * 8 - 8, 0.2, -4)));
   batch.add(parkedMotorhome(), new THREE.Matrix4().makeTranslation(-4, 0, 10));
-  batch.add(organizerCar(), new THREE.Matrix4().makeTranslation(4, 0, 10));
   batch.add(motorcycle(true), new THREE.Matrix4().makeTranslation(8, 0, 6));
   scene.add(batch.build('waterfront'));
+  return () => undefined;
+};
+
+scenes.organizer = () => {
+  const liveries = [ORGANIZER_PAINT.career, ORGANIZER_PAINT.hillclimb];
+  const body = new InstancedModel(organizerCar(), liveries.length);
+  const wheels = new InstancedModel(organizerWheel(), liveries.length * 4);
+  scene.add(body.group, wheels.group);
+  const mats = Array.from({ length: 4 }, () => new THREE.Matrix4());
+  const bases = liveries.map((paint, i) => {
+    const base = new THREE.Matrix4().makeTranslation(0, 0, (i - 0.5) * 3.4);
+    body.setTint(i, 'paint', paint);
+    body.setMatrix(i, base);
+    wheelMatrices(ESTATE_SPEC, base, 0, mats);
+    mats.forEach((m, k) => wheels.setMatrix(i * 4 + k, m));
+    return base;
+  });
+  body.count = bases.length;
+  wheels.count = bases.length * 4;
+  body.commit();
+  wheels.commit();
+  controls.target.set(0, 1, 0);
+  camera.position.set(6.5, 3.2, 5.5);
   return () => undefined;
 };
 
