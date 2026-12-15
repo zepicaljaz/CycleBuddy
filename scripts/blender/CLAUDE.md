@@ -14,6 +14,7 @@ Blender 5.3 CLI, headless, from the repo root. No Blender MCP, no paid or AI 3D 
 blender -b --factory-startup --python scripts/blender/trees.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/rocks.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview DIR] [name ...]
+blender -b --factory-startup --python scripts/blender/pylon.py -- [--preview DIR]
 ```
 
 - No names = every model in that script. Each run prints triangles, KB and size per model.
@@ -32,6 +33,7 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 | `common.py` | `Model` (verts + faces with one linear colour per face), primitives (`frustum`, `star_cone`, `blob`, `lathe`, `hull`), `xform`, GLB export, preview sheets |
 | `trees.py` | One function per species, `far=True` gives the far version |
 | `rocks.py` | Boulders (sliced-box convex hulls), scree patches, cliff faces |
+| `pylon.py` | Lattice power pylon at three detail levels (`DETAIL`: full, medium, light) plus far; exports medium as `power_pylon` and far. `--preview` renders only: `pylon_compare.png` / `_small.png` (the three side by side, big and at ~150 m), `pylon_3q.png`, `pylon_side.png`, `pylon_line.png` / `pylon_far.png` (three pylons with sagging cables) |
 | `landmarks.py` | Russian Chapel, two mountain huts, wayside shrine and cross: boxes, gable/hip prisms, lathed onion domes. Preview `landmarks.png` (front) and `landmarks_turned.png` (back, from above) |
 
 ## Models
@@ -56,6 +58,18 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 | `mountain_hut_b` | 430 | 18.4 x 14.7 m, 13.2 m | Big dom/refuge: two stone storeys, board top floor, hipped roof, front terrace, lean-to at -X |
 | `wayside_shrine` | 68 | 1.9 x 2 m, 4.2 m | Whitewashed kapelica, blue niche facing +Z, gable toward the road |
 | `wayside_cross` | 58 | 1.7 x 0.9 m, 4.2 m | Wooden crucifix with a little roof, on a stone foot |
+| `power_pylon` | 872 / 384 | 7.5 x 10.5 m, 33.4 m | Galvanised lattice pylon, double circuit: four legs on concrete footings, five panels of zigzag bracing, three crossarms a side (middle longest), two-disc brown insulator strings, pointed peak with the earth wire. Far: four panels, three bars an arm, rod insulators |
+
+## Pylons
+
+- Every lattice bar is a 3-sided open prism (6 triangles), so the lattice is the cost.
+  Domen chose the medium level (2026-12-15: "I can't afford the game to lag because of
+  electricity pylon"); full (1,804) stays in the script for comparison only.
+- Line along Blender X, crossarms along Y, origin between the legs, legs and footings
+  0.3 m below z = 0 (bedded into a slope). Cables are not part of the model: the cable
+  points (insulator bottoms, apex) come from `pylon()`; real spans are 250-400 m.
+- In the game: one batch per line, far model past a few hundred metres, simple shadows.
+  Budget: family `pylon` in `propAssets.test.ts` (300-1,000 triangles, 64 KB).
 
 ## Landmarks
 

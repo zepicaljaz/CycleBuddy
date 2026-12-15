@@ -40,6 +40,14 @@ export const PROP_MODELS = {
    * so they bed into a slope. Static, never under the wind-sway material.
    */
   landmarks: ['ruska_kapelica', 'mountain_hut_a', 'mountain_hut_b', 'wayside_shrine', 'wayside_cross'],
+  /**
+   * Lattice power pylon (scripts/blender/pylon.py), 33 m, double circuit: three
+   * crossarms a side along Z, the line runs along X. Legs and footings reach 0.3 m below
+   * y = 0. 872 triangles, far 384: draw a line as one batch, far model past a few
+   * hundred metres. Cable points (insulator bottoms, earth wire on the apex) are in the
+   * script. Not placed in any world yet.
+   */
+  pylons: ['power_pylon'],
 } as const;
 
 const geoms = new Map<string, THREE.BufferGeometry>();
