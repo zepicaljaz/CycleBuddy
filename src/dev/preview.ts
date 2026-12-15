@@ -22,6 +22,7 @@ import { WALL_STONES } from '../routes/stone';
 import { buildRetainingWalls } from '../world/retainingWallMesh';
 import { RetainingWalls, type WallRun } from '../world/retainingWalls';
 import { fencePost, fenceSpan, guardrailBeam, guardrailPost, stoneWall, woodPost, woodRails } from '../world/fences';
+import { buildSignCatalog } from '../world/roadSigns';
 import { buildSpectator, SPECTATOR_LOOKS, type SpectatorKind } from '../world/spectators';
 
 // Dev-only page for looking at models up close: /preview.html?scene=riders
@@ -342,6 +343,18 @@ scenes.organizer = () => {
   wheels.commit();
   controls.target.set(0, 1, 0);
   camera.position.set(6.5, 3.2, 5.5);
+  return () => undefined;
+};
+
+/** European/Italian traffic signs from the reference sheet (canvas faces + posts). */
+scenes.signs = () => {
+  scene.add(buildSignCatalog());
+  (ground.material as THREE.MeshStandardMaterial).color.set(0x9a9da0);
+  road.visible = false;
+  controls.target.set(0, 1.55, 3.0);
+  camera.position.set(0, 11, 13.5);
+  camera.fov = 52;
+  camera.updateProjectionMatrix();
   return () => undefined;
 };
 
