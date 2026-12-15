@@ -9,7 +9,7 @@ import { buildOffers } from './classify';
 import { CAREER_WORLDS, STAGE_SEGMENTS } from '../routes/careerWorlds';
 import { getRouteDef } from '../routes/definitions';
 import { getRoute } from '../routes/route';
-import { FREE_RIDE_RISE, freeRideProfileSpan } from '../ui/profileChart';
+import { PROFILE_METRES, profileScale } from '../ui/profileChart';
 import { RIDERS, bestClimbers, riderName, ridersOf, teamStars, teamStrength } from './roster';
 import { quality, simulateRace } from './simulate';
 import { CONTINENTAL_TEAMS, PRO_TEAMS, ROSTER_SIZE, TEAMS, WORLD_TEAMS, teamsIn } from './teams';
@@ -49,7 +49,7 @@ describe('career season', () => {
     expect(repairClassifications(active)).toBe(false);
   });
 
-  it('draws every stage profile at the same elevation ratio', () => {
+  it('draws every stage profile on the one height scale', () => {
     for (const race of RACES) {
       for (const stage of race.stages) {
         const piece = stageWindow(stage);
@@ -63,11 +63,9 @@ describe('career season', () => {
           minY = Math.min(minY, y);
           maxY = Math.max(maxY, y);
         }
-        const range = Math.max(1, maxY - minY);
-        const span = freeRideProfileSpan(len, range);
-        const mountainTrial = piece.kind === 'tt' && terrainBand(piece.ascent, piece.km) === 'mountain';
-        if (!mountainTrial) expect(span / len, `${race.id} ${stage.name}`).toBeCloseTo(FREE_RIDE_RISE, 5);
-        expect(range, `${race.id} ${stage.name}`).toBeLessThan(span * 0.96);
+        const { base, span } = profileScale(minY, maxY);
+        expect(span, `${race.id} ${stage.name}`).toBeGreaterThanOrEqual(PROFILE_METRES);
+        expect(maxY - base, `${race.id} ${stage.name}`).toBeLessThanOrEqual(span);
       }
     }
   });

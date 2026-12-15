@@ -128,6 +128,17 @@ const TURN_SEC = 1.7;
 /** Free-ride neighbour lookups scan this far either way along the loop. Every rule reaches less than 30 m. */
 const NEAR_M = 30;
 
+/**
+ * Free rides keep the other riders within this far of the player, either way, so a long loop is as
+ * busy as a short one. A group that rides out of one end comes back in at the other, far beyond
+ * the distance riders are drawn (`VISIBLE_RANGE` in game/session.ts).
+ */
+export const FREE_WINDOW_M = 1200;
+/** Only a rider this close past the end is moved back: one placed far away on purpose is left there. */
+const WINDOW_EDGE_M = 100;
+/** Nobody starts closer to the player than this. */
+const START_CLEAR_M = 50;
+
 /** Riders going one way round the loop, sorted by wrapped position. Rebuilt once a step. */
 interface Lane {
   riders: Racer[];
@@ -205,6 +216,8 @@ export class RideSim {
   /** Per-step lookups. Positions, lanes and directions hold still from the top of a step until riders move. */
   private lanes = new Map<1 | -1, Lane>();
   private packs = new Map<number, Racer[]>();
+  /** Free rides: the riders who travel together, a lone rider as a group of one. */
+  private freePacks: Racer[][] = [];
   /** Who is in the wind this step. Road races only. */
   private windSlot = new Map<Racer, WindSlot>();
   private sheltered = new Set<number>();
@@ -658,9 +671,32 @@ export class RideSim {
     }
   }
 
-  /** Scatter free-ride partners around the loop, clear of the player's start. Groups stay together. */
-  private placeOnLoop() {
+  /** Half the length of road the free-ride riders share: the whole loop when it is shorter. */
+  private freeWindow(): number {
+    return Math.min(FREE_WINDOW_M, this.route.length / 2);
+  }
+
+  /** Signed metres from the player to `s`, the short way round the loop. */
+  private fromPlayer(s: number): number {
     const len = this.route.length;
+    const d = this.route.wrap(s - this.player.s);
+    return d > len / 2 ? d - len : d;
+  }
+
+  /** Moves a group that has left one end of the window round to the other, keeping its shape. */
+  private recycleFreeRiders() {
+    const half = this.freeWindow();
+    for (const pack of this.freePacks) {
+      const rel = this.fromPlayer(pack[0].s);
+      const past = Math.abs(rel) - half;
+      if (past <= 0 || past > WINDOW_EDGE_M) continue;
+      const shift = -Math.sign(rel) * 2 * half;
+      for (const r of pack) r.s = this.route.wrap(r.s + shift);
+    }
+  }
+
+  /** Scatter free-ride partners around the player's start, not on top of it. Groups stay together. */
+  private placeOnLoop() {
     const ai = this.racers.filter((r) => !r.isPlayer && !r.buddy);
     const dir: 1 | -1 = this.opts.startDirection === -1 ? -1 : 1;
     const file = fileFor(dir);
@@ -678,17 +714,13 @@ export class RideSim {
         packs.push(ai.filter((o) => o.group === r.group));
       }
     }
-    const nearStart = (p: number) => {
-      const d = Math.min(Math.abs(p - this.opts.startS), len - Math.abs(p - this.opts.startS));
-      return d < 170;
-    };
+    this.freePacks = packs;
+    const half = this.freeWindow();
     packs.forEach((pack, i) => {
-      let lead = this.route.wrap(((i + 0.37) / Math.max(1, packs.length)) * len + randRange(this.rng, -90, 90));
+      let rel = ((i + 0.37) / Math.max(1, packs.length)) * 2 * half - half + randRange(this.rng, -20, 20);
+      if (Math.abs(rel) < START_CLEAR_M) rel += rel < 0 ? -START_CLEAR_M : START_CLEAR_M;
+      const lead = this.route.wrap(this.opts.startS + rel);
       const oncoming = pack[0].direction < 0;
-      const rows = Math.ceil(pack.length / 2);
-      const tail = (rows - 1) * ROW_GAP;
-      const rear = this.route.wrap(lead + (oncoming ? tail : -tail));
-      if (nearStart(lead) || nearStart(rear)) lead = this.route.wrap(this.opts.startS + 640);
       pack.forEach((r, k) => {
         const row = Math.floor(k / 2);
         const col = k % 2;
@@ -814,6 +846,7 @@ export class RideSim {
     if (!this.started) return;
     const holding = this.advanceTurn(dt);
     this.time += dt;
+    if (this.opts.freeRide) this.recycleFreeRiders();
     this.order.sort((a, b) => (b.s - a.s) * this.raceDir());
     this.indexFrame();
     this.computeDrafting();

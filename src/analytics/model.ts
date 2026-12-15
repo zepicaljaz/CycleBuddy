@@ -72,6 +72,7 @@ export interface SegmentChoice {
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
   flat: 'Flat',
   hilly: 'Hilly',
+  medium: 'Medium mountain',
   mountain: 'Mountain',
   epic: 'Epic',
 };

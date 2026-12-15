@@ -74,6 +74,34 @@ const LOOPS = new Map<string, LoopFile>();
 const loopLoads = new Map<string, Promise<void>>();
 const DEFS = new Map<string, RouteDef>();
 
+/**
+ * Temporary (user, 2026-12-14): while the new planned loops are being test ridden, show each
+ * under the name of the generated route it replaces. Delete this map and `shownName` after that
+ * (and run `npm run loop-index`). The built files keep the new names.
+ */
+export const OLD_NAMES: Readonly<Record<string, string>> = {
+  'beech-plateau': 'Massif Plateau',
+  'vintner-hills': 'Vineyard Hills',
+  'rook-valleys': 'Ardenne Ridges',
+  'charcoal-woods': 'Oakwood Hills',
+  'lavender-ridge': 'Mistral Valley',
+  'larch-gorge': 'Larch Valley',
+  'cypress-island': 'Cypress Coast',
+  'hermit-sierra': 'Sierra Roja',
+  'eagle-sierra': 'Andalusian Sierra',
+  'buzzard-hills': 'Catalan Coast',
+  'shepherd-road': 'Sicilian Coast',
+  'stone-serpent': 'Serra Marina',
+  'black-spruce': 'Vosges Forest',
+  'ember-fields': 'Glen Massif',
+  'red-mesa': 'Red Canyon',
+  'gypsum-gulches': 'Badlands',
+  'curlew-moor': 'Bealach Mor',
+  'granite-coves': 'Brittany Headlands',
+  'heron-estuary': 'Galician Capes',
+};
+const shownName = (id: string, name: string): string => OLD_NAMES[id] ?? name;
+
 /** True for the id of a real loop. */
 export function isRealLoop(id: string): boolean {
   return LOOP_LOADERS.has(id);
@@ -106,7 +134,8 @@ export function loopsIn(landscape: string): string[] {
 
 /** Name, length and climbing from the index, before the loop is fetched. */
 export function loopStats(id: string): LoopIndexRow | undefined {
-  return (LOOP_INDEX as Record<string, LoopIndexRow>)[id];
+  const row = (LOOP_INDEX as Record<string, LoopIndexRow>)[id];
+  return row && OLD_NAMES[id] ? { ...row, name: OLD_NAMES[id] } : row;
 }
 
 /** True when `realLoopRoute` can build this id now: it is not a loop, or its file is fetched. */
@@ -167,7 +196,7 @@ export function realLoopRoute(id: string): RouteDef {
   const t = file.track;
   const def: RouteDef = {
     id,
-    name: file.name,
+    name: shownName(id, file.name),
     description: file.description,
     difficulty: file.difficulty,
     seed: hashId(id) % 100000,

@@ -40,7 +40,74 @@ export const PROP_MODELS = {
    * so they bed into a slope. Static, never under the wind-sway material.
    */
   landmarks: ['ruska_kapelica', 'mountain_hut_a', 'mountain_hut_b', 'wayside_shrine', 'wayside_cross'],
+  /**
+   * Desert sandstone formations, 3.5-10 m tall at scale 1: arches, hoodoo, spire,
+   * stacked pillar, mushroom rock, window arch, rubble heap, and a patch of small
+   * stones. Bases bedded up to 0.3 m below y = 0. `_far` versions exist for the arch,
+   * hoodoo, spire and rubble; the rest are cheap enough near and far. Static, never
+   * under the wind-sway material. Not placed in any world yet.
+   */
+  desert: [
+    'desert_arch', 'desert_hoodoo', 'desert_spire', 'desert_pillar', 'desert_mushroom',
+    'desert_window', 'desert_rubble', 'desert_stones',
+  ],
+  /**
+   * Sandstone arch that spans the road (one per road, like a landmark): 29.5 m across,
+   * 15 m tall, the road runs along Z under it with 13 m clear between the legs
+   * (|x| < 6.5) and at least 7.5 m of headroom. Has a `_far` version.
+   */
+  desertArch: ['desert_road_arch'],
+  /**
+   * Vineyard rows (scripts/blender/vineyard.py). `vine_a` / `vine_b` are one 2.4 m bay
+   * along X: a post at x = -1.2, two wires to x = +1.2 and one trained vine with grapes,
+   * about 2 m tall. Bays tile every 2.4 m; `vine_post` closes a row at its +X end (no far
+   * version, 10 triangles). Not placed in any world yet.
+   */
+  vineyard: ['vine_a', 'vine_b', 'vine_post'],
+  /**
+   * Field crops (scripts/blender/crops.py): one clump each, about 1.5 m across, base at
+   * y = 0. Wheat 1.2 m, rapeseed 1.4 m, sunflower 2.1 m (heads face -Z), maize 2.4 m.
+   * Near a rider a field is filled with clumps about 0.93 m apart; far away it is a
+   * crop-coloured carpet with one row of clumps round it. `hay_bale` (no far version)
+   * lies along X on meadows. Not placed in any world yet.
+   */
+  crops: ['crop_wheat', 'crop_maize', 'crop_rapeseed', 'crop_sunflower', 'hay_bale'],
+  /**
+   * Farm buildings. `hayrack`: double hayrack (kozolec), 8.9 x 4 m, 6.5 m tall, three
+   * bays along X, hay on the rungs, front +Z; stone footings 0.25 m below y = 0.
+   * Static, never under the wind-sway material. Not placed in any world yet.
+   */
+  farm: ['hayrack'],
+  /**
+   * Lattice power pylon (scripts/blender/pylon.py), 33 m, double circuit: three
+   * crossarms a side along Z, the line runs along X. Legs and footings reach 0.3 m below
+   * y = 0. 872 triangles, far 384: draw a line as one batch, far model past a few
+   * hundred metres. Cable points (insulator bottoms, earth wire on the apex) are in the
+   * script. Not placed in any world yet.
+   */
+  pylons: ['power_pylon'],
+  /**
+   * The railway (scripts/blender/railway.py): locomotive and coach bodies (origin on the
+   * rail tops, long axis X, sitting 0.55 m up on their bogies), their bogies (origin at
+   * the pivot on the rail tops) and a 12 m piece of track that tiles along X and bends
+   * along a curve. Placed and moved by src/world/trainMotion.ts. Not in the game yet.
+   */
+  railway: ['train_loco', 'train_coach', 'train_bogie_loco', 'train_bogie_coach', 'rail_track'],
+  /**
+   * Wind turbine in two parts so the rotor can turn: `wind_turbine` (40 m tower,
+   * nacelle; base 0.3 m below y = 0, rotor side +Z) and `wind_turbine_rotor` (spinner
+   * and three 22 m blades, origin at the hub). Put the rotor at WIND_TURBINE_HUB on the
+   * tower and turn it about its own Z axis at WIND_TURBINE_SPIN, like the windmill
+   * sails in farms.ts. Static otherwise, never under the wind-sway material. Not placed
+   * in any world yet.
+   */
+  turbines: ['wind_turbine', 'wind_turbine_rotor'],
 } as const;
+
+/** Where `wind_turbine_rotor` goes on `wind_turbine`, in the tower's own frame (metres). */
+export const WIND_TURBINE_HUB = new THREE.Vector3(0, 42.2, 4.3);
+/** Rotor speed, rad/s about its local Z: about 10 rpm, slow as big rotors turn. */
+export const WIND_TURBINE_SPIN = 1.0;
 
 const geoms = new Map<string, THREE.BufferGeometry>();
 const owned = new WeakSet<THREE.BufferGeometry>();

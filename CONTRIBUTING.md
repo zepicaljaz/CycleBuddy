@@ -9,8 +9,8 @@ exactly what is in every version. They apply to everyone, including AI assistant
 2. **One branch per change.** Never work on `main` directly. `git checkout -b feature/time-trial-bikes`.
 3. **Small commits** with a message that says what changed and why.
 4. **Push your branch, open a pull request** into `main` on GitHub.
-5. **DomenZepic reviews every pull request before it is merged.** Nobody merges a pull request
-   Domen hasn't reviewed and approved, and that includes pull requests made by AI assistants.
+5. **Tests pass, then merge.** Run the tests; when they and the GitHub check are green, merge the
+   pull request. No separate review is needed, also for pull requests made by AI assistants.
 6. **Releases are tags.** When `main` is ready to play, bump the version and tag it `vX.Y.Z`.
 
 No more zips: clone the public repository once, then pull and push. Anyone can read a public
@@ -91,13 +91,12 @@ When the pull request is merged, delete the branch (GitHub offers a button) and 
 
 ## Review
 
-- **Every pull request is reviewed by [DomenZepic](https://github.com/DomenZepic) before it is
-  merged.** `.github/CODEOWNERS` asks him for a review on every pull request automatically.
+- **No review needed: when the tests pass, merge.** `.github/CODEOWNERS` still adds
+  [DomenZepic](https://github.com/DomenZepic) to every pull request so he sees it.
 - Open it with a description of what changed, why, and how it was tested (and the numbers
   for performance work). Screenshots for anything you can see on screen.
 - Review comments get answered with a new commit on the same branch, not a new pull request.
-- Domen merges once he has approved it (or says it can be merged). Use "Merge pull request"
-  (a merge commit), so the branch history stays visible.
+- Merge with "Merge pull request" (a merge commit), so the branch history stays visible.
 
 ## Before a pull request is merged
 

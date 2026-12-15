@@ -27,6 +27,31 @@ export function distanceAhead(s: number, target: number, length: number, directi
   return ((raw % length) + length) % length;
 }
 
+/** The climb the rider is on, or about to start, riding forward. */
+export function climbAhead<C extends BarClimb>(climbs: C[], s: number): C | null {
+  return climbs.find((c) => s >= c.start - 500 && s <= c.end) ?? null;
+}
+
+/** What the climb banner shows. A hill climb may run against the route (end before start). */
+export interface ClimbProgress {
+  /** 0 at the foot, 1 at the summit. */
+  frac: number;
+  /** Metres to the foot, 0 once on the climb. */
+  startsIn: number;
+  kmToSummit: number;
+  mToClimb: number;
+}
+
+export function climbProgress(climb: BarClimb, s: number, elevationAt: (s: number) => number): ClimbProgress {
+  const along = (s - climb.start) * (climb.end >= climb.start ? 1 : -1);
+  return {
+    frac: Math.max(0, Math.min(1, along / climb.length)),
+    startsIn: Math.round(Math.max(0, -along)),
+    kmToSummit: Math.max(0, climb.length - Math.max(0, along)) / 1000,
+    mToClimb: Math.max(0, Math.round(climb.summitElevation - elevationAt(s))),
+  };
+}
+
 /**
  * The top-of-screen bar. Forward, it is the lap from kilometre 0 and the next
  * climb start. Turned around, the marker still moves to the right, and the
@@ -52,7 +77,7 @@ function forwardBar(args: {
   climbs: BarClimb[];
   elevationAt: (s: number) => number;
 }, s: number): RideBar {
-  const climb = args.climbs.find((c) => s >= c.start - 500 && s <= c.end);
+  const climb = climbAhead(args.climbs, s);
   if (climb) {
     const frac = Math.max(0, Math.min(1, (s - climb.start) / climb.length));
     const left = Math.max(0, climb.end - s);

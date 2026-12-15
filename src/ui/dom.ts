@@ -37,6 +37,24 @@ export function climbToast(e: Parameters<typeof climbCardHtml>[0], note: string,
   showToast(el, ms);
 }
 
+/** A new personal best, shown in the middle of the screen at the summit. Clicks pass through. */
+export function personalBestPopup(e: Parameters<typeof climbCardHtml>[0], previousSec: number, ms = 9000): void {
+  document.querySelector('.pb-popup')?.remove();
+  const el = document.createElement('div');
+  el.className = 'pb-popup';
+  const gain = previousSec - e.timeSec;
+  el.innerHTML = `
+    <small>Congratulations</small>
+    <h3>New personal best</h3>
+    <p class="pb-climb">${esc(e.climbName)}</p>
+    <b class="pb-time">${formatDuration(e.timeSec)}</b>
+    <p>${gain >= 1 ? `${formatDuration(gain)} faster than` : 'Just ahead of'} your old best of ${formatDuration(previousSec)}</p>
+    <p class="pb-power">${Math.round(e.avgPower)} W · ${e.wkg.toFixed(1)} W/kg</p>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.classList.add('out'), ms);
+  setTimeout(() => el.remove(), ms + 400);
+}
+
 function showToast(el: HTMLElement, ms: number): void {
   let host = document.getElementById('toasts');
   if (!host) {

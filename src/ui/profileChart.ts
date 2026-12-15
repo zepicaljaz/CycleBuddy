@@ -3,8 +3,7 @@ import { gradeColor } from './dom';
 
 /**
  * Side profile used while a ride loads.
- * The height uses the same elevation scale as the route card, so a flat loop
- * stays low and a mountain fills the line. `progress` 0 is the whole silhouette
+ * The height uses the one profile scale (PROFILE_METRES), like the route card. `progress` 0 is the whole silhouette
  * in grey. The card colours fill from the left.
  */
 export function drawLoadProfile(
@@ -40,9 +39,7 @@ export function drawLoadProfile(
     minY = Math.min(minY, y);
     maxY = Math.max(maxY, y);
   }
-  const range = Math.max(1, maxY - minY);
-  const chartSpan = freeRideProfileSpan(len, range);
-  const base = minY - chartSpan * 0.04;
+  const { base, span: chartSpan } = profileScale(minY, maxY);
   const plotBottom = h - 8 * dpr;
   const plotH = h - 18 * dpr;
   const Y = (y: number) => plotBottom - ((y - base) / chartSpan) * plotH;
@@ -137,14 +134,18 @@ export function drawLoadProfile(
 }
 
 /**
- * Same vertical exaggeration on every free-ride card.
- * A metre of climbing takes the same share of the chart on a short wall as on an alpine loop,
- * so a 50 m berg stays a small tooth and a 2000 m mountain fills the card.
+ * One height scale for every side profile (cards, loading screen, the ride's chart, climbs,
+ * career stages): a chart is this many metres high, whatever the road's length. A 400 m loop
+ * is half as tall as an 800 m one; only a road that climbs more than this is squeezed to fit.
  */
-export const FREE_RIDE_RISE = 0.034;
+export const PROFILE_METRES = 2100;
+/** Share of the chart under the lowest point, so a flat road still shows its colours. */
+export const PROFILE_FOOT = 0.1;
 
-export function freeRideProfileSpan(length: number, range: number): number {
-  return Math.max(length * FREE_RIDE_RISE, range * 1.08);
+/** The elevation at the bottom of a chart, and the metres from there to its top. */
+export function profileScale(minY: number, maxY: number): { base: number; span: number } {
+  const span = Math.max(PROFILE_METRES, (maxY - minY) * 1.04) / (1 - PROFILE_FOOT);
+  return { base: minY - span * PROFILE_FOOT, span };
 }
 
 /**
@@ -219,9 +220,7 @@ export function drawRouteCard(canvas: HTMLCanvasElement, route: Route, reverse =
     minY = Math.min(minY, y);
     maxY = Math.max(maxY, y);
   }
-  const range = Math.max(1, maxY - minY);
-  const span = freeRideProfileSpan(length, range);
-  const base = minY - span * 0.04;
+  const { base, span } = profileScale(minY, maxY);
   const bar = 3 * dpr;
   const plotH = h - bar - 4 * dpr;
   const Y = (y: number) => h - bar - 2 * dpr - ((y - base) / span) * plotH;
@@ -275,19 +274,6 @@ export function drawRouteCard(canvas: HTMLCanvasElement, route: Route, reverse =
     const x1 = (i1 / n) * w;
     ctx.fillRect(x0, h - bar, Math.max(2 * dpr, x1 - x0), bar);
   }
-}
-
-/**
- * Side profile of one climb, or of a career stage.
- * With no rise and no scale, the climb is scaled to itself so the shape stays readable.
- * A rise, in metres of chart per metre of road, is the shared career scale:
- * every stage uses the same exaggeration, and a short stage is not stretched up to the height of a long one.
- * A scale shares one length and one elevation gain across a list of climbs,
- * so a short climb stays narrow and a small one stays low.
- */
-export interface ClimbChartScale {
-  maxLength: number;
-  maxGain: number;
 }
 
 export interface StagePrimeMark {
@@ -345,15 +331,17 @@ function drawFinishFlag(ctx: CanvasRenderingContext2D, x: number, py: number, dp
   ctx.strokeRect(x, top, fw, fh);
 }
 
+/**
+ * Side profile of one climb, or of a career stage, on the one profile scale.
+ * With `maxLength` (a list of climbs) a shorter climb is also narrower.
+ */
 export function drawClimbCard(
   canvas: HTMLCanvasElement,
   route: Route,
   start: number,
   end: number,
-  minRange = 12,
-  rise = 0,
   marks: StagePrimeMark[] = [],
-  scale?: ClimbChartScale,
+  maxLength = 0,
   backward = false,
 ): void {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -375,25 +363,18 @@ export function drawClimbCard(
     minY = Math.min(minY, y);
     maxY = Math.max(maxY, y);
   }
-  const climbed = Math.max(0, maxY - minY);
-  const chartScale = scale && scale.maxLength > 0 && scale.maxGain > 0 ? scale : undefined;
-  const range = rise > 0 ? Math.max(1, climbed) : Math.max(minRange, climbed);
-  const pad = range * 0.1;
-  // A power scale keeps a short climb readable beside a long one. Longer stays wider, and more elevation stays taller.
-  const gain = Math.max(1, climbed);
-  const heightShare = chartScale ? Math.pow(Math.min(1, gain / chartScale.maxGain), 0.62) : 1;
-  const lengthShare = chartScale ? Math.pow(Math.min(1, len / chartScale.maxLength), 0.62) : 1;
-  const span = chartScale ? gain / (heightShare * 0.86) : rise > 0 ? freeRideProfileSpan(len, range) : range + pad * 2;
-  const base = chartScale ? minY : rise > 0 ? minY - span * 0.04 : minY - pad;
+  const { base, span } = profileScale(minY, maxY);
   const top = (marks.length ? 20 : 4) * dpr;
   const inset = 4 * dpr;
   const plotH = h - top - inset;
   const Y = (y: number) => h - inset - ((y - base) / span) * plotH;
-  const plotW = chartScale ? Math.min(w, Math.max(6 * dpr, lengthShare * w)) : w;
-  const floor = chartScale ? h - inset : h;
+  // A power scale keeps a short climb readable beside a long one.
+  const lengthShare = maxLength > 0 ? Math.pow(Math.min(1, len / maxLength), 0.62) : 1;
+  const plotW = maxLength > 0 ? Math.min(w, Math.max(6 * dpr, lengthShare * w)) : w;
+  const floor = maxLength > 0 ? h - inset : h;
   const xAt = (i: number) => (i / n) * plotW;
   ctx.clearRect(0, 0, w, h);
-  if (chartScale) {
+  if (maxLength > 0) {
     ctx.strokeStyle = 'rgba(255,255,255,0.22)';
     ctx.lineWidth = dpr;
     ctx.beginPath();
@@ -510,7 +491,7 @@ export class ProfileChart {
   private ctx: CanvasRenderingContext2D;
   private cache: HTMLCanvasElement | null = null;
   private cacheKey = '';
-  /** Height range of the cached drawing, padded. */
+  /** Elevations at the bottom and top of the cached drawing (profileScale). */
   private minY = 0;
   private maxY = 1;
   private size: CssSize;
@@ -550,9 +531,9 @@ export class ProfileChart {
         minY = Math.min(minY, y);
         maxY = Math.max(maxY, y);
       }
-      const pad = Math.max(20, (maxY - minY) * 0.12);
-      this.minY = minY - pad;
-      this.maxY = maxY + pad * 0.6;
+      const scale = profileScale(minY, maxY);
+      this.minY = scale.base;
+      this.maxY = scale.base + scale.span;
       const off = document.createElement('canvas');
       off.width = w;
       off.height = h;

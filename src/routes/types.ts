@@ -35,7 +35,7 @@ export interface ClimbDef {
   startFrac?: number;
 }
 
-export type Difficulty = 'flat' | 'hilly' | 'mountain' | 'epic';
+export type Difficulty = 'flat' | 'hilly' | 'medium' | 'mountain' | 'epic';
 
 /** Ground colours and vegetation. Existing routes stay alpine when this is omitted. */
 export type Biome = 'alpine' | 'limestone' | 'desert' | 'moor' | 'spruce' | 'mediterranean';
@@ -105,6 +105,8 @@ export interface TownDef {
   length: number;
   /** The real town's houses from OpenStreetMap (real roads only). Without it the street is generated. */
   real?: RealTownHouses;
+  /** A mountain village (planned loops): church, car park, small park and houses, no street furniture. */
+  village?: boolean;
 }
 
 /**
@@ -191,10 +193,19 @@ export interface TrackCover {
   wood: MapPolygon[];
 }
 
+export interface River {
+  x: number[];
+  z: number[];
+  y: number[];
+  w: number[];
+}
+
 /** Lakes, parking and land cover taken from OpenStreetMap and stored in the road's frame. */
 export interface TrackPlaces {
   lakes: MapPolygon[];
   lots: MapPolygon[];
+  /** Made-up rivers beside a planned loop: a line with the water's height at each point, `w` wide. */
+  rivers?: River[];
   /** Present when this road uses mapped ground cover instead of a forest everywhere. */
   cover?: TrackCover;
 }

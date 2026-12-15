@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { freeRiderCount } from '../game/session';
+import { FREE_WINDOW_M } from './peloton';
 import { raceById, stageCourse } from '../career/calendar';
 import { getRouteDef } from '../routes/definitions';
 import { Route } from '../routes/route';
@@ -312,6 +313,30 @@ describe('AI hill-climb race', () => {
     for (let t = 0; t < 30; t += 0.1) sim.step(0.1, 180, 85);
     for (const r of ai) expect(Math.abs(r.power - r.ftp)).toBeLessThan(1);
     for (const r of oncoming) expect(r.s).toBeLessThan(route.length);
+  });
+
+  it('keeps a long free-ride loop busy around the player for as long as the ride lasts', () => {
+    const route = new Route(getRouteDef('alpine'));
+    const sim = new RideSim(route, {
+      startS: 0,
+      finishS: Infinity,
+      aiCount: freeRiderCount(route.length),
+      freeRide: true,
+      seed: 8,
+      player: { name: 'Me', massKg: 72, ftp: 230, colors: DEFAULT_COLORS },
+    });
+    const away = (r: Racer) => {
+      const d = route.wrap(r.s - sim.player.s);
+      return Math.min(d, route.length - d);
+    };
+    const ai = sim.racers.filter((r) => !r.isPlayer);
+    sim.started = true;
+    for (let t = 0; t < 900; t++) {
+      sim.step(0.5, 230, 85);
+      if (t % 100 !== 99) continue;
+      expect(Math.max(...ai.map(away))).toBeLessThan(FREE_WINDOW_M + 100);
+      expect(ai.filter((r) => away(r) < 450).length).toBeGreaterThan(15);
+    }
   });
 
   it('passes slower riders on the left and keeps a group side by side without overlapping', () => {

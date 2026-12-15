@@ -11,7 +11,8 @@ import { CAMERA_LABEL } from '../world/world';
 import { $, esc, gradeColor } from './dom';
 import { Minimap, type MapMode } from './minimap';
 import { ProfileChart, type ChartMarker } from './profileChart';
-import { rideBar } from './rideBar';
+import { climbShares, deltaText } from './climbPace';
+import { climbAhead, climbProgress, rideBar, type BarClimb } from './rideBar';
 
 const ICON = {
   power: '<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>',
@@ -31,6 +32,10 @@ export class Hud {
   private chart: ProfileChart;
   private map: Minimap;
   private lastStandings = 0;
+  /** The rider's saved best on a climb, set by the app. */
+  bestTime: (climbId: string) => number | undefined = () => undefined;
+  /** How the best is assumed to have been spread over the climb shown now. */
+  private pace: { key: string; share: (s: number) => number } | null = null;
   private tools: { camera: () => void; time: () => void; map: () => void; reverse: () => void; brake: (held: boolean) => void; lookBack: (held: boolean) => void } | null = null;
   private onOrder: ((kind: 'pace' | 'wait' | 'wkg', value?: number) => void) | null = null;
 
@@ -49,6 +54,24 @@ export class Hud {
         </div>
         <div class="hud-map glass"><canvas id="h-map"></canvas></div>
       </div>
+      <div class="hud-climb glass" id="h-climb" hidden>
+        <div class="climb-head">
+          <div><h4 id="h-climb-name"></h4><p id="h-climb-starts"></p></div>
+          <span class="climb-grade" id="h-climb-grade"></span>
+        </div>
+        <div class="climb-nums">
+          <div><small>To summit</small><b><span id="h-climb-km"></span><i>km</i></b></div>
+          <div><small>To climb</small><b><span id="h-climb-m"></span><i>m</i></b></div>
+          <div><small>Climb power</small><b><span id="h-climb-w"></span><i>W</i></b></div>
+        </div>
+        <div class="climb-nums climb-times">
+          <div><small>Climb time</small><b id="h-climb-time"></b></div>
+          <div><small>Vs best</small><b id="h-climb-delta"></b></div>
+          <div><small>Your best</small><b id="h-climb-best"></b></div>
+        </div>
+        <div class="climb-track"><div class="fill" id="h-climb-fill"></div><div class="mark" id="h-climb-mark"></div></div>
+        <div class="climb-ends"><span>Start</span><span id="h-climb-top"></span></div>
+      </div>
       <div class="hud-top glass" id="h-top">
         <div class="hud-top-title" id="h-title"></div>
         <div class="hud-progress"><div class="bar" id="h-bar"></div><div class="marker" id="h-marker"></div></div>
@@ -60,7 +83,6 @@ export class Hud {
         <div><small>Distance</small><b id="h-dist">0.00 km</b></div>
         <div><small>Elevation</small><b id="h-alt">0 m</b></div>
         <div><small>Avg power</small><b id="h-avg">0 W</b></div>
-        <div><small>Climb power</small><b id="h-climb">--</b></div>
         <div><small>Avg speed</small><b id="h-avgs">0.0 km/h</b></div>
       </div>
       <div class="hud-side glass" id="h-side-wrap">
@@ -226,9 +248,14 @@ export class Hud {
 
     const grade = session.feltGrade(0);
     const gradeFill = gradeColor(grade);
+    const gradeInk = gradeFill === '#f39237' ? '#fff' : '#111';
     this.text('#h-grade', `${(grade * 100).toFixed(1)}%`);
     this.style('#h-grade', 'background', gradeFill);
-    this.style('#h-grade', 'color', gradeFill === '#f39237' ? '#fff' : '#111');
+    this.style('#h-grade', 'color', gradeInk);
+    this.text('#h-climb-grade', `${(grade * 100).toFixed(1)}%`);
+    this.style('#h-climb-grade', 'background', gradeFill);
+    this.style('#h-climb-grade', 'color', gradeInk);
+    this.updateClimb(session);
 
     // Top bar: current climb or lap info. A race always runs forward.
     const s = route.wrap(p.s);
@@ -275,8 +302,6 @@ export class Hud {
     this.text('#h-dist', `${(session.distance / 1000).toFixed(2)} km`);
     this.text('#h-alt', `+${Math.round(session.climbedM)} m`);
     this.text('#h-avg', `${Math.round(session.avgPower)} W`);
-    const climbW = session.climbAvgPower;
-    this.text('#h-climb', climbW == null ? '--' : `${Math.round(climbW)} W`);
     this.text('#h-avgs', `${session.avgSpeedKmh.toFixed(1)} km/h`);
 
     // Profile
@@ -303,7 +328,7 @@ export class Hud {
       const backward = c.end < c.start;
       this.chart.draw(route, lo - (backward ? 100 : 150), hi + (backward ? 150 : 100), markers, { reverse: backward });
       this.html('#h-gaps', session.config.career && !session.config.career.road.timeTrial ? groupGaps(session) : '');
-      // Top label is the top of the chart: the higher of start and finish.
+      // Top label: the higher of start and finish; bottom label: the lower.
       const high = Math.max(c.startElevation, c.summitElevation);
       const low = Math.min(c.startElevation, c.summitElevation);
       this.text('#h-elev-a', `${Math.round(high)} m`);
@@ -386,6 +411,13 @@ export class Hud {
     this.node(sel).innerHTML = value;
   }
 
+  private hide(sel: string, hidden: boolean): void {
+    const key = `${sel}|hidden`;
+    if (this.written.get(key) === String(hidden)) return;
+    this.written.set(key, String(hidden));
+    this.node(sel).hidden = hidden;
+  }
+
   private style(sel: string, prop: 'color' | 'background' | 'width' | 'left' | 'display', value: string): void {
     const key = `${sel}|${prop}`;
     if (this.written.get(key) === value) return;
@@ -402,6 +434,65 @@ export class Hud {
 
   // Perf: runs every 400 ms. The panel's HTML goes through html(), which writes only when the string
   // changed, so an unchanged board does not rebuild its DOM and dirty layout.
+  /**
+   * The big climb banner. A hill climb shows its own climb from start to finish; other rides
+   * show a named climb from 500 m before its foot, riding forward. It stands in for the top
+   * bar, except in a career stage, where that bar carries the stage. A workout has no banner:
+   * the coach panel fills the right side.
+   */
+  private updateClimb(session: RideSession): void {
+    const { mode, career } = session.config;
+    const hillClimb = mode === 'race' && !career;
+    const s = session.route.wrap(session.player.s);
+    const climb = hillClimb
+      ? session.config.climb!
+      : mode !== 'train' && session.player.direction > 0 ? climbAhead(session.route.climbs, s) : null;
+    this.hide('#h-climb', !climb);
+    this.hide('#h-top', climb != null && !career);
+    if (!climb) return;
+    const along = hillClimb ? session.player.s : s;
+    const at = climbProgress(climb, along, (m) => session.route.elevationAt(m));
+    const watts = session.climbPowerOn(climb.id);
+    this.text('#h-climb-name', climb.name);
+    this.text('#h-climb-starts', at.startsIn > 0 ? `Starts in ${at.startsIn} m` : '');
+    this.text('#h-climb-km', at.kmToSummit.toFixed(1));
+    this.text('#h-climb-m', String(at.mToClimb));
+    this.text('#h-climb-w', watts == null ? '--' : String(Math.round(watts)));
+    const pct = `${(at.frac * 100).toFixed(1)}%`;
+    this.style('#h-climb-fill', 'width', pct);
+    this.style('#h-climb-mark', 'left', pct);
+    this.text('#h-climb-top', `Summit ${Math.round(climb.summitElevation)} m`);
+    this.updateClimbTime(session, climb, along);
+  }
+
+  private updateClimbTime(session: RideSession, climb: BarClimb & { id: string }, s: number): void {
+    const elapsed = session.climbElapsed(climb.id);
+    const best = this.bestTime(climb.id);
+    this.text('#h-climb-time', elapsed == null ? '--' : formatDuration(elapsed));
+    this.text('#h-climb-best', best == null ? '--' : formatDuration(best));
+    let delta: number | null = null;
+    if (elapsed != null && best != null) {
+      const { route, config } = session;
+      const key = `${route.def.id}|${climb.id}|${climb.start}|${climb.end}|${config.profile.weightKg}`;
+      if (this.pace?.key !== key) {
+        this.pace = {
+          key,
+          share: climbShares({
+            start: climb.start,
+            end: climb.end,
+            massKg: config.profile.weightKg,
+            watts: config.profile.ftp,
+            gradeAt: (m) => route.gradeAt(m),
+            elevationAt: (m) => route.elevationAt(m),
+          }),
+        };
+      }
+      delta = elapsed - best * this.pace.share(s);
+    }
+    this.text('#h-climb-delta', delta == null ? '--' : deltaText(delta));
+    this.style('#h-climb-delta', 'color', delta == null || Math.round(Math.abs(delta)) === 0 ? '' : delta < 0 ? 'var(--ok)' : 'var(--danger)');
+  }
+
   private updateSide(session: RideSession) {
     if (session.config.mode === 'train') {
       this.sideCoach(true);
@@ -475,7 +566,9 @@ export class Hud {
         return `<div class="energy-row"><span>${esc(r.name)}</span><span class="energy-bar ${tone}" title="${left}%"><i style="width:${left}%"></i></span></div>`;
       }).join('')}`
       : '';
-    const board = session.config.career ? '' : standingsBoard(session.sim, st, me);
+    // On a short window the climb banner sits under the list, so the list is shorter.
+    const short = window.innerHeight <= 760 && !this.node('#h-climb').hidden;
+    const board = session.config.career ? '' : standingsBoard(session.sim, st, me, short ? Math.min(3, nearbyCount()) : nearbyCount());
     const prime = primeBoard(session);
     const still = trial ? session.sim.racers.filter((r) => r.finishTime == null).length : 0;
     const waiting = trial && session.sim.time < session.player.ttStart;
@@ -561,10 +654,10 @@ function jerseyPips(badges: string[]): string {
 const STANDINGS_NEARBY = 11;
 
 /** Leader on the first row, last place on the last row, and the riders around you between them. */
-function standingsBoard(sim: RideSim, st: Racer[], me: number): string {
+function standingsBoard(sim: RideSim, st: Racer[], me: number, nearby: number): string {
   if (me < 0 || st.length === 0) return '';
   const leader = st[0];
-  const ranks = standingRanks(st.length, me, nearbyCount());
+  const ranks = standingRanks(st.length, me, nearby);
   let prev = -1;
   const rows: string[] = [];
   for (const rank of ranks) {

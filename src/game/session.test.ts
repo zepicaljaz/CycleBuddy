@@ -122,3 +122,44 @@ describe('hill climb race clock', () => {
     expect(race.raceClock).toBe(result);
   });
 });
+
+describe('power on the climb being ridden', () => {
+  it('starts afresh at the foot and is gone past the summit', () => {
+    const route = getRoute(getRouteDef('hautecombe'));
+    const climb = route.climbs.find((c) => c.id === 'hcb-cimes')!;
+    let watts = 200;
+    const pedals = { ...devices, currentPower: () => watts } as unknown as DeviceManager;
+    const session = new RideSession({ mode: 'free', route, profile, startS: climb.start - 50, aiCount: 0, seed: 1 });
+    session.update(0.1, pedals);
+    expect(session.climbPowerOn(climb.id)).toBeNull();
+    while (session.playerS < climb.start + 30) session.update(0.1, pedals);
+    expect(session.climbPowerOn(climb.id)).toBeCloseTo(200);
+    // Turned back to the foot (moved by hand) and onto it again: only the new effort counts.
+    session.player.s = climb.start - 20;
+    session.update(0.1, pedals);
+    watts = 300;
+    while (session.playerS < climb.start + 30) session.update(0.1, pedals);
+    expect(session.climbPowerOn(climb.id)).toBeCloseTo(300);
+    expect(session.climbAvgPower!).toBeGreaterThan(200);
+    expect(session.climbAvgPower!).toBeLessThan(300);
+    session.player.s = climb.end + 5;
+    session.update(0.1, pedals);
+    expect(session.climbPowerOn(climb.id)).toBeNull();
+  });
+});
+
+describe('climb clock shown while riding', () => {
+  it('runs from the start line, and not for a rider who joined part way up', () => {
+    const route = getRoute(getRouteDef('hautecombe'));
+    const climb = route.climbs.find((c) => c.id === 'hcb-cimes')!;
+    const ride = new RideSession({ mode: 'free', route, profile, startS: climb.start - 20, aiCount: 0, seed: 1 });
+    expect(ride.climbElapsed(climb.id)).toBeNull();
+    for (let i = 0; i < 200; i++) ride.update(0.1, devices);
+    expect(ride.climbElapsed(climb.id)!).toBeGreaterThan(10);
+    expect(ride.climbElapsed(climb.id)!).toBeLessThan(20);
+
+    const joined = new RideSession({ mode: 'free', route, profile, startS: climb.start + 100, aiCount: 0, seed: 1 });
+    for (let i = 0; i < 50; i++) joined.update(0.1, devices);
+    expect(joined.climbElapsed(climb.id)).toBeNull();
+  });
+});

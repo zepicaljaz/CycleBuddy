@@ -5,6 +5,7 @@ import { Flock } from './birds';
 import { RaceConvoy } from './convoy';
 import { Graphics, QUALITY, type GraphicsQuality } from './graphics';
 import { SHARED_MATERIALS } from './materials';
+import type { OrganizerLivery } from './organizerCar';
 import { perfOverlay } from './perf';
 import { RiderRenderer, type RiderColors, type RiderPose } from './riders';
 import { buildRoad, rightVector } from './road';
@@ -252,8 +253,8 @@ export class World {
     this.routeGroup.add(arches);
   }
 
-  /** Summit fences, finish line, arch and the red flag one kilometre out. Races only. */
-  setRaceClimb(climb: Climb | null, crowd: CrowdLevel = 'normal'): void {
+  /** Summit fences, finish line, arch, the red flag one kilometre out and the organiser's car. Races only. */
+  setRaceClimb(climb: Climb | null, crowd: CrowdLevel = 'normal', livery: OrganizerLivery = 'hillclimb'): void {
     if (this.raceFinish) {
       this.routeGroup.remove(this.raceFinish);
       disposeObject(this.raceFinish);
@@ -262,7 +263,7 @@ export class World {
     }
     for (const o of this.hiddenForRace) o.visible = true;
     this.hiddenForRace = [];
-    this.convoy.setEnabled(!!climb);
+    this.convoy.setEnabled(!!climb, livery);
     if (!climb) return;
     const painted = this.roadWriting != null && writingSpans(this.route, this.roadWriting).length > 0;
     this.raceFinish = buildRaceFinish(this.route, climb, this.field, crowd, painted, this.scenery.walls);

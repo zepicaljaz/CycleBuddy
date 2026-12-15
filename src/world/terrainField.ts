@@ -289,6 +289,9 @@ class SampleCells {
   }
 }
 
+/** How far past a river's edge its banks are shaped, m. */
+const RIVER_REACH = 14;
+
 interface MapArea {
   x: Float32Array;
   z: Float32Array;
@@ -524,6 +527,7 @@ export class TerrainField {
     if (input.walls) this.setWalls(input.walls);
     if (input.sideRoads) this.setSideRoads(input.sideRoads);
     for (const lake of input.places?.lakes ?? []) this.lakes.push(compileArea(lake));
+    this.addRivers(input.places?.rivers ?? []);
     for (const lot of input.places?.lots ?? []) this.lots.push(compileArea(lot));
     for (const wood of input.places?.cover?.wood ?? []) this.woods.push(compileArea(wood));
     if (input.clear) this.setClearings(input.clear);
@@ -996,8 +1000,74 @@ export class TerrainField {
     return this.insideLoop(x, z, true);
   }
 
-  /** Inside a mapped lake. The carriageway itself is not water. */
+  /** River segments (x0, z0, y0, half0, x1, z1, y1, half1), and which lie near each 64 m cell. */
+  private riverSegs: number[] = [];
+  private riverCells = new Map<number, number[]>();
+  private readonly riverHit = { d: 0, y: 0, half: 0 };
+
+  private addRivers(rivers: { x: number[]; z: number[]; y: number[]; w: number[] }[]): void {
+    for (const r of rivers) {
+      for (let i = 1; i < r.x.length; i++) {
+        const at = this.riverSegs.length;
+        this.riverSegs.push(r.x[i - 1], r.z[i - 1], r.y[i - 1], r.w[i - 1] / 2, r.x[i], r.z[i], r.y[i], r.w[i] / 2);
+        const reach = RIVER_REACH + Math.max(r.w[i - 1], r.w[i]) / 2;
+        for (let cx = Math.floor((Math.min(r.x[i - 1], r.x[i]) - reach) / 64); cx <= Math.floor((Math.max(r.x[i - 1], r.x[i]) + reach) / 64); cx++) {
+          for (let cz = Math.floor((Math.min(r.z[i - 1], r.z[i]) - reach) / 64); cz <= Math.floor((Math.max(r.z[i - 1], r.z[i]) + reach) / 64); cz++) {
+            const key = cx * 100003 + cz;
+            const list = this.riverCells.get(key);
+            if (list) list.push(at);
+            else this.riverCells.set(key, [at]);
+          }
+        }
+      }
+    }
+  }
+
+  /** The nearest river within reach: distance to its centre, its water height and half width. Shared object. */
+  private riverAt(x: number, z: number): { d: number; y: number; half: number } | null {
+    const list = this.riverCells.get(Math.floor(x / 64) * 100003 + Math.floor(z / 64));
+    if (!list) return null;
+    const s = this.riverSegs;
+    let best = Infinity;
+    const hit = this.riverHit;
+    for (const k of list) {
+      const dx = s[k + 4] - s[k], dz = s[k + 5] - s[k + 1];
+      const t = Math.max(0, Math.min(1, ((x - s[k]) * dx + (z - s[k + 1]) * dz) / (dx * dx + dz * dz || 1)));
+      const d = (x - s[k] - dx * t) ** 2 + (z - s[k + 1] - dz * t) ** 2;
+      if (d >= best) continue;
+      best = d;
+      hit.y = s[k + 2] + (s[k + 6] - s[k + 2]) * t;
+      hit.half = s[k + 3] + (s[k + 7] - s[k + 3]) * t;
+    }
+    hit.d = Math.sqrt(best);
+    return hit;
+  }
+
+  /** The water height of a river within `margin` m of (x, z), or null. */
+  riverLevel(x: number, z: number, margin = 0): number | null {
+    if (!this.riverSegs.length) return null;
+    const r = this.riverAt(x, z);
+    return r && r.d < r.half + margin ? r.y : null;
+  }
+
+  /** A river's channel: the bed under the water, banks just above it on both sides. Not under the road. */
+  private carveRiver(x: number, z: number, h: number, d: number): number {
+    if (!this.riverSegs.length || d < ROAD_HALF_WIDTH + 2) return h;
+    const r = this.riverAt(x, z);
+    if (!r || r.d > r.half + RIVER_REACH) return h;
+    const bank = Math.max(h, r.y + 0.5);
+    const target = r.d < r.half + 5
+      ? lerp(r.y - 1.3, bank, smoothstep(r.half - 2, r.half + 5, r.d))
+      : lerp(bank, h, smoothstep(r.half + 5, r.half + RIVER_REACH, r.d));
+    return lerp(h, target, smoothstep(ROAD_HALF_WIDTH + 2, ROAD_HALF_WIDTH + 7, d));
+  }
+
+  /** Inside a mapped lake or a river. The carriageway itself is not water. */
   overWater(x: number, z: number): boolean {
+    if (this.riverSegs.length) {
+      const r = this.riverAt(x, z);
+      if (r && r.d < r.half + 1.5 && this.roadDistance(x, z) >= ROAD_HALF_WIDTH + 2) return true;
+    }
     if (!this.lakes.length) return false;
     let inside = false;
     for (const a of this.lakes) {
@@ -1896,6 +1966,7 @@ export class TerrainField {
     // After the structures: a side road over a tunnel's hill lies on that hill.
     if (this.side) h = this.underSideRoad(x, z, h, roadI >= 0 ? d : Infinity, roadI, roadElev);
     h = this.carveLake(x, z, h, d);
+    h = this.carveRiver(x, z, h, d);
     h = this.applyPads(x, z, this.raiseIsland(x, z, h, d));
     h = this.paveLot(x, z, h, d, roadElev);
     return h;
@@ -2957,6 +3028,11 @@ export class TerrainField {
       want = Math.min(want, this.cellBankMesh(x0 - step, z0, step));
       want = Math.min(want, this.cellBankMesh(x0, z0 + step, step));
       want = Math.min(want, this.cellBankMesh(x0, z0 - step, step));
+    }
+    // A river's channel is narrower than an 8 m triangle.
+    if (this.riverSegs.length && want > 4 && step >= 8) {
+      const r = this.riverAt(x0 + step / 2, z0 + step / 2);
+      if (r && r.d < r.half + 5 + step * 0.7) want = 4;
     }
     // A side road's cell alone: the chunk builder stitches it to its coarse neighbours.
     // Decided once, on the 8 or 16 m grid: groundMesh asks again on the finer one and must get it.

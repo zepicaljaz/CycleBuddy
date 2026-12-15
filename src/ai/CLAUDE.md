@@ -12,6 +12,9 @@ Every AI rider, in every mode. Free ride bunches, hill-climb races, time trials 
 
 How the racing is meant to look, and the tuning knobs: [docs/CAREER_RACING.md](../../docs/CAREER_RACING.md). How to measure it: [docs/RACE_MEASURING.md](../../docs/RACE_MEASURING.md).
 
+## Free ride riders
+Their number (`freeRiderCount`, game/session.ts) does not grow with the loop: they are all within `FREE_WINDOW_M` of the player, and `recycleFreeRiders` moves a group that rides out of one end to the other. It happens far beyond the draw range, so keep `FREE_WINDOW_M` well above `VISIBLE_RANGE`.
+
 ## The hot path: what runs every physics step
 `game/session.ts` calls `sim.step(h, ...)` in substeps of at most 0.05 s, then `meter.update(...)`. That is 20+ calls a second per ride, and many more while the tab is hidden and catching up, or in `simulateToEnd` (0.5 s steps until everyone finishes). A Career field is up to 176 riders.
 

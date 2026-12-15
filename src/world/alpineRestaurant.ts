@@ -4,6 +4,7 @@ import { merge, paint, placement } from './geometry';
 import type { Model } from './materials';
 import { ROAD_HALF_WIDTH } from './terrainField';
 import type { Site } from './site';
+import { carPark } from './settlement';
 
 /**
  * Alpine restaurant from the reference: gabled timber cabin, stone chimney,
@@ -89,7 +90,8 @@ export function alpineRestaurant(scheme: Scheme = 'wood'): Prepared {
   const deck = (g: Geo) => put(g, 'rough', c.deck, 0.04);
   const stone = (g: Geo) => put(g, 'rough', STONE, 0.07);
 
-  stone(box(-BACK, FRONT - 0.6, -6, 0.15, -HALF_W + 0.3, HALF_W - 0.3));
+  // A deep foundation under the whole deck, so no corner hangs over a falling slope.
+  stone(box(-BACK, FRONT - 0.15, -10, 0.15, -HALF_W + 0.2, HALF_W - 0.2));
   const blocks: Geo[] = [];
   const rand = rng(scheme === 'grey' ? 23 : 8);
   const courses = (along: 'x' | 'z', outer: number, sign: 1 | -1, y0: number, y1: number, a0: number, a1: number) => {
@@ -411,9 +413,41 @@ export function placeAlpineRestaurants(site: Site): void {
   placeOne(site, 'twins-sud', 'grey');
   placeOne(site, 'giau-selva', 'wood');
   placeOne(site, 'gavia-ponte-di-legno', 'grey');
+  // The planned loops' high passes: a restaurant and its car park on top.
+  for (const [id, scheme] of PASS_STOPS) placeOne(site, id, scheme, true);
 }
 
-function placeOne(site: Site, climbId: string, scheme: Scheme): void {
+const PASS_STOPS: [string, Scheme][] = [
+  ['passo-del-cielo-1', 'wood'],
+  ['twin-cols-1', 'grey'],
+  ['twin-cols-2', 'wood'],
+  ['val-dargent-3', 'grey'],
+  ['pyrenean-crest-2', 'wood'],
+  ['savoy-alps-2', 'wood'],
+  ['apennine-spine-1', 'grey'],
+  ['jura-crest-1', 'wood'],
+  ['lombardy-lakes-1', 'grey'],
+  ['haute-combe-1', 'wood'],
+  ['beech-plateau-2', 'wood'],
+  ['vintner-hills-2', 'grey'],
+  ['rook-valleys-3', 'wood'],
+  ['charcoal-woods-2', 'grey'],
+  ['lavender-ridge-1', 'wood'],
+  ['larch-gorge-1', 'wood'],
+  ['cypress-island-1', 'grey'],
+  ['hermit-sierra-1', 'wood'],
+  ['eagle-sierra-2', 'grey'],
+  ['buzzard-hills-1', 'wood'],
+  ['shepherd-road-4', 'grey'],
+  ['stone-serpent-1', 'wood'],
+  ['black-spruce-3', 'wood'],
+  ['ember-fields-4', 'grey'],
+  ['red-mesa-1', 'grey'],
+  ['granite-coves-1', 'wood'],
+  ['heron-estuary-1', 'wood'],
+];
+
+function placeOne(site: Site, climbId: string, scheme: Scheme, parking = false): void {
   const climb = site.route.climbs.find((item) => item.id === climbId);
   if (!climb) return;
   const dir = climb.end >= climb.start ? 1 : -1;
@@ -429,11 +463,24 @@ function placeOne(site: Site, climbId: string, scheme: Scheme): void {
       side = candidate;
     }
   }
+  if (parking) {
+    // Just before the top, on the restaurant's side if the ground allows, else across or further back.
+    search: for (let back = 52; back <= 452; back += 20) {
+      for (const at of [side, -side as 1 | -1]) {
+        if (carPark(site, s - dir * back - (dir > 0 ? 0 : 36), at)) break search;
+      }
+    }
+  }
   const lat = side * (ROAD_HALF_WIDTH + HALF_W + 6);
   const p = site.at(s, lat);
-  const y = Math.max(roadY - 0.15, site.ground(p.x, p.z) - 0.25);
   const sample = site.route.sample(s);
   const yaw = Math.atan2(sample.tz, -sample.tx);
+  // The whole footprint (local +X, the deck front, runs back down the road), not just its middle:
+  // bury the uphill edge a little so the stone base meets the slope instead of hovering over it.
+  const mx = p.x - sample.tx * ((FRONT - BACK) / 2);
+  const mz = p.z - sample.tz * ((FRONT - BACK) / 2);
+  const g = site.survey(mx, mz, yaw, FRONT + BACK, HALF_W * 2, 0);
+  const y = g ? Math.max(roadY - 0.3, g.hi - 0.4) : Math.max(roadY - 0.15, site.ground(p.x, p.z) - 0.25);
   site.props.place(alpineRestaurant(scheme), placement(p.x, y, p.z, yaw));
   site.occupy(p.x, p.z, yaw, FRONT + BACK, HALF_W * 2, 3);
   site.solid(p.x, p.z, yaw, FRONT + BACK, HALF_W * 2, y, ALPINE_RESTAURANT_SIZE.h);

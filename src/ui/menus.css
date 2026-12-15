@@ -227,7 +227,6 @@
 .ra-line:empty { display: none; }
 .ra-zone { display: flex; align-items: center; gap: 6px; font-weight: 700; }
 .ra-zone i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
-.ra-pace { color: #fff; font-weight: 600; }
 
 /* Which build this is, for bug reports. */
 .hm-build { margin: 14px 0 0; font-size: 11px; letter-spacing: 0.04em; color: rgba(243, 245, 247, 0.4); font-variant-numeric: tabular-nums; }
