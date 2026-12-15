@@ -72,6 +72,12 @@ export const PROP_MODELS = {
    * lies along X on meadows. Not placed in any world yet.
    */
   crops: ['crop_wheat', 'crop_maize', 'crop_rapeseed', 'crop_sunflower', 'hay_bale'],
+  /**
+   * Farm buildings. `hayrack`: double hayrack (kozolec), 8.9 x 4 m, 6.5 m tall, three
+   * bays along X, hay on the rungs, front +Z; stone footings 0.25 m below y = 0.
+   * Static, never under the wind-sway material. Not placed in any world yet.
+   */
+  farm: ['hayrack'],
 } as const;
 
 const geoms = new Map<string, THREE.BufferGeometry>();

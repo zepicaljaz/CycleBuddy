@@ -17,6 +17,7 @@ blender -b --factory-startup --python scripts/blender/landmarks.py -- [--preview
 blender -b --factory-startup --python scripts/blender/desert_rocks.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/vineyard.py -- [--preview DIR] [name ...]
 blender -b --factory-startup --python scripts/blender/crops.py -- [--preview DIR] [name ...]
+blender -b --factory-startup --python scripts/blender/hayrack.py -- [--preview DIR]
 ```
 
 - No names = every model in that script. Each run prints triangles, KB and size per model.
@@ -38,6 +39,7 @@ blender -b --factory-startup --python scripts/blender/crops.py -- [--preview DIR
 | `desert_rocks.py` | Desert sandstone formations from stacked `slab`s (hulls of `rocks.sliced_box`) and the road arch's span (`bent_rock`, a lofted lumpy tube). Far versions are collected while the near one is built (`build()`). `--preview` renders only: `road_arch_saddle.png`, `_near.png`, `_3q.png`, `_front.png` (the road arch over a road), `desert_lineup.png`, `desert_road.png`, `desert_close.png`, `desert_near_far.png`. Prints the road arch's clearance |
 | `vineyard.py` | Vineyard bays (post, wires, vine, grapes) and the row-end post. `--preview` renders only (nothing exported): `vine_3q.png`, `vine_side.png` (one bay), `vine_row.png`, `vine_far.png` (five rows of six bays on a slope) |
 | `crops.py` | Field crop clumps (wheat, maize, rapeseed, sunflower) and the hay bale. `--preview` renders only (nothing exported): `crops_wheat.png`, `crops_wheat_side.png` (a filled wheat field), `crops_kinds.png` (every kind, ploughed included), `fields_road.png` (fields of mixed sizes from the saddle), `fields_high.png` (from above). The preview also holds the field layout the game should follow (`crop_field`, `sheet`, `furrows`, `meadow`) |
+| `hayrack.py` | Double hayrack (kozolec), near and far. `--preview` renders only: `hayrack_3q.png` (near and far side by side), `hayrack_side.png` (gable end), `hayrack_field.png` (two in a meadow from the road), `hayrack_small.png` (both at ~80 m) |
 | `landmarks.py` | Russian Chapel, two mountain huts, wayside shrine and cross: boxes, gable/hip prisms, lathed onion domes. Preview `landmarks.png` (front) and `landmarks_turned.png` (back, from above) |
 
 ## Models
@@ -119,6 +121,19 @@ blender -b --factory-startup --python scripts/blender/crops.py -- [--preview DIR
 - Ploughed land is low ridges (`furrows`), a meadow is green with `hay_bale`s: no clumps.
 - Budget: family `crop` (100-300 triangles, far at most half) and `bale` in
   `propAssets.test.ts`.
+| `hayrack` | 766 / 230 | 8.9 x 4 m, 6.5 m | Double hayrack (kozolec): two rows of four posts on stone footings, three bays along X, seven rungs a row sticking out past the ends, knee braces, open gable trusses, five staggered shingle courses; hay bundles folded over the rungs, mostly on the front (+Z). Far: no footings, braces or trusses, four rungs a row, one roof plate a slope, three bundles |
+
+## Farm buildings
+
+- Hayrack approved by Domen from the preview on 2026-12-15 ("Looks right, export"),
+  modelled on his reference picture. One or two per farm, so a building's budget:
+  family `hayrack` in `propAssets.test.ts` (300-900 triangles, 64 KB), footings 0.25 m
+  below z = 0 like the landmarks.
+- Cost: hay about 240 triangles (ten folded bundles, convex hulls of 14 points each),
+  rungs and braces about 160, roof about 110. A lighter or hay-free variant would drop
+  bundles and the truss rafters first.
+- Long axis X, front (hay side) -Y = three.js +Z, origin at the ground centre.
+  Static: never under the wind-sway material. Not placed in any world yet.
 
 ## Landmarks
 
