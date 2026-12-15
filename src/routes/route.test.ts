@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FREE_RIDE_RISE, climbHighlightSpans, freeRideProfileSpan } from '../ui/profileChart';
+import { PROFILE_METRES, climbHighlightSpans, profileScale } from '../ui/profileChart';
 import { planTowns } from '../world/scenery';
 import { ROUTES } from './definitions';
 import { RIDE_REGIONS } from './regions';
@@ -140,13 +140,14 @@ describe('routes', () => {
     }
   });
 
-  it('draws every free-ride profile at the same elevation ratio', () => {
+  it('draws every side profile on the same height scale', () => {
     for (const def of ROUTES) {
-      const route = new Route(def);
-      const range = route.bounds.maxY - route.bounds.minY;
-      const span = freeRideProfileSpan(route.length, range);
-      expect(span / route.length, def.id).toBeCloseTo(FREE_RIDE_RISE, 5);
-      expect(range, def.id).toBeLessThan(span * 0.96);
+      const { minY, maxY } = new Route(def).bounds;
+      const { base, span } = profileScale(minY, maxY);
+      // Under 2100 m of relief the chart is the same number of metres high on every road.
+      if (maxY - minY < PROFILE_METRES / 1.04) expect(span, def.id).toBeCloseTo(PROFILE_METRES / 0.9, 3);
+      expect(minY - base, def.id).toBeGreaterThan(0);
+      expect(maxY - base, def.id).toBeLessThanOrEqual(span);
     }
   });
 

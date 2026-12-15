@@ -230,6 +230,10 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
     buildRealVillage(site, town);
     return;
   }
+  if (town.village) {
+    buildVillage(site, town);
+    return;
+  }
   const sc = town.mid ?? (town.s0 + town.s1) / 2;
   const half = (town.s1 - town.s0) / 2;
   const gaps: Record<number, [number, number][]> = { [-1]: [], [1]: [] };
@@ -778,8 +782,109 @@ function churchSquare(site: Site, s: number, side: 1 | -1): [number, number] | n
   return [s - halfW - 0.5, s + halfW + 0.5];
 }
 
+/**
+ * A mountain village (planned loops): a church on its square, a car park, a small park, a shop or
+ * two and houses with gardens. No pavements, lights or side street, so it sits on a climb as well
+ * as in a valley.
+ */
+function buildVillage(site: Site, town: TownSpan): void {
+  const { rng } = site;
+  const sc = (town.s0 + town.s1) / 2;
+  const first: 1 | -1 = rng() < 0.5 ? 1 : -1;
+  const other = -first as 1 | -1;
+  const taken: Record<number, [number, number][]> = { [-1]: [], [1]: [] };
+  const free = (side: number, a: number, b: number) => !taken[side].some(([r0, r1]) => a < r1 && b > r0);
+  const before = site.buildings;
+
+  for (const [s, side] of [[sc, first], [sc, other], [sc - 30, first], [sc + 30, other], [sc + 40, first], [sc - 40, other]] as [number, 1 | -1][]) {
+    const span = churchSquare(site, s, side);
+    if (span) {
+      taken[side].push(span);
+      break;
+    }
+  }
+  for (const [a, side] of [[town.s0 + 4, other], [town.s1 - 40, first], [town.s1 - 40, other], [town.s0 + 4, first], [sc + 18, other], [sc - 54, first]] as [number, 1 | -1][]) {
+    if (free(side, a, a + 36) && carPark(site, a, side)) {
+      taken[side].push([a, a + 36]);
+      break;
+    }
+  }
+  for (const [a, side] of [[sc - 15, other], [sc + 20, first], [sc - 50, other], [town.s0 + 6, first], [town.s1 - 36, other], [sc - 15, first]] as [number, 1 | -1][]) {
+    if (free(side, a, a + 30) && villagePark(site, a, side)) {
+      taken[side].push([a, a + 30]);
+      break;
+    }
+  }
+  for (const side of [-1, 1] as const) {
+    let s = town.s0 + 6 + rng() * 6;
+    let shops = 0;
+    while (s < town.s1 - 6) {
+      if (!free(side, s - 7, s + 7)) {
+        s += 4;
+        continue;
+      }
+      if (!shops && rng() < 0.2) {
+        const b = building('shop', Math.floor(rng() * 6));
+        if (site.put(b, s, side, FRONT + 1, { floor: site.roadY(s) + 0.06 })) shops++;
+      } else yard(site, s, side, EDGE + 8 + rng() * 5, rng() < 0.5);
+      s += 16 + rng() * 10;
+    }
+  }
+  // Where the ground gives no room for gardens (a steep side, another leg of the road behind),
+  // houses stand closer to the road without them.
+  if (site.buildings - before < 6) {
+    for (const lat of [FRONT + 2, FRONT + 9]) {
+      for (let s = town.s0 - 30; s < town.s1 + 30 && site.buildings - before < 6; s += 11) {
+        for (const side of [-1, 1] as const) {
+          if (!free(side, s - 6, s + 6)) continue;
+          if (site.put(building(weighted(rng(), YARD_KINDS[site.style]), Math.floor(rng() * 6)), s, side, lat, { bury: 1.6 })) taken[side].push([s - 7, s + 7]);
+        }
+      }
+    }
+  }
+  nameBoards(site, town);
+}
+
+/** A small park by the road: a gravel walk, a fountain, benches, trees and a rail fence. */
+function villagePark(site: Site, a: number, side: 1 | -1): boolean {
+  const { rng } = site;
+  const L = 30;
+  const lat0 = EDGE + 2.5;
+  const lat1 = lat0 + 16;
+  if (!site.freeStrip(a, a + L, lat0, lat1, side)) return false;
+  const mid = site.at(a + L / 2, side * (lat0 + lat1) / 2);
+  const gr = site.survey(mid.x, mid.z, site.facing(a + L / 2, side), lat1 - lat0, L, lat0 - 0.6);
+  if (!gr || gr.hi - gr.lo > 3.4) return false;
+  site.occupyStrip(a, a + L, lat0, lat1, side, 1);
+  const yAt = (s: number, lat: number) => {
+    const p = site.at(s, side * lat);
+    return site.ground(p.x, p.z) + 0.04;
+  };
+  site.add(patch(15, 2, (u, v) => {
+    const s = a + 1 + u * (L - 2);
+    const lat = lat0 + 6.5 + v * 2.4;
+    const p = site.at(s, side * lat);
+    return v3(p.x, yAt(s, lat), p.z);
+  }), PATH, 'ground', 0.05);
+  const spot = (s: number, lat: number) => {
+    const p = site.at(s, side * lat);
+    return placement(p.x, yAt(s, lat) - 0.02, p.z, site.facing(s, side));
+  };
+  site.props.place(fountain(), spot(a + L / 2, lat0 + 11.5));
+  for (const s of [a + 7, a + L / 2, a + L - 7]) site.props.place(bench(), spot(s, lat0 + 5.6));
+  for (let i = 0; i < 8; i++) {
+    const s = a + 2 + (i % 4) * ((L - 4) / 3) + rng() * 2 - 1;
+    const lat = i < 4 ? lat0 + 2 + rng() * 2 : lat1 - 2 - rng() * 2;
+    const p = site.at(s, side * lat);
+    placeGardenTree(site, p.x, yAt(s, lat) - 0.09, p.z, rng() * 6, Math.floor(rng() * 4));
+  }
+  site.run(railFence(), 2, site.line(a, a + L, side * lat1, 2), false);
+  for (const e of [a, a + L]) site.run(railFence(), 2, site.across(e, side * lat0, side * lat1, 2), false);
+  return true;
+}
+
 /** A car park behind the pavement: entrance, two rows of bays, lamps, a sign and cars. */
-function carPark(site: Site, a: number, side: 1 | -1): boolean {
+export function carPark(site: Site, a: number, side: 1 | -1): boolean {
   const { route, rng } = site;
   const L = 36;
   const D = 19;
@@ -975,20 +1080,24 @@ function buildYards(site: Site, towns: TownSpan[], junctions: Junction[]): void 
     return yard(site, s, side, front);
   };
 
-  let next = 900;
+  // A planned loop (it has villages) also has houses and farms along its roads, more often and
+  // up to steeper ground.
+  const planned = towns.some((t) => t.village);
+  const steepest = planned ? 0.085 : 0.055;
+  let next = planned ? 500 : 900;
   while (next < route.length - 800) {
     const idx = Math.floor(next / ROUTE_DS);
     let flat = true;
     for (let k = -60; k <= 60; k += 10) {
       const g = route.grade[(idx + k + route.count) % route.count];
-      if (Math.abs(g) > 0.055) flat = false;
+      if (Math.abs(g) > steepest) flat = false;
     }
     if (flat && route.y[idx] < treeline - 120 && !site.field.isOpenRoad(idx) && !route.hairpin[idx] && !inTown(towns, next, 90)) {
-      const houses = 3 + Math.floor(rng() * 5);
+      const houses = planned ? 1 + Math.floor(rng() * 3) : 3 + Math.floor(rng() * 5);
       for (let h = 0; h < houses; h++) {
-        tryYard(next + (rng() - 0.5) * 320, rng() < 0.5 ? -1 : 1, EDGE + 9 + rng() * 14);
+        tryYard(next + (rng() - 0.5) * (planned ? 180 : 320), rng() < 0.5 ? -1 : 1, EDGE + 9 + rng() * 14);
       }
-      next += 2200 + rng() * 2600;
+      next += planned ? 450 + rng() * 650 : 2200 + rng() * 2600;
     } else {
       next += 350;
     }

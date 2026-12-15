@@ -5,6 +5,8 @@
 // Fields:
 //   via        [lon, lat] in riding order, the first is the start. The road between them is
 //              asked from BRouter (OpenStreetMap) and cached in data/osm/loop-<id>.json.
+//   design     true: road height and climbs come from design/<id>.json (a planned profile laid over
+//              the real line; heights may differ from the ground by hundreds of metres).
 //   landscape  Free ride landscape id (regions.ts); the loop takes that landscape's nature.
 //   climbs     names in riding order, one per climb the builder finds (it stops if the count differs).
 //   towns      made-up names at real village centres; `length` is the street in metres.
@@ -296,6 +298,743 @@ export const LOOPS = {
       { name: 'Ampleford', at: [12.13232, 46.56851], length: 900 },
       { name: 'Lakeholm', at: [12.25203, 46.57853], length: 350 },
       { name: 'Coalbrook', at: [12.21769, 46.62046], length: 250 },
+    ],
+  },
+  'passo-del-cielo': {
+    // High Mountains, planned on 2026-12-14; replaces the generated 'cielo'. Heights: design/passo-del-cielo.json.
+    code: 'M-cielo',
+    realPlaces: ['Brides', 'Bozel', 'Courchevel', 'Méribel', 'Loze', 'Vanoise', 'France'],
+    name: 'Passo del Cielo',
+    description: 'A valley start, then one long climb to the high pass and the long way down.',
+    difficulty: 'epic',
+    landscape: 'high',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1700, treeline: 2100, snowline: 2650, waterLevel: null, forestDensity: 0.56, flora: 'larchAlps' },
+    via: [[6.56650, 45.45250], [6.64600, 45.44300], [6.63450, 45.41550], [6.61700, 45.40400], [6.56650, 45.39700]],
+    climbs: [
+      { name: 'Passo del Cielo', inspiredBy: 'One long high pass, about two hours at 3.5 W/kg', ramps: [[9.5,600,11],[17.4,500,12],[23.6,700,10.5]] },
+    ],
+    towns: [
+      { name: 'Borgo Fiume', km: 0.25, length: 180, village: true },
+      { name: 'Prato Alto', km: 6.4, length: 200, village: true },
+      { name: 'Malga Verde', km: 13.2, length: 170, village: true },
+      { name: 'Rifugio Stelle', km: 22.0, length: 160, village: true },
+      { name: 'Val Serena', km: 38.0, length: 210, village: true },
+      { name: 'Ponte Chiaro', km: 46.8, length: 220, village: true },
+    ],
+  },
+  'twin-cols': {
+    // High Mountains, planned on 2026-12-14; replaces the generated 'twins'. Heights: design/twin-cols.json.
+    code: 'M-twins',
+    realPlaces: ['Predazzo', 'Valles', 'Rolle', 'San Martino', 'Falcade', 'Dolomit', 'Italy'],
+    name: 'Twin Cols',
+    description: 'Two high passes one after the other, with a long valley to reach them.',
+    difficulty: 'mountain',
+    landscape: 'high',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1500, treeline: 2000, snowline: 2550, waterLevel: null, forestDensity: 0.56, flora: 'alps' },
+    via: [[11.87200, 46.35600], [11.79300, 46.33700], [11.66600, 46.31500], [11.60200, 46.31100], [11.65900, 46.37700], [11.78800, 46.37800]],
+    climbs: [
+      { name: 'Col du Nord', inspiredBy: 'A long alpine pass, first of the pair', ramps: [[7.8,500,11]] },
+      { name: 'Col du Sud', inspiredBy: 'A shorter, steeper second pass', ramps: [[4.6,400,13]] },
+    ],
+    river: 9,
+    towns: [
+      { name: 'Pieve Bianca', km: 4.0, length: 220, village: true },
+      { name: 'Acquaviva', km: 13.5, length: 200, village: true },
+      { name: 'Larici', km: 22.5, length: 160, village: true },
+      { name: 'Fontanelle', km: 32.0, length: 190, village: true },
+      { name: 'Casera Sud', km: 37.8, length: 160, village: true },
+      { name: 'San Lume', km: 49.0, length: 220, village: true },
+    ],
+  },
+  'val-dargent': {
+    // High Mountains, planned on 2026-12-14; replaces the generated 'argent'. Heights: design/val-dargent.json.
+    code: 'M-argent',
+    realPlaces: ['Thônes', 'Grand-Bornand', 'Clusaz', 'Aravis', 'Manigod', 'France'],
+    name: 'Val d’Argent',
+    description: 'A long flat valley and three steady climbs.',
+    difficulty: 'medium',
+    landscape: 'high',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1780, treeline: 2050, snowline: 2550, waterLevel: null, forestDensity: 0.56, flora: 'alps' },
+    via: [[6.32500, 45.88200], [6.37400, 45.86000], [6.42400, 45.90400], [6.42700, 45.94200], [6.37500, 45.95500], [6.33800, 45.93000]],
+    climbs: [
+      { name: 'Col des Brumes', inspiredBy: 'The first col above the valley', ramps: [[2.8,300,13]] },
+      { name: 'Col du Coteau', inspiredBy: 'A short step' },
+      { name: 'Mur de Lune', inspiredBy: 'The longest climb, last of the lap', ramps: [[3.4,400,14]] },
+    ],
+    river: 9,
+    towns: [
+      { name: 'Argentel', km: 3.0, length: 220, village: true },
+      { name: 'La Clairière', km: 8.0, length: 190, village: true },
+      { name: 'Les Brumettes', km: 12.6, length: 160, village: true },
+      { name: 'Val Menthe', km: 18.0, length: 190, village: true },
+      { name: 'Pré Rond', km: 25.5, length: 220, village: true },
+      { name: 'Les Granges', km: 33.0, length: 160, village: true },
+      { name: 'Clos Fleuri', km: 40.0, length: 200, village: true },
+    ],
+  },
+  'pyrenean-crest': {
+    // High Mountains, planned on 2026-12-14; replaces the generated 'pyrenees'. Heights: design/pyrenean-crest.json.
+    code: 'M-pyrenees',
+    realPlaces: ['Cerdagne', 'Cerdanya', 'Puigcerdà', 'Font-Romeu', 'Llívia', 'France', 'Spain'],
+    name: 'Pyrenean Crest',
+    description: 'A high plateau with four moderate climbs and open bends.',
+    difficulty: 'medium',
+    landscape: 'high',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1860, treeline: 2000, snowline: 2480, waterLevel: null, forestDensity: 0.45, flora: 'pyrenees' },
+    via: [[2.02800, 42.45900], [2.09500, 42.47200], [2.10000, 42.50000], [2.04000, 42.50500], [1.97400, 42.49900], [1.93900, 42.48000], [1.93800, 42.43200], [1.99000, 42.41200], [2.04000, 42.43500]],
+    climbs: [
+      { name: 'Collet du Port', inspiredBy: 'The first step' },
+      { name: 'Col du Crest', inspiredBy: 'A longer, gentle climb', ramps: [[6.0,400,10.5]] },
+      { name: 'Pas del Foc', inspiredBy: 'A short rise' },
+      { name: 'Port del Foc', inspiredBy: 'The last climb of the lap' },
+    ],
+    towns: [
+      { name: 'Sola Nova', km: 3.0, length: 200, village: true },
+      { name: 'Font Clara', km: 9.8, length: 160, village: true },
+      { name: 'Vila Alta', km: 13.6, length: 200, village: true },
+      { name: 'Pratsec', km: 20.0, length: 160, village: true },
+      { name: 'El Serrat', km: 26.5, length: 210, village: true },
+      { name: 'Coma Freda', km: 36.0, length: 200, village: true },
+      { name: 'Les Pedres', km: 44.0, length: 160, village: true },
+      { name: 'Bell Prat', km: 49.5, length: 190, village: true },
+    ],
+  },
+  'savoy-alps': {
+    // High Mountains, planned on 2026-12-14; replaces the generated 'savoy'. Heights: design/savoy-alps.json.
+    code: 'M-savoy',
+    realPlaces: ['Chartreuse', 'Saint-Pierre', 'Entremont', 'Saint-Laurent', 'Grenoble', 'France'],
+    name: 'Savoy Alps',
+    description: 'Three climbs through forest and meadow, the last one the steepest.',
+    difficulty: 'medium',
+    landscape: 'high',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1860, treeline: 1900, snowline: 2300, waterLevel: null, forestDensity: 0.56, flora: 'alps' },
+    via: [[5.81500, 45.34200], [5.85600, 45.41600], [5.75000, 45.43700], [5.73500, 45.38800], [5.78500, 45.36000]],
+    climbs: [
+      { name: 'Col du Lac', inspiredBy: 'A short first climb' },
+      { name: 'Col de la Neige', inspiredBy: 'The long middle climb', ramps: [[5.4,500,10.5]] },
+      { name: 'Aiguille Blanche', inspiredBy: 'A steep last climb', ramps: [[3.0,400,13]] },
+    ],
+    river: 6,
+    towns: [
+      { name: 'Saint-Amandier', km: 3.0, length: 210, village: true },
+      { name: 'Les Sapinets', km: 8.4, length: 150, village: true },
+      { name: 'Grand Pré', km: 14.0, length: 220, village: true },
+      { name: 'La Verrière', km: 22.5, length: 160, village: true },
+      { name: 'Fontaine-Noire', km: 28.2, length: 190, village: true },
+      { name: 'Le Replat', km: 31.5, length: 150, village: true },
+      { name: 'Bourg Clair', km: 36.8, length: 210, village: true },
+    ],
+  },
+  'apennine-spine': {
+    // High Mountains, planned on 2026-12-14; replaces the generated 'apennine'. Heights: design/apennine-spine.json.
+    code: 'M-apennine',
+    realPlaces: ['Sibillini', 'Amandola', 'Montemonaco', 'Comunanza', 'Italy'],
+    name: 'Apennine Spine',
+    description: 'Rolling ridge roads with a long climb and a short steep one.',
+    difficulty: 'medium',
+    landscape: 'high',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1720, treeline: 1800, snowline: 2300, waterLevel: null, forestDensity: 0.56, flora: 'uplands' },
+    via: [[13.35700, 42.97900], [13.33000, 42.89900], [13.33200, 42.84200], [13.39000, 42.88000], [13.42000, 42.94000]],
+    climbs: [
+      { name: 'Colle Alto', inspiredBy: 'A long steady forest pass', ramps: [[6.5,500,11.5]] },
+      { name: 'Passo del Corvo', inspiredBy: 'A short steep pass', ramps: [[2.6,400,13]] },
+    ],
+    towns: [
+      { name: 'Castelnero', km: 4.0, length: 220, village: true },
+      { name: 'Fonte Lupa', km: 10.0, length: 200, village: true },
+      { name: 'Pian del Faggio', km: 15.2, length: 190, village: true },
+      { name: 'Selva Cupa', km: 21.5, length: 160, village: true },
+      { name: 'Borgo Vento', km: 29.8, length: 200, village: true },
+      { name: 'Le Querce', km: 34.5, length: 150, village: true },
+      { name: 'Rocca Mite', km: 44.0, length: 220, village: true },
+    ],
+  },
+  'jura-crest': {
+    // High Mountains, planned on 2026-12-14; replaces the generated 'jura'. Heights: design/jura-crest.json.
+    code: 'M-jura',
+    realPlaces: ['Saint-Claude', 'Septmoncel', 'Lamoura', 'France'],
+    name: 'Jura Crest',
+    description: 'A wide flat valley, one long climb to the crest and a fast descent.',
+    difficulty: 'medium',
+    landscape: 'high',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1280, treeline: 1550, snowline: 2000, waterLevel: null, forestDensity: 0.45, flora: 'jura' },
+    via: [[5.86400, 46.38800], [5.91500, 46.37100], [5.97500, 46.39900], [5.92000, 46.42000], [5.88000, 46.41000]],
+    climbs: [
+      { name: 'Cret du Jura', inspiredBy: 'One long steady climb to the crest', ramps: [[5.6,500,12]] },
+    ],
+    river: 7,
+    towns: [
+      { name: 'Bellefontaine', km: 3.5, length: 220, village: true },
+      { name: 'Les Rochettes', km: 9.0, length: 210, village: true },
+      { name: 'Combe aux Buis', km: 17.0, length: 160, village: true },
+      { name: 'La Haute Loge', km: 24.5, length: 180, village: true },
+      { name: 'Vieux Moulin', km: 29.0, length: 210, village: true },
+    ],
+  },
+  'lombardy-lakes': {
+    // High Mountains, planned on 2026-12-14; replaces the generated 'lombardy'. Heights: design/lombardy-lakes.json.
+    code: 'M-lombardy',
+    realPlaces: ['Varese', 'Cittiglio', 'Vararo', 'Laveno', 'Gavirate', 'Italy'],
+    name: 'Lombardy Lakes',
+    description: 'Flat roads by the water and two equal steep climbs.',
+    difficulty: 'mountain',
+    landscape: 'high',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1560, treeline: 1750, snowline: 2200, waterLevel: null, forestDensity: 0.45, flora: 'alps' },
+    via: [[8.67500, 45.90000], [8.70000, 45.89300], [8.73700, 45.89000], [8.74000, 45.86000], [8.66000, 45.85000], [8.63000, 45.87000]],
+    climbs: [
+      { name: 'Madonna del Lago', inspiredBy: 'The first chapel climb', ramps: [[3.2,300,12.5]] },
+      { name: 'Passo di Rovere', inspiredBy: 'The second climb through the oak woods', ramps: [[3.4,400,13]] },
+    ],
+    lakes: [[1.0, 2.6, 220], [4.6, 7.0, 300], [31.9, 33.1, 220]],
+    towns: [
+      { name: 'Riva Quieta', km: 3.0, length: 220, village: true },
+      { name: 'Castagneto', km: 8.2, length: 200, village: true },
+      { name: 'Cascina Alta', km: 12.2, length: 150, village: true },
+      { name: 'Sponda Verde', km: 18.0, length: 220, village: true },
+      { name: 'Rovereto Basso', km: 23.5, length: 150, village: true },
+      { name: 'Porto Sereno', km: 30.5, length: 220, village: true },
+    ],
+  },
+  'haute-combe': {
+    // High Mountains, planned on 2026-12-14; replaces the generated 'hautecombe'. Heights: design/haute-combe.json.
+    code: 'M-hautecombe',
+    realPlaces: ['Sallanches', 'Cordon', 'Combloux', 'France'],
+    name: 'Haute Combe',
+    description: 'A short lap: valley road and one steep climb.',
+    difficulty: 'mountain',
+    landscape: 'high',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1760, treeline: 1680, snowline: 2300, waterLevel: null, forestDensity: 0.45, biome: 'alpine', flora: 'alps' },
+    via: [[6.63300, 45.93500], [6.60600, 45.92150], [6.62200, 45.91000], [6.64400, 45.90300]],
+    climbs: [
+      { name: 'Col du Plan', inspiredBy: 'A short steep climb above the valley' },
+    ],
+    river: 4,
+    towns: [
+      { name: 'Les Aulnes', km: 2.0, length: 200, village: true },
+      { name: 'Mont Joyeux', km: 8.0, length: 150, village: true },
+      { name: 'La Combette', km: 13.2, length: 200, village: true },
+    ],
+  },
+  'beech-plateau': {
+    // Green Hills, planned on 2026-12-14; replaces the generated 'massif'. Heights: design/beech-plateau.json.
+    code: 'G-beech',
+    realPlaces: ['Lans-en-Vercors', 'Villard-de-Lans', 'Autrans', 'Méaudre', 'Vercors', 'France'],
+    name: 'Beech Plateau',
+    description: 'Beech woods and high meadows: four short climbs across a quiet plateau.',
+    difficulty: 'medium',
+    landscape: 'green',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 900, treeline: 1500, snowline: 2600, waterLevel: null, forestDensity: 0.55, flora: 'uplands' },
+    via: [[5.55100, 45.07000], [5.59000, 45.12700], [5.54500, 45.17100], [5.52900, 45.12700], [5.49000, 45.05000]],
+    climbs: [
+      { name: 'Cote des Hetres', inspiredBy: 'A short climb through the beeches' },
+      { name: 'Pas du Renard', inspiredBy: 'The gap above the meadows' },
+      { name: 'Col de la Clairiere', inspiredBy: 'The climb to the clearing' },
+      { name: 'Cote du Hibou', inspiredBy: 'The last kick before home' },
+    ],
+    river: 6,
+    towns: [
+      { name: 'Les Hetres', km: 3.0, length: 200, village: true },
+      { name: 'Pre Fontaine', km: 8.6, length: 210, village: true },
+      { name: 'La Clairiere', km: 17.0, length: 220, village: true },
+      { name: 'Grand Sapin', km: 24.0, length: 180, village: true },
+      { name: 'Combe Claire', km: 33.5, length: 210, village: true },
+    ],
+  },
+  'vintner-hills': {
+    // Green Hills, planned on 2026-12-14; replaces the generated 'hills'. Heights: design/vintner-hills.json.
+    code: 'G-vintner',
+    realPlaces: ['Barolo', 'Monforte', 'La Morra', 'Dogliani', 'Alba', 'Langhe', 'Italy'],
+    name: 'Vintner Hills',
+    description: 'Open hills with four climbs between hilltop villages.',
+    difficulty: 'medium',
+    landscape: 'green',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 420, treeline: 1600, snowline: 3000, waterLevel: null, forestDensity: 0.45, flora: 'lowland' },
+    via: [[7.94300, 44.61100], [7.93400, 44.63800], [8.03000, 44.69500], [8.03000, 44.65100], [8.07500, 44.57500], [7.96700, 44.58300]],
+    climbs: [
+      { name: 'Bric Rosso', inspiredBy: 'The climb through the red vines' },
+      { name: 'Salita del Torchio', inspiredBy: 'The wine press climb', ramps: [[2.2,400,11]] },
+      { name: 'Costa dei Noccioli', inspiredBy: 'The hazel grove ridge' },
+      { name: 'Bric del Campanile', inspiredBy: 'The bell tower climb', ramps: [[2.4,300,13]] },
+    ],
+    river: 6,
+    towns: [
+      { name: 'Borgo Vigna', km: 2.5, length: 220, village: true },
+      { name: 'Castelrosso', km: 12.5, length: 220, village: true },
+      { name: 'Pieve Alta', km: 22.0, length: 200, village: true },
+      { name: 'Tre Filari', km: 28.0, length: 160, village: true },
+      { name: 'San Torchio', km: 38.0, length: 220, village: true },
+      { name: 'Molino Basso', km: 48.5, length: 200, village: true },
+    ],
+  },
+  'rook-valleys': {
+    // Green Hills, planned on 2026-12-14; replaces the generated 'ardennes'. Heights: design/rook-valleys.json.
+    code: 'G-rook',
+    realPlaces: ['Durbuy', 'Hotton', 'Ourthe', 'Barvaux', 'La Roche', 'Belgium'],
+    name: 'Rook Valleys',
+    description: 'Wooded river valleys and three short hard climbs on the ridges.',
+    difficulty: 'medium',
+    landscape: 'green',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 420, treeline: 1600, snowline: 3000, waterLevel: null, forestDensity: 0.6, flora: 'jura' },
+    via: [[5.68700, 50.48200], [5.57500, 50.47900], [5.52700, 50.43300], [5.58000, 50.40000], [5.66000, 50.44000]],
+    climbs: [
+      { name: 'Cote du Corbeau', inspiredBy: 'The first ridge climb' },
+      { name: 'Cote de la Carriere', inspiredBy: 'The quarry climb' },
+      { name: 'Mur du Lavoir', inspiredBy: 'The steep one past the wash house', ramps: [[1.8,300,14]] },
+    ],
+    river: 10,
+    towns: [
+      { name: 'Pont aux Corbeaux', km: 3.5, length: 220, village: true },
+      { name: 'Vieux Lavoir', km: 9.5, length: 200, village: true },
+      { name: 'Les Ardoises', km: 17.0, length: 210, village: true },
+      { name: 'Bois le Comte', km: 30.5, length: 170, village: true },
+      { name: 'La Passerelle', km: 37.0, length: 180, village: true },
+    ],
+  },
+  'charcoal-woods': {
+    // Green Hills, planned on 2026-12-14; replaces the generated 'oakwood'. Heights: design/charcoal-woods.json.
+    code: 'G-charcoal',
+    realPlaces: ['Beaujeu', 'Chiroubles', 'Avenas', 'Fleurie', 'Beaujolais', 'France'],
+    name: 'Charcoal Woods',
+    description: 'Wooded slopes: one long col and two shorter climbs.',
+    difficulty: 'medium',
+    landscape: 'green',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 620, treeline: 1600, snowline: 3000, waterLevel: null, forestDensity: 0.55, flora: 'uplands' },
+    via: [[4.59000, 46.15300], [4.66000, 46.18500], [4.63000, 46.21200], [4.60000, 46.20000], [4.53500, 46.19000], [4.54500, 46.15500]],
+    climbs: [
+      { name: 'Cote de la Scierie', inspiredBy: 'The sawmill climb' },
+      { name: 'Col des Charbonniers', inspiredBy: 'The charcoal burners\' col', ramps: [[4.4,450,12]] },
+      { name: 'Col du Chene', inspiredBy: 'The climb to the old oak', ramps: [[1.8,300,12]] },
+    ],
+    river: 5,
+    towns: [
+      { name: 'La Scierie', km: 3.5, length: 200, village: true },
+      { name: 'Chene Rond', km: 12.0, length: 210, village: true },
+      { name: 'Hameau Noir', km: 20.5, length: 180, village: true },
+      { name: 'Les Fours', km: 25.0, length: 170, village: true },
+      { name: 'Vigne Haute', km: 34.5, length: 220, village: true },
+    ],
+  },
+  'lavender-ridge': {
+    // Green Hills, planned on 2026-12-14; replaces the generated 'mistral'. Heights: design/lavender-ridge.json.
+    code: 'G-lavender',
+    realPlaces: ['Gigondas', 'Malaucène', 'Suzette', 'Beaumes', 'Dentelles', 'France'],
+    name: 'Lavender Ridge',
+    description: 'Dry open ridges with two sharp climbs.',
+    difficulty: 'medium',
+    landscape: 'green',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 640, treeline: 1600, snowline: 3000, waterLevel: null, forestDensity: 0.45, flora: 'provenceMountain' },
+    via: [[5.03100, 44.12100], [5.06400, 44.16000], [5.13200, 44.17450], [5.09900, 44.13700]],
+    climbs: [
+      { name: 'Col des Abeilles', inspiredBy: 'The beekeepers col', ramps: [[2.4,350,11]] },
+      { name: 'Cote du Vieux Moulin', inspiredBy: 'The windmill climb' },
+    ],
+    towns: [
+      { name: 'Mas Lavande', km: 2.5, length: 200, village: true },
+      { name: 'Roque Haute', km: 8.0, length: 200, village: true },
+      { name: 'Les Ruchers', km: 15.5, length: 180, village: true },
+      { name: 'Font Claire', km: 24.0, length: 220, village: true },
+    ],
+  },
+  'larch-gorge': {
+    // Green Hills, planned on 2026-12-14; replaces the generated 'larch'. Heights: design/larch-gorge.json.
+    code: 'G-larch',
+    realPlaces: ['Imst', 'Tarrenz', 'Nassereith', 'Hahntennjoch', 'Tirol', 'Austria'],
+    name: 'Larch Gorge',
+    description: 'Long valley roads beside the river and one long, steady climb through larch woods.',
+    difficulty: 'hilly',
+    landscape: 'green',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1300, treeline: 1800, snowline: 2300, waterLevel: null, forestDensity: 0.55, flora: 'larchAlps' },
+    via: [[10.95000, 47.29000], [10.92000, 47.30500], [10.83800, 47.31800], [10.81000, 47.27500], [10.88000, 47.25000]],
+    climbs: [
+      { name: 'Larchensattel', inspiredBy: 'The long climb through the larches', ramps: [[6.2,500,11]] },
+    ],
+    river: 14,
+    towns: [
+      { name: 'Bachweiler', km: 4.0, length: 220, village: true },
+      { name: 'Lindenhof', km: 11.0, length: 220, village: true },
+      { name: 'Sageau', km: 17.5, length: 200, village: true },
+      { name: 'Oberwald', km: 27.5, length: 160, village: true },
+      { name: 'Muhlgrund', km: 36.0, length: 220, village: true },
+      { name: 'Steinbruck', km: 45.0, length: 210, village: true },
+    ],
+  },
+  'cypress-island': {
+    // Green Hills, planned on 2026-12-14; replaces the generated 'cypress'. Heights: design/cypress-island.json.
+    code: 'G-cypress',
+    realPlaces: ['Portoferraio', 'Marciana', 'Procchio', 'Elba', 'Italy'],
+    name: 'Cypress Island',
+    description: 'Cypresses, umbrella pines and two climbs, the first one steep.',
+    difficulty: 'medium',
+    landscape: 'green',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 620, treeline: 1600, snowline: 3000, waterLevel: null, forestDensity: 0.45, flora: 'cypressCoast' },
+    via: [[10.33000, 42.81300], [10.27000, 42.79200], [10.24500, 42.75000], [10.30500, 42.76500]],
+    climbs: [
+      { name: 'Salita dell\'Eremo', inspiredBy: 'The hermitage climb', ramps: [[2.6,400,12]] },
+      { name: 'Salita del Faro', inspiredBy: 'The lighthouse climb', ramps: [[2.8,300,12.5]] },
+    ],
+    towns: [
+      { name: 'Cala Bianca', km: 3.0, length: 220, village: true },
+      { name: 'Poggio Verde', km: 7.0, length: 160, village: true },
+      { name: 'Due Cipressi', km: 14.5, length: 220, village: true },
+      { name: 'Marina Quieta', km: 26.0, length: 220, village: true },
+    ],
+  },
+  'hermit-sierra': {
+    // Limestone Hills, planned on 2026-12-14; replaces the generated 'sierra'. Heights: design/hermit-sierra.json.
+    code: 'L-hermit',
+    realPlaces: ['Falset', 'Gratallops', 'Porrera', 'Priorat', 'Spain'],
+    name: 'Hermit Sierra',
+    description: 'Dry limestone ridges with three climbs and short fast drops between them.',
+    difficulty: 'medium',
+    landscape: 'limestone',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 760, treeline: 1400, snowline: 4000, waterLevel: null, forestDensity: 0.3, biome: 'mediterranean', flora: 'mediterraneanMountain' },
+    via: [[0.77600, 41.19300], [0.81100, 41.21300], [0.85700, 41.18900], [0.79500, 41.17500]],
+    climbs: [
+      { name: 'Coll del Ermita', inspiredBy: 'The hermitage climb' },
+      { name: 'La Paret Seca', inspiredBy: 'The dry wall', ramps: [[1,300,14]] },
+      { name: 'Coll dels Corbs', inspiredBy: 'The long ridge climb' },
+    ],
+    towns: [
+      { name: 'Els Bancals', km: 2.2, length: 200, village: true },
+      { name: 'La Font Vella', km: 10.5, length: 220, village: true },
+      { name: 'Roca Alta', km: 18.0, length: 200, village: true },
+      { name: 'Mas del Vent', km: 27.0, length: 200, village: true },
+    ],
+  },
+  'eagle-sierra': {
+    // Limestone Hills, planned on 2026-12-14; replaces the generated 'andalucia'. Heights: design/eagle-sierra.json.
+    code: 'L-eagle',
+    realPlaces: ['Zahara', 'Grazalema', 'Algodonales', 'Andalusia', 'Spain'],
+    name: 'Eagle Sierra',
+    description: 'A sierra loop with two steady climbs under grey rock.',
+    difficulty: 'medium',
+    landscape: 'limestone',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 900, treeline: 1500, snowline: 4000, waterLevel: null, forestDensity: 0.3, biome: 'mediterranean', flora: 'mediterraneanMountain' },
+    via: [[-5.39000, 36.83900], [-5.40500, 36.87500], [-5.34000, 36.85000]],
+    climbs: [
+      { name: 'Puerto del Aguila', inspiredBy: 'The first pass' },
+      { name: 'Puerto de las Cabras', inspiredBy: 'The goat pass', ramps: [[2.4,350,11]] },
+    ],
+    river: 4,
+    towns: [
+      { name: 'Los Olmos', km: 3.0, length: 200, village: true },
+      { name: 'La Venta Clara', km: 8.0, length: 180, village: true },
+      { name: 'El Mirlo', km: 17.5, length: 220, village: true },
+      { name: 'Tres Fuentes', km: 30.0, length: 200, village: true },
+    ],
+  },
+  'buzzard-hills': {
+    // Limestone Hills, planned on 2026-12-14; replaces the generated 'catalonia'. Heights: design/buzzard-hills.json.
+    code: 'L-buzzard',
+    realPlaces: ['Calonge', 'Romanya', 'Palafrugell', 'Girona', 'Catalonia', 'Spain'],
+    name: 'Buzzard Hills',
+    description: 'Rolling wooded hills with one long, even climb.',
+    difficulty: 'hilly',
+    landscape: 'limestone',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 480, treeline: 1400, snowline: 4000, waterLevel: null, forestDensity: 0.45, biome: 'mediterranean', flora: 'mediterranean' },
+    via: [[3.03000, 41.78500], [2.95000, 41.82000], [2.96000, 41.90000], [3.07000, 41.86000]],
+    climbs: [
+      { name: 'Coll de l Aligot', inspiredBy: 'The long even climb', ramps: [[3.6,300,10.5]] },
+    ],
+    river: 5,
+    towns: [
+      { name: 'Sant Roc', km: 3.5, length: 220, village: true },
+      { name: 'Can Pruna', km: 10.0, length: 200, village: true },
+      { name: 'Vallmora', km: 26.0, length: 220, village: true },
+      { name: 'El Pedregar', km: 32.0, length: 180, village: true },
+    ],
+  },
+  'shepherd-road': {
+    // Limestone Hills, planned on 2026-12-14; replaces the generated 'sicily'. Heights: design/shepherd-road.json.
+    code: 'L-shepherd',
+    realPlaces: ['Scopello', 'Castellammare', 'Custonaci', 'Sicily', 'Italy'],
+    name: 'Shepherd Road',
+    description: 'A long loop over open limestone country, ending on the big climb.',
+    difficulty: 'medium',
+    landscape: 'limestone',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 800, treeline: 1400, snowline: 4000, waterLevel: null, forestDensity: 0.25, biome: 'mediterranean', flora: 'mediterranean' },
+    via: [[12.88000, 38.02700], [12.82200, 38.07200], [12.79000, 38.02000], [12.71500, 38.03000], [12.79000, 37.98000]],
+    climbs: [
+      { name: 'Salita del Gregge', inspiredBy: 'The flock climb' },
+      { name: 'Sella Bianca', inspiredBy: 'The white saddle', ramps: [[1.6,300,12]] },
+      { name: 'Costa del Pastore', inspiredBy: 'The shepherd slope' },
+      { name: 'Monte Asciutto', inspiredBy: 'The long dry mountain', ramps: [[5.2,500,11]] },
+    ],
+    towns: [
+      { name: 'Borgo Secco', km: 5.0, length: 200, village: true },
+      { name: 'Pietralunga', km: 14.0, length: 200, village: true },
+      { name: 'Fonte Ovile', km: 23.0, length: 180, village: true },
+      { name: 'San Lazzaro', km: 34.0, length: 220, village: true },
+      { name: 'Rocca Bassa', km: 52.0, length: 200, village: true },
+    ],
+  },
+  'stone-serpent': {
+    // Limestone Hills, planned on 2026-12-14; replaces the generated 'calobra'. Heights: design/stone-serpent.json.
+    code: 'L-serpent',
+    realPlaces: ['Erice', 'Trapani', 'Valderice', 'Sicily', 'Italy'],
+    name: 'Stone Serpent',
+    description: 'One great winding climb of nearly eight kilometres, and a long way down.',
+    difficulty: 'medium',
+    landscape: 'limestone',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 900, treeline: 1400, snowline: 4000, waterLevel: null, forestDensity: 0.25, biome: 'mediterranean', flora: 'mediterranean' },
+    via: [[12.51500, 38.01500], [12.58600, 38.03700], [12.67500, 38.07800], [12.60000, 38.07000]],
+    climbs: [
+      { name: 'Monte del Serpente', inspiredBy: 'The coiling road to the top', ramps: [[5.6,500,12]] },
+    ],
+    towns: [
+      { name: 'Piano Grande', km: 4.0, length: 220, village: true },
+      { name: 'Cava Antica', km: 12.0, length: 200, village: true },
+      { name: 'Tre Ulivi', km: 21.0, length: 200, village: true },
+      { name: 'Porta del Monte', km: 27.0, length: 160, village: true },
+      { name: 'Valle Chiara', km: 41.0, length: 200, village: true },
+    ],
+  },
+  'black-spruce': {
+    // Planned on 2026-12-14; replaces the generated 'vosges'. Heights: design/black-spruce.json.
+    code: 'S-black',
+    realPlaces: ['Hohwald', 'Vosges', 'Alsace', 'Barr', 'Andlau', 'France'],
+    name: 'Black Spruce Cols',
+    description: 'Four climbs through dark spruce forest, the long col in the middle.',
+    difficulty: 'medium',
+    landscape: 'spruce',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1100, treeline: 1450, snowline: 1900, waterLevel: null, forestDensity: 0.62, biome: 'spruce' },
+    via: [[7.41900, 48.38700], [7.32600, 48.40600], [7.27500, 48.39600], [7.29000, 48.36000], [7.35000, 48.35000], [7.44000, 48.39000]],
+    climbs: [
+      { name: 'Col de la Mousse', inspiredBy: 'The opening col' },
+      { name: 'Cote de la Source', inspiredBy: 'The short step' },
+      { name: 'Col des Sangliers', inspiredBy: 'The long col', ramps: [[4.2,400,11]] },
+      { name: 'Rampe des Myrtilles', inspiredBy: 'The last kick', ramps: [[0.9,300,13]] },
+    ],
+    river: 6,
+    towns: [
+      { name: 'Sapinval', km: 8.0, length: 200, village: true },
+      { name: 'Les Scieries', km: 20.0, length: 220, village: true },
+      { name: 'Pont Noir', km: 34.0, length: 200, village: true },
+    ],
+  },
+  'ember-fields': {
+    // Planned on 2026-12-14; replaces the generated 'glenmass'. Heights: design/ember-fields.json.
+    code: 'D-ember',
+    realPlaces: ['Femes', 'Yaiza', 'Lanzarote', 'Canary', 'Spain'],
+    name: 'Ember Fields',
+    description: 'A short loop over bare volcanic country, four even climbs.',
+    difficulty: 'medium',
+    landscape: 'desert',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1100, treeline: 2400, snowline: 6000, waterLevel: null, forestDensity: 0.02, biome: 'desert' },
+    via: [[-13.76600, 28.95200], [-13.74500, 28.91500], [-13.80000, 28.89000], [-13.82500, 28.93000]],
+    climbs: [
+      { name: 'Cinder Rise', inspiredBy: 'The first step' },
+      { name: 'Ash Step', inspiredBy: 'The second step' },
+      { name: 'Clinker Hill', inspiredBy: 'The third step' },
+      { name: 'Caldera Lip', inspiredBy: 'The last step' },
+    ],
+    towns: [
+      { name: 'Los Hornos', km: 0.6, length: 160, village: true },
+      { name: 'Casa Ceniza', km: 9.8, length: 180, village: true },
+    ],
+  },
+  'red-mesa': {
+    // Planned on 2026-12-14; replaces the generated 'canyon'. Heights: design/red-mesa.json.
+    code: 'D-mesa',
+    realPlaces: ['Colorado', 'Rimrock', 'Fruita', 'Grand Junction', 'Monument Canyon', 'United States'],
+    name: 'Red Mesa',
+    description: 'One fifteen kilometre climb up to the mesa, then the long way down.',
+    difficulty: 'medium',
+    landscape: 'desert',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1100, treeline: 2400, snowline: 6000, waterLevel: null, forestDensity: 0.02, biome: 'desert' },
+    via: [[-108.72700, 39.13400], [-108.70000, 39.05500], [-108.64000, 39.03300], [-108.66500, 39.10500]],
+    climbs: [
+      { name: 'Mesa Grade', inspiredBy: 'The long road up the mesa', ramps: [[9.4,500,10]] },
+    ],
+    towns: [
+      { name: 'Dry Fork', km: 6.0, length: 200, village: true },
+      { name: 'Juniper Wells', km: 44.0, length: 200, village: true },
+    ],
+  },
+  'gypsum-gulches': {
+    // Planned on 2026-12-14; replaces the generated 'badlands'. Heights: design/gypsum-gulches.json.
+    code: 'D-gypsum',
+    realPlaces: ['Tabernas', 'Almeria', 'Andalusia', 'Spain'],
+    name: 'Gypsum Gulches',
+    description: 'Rolling desert road through dry gullies, with no long climb.',
+    difficulty: 'hilly',
+    landscape: 'desert',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1100, treeline: 2400, snowline: 6000, waterLevel: null, forestDensity: 0.02, biome: 'desert' },
+    via: [[-2.39300, 37.05100], [-2.32000, 37.07000], [-2.30000, 37.12000], [-2.40000, 37.10000]],
+    climbs: [
+    ],
+    towns: [
+      { name: 'Pozo Seco', km: 5.0, length: 180, village: true },
+      { name: 'El Yeso', km: 19.0, length: 200, village: true },
+    ],
+  },
+  'curlew-moor': {
+    // Planned on 2026-12-14; replaces the generated 'highland'. Heights: design/curlew-moor.json.
+    code: 'G-curlew',
+    realPlaces: ['Isle of Man', 'Manx', 'Ramsey', 'Douglas', 'Peel'],
+    name: 'Curlew Moor',
+    description: 'A flat, open loop across the moor, good for a steady ride.',
+    difficulty: 'flat',
+    landscape: 'grass',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 520, treeline: 900, snowline: 1700, waterLevel: null, forestDensity: 0.12, biome: 'moor' },
+    via: [[-4.38400, 54.32200], [-4.47000, 54.30000], [-4.52000, 54.33000], [-4.44000, 54.37000]],
+    climbs: [
+    ],
+    river: 4,
+    towns: [
+      { name: 'Peatside', km: 4.0, length: 220, village: true },
+      { name: 'Curlew Ford', km: 15.0, length: 220, village: true },
+    ],
+  },
+  'granite-coves': {
+    // Planned on 2026-12-14; replaces the generated 'brittany'. Heights: design/granite-coves.json.
+    code: 'G-granite',
+    realPlaces: ['Plouha', 'Brittany', 'Bretagne', 'Brieuc', 'France'],
+    name: 'Granite Coves',
+    description: 'Open grass and heath with two sharp climbs.',
+    difficulty: 'medium',
+    landscape: 'grass',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 420, treeline: 900, snowline: 1700, waterLevel: null, forestDensity: 0.18, biome: 'moor' },
+    via: [[-2.83300, 48.64800], [-2.93000, 48.67700], [-2.95000, 48.72500], [-2.99000, 48.69000], [-2.89000, 48.64000]],
+    climbs: [
+      { name: 'Cote du Granit', inspiredBy: 'The first ramp', ramps: [[2.3,300,13]] },
+      { name: 'Cote des Ajoncs', inspiredBy: 'The gorse hill', ramps: [[2.2,300,13]] },
+    ],
+    towns: [
+      { name: 'Porz Louarn', km: 2.0, length: 200, village: true },
+      { name: 'Lann Vraz', km: 15.0, length: 220, village: true },
+      { name: 'Ker an Avel', km: 27.0, length: 180, village: true },
+    ],
+  },
+  'heron-estuary': {
+    // Planned on 2026-12-14; replaces the generated 'galicia'. Heights: design/heron-estuary.json.
+    code: 'G-heron',
+    realPlaces: ['Cambados', 'Galicia', 'Rias', 'Pontevedra', 'Spain'],
+    name: 'Heron Estuary',
+    description: 'Easy green lanes and one short climb.',
+    difficulty: 'hilly',
+    landscape: 'grass',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (user, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 460, treeline: 900, snowline: 1700, waterLevel: null, forestDensity: 0.2, biome: 'moor' },
+    via: [[-8.81000, 42.51000], [-8.79000, 42.56000], [-8.73000, 42.54500], [-8.75000, 42.49000]],
+    climbs: [
+      { name: 'Alto da Garza', inspiredBy: 'The only climb', ramps: [[1.8,300,12.5]] },
+    ],
+    river: 4,
+    towns: [
+      { name: 'Ribeira Mansa', km: 3.0, length: 220, village: true },
+      { name: 'O Cruceiro', km: 20.0, length: 200, village: true },
     ],
   },
 };

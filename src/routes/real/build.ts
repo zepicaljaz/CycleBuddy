@@ -145,7 +145,7 @@ function climbStyle(c: { pieces: GradePiece[]; hairpins: number; where?: RealCli
  * as published, a little summit plateau, then a descent and a valley back. Free
  * rides lap it; hill-climb races start at the foot and finish on the summit.
  */
-export type TrackTown = { name: string; fromM: number; toM: number };
+export type TrackTown = { name: string; fromM: number; toM: number; village?: boolean };
 /** One road's real towns (src/routes/real/towns/<id>.json, from scripts/real-track/buildings.mjs). */
 type RealTownFile = {
   source: string;
@@ -258,7 +258,7 @@ export function townOnTrack(sections: number[], place: TrackTown, real?: RealTow
   }
   // A real town is as long as its houses reach; a generated street is at least 180 m.
   const length = Math.max(real ? 60 : 180, place.toM - place.fromM);
-  return { name: place.name, section, along: mid - start, length, ...(real ? { real } : {}) };
+  return { name: place.name, section, along: mid - start, length, ...(real ? { real } : {}), ...(place.village ? { village: true } : {}) };
 }
 
 /**

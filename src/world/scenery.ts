@@ -43,6 +43,8 @@ export interface Junction {
   length: number;
   /** A real side road: half its width, metres (the gap it needs in rails and pavements). */
   half?: number;
+  /** Set where a spur crosses a river: the water's stretch (m out) and the road's level deck. */
+  river?: { from: number; to: number; water: number; y: (d: number) => number };
 }
 
 /** Shared clock for the crowd cheer and flag wave. */
@@ -86,6 +88,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   // Nothing stands on a side road's asphalt or a mouth's surface: lamps, bins, parked cars, hedges.
   if (sidePlan) keepPropsOff(props, field);
   const spurs = corridor || sidePlan ? [] : planJunctions(route, field);
+  const riverRoads = levelRiverRoads(route, field, spurs);
   // Every place a road joins: the spurs and the real side roads. Rails, fences, pavements and
   // farms leave these open.
   const junctions: Junction[] = sidePlan ? sidePlan.junctions.map((j) => ({ idx: j.idx, side: j.side, length: 0, half: j.half })) : spurs;
@@ -170,7 +173,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     underlay,
     solids,
     walls,
-    sideRoads: sidePlan ? sidePlan.field : new Float32Array(0),
+    sideRoads: sidePlan ? sidePlan.field : riverRoads,
     roadMarks: sidePlan ? sidePlan.marks : null,
     roadOpenings: sidePlan ? sidePlan.openings : [],
     update: (dt, eye) => {
@@ -182,7 +185,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   };
 }
 
-function planJunctions(route: Route, field: TerrainField): Junction[] {
+export function planJunctions(route: Route, field: TerrainField): Junction[] {
   const rng = mulberry32(route.def.seed + 17);
   const out: Junction[] = [];
   const water = route.def.scenery.waterLevel;
@@ -202,12 +205,16 @@ function planJunctions(route: Route, field: TerrainField): Junction[] {
       const sides: Array<-1 | 1> = rng() < 0.28 ? [-1, 1] : [rng() < 0.5 ? -1 : 1];
       let placed = false;
       for (const side of sides) {
-        const length = 42 + rng() * 50;
+        let length = 42 + rng() * 50;
+        // A road that meets a river goes on until it is well over on the other bank (bridged).
+        const wet = riverSpan(route, field, idx, side, length + 72);
+        if (wet && wet.from < length + 12) length = Math.max(length, wet.to + 30);
         const far = placeOnRoute(route, idx, side * (ROAD_HALF_WIDTH + length));
         const yFar = field.heightAt(far.x, far.z);
         const slope = Math.abs(yFar - route.y[idx]) / length;
         const clearOfRoad = field.roadDistance(far.x, far.z) > 16;
-        const dry = water === null || yFar > water + 1.5;
+        // Never into a lake; a river is bridged, and the road ends on the far bank.
+        const dry = (water === null || yFar > water + 1.5) && !field.overWater(far.x, far.z);
         if (slope < 0.14 && clearOfRoad && dry) {
           out.push({ idx, side, length });
           placed = true;
@@ -225,6 +232,106 @@ function planJunctions(route: Route, field: TerrainField): Junction[] {
 function spurHeight(routeY: number, terrainY: number, d: number, length: number): number {
   const t = smoothstep(ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + length, d);
   return lerp(routeY + 0.06, Math.max(terrainY + 0.4, routeY - 0.15), t);
+}
+
+/** Where the side road from sample `idx` is over a river: metres from the centre line, or null. */
+export function riverSpan(route: Route, field: TerrainField, idx: number, side: number, length: number): { from: number; to: number; water: number } | null {
+  const [rx, rz] = rightVector(route, idx);
+  let from = 0, to = 0, water = -Infinity;
+  for (let d = ROAD_HALF_WIDTH; d <= ROAD_HALF_WIDTH + length; d += 1.5) {
+    const y = field.riverLevel(route.x[idx] + rx * d * side, route.z[idx] + rz * d * side, 2);
+    if (y === null) {
+      if (from) break;
+      continue;
+    }
+    from ||= d;
+    to = d;
+    water = Math.max(water, y);
+  }
+  return from ? { from, to, water } : null;
+}
+
+const DECK_STONE = new THREE.Color(0x9a958a);
+const DECK_WOOD = new THREE.Color(0x8a6a45);
+
+/**
+ * The side road from sample `idx` that meets a river runs level with the ridden road over it;
+ * past the far bank it eases down to the ground. Returns the deck's height at `d` m out.
+ */
+export function riverRoadHeight(route: Route, field: TerrainField, idx: number, side: number, length: number, wet: { to: number }): (d: number) => number {
+  const [rx, rz] = rightVector(route, idx);
+  const ground = (d: number) => field.heightAt(route.x[idx] + rx * d * side, route.z[idx] + rz * d * side);
+  const level = route.y[idx] + 0.06;
+  const off = wet.to + 3, end = ROAD_HALF_WIDTH + length;
+  const endY = ground(end) + 0.15;
+  return (d) => (d <= off ? level : Math.max(lerp(level, endY, smoothstep(off, end, d)), ground(d) + 0.08));
+}
+
+/**
+ * Level the ground under the side roads that cross a river, so they run flat from the junction to
+ * the bank (the river is cut through afterwards). Returns the data the terrain workers need too.
+ */
+export function levelRiverRoads(route: Route, field: TerrainField, junctions: Junction[]): Float32Array {
+  const data: number[] = [];
+  for (const j of junctions) {
+    const wet = riverSpan(route, field, j.idx, j.side, j.length);
+    if (!wet) continue;
+    // Worked out on the ground as it is now, before it is levelled.
+    const y = riverRoadHeight(route, field, j.idx, j.side, j.length, wet);
+    j.river = { ...wet, y };
+    const [rx, rz] = rightVector(route, j.idx);
+    const points: number[] = [];
+    for (let d = ROAD_HALF_WIDTH; ; d = Math.min(ROAD_HALF_WIDTH + j.length, d + 3)) {
+      points.push(route.x[j.idx] + rx * d * j.side, y(d), route.z[j.idx] + rz * d * j.side);
+      if (d >= ROAD_HALF_WIDTH + j.length) break;
+    }
+    // [points, half width, fade, x, y, z, …] per road, as TerrainField.setSideRoads takes it.
+    data.push(points.length / 3, 3.4, 6, ...points);
+  }
+  const out = new Float32Array(data);
+  if (out.length) field.setSideRoads(out);
+  return out;
+}
+
+/** A thin deck with piers where a side road crosses a river, and a wooden fence on both sides. */
+function riverRoadParts(
+  parts: { m: THREE.Matrix4; color: THREE.Color }[],
+  at: (d: number) => THREE.Vector3,
+  wet: { from: number; to: number; water: number },
+): void {
+  const along = new THREE.Vector3(), across = new THREE.Vector3(), up = new THREE.Vector3();
+  const box = (color: THREE.Color, a: THREE.Vector3, b: THREE.Vector3, lat: number, rise: number, h: number, w: number) => {
+    along.subVectors(b, a);
+    const len = along.length();
+    along.normalize();
+    across.set(-along.z, 0, along.x).normalize();
+    up.crossVectors(across, along);
+    const m = new THREE.Matrix4().makeBasis(along, up, across);
+    m.setPosition(a.clone().add(b).multiplyScalar(0.5).addScaledVector(across, lat).addScaledVector(up, rise));
+    parts.push({ m: m.scale(new THREE.Vector3(len + 0.05, h, w)), color });
+  };
+  const from = wet.from - 3, to = wet.to + 3;
+  const pieces = Math.max(1, Math.ceil((to - from) / 2));
+  for (let k = 0; k < pieces; k++) {
+    const a = at(from + ((to - from) * k) / pieces), b = at(from + ((to - from) * (k + 1)) / pieces);
+    box(DECK_STONE, a, b, 0, -0.23, 0.36, 6);
+    for (const lat of [-2.85, 2.85]) {
+      box(DECK_WOOD, a, b, lat, 0.95, 0.12, 0.08);
+      box(DECK_WOOD, a, b, lat, 0.55, 0.12, 0.08);
+      // A post at the start of each piece, and one to close the run.
+      for (const p of k === pieces - 1 ? [a, b] : [a]) {
+        const q = p.clone().addScaledVector(across, lat);
+        parts.push({ m: new THREE.Matrix4().makeScale(0.14, 1.1, 0.14).setPosition(q.x, q.y + 0.5, q.z), color: DECK_WOOD });
+      }
+    }
+  }
+  // Piers under the deck: one at each bank, one in the middle of a wide river.
+  for (const d of to - from > 22 ? [wet.from, (wet.from + wet.to) / 2, wet.to] : [wet.from, wet.to]) {
+    const top = at(d), h = Math.max(0.5, top.y - wet.water + 1.5);
+    const m = new THREE.Matrix4().lookAt(at(d + 1).setY(top.y), top, new THREE.Vector3(0, 1, 0));
+    m.setPosition(top.x, top.y - 0.35 - h / 2, top.z);
+    parts.push({ m: m.scale(new THREE.Vector3(5.2, h, 0.8)), color: DECK_STONE });
+  }
 }
 
 function buildJunctions(route: Route, field: TerrainField, junctions: Junction[]): THREE.Group {
@@ -248,6 +355,7 @@ function buildJunctions(route: Route, field: TerrainField, junctions: Junction[]
   };
 
   const signs: { x: number; y: number; z: number; yaw: number }[] = [];
+  const bridges: { m: THREE.Matrix4; color: THREE.Color }[] = [];
   for (const j of junctions) {
     const idx = j.idx;
     const [rx, rz] = rightVector(route, idx);
@@ -260,11 +368,10 @@ function buildJunctions(route: Route, field: TerrainField, junctions: Junction[]
       y,
       route.z[idx] + rz * d * j.side + tz * w,
     ];
-    const yAt = (d: number) => {
-      const x = route.x[idx] + rx * d * j.side;
-      const z = route.z[idx] + rz * d * j.side;
-      return spurHeight(route.y[idx], field.heightAt(x, z), d, j.length);
-    };
+    const wet = j.river;
+    const groundAt = (d: number) => field.heightAt(route.x[idx] + rx * d * j.side, route.z[idx] + rz * d * j.side);
+    const yAt = wet?.y ?? ((d: number) => spurHeight(route.y[idx], groundAt(d), d, j.length));
+    if (wet) riverRoadParts(bridges, (d) => new THREE.Vector3(route.x[idx] + rx * d * j.side, yAt(d), route.z[idx] + rz * d * j.side), wet);
     for (let k = 0; k < steps; k++) {
       const d0 = ROAD_HALF_WIDTH + (j.length * k) / steps;
       const d1 = ROAD_HALF_WIDTH + (j.length * (k + 1)) / steps;
@@ -306,6 +413,19 @@ function buildJunctions(route: Route, field: TerrainField, junctions: Junction[]
   mesh.receiveShadow = true;
   group.add(mesh);
 
+  if (bridges.length) {
+    const boxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.95 }), bridges.length);
+    boxes.name = 'river-bridges';
+    bridges.forEach((b, i) => {
+      boxes.setMatrixAt(i, b.m);
+      boxes.setColorAt(i, b.color);
+    });
+    boxes.castShadow = true;
+    boxes.receiveShadow = true;
+    boxes.computeBoundingSphere();
+    group.add(boxes);
+  }
+
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.15 });
   const posts = new THREE.InstancedMesh(colored(new THREE.CylinderGeometry(0.06, 0.06, 2.1, 5).translate(0, 1.05, 0), 0x9aa0a6), mat, signs.length);
   const boards = new THREE.InstancedMesh(colored(new THREE.BoxGeometry(0.08, 0.7, 0.85).translate(0, 1.9, 0), 0xf2f4f6), mat, signs.length);
@@ -343,6 +463,8 @@ export interface TownSpan {
   real?: RealTownHouses;
   /** Where the real town's middle is on the route (its positions are measured from here). */
   mid?: number;
+  /** A mountain village (planned loops), see `TownDef.village`. */
+  village?: boolean;
 }
 
 const TOWN_NAMES = ['Aldeno', 'Brenta', 'Colle Verde', 'Lago', 'Monteluce', 'Osteria', 'Rivamonte', 'San Pietro', 'Valdora', 'Ponte'];
@@ -351,7 +473,7 @@ function coversTown(towns: TownSpan[], s: number, pad = 0): boolean {
   return towns.some((t) => s >= t.s0 - pad && s <= t.s1 + pad);
 }
 
-function townSpans(route: Route, named: { section: number; along: number; length: number; name: string; real?: RealTownHouses }[] | undefined): TownSpan[] {
+function townSpans(route: Route, named: { section: number; along: number; length: number; name: string; real?: RealTownHouses; village?: boolean }[] | undefined): TownSpan[] {
   if (!named?.length) return [];
   return named.map((t) => {
     const centre = (route.sectionStart[t.section] ?? 0) + t.along;
@@ -366,7 +488,7 @@ function townSpans(route: Route, named: { section: number; along: number; length
       s0 = Math.max(0, s0 - (s1 - route.length));
       s1 = route.length;
     }
-    return t.real ? { s0, s1, name: t.name, real: t.real, mid: centre } : { s0, s1, name: t.name };
+    return t.real ? { s0, s1, name: t.name, real: t.real, mid: centre } : { s0, s1, name: t.name, ...(t.village ? { village: true } : {}) };
   });
 }
 

@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { RIDE_REGIONS } from '../regions';
 import { getRoute, riddenClimbs, Route, ROUTE_DS, routeStarts } from '../route';
 import type { RouteDef } from '../types';
-import { ensureAllLoops, ensureLoop, isRealLoop, loopLandscape, loopReady, loopStats, realLoopIds, realLoopRoute, type LoopIndexRow } from './loops';
+import { ensureAllLoops, ensureLoop, isRealLoop, loopLandscape, loopReady, loopStats, realLoopIds, realLoopRoute, type LoopIndexRow, OLD_NAMES } from './loops';
 
 // The project ships no Node types: node:fs comes in untyped (see propAssets.test.ts).
 const FS = 'node:fs';
@@ -99,7 +99,8 @@ describe('real loops: the road', () => {
         const places = LOOPS[id]?.realPlaces;
         expect(places?.length, `realPlaces of ${id} in scripts/real-track/loops.mjs`).toBeGreaterThan(0);
         const fold = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-        const visible = fold([def.name, def.description, ...def.climbs.flatMap((c) => [c.name, c.inspiredBy]), ...(def.towns ?? []).map((t) => t.name)].join(' | '));
+        // The temporary old names (OLD_NAMES) may hold a place name; the built files do not.
+        const visible = fold([OLD_NAMES[id] ? '' : def.name, def.description, ...def.climbs.flatMap((c) => [c.name, c.inspiredBy]), ...(def.towns ?? []).map((t) => t.name)].join(' | '));
         for (const place of places!) expect(visible, place).not.toContain(fold(place));
       });
     });

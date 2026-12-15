@@ -1144,6 +1144,37 @@ What differs from the real climbs:
   400×225 still of `/preview.html?scene=road&id=<id>&km=..&h=30&pitch=-10&t=golden` in an
   800×450 window.
 
+### Planned profiles (all 28 planned loops, 2026-12-14)
+
+The user approved loops on real roads whose **gradients are designed**, not measured: climbs follow
+the real road's variation around a chosen average, flat stretches are flatter than the ground. This
+is an exception to "never invent gradients", for these landscape loops only (they show no real
+place names). `design: true` in `loops.mjs`; the numbers are in `scripts/real-track/design/`.
+The line is the real road of the approved plan. Where part of it is gravel, it rides as asphalt
+(the user, 2026-12-14); no detour. Heights can differ from the elevation data by hundreds of metres, so the ground
+is shaped to the road (see `build-loop.mjs`).
+- Green Hills (2026-12-14): seven loops (`beech-plateau`, `vintner-hills`, `rook-valleys`,
+  `charcoal-woods`, `lavender-ridge`, `larch-gorge`, `cypress-island`) replace `massif` (moved from
+  High Mountains), `hills`, `ardennes`, `oakwood`, `mistral`, `larch`, `cypress`. Two lines were
+  trimmed where they crossed themselves at two heights: a 1.5 km triangle on Rook Valleys (its
+  first climb ends at that junction) and a 180 m loop across the start of Beech Plateau.
+  Larch Gorge, Charcoal Woods and Lavender Ridge were routed with BRouter `car-eco`, as planned.
+- Limestone Hills (2026-12-14): five loops (`hermit-sierra`, `eagle-sierra`, `buzzard-hills`,
+  `shepherd-road`, `stone-serpent`) replace `sierra`, `andalucia`, `catalonia`, `sicily`, `calobra`.
+  They use the `mediterranean` ground colours (dry olive and straw) so they read apart from Green
+  Hills. Hand changes: on Stone Serpent a 1.9 km loop at the summit that rode one road twice was cut
+  (the climb ends at that junction, 690 m) and six planned points on the descent were dropped where
+  they made a 15 % pitch; on Shepherd Road the two legs of the tight turn near km 19.4 were pushed up
+  to 15 m apart in `data/osm/loop-shepherd-road.json` (the road was buried there). Stone Serpent was
+  routed with `car-eco`. Eagle Sierra's mapped reservoir lies under the planned road and is left out.
+- Sprucelands, Desert and Grasslands (2026-12-14): `black-spruce` replaces `vosges`; `ember-fields`,
+  `red-mesa`, `gypsum-gulches` replace `glenmass`, `canyon`, `badlands`; `curlew-moor`,
+  `granite-coves`, `heron-estuary` replace `highland`, `brittany`, `galicia`. Black Spruce, Ember
+  Fields and Red Mesa were routed with `car-eco`. Two tight turns were widened in the cached line
+  because the road was buried or in the air there: Red Mesa near km 23 (up to 13 m) and Black Spruce
+  near km 32 (up to 10 m). Gypsum Gulches and Curlew Moor have no timed climb.
+
+
 ### The landscape loops (built 2026-12-09)
 
 Length and climbing as the game counts them. Real places stay in `scripts/real-track/loops.mjs`.
@@ -1180,6 +1211,22 @@ at 4.2 %, 6.8 km at 3.5 % to the crest village, 1.3 km at 5.0 %. The steepest st
 13–14 % descent from the last hilltop hamlet (km 17.4–17.8). Routed through ten via points on
 the measured line: the first plan's waypoints sat on gravel tracks and the router rode two
 dead ends. Seven villages, all renamed.
+
+After the first rides (user, 2026-12-14):
+
+- **Steady pitches.** A climb is blocks of about 600 m at one gradient each (the planned profile's average there, in half percents, at most 2 % off the climb's average, kept off the colour edges at 5, 8 and 11 %), blended over ~100 m. Foot and top keep their heights.
+- **Steep ramps.** `ramps` in a climb's config adds 400-700 m at 10.5-13 % to the longer climbs.
+- **Centimetre heights.** Rounded to 10 cm with points 4 m apart, the drawn gradient jumped by 1-2 %.
+- **Rounder bends.** A hairpin is widened outward (its legs move apart near the apex, so the switchback stays), then corners open to 11 m and hairpins to 8 m radius. Blurring alone cut the tops off the switchbacks.
+- **Rails.** The ground beside a planned road is level, so barriers follow the road's shape: the outside of every bend of 35° or more on a slope, and 220 m runs on the downhill side of each climb.
+- **Villages.** Made-up mountain villages every 5-10 km, on the climbs too: church square, car park, small park, a shop, houses with gardens. No lights or pavements. The high passes have a restaurant with a car park (`world/alpineRestaurant.ts`).
+- Water and houses (user, 2026-12-14). Ground between stretches of road at different heights is
+  blended by distance and no step is over 45°. A lake from OSM is kept only where the planned ground
+  gives it a flat bed (one was cut 170 m deep at a summit). Lombardy Lakes has two made-up lakes
+  beside the road. Rivers (`river` in `loops.mjs`) run 30–70 m from the road on flat stretches,
+  always downhill, on five loops; a side road crosses one level with the ridden road, with wooden fences over the water (the
+  ridden road never crosses a river). A detour that rode the same road twice (Jura Crest, 2.5 km) is cut. Single houses and farms stand along the roads between villages.
+
 
 ## Real routes (list A)
 

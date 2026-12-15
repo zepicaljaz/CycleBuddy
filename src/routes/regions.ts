@@ -36,6 +36,19 @@ export interface RideRegion {
   routes: readonly string[];
 }
 
+/**
+ * Invented loops replaced by real-road loops (2026-12-14). Not offered anywhere a rider picks a road; the definitions stay because Career stages are still ridden on them.
+ */
+export const RETIRED_ROUTES: ReadonlySet<string> = new Set(['cielo', 'twins', 'jura', 'savoy', 'hautecombe', 'lombardy', 'apennine', 'argent', 'pyrenees',
+  'massif', 'hills', 'ardennes', 'oakwood', 'mistral', 'larch', 'cypress',
+  'calobra', 'sicily', 'catalonia', 'andalucia', 'sierra',
+  'vosges', 'glenmass', 'canyon', 'badlands', 'highland', 'brittany', 'galicia']);
+
+/** The invented loops of a landscape that a rider can pick. */
+export function listedRoutes(region: RideRegion): string[] {
+  return region.routes.filter((id) => !RETIRED_ROUTES.has(id));
+}
+
 export const RIDE_REGIONS: readonly RideRegion[] = [
   {
     id: 'high',
@@ -71,6 +84,7 @@ export const RIDE_REGIONS: readonly RideRegion[] = [
     name: 'Limestone Hills',
     line: 'Pale rock, pines and fewer trees.',
     cover: 'calobra',
+    image: '/route-previews/stone-serpent.jpg',
     routes: ['calobra', 'tuscany', 'sicily', 'catalonia', 'andalucia', 'corsica', 'sierra', 'levante'],
   },
   {
@@ -78,6 +92,7 @@ export const RIDE_REGIONS: readonly RideRegion[] = [
     name: 'Sprucelands',
     line: 'Dark forest. The trees are spruce.',
     cover: 'vosges',
+    image: '/route-previews/black-spruce.jpg',
     routes: ['normandy', 'vosges', 'eifel', 'flanders'],
   },
   {
@@ -85,6 +100,7 @@ export const RIDE_REGIONS: readonly RideRegion[] = [
     name: 'Desert',
     line: 'Sand and bare rock, with almost no trees.',
     cover: 'canyon',
+    image: '/route-previews/red-mesa.jpg',
     routes: ['canyon', 'dunes', 'badlands', 'glenmass'],
   },
   {
@@ -92,6 +108,7 @@ export const RIDE_REGIONS: readonly RideRegion[] = [
     name: 'Grasslands',
     line: 'Open grass and moor, with fewer trees.',
     cover: 'highland',
+    image: '/route-previews/curlew-moor.jpg',
     routes: ['condroz', 'galicia', 'limburg', 'brittany', 'highland'],
   },
 ];
