@@ -10,7 +10,7 @@ import { hasRealObjects, loadRealObjects, REAL_OBJECT_ROADS, realObjectsOf } fro
 import { RETIRED_ROUTES, RIDE_REGIONS } from '../routes/regions';
 import { getRoute, type Route } from '../routes/route';
 import { DesertRocks, planDesertRocks } from './desertRocks';
-import { FIELD_AREA_BUDGET, Fields, planFields } from './fields';
+import { FIELD_AREA_BUDGET, Fields, planFields, smoothStairs, traceLoops } from './fields';
 import { Hayracks, planHayracks } from './hayracks';
 import { PowerLines, planPowerLines } from './powerLines';
 import { PROP_MODELS, registerPropAsset, toPropGeometry } from './propAssets';
@@ -135,6 +135,8 @@ describe('generated worlds', () => {
       if ((cs.desertRocks ?? 0) > 0) expect(r.rocks.count).toBeGreaterThan(10);
       else expect(r.rocks.count).toBe(0);
       if ((cs.fields ?? 0) > 0.3) expect(r.fields.count).toBeGreaterThan(2);
+      // Field edges run straight or follow the road, never in steps (Domen, 2026-12-16).
+      expect(r.fields.jogs.length / 2, `${id}: steps in field edges`).toBe(0);
       if ((cs.hayracks ?? 0) > 0) expect(r.racks.count).toBeGreaterThan(0);
       else expect(r.racks.count).toBe(0);
       for (let i = 0; i < r.racks.spots.length; i += 3) {
@@ -185,6 +187,9 @@ describe('real roads: only what OpenStreetMap maps', () => {
       expect(r.racks.count).toBe(0);
       expect(r.lines.count).toBeLessThanOrEqual(real.powerLines.length);
       expect(r.fields.area).toBeLessThanOrEqual(FIELD_AREA_BUDGET);
+      // OSM parcels keep their own corners; a step left is where a parcel meets the road at a slant
+      // (2026-12-16: four on Els Àngels, one on Vaals, out of every field's edge).
+      expect(r.fields.jogs.length / 2, `${id}: steps in field edges`).toBeLessThanOrEqual(5);
       // Every crossing of the ridden road is a level crossing: the track there at the road's
       // height (rail tops flush with the asphalt), a warning sign before it.
       for (const p of r.rail.paths) {
@@ -202,4 +207,33 @@ describe('real roads: only what OpenStreetMap maps', () => {
       (globalThis as { process?: { stdout: { write(s: string): void } } }).process?.stdout.write(`${id}: ${Math.round(ms)} ms, lines ${r.lines.count}, rail ${r.rail.paths.length}, turbines ${r.turbines.count}, fields ${r.fields.count}, vines ${r.vines.count}, signs ${r.signs.length}\n`);
     });
   }
+});
+
+describe('field edges', () => {
+  it('eases a staircase along a slanted edge onto one line', () => {
+    // A field cut on a 2.5 m grid by an edge at 45°: the cells leave a stair of 2.5 m steps.
+    const nu = 24;
+    const nv = 24;
+    const inside = new Uint8Array(nu * nv);
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) if (j <= i) inside[j * nu + i] = 1;
+    const pu = new Float32Array((nu + 1) * (nv + 1));
+    const pv = new Float32Array((nu + 1) * (nv + 1));
+    for (let j = 0; j <= nv; j++) {
+      for (let i = 0; i <= nu; i++) {
+        pu[j * (nu + 1) + i] = i * 2.5;
+        pv[j * (nu + 1) + i] = j * 2.5;
+      }
+    }
+    const loops = traceLoops(inside, nu, nv);
+    expect(loops.length).toBe(1);
+    // Off the stair's mid line (v = u + 1.25), on its middle stretch, before and after.
+    const off = (k: number) => Math.abs(pv[k] - (pu[k] + 1.25)) / Math.SQRT2;
+    const middle = loops[0].filter((k) => pu[k] > 15 && pu[k] < 45 && pv[k] > 0.1 && pu[k] < 59);
+    expect(Math.max(...middle.map(off))).toBeGreaterThan(0.8);
+    smoothStairs(loops[0], pu, pv);
+    expect(Math.max(...middle.map(off))).toBeLessThan(0.15);
+    // The field's own corners stay put.
+    expect(pu[0]).toBe(0);
+    expect(pv[nv * (nu + 1) + nu]).toBe(nv * 2.5);
+  });
 });

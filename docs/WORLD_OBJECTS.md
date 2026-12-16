@@ -34,13 +34,25 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
   field).
 - Crops per world from the table (`crops`): wheat, maize, rapeseed, sunflower, ploughed land,
   meadow with hay bales. Crop clumps fill the band within 50 m (`BAND`) of the field's road side
-  (Domen, 2026-12-16: at least 50 m of full crop as the rider passes). The first 6 m (`DENSE`)
-  are three clumps a cell, to 20 m (`MID`) two, deeper on a 1.6 m lattice of larger clumps. Full
-  detail to 340 m (the front row from 95 m, `TIER_RANGE`), far models past it. Behind the band a
-  crop carpet.
-- Edges: a field's cells are kept whole (10 m blocks), and the cells at its edge are snapped onto
-  the line they were cut by: the road's level line, a side road's edge, the field's own outline.
-  So a field beside the road runs straight along it or follows its curve, never in steps.
+  (Domen, 2026-12-16: at least 50 m of full crop as the rider passes): three a cell in the first
+  6 m (`DENSE`), then 1.15 m apart all the way back (a clump is about 1.5 m across, so they
+  overlap and no ground shows). The full model within 45 m of the rider, the simple one to 200 m
+  (`TIER_RANGE`). Behind the band the crop is a carpet at the crop's height.
+- No colour base (Domen, 2026-12-16). The carpet runs down to the ground at the field's edge
+  (raised there it floated and the ground under it showed as a frame), the ground under the crop
+  is the crop's own shade at the stalks' feet, not brown soil, and the carpet is one colour over
+  the whole field (`CARPET_SHADE`), so from afar the band is not a strip of another colour. The
+  shade at the edge is set per corner of the outline, so it follows the edge line.
+- Edges: a field's cells are dropped one by one where something stands (checked per 10 m block,
+  then per cell in a block that has something), and the cells at its edge are snapped onto the line
+  they were cut by: the road's level line, a side road's edge, the field's own outline. What is
+  left of steps is eased straight (`smoothStairs`: two corners turning opposite ways less than 6 m
+  apart), and the front along the road is pulled onto the clear line where a cell was missing
+  (never where something stands, never folding a corner). A row of clumps stands along the drawn
+  edge all round (`EDGE_ROW`), so the crop ends on the edge line, not in the lattice's steps.
+- `Fields.jogs` lists every step left in an edge within the band and 15 m behind it, `ragged`
+  every front point left behind the clear line (where something stands). Checked on every
+  generated world and real route (2026-12-16); `countryside.test.ts` holds it.
 - One piece: a field cut in two by a river, a road or another object keeps only its largest piece
   (`keepLargest`), so no field lies on both banks of a river.
 - The old coloured plots under the farms and mills are gone. A farm gets a ploughed field behind
@@ -130,8 +142,9 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
   pinned to the road's height, rail tops flush with the asphalt, easing away at no more than 3 %
   (`pinProfile`); a line that cannot join two crossings at that grade is left out. Where the road
   itself is a bridge the line runs on under it, no crossing. The track stops 4 m from the road's
-  edge and a rubber deck with the rails and flangeways set in it fills the gap, on the asphalt's
-  top over the road. One set of barriers for the tracks that cross together (a double line): on
+  edge and a deck with the rails and flangeways set in it fills the gap. The deck is the road's own
+  asphalt (colour and material, Domen 2026-12-16: seamless from railway to road); over the
+  asphalt only the rails and grooves are drawn, on the road itself. One set of barriers for the tracks that cross together (a double line): on
   each side, for the traffic coming in, a half barrier (red and white arm), a St Andrew's cross
   and a lamp box, placed back until clear of every track. The arms come down when a train's front
   is 420 m off and go up once its tail is past. A level-crossing sign (gate in a red triangle; the

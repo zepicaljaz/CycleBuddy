@@ -12,11 +12,11 @@ import { crossSplit } from './terrainField';
  * Crop fields on the flat land beside the road (Blender clumps from scripts/blender/crops.py).
  *
  * A field is a polygon filled on a 2.5 m grid of cells, rows along the field's own axis:
- * - its band nearest the road (50 m deep) is filled with crop clumps edge to edge (instanced, near
- *   model in front, far model behind, thinner further back, hidden far away), with a low crop
- *   carpet under them;
- * - behind the band the crop is a jagged carpet at the crop's height, a peak in every cell, its
- *   outer edge at half height, with one row of far clumps round it;
+ * - its band nearest the road (50 m deep) is filled with crop clumps edge to edge (instanced, full
+ *   model near the rider, simple one further off, hidden far away), over a carpet nearly as high;
+ * - behind the band the crop is a jagged carpet at the crop's height, a peak in every cell;
+ * - the carpet comes down to the ground at the edge, shaded at the stalks' feet, with a row of
+ *   clumps along the edge all round;
  * - ploughed land is ridges and furrows, a meadow is green with a few round hay bales.
  * Rules (from the crops preview, Domen 2026-12-15): scripts/blender/CLAUDE.md → "Crops and fields";
  * placing: docs/WORLD_OBJECTS.md → "Fields".
@@ -46,20 +46,33 @@ const MEADOW = 0x86a44f;
 /** Grid cell, metres. */
 const CELL = 2.5;
 /**
- * Depth of the filled band along the road side: crop clumps all through it, not only the first
- * rows (Domen, 2026-12-16: "the second row already looks low-poly"). Its first 6 m are dense,
- * the rest a little sparser; past the band the crop carpet.
+ * Depth of the filled band along the road side: crop clumps all through it (Domen, 2026-12-16:
+ * at least 50 m of full crop as the rider passes). Its first 6 m are denser still.
  */
 const BAND = 50;
-/** The dense front of the band, and where its sparser deep part starts. */
 const DENSE = 6;
-const MID = 20;
-/** Clump spacing by distance into the band: a clump is 1.5 m across (bigger in the deep part), so they touch. */
+/** Clump spacing: a clump is about 1.5 m across, so at 1.15 m they overlap and no ground shows. */
 function bandPitch(back: number): number {
-  return back < DENSE ? CELL / 3 : back < MID ? CELL / 2 : 1.6;
+  return back < DENSE ? CELL / 3 : 1.15;
 }
-/** Near and far draw distances per clump tier: front rows, band, deep band, rim. */
-const TIER_RANGE: [number, number][] = [[95, 560], [0, 340], [0, 260], [0, 480]];
+/**
+ * Near (full model) and far (simple model) draw distances per tier, from a 25 m block's centre:
+ * the front rows, the band, the rim round the carpet behind it. The band's full model reaches
+ * 45 m, the simple one 200 m; past that the carpet under it is the field.
+ */
+const TIER_RANGE: [number, number][] = [[120, 400], [45, 200], [45, 200], [0, 300]];
+/** The carpet under the band's clumps: this share of the crop's height. */
+const UNDER_TOP = 0.8;
+/**
+ * The carpet, the whole field alike (Domen, 2026-12-16: no colour base), a little darker than the
+ * lit clumps on it: the crop's mass in its own shade. The ground under it is the shade at the
+ * stalks' feet, not brown soil, so no frame of soil shows round the crop.
+ */
+const CARPET_SHADE = 0.9;
+/** The clumps along a field's edge: this far apart, this far in from it. */
+const EDGE_ROW = 0.9;
+const EDGE_INSET = 0.35;
+const FEET_SHADE = 0.6;
 /** Why a cell is not in the field. */
 const OUTLINE = 1;
 const ROAD = 2;
@@ -136,6 +149,13 @@ export class Fields {
   area = 0;
   /** Each field's outline (x, z pairs), for tests and for what is placed after. */
   readonly outlines: number[][] = [];
+  /**
+   * Jogs in the fields' edges near a road (`edgeJogs`): where each is (x, z). A field's edge along
+   * the road runs straight or follows the road, so this stays empty (countryside.test.ts).
+   */
+  readonly jogs: number[] = [];
+  /** Front points left more than 0.4 m behind the clear line beside one on it (x, z): where something stands. */
+  readonly ragged: number[] = [];
 
   constructor(readonly site: Site) {
     this.rng = mulberry32(site.route.def.seed + 7717);
@@ -310,17 +330,25 @@ export class Fields {
       }
     }
     if (cells * cu * cv < minCells * CELL * CELL) return false;
-    // Nothing built in it: drop cells under a house, yard or car park (checked per 10 m block).
+    // Nothing built in it: drop the cells under a house, yard or car park. Checked per 10 m block,
+    // then cell by cell in a block that has something (a whole block dropped left a 10 m notch
+    // in the field's edge wherever a post or a verge reservation touched it).
     const block = Math.max(1, Math.round(10 / Math.max(cu, cv)));
+    const yaw = Math.atan2(-az, ax);
     for (let j = 0; j < nv; j += block) {
       for (let i = 0; i < nu; i += block) {
         const u = u0 + (i + block / 2) * cu;
         const v = v0 + (j + block / 2) * cv;
-        if (site.free(toX(u, v), toZ(u, v), 0, block * cu, block * cv)) continue;
+        if (site.free(toX(u, v), toZ(u, v), yaw, block * cu, block * cv)) continue;
         for (let jj = j; jj < Math.min(nv, j + block); jj++) {
           for (let ii = i; ii < Math.min(nu, i + block); ii++) {
-            inside[jj * nu + ii] = 0;
-            why[jj * nu + ii] = OTHER;
+            const k = jj * nu + ii;
+            if (!inside[k]) continue;
+            const cu1 = u0 + (ii + 0.5) * cu;
+            const cv1 = v0 + (jj + 0.5) * cv;
+            if (site.free(toX(cu1, cv1), toZ(cu1, cv1), yaw, cu, cv)) continue;
+            inside[k] = 0;
+            why[k] = OTHER;
           }
         }
       }
@@ -443,10 +471,12 @@ export class Fields {
       return k;
     };
     const heights = new Float32Array((nu + 1) * (nv + 1)).fill(NaN);
+    // Corner heights on the drawn grass, each raised by `rise` (set below, before anything is drawn).
+    const rise = new Float32Array((nu + 1) * (nv + 1));
     const vh = (i: number, j: number) => {
       const k = vertex(i, j);
       if (heights[k] !== heights[k]) heights[k] = this.h(toX(pu[k], pv[k]), toZ(pu[k], pv[k]));
-      return heights[k];
+      return heights[k] + rise[k];
     };
     const P = (i: number, j: number, y: number): [number, number, number] => {
       const k = vertex(i, j);
@@ -463,6 +493,95 @@ export class Fields {
       }
       return inPoly(quad, u, v);
     };
+    // Every edge vertex placed (snapped), then the stairs left on the edges eased straight.
+    const loops = traceLoops(inside, nu, nv);
+    for (const loop of loops) for (const k of loop) vertex(k % (nu + 1), Math.floor(k / (nu + 1)));
+    for (const loop of loops) smoothStairs(loop, pu, pv);
+    // The front along the road as one line: an edge vertex a little behind the clear line, next
+    // to one on it, is pulled onto it too (a cell kept out by a post or a bump of the verge left
+    // the front a metre back there, a ragged strip of verge). Not where something stands.
+    const front = ROAD_CLEAR + 0.3;
+    const pull = 1.2 * Math.max(cu, cv);
+    for (let pass = 0; pass < 3; pass++) {
+      for (const loop of loops) {
+        const n = loop.length;
+        for (let a = 0; a < n; a++) {
+          const k = loop[a];
+          const d = roadD(pu[k], pv[k]);
+          if (!(d > front + 0.15 && d < front + pull)) continue;
+          const kp = loop[(a + n - 1) % n];
+          const kn = loop[(a + 1) % n];
+          if (Math.min(roadD(pu[kp], pv[kp]), roadD(pu[kn], pv[kn])) > front + 0.3) continue;
+          let u = pu[k];
+          let v = pv[k];
+          for (let it = 0; it < 3; it++) {
+            const e = roadD(u, v);
+            const gu = (roadD(u + 0.5, v) - e) * 2;
+            const gv = (roadD(u, v + 0.5) - e) * 2;
+            const g2 = gu * gu + gv * gv;
+            if (g2 < 0.25) break;
+            u += (gu * (front - e)) / g2;
+            v += (gv * (front - e)) / g2;
+          }
+          if (Math.abs(roadD(u, v) - front) > 0.3 || Math.hypot(u - pu[k], v - pv[k]) > pull) continue;
+          if (!site.free(toX(u, v), toZ(u, v), 0, 0.6, 0.6)) continue;
+          if (site.field.onSideRoad(toX(u, v), toZ(u, v), SIDE_CLEAR)) continue;
+          // Not where it would fold a corner of the field into a sliver.
+          const kpp = loop[(a + n - 2) % n];
+          const knn = loop[(a + 2) % n];
+          const sharp = () => {
+            const pt = (q: number): [number, number] => [pu[q], pv[q]];
+            return Math.max(Math.abs(turn(pt(kpp), pt(kp), pt(k)) || 0), Math.abs(turn(pt(kp), pt(k), pt(kn)) || 0), Math.abs(turn(pt(k), pt(kn), pt(knn)) || 0));
+          };
+          const before = sharp();
+          const ou = pu[k];
+          const ov = pv[k];
+          pu[k] = u;
+          pv[k] = v;
+          if (sharp() > Math.max(before, 0.6)) {
+            pu[k] = ou;
+            pv[k] = ov;
+          }
+        }
+      }
+    }
+    for (const loop of loops) {
+      const n = loop.length;
+      for (let a = 0; a < n; a++) {
+        const k = loop[a];
+        const d = roadD(pu[k], pv[k]);
+        if (!(d > front + 0.4 && d < front + pull)) continue;
+        const kp = loop[(a + n - 1) % n];
+        const kn = loop[(a + 1) % n];
+        if (Math.min(roadD(pu[kp], pv[kp]), roadD(pu[kn], pv[kn])) < front + 0.15) this.ragged.push(toX(pu[k], pv[k]), toZ(pu[k], pv[k]));
+      }
+    }
+    this.edgeJogs(loops, (k) => [toX(pu[k], pv[k]), toZ(pu[k], pv[k])], minRoad);
+    // The grass mesh folds between the field's corners (its own triangles do not line up with the
+    // field's cells), and on a slope a fold stood up to a metre through the field's flat cells
+    // (grass in holes in a ploughed field). Each cell's corners are raised by what pokes through it
+    // at its centre and edge midpoints: shared corners, so the surface stays whole.
+    for (let j = 0; j < nv; j++) {
+      for (let i = 0; i < nu; i++) {
+        if (!inside[j * nu + i]) continue;
+        const ks = [vertex(i, j), vertex(i + 1, j), vertex(i + 1, j + 1), vertex(i, j + 1)];
+        const hs = [vh(i, j), vh(i + 1, j), vh(i + 1, j + 1), vh(i, j + 1)];
+        let poke = 0;
+        const probe = (a: number, b: number) => {
+          const u = (pu[ks[a]] + pu[ks[b]]) / 2;
+          const v = (pv[ks[a]] + pv[ks[b]]) / 2;
+          poke = Math.max(poke, this.h(toX(u, v), toZ(u, v)) - (hs[a] + hs[b]) / 2);
+        };
+        // The edges, and the diagonal the cell is split along (its centre).
+        probe(0, 1);
+        probe(1, 2);
+        probe(2, 3);
+        probe(3, 0);
+        probe(0, 2);
+        if (poke <= 0.01) continue;
+        for (const k of ks) rise[k] = Math.max(rise[k], poke);
+      }
+    }
     const rng = this.rng;
     const soil = new Builder();
     const carpet = new Builder();
@@ -470,7 +589,6 @@ export class Fields {
     const groundColour = crop === 'meadow' ? MEADOW : SOIL;
     const band = minRoad + BAND;
     const bandCells: number[] = [];
-    const rimCells: number[] = [];
     for (let j = 0; j < nv; j++) {
       for (let i = 0; i < nu; i++) {
         if (!inside[j * nu + i]) continue;
@@ -481,14 +599,21 @@ export class Fields {
           soil.quad(P(i, j, vh(i, j) + lift(j)), P(i + 1, j, vh(i + 1, j) + lift(j)), P(i + 1, j + 1, vh(i + 1, j + 1) + lift(j + 1)), P(i, j + 1, vh(i, j + 1) + lift(j + 1)), col, rng);
           continue;
         }
-        soil.quad(P(i, j, vh(i, j) + 0.05), P(i + 1, j, vh(i + 1, j) + 0.05), P(i + 1, j + 1, vh(i + 1, j + 1) + 0.05), P(i, j + 1, vh(i, j + 1) + 0.05), groundColour, rng);
+        soil.quad(P(i, j, vh(i, j) + 0.05), P(i + 1, j, vh(i + 1, j) + 0.05), P(i + 1, j + 1, vh(i + 1, j + 1) + 0.05), P(i, j + 1, vh(i, j + 1) + 0.05), look ? shade(look.colour, FEET_SHADE) : groundColour, rng);
         if (!look) continue;
         const inBand = dist[j * nu + i] < band;
         if (inBand) bandCells.push(i, j);
-        else if (edgeVertex(i, j) || edgeVertex(i + 1, j) || edgeVertex(i, j + 1) || edgeVertex(i + 1, j + 1)) rimCells.push(i, j);
-        // The carpet: low inside the band (the clumps hide it near; it shows when they are hidden far away).
-        const top = inBand ? look.top * 0.55 : look.top;
-        const ch = (ii: number, jj: number) => vh(ii, jj) + (edgeVertex(ii, jj) ? top * 0.5 : top - 0.06 + (rng() - 0.6) * 0.08);
+        // The carpet: under the band's clumps nearly as high as they are, behind the band the
+        // crop itself; down to the ground at the field's edge (raised there it floated, and the
+        // ground under it showed as a frame), where the edge clumps stand over it.
+        const top = inBand ? look.top * UNDER_TOP : look.top;
+        // At the field's edge the carpet rises from the stalks' shaded feet (coloured per corner:
+        // by cell, the shade would follow the grid in steps along an edge at an angle to it).
+        const lit = shade(look.colour, CARPET_SHADE);
+        const feet = shade(look.colour, FEET_SHADE);
+        const peakColour = look.peakColour !== undefined ? shade(look.peakColour, CARPET_SHADE) : lit;
+        const cAt = (ii: number, jj: number) => (edgeVertex(ii, jj) ? feet : lit);
+        const ch = (ii: number, jj: number) => vh(ii, jj) + (edgeVertex(ii, jj) ? 0.07 : top - 0.06 + (rng() - 0.6) * 0.08);
         const p00 = P(i, j, ch(i, j));
         const p10 = P(i + 1, j, ch(i + 1, j));
         const p11 = P(i + 1, j + 1, ch(i + 1, j + 1));
@@ -498,16 +623,49 @@ export class Fields {
         const um = (pu[k00] + pu[k11]) / 2 + (rng() - 0.5) * 0.3 * cu;
         const vm = (pv[k00] + pv[k11]) / 2 + (rng() - 0.5) * 0.3 * cv;
         const pk: [number, number, number] = [toX(um, vm), (vh(i, j) + vh(i + 1, j + 1)) / 2 + top + look.peak * (0.5 + rng() * 0.7) * (inBand ? 0.5 : 1), toZ(um, vm)];
-        carpet.tri(p00, p10, pk, look.colour, rng, look.peakColour);
-        carpet.tri(p10, p11, pk, look.colour, rng, look.peakColour);
-        carpet.tri(p11, p01, pk, look.colour, rng, look.peakColour);
-        carpet.tri(p01, p00, pk, look.colour, rng, look.peakColour);
+        const c00 = cAt(i, j);
+        const c10 = cAt(i + 1, j);
+        const c11 = cAt(i + 1, j + 1);
+        const c01 = cAt(i, j + 1);
+        carpet.tri3(p00, p10, pk, c00, c10, peakColour, rng);
+        carpet.tri3(p10, p11, pk, c10, c11, peakColour, rng);
+        carpet.tri3(p11, p01, pk, c11, c01, peakColour, rng);
+        carpet.tri3(p01, p00, pk, c01, c00, peakColour, rng);
       }
     }
     // Soil and carpet are static: baked into the scenery batch.
     soil.addTo(site, 'ground');
     carpet.addTo(site, 'foliage');
-    if (look) this.clumpsFor(look, bandCells, rimCells, { nu, u0, v0, ax, az, toX, toZ, minRoad, dist, inCell, vh });
+    // A row of clumps along the drawn edge, all round: the lattice's clumps stop in steps along
+    // an edge at an angle to it (a sawtooth of crop with the ground between), this row is the edge.
+    const edgeRow: number[] = [];
+    if (look) {
+      for (const loop of loops) {
+        const n = loop.length;
+        for (let a = 0; a < n; a++) {
+          const k0 = loop[a];
+          const k1 = loop[(a + 1) % n];
+          const du = pu[k1] - pu[k0];
+          const dv = pv[k1] - pv[k0];
+          const len = Math.hypot(du, dv);
+          if (len < 0.05) continue;
+          // The inside is on the left of the walk.
+          const nu1 = -dv / len;
+          const nv1 = du / len;
+          const steps = Math.max(1, Math.round(len / EDGE_ROW));
+          for (let t = 0; t < steps; t++) {
+            const f = (t + 0.5) / steps;
+            const u = pu[k0] + du * f + nu1 * EDGE_INSET;
+            const v = pv[k0] + dv * f + nv1 * EDGE_INSET;
+            const ci = Math.floor((u - u0) / cu);
+            const cj = Math.floor((v - v0) / cv);
+            if (!at(ci, cj) && !at(Math.floor((u - nu1 * 0.3 - u0) / cu), Math.floor((v - nv1 * 0.3 - v0) / cv))) continue;
+            edgeRow.push(u, v);
+          }
+        }
+      }
+    }
+    if (look) this.clumpsFor(look, bandCells, edgeRow, { nu, u0, v0, ax, az, toX, toZ, minRoad, dist, inCell, vh });
     if (crop === 'meadow' && rng() < 0.7) this.balesIn(inside, nu, nv, u0, v0, cu, cv, toX, toZ, ax, az);
     this.count++;
     this.outlines.push(poly.flat());
@@ -515,16 +673,55 @@ export class Fields {
   }
 
   /**
-   * Clumps over the band along the road side, thinning with the distance from the road
-   * (`bandPitch`: 0.83 m apart in the first 6 m, 1.25 m to 20 m, then 1.6 m and a little bigger
-   * to 50 m), and one row round the carpet behind it; grouped in 25 m blocks, each drawn to its
-   * own distance.
+   * Walks the field's outline as drawn, merges its straight runs, and records each step within
+   * the band and 15 m behind it (what the rider sees close), or 8 m of a side road: two corners turning opposite ways, more
+   * than 35° each, with a side shorter than 6 m between them. A field's own corners, bevels and
+   * cut-outs round a house (long sides) do not count.
    */
-  private clumpsFor(look: CropLook, band: number[], rim: number[], g: ClumpGrid): void {
+  private edgeJogs(loops: number[][], xy: (k: number) => [number, number], minRoad: number): void {
+    const f = this.site.field;
+    for (const keys of loops) {
+      const loop = keys.map(xy);
+      if (loop.length < 4) continue;
+      {
+        // Drop points that are not corners (straight on within 12°) and repeated points.
+        const pts: [number, number][] = [];
+        for (let a = 0; a < loop.length; a++) {
+          const p = loop[(a + loop.length - 1) % loop.length];
+          const c = loop[a];
+          const q = loop[(a + 1) % loop.length];
+          const t = turn(p, c, q);
+          if (t === t && Math.abs(t) > 0.21) pts.push(c);
+        }
+        const m = pts.length;
+        const tAt = (a: number) => turn(pts[(a + m - 1) % m], pts[a % m], pts[(a + 1) % m]);
+        for (let a = 0; a < m; a++) {
+          const c = pts[a];
+          const q = pts[(a + 1) % m];
+          const t = tAt(a);
+          const u = tAt(a + 1);
+          // A step: this corner and the next turn opposite ways, more than 35° each, joined by a
+          // short side (a bevelled corner turns the same way twice and is not a step).
+          if (!(Math.abs(t) > 0.61 && Math.abs(u) > 0.61 && t * u < 0)) continue;
+          if (Math.hypot(q[0] - c[0], q[1] - c[1]) >= 6) continue;
+          const road = f.roadDistance(c[0], c[1]);
+          const side = f.sideRoadAt(c[0], c[1]);
+          if (road < minRoad + BAND + 15 || (side && side.d - side.half < 8)) this.jogs.push(c[0], c[1]);
+        }
+      }
+    }
+  }
+
+  /**
+   * Clumps over the band along the road side (`bandPitch`: 0.83 m apart in the first 6 m, 1.15 m
+   * to 50 m), and the row along the field's edge (`edge`, u, v pairs); grouped in 25 m blocks,
+   * each drawn to its own distance (`TIER_RANGE`).
+   */
+  private clumpsFor(look: CropLook, band: number[], edge: number[], g: ClumpGrid): void {
     if (!LodInstances.has(look.model)) return;
     const { nu, u0, v0, ax, az, toX, toZ, minRoad, dist, inCell } = g;
     const rng = this.rng;
-    // Groups by 25 m block and tier: 0 the front rows (near model), 1 the band, 2 its deep part, 3 the rim.
+    // Groups by 25 m block and tier: 0 the front rows, 1 the band, 3 the edge behind the band.
     const groups = new Map<number, number[]>();
     const put = (key: number, tier: number, x: number, z: number, s: number) => {
       let pts = groups.get(key * 4 + tier);
@@ -536,7 +733,6 @@ export class Fields {
       const j = band[k + 1];
       const back = dist[j * nu + i] - minRoad;
       const pitch = bandPitch(back);
-      const deep = back >= MID;
       const ua = u0 + i * CELL;
       const va = v0 + j * CELL;
       // On one lattice per pitch, so neighbouring cells line up.
@@ -547,15 +743,19 @@ export class Fields {
           if (!inCell(i, j, u, v)) continue;
           const x = toX(u, v);
           const z = toZ(u, v);
-          const tier = deep ? 2 : this.site.field.roadDistance(x, z) < minRoad + 3.4 ? 0 : 1;
-          put(Math.floor((u - u0) / 25) * 4096 + Math.floor((v - v0) / 25), tier, x, z, deep ? 1.12 + rng() * 0.2 : 0.9 + rng() * 0.22);
+          const tier = this.site.field.roadDistance(x, z) < minRoad + 3.4 ? 0 : 1;
+          put(Math.floor((u - u0) / 25) * 4096 + Math.floor((v - v0) / 25), tier, x, z, 0.95 + rng() * 0.22);
         }
       }
     }
-    for (let k = 0; k < rim.length; k += 2) {
-      const u = u0 + (rim[k] + 0.5) * CELL;
-      const v = v0 + (rim[k + 1] + 0.5) * CELL;
-      put(Math.floor((u - u0) / 40), 3, toX(u, v), toZ(u, v), 0.9 + rng() * 0.22);
+    for (let k = 0; k < edge.length; k += 2) {
+      const u = edge[k] + (rng() - 0.5) * 0.15;
+      const v = edge[k + 1] + (rng() - 0.5) * 0.15;
+      const x = toX(u, v);
+      const z = toZ(u, v);
+      const d = this.site.field.roadDistance(x, z);
+      const tier = d < minRoad + 3.4 ? 0 : d < minRoad + BAND ? 1 : 3;
+      put(Math.floor((u - u0) / 25) * 4096 + Math.floor((v - v0) / 25), tier, x, z, 0.92 + rng() * 0.2);
     }
     for (const [key, pts] of groups) {
       let cx = 0;
@@ -612,6 +812,8 @@ export class Fields {
   build(): THREE.Group {
     const g = new THREE.Group();
     g.name = 'fields';
+    // Dev: `scene.getObjectByName('fields').userData.fields` (outlines, jogs).
+    g.userData.fields = this;
     g.add(this.clumps.build(), this.bales.build());
     return g;
   }
@@ -620,6 +822,121 @@ export class Fields {
     this.clumps.update(eye);
     this.bales.update(eye);
   }
+}
+
+/**
+ * The outlines of a cell mask as loops of grid vertex keys (j × (nu + 1) + i), the inside on the
+ * left. A vertex where two loops touch corner to corner is walked once for each.
+ */
+export function traceLoops(inside: Uint8Array, nu: number, nv: number): number[][] {
+  const at = (i: number, j: number) => (i >= 0 && j >= 0 && i < nu && j < nv ? inside[j * nu + i] : 0);
+  const key = (i: number, j: number) => j * (nu + 1) + i;
+  const next = new Map<number, number[]>();
+  const add = (a: number, b: number) => {
+    const l = next.get(a);
+    if (l) l.push(b);
+    else next.set(a, [b]);
+  };
+  for (let j = 0; j < nv; j++) {
+    for (let i = 0; i < nu; i++) {
+      if (!at(i, j)) continue;
+      if (!at(i, j - 1)) add(key(i, j), key(i + 1, j));
+      if (!at(i + 1, j)) add(key(i + 1, j), key(i + 1, j + 1));
+      if (!at(i, j + 1)) add(key(i + 1, j + 1), key(i, j + 1));
+      if (!at(i - 1, j)) add(key(i, j + 1), key(i, j));
+    }
+  }
+  const loops: number[][] = [];
+  for (const start of [...next.keys()]) {
+    while (next.get(start)?.length) {
+      const loop: number[] = [];
+      let k = start;
+      do {
+        const l = next.get(k)!;
+        const n = l.pop()!;
+        if (!l.length) next.delete(k);
+        loop.push(k);
+        k = n;
+      } while (k !== start && next.has(k));
+      loops.push(loop);
+    }
+  }
+  return loops;
+}
+
+/**
+ * Eases the stairs out of an outline (Domen, 2026-12-16: fields zigzag along the road). A stair is
+ * two corners turning opposite ways less than 6 m apart along the outline: its stretch is moved
+ * toward its neighbours a few times over (positions in pu, pv, by vertex key), which lays a run
+ * of steps onto one straight or gently curving line. The field's own corners and the sides of a
+ * cut-out round a house (long sides) stay where they are.
+ */
+export function smoothStairs(loop: number[], pu: Float32Array, pv: Float32Array): void {
+  const n = loop.length;
+  if (n < 6) return;
+  const U = loop.map((k) => pu[k]);
+  const V = loop.map((k) => pv[k]);
+  const len = (a: number) => Math.hypot(U[(a + 1) % n] - U[a], V[(a + 1) % n] - V[a]);
+  const corners: { a: number; t: number }[] = [];
+  for (let a = 0; a < n; a++) {
+    const p = (a + n - 1) % n;
+    const q = (a + 1) % n;
+    const t = turn([U[p], V[p]], [U[a], V[a]], [U[q], V[q]]);
+    if (t === t && Math.abs(t) > 0.6) corners.push({ a, t });
+  }
+  if (corners.length < 2) return;
+  const flag = new Uint8Array(n);
+  for (let m = 0; m < corners.length; m++) {
+    const c = corners[m];
+    const d = corners[(m + 1) % corners.length];
+    if (c.t * d.t >= 0) continue;
+    let along = 0;
+    for (let a = c.a; a !== d.a; a = (a + 1) % n) along += len(a);
+    if (along >= 6) continue;
+    for (let a = c.a; ; a = (a + 1) % n) {
+      flag[a] = 1;
+      if (a === d.a) break;
+    }
+  }
+  const u = new Float64Array(n);
+  const v = new Float64Array(n);
+  for (let it = 0; it < 8; it++) {
+    for (let a = 0; a < n; a++) {
+      if (!flag[a]) continue;
+      const p = (a + n - 1) % n;
+      const q = (a + 1) % n;
+      u[a] = U[a] * 0.5 + (U[p] + U[q]) * 0.25;
+      v[a] = V[a] * 0.5 + (V[p] + V[q]) * 0.25;
+    }
+    for (let a = 0; a < n; a++) {
+      if (!flag[a]) continue;
+      U[a] = u[a];
+      V[a] = v[a];
+    }
+  }
+  for (let a = 0; a < n; a++) {
+    if (!flag[a]) continue;
+    pu[loop[a]] = U[a];
+    pv[loop[a]] = V[a];
+  }
+}
+
+/** A colour this much darker. */
+function shade(hex: number, k: number): number {
+  const r = Math.round(((hex >> 16) & 255) * k);
+  const g = Math.round(((hex >> 8) & 255) * k);
+  const b = Math.round((hex & 255) * k);
+  return (r << 16) | (g << 8) | b;
+}
+
+/** The turn at c going p → c → q, radians (NaN where a side has no length). */
+function turn(p: [number, number], c: [number, number], q: [number, number]): number {
+  const ax = c[0] - p[0];
+  const az = c[1] - p[1];
+  const bx = q[0] - c[0];
+  const bz = q[1] - c[1];
+  if (Math.hypot(ax, az) < 0.05 || Math.hypot(bx, bz) < 0.05) return NaN;
+  return Math.atan2(ax * bz - az * bx, ax * bx + az * bz);
 }
 
 /** Point in polygon (even-odd), polygon as [u, v] pairs. */
@@ -664,6 +981,22 @@ export class Builder {
       return;
     }
     for (let k = 0; k < 3; k++) this.col.push(this.c.r, this.c.g, this.c.b);
+  }
+
+  /** A triangle with a colour per corner (one shared random brightness), faces up. */
+  tri3(a: [number, number, number], b: [number, number, number], c: [number, number, number], ca: number, cb: number, cc: number, rng: () => number): void {
+    const ux = b[0] - a[0];
+    const uz = b[2] - a[2];
+    const vx = c[0] - a[0];
+    const vz = c[2] - a[2];
+    const up = uz * vx - ux * vz;
+    const [p, q, cp, cq] = up >= 0 ? [b, c, cb, cc] : [c, b, cc, cb];
+    this.pos.push(...a, ...p, ...q);
+    const j = 1 + (rng() - 0.5) * 0.12;
+    for (const col of [ca, cp, cq]) {
+      this.c.set(col).multiplyScalar(j);
+      this.col.push(this.c.r, this.c.g, this.c.b);
+    }
   }
 
   quad(a: [number, number, number], b: [number, number, number], c: [number, number, number], d: [number, number, number], colour: number, rng: () => number): void {

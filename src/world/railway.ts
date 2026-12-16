@@ -623,7 +623,8 @@ const ARM_WARN = 420;
 const DECK_HALF = 1.45;
 /** St Andrew's crosses a bit over life size, like the road signs (`GROW` in routeSigns.ts). */
 const GROW_CROSS = 1.25;
-const RUBBER = 0x4a4845;
+/** The crossing's surface: the road's own asphalt (road.ts `C.asphalt`), so road and crossing are one. */
+const APRON = 0x6a6866;
 const RAIL = 0xc4c9cc;
 const GROOVE = 0x1e1d1b;
 const RED = 0xc8202a;
@@ -635,9 +636,8 @@ let deckMat: THREE.Material | null = null;
 /** The deck lies on the asphalt: it needs the road's depth offset, or the road draws over it far off. */
 function deckMaterial(): THREE.Material {
   if (!deckMat) {
-    const m = material('matte').clone();
-    Object.assign(m, ON_ROAD_DEPTH);
-    deckMat = keepShared(m);
+    // The road's own material (road.ts buildRoad), drawn over it.
+    deckMat = keepShared(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.4, ...ON_ROAD_DEPTH }));
   }
   return deckMat;
 }
@@ -810,8 +810,8 @@ export class Railways {
   }
 
   /**
-   * A level crossing over the track's gap s0..s1: a rubber deck at the road's height with the rails
-   * set in it, and on each side of the road, for the traffic coming to it, a half barrier, a St
+   * A level crossing over the track's gap s0..s1: a deck of the road's own asphalt at the road's
+   * height with the rails set in it (on the asphalt only the rails and grooves), and on each side of the road, for the traffic coming to it, a half barrier, a St
    * Andrew's cross and a lamp box. A gap the line does not cross the road in gets nothing.
    */
   private levelCrossing(L: Line, s0: number, s1: number): void {
@@ -836,10 +836,15 @@ export class Railways {
     const pos: number[] = [];
     const col: number[] = [];
     const c = new THREE.Color();
-    const strip = (lat0: number, lat1: number, lift: number, hex: number, drop: number) => {
+    // `offRoad`: only where the asphalt is not (on the road the road itself is the surface).
+    const strip = (lat0: number, lat1: number, lift: number, hex: number, drop: number, offRoad = false) => {
       c.setHex(hex);
       for (let s = s0; s < s1 - 0.01; s += 1) {
         const e = Math.min(s1, s + 1);
+        if (offRoad) {
+          L.line.at((s + e) / 2, _rear);
+          if (field.roadDistance(_rear.x, _rear.z) < ROAD_HALF_WIDTH - DECK_HALF - 0.1) continue;
+        }
         const A = this.deckPoint(L, s, lat0, lift);
         const B = this.deckPoint(L, s, lat1, lift);
         const C = this.deckPoint(L, e, lat1, lift);
@@ -860,7 +865,7 @@ export class Railways {
       }
     };
     const g = 0.7175;
-    strip(-DECK_HALF, DECK_HALF, 0, RUBBER, 0.6);
+    strip(-DECK_HALF, DECK_HALF, 0, APRON, 0.6, true);
     for (const side of [-1, 1]) {
       strip(side * g - 0.036, side * g + 0.036, 0.012, RAIL, 0);
       // The flangeway: a dark groove on the inside of each rail.
