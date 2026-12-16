@@ -141,11 +141,11 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
   Where a real line crosses the ridden road (`crossingsOf`: it changes sides there) its profile is
   pinned to the road's height, rail tops flush with the asphalt, easing away at no more than 3 %
   (`pinProfile`); a line that cannot join two crossings at that grade is left out. Where the road
-  itself is a bridge the line runs on under it, no crossing. The track stops 4 m from the road's
-  edge and a deck with the rails and flangeways set in it fills the gap. Beside the road the deck is
-  the track bed's own light grey in the track's material, cut exactly at the asphalt's edge; on
-  the asphalt the road itself is the surface, with only the rails and grooves set in it (Domen,
-  2026-12-16: bed grey beside the road, road grey where the rails cross it). One set of barriers for the tracks that cross together (a double line): on
+  itself is a bridge the line runs on under it, no crossing. The track runs on right up to the road
+  on every side: its pieces go on under the road, every vertex over the asphalt pushed under the
+  road's top (`UNDER_TOP`), and on the asphalt the crossing's own rails and grooves are drawn on
+  the road (Domen, 2026-12-16: sleepers all the way to the road, nothing of them above it). In a
+  town the pavement stops at the track (`Railways.roadGaps` → `buildSettlements`). One set of barriers for the tracks that cross together (a double line): on
   each side, for the traffic coming in, a half barrier (red and white arm), a St Andrew's cross
   and a lamp box, placed back until clear of every track. The arms come down when a train's front
   is 420 m off and go up once its tail is past. A level-crossing sign (gate in a red triangle; the

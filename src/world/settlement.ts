@@ -223,7 +223,7 @@ function board(site: Site, x: number, y: number, z: number, yaw: number, w: numb
 // --------------------------------------------------------------------------------------- towns
 
 /** Everything a town needs along its street. */
-function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Lights, signals: Signal[]): void {
+function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Lights, signals: Signal[], railGaps: [number, number][] = []): void {
   const { route, rng } = site;
   // A real hamlet or village is houses and yards, no lights, pavements or side street.
   if (town.real && town.real.front.length < REAL_VILLAGE) {
@@ -237,6 +237,12 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   const sc = town.mid ?? (town.s0 + town.s1) / 2;
   const half = (town.s1 - town.s0) / 2;
   const gaps: Record<number, [number, number][]> = { [-1]: [], [1]: [] };
+  // A railway crossing the street: no pavement, lamp or bench over its track (railway.ts `roadGaps`).
+  for (const [g0, g1] of railGaps) {
+    if (g1 < town.s0 - 6 || g0 > town.s1 + 6) continue;
+    gaps[-1].push([g0, g1]);
+    gaps[1].push([g0, g1]);
+  }
   const reserved: Record<number, [number, number][]> = { [-1]: [], [1]: [] };
   const id = lights.town(rng() * CYCLE);
   const top = (s: number) => site.roadY(s) + KERB;
@@ -1115,12 +1121,12 @@ function buildYards(site: Site, towns: TownSpan[], junctions: Junction[]): void 
 }
 
 /** Towns and country houses. Returns the traffic light stop lines for the traffic. `built` gets each town's building count (tests). */
-export function buildSettlements(site: Site, towns: TownSpan[], junctions: Junction[], built?: number[]): Signal[] {
+export function buildSettlements(site: Site, towns: TownSpan[], junctions: Junction[], built?: number[], railGaps: [number, number][] = []): Signal[] {
   const lights = new Lights();
   const signals: Signal[] = [];
   for (const town of towns) {
     const before = site.buildings;
-    buildTown(site, town, junctions, lights, signals);
+    buildTown(site, town, junctions, lights, signals, railGaps);
     built?.push(site.buildings - before);
   }
   buildYards(site, towns, junctions);

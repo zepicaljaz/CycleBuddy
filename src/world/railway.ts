@@ -6,7 +6,6 @@ import { mulberry32, smoothstep } from '../util/math';
 import { merge, paint } from './geometry';
 import { keepShared, material } from './materials';
 import { ON_ROAD_DEPTH } from './road';
-import { skyLit } from './skyLight';
 import { propAsset } from './propAssets';
 import type { Junction } from './scenery';
 import type { Site } from './site';
@@ -612,8 +611,13 @@ interface Crossing {
   s: number;
   roadS: number;
   reach: number;
+  /** Half the track bed's width measured along the road (its embankment, `BED_HALF`, at the crossing's angle). */
+  along: number;
   gate: Gate | null;
 }
+
+/** Half the track bed's width (rail_track's embankment, scripts/blender/railway.py `track`). */
+const BED_HALF = 2.4;
 
 /** A barrier arm up (radians from level) and how fast it moves (fraction of the way a second). */
 const ARM_UP = Math.PI * 0.47;
@@ -625,25 +629,18 @@ const DECK_HALF = 1.45;
 /** St Andrew's crosses a bit over life size, like the road signs (`GROW` in routeSigns.ts). */
 const GROW_CROSS = 1.25;
 /**
- * The crossing beside the road: the track bed's own grey (scripts/blender/railway.py `BALLAST`, its
- * top a shade lighter) in the track's material, so the bed runs on into the crossing; on the
- * asphalt the road itself is the surface, with only the rails set in it (Domen, 2026-12-16).
+ * At a level crossing the track's pieces run on under the road (Domen, 2026-12-16: sleepers right
+ * up to the road): over the asphalt and this far past its edge, no vertex above the road's centre
+ * line plus `UNDER_TOP`, so none shows through the asphalt; the crossing's rails are drawn on it.
  */
-const BED = 0x9d978e;
-const BED_SIDE = 0x948e86;
+const UNDER_REACH = 0.1;
+const UNDER_TOP = -0.04;
 const RAIL = 0xc4c9cc;
 const GROOVE = 0x1e1d1b;
 const RED = 0xc8202a;
 const WHITE = 0xf2f2ee;
 const POST = 0x8a8d90;
 const LAMP_BOX = 0x1a1a1a;
-
-let bedMat: THREE.Material | null = null;
-/** The track's material (`material('matte')`), with the road's depth offset: it meets the asphalt. */
-function bedMaterial(): THREE.Material {
-  if (!bedMat) bedMat = keepShared(skyLit(new THREE.MeshLambertMaterial({ vertexColors: true, ...ON_ROAD_DEPTH }), 1));
-  return bedMat;
-}
 
 let deckMat: THREE.Material | null = null;
 /** The deck lies on the asphalt: it needs the road's depth offset, or the road draws over it far off. */
@@ -741,7 +738,7 @@ export class Railways {
     const src = propAsset('rail_track')!;
     const srcFar = propAsset('rail_track', true)!;
     const pieces = Math.floor(line.length / TRACK_PIECE);
-    let batch: { s: number; near: boolean }[] = [];
+    let batch: { s: number; near: boolean; under: boolean }[] = [];
     const flushChunk = () => {
       if (!batch.length) return;
       const mid = line.at(batch[Math.floor(batch.length / 2)].s);
@@ -757,8 +754,14 @@ export class Railways {
         batch.forEach((b, k) => {
           const bent = bendTrackPiece(pos, line, b.s, outPos.subarray(k * count, (k + 1) * count));
           for (let v = 0; v < count; v += 3) {
-            bent[v] -= mid.x;
             bent[v + 1] -= SINK - 0.04;
+            // At a level crossing the track runs on under the road: nothing of it over the asphalt
+            // stands above the road's top (the crossing's own rails are drawn on it).
+            if (b.under) {
+              const nr = site.field.nearestRoad(bent[v], bent[v + 2]);
+              if (nr && nr.i < site.route.count && nr.d < ROAD_HALF_WIDTH + UNDER_REACH) bent[v + 1] = Math.min(bent[v + 1], site.route.y[nr.i] + UNDER_TOP);
+            }
+            bent[v] -= mid.x;
             bent[v + 2] -= mid.z;
           }
           outCol.set(col, k * count);
@@ -791,12 +794,14 @@ export class Railways {
         if (last && last[1] === k * TRACK_PIECE) last[1] = (k + 1) * TRACK_PIECE;
         else gaps.push([k * TRACK_PIECE, (k + 1) * TRACK_PIECE]);
       }
-      if (fl === 2 || fl === 3) {
+      if (fl === 2) {
         flushChunk();
         continue;
       }
       line.at(sm, _pose);
-      batch.push({ s: sm, near: site.field.roadDistance(_pose.x, _pose.z) < NEAR_BUILD });
+      const d = site.field.roadDistance(_pose.x, _pose.z);
+      // A piece next to a crossing reaches over the asphalt too where the line crosses at a slant.
+      batch.push({ s: sm, near: d < NEAR_BUILD, under: fl === 3 || d < TRACK_PIECE });
       if (batch.length >= CHUNK) flushChunk();
     }
     flushChunk();
@@ -823,8 +828,23 @@ export class Railways {
   }
 
   /**
-   * A level crossing over the track's gap s0..s1: beside the road the track bed in its own grey at
-   * the rails' height, on the asphalt the road itself, the rails set in both; and on each side of the road, for the traffic coming to it, a half barrier, a St
+   * Where the tracks cross the road, as road s spans (merged): a town's pavement stops there, so
+   * the track runs on to the road's edge (`buildSettlements`).
+   */
+  roadGaps(): [number, number][] {
+    const spans = this.crossings.map((c): [number, number] => [c.roadS - c.along, c.roadS + c.along]).sort((a, b) => a[0] - b[0]);
+    const out: [number, number][] = [];
+    for (const g of spans) {
+      const last = out[out.length - 1];
+      if (last && g[0] <= last[1]) last[1] = Math.max(last[1], g[1]);
+      else out.push([g[0], g[1]]);
+    }
+    return out;
+  }
+
+  /**
+   * A level crossing over the track's gap s0..s1 (the track's pieces run on under the road there):
+   * on the asphalt the rails and their grooves set in the road; and on each side of the road, for the traffic coming to it, a half barrier, a St
    * Andrew's cross and a lamp box. A gap the line does not cross the road in gets nothing.
    */
   private levelCrossing(L: Line, s0: number, s1: number): void {
@@ -849,10 +869,13 @@ export class Railways {
     const pos: number[] = [];
     const col: number[] = [];
     const c = new THREE.Color();
+    // Only over the asphalt: beside it the track's own rails run on to the road's edge.
     const strip = (lat0: number, lat1: number, lift: number, hex: number) => {
       c.setHex(hex);
-      for (let s = s0; s < s1 - 0.01; s += 1) {
-        const e = Math.min(s1, s + 1);
+      for (let s = s0; s < s1 - 0.01; s += 0.25) {
+        const e = Math.min(s1, s + 0.25);
+        const m = this.deckPoint(L, (s + e) / 2, (lat0 + lat1) / 2, 0);
+        if (field.roadDistance(m[0], m[2]) > ROAD_HALF_WIDTH + 0.2) continue;
         const A = this.deckPoint(L, s, lat0, lift);
         const B = this.deckPoint(L, s, lat1, lift);
         const C = this.deckPoint(L, e, lat1, lift);
@@ -861,90 +884,6 @@ export class Railways {
         for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
       }
     };
-    // The bed beside the road, on each side from the track's end to the asphalt's edge, cut
-    // exactly there (found per lateral line by halving), with its sides down into the ground.
-    const bedPos: number[] = [];
-    const bedCol: number[] = [];
-    const bedQuad = (p: number[], q: number[], r: number[], t: number[], hex: number) => {
-      c.setHex(hex);
-      bedPos.push(...p, ...q, ...r, ...p, ...r, ...t);
-      for (let k = 0; k < 6; k++) bedCol.push(c.r, c.g, c.b);
-    };
-    const offRoad = (s: number, lat: number) => {
-      const p = this.deckPoint(L, s, lat, 0);
-      return field.roadDistance(p[0], p[2]) - ROAD_HALF_WIDTH;
-    };
-    const LATS = [-DECK_HALF, -DECK_HALF / 2, 0, DECK_HALF / 2, DECK_HALF];
-    for (const [from, to] of [[s0, sc], [s1, sc]]) {
-      // Where each lateral line reaches the asphalt (the whole run when it never does).
-      const ends = LATS.map((lat) => {
-        if (offRoad(from, lat) <= 0) return from;
-        if (offRoad(to, lat) > 0) return to;
-        let a = from;
-        let b = to;
-        for (let it = 0; it < 18; it++) {
-          const m = (a + b) / 2;
-          if (offRoad(m, lat) > 0) a = m;
-          else b = m;
-        }
-        return (a + b) / 2;
-      });
-      const steps = Math.max(1, Math.ceil(Math.max(...ends.map((e) => Math.abs(e - from)))));
-      for (let l = 0; l < LATS.length - 1; l++) {
-        const la = LATS[l];
-        const lb = LATS[l + 1];
-        for (let k = 0; k < steps; k++) {
-          const t0 = k / steps;
-          const t1 = (k + 1) / steps;
-          const A = this.deckPoint(L, from + (ends[l] - from) * t0, la, 0);
-          const B = this.deckPoint(L, from + (ends[l + 1] - from) * t0, lb, 0);
-          const C = this.deckPoint(L, from + (ends[l + 1] - from) * t1, lb, 0);
-          const D = this.deckPoint(L, from + (ends[l] - from) * t1, la, 0);
-          bedQuad(A, B, C, D, BED);
-        }
-      }
-      // The two long sides, down into the ground.
-      for (const [lat, end] of [[-DECK_HALF, ends[0]], [DECK_HALF, ends[LATS.length - 1]]]) {
-        for (let k = 0; k < steps; k++) {
-          const P = this.deckPoint(L, from + (end - from) * (k / steps), lat, 0);
-          const Q = this.deckPoint(L, from + (end - from) * ((k + 1) / steps), lat, 0);
-          bedQuad(P, Q, [Q[0], Q[1] - 0.6, Q[2]], [P[0], P[1] - 0.6, P[2]], BED_SIDE);
-          bedQuad(Q, P, [P[0], P[1] - 0.6, P[2]], [Q[0], Q[1] - 0.6, Q[2]], BED_SIDE);
-        }
-      }
-    }
-    if (bedPos.length) {
-      const bg = new THREE.BufferGeometry();
-      bg.setAttribute('position', new THREE.Float32BufferAttribute(bedPos, 3));
-      bg.setAttribute('color', new THREE.Float32BufferAttribute(bedCol, 3));
-      // Faces up whichever way the line runs: wound to face up one by one.
-      const a = bg.attributes.position.array as Float32Array;
-      for (let k = 0; k < a.length; k += 9) {
-        const ux = a[k + 3] - a[k];
-        const uz = a[k + 5] - a[k + 2];
-        const vx = a[k + 6] - a[k];
-        const vz = a[k + 8] - a[k + 2];
-        const uy = a[k + 4] - a[k + 1];
-        const vy = a[k + 7] - a[k + 1];
-        // Flat faces must point up; the sides are drawn both ways.
-        const ny = uz * vx - ux * vz;
-        const flat = Math.abs(uy) < 0.3 && Math.abs(vy) < 0.3;
-        if (flat && ny < 0) {
-          for (let q = 0; q < 3; q++) {
-            const t = a[k + 3 + q];
-            a[k + 3 + q] = a[k + 6 + q];
-            a[k + 6 + q] = t;
-          }
-        }
-      }
-      bg.computeVertexNormals();
-      bg.computeBoundingSphere();
-      const bed = new THREE.Mesh(bg, bedMaterial());
-      bed.name = 'level-crossing-bed';
-      bed.receiveShadow = true;
-      bed.matrixAutoUpdate = false;
-      this.group.add(bed);
-    }
     const g = 0.7175;
     for (const side of [-1, 1]) {
       strip(side * g - 0.036, side * g + 0.036, 0.012, RAIL);
@@ -968,7 +907,7 @@ export class Railways {
     const lx = Math.cos(_pose.heading);
     const lz = Math.sin(_pose.heading);
     const sin = Math.max(0.35, Math.abs(lx * route.tz[ri] - lz * route.tx[ri]));
-    this.crossings.push({ line: L, s: sc, roadS: ri * ROUTE_DS, reach: DECK_HALF / sin + 2.4, gate: null });
+    this.crossings.push({ line: L, s: sc, roadS: ri * ROUTE_DS, reach: DECK_HALF / sin + 2.4, along: BED_HALF / sin + 0.3, gate: null });
   }
 
   /**

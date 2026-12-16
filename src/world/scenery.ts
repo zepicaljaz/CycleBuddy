@@ -143,7 +143,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     const railways = new Railways(site, rail.paths);
     country.group.add(railways.group);
     country.update.push((dt, eye) => railways.update(dt, eye));
-    signals = buildSettlements(site, towns, junctions);
+    signals = buildSettlements(site, towns, junctions, undefined, railways.roadGaps());
     const fields = new Fields(site);
     buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
     placeMotorhomes(site, route.climbs);

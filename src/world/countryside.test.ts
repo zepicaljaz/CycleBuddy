@@ -15,7 +15,7 @@ import { Hayracks, planHayracks } from './hayracks';
 import { PowerLines, planPowerLines } from './powerLines';
 import { PROP_MODELS, registerPropAsset, toPropGeometry } from './propAssets';
 import { Props } from './props';
-import { planRailways } from './railway';
+import { planRailways, Railways } from './railway';
 import { ROUTE_DS } from '../routes/route';
 import { RAIL_TOP } from './trainMotion';
 import { placeRealObjects } from './realObjects';
@@ -203,6 +203,23 @@ describe('real roads: only what OpenStreetMap maps', () => {
       if (id === 'els-angels') {
         expect(r.rail.paths.some((p) => p.crossings?.length), 'level crossings').toBe(true);
         expect(r.signs.some((g) => g.face === 'railgate'), 'level crossing sign').toBe(true);
+        // The track runs on under the road at a crossing: nothing of it above the asphalt.
+        const rails = new Railways(r.site, r.rail.paths);
+        let under = 0;
+        rails.group.traverse((o) => {
+          if (!(o instanceof THREE.Mesh) || !o.name.startsWith('rail-track')) return;
+          const a = o.geometry.getAttribute('position').array as Float32Array;
+          for (let k = 0; k < a.length; k += 3) {
+            const x = a[k] + o.position.x;
+            const z = a[k + 2] + o.position.z;
+            const nr = r.field.nearestRoad(x, z);
+            if (!nr || nr.i >= route.count || nr.d >= ROAD_HALF_WIDTH) continue;
+            under++;
+            expect(a[k + 1], `track vertex over the asphalt at ${nr.i * ROUTE_DS} m`).toBeLessThan(route.y[nr.i] + 0.015);
+          }
+        });
+        expect(under, 'track pieces run on under the road').toBeGreaterThan(0);
+        expect(rails.roadGaps().length).toBeGreaterThan(0);
       }
       (globalThis as { process?: { stdout: { write(s: string): void } } }).process?.stdout.write(`${id}: ${Math.round(ms)} ms, lines ${r.lines.count}, rail ${r.rail.paths.length}, turbines ${r.turbines.count}, fields ${r.fields.count}, vines ${r.vines.count}, signs ${r.signs.length}\n`);
     });
