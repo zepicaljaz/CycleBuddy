@@ -31,6 +31,34 @@ const CABLE_RANGE = 3000;
 
 let cableMat: THREE.LineBasicMaterial | null = null;
 
+/**
+ * Cables are one-pixel lines, so far away a dark line reads far too heavy (Domen, 2026-12-16).
+ * Close up dark and solid; from CABLE_NEAR out they turn to a pale haze grey and fade, nearly
+ * gone by CABLE_FAR, as a 3 cm wire is in real life.
+ */
+const CABLE_NEAR = 90;
+const CABLE_FAR = 1100;
+
+function cableMaterial(): THREE.LineBasicMaterial {
+  const m = new THREE.LineBasicMaterial({ color: 0x34373a, transparent: true, opacity: 0.85, depthWrite: false });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vCableDist;')
+      .replace('#include <project_vertex>', '#include <project_vertex>\nvCableDist = -mvPosition.z;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying float vCableDist;`)
+      .replace(
+        '#include <opaque_fragment>',
+        `float cableFar = smoothstep(${CABLE_NEAR.toFixed(1)}, ${CABLE_FAR.toFixed(1)}, vCableDist);
+        outgoingLight = mix(outgoingLight, vec3(0.72, 0.74, 0.76), cableFar);
+        diffuseColor.a *= mix(1.0, 0.1, cableFar);
+        #include <opaque_fragment>`,
+      );
+  };
+  m.customProgramCacheKey = () => 'power-cables-fade';
+  return m;
+}
+
 interface Line {
   towers: { x: number; y: number; z: number; yaw: number; scale: number }[];
   cables: THREE.LineSegments | null;
@@ -128,7 +156,7 @@ export class PowerLines {
         }
       }
     }
-    if (!cableMat) cableMat = keepShared(new THREE.LineBasicMaterial({ color: 0x34373a, transparent: true, opacity: 0.85 }));
+    if (!cableMat) cableMat = keepShared(cableMaterial());
     const geom = new THREE.BufferGeometry();
     // Kept relative to the first tower, for precision far from the origin.
     const o = line.towers[0];

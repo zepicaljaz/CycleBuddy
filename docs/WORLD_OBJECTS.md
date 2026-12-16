@@ -33,18 +33,30 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
   the road come first). Field vertices sit on the drawn ground mesh (`meshY`, corners cached per
   field).
 - Crops per world from the table (`crops`): wheat, maize, rapeseed, sunflower, ploughed land,
-  meadow with hay bales. The near band is crop clumps, behind it a crop carpet.
+  meadow with hay bales. Crop clumps (full detail to 95 m, far models to 560 m) fill the band
+  within 20 m (`BAND`) of the field's road side, so the second row in from the road is never the
+  flat carpet; the first 6 m (`DENSE`) are three clumps a cell, the rest two. Behind the band a
+  crop carpet.
 - The old coloured plots under the farms and mills are gone. A farm gets a ploughed field behind
-  the yard, and 70 % of the time a crop field (`buildFarms`).
+  the yard, and 70 % of the time a crop field (`buildFarms`). The farm's tractor drives up and down
+  the ploughed field (nose first along its path, tilted with the ground under its wheels) only
+  where that field is even (`evenGround`: under 6 % and no bump); the parked one only on a level
+  pad. No tractor on a hillside.
 - Real roads: OSM `landuse=farmland` / `meadow` near the road (within 320 m), crop picked by
   country (`countryCrops` in `realObjects.ts`).
 
 ## Vineyards (`world/vineyards.ts`)
 
-- Sunny slopes (south, east, west; never north), below the farmland's upper limit, rows straight
-  down the slope (on flatter land along the parcel's long side).
-- `bigVineyards` (both Vineyard Hills, `hills` and `vintner-hills`): whole hillsides in parcels
-  with a track between them. Other warm worlds: a plot or two now and then.
+- Vineyards come as estates: a farmhouse by the road with a gravel lane, and its parcels in a
+  block behind it (ranks back from the road, files along it, 4 m tracks between), so it is clear
+  which house a vineyard belongs to. All rows of an estate run the same way, down the slope at
+  its middle.
+- Sunny slopes (south, east, west; never north; 4-32 % at the estate's middle), below the
+  farmland's upper limit. A parcel with a river or lake between it and the house, or water or a
+  slope over 45 % inside it, is left out: no estate on both banks of a river.
+- `bigVineyards` (both Vineyard Hills, `hills` and `vintner-hills`): estates of 2-3 ranks by 3-4
+  files of 55-80 m parcels, 200-550 m apart. Other warm worlds: a small estate (1-2 by 1-2
+  parcels) every 0.7-1.8 km of suitable slope.
 - Real roads: OSM `landuse=vineyard`, e.g. Mont Ventoux from Bédoin (the vineyards at the foot).
 
 ## Hayracks (`world/hayracks.ts`)
@@ -59,6 +71,8 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
 - One or two lines a world, crossing the road roughly square to it away from towns and bends,
   1.5-2.6 km each way, pylons 280-380 m apart. Cables hidden beyond 3 km. Seen now and then, not
   all the time.
+- Cables are one-pixel lines, so they fade with distance (`cableMaterial`): dark and solid within
+  90 m, then lighter grey and fainter, nearly gone by 1.1 km.
 - Real roads: OSM `power=line` on `power=tower` nodes, tower by tower (low lines on poles are
   left out). Pylon size from the `voltage` tag (`towerScale`).
 
@@ -66,8 +80,9 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
 
 - About ten worlds (the open ridges and plateaus: Apennine Spine, Jura Crest, Lowlands, Levante,
   Eagle Sierra, Shepherd Road, Eifel, Curlew Moor, Heron Estuary, Jura). One group a world.
-- The group stands on a crest 400-1600 m from the road, turbines 260-340 m apart in a row square
-  to the wind. All face the same wind. Rotors turn (`WIND_TURBINE_SPIN`) within 6 km.
+- The group stands on a rise 160-520 m from the road, where the rider sees it (on far hills they
+  were barely visible), turbines 260-340 m apart in a row square to the wind, none further than
+  750 m from the road. All face the same wind. Rotors turn (`WIND_TURBINE_SPIN`) within 6 km.
 - Real roads: OSM `generator:source=wind`, only where OSM shows a big turbine (output from
   500 kW, 50 m tall or a 30 m rotor) or a group (two more within 1.5 km). A lone generator with
   no size is often a small one on a hut or farm, and the model is a big one, so it is left out
@@ -122,6 +137,9 @@ the same road) get signs for the way up only.
   of 7 % or more, **falling rocks** where a cliff rises over the road (at most every 2.5 km),
   **give way** at generated side roads.
 - The faces are painted on one canvas atlas, posts merged per 600 m cell, drawn within 1.5 km.
+  Signs are drawn 1.45 times life size (`GROW`) so they can be read from the saddle; their backs
+  are dark galvanised grey, never a blank white board.
+- The old blank white boards at generated junctions are gone; the give-way here replaces them.
 
 ## Tests
 

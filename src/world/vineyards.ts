@@ -3,6 +3,8 @@ import type { Countryside } from '../routes/countryside';
 import { ROUTE_DS } from '../routes/route';
 import { mulberry32 } from '../util/math';
 import { Builder, inPoly } from './fields';
+import { building } from './buildings';
+import { gravelLane } from './farms';
 import { DISTANT, LodInstances, standOnSlope } from './lodInstances';
 import type { TownSpan } from './scenery';
 import { EDGE, Frame, type Site } from './site';
@@ -206,9 +208,12 @@ export class Vineyards {
 }
 
 /**
- * Vineyards along a generated world or landscape loop: on the sunny slopes beside the road,
- * below the farmland's upper limit. A big-vineyard world (Vineyard Hills) covers whole hillsides
- * in parcels with a track between them; elsewhere a plot or two now and then.
+ * Vineyards along a generated world or landscape loop, as estates: a farmhouse by the road with
+ * its lane, and behind it one block of parcels on the sunny slope, all rows running the same way
+ * (down the estate's slope), a 4 m track between parcels. An estate stays on its house's bank: a
+ * parcel the house would reach only across a river or lake is left out (Domen, 2026-12-16:
+ * "more organized, each vineyard with a building, never across the river"). A big-vineyard
+ * world (Vineyard Hills) has big estates often; elsewhere a small one now and then.
  */
 export function planVineyards(site: Site, vines: Vineyards, towns: TownSpan[], cs: Countryside): void {
   const share = cs.vineyards ?? 0;
@@ -218,54 +223,96 @@ export function planVineyards(site: Site, vines: Vineyards, towns: TownSpan[], c
   const big = !!cs.bigVineyards;
   const limit = route.def.scenery.treeline - (big ? 250 : 400);
   let s = 200 + rng() * 300;
-  while (s < route.length - 200) {
+  while (s < route.length - 300) {
     const idx = Math.floor(s / ROUTE_DS);
-    const skip = route.y[idx] > limit || route.hairpin[idx] || towns.some((t) => s > t.s0 - 30 && s < t.s1 + 30) || !!route.work?.[idx];
+    const skip = route.y[idx] > limit || route.hairpin[idx] || towns.some((t) => s > t.s0 - 120 && s < t.s1 + 120) || !!route.work?.[idx];
     if (skip || rng() > share) {
       s += 80;
       continue;
     }
-    let laid = false;
-    for (const side of rng() < 0.5 ? [1, -1] as const : [-1, 1] as const) {
-      // Parcels side by side up the hill; a big vineyard world has several ranks of them.
-      const ranks = big ? 1 + Math.floor(rng() * 3) : 1;
-      const files = big ? 2 + Math.floor(rng() * 3) : 1 + Math.floor(rng() * 2);
-      let lat = EDGE + 5 + rng() * 10;
-      for (let r = 0; r < ranks; r++) {
-        const depth = big ? 50 + rng() * 70 : 30 + rng() * 40;
-        let along = -((files - 1) / 2) * (big ? 70 : 50);
-        for (let k = 0; k < files; k++) {
-          const width = big ? 50 + rng() * 40 : 28 + rng() * 30;
-          if (parcel(site, vines, s + along, side, lat, lat + depth, width)) laid = true;
-          along += width + 4 + rng() * 3;
-        }
-        lat += depth + 5;
-      }
-      if (laid && !big) break;
+    let laid = 0;
+    for (const side of rng() < 0.5 ? ([1, -1] as const) : ([-1, 1] as const)) {
+      laid = estate(site, vines, s, side, big, rng);
+      if (laid) break;
     }
-    s += laid ? (big ? 260 : 500) + rng() * (big ? 400 : 900) : 90;
+    s += laid ? laid + (big ? 200 : 700) + rng() * (big ? 350 : 1100) : 90;
   }
 }
 
-/** One parcel in the road's frame, rows down its slope, if the slope suits vines. */
-function parcel(site: Site, vines: Vineyards, s: number, side: 1 | -1, lat0: number, lat1: number, along: number): boolean {
-  if (s < 0 || s > site.route.length) return false;
-  const f = new Frame(site, s, side);
-  const cx = f.x((lat0 + lat1) / 2, 0);
-  const cz = f.z((lat0 + lat1) / 2, 0);
-  const dh = vines.downhill(cx, cz, 18);
-  // Vines want a real slope that faces the sun: south (+z), east or west, never north; not too steep.
-  if (dh.slope < 0.05 || dh.slope > 0.36 || dh.dz < -0.35) return false;
-  const poly: [number, number][] = [
-    [f.x(lat0, -along / 2), f.z(lat0, -along / 2)],
-    [f.x(lat0, along / 2), f.z(lat0, along / 2)],
-    [f.x(lat1, along / 2), f.z(lat1, along / 2)],
-    [f.x(lat1, -along / 2), f.z(lat1, -along / 2)],
-  ];
-  // No vines on a cliff or in a gully inside the parcel either.
-  for (const [x, z] of poly) {
-    const d = vines.downhill(x, z, 8);
-    if (d.slope > 0.5) return false;
+/**
+ * One estate centred at `s` on `side`: the house first (at the estate's road end), then the
+ * parcels. Returns the estate's length along the road, or 0 where it does not fit.
+ */
+function estate(site: Site, vines: Vineyards, s: number, side: 1 | -1, big: boolean, rng: () => number): number {
+  const f = site.field;
+  const ranks = big ? 2 + Math.floor(rng() * 2) : 1 + (rng() < 0.4 ? 1 : 0);
+  const files = big ? 3 + Math.floor(rng() * 2) : 1 + Math.floor(rng() * 2);
+  const depth = big ? 55 + rng() * 25 : 38 + rng() * 20;
+  const width = big ? 55 + rng() * 25 : 38 + rng() * 20;
+  const lat0 = EDGE + 6;
+  const total = files * width + (files - 1) * TRACK;
+  const sA = s - total / 2;
+  if (sA < 40 || sA + total > site.route.length - 40) return 0;
+  // The estate's slope: rows of every parcel run down it, so the whole estate reads as one.
+  const mid = new Frame(site, s, side);
+  const cLat = lat0 + (ranks * (depth + TRACK)) / 2;
+  const dh = vines.downhill(mid.x(cLat, 0), mid.z(cLat, 0), 30);
+  if (dh.slope < 0.04 || dh.slope > 0.32 || dh.dz < -0.35) return 0;
+  // The house at the road end of the estate (before it, or after it if there is no room).
+  let house: { x: number; z: number } | null = null;
+  for (const hs of [sA - 13, sA + total + 13]) {
+    const b = building('farmhouse', Math.floor(rng() * 4));
+    const spot = site.put(b, hs, side, EDGE + 8, { bury: 1.3 });
+    if (!spot) continue;
+    gravelLane(site, hs, side, EDGE + 8);
+    const p = site.at(hs, side * (EDGE + 14));
+    house = { x: p.x, z: p.z };
+    break;
   }
-  return vines.plant(poly, dh.dx, dh.dz) > 0;
+  if (!house) return 0;
+  let planted = 0;
+  for (let r = 0; r < ranks; r++) {
+    const a = lat0 + r * (depth + TRACK);
+    for (let k = 0; k < files; k++) {
+      const ps = sA + k * (width + TRACK) + width / 2;
+      const pf = new Frame(site, ps, side);
+      const poly: [number, number][] = [
+        [pf.x(a, -width / 2), pf.z(a, -width / 2)],
+        [pf.x(a, width / 2), pf.z(a, width / 2)],
+        [pf.x(a + depth, width / 2), pf.z(a + depth, width / 2)],
+        [pf.x(a + depth, -width / 2), pf.z(a + depth, -width / 2)],
+      ];
+      const cx = pf.x(a + depth / 2, 0);
+      const cz = pf.z(a + depth / 2, 0);
+      // On the house's bank: no water between the house and the parcel, none in the parcel.
+      if (wetBetween(f, house.x, house.z, cx, cz)) continue;
+      let wet = false;
+      let cliff = false;
+      for (let u = 0; u <= 4 && !wet; u++) {
+        for (let v = 0; v <= 4 && !wet; v++) {
+          const x = pf.x(a + (depth * u) / 4, (v / 4 - 0.5) * width);
+          const z = pf.z(a + (depth * u) / 4, (v / 4 - 0.5) * width);
+          wet = f.overWater(x, z) || f.onLake(x, z);
+          if (vines.downhill(x, z, 8).slope > 0.45) cliff = true;
+        }
+      }
+      if (wet || cliff) continue;
+      planted += vines.plant(poly, dh.dx, dh.dz);
+    }
+  }
+  return planted ? total + 26 : 0;
+}
+
+/** Track between an estate's parcels, metres. */
+const TRACK = 4;
+
+/** Is there a river or lake on the straight line between two points? */
+function wetBetween(f: Site['field'], x0: number, z0: number, x1: number, z1: number): boolean {
+  const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 5));
+  for (let i = 0; i <= n; i++) {
+    const x = x0 + ((x1 - x0) * i) / n;
+    const z = z0 + ((z1 - z0) * i) / n;
+    if (f.overWater(x, z) || f.onLake(x, z)) return true;
+  }
+  return false;
 }

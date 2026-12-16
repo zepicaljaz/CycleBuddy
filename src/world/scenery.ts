@@ -418,7 +418,6 @@ function buildJunctions(route: Route, field: TerrainField, junctions: Junction[]
     }
   };
 
-  const signs: { x: number; y: number; z: number; yaw: number }[] = [];
   const bridges: { m: THREE.Matrix4; color: THREE.Color }[] = [];
   for (const j of junctions) {
     const idx = j.idx;
@@ -450,12 +449,6 @@ function buildJunctions(route: Route, field: TerrainField, junctions: Junction[]
       corner(stop + 0.4, halfW - 0.35, yStop),
       line,
     );
-    signs.push({
-      x: route.x[idx] + rx * j.side * (ROAD_HALF_WIDTH + 0.7) + tx * (halfW + 0.7),
-      y: route.y[idx],
-      z: route.z[idx] + rz * j.side * (ROAD_HALF_WIDTH + 0.7) + tz * (halfW + 0.7),
-      yaw: Math.atan2(-tx, -tz),
-    });
   }
 
   const geom = new THREE.BufferGeometry();
@@ -490,24 +483,8 @@ function buildJunctions(route: Route, field: TerrainField, junctions: Junction[]
     group.add(boxes);
   }
 
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.15 });
-  const posts = new THREE.InstancedMesh(colored(new THREE.CylinderGeometry(0.06, 0.06, 2.1, 5).translate(0, 1.05, 0), 0x9aa0a6), mat, signs.length);
-  const boards = new THREE.InstancedMesh(colored(new THREE.BoxGeometry(0.08, 0.7, 0.85).translate(0, 1.9, 0), 0xf2f4f6), mat, signs.length);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
-  signs.forEach((sg, i) => {
-    q.setFromAxisAngle(up, sg.yaw);
-    m.compose(new THREE.Vector3(sg.x, sg.y, sg.z), q, new THREE.Vector3(1, 1, 1));
-    posts.setMatrixAt(i, m);
-    boards.setMatrixAt(i, m);
-  });
-  for (const im of [posts, boards]) {
-    im.castShadow = true;
-    im.receiveShadow = true;
-    im.computeBoundingSphere();
-  }
-  group.add(posts, boards);
+  // The give-way sign at each junction is planned with the other signs (routeSigns.ts); the
+  // blank white boards that stood here had no face (Domen, 2026-12-16).
   return group;
 }
 

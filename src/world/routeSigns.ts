@@ -336,8 +336,19 @@ function paintDiamondBack(ctx: CanvasRenderingContext2D, w: number, h: number): 
   poly(ctx, [[w / 2, h / 2 - r], [w / 2 + r, h / 2], [w / 2, h / 2 + r], [w / 2 - r, h / 2]], '#9a9da0');
 }
 
-/** What each face key draws. */
+/**
+ * Signs are drawn larger than life (Domen, 2026-12-16: "a bit bigger, so we can read them"): a
+ * real 60-90 cm sign is hard to read from the saddle on a screen.
+ */
+const GROW = 1.45;
+
+/** What each face key draws, at life size (`faceDef` grows it). */
 function faceDef(key: string): FaceDef | null {
+  const d = lifeSize(key);
+  return d ? { ...d, size: d.size * GROW, y: d.y + (d.size * (GROW - 1)) / 2 + 0.1 } : null;
+}
+
+function lifeSize(key: string): FaceDef | null {
   const [kind, arg] = key.split(':');
   const n = Number(arg);
   switch (kind) {
@@ -407,6 +418,12 @@ export function buildRouteSigns(spots: SignSpot[]): RouteSigns {
       if (shape === 'rect') paintRectBack(ctx, CELL_PX, CELL_PX);
       else if (shape === 'diamond') paintDiamondBack(ctx, CELL_PX, CELL_PX);
       else signBack(shape as SignShape)(ctx, CELL_PX, CELL_PX);
+      // Galvanised and in shade: darker than the light painted grey, so the back of a sign for
+      // the other way does not read as a blank white board (the faces are unlit).
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = 'rgba(38, 41, 45, 0.62)';
+      ctx.fillRect(0, 0, CELL_PX, CELL_PX);
+      ctx.globalCompositeOperation = 'source-over';
     } else defs.get(key)!.paint(ctx, CELL_PX, CELL_PX);
     ctx.restore();
     // u0, v0 (bottom), u1, v1 (top); a pixel in so neighbours never bleed in.

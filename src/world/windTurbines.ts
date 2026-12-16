@@ -127,9 +127,10 @@ export class WindTurbines {
 }
 
 /**
- * One group of turbines on the highest open ground within 0.4-1.6 km of the road: the best of a
- * few dozen candidate spots by height above the road, then turbines along the ridge through it
- * (square to the wind), 260-340 m apart, each on its own level pad.
+ * One group of turbines on a rise 160-520 m from the road, where the rider sees them well (Domen,
+ * 2026-12-16: on far hills they were barely visible): the best of a hundred candidate spots by
+ * how much it stands above its surroundings, then turbines along the rise (square to the wind),
+ * 260-340 m apart, each on its own level pad, none further than 750 m from the road.
  */
 export function planWindFarm(site: Site, farm: WindTurbines, cs: Countryside): void {
   const want = cs.windTurbines ?? 0;
@@ -139,20 +140,21 @@ export function planWindFarm(site: Site, farm: WindTurbines, cs: Countryside): v
   // The prevailing wind: from the west, give or take.
   const wind = Math.PI + (rng() - 0.5) * 0.8;
   let best: { x: number; z: number; score: number } | null = null;
-  for (let t = 0; t < 90; t++) {
+  for (let t = 0; t < 120; t++) {
     const s = rng() * route.length;
     const idx = Math.floor(s / ROUTE_DS) % route.count;
     const side = rng() < 0.5 ? 1 : -1;
-    const p = site.at(s, side * (400 + rng() * 1200));
-    if (!farm.standable(p.x, p.z, 380)) continue;
+    const p = site.at(s, side * (160 + rng() * 360));
+    if (!farm.standable(p.x, p.z, 160)) continue;
     // High above the road and above its own surroundings: a crest, not a hollow.
     const y = field.heightAt(p.x, p.z);
     let around = 0;
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * Math.PI * 2;
-      around += field.heightAt(p.x + Math.cos(a) * 180, p.z + Math.sin(a) * 180);
+      around += field.heightAt(p.x + Math.cos(a) * 140, p.z + Math.sin(a) * 140);
     }
-    const score = y - around / 8 + (y - route.y[idx]) * 0.15;
+    // A rise in view, not a summit far off: height over the road counts a little, and only up to 120 m.
+    const score = y - around / 8 + Math.min(120, y - route.y[idx]) * 0.1;
     if (y > route.def.scenery.snowline - 200) continue;
     if (!best || score > best.score) best = { x: p.x, z: p.z, score };
   }
@@ -170,7 +172,7 @@ export function planWindFarm(site: Site, farm: WindTurbines, cs: Countryside): v
       for (const off of [0, 40, -40, 80, -80]) {
         const nx = cx + Math.cos(along) * gap * dir + Math.cos(wind) * off;
         const nz = cz + Math.sin(along) * gap * dir + Math.sin(wind) * off;
-        if (!farm.standable(nx, nz)) continue;
+        if (!farm.standable(nx, nz, 160) || field.roadDistance(nx, nz) > 750) continue;
         if (field.heightAt(nx, nz) < field.heightAt(best.x, best.z) - 70) continue;
         spots.push([nx, nz]);
         cx = nx;

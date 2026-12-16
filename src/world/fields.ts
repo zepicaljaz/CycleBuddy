@@ -44,8 +44,16 @@ const SOIL_DARK = 0x5e432c;
 const MEADOW = 0x86a44f;
 /** Grid cell, metres. */
 const CELL = 2.5;
-/** Depth of the filled band along the road side. */
-const BAND = 7.5;
+/**
+ * Depth of the filled band along the road side: crop clumps all through it, not only the first
+ * rows (Domen, 2026-12-16: "the second row already looks low-poly"). Its first 6 m are dense,
+ * the rest a little sparser; past the band the crop carpet.
+ */
+const BAND = 20;
+/** The dense front of the band. */
+const DENSE = 6;
+/** How far the band's back rows are drawn (the carpet under them takes over further out). */
+const BACK_RANGE = 340;
 /** Clumps per cell side in the band (2.5 m / 3 = 0.83 m apart; a clump is 1.5 m, so they overlap). */
 const PER_CELL = 3;
 /** All of a world's fields together, m² (about 60 ha: 2.5 m cells, a few hundred thousand triangles). */
@@ -330,24 +338,26 @@ export class Fields {
     if (!LodInstances.has(look.model)) return;
     const rng = this.rng;
     const site = this.site;
-    const groups = new Map<number, { front: boolean; pts: number[] }>();
+    const groups = new Map<number, { front: boolean; key: number; pts: number[] }>();
     const put = (key: number, front: boolean, x: number, z: number) => {
       let g = groups.get(key * 2 + (front ? 1 : 0));
-      if (!g) groups.set(key * 2 + (front ? 1 : 0), (g = { front, pts: [] }));
+      if (!g) groups.set(key * 2 + (front ? 1 : 0), (g = { front, key: key * 2, pts: [] }));
       g.pts.push(x, z);
     };
-    const pitch = CELL / PER_CELL;
     for (let k = 0; k < band.length; k += 2) {
       const i = band[k];
       const j = band[k + 1];
-      for (let a = 0; a < PER_CELL; a++) {
-        for (let b = 0; b < PER_CELL; b++) {
+      // Dense near the road; 2 a side further back (1.25 m apart: 1.5 m clumps still touch).
+      const per = site.field.roadDistance(toX(u0 + (i + 0.5) * CELL, v0 + (j + 0.5) * CELL), toZ(u0 + (i + 0.5) * CELL, v0 + (j + 0.5) * CELL)) < minRoad + DENSE ? PER_CELL : 2;
+      const pitch = CELL / per;
+      for (let a = 0; a < per; a++) {
+        for (let b = 0; b < per; b++) {
           const u = u0 + i * CELL + (a + 0.5) * pitch + (rng() - 0.5) * 0.25;
           const v = v0 + j * CELL + (b + 0.5) * pitch + (rng() - 0.5) * 0.25;
           const x = toX(u, v);
           const z = toZ(u, v);
           const front = site.field.roadDistance(x, z) < minRoad + 3.4;
-          put(Math.floor((u - u0) / 25), front, x, z);
+          put(Math.floor((u - u0) / 25) * 64 + Math.floor((v - v0) / 25), front, x, z);
         }
       }
     }
@@ -356,7 +366,7 @@ export class Fields {
       const j = rim[k + 1];
       const u = u0 + (i + 0.5) * CELL;
       const v = v0 + (j + 0.5) * CELL;
-      put(10000 + Math.floor((u - u0) / 40) + nu * 0, false, toX(u, v), toZ(u, v));
+      put(100000 + Math.floor((u - u0) / 40) + nu * 0, false, toX(u, v), toZ(u, v));
     }
     for (const g of groups.values()) {
       let cx = 0;
@@ -367,7 +377,8 @@ export class Fields {
         cz += g.pts[k + 1];
       }
       // Back rows and the rim are never drawn with the near model: past the first rows nobody sees the difference.
-      this.clumps.block(cx / n, cz / n, g.front ? 95 : 0, g.front ? 560 : 480);
+      const rimRow = !g.front && g.key >= 200000;
+      this.clumps.block(cx / n, cz / n, g.front ? 95 : 0, g.front ? 560 : rimRow ? 480 : BACK_RANGE);
       for (let k = 0; k < g.pts.length; k += 2) {
         const x = g.pts[k];
         const z = g.pts[k + 1];
