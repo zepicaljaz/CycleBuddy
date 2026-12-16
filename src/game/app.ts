@@ -4,6 +4,7 @@ import { ROUTES, getRouteDef } from '../routes/definitions';
 import { listedRoutes, REAL_RIDE, REAL_ROUTES, RETIRED_ROUTES, RIDE_REGIONS, rideRegion } from '../routes/regions';
 import { getRoute, riddenClimbs, routeStarts, type Climb, type Route } from '../routes/route';
 import { loadRouteTerrain, prefetchTerrain } from '../routes/real/terrain';
+import { loadRealObjects } from '../routes/real/objects';
 import { preloadPropAssets } from '../world/propAssets';
 import type { Difficulty, RouteDef } from '../routes/types';
 import { deleteAccountRide, publishRide, syncAccountRides } from '../storage/accountRides';
@@ -566,7 +567,7 @@ export class App {
 
   private async mountWorld(route: Route, onProgress?: (visual: number) => void, writing?: RoadWriting): Promise<void> {
     await new Promise((r) => setTimeout(r, 30));
-    await Promise.all([loadRouteTerrain(route), preloadPropAssets()]);
+    await Promise.all([loadRouteTerrain(route), preloadPropAssets(), loadRealObjects(route)]);
     this.world?.dispose();
     this.world = new World(route, this.canvas, this.graphics, this.profile.graphics, this.profile.timeOfDay, { roadWriting: writing });
     this.graphics = this.world.graphicsRef;

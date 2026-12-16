@@ -1,0 +1,131 @@
+# World objects: fields, vineyards, hayracks, power lines, wind turbines, railways, desert rocks, road signs
+
+The Blender models made in December 2026 (`scripts/blender/`) placed in the worlds. The point
+(Domen, 2026-12-16): the objects make worlds **differ from each other**. No world has everything;
+the rare things (wind turbines, a railway) are in a few worlds only.
+
+## Which world gets what
+
+- **Generated worlds and landscape loops:** the table `COUNTRYSIDE` in
+  `src/routes/countryside.ts`, one line per world id (visible loops and retired Career ones).
+  A world not in the table gets none of these objects (road signs still go on every road).
+  `src/world/countryside.test.ts` checks the table covers every visible world and the rare
+  things stay rare (wind turbines and hayracks in under a quarter of the worlds, railways in
+  under 40 %, desert rocks in desert worlds only).
+- **Real climbs (1:1 tracks) and real routes:** only what OpenStreetMap maps beside the real road,
+  never the table. `scripts/real-track/objects.mjs` fetches it once per road
+  (`data/osm/objects-<id>.json`) and writes `src/routes/real/objects/<id>.json`; the game loads
+  it with the track (`routes/real/objects.ts`) and `world/realObjects.ts` places it. **If OSM
+  does not map it, it is not there.** A road with no objects file gets nothing.
+- Generated climbs with a real profile (not 1:1) are not real places: they get road signs only.
+
+Everything is placed in `buildScenery` (`world/scenery.ts`) after the towns, farms and
+landmarks, so it fits round them (`Site.free` / `occupy`). The ground is levelled under a
+railway (`TerrainField.setSideRoads`, same as the side roads).
+
+## Fields (`world/fields.ts`)
+
+- On flat stretches only: road grade under 3 %, ground within a few metres of level across the
+  field. Groups of two or three fields side by side, sometimes a second rank behind.
+- Never in towns, on a climb's bends, by a junction, above the farmland's upper limit.
+- A world's fields share one budget, `FIELD_AREA_BUDGET` (60 ha of 2.5 m cells): flat worlds like
+  Lowlands and Flanders fill it, so fields past it are left out (on real roads the parcels nearest
+  the road come first). Field vertices sit on the drawn ground mesh (`meshY`, corners cached per
+  field).
+- Crops per world from the table (`crops`): wheat, maize, rapeseed, sunflower, ploughed land,
+  meadow with hay bales. The near band is crop clumps, behind it a crop carpet.
+- The old coloured plots under the farms and mills are gone. A farm gets a ploughed field behind
+  the yard, and 70 % of the time a crop field (`buildFarms`).
+- Real roads: OSM `landuse=farmland` / `meadow` near the road (within 320 m), crop picked by
+  country (`countryCrops` in `realObjects.ts`).
+
+## Vineyards (`world/vineyards.ts`)
+
+- Sunny slopes (south, east, west; never north), below the farmland's upper limit, rows straight
+  down the slope (on flatter land along the parcel's long side).
+- `bigVineyards` (both Vineyard Hills, `hills` and `vintner-hills`): whole hillsides in parcels
+  with a track between them. Other warm worlds: a plot or two now and then.
+- Real roads: OSM `landuse=vineyard`, e.g. Mont Ventoux from Bédoin (the vineyards at the foot).
+
+## Hayracks (`world/hayracks.ts`)
+
+- Alpine farmland worlds only, a few per 10 km (`hayracks` in the table), 14-70 m from the road
+  on even ground, sometimes two side by side.
+- Real roads: only where OSM maps `building=hayrack`, at the mapped spot, turned and sized to the
+  outline (a long kozolec is several racks in a line). Krvavec and Mangart have one each.
+
+## Power lines (`world/powerLines.ts`)
+
+- One or two lines a world, crossing the road roughly square to it away from towns and bends,
+  1.5-2.6 km each way, pylons 280-380 m apart. Cables hidden beyond 3 km. Seen now and then, not
+  all the time.
+- Real roads: OSM `power=line` on `power=tower` nodes, tower by tower (low lines on poles are
+  left out). Pylon size from the `voltage` tag (`towerScale`).
+
+## Wind turbines (`world/windTurbines.ts`)
+
+- About ten worlds (the open ridges and plateaus: Apennine Spine, Jura Crest, Lowlands, Levante,
+  Eagle Sierra, Shepherd Road, Eifel, Curlew Moor, Heron Estuary, Jura). One group a world.
+- The group stands on a crest 400-1600 m from the road, turbines 260-340 m apart in a row square
+  to the wind. All face the same wind. Rotors turn (`WIND_TURBINE_SPIN`) within 6 km.
+- Real roads: OSM `generator:source=wind`, only where OSM shows a big turbine (output from
+  500 kW, 50 m tall or a 30 m rotor) or a group (two more within 1.5 km). A lone generator with
+  no size is often a small one on a hut or farm, and the model is a big one, so it is left out
+  (near Vršič, Krvavec and Sóller). Only Vaals has them: the wind parks by Aachen.
+
+## Railway and trains (`world/railway.ts`)
+
+- About fifteen worlds with long flat valleys (`railway: true`). One line a world, on the
+  valley floor beside the road (45-135 m off it), mostly in view for 2-6 km of the ride.
+- How a generated line is found: a stretch where the road is level for at least ~500 m and the
+  ground beside it is about the road's height; the line runs parallel, eased so no curve is
+  under 190 m radius, then leaves the road on both sides until it is far away (over 1.5 km) or
+  goes into a hill.
+- Profile: the valley floor beside the road, followed outward at no more than 3 %. Where the
+  ground rises faster the line is in a cutting, and at the end of the line a tunnel portal (a
+  line never tunnels under a small hump: it is in a cutting or the place is refused). Where the
+  ground falls away it is on an embankment, past 5 m on a bridge. Never across the sea or a lake
+  (a short river bridge only), and refused if it is mostly bridge.
+- The ground is levelled under the track (3.2 m each side, eased over 16 m), so nothing
+  overlaps; houses and trees are kept off it.
+- Trains: one at a time, only while the rider is within 1 km of the line: first after 40-190 s,
+  then every 140-360 s. 4-7 cars, 80-120 km/h, running past the rider and on; hidden inside a
+  tunnel. Not too often.
+- Real roads: OSM `railway=rail`, `narrow_gauge`, `light_rail` (no sidings, not disused or
+  abandoned) within 3 km: e.g. the line along the
+  Maurienne at La Chambre (Madeleine), the Stelvio's foot at Prato. Track only where mapped.
+- Dev: in the world preview, `preview.world.scene.getObjectByName('railway').userData.railways.soon()`
+  sends the next train as soon as you are near the line.
+
+## Desert rocks (`world/desertRocks.ts`)
+
+- Desert worlds only (Dunes, Ember Fields, Gypsum Gulches, Red Mesa, Scarlet Escarpment,
+  Sunflat Basin, Glenmass, Canyon, Badlands).
+- Every rock takes the ground's colour at its feet (a shade darker), so it does not stand out.
+- Big formations 60-580 m from the road, small stones and rubble from the verge out. Seated so
+  they never hang over a drop.
+- `roadArch` (Gypsum Gulches, Red Mesa, Scarlet Escarpment, Canyon): one sandstone arch over the
+  road on a straight, legs on ground about the road's height, never on a climb's start or end,
+  in a town or near a tunnel or bridge. Tinted like the other rocks.
+
+## Road signs (`world/routeSigns.ts`)
+
+On every road, by the road rules, on the right (the left in the UK), facing the traffic they
+are for. Style by country: European (km/h), British (mph, the national speed limit sign),
+American (yellow diamonds, black-on-white speed limits). Retraced real roads (up and back down
+the same road) get signs for the way up only.
+
+- **Speed limits.** Real roads: from OSM `maxspeed` along the road (a sign where it changes, both
+  directions). Elsewhere by towns: entering a town the urban limit (50 km/h, 30 mph, 25 mph),
+  leaving it the rural one; the same for the other direction.
+- **Winding road** before a series of hairpins, **steep hill** (with the %) at the foot of a climb
+  of 7 % or more, **falling rocks** where a cliff rises over the road (at most every 2.5 km),
+  **give way** at generated side roads.
+- The faces are painted on one canvas atlas, posts merged per 600 m cell, drawn within 1.5 km.
+
+## Tests
+
+- `npx vitest run src/world/countryside.test.ts` (table, rarity, a few generated worlds built as
+  in a ride: railway, turbines, rocks, fields, hayracks, signs beside the road; real roads only
+  get what OSM maps; about 15 s)
+- `npx vitest run src/world/trainMotion.test.ts`

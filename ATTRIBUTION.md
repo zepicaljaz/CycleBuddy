@@ -56,6 +56,9 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   OpenStreetMap via Overpass, ODbL, as above. Where the Mallorca roads have stone parapets and
   timber-clad rails: the Consell de Mallorca road programmes and BOIB 2014/127 (notes on each
   run in `routes.mjs`).
+- **Countryside objects beside the real roads** (`src/routes/real/objects/`, `scripts/real-track/objects.mjs`):
+  power lines and towers, railways, wind turbines, vineyards, farmland, hayracks and speed limits
+  from OpenStreetMap via Overpass. © OpenStreetMap contributors, ODbL, as above.
 - **Terrain:** Terrain Tiles on AWS Open Data (Mapzen/Tilezen). Sources include SRTM
   (NASA, public domain) and EU-DEM, produced using Copernicus data and information
   funded by the European Union.

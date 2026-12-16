@@ -1,0 +1,517 @@
+import * as THREE from 'three';
+import type { Countryside, SignStyle } from '../routes/countryside';
+import type { RealObjects } from '../routes/real/objects';
+import { nearWork, ROUTE_DS } from '../routes/route';
+import { paint } from './geometry';
+import { keepShared, material } from './materials';
+import { signBack, signCanvas, signFace, type SignPaint, type SignShape } from './roadSigns';
+import type { Junction, TownSpan } from './scenery';
+import { EDGE, type Site } from './site';
+
+/**
+ * Traffic signs along the road, put where the road rules put them (rules: docs/WORLD_OBJECTS.md →
+ * "Road signs"):
+ * - Speed limits. A real road takes them from OpenStreetMap (`maxspeed` on the ridden road's ways,
+ *   src/routes/real/objects/): a sign wherever the mapped limit changes, for each direction. Where
+ *   nothing is mapped, and on generated roads, the national rule: the town limit (50 km/h, 30 mph
+ *   in Britain, 25 mph in the US) just past each town's name board, the limit outside towns
+ *   (`Countryside.ruralLimit`, or the country's: 90, 80 in France and the Low Countries, the
+ *   national-speed-limit disc in Britain, 55 mph in the US) just after leaving it.
+ * - Warnings: winding road before a series of hairpins, a steep-climb sign with its grade at the
+ *   foot of a climb of 7 % or more, falling rocks where the road is cut into a high slope.
+ * - Give way where a generated side road meets the ridden road (real routes have theirs from
+ *   junctionSigns.ts).
+ * Signs stand on the right of the traffic they are for (on the left in Britain), facing it, 1.6 m
+ * off the asphalt. On a climb ridden up and back down its own road (`Route.retraceOf`) each leg
+ * carries its own direction's signs. European signs in Europe, British in mph, American signs
+ * (yellow diamonds, "SPEED LIMIT" boards) on the American roads.
+ *
+ * Every face is painted once into one atlas per road and the signs are merged into a few meshes,
+ * one per 600 m cell, drawn within 900 m.
+ */
+
+export interface SignSpot {
+  face: string;
+  x: number;
+  y: number;
+  z: number;
+  /** Yaw turning the face (+Z) toward the traffic it is for. */
+  yaw: number;
+  /** Metres along the route and which traffic it is for: +1 riding the route's way, -1 the other. */
+  s: number;
+  dir: 1 | -1;
+}
+
+/** The side a sign stands on, for the traffic going `dir`: right, or left where they drive on the left. */
+const LAT = EDGE + 1.6;
+const CELL = 600;
+const RANGE = 900;
+
+export interface SignRules {
+  signs: SignStyle;
+  urban: number;
+  rural: number;
+}
+
+export function signRules(cs: Countryside, style: { signs: SignStyle; ruralLimit: number } | null): SignRules {
+  const signs = style?.signs ?? cs.signs ?? 'eu';
+  const rural = style?.ruralLimit ?? cs.ruralLimit ?? (signs === 'uk' ? 60 : signs === 'us' ? 55 : 90);
+  return { signs, urban: signs === 'uk' ? 30 : signs === 'us' ? 25 : 50, rural };
+}
+
+export function planRouteSigns(site: Site, towns: TownSpan[], spurs: Junction[], real: RealObjects | null, rules: SignRules): SignSpot[] {
+  const { route, field } = site;
+  const out: SignSpot[] = [];
+  const retrace = !!route.retraceOf;
+  const leftHand = rules.signs === 'uk';
+  const speedFace = (v: number) => (rules.signs === 'us' ? `us-speed:${v}` : rules.signs === 'uk' && v === rules.rural ? 'nsl' : `speed:${v}`);
+  const warn = (k: string) => (rules.signs === 'us' ? `us-${k}` : k);
+
+  /** A sign near s for traffic going `dir`, moved a few metres where the spot is taken. */
+  const put = (s0: number, dir: 1 | -1, face: string): boolean => {
+    if (retrace && dir < 0) return false;
+    const side = (leftHand ? -1 : 1) * dir;
+    for (const ds of [0, 5, -5, 10, -10, 16, -16, 24, -24]) {
+      const s = s0 + ds;
+      if (s < 0 || s > route.length) continue;
+      const i = Math.min(route.count - 1, Math.floor(s / ROUTE_DS));
+      if (nearWork(route, i, 15)) continue;
+      const p = site.at(s, side * LAT);
+      if (field.onLake(p.x, p.z) || field.overWater(p.x, p.z) || field.onSideRoad(p.x, p.z, 1)) continue;
+      if (field.roadDistance(p.x, p.z) < EDGE + 1) continue;
+      const g = field.heightAt(p.x, p.z);
+      const y = site.roadY(s);
+      if (Math.abs(g - y) > 1.4) continue;
+      if (!site.free(p.x, p.z, 0, 0.7, 0.7)) continue;
+      if (out.some((o) => o.dir === dir && Math.abs(o.s - s) < 30 && Math.hypot(o.x - p.x, o.z - p.z) < 30)) continue;
+      const yaw = dir > 0 ? Math.atan2(-p.tx, -p.tz) : Math.atan2(p.tx, p.tz);
+      out.push({ face, x: p.x, y: g, z: p.z, yaw, s, dir });
+      site.occupy(p.x, p.z, 0, 0.5, 0.5, 0);
+      return true;
+    }
+    return false;
+  };
+
+  // Speed limits: mapped on a real road, else by the towns.
+  const mapped = real ? mappedLimits(site, real) : null;
+  if (mapped) {
+    let prev = 0;
+    for (let i = 0; i < route.count; i += 5) {
+      const v = mapped[i];
+      if (!v || v === prev) continue;
+      const s = i * ROUTE_DS;
+      put(s + 8, 1, speedFace(v));
+      if (prev) put(s - 8, -1, speedFace(prev));
+      prev = v;
+    }
+  } else {
+    for (const t of towns) {
+      if (t.s1 - t.s0 < 120) continue;
+      put(t.s0 + 14, 1, speedFace(rules.urban));
+      put(t.s1 + 30, 1, speedFace(rules.rural));
+      put(t.s1 - 14, -1, speedFace(rules.urban));
+      put(t.s0 - 30, -1, speedFace(rules.rural));
+    }
+  }
+
+  // Winding road before each series of two or more bends of hairpin road.
+  const runs: [number, number][] = [];
+  for (let i = 0; i < route.count; i++) {
+    if (!route.hairpin[i]) continue;
+    let j = i;
+    while (j + 1 < route.count && route.hairpin[j + 1]) j++;
+    runs.push([i * ROUTE_DS, j * ROUTE_DS]);
+    i = j;
+  }
+  for (let k = 0; k < runs.length; ) {
+    let m = k;
+    while (m + 1 < runs.length && runs[m + 1][0] - runs[m][1] < 500) m++;
+    if (m > k) {
+      put(runs[k][0] - 120, 1, warn('winding'));
+      put(runs[m][1] + 120, -1, warn('winding'));
+    }
+    k = m + 1;
+  }
+
+  // A steep climb ahead: its average grade, at its foot.
+  for (const c of route.climbs) {
+    const pct = Math.round(c.avgGrade * 100);
+    if (pct >= 7) put(c.foot - 40, 1, `${warn('steep')}:${pct}`);
+  }
+
+  // Falling rocks where the road is cut into a high slope, at most one in 2.5 km.
+  let lastRocks = -Infinity;
+  for (let s = 200; s < route.length - 200; s += 50) {
+    if (s - lastRocks < 2500) continue;
+    if (towns.some((t) => s > t.s0 - 100 && s < t.s1 + 100)) continue;
+    let high = 0;
+    for (let d = 0; d <= 200; d += 50) {
+      const i = Math.floor((s + d) / ROUTE_DS);
+      if (i >= route.count) break;
+      const y = route.y[i];
+      for (const side of [-1, 1]) {
+        const p = site.at(s + d, side * 22);
+        if (field.heightAt(p.x, p.z) - y > 11) {
+          high++;
+          break;
+        }
+      }
+    }
+    if (high >= 5 && put(s - 60, 1, warn('rocks'))) {
+      put(s + 260, -1, warn('rocks'));
+      lastRocks = s;
+    }
+  }
+
+  // Give way on each generated side road, on its right, facing the traffic coming out of it.
+  for (const j of spurs) {
+    if (!j.length) continue;
+    const s0 = j.idx * ROUTE_DS;
+    // Right of a car driving out of the spur is the side toward +s when the spur leaves on the right.
+    const along = (leftHand ? -1 : 1) * j.side * 5.4;
+    const p = site.at(s0 + along, j.side * (EDGE + 4));
+    if (field.onSideRoad(p.x, p.z, 0.5) || !site.free(p.x, p.z, 0, 0.7, 0.7)) continue;
+    const yaw = Math.atan2(-p.tz * j.side, p.tx * j.side);
+    out.push({ face: 'yield', x: p.x, y: field.heightAt(p.x, p.z), z: p.z, yaw, s: s0, dir: 1 });
+    site.occupy(p.x, p.z, 0, 0.5, 0.5, 0);
+  }
+  return out;
+}
+
+/**
+ * Each route sample's mapped limit (0 where none): the value of the OSM way under it running the
+ * same way. Null when less than a quarter of the road is mapped (then the town rule is used).
+ */
+export function mappedLimits(site: Site, real: RealObjects): Uint16Array | null {
+  const { route } = site;
+  if (!real.speed.length) return null;
+  const segs: number[] = [];
+  for (const w of real.speed) {
+    for (let k = 0; k + 1 < w.line.length; k++) segs.push(w.line[k][0], w.line[k][1], w.line[k + 1][0], w.line[k + 1][1], w.value);
+  }
+  // Segments by 50 m cell (each under every cell its box touches, padded by the 12 m reach).
+  const CELL = 50;
+  const cells = new Map<number, number[]>();
+  const key = (i: number, k: number) => (i + 1e5) * 2e5 + (k + 1e5);
+  for (let k = 0; k < segs.length; k += 5) {
+    const i0 = Math.floor((Math.min(segs[k], segs[k + 2]) - 12) / CELL);
+    const i1 = Math.floor((Math.max(segs[k], segs[k + 2]) + 12) / CELL);
+    const j0 = Math.floor((Math.min(segs[k + 1], segs[k + 3]) - 12) / CELL);
+    const j1 = Math.floor((Math.max(segs[k + 1], segs[k + 3]) + 12) / CELL);
+    for (let i = i0; i <= i1; i++) {
+      for (let j = j0; j <= j1; j++) {
+        const list = cells.get(key(i, j));
+        if (list) list.push(k);
+        else cells.set(key(i, j), [k]);
+      }
+    }
+  }
+  const out = new Uint16Array(route.count);
+  let hit = 0;
+  for (let i = 0; i < route.count; i++) {
+    const x = route.x[i];
+    const z = route.z[i];
+    let best = 12;
+    let v = 0;
+    const near = cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL)));
+    if (near) for (let n = 0; n < near.length; n++) {
+      const k = near[n];
+      const ax = segs[k];
+      const az = segs[k + 1];
+      const dx = segs[k + 2] - ax;
+      const dz = segs[k + 3] - az;
+      const l2 = dx * dx + dz * dz;
+      if (l2 < 1) continue;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+      const d = Math.hypot(ax + dx * t - x, az + dz * t - z);
+      if (d >= best) continue;
+      // Along the road, not a way crossing it.
+      const cos = Math.abs(dx * route.tx[i] + dz * route.tz[i]) / Math.sqrt(l2);
+      if (cos < 0.8) continue;
+      best = d;
+      v = segs[k + 4];
+    }
+    out[i] = v;
+    if (v) hit++;
+  }
+  if (hit < route.count * 0.25) return null;
+  // Close short holes (an unmapped bridge, a crossing) from the piece before.
+  let gap = 0;
+  for (let i = 1; i < route.count; i++) {
+    if (out[i]) {
+      if (gap && gap < 120) for (let k = i - gap; k < i; k++) out[k] = out[i - gap - 1] || out[i];
+      gap = 0;
+    } else gap++;
+  }
+  return out;
+}
+
+// --------------------------------------------------------------------------------- drawing
+
+interface FaceDef {
+  paint: SignPaint;
+  shape: SignShape | 'diamond' | 'rect';
+  /** Quad size (m) that shows the whole cell; the painted sign is inside it. */
+  size: number;
+  /** Height of the face's centre above the ground. */
+  y: number;
+}
+
+const { fit, poly, ngon, BLACK, WHITE, YELLOW } = signCanvas;
+
+function paintNsl(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const cx = w / 2;
+  const cy = h / 2;
+  const r = Math.min(w, h) * 0.46;
+  poly(ctx, ngon(cx, cy, r, 24), BLACK);
+  poly(ctx, ngon(cx, cy, r * 0.9, 24), WHITE);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.9, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.translate(cx, cy);
+  ctx.rotate(-Math.PI / 4);
+  ctx.fillStyle = BLACK;
+  ctx.fillRect(-r, -r * 0.13, r * 2, r * 0.26);
+  ctx.restore();
+}
+
+function paintUsSpeed(v: number): SignPaint {
+  return (ctx, w, h) => {
+    const x0 = w * 0.15;
+    const y0 = h * 0.06;
+    const bw = w * 0.7;
+    const bh = h * 0.88;
+    ctx.fillStyle = BLACK;
+    ctx.fillRect(x0, y0, bw, bh);
+    ctx.fillStyle = WHITE;
+    ctx.fillRect(x0 + 6, y0 + 6, bw - 12, bh - 12);
+    fit(ctx, 'SPEED', w / 2, y0 + bh * 0.17, bw * 0.8, bh * 0.15, '800', BLACK);
+    fit(ctx, 'LIMIT', w / 2, y0 + bh * 0.34, bw * 0.8, bh * 0.15, '800', BLACK);
+    fit(ctx, String(v), w / 2, y0 + bh * 0.68, bw * 0.85, bh * 0.42, '800', BLACK);
+  };
+}
+
+function usDiamond(inner: (ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) => void): SignPaint {
+  return (ctx, w, h) => {
+    const cx = w / 2;
+    const cy = h / 2;
+    const r = Math.min(w, h) * 0.47;
+    poly(ctx, [[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]], BLACK);
+    poly(ctx, [[cx, cy - r * 0.93], [cx + r * 0.93, cy], [cx, cy + r * 0.93], [cx - r * 0.93, cy]], YELLOW);
+    inner(ctx, cx, cy, r * 0.5);
+  };
+}
+
+const usWinding = usDiamond((c, cx, cy, r) => {
+  c.strokeStyle = BLACK;
+  c.lineWidth = r * 0.22;
+  c.lineCap = 'butt';
+  c.beginPath();
+  c.moveTo(cx - r * 0.1, cy + r * 1.1);
+  c.bezierCurveTo(cx - r * 0.9, cy + r * 0.5, cx + r * 0.9, cy + r * 0.1, cx + r * 0.1, cy - r * 0.5);
+  c.stroke();
+  poly(c, [[cx - r * 0.25, cy - r * 0.45], [cx + r * 0.35, cy - r * 1.1], [cx + r * 0.6, cy - r * 0.3]], BLACK);
+});
+
+const usRocks = usDiamond((c, cx, cy, r) => {
+  fit(c, 'FALLING', cx, cy - r * 0.35, r * 1.7, r * 0.45, '800', BLACK);
+  fit(c, 'ROCKS', cx, cy + r * 0.3, r * 1.5, r * 0.45, '800', BLACK);
+});
+
+function usSteep(pct: number): SignPaint {
+  return usDiamond((c, cx, cy, r) => {
+    poly(c, [[cx - r, cy + r * 0.55], [cx + r, cy + r * 0.55], [cx + r, cy - r * 0.35]], BLACK);
+    fit(c, `${pct}%`, cx - r * 0.15, cy - r * 0.4, r * 1.1, r * 0.55, '800', BLACK);
+  });
+}
+
+function paintRectBack(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  ctx.fillStyle = '#9a9da0';
+  ctx.fillRect(w * 0.15, h * 0.06, w * 0.7, h * 0.88);
+}
+
+function paintDiamondBack(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const r = Math.min(w, h) * 0.47;
+  poly(ctx, [[w / 2, h / 2 - r], [w / 2 + r, h / 2], [w / 2, h / 2 + r], [w / 2 - r, h / 2]], '#9a9da0');
+}
+
+/** What each face key draws. */
+function faceDef(key: string): FaceDef | null {
+  const [kind, arg] = key.split(':');
+  const n = Number(arg);
+  switch (kind) {
+    case 'speed':
+      return { ...signFace('speed', { speed: n }), size: 0.78, y: 2.05 };
+    case 'nsl':
+      return { paint: paintNsl, shape: 'circle', size: 0.78, y: 2.05 };
+    case 'yield':
+      return { ...signFace('yield'), size: 0.9, y: 2.0 };
+    case 'winding':
+      return { ...signFace('winding'), size: 0.92, y: 2.05 };
+    case 'rocks':
+      return { ...signFace('rocks'), size: 0.92, y: 2.05 };
+    case 'steep':
+      return { ...signFace('steep', { gradePct: n }), size: 0.92, y: 2.05 };
+    case 'us-speed':
+      return { paint: paintUsSpeed(n), shape: 'rect', size: 0.86, y: 2.1 };
+    case 'us-winding':
+      return { paint: usWinding, shape: 'diamond', size: 0.95, y: 2.1 };
+    case 'us-rocks':
+      return { paint: usRocks, shape: 'diamond', size: 0.95, y: 2.1 };
+    case 'us-steep':
+      return { paint: usSteep(n), shape: 'diamond', size: 0.95, y: 2.1 };
+  }
+  return null;
+}
+
+const CELL_PX = 256;
+const POST = 0x8a8d90;
+
+export interface RouteSigns {
+  group: THREE.Group;
+  update(eye: THREE.Vector3): void;
+}
+
+/** Merges the planned signs into meshes (browser only: the faces are painted on a canvas). */
+export function buildRouteSigns(spots: SignSpot[]): RouteSigns {
+  const group = new THREE.Group();
+  group.name = 'route-signs';
+  const cells: { x: number; z: number; meshes: THREE.Object3D[] }[] = [];
+  const empty = { group, update: () => {} };
+  if (!spots.length || typeof document === 'undefined') return empty;
+
+  // The atlas: each face once, and each outline's grey back once.
+  const keys = [...new Set(spots.map((s) => s.face))].filter((k) => faceDef(k));
+  const defs = new Map(keys.map((k) => [k, faceDef(k)!]));
+  const backs = [...new Set([...defs.values()].map((d) => d.shape))];
+  const slots = [...keys, ...backs.map((b) => `back:${b}`)];
+  const cols = 8;
+  const rows = Math.ceil(slots.length / cols);
+  const canvas = document.createElement('canvas');
+  canvas.width = cols * CELL_PX;
+  canvas.height = Math.max(1, rows) * CELL_PX;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return empty;
+  const uv = new Map<string, [number, number, number, number]>();
+  slots.forEach((key, i) => {
+    const cx = (i % cols) * CELL_PX;
+    const cy = Math.floor(i / cols) * CELL_PX;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.beginPath();
+    ctx.rect(0, 0, CELL_PX, CELL_PX);
+    ctx.clip();
+    if (key.startsWith('back:')) {
+      const shape = key.slice(5);
+      if (shape === 'rect') paintRectBack(ctx, CELL_PX, CELL_PX);
+      else if (shape === 'diamond') paintDiamondBack(ctx, CELL_PX, CELL_PX);
+      else signBack(shape as SignShape)(ctx, CELL_PX, CELL_PX);
+    } else defs.get(key)!.paint(ctx, CELL_PX, CELL_PX);
+    ctx.restore();
+    // u0, v0 (bottom), u1, v1 (top); a pixel in so neighbours never bleed in.
+    const u0 = (cx + 1) / canvas.width;
+    const u1 = (cx + CELL_PX - 1) / canvas.width;
+    const v1 = 1 - (cy + 1) / canvas.height;
+    const v0 = 1 - (cy + CELL_PX - 1) / canvas.height;
+    uv.set(key, [u0, v0, u1, v1]);
+  });
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const faceMat = keepShared(new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: THREE.FrontSide, toneMapped: false }));
+
+  // Signs per 600 m cell.
+  const byCell = new Map<string, SignSpot[]>();
+  for (const s of spots) {
+    if (!defs.has(s.face)) continue;
+    const k = `${Math.floor(s.x / CELL)},${Math.floor(s.z / CELL)}`;
+    const list = byCell.get(k);
+    if (list) list.push(s);
+    else byCell.set(k, [s]);
+  }
+  const postGeom = new THREE.BoxGeometry(0.07, 1, 0.07).toNonIndexed();
+  postGeom.translate(0, 0.5, 0);
+  for (const list of byCell.values()) {
+    const ox = list[0].x;
+    const oz = list[0].z;
+    const pos: number[] = [];
+    const uvs: number[] = [];
+    const posts: THREE.BufferGeometry[] = [];
+    for (const s of list) {
+      const d = defs.get(s.face)!;
+      const c = Math.cos(s.yaw);
+      const sn = Math.sin(s.yaw);
+      // The face's right (+X) and its normal (+Z) in world x/z.
+      const rx = c;
+      const rz = -sn;
+      const nx = sn;
+      const nz = c;
+      const h = d.size / 2;
+      const quad = (off: number, flip: boolean, [u0, v0, u1, v1]: [number, number, number, number]) => {
+        const bx = s.x - ox + nx * off;
+        const bz = s.z - oz + nz * off;
+        const yc = s.y + d.y;
+        const sx = flip ? -1 : 1;
+        const p = (a: number, b: number) => [bx + rx * a * h * sx, yc + b * h, bz + rz * a * h * sx];
+        const A = p(-1, -1), B = p(1, -1), C = p(1, 1), D = p(-1, 1);
+        pos.push(...A, ...B, ...C, ...A, ...C, ...D);
+        uvs.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
+      };
+      quad(0.03, false, uv.get(s.face)!);
+      quad(-0.03, true, uv.get(`back:${d.shape}`)!);
+      const post = postGeom.clone();
+      post.scale(1, d.y + 0.02, 1);
+      post.translate(s.x - ox - nx * 0.06, s.y - 0.3, s.z - oz - nz * 0.06);
+      posts.push(post);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.computeBoundingSphere();
+    const faces = new THREE.Mesh(g, faceMat);
+    faces.name = 'route-signs:faces';
+    const merged = mergeAll(posts);
+    const postMesh = new THREE.Mesh(paint(merged, POST, { jitter: 0.02 }), material('metal'));
+    postMesh.name = 'route-signs:posts';
+    postMesh.castShadow = true;
+    for (const m of [faces, postMesh]) {
+      m.position.set(ox, 0, oz);
+      m.updateMatrix();
+      m.matrixAutoUpdate = false;
+      m.visible = false;
+      group.add(m);
+    }
+    cells.push({ x: ox, z: oz, meshes: [faces, postMesh] });
+  }
+  postGeom.dispose();
+  return {
+    group,
+    update(eye) {
+      for (let i = 0; i < cells.length; i++) {
+        const c = cells[i];
+        const dx = c.x - eye.x;
+        const dz = c.z - eye.z;
+        const on = dx * dx + dz * dz < (RANGE + CELL) * (RANGE + CELL);
+        for (let k = 0; k < c.meshes.length; k++) c.meshes[k].visible = on;
+      }
+    },
+  };
+}
+
+function mergeAll(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  let n = 0;
+  for (const g of list) n += g.getAttribute('position').count;
+  const pos = new Float32Array(n * 3);
+  let o = 0;
+  for (const g of list) {
+    const a = g.getAttribute('position').array as Float32Array;
+    pos.set(a, o);
+    o += a.length;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.computeVertexNormals();
+  return out;
+}

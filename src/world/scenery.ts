@@ -30,6 +30,17 @@ import { rightVector } from './road';
 import { ChunkBuilder } from './terrainChunk';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 import { textTexture } from './textures';
+import { countrysideOf, realSignStyle } from '../routes/countryside';
+import { hasRealObjects, realObjectsOf } from '../routes/real/objects';
+import { DesertRocks, planDesertRocks } from './desertRocks';
+import { Fields, planFields } from './fields';
+import { Hayracks, planHayracks } from './hayracks';
+import { PowerLines, planPowerLines } from './powerLines';
+import { planRailways, Railways } from './railway';
+import { placeRealObjects } from './realObjects';
+import { buildRouteSigns, planRouteSigns, signRules, type RouteSigns } from './routeSigns';
+import { planVineyards, Vineyards } from './vineyards';
+import { planWindFarm, WindTurbines } from './windTurbines';
 
 function placeOnRoute(route: Route, idx: number, lateral: number) {
   const [rx, rz] = rightVector(route, idx);
@@ -95,6 +106,15 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   let signals: Signal[] = [];
   let solids: Scenery['solids'] = new Float32Array(0);
   let site: Site | null = null;
+  // The ground levelled under side roads (and railways, below), for the field and the workers.
+  let levelled: Float32Array = sidePlan ? sidePlan.field : riverRoads;
+  // Countryside objects (docs/WORLD_OBJECTS.md): a real road gets only what OSM maps beside it.
+  const real = hasRealObjects(route.def.id) ? realObjectsOf(route.def.id) : null;
+  const realRoad = hasRealObjects(route.def.id);
+  const cs = realRoad ? {} : countrysideOf(route.def);
+  const country = { group: new THREE.Group(), update: [] as ((dt: number, eye: THREE.Vector3) => void)[] };
+  country.group.name = 'countryside';
+  let signs: RouteSigns | null = null;
   if (!corridor) {
     group.add(buildJunctions(route, field, spurs));
     site = new Site(route, field, props, styleFor(route));
@@ -108,8 +128,21 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
       const js = j.idx * ROUTE_DS;
       site.occupyStrip(js - 3.6, js + 3.6, ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + j.length + 1, j.side, 0.5);
     }
+    // A railway before anything is built: it levels its bed and keeps its corridor.
+    const rail = planRailways(site, cs, real, spurs);
+    if (rail.records.length) {
+      const all = new Float32Array(levelled.length + rail.records.length);
+      all.set(levelled);
+      all.set(rail.records, levelled.length);
+      levelled = all;
+      field.setSideRoads(levelled);
+    }
+    const railways = new Railways(site, rail.paths);
+    country.group.add(railways.group);
+    country.update.push((dt, eye) => railways.update(dt, eye));
     signals = buildSettlements(site, towns, junctions);
-    buildFarms(site, towns, junctions);
+    const fields = new Fields(site);
+    buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops);
     placeMotorhomes(site, route.climbs);
     buildWaterfront(site);
     placeMappedLakeBoats(site);
@@ -119,6 +152,34 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     placeAlpineRestaurants(site);
     // After everything hand-placed, so a mapped hut never lands on a pass restaurant or hotel.
     placeMappedLandmarks(site);
+    // The countryside: pylons and turbines first (tall, few), then what covers ground.
+    const lines = new PowerLines(site);
+    const turbines = new WindTurbines(site);
+    const racks = new Hayracks(site);
+    const vines = new Vineyards(site);
+    const rocks = new DesertRocks(site);
+    if (real) placeRealObjects(real, { fields, vines, racks, lines, turbines });
+    else if (!realRoad) {
+      planPowerLines(site, lines, towns, cs);
+      planWindFarm(site, turbines, cs);
+      planDesertRocks(site, rocks, towns, cs);
+      planVineyards(site, vines, towns, cs);
+      planHayracks(site, racks, towns, cs);
+      planFields(site, fields, towns, junctions, cs);
+    }
+    country.group.add(lines.build(), turbines.build(), racks.build(), vines.build(), rocks.build(), fields.build());
+    country.update.push((dt, eye) => {
+      lines.update(eye);
+      turbines.update(dt, eye);
+      racks.update(eye);
+      vines.update(eye);
+      rocks.update(eye);
+      fields.update(eye);
+    });
+    // Road signs last: they take the spots left at the verge.
+    const style = route.def.track ? realSignStyle(real?.country ?? undefined) : null;
+    signs = buildRouteSigns(planRouteSigns(site, towns, spurs, real, signRules(cs, realRoad ? style : null)));
+    country.group.add(signs.group);
     solids = site.boxes();
   }
   // Walls last, round everything that is built, and before the clearings: nothing grows on them.
@@ -164,7 +225,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   group.add(buildMappedPlaces(route, field, site));
   const antenna = ventouxAntennaGroup(route, field);
   if (antenna) group.add(antenna);
-  group.add(props.build());
+  group.add(props.build(), country.group);
+  const countryUpdate = country.update;
   return {
     group,
     signals,
@@ -173,7 +235,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     underlay,
     solids,
     walls,
-    sideRoads: sidePlan ? sidePlan.field : riverRoads,
+    sideRoads: levelled,
     roadMarks: sidePlan ? sidePlan.marks : null,
     roadOpenings: sidePlan ? sidePlan.openings : [],
     update: (dt, eye) => {
@@ -181,6 +243,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
       stonework.update(eye);
       cullFences(cells, eye);
       sideRoads?.update(eye);
+      for (let i = 0; i < countryUpdate.length; i++) countryUpdate[i](dt, eye);
+      signs?.update(eye);
     },
   };
 }

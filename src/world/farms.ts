@@ -5,71 +5,19 @@ import { building } from './buildings';
 import { placement, v3 } from './geometry';
 import { flume, waterWheel, windmillSails, windmillTower, WINDMILL_HUB } from './mills';
 import { material } from './materials';
-import { drape } from './props';
 import { EDGE, Frame, FRONT, patch, type Site } from './site';
 import type { Junction, TownSpan } from './scenery';
+import type { CropKind } from '../routes/countryside';
+import type { Fields } from './fields';
 import { parkedTractor, TractorRig } from './tractor';
 import { parkedMotorhome } from './motorhome';
 
-const WHEAT = 0xc4a84a;
-const GREEN = 0x5a8a3a;
-const PLOUGH = 0x6b4a32;
-const VINE = 0x3d5c28;
 const GRAVEL = 0x9a8c78;
-const CROPS = [WHEAT, GREEN, PLOUGH, VINE];
-/** Fallow desert plots: straw, dust, rust soil, pale sand. */
-const DESERT_CROPS = [0xd2b07a, 0xc49558, 0xa56a3a, 0xe0c896];
+/** The farm's own field starts this far behind the front of its yard. */
+const YARD = 20;
 
 function inTown(towns: TownSpan[], s: number, pad: number): boolean {
   return towns.some((t) => s >= t.s0 - pad && s <= t.s1 + pad);
-}
-
-function fieldPatch(site: Site, s: number, side: 1 | -1, lat0: number, lat1: number, along: number, color: number, rows = false): boolean {
-  const f = new Frame(site, s, side);
-  const samples: [number, number][] = [];
-  for (let u = 0; u <= 4; u++) {
-    for (let v = 0; v <= 3; v++) {
-      const d = lat0 + ((lat1 - lat0) * v) / 3;
-      const w = ((u / 4) - 0.5) * along;
-      const x = f.x(d, w);
-      const z = f.z(d, w);
-      const h = site.ground(x, z);
-      if (site.field.onLake(x, z) || site.field.blocksProp(x, z)) return false;
-      if (site.water !== null && h < site.water + 1.4) return false;
-      if (Math.abs(h - f.y) > 0.12 * d + 2.2) return false;
-      samples.push([x, z]);
-    }
-  }
-  if (!site.freeStrip(s - along / 2, s + along / 2, lat0, lat1, side)) return false;
-  site.occupyStrip(s - along / 2, s + along / 2, lat0, lat1, side, 2);
-  const spanLat = Math.abs(lat1 - lat0);
-  const nu = Math.max(10, Math.ceil(along / 4));
-  const nv = Math.max(6, Math.ceil(spanLat / 4));
-  // Cover this cell, so a terrain vertex inside the crop cannot stand above it.
-  const cover = Math.hypot(along / nu, spanLat / nv) + 1;
-  const geom = drape(site.field, nu, nv, (u, v) => {
-    const d = lat0 + v * (lat1 - lat0);
-    const w = (u - 0.5) * along;
-    return [f.x(d, w), f.z(d, w)];
-  }, 0.1, undefined, cover);
-  site.add(geom, color, 'ground', rows ? 0.08 : 0.04, 0.4);
-  if (rows && color === VINE) {
-    for (let i = 1; i < 8; i++) {
-      const w = (i / 8 - 0.5) * along * 0.9;
-      site.add(
-        drape(site.field, 8, 1, (u) => {
-          const d = lat0 + 2 + u * (lat1 - lat0 - 4);
-          return [f.x(d, w), f.z(d, w)];
-        }, 0.16, undefined, 6),
-        0x2f4a20,
-        'foliage',
-        0.05,
-        0,
-      );
-    }
-  }
-  void samples;
-  return true;
 }
 
 function gravelLane(site: Site, s: number, side: 1 | -1, end: number): void {
@@ -88,10 +36,13 @@ function gravelLane(site: Site, s: number, side: 1 | -1, end: number): void {
   );
 }
 
-/** Farms on the flatter valley floor: mixed fields, a yard, a mill and a working tractor. */
-export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[]): void {
+/**
+ * Farms on the flatter valley floor: a yard, a mill and a tractor ploughing the farm's own field,
+ * with a crop field beside it (fields.ts). The old flat-coloured plots under the mill are gone
+ * (Domen, 2026-12-16): the farm's land is drawn by `Fields` where the world has crops.
+ */
+export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[], fields?: Fields, crops?: readonly CropKind[]): void {
   const { route, rng } = site;
-  const crops = route.def.scenery.biome === 'desert' ? DESERT_CROPS : CROPS;
   const treeline = route.def.scenery.treeline;
   let next = 1400;
   let farms = 0;
@@ -109,12 +60,19 @@ export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[])
     const lat0 = FRONT + 8;
     const lat1 = lat0 + 28 + rng() * 18;
     const along = 42 + rng() * 28;
-    const crop = crops[Math.floor(rng() * crops.length)];
-    if (!fieldPatch(site, next, side, lat0, lat1, along, crop, crop === VINE || rng() < 0.4)) {
+    // The farm's own land: ploughed where the tractor works, a crop beside it. Without crops
+    // (desert, moor) the yard stands in the grass, as before, on even ground only.
+    if (fields && crops?.length) {
+      // Behind the yard (houses, barn and silo stand in its first 18 m).
+      if (!fields.rect(next, side, lat0 + YARD, lat1 + YARD, along, 'plough')) {
+        next += 420;
+        continue;
+      }
+      if (rng() < 0.7) fields.rect(next + along * 0.85 + 3, side, lat0 + YARD, lat1 + YARD - 4, along * 0.7, crops[Math.floor(rng() * crops.length)]);
+    } else if (!site.freeStrip(next - along / 2, next + along / 2, lat0 + YARD, lat1 + YARD, side)) {
       next += 420;
       continue;
-    }
-    if (rng() < 0.7) fieldPatch(site, next + along * 0.55, side, lat0, lat1 - 4, along * 0.7, crops[Math.floor(rng() * crops.length)], rng() < 0.5);
+    } else site.occupyStrip(next - along / 2, next + along / 2, lat0 + YARD, lat1 + YARD, side, 2);
     gravelLane(site, next, side, lat0 + 4);
     const yardS = next + (rng() - 0.5) * 10;
     const barn = building('barn', Math.floor(rng() * 4));
@@ -173,8 +131,8 @@ export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[])
     const rig = new TractorRig(Math.floor(rng() * 4));
     site.props.group.add(rig.group);
     const f = new Frame(site, next, side);
-    const pathLat0 = lat0 + 6;
-    const pathLat1 = lat1 - 4;
+    const pathLat0 = lat0 + YARD + 5;
+    const pathLat1 = lat1 + YARD - 4;
     const half = along * 0.32;
     let travelled = rng() * 40;
     site.props.onUpdate((dt) => {
