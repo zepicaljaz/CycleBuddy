@@ -8,7 +8,7 @@ import { keepShared, material } from './materials';
 import { ON_ROAD_DEPTH } from './road';
 import { propAsset } from './propAssets';
 import type { Junction } from './scenery';
-import type { Site } from './site';
+import { FRONT, type Site } from './site';
 import { ROAD_HALF_WIDTH } from './terrainField';
 import { RAIL_TOP, TRACK_PIECE, TRAIN_CARS, COUPLING_GAP, TrackLine, bendTrackPiece, type CarKind, type TrackPose } from './trainMotion';
 
@@ -284,7 +284,19 @@ function realPath(site: Site, points: [number, number, number][]): RailPath | nu
   for (let i = 1; i < n; i++) if (near[i] < near[anchor]) anchor = i;
   // Every crossing of the ridden road is a level crossing (Domen, 2026-12-16): the line comes to
   // the road's height there, its rail tops flush with the asphalt.
-  const cross = crossingsOf(site, r.x, r.z);
+  // Except where OSM maps the line in a tunnel under the road (Girona's high-speed line, three
+  // levels down): that whole tunnel stays one, out of sight, and the road has no crossing.
+  const deep = new Array<boolean>(n).fill(false);
+  const tunnelAt = (i: number) => r.flag[i] === 2 || r.flag[Math.min(n - 1, i + 1)] === 2;
+  const cross = crossingsOf(site, r.x, r.z).filter((c) => {
+    if (!tunnelAt(c.i) && !tunnelAt(Math.max(0, c.i - 1))) return true;
+    let lo = c.i;
+    let hi = c.i;
+    while (lo > 0 && r.flag[lo - 1] === 2) lo--;
+    while (hi + 1 < n && r.flag[hi + 1] === 2) hi++;
+    for (let k = lo; k <= hi; k++) deep[k] = r.flag[k] === 2;
+    return false;
+  });
   const pins = cross.map((c) => ({ i: c.i, y: c.elev + ROAD_LIFT - RAIL_DRAWN }));
   let flag = r.flag.slice();
   let y: number[] = [];
@@ -292,7 +304,7 @@ function realPath(site: Site, points: [number, number, number][]): RailPath | nu
     y = pinProfile(anchoredProfile(fillGaps(ground, flag.map((fl) => fl === 0)), 120, 0.025, anchor), pins, CROSSING_GRADE);
     flag = r.flag.map((fl, i) => {
       if (fl === 1) return wet[i] || y[i] - ground[i] >= MAPPED_BRIDGE_AIR ? 1 : 0;
-      if (fl === 2) return ground[i] - y[i] >= MAPPED_TUNNEL_COVER ? 2 : 0;
+      if (fl === 2) return deep[i] || ground[i] - y[i] >= MAPPED_TUNNEL_COVER ? 2 : 0;
       return 0;
     });
     // No bridge or tunnel shorter than 30 m (a stream's culvert is ground).
@@ -330,6 +342,7 @@ function realPath(site: Site, points: [number, number, number][]): RailPath | nu
     // Over the ridden road: a gap in the track, filled by the crossing's deck (Railways). Under a
     // road bridge the track runs on beneath it.
     const nr = f.nearestRoad(r.x[i], r.z[i]);
+    if (deep[i]) continue;
     if (nr && nr.d < ROAD_HALF_WIDTH + 4 && !nearWork(site.route, nr.i, 6)) flag[i] = 3;
     else if (flag[i] === 0 && y[i] - ground[i] > BRIDGE_OVER + 3) flag[i] = 1;
   }
@@ -554,13 +567,36 @@ function reserve(site: Site, p: RailPath, records: number[]): void {
   const n = p.x.length;
   let run: number[] = [];
   const flush = () => {
-    if (run.length >= 6) records.push(run.length / 3, BENCH_HALF, BENCH_FADE, ...run);
+    // Fade negative: a rail bed, which the field keeps at its own height up to the road (`underSideRoad`).
+    if (run.length >= 6) records.push(run.length / 3, BENCH_HALF, -BENCH_FADE, ...run);
     run = [];
+  };
+  const reach = ROAD_HALF_WIDTH + 1.5;
+  const off = (i: number) => site.field.roadDistance(p.x[i], p.z[i]);
+  const isBed = (i: number) => p.flag[i] === 0 || (p.flag[i] === 3 && off(i) > reach);
+  // Where the bed meets a level crossing's road: the point between samples i and j (one each side
+  // of `reach`) at `reach` from the road, so the levelled strip runs right up to the verge.
+  const verge = (i: number, j: number) => {
+    let a = 0;
+    let b = 1;
+    for (let k = 0; k < 12; k++) {
+      const t = (a + b) / 2;
+      const d = site.field.roadDistance(p.x[i] + (p.x[j] - p.x[i]) * t, p.z[i] + (p.z[j] - p.z[i]) * t);
+      if (d > reach) a = t;
+      else b = t;
+    }
+    run.push(p.x[i] + (p.x[j] - p.x[i]) * a, p.y[i] + (p.y[j] - p.y[i]) * a, p.z[i] + (p.z[j] - p.z[i]) * a);
   };
   for (let i = 0; i < n; i++) {
     const fl = p.flag[i];
-    if (fl === 0) run.push(p.x[i], p.y[i], p.z[i]);
-    else flush();
+    // Up to a level crossing too (its approach, pinned to the road's height), short of the
+    // asphalt: left out, the hillside came up through the ballast beside the road, and a town's
+    // hedges grew on the track.
+    if (isBed(i)) {
+      if (i > 0 && p.flag[i - 1] === 3 && !isBed(i - 1)) verge(i, i - 1);
+      run.push(p.x[i], p.y[i], p.z[i]);
+      if (i + 1 < n && p.flag[i + 1] === 3 && !isBed(i + 1)) verge(i, i + 1);
+    } else flush();
     if (fl === 2 || fl === 3) continue;
     const j = Math.min(n - 1, i + 1);
     const k = Math.max(0, j - 1);
@@ -831,15 +867,45 @@ export class Railways {
    * Where the tracks cross the road, as road s spans (merged): a town's pavement stops there, so
    * the track runs on to the road's edge (`buildSettlements`).
    */
-  roadGaps(): [number, number][] {
-    const spans = this.crossings.map((c): [number, number] => [c.roadS - c.along, c.roadS + c.along]).sort((a, b) => a[0] - b[0]);
-    const out: [number, number][] = [];
-    for (const g of spans) {
-      const last = out[out.length - 1];
-      if (last && g[0] <= last[1]) last[1] = Math.max(last[1], g[1]);
-      else out.push([g[0], g[1]]);
+  roadGaps(): Record<number, [number, number][]> {
+    // Measured where the bed meets the pavement on each side: at an angle the track crosses the
+    // pavement metres along from where it crosses the road's middle.
+    const { field, route } = this.site;
+    const spans: Record<number, [number, number][]> = { [-1]: [], [1]: [] };
+    for (const c of this.crossings) {
+      const lo: Record<number, number> = { [-1]: Infinity, [1]: Infinity };
+      const hi: Record<number, number> = { [-1]: -Infinity, [1]: -Infinity };
+      for (let t = -30; t <= 30; t += 0.5) {
+        c.line.line.at(c.s + t, _pose);
+        const nx = -Math.sin(_pose.heading);
+        const nz = Math.cos(_pose.heading);
+        for (let w = -BED_HALF; w <= BED_HALF; w += 0.6) {
+          const x = _pose.x + nx * w;
+          const z = _pose.z + nz * w;
+          const nr = field.nearestRoad(x, z);
+          if (!nr || nr.i >= route.count || nr.d < ROAD_HALF_WIDTH - 0.5 || nr.d > FRONT + 1) continue;
+          const side = (x - route.x[nr.i]) * -route.tz[nr.i] + (z - route.z[nr.i]) * route.tx[nr.i] < 0 ? -1 : 1;
+          const rs = nr.i * ROUTE_DS;
+          lo[side] = Math.min(lo[side], rs);
+          hi[side] = Math.max(hi[side], rs);
+        }
+      }
+      for (const side of [-1, 1]) {
+        if (lo[side] <= hi[side]) spans[side].push([lo[side] - 0.5 * ROUTE_DS - 0.3, hi[side] + 0.5 * ROUTE_DS + 0.3]);
+        else spans[side].push([c.roadS - c.along, c.roadS + c.along]);
+      }
     }
-    return out;
+    for (const side of [-1, 1]) {
+      const list = spans[side].sort((a, b) => a[0] - b[0]);
+      const out: [number, number][] = [];
+      for (const g of list) {
+        const last = out[out.length - 1];
+        if (last && g[0] <= last[1]) last[1] = Math.max(last[1], g[1]);
+        else out.push([g[0], g[1]]);
+      }
+      spans[side] = out;
+    }
+    return spans;
   }
 
   /**

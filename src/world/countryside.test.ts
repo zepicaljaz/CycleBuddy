@@ -219,7 +219,32 @@ describe('real roads: only what OpenStreetMap maps', () => {
           }
         });
         expect(under, 'track pieces run on under the road').toBeGreaterThan(0);
-        expect(rails.roadGaps().length).toBeGreaterThan(0);
+        expect(rails.roadGaps()[-1].length).toBe(rails.roadGaps()[1].length);
+        expect(rails.roadGaps()[1].length).toBeGreaterThan(0);
+        // Girona's high-speed line runs in a tunnel under the town (OSM): no crossing there.
+        const crossed = r.rail.paths.flatMap((p) => p.crossings ?? []);
+        expect(crossed.filter((c) => c > 14400 && c < 14700), 'crossing over a mapped tunnel').toEqual([]);
+        // Beside the road the ground stays under the ballast, up to the asphalt's edge.
+        const { crossings } = rails as unknown as { crossings: { line: { line: { at(s: number): { x: number; y: number; z: number; heading: number } } }; s: number; roadS: number }[] };
+        for (const c of crossings) {
+          for (const dir of [-1, 1]) {
+            let s = c.s;
+            for (let k = 0; k < 200; k++) {
+              s += dir * 0.25;
+              const p = c.line.line.at(s);
+              if (r.field.roadDistance(p.x, p.z) > ROAD_HALF_WIDTH + 0.1) break;
+            }
+            for (let t = 0; t < 20; t += 0.5) {
+              const p = c.line.line.at(s + dir * t);
+              for (const w of [-1.6, -0.8, 0, 0.8, 1.6]) {
+                const x = p.x - Math.sin(p.heading) * w;
+                const z = p.z + Math.cos(p.heading) * w;
+                if (r.field.roadDistance(x, z) < ROAD_HALF_WIDTH + 0.1) continue;
+                expect(r.field.groundMesh(x, z).y, `ground over the ballast at the crossing at ${Math.round(c.roadS)} m`).toBeLessThan(p.y + 0.18);
+              }
+            }
+          }
+        }
       }
       (globalThis as { process?: { stdout: { write(s: string): void } } }).process?.stdout.write(`${id}: ${Math.round(ms)} ms, lines ${r.lines.count}, rail ${r.rail.paths.length}, turbines ${r.turbines.count}, fields ${r.fields.count}, vines ${r.vines.count}, signs ${r.signs.length}\n`);
     });

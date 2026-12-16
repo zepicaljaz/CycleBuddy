@@ -141,11 +141,18 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
   Where a real line crosses the ridden road (`crossingsOf`: it changes sides there) its profile is
   pinned to the road's height, rail tops flush with the asphalt, easing away at no more than 3 %
   (`pinProfile`); a line that cannot join two crossings at that grade is left out. Where the road
-  itself is a bridge the line runs on under it, no crossing. The track runs on right up to the road
+  itself is a bridge the line runs on under it, no crossing. Where OSM maps the line in a tunnel
+  under the road (Girona's high-speed line, three levels down) the whole tunnel stays one and the
+  road gets no crossing, gate or sign. The track runs on right up to the road
   on every side: its pieces go on under the road, every vertex over the asphalt pushed under the
   road's top (`UNDER_TOP`), and on the asphalt the crossing's own rails and grooves are drawn on
   the road (Domen, 2026-12-16: sleepers all the way to the road, nothing of them above it). In a
-  town the pavement stops at the track (`Railways.roadGaps` → `buildSettlements`). One set of barriers for the tracks that cross together (a double line): on
+  town the pavement stops at the track on each side where the bed actually meets it (at an angle
+  that is metres from the road's middle; `Railways.roadGaps` → `buildSettlements`). The ground
+  under the bed is levelled right up to the asphalt's edge and kept at the bed's own height there
+  (the record's fade is negative: `TerrainField.underSideRoad` does not lift it to the road's
+  verge as it does a side road's), so no bank comes up over the ballast and no hedge grows on the
+  track. Checked at every crossing on every route (Els Àngels is the only one with any). One set of barriers for the tracks that cross together (a double line): on
   each side, for the traffic coming in, a half barrier (red and white arm), a St Andrew's cross
   and a lamp box, placed back until clear of every track. The arms come down when a train's front
   is 420 m off and go up once its tail is past. A level-crossing sign (gate in a red triangle; the
