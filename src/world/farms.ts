@@ -42,7 +42,7 @@ export function gravelLane(site: Site, s: number, side: 1 | -1, end: number): vo
  * with a crop field beside it (fields.ts). The old flat-coloured plots under the mill are gone
  * (Domen, 2026-12-16): the farm's land is drawn by `Fields` where the world has crops.
  */
-export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[], fields?: Fields, crops?: readonly CropKind[]): void {
+export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[], fields?: Fields, crops?: readonly CropKind[], real = false): void {
   const { route, rng } = site;
   const treeline = route.def.scenery.treeline;
   let next = 1400;
@@ -91,7 +91,7 @@ export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[],
     const millLat = lat0 + 6;
     const millAt = site.at(millS, side * millLat);
     const millY = site.ground(millAt.x, millAt.z);
-    if (site.water === null || millY > site.water + 2) {
+    if ((site.water === null || millY > site.water + 2) && !site.field.onLake(millAt.x, millAt.z) && !site.field.overWater(millAt.x, millAt.z)) {
       const yaw = site.facing(millS, side);
       site.props.place(windmillTower(Math.floor(rng() * 2)), placement(millAt.x, millY, millAt.z, yaw));
       site.occupy(millAt.x, millAt.z, yaw, 10, 10, 4);
@@ -110,9 +110,15 @@ export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[],
         sails.rotateX(-dt * 0.55);
       }, millAt);
     }
-    if (site.water !== null) {
+    // A water wheel turns in a stream at the yard, never in a lake (Domen, 2026-12-16: a mill stood
+    // in Lake Como on the Ghisallo). A real road maps no such mill, so it gets none.
+    if (site.water !== null && !real) {
       const wheelAt = site.at(next + 8, side * (lat0 + 2));
-      if (Math.abs(site.ground(wheelAt.x, wheelAt.z) - site.water) < 4) {
+      const wet = [-4, 0, 4].some((d) => {
+        const q = site.at(next + 8 + d, side * (lat0 + 2));
+        return site.field.onLake(q.x, q.z);
+      });
+      if (!wet && Math.abs(site.ground(wheelAt.x, wheelAt.z) - site.water) < 4) {
         site.props.place(flume(7, 4.1), placement(wheelAt.x, site.water, wheelAt.z, site.facing(next, side)));
         const wheel = new THREE.Group();
         for (const g of waterWheel().groups) {

@@ -95,10 +95,13 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   const props = new Props();
   // A real route draws its real side roads (OpenStreetMap) instead of the generated spurs. They
   // level the ground under them first, so everything placed after stands on that ground.
-  const sidePlan = !corridor && route.def.sideRoads?.length ? planSideRoads(route, field) : null;
+  // A route with a side-road file keeps to it even when it lists no roads (only the main roads
+  // are drawn): no generated spurs there.
+  const mapped = !!route.def.sideRoads;
+  const sidePlan = !corridor && (route.def.sideRoads?.length || route.def.sideRings?.length) ? planSideRoads(route, field) : null;
   // Nothing stands on a side road's asphalt or a mouth's surface: lamps, bins, parked cars, hedges.
   if (sidePlan) keepPropsOff(props, field);
-  const spurs = corridor || sidePlan ? [] : planJunctions(route, field);
+  const spurs = corridor || sidePlan || mapped ? [] : planJunctions(route, field);
   const riverRoads = levelRiverRoads(route, field, spurs);
   // Every place a road joins: the spurs and the real side roads. Rails, fences, pavements and
   // farms leave these open.
@@ -142,7 +145,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     country.update.push((dt, eye) => railways.update(dt, eye));
     signals = buildSettlements(site, towns, junctions);
     const fields = new Fields(site);
-    buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops);
+    buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
     placeMotorhomes(site, route.climbs);
     buildWaterfront(site);
     placeMappedLakeBoats(site);

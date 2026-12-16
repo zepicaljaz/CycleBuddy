@@ -128,6 +128,21 @@ export class JunctionSigns {
     this.triangle(x, y + top - 0.4, z, fx, fz);
   }
 
+  /** Stop: a red octagon with a white rim and the word in white blocks, on a post. Ground at y. */
+  stop(x: number, y: number, z: number, fx: number, fz: number, top = 2.1): void {
+    if (this.crowded(x, z)) return;
+    this.use(x, z);
+    this.post(x, y - 0.3, z, top + 0.3);
+    const cy = y + top - 0.4;
+    this.plate(JunctionSigns.ngon(8, 0.46, Math.PI / 8), x, cy, z, fx, fz, C.white);
+    this.shape(JunctionSigns.ngon(8, 0.41, Math.PI / 8), x, cy, z, fx, fz, 0.045, C.red);
+    // S T O P, one white block each (too small to read letters at riding distance anyway).
+    for (let k = 0; k < 4; k++) {
+      const u = -0.27 + k * 0.18;
+      this.shape([[u - 0.065, -0.08], [u + 0.065, -0.08], [u + 0.065, 0.08], [u - 0.065, 0.08]], x, cy, z, fx, fz, 0.05, C.white);
+    }
+  }
+
   private triangle(x: number, cy: number, z: number, fx: number, fz: number): void {
     const s = 0.45;
     const tri = (k: number) => [

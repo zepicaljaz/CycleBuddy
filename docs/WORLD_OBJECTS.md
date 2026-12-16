@@ -33,10 +33,16 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
   the road come first). Field vertices sit on the drawn ground mesh (`meshY`, corners cached per
   field).
 - Crops per world from the table (`crops`): wheat, maize, rapeseed, sunflower, ploughed land,
-  meadow with hay bales. Crop clumps (full detail to 95 m, far models to 560 m) fill the band
-  within 20 m (`BAND`) of the field's road side, so the second row in from the road is never the
-  flat carpet; the first 6 m (`DENSE`) are three clumps a cell, the rest two. Behind the band a
+  meadow with hay bales. Crop clumps fill the band within 50 m (`BAND`) of the field's road side
+  (Domen, 2026-12-16: at least 50 m of full crop as the rider passes). The first 6 m (`DENSE`)
+  are three clumps a cell, to 20 m (`MID`) two, deeper on a 1.6 m lattice of larger clumps. Full
+  detail to 340 m (the front row from 95 m, `TIER_RANGE`), far models past it. Behind the band a
   crop carpet.
+- Edges: a field's cells are kept whole (10 m blocks), and the cells at its edge are snapped onto
+  the line they were cut by: the road's level line, a side road's edge, the field's own outline.
+  So a field beside the road runs straight along it or follows its curve, never in steps.
+- One piece: a field cut in two by a river, a road or another object keeps only its largest piece
+  (`keepLargest`), so no field lies on both banks of a river.
 - The old coloured plots under the farms and mills are gone. A farm gets a ploughed field behind
   the yard, and 70 % of the time a crop field (`buildFarms`). The farm's tractor drives up and down
   the ploughed field (nose first along its path, tilted with the ground under its wheels) only
@@ -109,6 +115,19 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
 - Real roads: OSM `railway=rail`, `narrow_gauge`, `light_rail` (no sidings, not disused or
   abandoned) within 3 km: e.g. the line along the
   Maurienne at La Chambre (Madeleine), the Stelvio's foot at Prato. Track only where mapped.
+  Ways split in OSM are joined end to end when they continue the same way (`joinLines`; the two
+  tracks of a double line are not joined into a loop).
+- A real line's height (`realPath`): from the sample nearest the road outward, the ground eased at
+  no more than 2.5 % and 120 m radius (`anchoredProfile`), never the mean of the ground's ups and
+  downs (that put Sóller's line in the sky). An OSM bridge stays a bridge only over water or with
+  4 m of air under it, an OSM tunnel a tunnel only under 8 m of rock; elsewhere the ground is
+  levelled to the track, so it never dips under the grass and out again. The line ends where it
+  would hang more than 45 m in the air. A line left mostly as tunnel portals, or whose ends stop
+  in the open near the road, is left out. Sóller: the Palma-Sóller railway is real, but its line
+  mostly runs in tunnels the height grid cannot hold, so it is not drawn.
+- Where a line meets the ridden road the track stops 4 m from its edge (a gap, flag 3). How a
+  crossing should look (rail bridge, road bridge or a level crossing with barriers, from OSM) is
+  waiting on Domen's choice.
 - Dev: in the world preview, `preview.world.scene.getObjectByName('railway').userData.railways.soon()`
   sends the next train as soon as you are near the line.
 
@@ -133,9 +152,20 @@ the same road) get signs for the way up only.
 - **Speed limits.** Real roads: from OSM `maxspeed` along the road (a sign where it changes, both
   directions). Elsewhere by towns: entering a town the urban limit (50 km/h, 30 mph, 25 mph),
   leaving it the rural one; the same for the other direction.
-- **Winding road** before a series of hairpins, **steep hill** (with the %) at the foot of a climb
-  of 7 % or more, **falling rocks** where a cliff rises over the road (at most every 2.5 km),
-  **give way** at generated side roads.
+- **Bends**, measured on the line (`findBends`: a bend is where the road turns faster than 60° in
+  40 m; its turn is the line's whole turn over it). **Double bend** (first right or first left)
+  120 m before a series of two or more hairpins (130° or more) or a real S, two bends the
+  opposite way each of 55° or more, the second within 150 m. **Bend right / left** before a sharp
+  bend (75° or more) on its own, outside towns. Nothing before gentle curves.
+- **Steep hill** (with the %) at the foot of a climb of 7 % or more, **falling rocks** where a
+  cliff rises over the road (at most every 2.5 km).
+- **Give way or stop** where a side road meets the ridden road, facing the traffic coming out of
+  it: stop where a driver there sees little of the road (`shortView`: a bend within 80 m, or a
+  crest), give way elsewhere (Vienna Convention). Generated spurs here; real side roads in
+  `sideRoads.ts` with `JunctionSigns.stop` / `giveWay`.
+- **Distance boards** 70 m past each town: the next one or two towns along the route and how far,
+  only names the route already has (white with a black rim in Europe, green in the US with miles).
+  Two posts, 1.2 times life size.
 - The faces are painted on one canvas atlas, posts merged per 600 m cell, drawn within 1.5 km.
   Signs are drawn 1.45 times life size (`GROW`) so they can be read from the saddle; their backs
   are dark galvanised grey, never a blank white board.

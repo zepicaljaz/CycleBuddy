@@ -59,6 +59,87 @@ export function signRules(cs: Countryside, style: { signs: SignStyle; ruralLimit
   return { signs, urban: signs === 'uk' ? 30 : signs === 'us' ? 25 : 50, rural };
 }
 
+/** A bend on the line: where it starts and ends along the route, and its turn (radians, + right). */
+export interface Bend {
+  s0: number;
+  s1: number;
+  turn: number;
+}
+
+/** A hairpin turns this much or more; a bend worth a sign of its own this much. */
+const HAIRPIN_TURN = (130 * Math.PI) / 180;
+const SHARP_TURN = (75 * Math.PI) / 180;
+/** Each bend of an S turns at least this much. */
+const S_TURN = (55 * Math.PI) / 180;
+
+/**
+ * The route's bends: each run of samples turning faster than 60° in 40 m, widened 20 m each way,
+ * with the line's whole turn over it. Runs closer than 30 m that turn the same way are one bend.
+ */
+export function findBends(route: Site['route']): Bend[] {
+  const n = route.count;
+  const turnAt = (i: number) => {
+    const a = Math.max(0, i);
+    const b = Math.min(n - 1, i + 1);
+    return Math.atan2(route.tx[a] * route.tz[b] - route.tz[a] * route.tx[b], route.tx[a] * route.tx[b] + route.tz[a] * route.tz[b]);
+  };
+  // Turn per sample over 40 m (20 samples), so a bend is found by its rate, not by a flag.
+  const W = 20;
+  const raw: Bend[] = [];
+  let i = 0;
+  while (i < n - 1) {
+    let t = 0;
+    for (let k = i; k < Math.min(n - 1, i + W); k++) t += turnAt(k);
+    if (Math.abs(t) < Math.PI / 3) {
+      i++;
+      continue;
+    }
+    // Grow the run while each next 40 m window still turns that fast the same way.
+    const sign = Math.sign(t);
+    let j = i;
+    while (j + 1 < n - 1) {
+      let u = 0;
+      for (let k = j + 1; k < Math.min(n - 1, j + 1 + W); k++) u += turnAt(k);
+      if (u * sign < Math.PI / 3) break;
+      j++;
+    }
+    const a = Math.max(0, i - 10);
+    const b = Math.min(n - 2, j + W + 10);
+    let turn = 0;
+    for (let k = a; k < b; k++) turn += turnAt(k);
+    raw.push({ s0: a * ROUTE_DS, s1: b * ROUTE_DS, turn });
+    i = j + W;
+  }
+  const out: Bend[] = [];
+  for (const b of raw) {
+    const last = out[out.length - 1];
+    if (last && b.s0 - last.s1 < 30 && Math.sign(b.turn) === Math.sign(last.turn)) {
+      last.s1 = b.s1;
+      last.turn += b.turn;
+    } else out.push({ ...b });
+  }
+  return out;
+}
+
+/**
+ * A junction at s where a driver coming out cannot see far along the road (Vienna Convention: a
+ * stop sign where the view is restricted): a bend within 80 m, or a crest that hides the road.
+ */
+export function shortView(route: Site['route'], s: number): boolean {
+  const i0 = Math.max(0, Math.floor((s - 80) / ROUTE_DS));
+  const i1 = Math.min(route.count - 1, Math.floor((s + 80) / ROUTE_DS));
+  for (let i = i0; i <= i1; i++) if (route.hairpin[i]) return true;
+  const i = Math.min(route.count - 1, Math.max(0, Math.floor(s / ROUTE_DS)));
+  const y = route.y[i];
+  // A crest: the road ahead and behind drops away by more than a car's height within 60 m.
+  const at = (ds: number) => route.y[Math.min(route.count - 1, Math.max(0, i + Math.round(ds / ROUTE_DS)))];
+  return y - at(-60) > 1.6 && y - at(60) > 1.6;
+}
+
+/** A distance board's width at life size, and how much it grows (less than the small signs). */
+const BOARD_W = 2.4;
+const GROW_BOARD = 1.2;
+
 export function planRouteSigns(site: Site, towns: TownSpan[], spurs: Junction[], real: RealObjects | null, rules: SignRules): SignSpot[] {
   const { route, field } = site;
   const out: SignSpot[] = [];
@@ -68,25 +149,35 @@ export function planRouteSigns(site: Site, towns: TownSpan[], spurs: Junction[],
   const warn = (k: string) => (rules.signs === 'us' ? `us-${k}` : k);
 
   /** A sign near s for traffic going `dir`, moved a few metres where the spot is taken. */
-  const put = (s0: number, dir: 1 | -1, face: string): boolean => {
+  const put = (s0: number, dir: 1 | -1, face: string, width = 0): boolean => {
     if (retrace && dir < 0) return false;
     const side = (leftHand ? -1 : 1) * dir;
+    // A wide board stands across the verge, its near end where a sign's post would be.
+    const lat = width ? LAT + width / 2 - 0.4 : LAT;
+    const room = width ? width / 2 + 0.3 : 0.7;
     for (const ds of [0, 5, -5, 10, -10, 16, -16, 24, -24]) {
       const s = s0 + ds;
       if (s < 0 || s > route.length) continue;
       const i = Math.min(route.count - 1, Math.floor(s / ROUTE_DS));
       if (nearWork(route, i, 15)) continue;
-      const p = site.at(s, side * LAT);
-      if (field.onLake(p.x, p.z) || field.overWater(p.x, p.z) || field.onSideRoad(p.x, p.z, 1)) continue;
-      if (field.roadDistance(p.x, p.z) < EDGE + 1) continue;
+      const p = site.at(s, side * lat);
+      if (field.onLake(p.x, p.z) || field.overWater(p.x, p.z) || field.onSideRoad(p.x, p.z, 1 + width / 2)) continue;
+      if (field.roadDistance(p.x, p.z) < EDGE + 1 + (width ? width / 2 - 0.6 : 0)) continue;
       const g = field.heightAt(p.x, p.z);
       const y = site.roadY(s);
       if (Math.abs(g - y) > 1.4) continue;
-      if (!site.free(p.x, p.z, 0, 0.7, 0.7)) continue;
+      if (width) {
+        // Both posts on ground near the road's height.
+        const a = site.at(s, side * (lat - width * 0.36));
+        const b = site.at(s, side * (lat + width * 0.36));
+        if (Math.abs(field.heightAt(a.x, a.z) - y) > 1.4 || Math.abs(field.heightAt(b.x, b.z) - y) > 1.4) continue;
+        if ([a, b].some((q) => field.onLake(q.x, q.z) || field.overWater(q.x, q.z) || field.onSideRoad(q.x, q.z, 0.6))) continue;
+      }
+      if (!site.free(p.x, p.z, 0, room, room)) continue;
       if (out.some((o) => o.dir === dir && Math.abs(o.s - s) < 30 && Math.hypot(o.x - p.x, o.z - p.z) < 30)) continue;
       const yaw = dir > 0 ? Math.atan2(-p.tx, -p.tz) : Math.atan2(p.tx, p.tz);
       out.push({ face, x: p.x, y: g, z: p.z, yaw, s, dir });
-      site.occupy(p.x, p.z, 0, 0.5, 0.5, 0);
+      site.occupy(p.x, p.z, 0, width ? room : 0.5, width ? room : 0.5, 0);
       return true;
     }
     return false;
@@ -114,23 +205,34 @@ export function planRouteSigns(site: Site, towns: TownSpan[], spurs: Junction[],
     }
   }
 
-  // Winding road before each series of two or more bends of hairpin road.
-  const runs: [number, number][] = [];
-  for (let i = 0; i < route.count; i++) {
-    if (!route.hairpin[i]) continue;
-    let j = i;
-    while (j + 1 < route.count && route.hairpin[j + 1]) j++;
-    runs.push([i * ROUTE_DS, j * ROUTE_DS]);
-    i = j;
-  }
-  for (let k = 0; k < runs.length; ) {
-    let m = k;
-    while (m + 1 < runs.length && runs[m + 1][0] - runs[m][1] < 500) m++;
-    if (m > k) {
-      put(runs[k][0] - 120, 1, warn('winding'));
-      put(runs[m][1] + 120, -1, warn('winding'));
+  // Bends, measured on the line (Domen, 2026-12-16: the double-bend sign stood where no double
+  // bend followed). Double bend before a real S (two bends the opposite way, the second within
+  // 150 m) and before a series of hairpins; a single bend sign before a sharp bend on its own.
+  const bends = findBends(route);
+  const inTown = (s: number) => towns.some((t) => s > t.s0 - 40 && s < t.s1 + 40);
+  for (const dir of [1, -1] as const) {
+    const list = dir > 0 ? bends : bends.slice().reverse().map((b) => ({ s0: b.s1, s1: b.s0, turn: -b.turn }));
+    const ahead = (b: Bend, by: number) => b.s0 - dir * by;
+    const gap = (a: Bend, b: Bend) => dir * (b.s0 - a.s1);
+    let lastSign = -Infinity;
+    for (let k = 0; k < list.length; ) {
+      // The group: bends each starting within 400 m of the last one's end.
+      let m = k;
+      while (m + 1 < list.length && gap(list[m], list[m + 1]) < 400) m++;
+      const group = list.slice(k, m + 1);
+      const first = group[0];
+      const hairpins = group.filter((b) => Math.abs(b.turn) >= HAIRPIN_TURN).length;
+      const s = ahead(first, 120);
+      const right = first.turn > 0;
+      if (Math.abs(s - lastSign) > 250) {
+        let face: string | null = null;
+        if (hairpins >= 2) face = right ? 'winding' : 'windingL';
+        else if (group.length >= 2 && group[0].turn * group[1].turn < 0 && Math.min(Math.abs(group[0].turn), Math.abs(group[1].turn)) >= S_TURN && gap(group[0], group[1]) < 150) face = right ? 'winding' : 'windingL';
+        else if (group.length === 1 && Math.abs(first.turn) >= SHARP_TURN && !inTown(s)) face = right ? 'bendR' : 'bendL';
+        if (face && put(s, dir, warn(face))) lastSign = s;
+      }
+      k = m + 1;
     }
-    k = m + 1;
   }
 
   // A steep climb ahead: its average grade, at its foot.
@@ -163,6 +265,23 @@ export function planRouteSigns(site: Site, towns: TownSpan[], spurs: Junction[],
     }
   }
 
+  // A distance board just past each town: the next towns along the road and how far (Domen,
+  // 2026-12-16: "big signs with names of villages and towns"). Only names the route already has.
+  const named = towns.filter((t) => t.name && t.s1 - t.s0 >= 60).sort((a, b) => a.s0 - b.s0);
+  for (const dir of [1, -1] as const) {
+    const order = dir > 0 ? named : named.slice().reverse();
+    for (let k = 0; k < order.length; k++) {
+      const from = dir > 0 ? order[k].s1 : order[k].s0;
+      const next = order.slice(k + 1).filter((t) => {
+        const d = dir * ((dir > 0 ? t.s0 : t.s1) - from);
+        return d > 1200 && d < 45000;
+      }).slice(0, 2);
+      if (!next.length) continue;
+      const lines = next.map((t) => `${t.name}|${Math.max(1, Math.round((dir * ((dir > 0 ? t.s0 : t.s1) - from)) / 1000))}`);
+      put(from + dir * 70, dir, `${rules.signs === 'us' ? 'us-dist' : rules.signs === 'uk' ? 'uk-dist' : 'dist'}:${lines.join(';')}`, BOARD_W * GROW_BOARD);
+    }
+  }
+
   // Give way on each generated side road, on its right, facing the traffic coming out of it.
   for (const j of spurs) {
     if (!j.length) continue;
@@ -172,7 +291,7 @@ export function planRouteSigns(site: Site, towns: TownSpan[], spurs: Junction[],
     const p = site.at(s0 + along, j.side * (EDGE + 4));
     if (field.onSideRoad(p.x, p.z, 0.5) || !site.free(p.x, p.z, 0, 0.7, 0.7)) continue;
     const yaw = Math.atan2(-p.tz * j.side, p.tx * j.side);
-    out.push({ face: 'yield', x: p.x, y: field.heightAt(p.x, p.z), z: p.z, yaw, s: s0, dir: 1 });
+    out.push({ face: shortView(route, s0) ? 'stop' : 'yield', x: p.x, y: field.heightAt(p.x, p.z), z: p.z, yaw, s: s0, dir: 1 });
     site.occupy(p.x, p.z, 0, 0.5, 0.5, 0);
   }
   return out;
@@ -250,7 +369,9 @@ export function mappedLimits(site: Site, real: RealObjects): Uint16Array | null 
 
 interface FaceDef {
   paint: SignPaint;
-  shape: SignShape | 'diamond' | 'rect';
+  shape: SignShape | 'diamond' | 'rect' | 'board';
+  /** Width over height of a board (whole atlas cells across); 1 for a sign. */
+  aspect?: number;
   /** Quad size (m) that shows the whole cell; the painted sign is inside it. */
   size: number;
   /** Height of the face's centre above the ground. */
@@ -326,6 +447,73 @@ function usSteep(pct: number): SignPaint {
   });
 }
 
+/** A single sharp bend (Vienna Convention A,1a / Zeichen 103-20): the road turning right. */
+const BEND_ARROW = (c: CanvasRenderingContext2D, cx: number, cy: number, r: number, ink: string) => {
+  c.strokeStyle = ink;
+  c.lineWidth = r * 0.3;
+  c.lineCap = 'butt';
+  c.lineJoin = 'round';
+  c.beginPath();
+  c.moveTo(cx - r * 0.3, cy + r * 1.0);
+  c.lineTo(cx - r * 0.3, cy - r * 0.1);
+  c.quadraticCurveTo(cx - r * 0.3, cy - r * 0.62, cx + r * 0.2, cy - r * 0.62);
+  c.stroke();
+  poly(c, [[cx + r * 0.15, cy - r * 1.02], [cx + r * 0.72, cy - r * 0.62], [cx + r * 0.15, cy - r * 0.22]], ink);
+};
+
+function paintBend(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const cx = w / 2;
+  const cy = h / 2;
+  const R = Math.min(w, h) * 0.46;
+  poly(ctx, signCanvas.triUp(cx, cy, R), signCanvas.RED);
+  poly(ctx, signCanvas.triUp(cx, cy, R * 0.78), WHITE);
+  BEND_ARROW(ctx, cx, cy + R * 0.12, R * 0.48, BLACK);
+}
+
+const usBend = usDiamond((c, cx, cy, r) => BEND_ARROW(c, cx, cy + r * 0.05, r * 0.95, BLACK));
+
+/**
+ * A distance board: up to two towns ahead, each "Name|km", separated by ";". Black on white with
+ * a black rim in Europe, white on green in the US.
+ */
+function paintDistance(arg: string, us: boolean): SignPaint {
+  const rows = arg.split(';').map((r) => r.split('|'));
+  return (ctx, w, h) => {
+    const ink = us ? WHITE : BLACK;
+    ctx.fillStyle = us ? '#1d6b3a' : WHITE;
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = h * 0.045;
+    ctx.strokeRect(h * 0.06, h * 0.06, w - h * 0.12, h - h * 0.12);
+    const rowH = (h * 0.8) / Math.max(rows.length, 1);
+    rows.forEach(([name, km], i) => {
+      const y = h * 0.1 + rowH * (i + 0.5);
+      ctx.save();
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = ink;
+      let size = rowH * 0.8;
+      ctx.font = `700 ${size}px system-ui, sans-serif`;
+      const room = w * 0.62;
+      const tw = ctx.measureText(name).width;
+      if (tw > room) {
+        size *= room / tw;
+        ctx.font = `700 ${size}px system-ui, sans-serif`;
+      }
+      ctx.fillText(name, w * 0.06, y);
+      ctx.textAlign = 'right';
+      ctx.font = `700 ${rowH * 0.8}px system-ui, sans-serif`;
+      ctx.fillText(us ? `${Math.max(1, Math.round(Number(km) * 0.621))}` : `${km} km`, w * 0.94, y);
+      ctx.restore();
+    });
+  };
+}
+
+function paintBoardBack(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  ctx.fillStyle = '#9a9da0';
+  ctx.fillRect(0, 0, w, h);
+}
+
 function paintRectBack(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   ctx.fillStyle = '#9a9da0';
   ctx.fillRect(w * 0.15, h * 0.06, w * 0.7, h * 0.88);
@@ -345,13 +533,45 @@ const GROW = 1.45;
 /** What each face key draws, at life size (`faceDef` grows it). */
 function faceDef(key: string): FaceDef | null {
   const d = lifeSize(key);
-  return d ? { ...d, size: d.size * GROW, y: d.y + (d.size * (GROW - 1)) / 2 + 0.1 } : null;
+  const grow = d?.aspect ? GROW_BOARD : GROW;
+  return d ? { ...d, size: d.size * grow, y: d.y + (d.size * (grow - 1)) / 2 + 0.1 } : null;
+}
+
+/** Mirrors a face left to right (a bend the other way). */
+function mirror(paint: SignPaint): SignPaint {
+  return (ctx, w, h) => {
+    ctx.save();
+    ctx.translate(w, 0);
+    ctx.scale(-1, 1);
+    paint(ctx, w, h);
+    ctx.restore();
+  };
 }
 
 function lifeSize(key: string): FaceDef | null {
-  const [kind, arg] = key.split(':');
+  const cut = key.indexOf(':');
+  const kind = cut < 0 ? key : key.slice(0, cut);
+  const arg = cut < 0 ? '' : key.slice(cut + 1);
   const n = Number(arg);
   switch (kind) {
+    case 'stop':
+      return { ...signFace('stop'), size: 0.9, y: 2.0 };
+    case 'windingL':
+      return { paint: mirror(signFace('winding').paint), shape: 'triUp', size: 0.92, y: 2.05 };
+    case 'bendR':
+      return { paint: paintBend, shape: 'triUp', size: 0.92, y: 2.05 };
+    case 'bendL':
+      return { paint: mirror(paintBend), shape: 'triUp', size: 0.92, y: 2.05 };
+    case 'us-windingL':
+      return { paint: mirror(usWinding), shape: 'diamond', size: 0.95, y: 2.1 };
+    case 'us-bendR':
+      return { paint: usBend, shape: 'diamond', size: 0.95, y: 2.1 };
+    case 'us-bendL':
+      return { paint: mirror(usBend), shape: 'diamond', size: 0.95, y: 2.1 };
+    case 'dist':
+    case 'uk-dist':
+    case 'us-dist':
+      return { paint: paintDistance(arg, kind === 'us-dist'), shape: 'board', aspect: 3, size: BOARD_W / 3, y: 1.95 };
     case 'speed':
       return { ...signFace('speed', { speed: n }), size: 0.78, y: 2.05 };
     case 'nsl':
@@ -388,6 +608,8 @@ export interface RouteSigns {
 export function buildRouteSigns(spots: SignSpot[]): RouteSigns {
   const group = new THREE.Group();
   group.name = 'route-signs';
+  // Dev: what was planned where (`scene.getObjectByName('route-signs').userData.spots`).
+  group.userData.spots = spots;
   const cells: { x: number; z: number; meshes: THREE.Object3D[] }[] = [];
   const empty = { group, update: () => {} };
   if (!spots.length || typeof document === 'undefined') return empty;
@@ -397,38 +619,53 @@ export function buildRouteSigns(spots: SignSpot[]): RouteSigns {
   const defs = new Map(keys.map((k) => [k, faceDef(k)!]));
   const backs = [...new Set([...defs.values()].map((d) => d.shape))];
   const slots = [...keys, ...backs.map((b) => `back:${b}`)];
+  const spanOf = (key: string) => (key === 'back:board' ? 3 : key.startsWith('back:') ? 1 : (defs.get(key)!.aspect ?? 1));
+  // Packed in rows of eight cells; a board takes three side by side.
   const cols = 8;
-  const rows = Math.ceil(slots.length / cols);
+  const at: [number, number][] = [];
+  let col = 0;
+  let row = 0;
+  for (const key of slots) {
+    const span = spanOf(key);
+    if (col + span > cols) {
+      col = 0;
+      row++;
+    }
+    at.push([col, row]);
+    col += span;
+  }
   const canvas = document.createElement('canvas');
   canvas.width = cols * CELL_PX;
-  canvas.height = Math.max(1, rows) * CELL_PX;
+  canvas.height = (row + 1) * CELL_PX;
   const ctx = canvas.getContext('2d');
   if (!ctx) return empty;
   const uv = new Map<string, [number, number, number, number]>();
   slots.forEach((key, i) => {
-    const cx = (i % cols) * CELL_PX;
-    const cy = Math.floor(i / cols) * CELL_PX;
+    const cx = at[i][0] * CELL_PX;
+    const cy = at[i][1] * CELL_PX;
+    const cw = spanOf(key) * CELL_PX;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.beginPath();
-    ctx.rect(0, 0, CELL_PX, CELL_PX);
+    ctx.rect(0, 0, cw, CELL_PX);
     ctx.clip();
     if (key.startsWith('back:')) {
       const shape = key.slice(5);
       if (shape === 'rect') paintRectBack(ctx, CELL_PX, CELL_PX);
+      else if (shape === 'board') paintBoardBack(ctx, cw, CELL_PX);
       else if (shape === 'diamond') paintDiamondBack(ctx, CELL_PX, CELL_PX);
       else signBack(shape as SignShape)(ctx, CELL_PX, CELL_PX);
       // Galvanised and in shade: darker than the light painted grey, so the back of a sign for
       // the other way does not read as a blank white board (the faces are unlit).
       ctx.globalCompositeOperation = 'source-atop';
       ctx.fillStyle = 'rgba(38, 41, 45, 0.62)';
-      ctx.fillRect(0, 0, CELL_PX, CELL_PX);
+      ctx.fillRect(0, 0, cw, CELL_PX);
       ctx.globalCompositeOperation = 'source-over';
-    } else defs.get(key)!.paint(ctx, CELL_PX, CELL_PX);
+    } else defs.get(key)!.paint(ctx, cw, CELL_PX);
     ctx.restore();
     // u0, v0 (bottom), u1, v1 (top); a pixel in so neighbours never bleed in.
     const u0 = (cx + 1) / canvas.width;
-    const u1 = (cx + CELL_PX - 1) / canvas.width;
+    const u1 = (cx + cw - 1) / canvas.width;
     const v1 = 1 - (cy + 1) / canvas.height;
     const v0 = 1 - (cy + CELL_PX - 1) / canvas.height;
     uv.set(key, [u0, v0, u1, v1]);
@@ -465,22 +702,26 @@ export function buildRouteSigns(spots: SignSpot[]): RouteSigns {
       const nx = sn;
       const nz = c;
       const h = d.size / 2;
+      const hw = h * (d.aspect ?? 1);
       const quad = (off: number, flip: boolean, [u0, v0, u1, v1]: [number, number, number, number]) => {
         const bx = s.x - ox + nx * off;
         const bz = s.z - oz + nz * off;
         const yc = s.y + d.y;
         const sx = flip ? -1 : 1;
-        const p = (a: number, b: number) => [bx + rx * a * h * sx, yc + b * h, bz + rz * a * h * sx];
+        const p = (a: number, b: number) => [bx + rx * a * hw * sx, yc + b * h, bz + rz * a * hw * sx];
         const A = p(-1, -1), B = p(1, -1), C = p(1, 1), D = p(-1, 1);
         pos.push(...A, ...B, ...C, ...A, ...C, ...D);
         uvs.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
       };
       quad(0.03, false, uv.get(s.face)!);
       quad(-0.03, true, uv.get(`back:${d.shape}`)!);
-      const post = postGeom.clone();
-      post.scale(1, d.y + 0.02, 1);
-      post.translate(s.x - ox - nx * 0.06, s.y - 0.3, s.z - oz - nz * 0.06);
-      posts.push(post);
+      // One post, or two under a board.
+      for (const off of d.aspect ? [-0.72 * hw, 0.72 * hw] : [0]) {
+        const post = postGeom.clone();
+        post.scale(d.aspect ? 1.6 : 1, d.y + 0.02, d.aspect ? 1.6 : 1);
+        post.translate(s.x - ox - nx * 0.06 + rx * off, s.y - 0.3, s.z - oz - nz * 0.06 + rz * off);
+        posts.push(post);
+      }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

@@ -28,12 +28,15 @@ import { RAIL_TOP, TRACK_PIECE, TRAIN_CARS, COUPLING_GAP, TrackLine, bendTrackPi
 /** Distance between profile samples along a line, metres. */
 const STEP = 10;
 /** Flat half width and fade of the levelled bench under the track (side-road record). */
-const BENCH_HALF = 3.2;
-const BENCH_FADE = 16;
+const BENCH_HALF = 4.5;
+const BENCH_FADE = 26;
 /** The levelled ground sits this far under the record's height (terrainField SIDE_SINK). */
 const SINK = 0.22;
 const BRIDGE_OVER = 5;
 const TUNNEL_UNDER = 12;
+/** A mapped bridge needs this much air under it, a mapped tunnel this much rock over it; else embankment or cutting. */
+const MAPPED_BRIDGE_AIR = 4;
+const MAPPED_TUNNEL_COVER = 8;
 /** Near track pieces are built only this close to the road (the rider never sees the others near). */
 const NEAR_BUILD = 700;
 const NEAR_RANGE = 380;
@@ -63,8 +66,8 @@ export interface RailPath {
 export function planRailways(site: Site, cs: Countryside, real: RealObjects | null, spurs: Junction[]): { paths: RailPath[]; records: number[] } {
   const paths: RailPath[] = [];
   if (real) {
-    for (const r of real.railways) {
-      const p = realPath(site, r.points);
+    for (const pts of joinLines(real.railways.map((r) => r.points))) {
+      const p = realPath(site, pts);
       if (p) paths.push(p);
     }
   } else if (cs.railway) {
@@ -74,6 +77,44 @@ export function planRailways(site: Site, cs: Countryside, real: RealObjects | nu
   const records: number[] = [];
   for (const p of paths) reserve(site, p, records);
   return { paths, records };
+}
+
+/** OSM splits a line into ways (at bridges, tunnels, stations): pieces that meet end to end are joined. */
+function joinLines(lines: [number, number, number][][]): [number, number, number][][] {
+  const left = lines.filter((l) => l.length >= 2).map((l) => l.slice());
+  const out: [number, number, number][][] = [];
+  type P = [number, number, number];
+  // Two ends meet when they touch and the line runs on through them (not the two tracks of a
+  // double line meeting at a station: joined, the train would turn on the spot).
+  const meet = (a: P, a2: P, b: P, b2: P) => {
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 20) return false;
+    const ux = a[0] - a2[0];
+    const uz = a[1] - a2[1];
+    const vx = b2[0] - b[0];
+    const vz = b2[1] - b[1];
+    return ux * vx + uz * vz > 0.7 * Math.hypot(ux, uz) * Math.hypot(vx, vz);
+  };
+  while (left.length) {
+    let cur = left.pop()!;
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (let k = 0; k < left.length; k++) {
+        const o = left[k];
+        const m = o.length - 1;
+        const c = cur.length - 1;
+        if (meet(cur[c], cur[c - 1], o[0], o[1])) cur = [...cur, ...o.slice(1)];
+        else if (meet(cur[c], cur[c - 1], o[m], o[m - 1])) cur = [...cur, ...o.slice(0, -1).reverse()];
+        else if (meet(cur[0], cur[1], o[m], o[m - 1])) cur = [...o.slice(0, -1), ...cur];
+        else if (meet(cur[0], cur[1], o[0], o[1])) cur = [...o.slice(1).reverse(), ...cur];
+        else continue;
+        left.splice(k, 1);
+        grew = true;
+        break;
+      }
+    }
+    out.push(cur);
+  }
+  return out;
 }
 
 /** Distance to the route's line, sampled every 40 m (good enough 50 m out and beyond). */
@@ -116,45 +157,6 @@ function resample(pts: [number, number, number][]): { x: number[]; z: number[]; 
   return { x, z, flag };
 }
 
-/** A smoothed profile under a maximum grade: moving average, then clamped both ways. */
-function profile(ground: number[], radius: number, maxGrade: number, keep: boolean[]): number[] {
-  const n = ground.length;
-  // Fill the points that should not count (bridges, tunnels) from their neighbours.
-  const g = ground.slice();
-  let last = -1;
-  for (let i = 0; i <= n; i++) {
-    if (i < n && !keep[i]) continue;
-    if (i - last > 1) {
-      const a = last >= 0 ? g[last] : i < n ? g[i] : g[n - 1];
-      const b = i < n ? g[i] : a;
-      for (let k = last + 1; k < i; k++) g[k] = a + ((b - a) * (k - last)) / Math.max(1, i - last);
-    }
-    last = i;
-  }
-  const r = Math.max(1, Math.round(radius / STEP));
-  const pre = [0];
-  for (let i = 0; i < n; i++) pre.push(pre[i] + g[i]);
-  const y = g.map((_, i) => {
-    const a = Math.max(0, i - r);
-    const b = Math.min(n - 1, i + r);
-    return (pre[b + 1] - pre[a]) / (b - a + 1);
-  });
-  // Grade limit without dragging a hill along the line: the highest profile under it and the
-  // lowest over it with that grade (peaks shaved, hollows filled), then their mean.
-  const d = maxGrade * STEP;
-  const up = y.slice();
-  const lo = y.slice();
-  for (let i = 1; i < n; i++) {
-    up[i] = Math.min(up[i], up[i - 1] + d);
-    lo[i] = Math.max(lo[i], lo[i - 1] - d);
-  }
-  for (let i = n - 2; i >= 0; i--) {
-    up[i] = Math.min(up[i], up[i + 1] + d);
-    lo[i] = Math.max(lo[i], lo[i + 1] - d);
-  }
-  return y.map((_, i) => (up[i] + lo[i]) / 2);
-}
-
 /**
  * A generated line's profile: the ground smoothed, followed outward from `anchor` (the valley
  * floor beside the road) at no more than `maxGrade`. Where the ground climbs faster the line runs
@@ -177,6 +179,36 @@ function anchoredProfile(ground: number[], radius: number, maxGrade: number, anc
   return y;
 }
 
+/** Ground with the samples that do not count (bridges, tunnels) filled in from their neighbours. */
+function fillGaps(ground: number[], keep: boolean[]): number[] {
+  const n = ground.length;
+  const g = ground.slice();
+  let last = -1;
+  for (let i = 0; i <= n; i++) {
+    if (i < n && !keep[i]) continue;
+    if (i - last > 1) {
+      const a = last >= 0 ? g[last] : i < n ? g[i] : g[n - 1];
+      const b = i < n ? g[i] : a;
+      for (let k = last + 1; k < i; k++) g[k] = a + ((b - a) * (k - last)) / Math.max(1, i - last);
+    }
+    last = i;
+  }
+  return g;
+}
+
+/** Air over the ground past which a line stops: no viaduct that tall stands in these valleys. */
+const MAX_AIR = 45;
+
+/**
+ * A mapped line within 3 km of the road. Its profile follows the ground outward from the point
+ * nearest the road at a main line's grade (`anchoredProfile`), so it lies on the ground, levelled
+ * under it. OSM's bridges and tunnels are kept only where the ground agrees: a "bridge" over level
+ * ground is an embankment, a tunnel with little rock over it a cutting (a bridge over the ground
+ * hid its track in the grass, a portal stood in the open). Where the line would need a viaduct
+ * over MAX_AIR (our ground is not the real one there), it ends. Both ends must be in a tunnel or
+ * out of sight (1.5 km from the road), and a piece mostly underground in OSM is not drawn: a line
+ * that cannot be laid on this ground is left out (not sure, not added).
+ */
 function realPath(site: Site, points: [number, number, number][]): RailPath | null {
   const f = site.field;
   // Only what is within 3 km of the road: the rest is never seen.
@@ -193,14 +225,54 @@ function realPath(site: Site, points: [number, number, number][]): RailPath | nu
   const n = r.x.length;
   if (n < 8) return null;
   const ground = r.x.map((x, i) => f.heightAt(x, r.z[i]));
-  const y = profile(ground, 40, 0.04, r.flag.map((fl) => fl === 0));
-  const flag = r.flag.slice();
-  for (let i = 0; i < n; i++) {
+  const wet = r.x.map((x, i) => f.overWater(x, r.z[i]) || f.onLake(x, r.z[i]));
+  const near = r.x.map((x, i) => routeDistance(site, x, r.z[i]));
+  let anchor = 0;
+  for (let i = 1; i < n; i++) if (near[i] < near[anchor]) anchor = i;
+  let flag = r.flag.slice();
+  let y: number[] = [];
+  for (let pass = 0; pass < 2; pass++) {
+    y = anchoredProfile(fillGaps(ground, flag.map((fl) => fl === 0)), 120, 0.025, anchor);
+    flag = r.flag.map((fl, i) => {
+      if (fl === 1) return wet[i] || y[i] - ground[i] >= MAPPED_BRIDGE_AIR ? 1 : 0;
+      if (fl === 2) return ground[i] - y[i] >= MAPPED_TUNNEL_COVER ? 2 : 0;
+      return 0;
+    });
+    // No bridge or tunnel shorter than 30 m (a stream's culvert is ground).
+    for (let i = 0; i < n; i++) {
+      if (!flag[i]) continue;
+      let e = i;
+      while (e + 1 < n && flag[e + 1] === flag[i]) e++;
+      if (e - i < 2 && !wet.slice(i, e + 1).some(Boolean)) for (let k = i; k <= e; k++) flag[k] = 0;
+      i = e;
+    }
+  }
+  // Where it stops: a viaduct taller than any here means our ground is not the line's.
+  let a = 0;
+  let b = n - 1;
+  for (let i = anchor; i >= 0; i--) {
+    if (y[i] - ground[i] > MAX_AIR) {
+      a = i + 1;
+      break;
+    }
+  }
+  for (let i = anchor; i < n; i++) {
+    if (y[i] - ground[i] > MAX_AIR) {
+      b = i - 1;
+      break;
+    }
+  }
+  if (b - a < 8) return null;
+  // Each end in a tunnel or out of sight: a track that stops in the open by the road is wrong.
+  for (const e of [a, b]) if (flag[e] !== 2 && near[e] < 1500) return null;
+  // A short piece OSM maps mostly underground is not drawn as open track.
+  if (n < 150 && r.flag.filter((fl) => fl === 2).length > n * 0.5) return null;
+  for (let i = a; i <= b; i++) {
     // Over the ridden road: a gap (a level crossing or a bridge the road already has).
-    if (f.roadDistance(r.x[i], r.z[i]) < ROAD_HALF_WIDTH + 14) flag[i] = 3;
+    if (f.roadDistance(r.x[i], r.z[i]) < ROAD_HALF_WIDTH + 4) flag[i] = 3;
     else if (flag[i] === 0 && y[i] - ground[i] > BRIDGE_OVER + 3) flag[i] = 1;
   }
-  return { x: r.x, z: r.z, y, flag };
+  return { x: r.x.slice(a, b + 1), z: r.z.slice(a, b + 1), y: y.slice(a, b + 1), flag: flag.slice(a, b + 1) };
 }
 
 function generatedPath(site: Site, spurs: Junction[]): RailPath | null {
@@ -328,7 +400,7 @@ function generatedPath(site: Site, spurs: Junction[]): RailPath | null {
       continue;
     }
     const ground = r.x.map((x, k) => field.heightAt(x, r.z[k]));
-    const y = anchoredProfile(ground, 80, 0.03, Math.round(((before.pts.length + mid.length / 2) * 20) / STEP));
+    const y = anchoredProfile(ground, 140, 0.022, Math.round(((before.pts.length + mid.length / 2) * 20) / STEP));
     // Never down at the sea: an embankment keeps it 1.5 m over the water.
     if (water !== null) for (let k = 0; k < n; k++) y[k] = Math.max(y[k], water + 1.5);
     const flag: number[] = [];

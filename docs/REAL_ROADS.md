@@ -1293,7 +1293,10 @@ on its own levelled bench, a little proud of the ground, joined to the ridden ro
 - **Data:** `node scripts/real-track/sideroads.mjs [id] [--fetch]`. One Overpass query for
   every highway within 400 m of the line (cache `data/osm/sideroads-<id>.json`, with tags and
   geometry, so a re-run needs no `--fetch`), kept within its class's reach of the route
-  (motorway to tertiary 400 m, residential 220 m, service and track 140 m). Not kept: tunnels,
+  (motorway to tertiary 400 m, residential 220 m, service and track 140 m). Only the main roads
+  are written (`MAIN`: motorway, trunk, primary, secondary and their links; Domen, 2026-12-16:
+  the lanes, streets and tracks got in the way of the countryside objects). A route whose file
+  lists no road still gets no generated spurs. Not kept: tunnels,
   bridges longer than 25 m (`SHORT_BRIDGE`; a culvert or a brook's bridge stays, so the road does
   not break there) and other layers, areas, parking aisles, drive-throughs, private service
   roads, footways, paths and cycle paths. Width: the way's `width` (or `width:carriageway`)

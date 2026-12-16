@@ -12,8 +12,9 @@ import { crossSplit } from './terrainField';
  * Crop fields on the flat land beside the road (Blender clumps from scripts/blender/crops.py).
  *
  * A field is a polygon filled on a 2.5 m grid of cells, rows along the field's own axis:
- * - its band nearest the road is filled with crop clumps edge to edge (instanced, near model in
- *   front, far model behind, hidden far away), with a low crop carpet under them;
+ * - its band nearest the road (50 m deep) is filled with crop clumps edge to edge (instanced, near
+ *   model in front, far model behind, thinner further back, hidden far away), with a low crop
+ *   carpet under them;
  * - behind the band the crop is a jagged carpet at the crop's height, a peak in every cell, its
  *   outer edge at half height, with one row of far clumps round it;
  * - ploughed land is ridges and furrows, a meadow is green with a few round hay bales.
@@ -49,13 +50,76 @@ const CELL = 2.5;
  * rows (Domen, 2026-12-16: "the second row already looks low-poly"). Its first 6 m are dense,
  * the rest a little sparser; past the band the crop carpet.
  */
-const BAND = 20;
-/** The dense front of the band. */
+const BAND = 50;
+/** The dense front of the band, and where its sparser deep part starts. */
 const DENSE = 6;
-/** How far the band's back rows are drawn (the carpet under them takes over further out). */
-const BACK_RANGE = 340;
-/** Clumps per cell side in the band (2.5 m / 3 = 0.83 m apart; a clump is 1.5 m, so they overlap). */
-const PER_CELL = 3;
+const MID = 20;
+/** Clump spacing by distance into the band: a clump is 1.5 m across (bigger in the deep part), so they touch. */
+function bandPitch(back: number): number {
+  return back < DENSE ? CELL / 3 : back < MID ? CELL / 2 : 1.6;
+}
+/** Near and far draw distances per clump tier: front rows, band, deep band, rim. */
+const TIER_RANGE: [number, number][] = [[95, 560], [0, 340], [0, 260], [0, 480]];
+/** Why a cell is not in the field. */
+const OUTLINE = 1;
+const ROAD = 2;
+const FAR = 3;
+const OTHER = 4;
+const SIDE = 5;
+/** A field keeps this far from the road's centre line. */
+const ROAD_CLEAR = EDGE + 2.5;
+/** And this far from a side road's asphalt. */
+const SIDE_CLEAR = 1.5;
+
+interface ClumpGrid {
+  nu: number;
+  u0: number;
+  v0: number;
+  ax: number;
+  az: number;
+  toX: (u: number, v: number) => number;
+  toZ: (u: number, v: number) => number;
+  minRoad: number;
+  dist: Float32Array;
+  inCell: (i: number, j: number, u: number, v: number) => boolean;
+  vh: (i: number, j: number) => number;
+}
+
+/** Keeps the biggest 4-connected piece of the mask; the rest is marked OTHER. */
+function keepLargest(inside: Uint8Array, why: Uint8Array, nu: number, nv: number): void {
+  const label = new Int32Array(inside.length);
+  const stack: number[] = [];
+  let best = 0;
+  let bestSize = 0;
+  let next = 0;
+  for (let k0 = 0; k0 < inside.length; k0++) {
+    if (!inside[k0] || label[k0]) continue;
+    next++;
+    let size = 0;
+    label[k0] = next;
+    stack.push(k0);
+    while (stack.length) {
+      const k = stack.pop()!;
+      size++;
+      const i = k % nu;
+      const j = (k - i) / nu;
+      if (i > 0 && inside[k - 1] && !label[k - 1]) (label[k - 1] = next), stack.push(k - 1);
+      if (i < nu - 1 && inside[k + 1] && !label[k + 1]) (label[k + 1] = next), stack.push(k + 1);
+      if (j > 0 && inside[k - nu] && !label[k - nu]) (label[k - nu] = next), stack.push(k - nu);
+      if (j < nv - 1 && inside[k + nu] && !label[k + nu]) (label[k + nu] = next), stack.push(k + nu);
+    }
+    if (size > bestSize) {
+      bestSize = size;
+      best = next;
+    }
+  }
+  for (let k = 0; k < inside.length; k++) {
+    if (inside[k] && label[k] !== best) {
+      inside[k] = 0;
+      why[k] = OTHER;
+    }
+  }
+}
 /** All of a world's fields together, m² (about 60 ha: 2.5 m cells, a few hundred thousand triangles). */
 export const FIELD_AREA_BUDGET = 600000;
 
@@ -80,7 +144,7 @@ export class Fields {
   /** Can a field cover (x, z)? Not on water, a road, a side road, a lake or a built plot. */
   private ground(x: number, z: number, road = this.site.field.roadDistance(x, z)): boolean {
     const f = this.site.field;
-    if (road < EDGE + 2.5) return false;
+    if (road < ROAD_CLEAR) return false;
     if (f.onLake(x, z) || f.blocksProp(x, z)) return false;
     if (this.site.water !== null && this.h(x, z) < this.site.water + 1.2) return false;
     return true;
@@ -161,6 +225,10 @@ export class Fields {
   /**
    * Fills a polygon (world x, z) with a field whose rows run along (ax, az). Cells off the ground
    * a field can cover are left out, and those over `maxRoad` from the road (nobody sees them).
+   * Only the biggest connected piece stays: a river, road or yard splitting the parcel leaves one
+   * field on one side (Domen, 2026-12-16: never a field on both banks of a river). Its edges along
+   * the outline, the road and the `maxRoad` line are straight: the grid's stair-step corners are
+   * moved onto those lines (`snapEdges`), so a field beside a bend follows the bend.
    * Returns false when too little is left to be a field.
    */
   fill(poly: [number, number][], ax: number, az: number, crop: CropKind, minCells = 24, maxRoad = Infinity): boolean {
@@ -196,8 +264,11 @@ export class Fields {
     const toX = (u: number, v: number) => u * ax + v * bx;
     const toZ = (u: number, v: number) => u * az + v * bz;
     const inside = new Uint8Array(nu * nv);
+    /** Why a cell is out: OUTLINE, ROAD (too close to it), FAR (past `maxRoad`) or OTHER. */
+    const why = new Uint8Array(nu * nv);
+    /** Each cell centre's distance from the road. */
+    const dist = new Float32Array(nu * nv);
     let cells = 0;
-    let minRoad = Infinity;
     // Big mapped parcels reach far from the road: look at the road distance per 20 m block first.
     const bi = Math.max(1, Math.round(20 / cu));
     const bj = Math.max(1, Math.round(20 / cv));
@@ -213,23 +284,32 @@ export class Fields {
     }
     for (let j = 0; j < nv; j++) {
       for (let i = 0; i < nu; i++) {
-        if (!near[Math.floor(j / bj) * nbi + Math.floor(i / bi)]) continue;
+        const k = j * nu + i;
+        if (!near[Math.floor(j / bj) * nbi + Math.floor(i / bi)]) {
+          why[k] = FAR;
+          continue;
+        }
         const u = u0 + (i + 0.5) * cu;
         const v = v0 + (j + 0.5) * cv;
-        if (!inPoly(uv, u, v)) continue;
+        if (!inPoly(uv, u, v)) {
+          why[k] = OUTLINE;
+          continue;
+        }
         const x = toX(u, v);
         const z = toZ(u, v);
         const d = site.field.roadDistance(x, z);
-        if (d > maxRoad || !this.ground(x, z, d)) continue;
-        inside[j * nu + i] = 1;
-        cells++;
-        minRoad = Math.min(minRoad, d);
+        dist[k] = d;
+        if (d > maxRoad) why[k] = FAR;
+        else if (d < ROAD_CLEAR) why[k] = ROAD;
+        else if (site.field.onSideRoad(x, z, SIDE_CLEAR)) why[k] = SIDE;
+        else if (!this.ground(x, z, d)) why[k] = OTHER;
+        else {
+          inside[k] = 1;
+          cells++;
+        }
       }
     }
     if (cells * cu * cv < minCells * CELL * CELL) return false;
-    // A world's fields share one budget of cells (triangles and build time grow with it).
-    if (this.area + cells * cu * cv > FIELD_AREA_BUDGET) return false;
-    this.area += cells * cu * cv;
     // Nothing built in it: drop cells under a house, yard or car park (checked per 10 m block).
     const block = Math.max(1, Math.round(10 / Math.max(cu, cv)));
     for (let j = 0; j < nv; j += block) {
@@ -237,9 +317,26 @@ export class Fields {
         const u = u0 + (i + block / 2) * cu;
         const v = v0 + (j + block / 2) * cv;
         if (site.free(toX(u, v), toZ(u, v), 0, block * cu, block * cv)) continue;
-        for (let jj = j; jj < Math.min(nv, j + block); jj++) for (let ii = i; ii < Math.min(nu, i + block); ii++) inside[jj * nu + ii] = 0;
+        for (let jj = j; jj < Math.min(nv, j + block); jj++) {
+          for (let ii = i; ii < Math.min(nu, i + block); ii++) {
+            inside[jj * nu + ii] = 0;
+            why[jj * nu + ii] = OTHER;
+          }
+        }
       }
     }
+    keepLargest(inside, why, nu, nv);
+    cells = 0;
+    let minRoad = Infinity;
+    for (let k = 0; k < inside.length; k++) {
+      if (!inside[k]) continue;
+      cells++;
+      minRoad = Math.min(minRoad, dist[k]);
+    }
+    if (cells * cu * cv < minCells * CELL * CELL) return false;
+    // A world's fields share one budget of cells (triangles and build time grow with it).
+    if (this.area + cells * cu * cv > FIELD_AREA_BUDGET) return false;
+    this.area += cells * cu * cv;
     // No trees in it; nothing else built on it afterwards.
     for (let j = 0; j < nv; j += block) {
       for (let i = 0; i < nu; i += block) {
@@ -254,18 +351,118 @@ export class Fields {
         site.occupy(x, z, Math.atan2(-az, ax), block * cu, block * cv, 0);
       }
     }
+    const at = (i: number, j: number) => (i >= 0 && j >= 0 && i < nu && j < nv ? inside[j * nu + i] : 0);
+    const whyAt = (i: number, j: number) => (i >= 0 && j >= 0 && i < nu && j < nv ? why[j * nu + i] : OUTLINE);
+    const edgeVertex = (i: number, j: number) => !(at(i - 1, j - 1) && at(i, j - 1) && at(i - 1, j) && at(i, j));
+    // Grid corners, the edge ones moved onto the line they stand for.
+    const pu = new Float32Array((nu + 1) * (nv + 1)).fill(NaN);
+    const pv = new Float32Array((nu + 1) * (nv + 1));
+    const roadD = (u: number, v: number) => site.field.roadDistance(toX(u, v), toZ(u, v));
+    const lim = 0.8 * Math.max(cu, cv);
+    const vertex = (i: number, j: number): number => {
+      const k = j * (nu + 1) + i;
+      if (pu[k] === pu[k]) return k;
+      let u = u0 + i * cu;
+      let v = v0 + j * cv;
+      if (edgeVertex(i, j)) {
+        let outline = false;
+        let road = false;
+        let far = false;
+        let side = false;
+        for (let c = 0; c < 4; c++) {
+          const ci = i - 1 + (c & 1);
+          const cj = j - 1 + (c >> 1);
+          if (at(ci, cj)) continue;
+          const w = whyAt(ci, cj);
+          outline ||= w === OUTLINE;
+          road ||= w === ROAD;
+          far ||= w === FAR;
+          side ||= w === SIDE;
+        }
+        let best = lim;
+        let bu = u;
+        let bv = v;
+        if (outline) {
+          for (let a = 0, b = uv.length - 1; a < uv.length; b = a++) {
+            const [au, av] = uv[b];
+            const eu = uv[a][0] - au;
+            const ev = uv[a][1] - av;
+            const t = Math.max(0, Math.min(1, ((u - au) * eu + (v - av) * ev) / (eu * eu + ev * ev || 1)));
+            const qu = au + eu * t;
+            const qv = av + ev * t;
+            const d = Math.hypot(qu - u, qv - v);
+            if (d < best) {
+              best = d;
+              bu = qu;
+              bv = qv;
+            }
+          }
+        }
+        for (let c = 0; c < 2; c++) {
+          const target = c === 0 ? ROAD_CLEAR + 0.3 : maxRoad;
+          if (!(c === 0 ? road : far) || !(target < Infinity)) continue;
+          // One Newton step along the road distance's gradient onto its level line.
+          const d = roadD(u, v);
+          const gu = (roadD(u + 0.5, v) - d) * 2;
+          const gv = (roadD(u, v + 0.5) - d) * 2;
+          const g2 = gu * gu + gv * gv;
+          if (g2 < 0.25) continue;
+          const step = (target - d) / g2;
+          const disp = Math.abs(step) * Math.sqrt(g2);
+          if (disp < best) {
+            best = disp;
+            bu = u + gu * step;
+            bv = v + gv * step;
+          }
+        }
+        if (side) {
+          // The same onto a side road's verge.
+          const sd = (uu: number, vv: number) => {
+            const r = site.field.sideRoadAt(toX(uu, vv), toZ(uu, vv));
+            return r ? r.d - r.half : 99;
+          };
+          const d = sd(u, v);
+          const gu = (sd(u + 0.5, v) - d) * 2;
+          const gv = (sd(u, v + 0.5) - d) * 2;
+          const g2 = gu * gu + gv * gv;
+          if (d < 50 && g2 > 0.25) {
+            const step = (SIDE_CLEAR + 0.3 - d) / g2;
+            const disp = Math.abs(step) * Math.sqrt(g2);
+            if (disp < best) {
+              best = disp;
+              bu = u + gu * step;
+              bv = v + gv * step;
+            }
+          }
+        }
+        u = bu;
+        v = bv;
+      }
+      pu[k] = u;
+      pv[k] = v;
+      return k;
+    };
     const heights = new Float32Array((nu + 1) * (nv + 1)).fill(NaN);
     const vh = (i: number, j: number) => {
-      const k = j * (nu + 1) + i;
-      if (heights[k] !== heights[k]) {
-        const u = u0 + i * cu;
-        const v = v0 + j * cv;
-        heights[k] = this.h(toX(u, v), toZ(u, v));
-      }
+      const k = vertex(i, j);
+      if (heights[k] !== heights[k]) heights[k] = this.h(toX(pu[k], pv[k]), toZ(pu[k], pv[k]));
       return heights[k];
     };
-    const at = (i: number, j: number) => (i >= 0 && j >= 0 && i < nu && j < nv ? inside[j * nu + i] : 0);
-    const edgeVertex = (i: number, j: number) => !(at(i - 1, j - 1) && at(i, j - 1) && at(i - 1, j) && at(i, j));
+    const P = (i: number, j: number, y: number): [number, number, number] => {
+      const k = vertex(i, j);
+      return [toX(pu[k], pv[k]), y, toZ(pu[k], pv[k])];
+    };
+    /** Is (u, v) inside cell (i, j) as drawn (its corners moved onto the edge lines)? */
+    const quad: [number, number][] = [[0, 0], [0, 0], [0, 0], [0, 0]];
+    const inCell = (i: number, j: number, u: number, v: number): boolean => {
+      if (!edgeVertex(i, j) && !edgeVertex(i + 1, j) && !edgeVertex(i, j + 1) && !edgeVertex(i + 1, j + 1)) return true;
+      const corners = [vertex(i, j), vertex(i + 1, j), vertex(i + 1, j + 1), vertex(i, j + 1)];
+      for (let c = 0; c < 4; c++) {
+        quad[c][0] = pu[corners[c]];
+        quad[c][1] = pv[corners[c]];
+      }
+      return inPoly(quad, u, v);
+    };
     const rng = this.rng;
     const soil = new Builder();
     const carpet = new Builder();
@@ -277,34 +474,30 @@ export class Fields {
     for (let j = 0; j < nv; j++) {
       for (let i = 0; i < nu; i++) {
         if (!inside[j * nu + i]) continue;
-        const c = (u: number, v: number, y: number) => [toX(u, v), y, toZ(u, v)] as [number, number, number];
-        const ua = u0 + i * cu;
-        const ub = ua + cu;
-        const va = v0 + j * cv;
-        const vb = va + cv;
         if (plough) {
           // Ridge on odd lines, furrow on even: light and dark sides.
           const lift = (jj: number) => (jj % 2 ? 0.2 : 0.04);
           const col = j % 2 ? SOIL : SOIL_DARK;
-          soil.quad(c(ua, va, vh(i, j) + lift(j)), c(ub, va, vh(i + 1, j) + lift(j)), c(ub, vb, vh(i + 1, j + 1) + lift(j + 1)), c(ua, vb, vh(i, j + 1) + lift(j + 1)), col, rng);
+          soil.quad(P(i, j, vh(i, j) + lift(j)), P(i + 1, j, vh(i + 1, j) + lift(j)), P(i + 1, j + 1, vh(i + 1, j + 1) + lift(j + 1)), P(i, j + 1, vh(i, j + 1) + lift(j + 1)), col, rng);
           continue;
         }
-        soil.quad(c(ua, va, vh(i, j) + 0.05), c(ub, va, vh(i + 1, j) + 0.05), c(ub, vb, vh(i + 1, j + 1) + 0.05), c(ua, vb, vh(i, j + 1) + 0.05), groundColour, rng);
+        soil.quad(P(i, j, vh(i, j) + 0.05), P(i + 1, j, vh(i + 1, j) + 0.05), P(i + 1, j + 1, vh(i + 1, j + 1) + 0.05), P(i, j + 1, vh(i, j + 1) + 0.05), groundColour, rng);
         if (!look) continue;
-        const um = (ua + ub) / 2;
-        const vm = (va + vb) / 2;
-        const inBand = site.field.roadDistance(toX(um, vm), toZ(um, vm)) < band;
+        const inBand = dist[j * nu + i] < band;
         if (inBand) bandCells.push(i, j);
         else if (edgeVertex(i, j) || edgeVertex(i + 1, j) || edgeVertex(i, j + 1) || edgeVertex(i + 1, j + 1)) rimCells.push(i, j);
         // The carpet: low inside the band (the clumps hide it near; it shows when they are hidden far away).
         const top = inBand ? look.top * 0.55 : look.top;
         const ch = (ii: number, jj: number) => vh(ii, jj) + (edgeVertex(ii, jj) ? top * 0.5 : top - 0.06 + (rng() - 0.6) * 0.08);
-        const p00 = c(ua, va, ch(i, j));
-        const p10 = c(ub, va, ch(i + 1, j));
-        const p11 = c(ub, vb, ch(i + 1, j + 1));
-        const p01 = c(ua, vb, ch(i, j + 1));
-        const jit = (rng() - 0.5) * 0.3 * cu;
-        const pk = c(um + jit, vm + (rng() - 0.5) * 0.3 * cv, (vh(i, j) + vh(i + 1, j + 1)) / 2 + top + look.peak * (0.5 + rng() * 0.7) * (inBand ? 0.5 : 1));
+        const p00 = P(i, j, ch(i, j));
+        const p10 = P(i + 1, j, ch(i + 1, j));
+        const p11 = P(i + 1, j + 1, ch(i + 1, j + 1));
+        const p01 = P(i, j + 1, ch(i, j + 1));
+        const k00 = vertex(i, j);
+        const k11 = vertex(i + 1, j + 1);
+        const um = (pu[k00] + pu[k11]) / 2 + (rng() - 0.5) * 0.3 * cu;
+        const vm = (pv[k00] + pv[k11]) / 2 + (rng() - 0.5) * 0.3 * cv;
+        const pk: [number, number, number] = [toX(um, vm), (vh(i, j) + vh(i + 1, j + 1)) / 2 + top + look.peak * (0.5 + rng() * 0.7) * (inBand ? 0.5 : 1), toZ(um, vm)];
         carpet.tri(p00, p10, pk, look.colour, rng, look.peakColour);
         carpet.tri(p10, p11, pk, look.colour, rng, look.peakColour);
         carpet.tri(p11, p01, pk, look.colour, rng, look.peakColour);
@@ -314,74 +507,70 @@ export class Fields {
     // Soil and carpet are static: baked into the scenery batch.
     soil.addTo(site, 'ground');
     carpet.addTo(site, 'foliage');
-    if (look) this.clumpsFor(look, bandCells, rimCells, nu, u0, v0, ax, az, toX, toZ, minRoad);
+    if (look) this.clumpsFor(look, bandCells, rimCells, { nu, u0, v0, ax, az, toX, toZ, minRoad, dist, inCell, vh });
     if (crop === 'meadow' && rng() < 0.7) this.balesIn(inside, nu, nv, u0, v0, cu, cv, toX, toZ, ax, az);
     this.count++;
     this.outlines.push(poly.flat());
     return true;
   }
 
-  /** Band clumps (near model on the front rows) and the rim row round the carpet, in 25 m blocks. */
-  private clumpsFor(
-    look: CropLook,
-    band: number[],
-    rim: number[],
-    nu: number,
-    u0: number,
-    v0: number,
-    ax: number,
-    az: number,
-    toX: (u: number, v: number) => number,
-    toZ: (u: number, v: number) => number,
-    minRoad: number,
-  ): void {
+  /**
+   * Clumps over the band along the road side, thinning with the distance from the road
+   * (`bandPitch`: 0.83 m apart in the first 6 m, 1.25 m to 20 m, then 1.6 m and a little bigger
+   * to 50 m), and one row round the carpet behind it; grouped in 25 m blocks, each drawn to its
+   * own distance.
+   */
+  private clumpsFor(look: CropLook, band: number[], rim: number[], g: ClumpGrid): void {
     if (!LodInstances.has(look.model)) return;
+    const { nu, u0, v0, ax, az, toX, toZ, minRoad, dist, inCell } = g;
     const rng = this.rng;
-    const site = this.site;
-    const groups = new Map<number, { front: boolean; key: number; pts: number[] }>();
-    const put = (key: number, front: boolean, x: number, z: number) => {
-      let g = groups.get(key * 2 + (front ? 1 : 0));
-      if (!g) groups.set(key * 2 + (front ? 1 : 0), (g = { front, key: key * 2, pts: [] }));
-      g.pts.push(x, z);
+    // Groups by 25 m block and tier: 0 the front rows (near model), 1 the band, 2 its deep part, 3 the rim.
+    const groups = new Map<number, number[]>();
+    const put = (key: number, tier: number, x: number, z: number, s: number) => {
+      let pts = groups.get(key * 4 + tier);
+      if (!pts) groups.set(key * 4 + tier, (pts = []));
+      pts.push(x, z, s);
     };
     for (let k = 0; k < band.length; k += 2) {
       const i = band[k];
       const j = band[k + 1];
-      // Dense near the road; 2 a side further back (1.25 m apart: 1.5 m clumps still touch).
-      const per = site.field.roadDistance(toX(u0 + (i + 0.5) * CELL, v0 + (j + 0.5) * CELL), toZ(u0 + (i + 0.5) * CELL, v0 + (j + 0.5) * CELL)) < minRoad + DENSE ? PER_CELL : 2;
-      const pitch = CELL / per;
-      for (let a = 0; a < per; a++) {
-        for (let b = 0; b < per; b++) {
-          const u = u0 + i * CELL + (a + 0.5) * pitch + (rng() - 0.5) * 0.25;
-          const v = v0 + j * CELL + (b + 0.5) * pitch + (rng() - 0.5) * 0.25;
+      const back = dist[j * nu + i] - minRoad;
+      const pitch = bandPitch(back);
+      const deep = back >= MID;
+      const ua = u0 + i * CELL;
+      const va = v0 + j * CELL;
+      // On one lattice per pitch, so neighbouring cells line up.
+      for (let a = Math.ceil((ua - u0) / pitch - 0.5); u0 + (a + 0.5) * pitch < ua + CELL; a++) {
+        for (let b = Math.ceil((va - v0) / pitch - 0.5); v0 + (b + 0.5) * pitch < va + CELL; b++) {
+          const u = u0 + (a + 0.5) * pitch + (rng() - 0.5) * 0.25;
+          const v = v0 + (b + 0.5) * pitch + (rng() - 0.5) * 0.25;
+          if (!inCell(i, j, u, v)) continue;
           const x = toX(u, v);
           const z = toZ(u, v);
-          const front = site.field.roadDistance(x, z) < minRoad + 3.4;
-          put(Math.floor((u - u0) / 25) * 64 + Math.floor((v - v0) / 25), front, x, z);
+          const tier = deep ? 2 : this.site.field.roadDistance(x, z) < minRoad + 3.4 ? 0 : 1;
+          put(Math.floor((u - u0) / 25) * 4096 + Math.floor((v - v0) / 25), tier, x, z, deep ? 1.12 + rng() * 0.2 : 0.9 + rng() * 0.22);
         }
       }
     }
     for (let k = 0; k < rim.length; k += 2) {
-      const i = rim[k];
-      const j = rim[k + 1];
-      const u = u0 + (i + 0.5) * CELL;
-      const v = v0 + (j + 0.5) * CELL;
-      put(100000 + Math.floor((u - u0) / 40) + nu * 0, false, toX(u, v), toZ(u, v));
+      const u = u0 + (rim[k] + 0.5) * CELL;
+      const v = v0 + (rim[k + 1] + 0.5) * CELL;
+      put(Math.floor((u - u0) / 40), 3, toX(u, v), toZ(u, v), 0.9 + rng() * 0.22);
     }
-    for (const g of groups.values()) {
+    for (const [key, pts] of groups) {
       let cx = 0;
       let cz = 0;
-      const n = g.pts.length / 2;
-      for (let k = 0; k < g.pts.length; k += 2) {
-        cx += g.pts[k];
-        cz += g.pts[k + 1];
+      const n = pts.length / 3;
+      for (let k = 0; k < pts.length; k += 3) {
+        cx += pts[k];
+        cz += pts[k + 1];
       }
-      // Back rows and the rim are never drawn with the near model: past the first rows nobody sees the difference.
-      const rimRow = !g.front && g.key >= 200000;
-      this.clumps.block(cx / n, cz / n, g.front ? 95 : 0, g.front ? 560 : rimRow ? 480 : BACK_RANGE);
-      for (let k = 0; k < g.pts.length; k += 2) {
-        const x = g.pts[k];
-        const z = g.pts[k + 1];
+      const [near, far] = TIER_RANGE[key & 3];
+      this.clumps.block(cx / n, cz / n, near, far);
+      for (let k = 0; k < pts.length; k += 3) {
+        const x = pts[k];
+        const z = pts[k + 1];
+        const s = pts[k + 2];
         // On the drawn grass (the mesh, corners cached for this field), its slope there.
         const y = this.h(x, z);
         const gx = this.h(x + 1, z) - y;
@@ -389,7 +578,6 @@ export class Fields {
         const turn = look.spin ? Math.floor(rng() * 4) : 0;
         const dx = turn === 0 ? ax : turn === 1 ? -az : turn === 2 ? -ax : az;
         const dz = turn === 0 ? az : turn === 1 ? ax : turn === 2 ? -az : -ax;
-        const s = 0.9 + rng() * 0.22;
         standOnSlope(x, y - 0.05, z, dx, dz, gx * dx + gz * dz, s, s * (0.92 + rng() * 0.16), s, gx * -dz + gz * dx, _m);
         this.clumps.add(look.model, _m);
       }
