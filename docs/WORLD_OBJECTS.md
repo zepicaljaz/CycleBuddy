@@ -125,9 +125,17 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
   would hang more than 45 m in the air. A line left mostly as tunnel portals, or whose ends stop
   in the open near the road, is left out. Sóller: the Palma-Sóller railway is real, but its line
   mostly runs in tunnels the height grid cannot hold, so it is not drawn.
-- Where a line meets the ridden road the track stops 4 m from its edge (a gap, flag 3). How a
-  crossing should look (rail bridge, road bridge or a level crossing with barriers, from OSM) is
-  waiting on Domen's choice.
+- **Level crossings** (Domen, 2026-12-16: level crossings only, no rail bridges over the road).
+  Where a real line crosses the ridden road (`crossingsOf`: it changes sides there) its profile is
+  pinned to the road's height, rail tops flush with the asphalt, easing away at no more than 3 %
+  (`pinProfile`); a line that cannot join two crossings at that grade is left out. Where the road
+  itself is a bridge the line runs on under it, no crossing. The track stops 4 m from the road's
+  edge and a rubber deck with the rails and flangeways set in it fills the gap, on the asphalt's
+  top over the road. One set of barriers for the tracks that cross together (a double line): on
+  each side, for the traffic coming in, a half barrier (red and white arm), a St Andrew's cross
+  and a lamp box, placed back until clear of every track. The arms come down when a train's front
+  is 420 m off and go up once its tail is past. A level-crossing sign (gate in a red triangle; the
+  round RXR sign in the US) 150 m before the first of crossings close together.
 - Dev: in the world preview, `preview.world.scene.getObjectByName('railway').userData.railways.soon()`
   sends the next train as soon as you are near the line.
 

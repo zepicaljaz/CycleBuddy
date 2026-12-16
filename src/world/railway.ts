@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import type { Countryside } from '../routes/countryside';
 import type { RealObjects } from '../routes/real/objects';
-import { ROUTE_DS } from '../routes/route';
-import { mulberry32 } from '../util/math';
-import { material } from './materials';
+import { nearWork, ROUTE_DS } from '../routes/route';
+import { mulberry32, smoothstep } from '../util/math';
+import { merge, paint } from './geometry';
+import { keepShared, material } from './materials';
+import { ON_ROAD_DEPTH } from './road';
 import { propAsset } from './propAssets';
 import type { Junction } from './scenery';
 import type { Site } from './site';
@@ -57,6 +59,8 @@ export interface RailPath {
   y: number[];
   /** 0 on the ground, 1 bridge, 2 tunnel, 3 a gap (where it crosses the ridden road). */
   flag: number[];
+  /** Level crossings: where on the ridden road (metres along it) the line crosses it. */
+  crossings?: number[];
 }
 
 /**
@@ -209,6 +213,55 @@ const MAX_AIR = 45;
  * out of sight (1.5 km from the road), and a piece mostly underground in OSM is not drawn: a line
  * that cannot be laid on this ground is left out (not sure, not added).
  */
+/** The rail tops of the drawn track over its height `y` (RAIL_TOP less the track's sink). */
+const RAIL_DRAWN = RAIL_TOP - (SINK - 0.04);
+/** The asphalt's top over the route's height. */
+const ROAD_LIFT = 0.03;
+/** Steepest the line comes down (or up) to a level crossing. */
+const CROSSING_GRADE = 0.03;
+
+/**
+ * Where a line of samples crosses the ridden road: the sample nearest the road in each run that
+ * comes within the road's edge, where the line changes from one side of the road to the other.
+ */
+function crossingsOf(site: Site, xs: number[], zs: number[]): { i: number; s: number; elev: number }[] {
+  const { route, field } = site;
+  const out: { i: number; s: number; elev: number }[] = [];
+  const side = (i: number) => {
+    const nr = field.nearestRoad(xs[i], zs[i]);
+    if (!nr || nr.i >= route.count) return 0;
+    return Math.sign((xs[i] - route.x[nr.i]) * -route.tz[nr.i] + (zs[i] - route.z[nr.i]) * route.tx[nr.i]);
+  };
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const a = side(i);
+    const b = side(i + 1);
+    if (!a || !b || a === b) continue;
+    // The pair straddles the road: find the point on the segment nearest the road's line.
+    let best = Infinity;
+    let at: { s: number; elev: number } | null = null;
+    for (let t = 0; t <= 1.0001; t += 0.05) {
+      const x = xs[i] + (xs[i + 1] - xs[i]) * t;
+      const z = zs[i] + (zs[i + 1] - zs[i]) * t;
+      const nr = field.nearestRoad(x, z);
+      if (nr && nr.d < best && nr.i < route.count) {
+        best = nr.d;
+        at = { s: nr.i * ROUTE_DS, elev: route.y[nr.i] };
+      }
+    }
+    // Where the road is on a bridge (or in a tunnel) the line passes under it: no crossing.
+    if (at && best < ROAD_HALF_WIDTH && !nearWork(route, Math.round(at.s / ROUTE_DS), 6)) out.push({ i: field.roadDistance(xs[i], zs[i]) <= field.roadDistance(xs[i + 1], zs[i + 1]) ? i : i + 1, ...at });
+  }
+  return out;
+}
+
+/** Holds the profile to each pin's height, easing away from it at no more than `grade`. */
+function pinProfile(y: number[], pins: { i: number; y: number }[], grade: number): number[] {
+  const d = grade * STEP;
+  const out = y.slice();
+  for (const p of pins) for (let k = 0; k < out.length; k++) out[k] = Math.min(p.y + d * Math.abs(k - p.i), Math.max(p.y - d * Math.abs(k - p.i), out[k]));
+  return out;
+}
+
 function realPath(site: Site, points: [number, number, number][]): RailPath | null {
   const f = site.field;
   // Only what is within 3 km of the road: the rest is never seen.
@@ -229,10 +282,14 @@ function realPath(site: Site, points: [number, number, number][]): RailPath | nu
   const near = r.x.map((x, i) => routeDistance(site, x, r.z[i]));
   let anchor = 0;
   for (let i = 1; i < n; i++) if (near[i] < near[anchor]) anchor = i;
+  // Every crossing of the ridden road is a level crossing (Domen, 2026-12-16): the line comes to
+  // the road's height there, its rail tops flush with the asphalt.
+  const cross = crossingsOf(site, r.x, r.z);
+  const pins = cross.map((c) => ({ i: c.i, y: c.elev + ROAD_LIFT - RAIL_DRAWN }));
   let flag = r.flag.slice();
   let y: number[] = [];
   for (let pass = 0; pass < 2; pass++) {
-    y = anchoredProfile(fillGaps(ground, flag.map((fl) => fl === 0)), 120, 0.025, anchor);
+    y = pinProfile(anchoredProfile(fillGaps(ground, flag.map((fl) => fl === 0)), 120, 0.025, anchor), pins, CROSSING_GRADE);
     flag = r.flag.map((fl, i) => {
       if (fl === 1) return wet[i] || y[i] - ground[i] >= MAPPED_BRIDGE_AIR ? 1 : 0;
       if (fl === 2) return ground[i] - y[i] >= MAPPED_TUNNEL_COVER ? 2 : 0;
@@ -263,16 +320,21 @@ function realPath(site: Site, points: [number, number, number][]): RailPath | nu
     }
   }
   if (b - a < 8) return null;
+  // Two crossings whose road heights the line cannot join at its grade: not this line.
+  for (const p of pins) if (p.i >= a && p.i <= b && Math.abs(y[p.i] - p.y) > 0.25) return null;
   // Each end in a tunnel or out of sight: a track that stops in the open by the road is wrong.
   for (const e of [a, b]) if (flag[e] !== 2 && near[e] < 1500) return null;
   // A short piece OSM maps mostly underground is not drawn as open track.
   if (n < 150 && r.flag.filter((fl) => fl === 2).length > n * 0.5) return null;
   for (let i = a; i <= b; i++) {
-    // Over the ridden road: a gap (a level crossing or a bridge the road already has).
-    if (f.roadDistance(r.x[i], r.z[i]) < ROAD_HALF_WIDTH + 4) flag[i] = 3;
+    // Over the ridden road: a gap in the track, filled by the crossing's deck (Railways). Under a
+    // road bridge the track runs on beneath it.
+    const nr = f.nearestRoad(r.x[i], r.z[i]);
+    if (nr && nr.d < ROAD_HALF_WIDTH + 4 && !nearWork(site.route, nr.i, 6)) flag[i] = 3;
     else if (flag[i] === 0 && y[i] - ground[i] > BRIDGE_OVER + 3) flag[i] = 1;
   }
-  return { x: r.x.slice(a, b + 1), z: r.z.slice(a, b + 1), y: y.slice(a, b + 1), flag: flag.slice(a, b + 1) };
+  const crossings = cross.filter((c) => c.i >= a && c.i <= b).map((c) => c.s);
+  return { x: r.x.slice(a, b + 1), z: r.z.slice(a, b + 1), y: y.slice(a, b + 1), flag: flag.slice(a, b + 1), crossings };
 }
 
 function generatedPath(site: Site, spurs: Junction[]): RailPath | null {
@@ -535,6 +597,73 @@ interface Line {
   hidden: Uint8Array;
 }
 
+/** A level crossing's barriers: their arm pivots and angle (one set for all its tracks). */
+interface Gate {
+  arms: THREE.Object3D[];
+  /** 0 down (across the lane), 1 up. */
+  up: number;
+  down: boolean;
+}
+
+/** One track over a level crossing: where on its line, the road sample, how far its deck reaches along the road. */
+interface Crossing {
+  line: Line;
+  s: number;
+  roadS: number;
+  reach: number;
+  gate: Gate | null;
+}
+
+/** A barrier arm up (radians from level) and how fast it moves (fraction of the way a second). */
+const ARM_UP = Math.PI * 0.47;
+const ARM_SPEED = 0.18;
+/** Barriers come down this long before the train's front reaches the crossing (metres at its speed). */
+const ARM_WARN = 420;
+
+const DECK_HALF = 1.45;
+/** St Andrew's crosses a bit over life size, like the road signs (`GROW` in routeSigns.ts). */
+const GROW_CROSS = 1.25;
+const RUBBER = 0x4a4845;
+const RAIL = 0xc4c9cc;
+const GROOVE = 0x1e1d1b;
+const RED = 0xc8202a;
+const WHITE = 0xf2f2ee;
+const POST = 0x8a8d90;
+const LAMP_BOX = 0x1a1a1a;
+
+let deckMat: THREE.Material | null = null;
+/** The deck lies on the asphalt: it needs the road's depth offset, or the road draws over it far off. */
+function deckMaterial(): THREE.Material {
+  if (!deckMat) {
+    const m = material('matte').clone();
+    Object.assign(m, ON_ROAD_DEPTH);
+    deckMat = keepShared(m);
+  }
+  return deckMat;
+}
+
+/** A box painted one colour, its centre at (x, y, z), turned `yaw` about Y and `roll` about its own Z. */
+function part(w: number, h: number, d: number, color: number, x: number, y: number, z: number, roll = 0, yaw = 0): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+  if (roll) g.rotateZ(roll);
+  g.translate(x, y, z);
+  if (yaw) g.rotateY(yaw);
+  return paint(g, color, { jitter: 0.02 });
+}
+
+let armGeom: THREE.BufferGeometry | null = null;
+/** A half-barrier arm along +x from its pivot: red and white bands, a counterweight behind. */
+function barrierArm(): THREE.BufferGeometry {
+  if (armGeom) return armGeom;
+  const len = ROAD_HALF_WIDTH + 0.4;
+  const parts: THREE.BufferGeometry[] = [];
+  const bands = 7;
+  for (let k = 0; k < bands; k++) parts.push(part(len / bands, 0.09, 0.07, k % 2 ? WHITE : RED, 0.25 + (k + 0.5) * (len / bands), 0, 0));
+  parts.push(part(0.5, 0.22, 0.14, POST, -0.3, 0, 0));
+  armGeom = merge(parts);
+  return armGeom;
+}
+
 /** The built railways and the one train that runs on them. */
 export class Railways {
   readonly group = new THREE.Group();
@@ -551,6 +680,8 @@ export class Railways {
   private cars = 0;
   private near: { line: Line | null; s: number; d: number } = { line: null, s: 0, d: Infinity };
   private nearTimer = 0;
+  private crossings: Crossing[] = [];
+  private gates: Gate[] = [];
   private farGeoms = new Map<string, THREE.BufferGeometry | null>();
   private nearGeoms = new Map<string, THREE.BufferGeometry | null>();
 
@@ -565,6 +696,7 @@ export class Railways {
     this.wait = 40 + this.rng() * 150;
     if (!propAsset('rail_track') || !paths.length) return;
     for (const p of paths) this.buildLine(p);
+    this.buildGates();
     if (this.lines.length) this.buildTrain();
   }
 
@@ -637,9 +769,15 @@ export class Railways {
       this.chunks.push(chunk);
       batch = [];
     };
+    const gaps: [number, number][] = [];
     for (let k = 0; k < pieces; k++) {
       const sm = (k + 0.5) * TRACK_PIECE;
       const fl = flagAt(sm);
+      if (fl === 3) {
+        const last = gaps[gaps.length - 1];
+        if (last && last[1] === k * TRACK_PIECE) last[1] = (k + 1) * TRACK_PIECE;
+        else gaps.push([k * TRACK_PIECE, (k + 1) * TRACK_PIECE]);
+      }
       if (fl === 2 || fl === 3) {
         flushChunk();
         continue;
@@ -649,6 +787,7 @@ export class Railways {
       if (batch.length >= CHUNK) flushChunk();
     }
     flushChunk();
+    for (const [s0, s1] of gaps) this.levelCrossing(L, s0, s1);
 
     // Bridges: a deck under each bridged piece, piers every ~30 m; portals where a tunnel starts.
     for (let i = 0; i + 1 < n; i++) {
@@ -668,6 +807,177 @@ export class Railways {
       if (into) this.portal(b, a);
       if (outOf) this.portal(a, b);
     }
+  }
+
+  /**
+   * A level crossing over the track's gap s0..s1: a rubber deck at the road's height with the rails
+   * set in it, and on each side of the road, for the traffic coming to it, a half barrier, a St
+   * Andrew's cross and a lamp box. A gap the line does not cross the road in gets nothing.
+   */
+  private levelCrossing(L: Line, s0: number, s1: number): void {
+    const { route, field } = this.site;
+    // Where in the gap the line is nearest the road's line, and is that a crossing.
+    let best = Infinity;
+    let sc = 0;
+    let ri = -1;
+    for (let s = s0; s <= s1; s += 0.5) {
+      L.line.at(s, _pose);
+      const nr = field.nearestRoad(_pose.x, _pose.z);
+      if (nr && nr.d < best && nr.i < route.count) {
+        best = nr.d;
+        sc = s;
+        ri = nr.i;
+      }
+    }
+    if (ri < 0 || best > 1.5 || !(L.path.crossings ?? []).some((c) => Math.abs(c - ri * ROUTE_DS) < 20)) return;
+
+    // The deck: strips along the line, 1 m apart, each at the road's top on the asphalt and at the
+    // rail tops beyond it.
+    const pos: number[] = [];
+    const col: number[] = [];
+    const c = new THREE.Color();
+    const strip = (lat0: number, lat1: number, lift: number, hex: number, drop: number) => {
+      c.setHex(hex);
+      for (let s = s0; s < s1 - 0.01; s += 1) {
+        const e = Math.min(s1, s + 1);
+        const A = this.deckPoint(L, s, lat0, lift);
+        const B = this.deckPoint(L, s, lat1, lift);
+        const C = this.deckPoint(L, e, lat1, lift);
+        const D = this.deckPoint(L, e, lat0, lift);
+        const quad = (p: number[], q: number[], r: number[], t: number[]) => {
+          pos.push(...p, ...q, ...r, ...p, ...r, ...t);
+          for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
+        };
+        quad(A, B, C, D);
+        // Sides down into the ground.
+        if (drop) {
+          // The sides in the ballast's grey, down into the ground.
+          c.setHex(0x8f8a82);
+          quad(A, D, [D[0], D[1] - drop, D[2]], [A[0], A[1] - drop, A[2]]);
+          quad(C, B, [B[0], B[1] - drop, B[2]], [C[0], C[1] - drop, C[2]]);
+          c.setHex(hex);
+        }
+      }
+    };
+    const g = 0.7175;
+    strip(-DECK_HALF, DECK_HALF, 0, RUBBER, 0.6);
+    for (const side of [-1, 1]) {
+      strip(side * g - 0.036, side * g + 0.036, 0.012, RAIL, 0);
+      // The flangeway: a dark groove on the inside of each rail.
+      const inner = side * (g - 0.036);
+      strip(Math.min(inner, inner - side * 0.07), Math.max(inner, inner - side * 0.07), 0.006, GROOVE, 0);
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geom.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geom.computeVertexNormals();
+    geom.computeBoundingSphere();
+    const deck = new THREE.Mesh(geom, deckMaterial());
+    deck.name = 'level-crossing';
+    deck.receiveShadow = true;
+    deck.matrixAutoUpdate = false;
+    this.group.add(deck);
+
+    // How far along the road the deck reaches each way, from the angle the line crosses at.
+    L.line.at(sc, _pose);
+    const lx = Math.cos(_pose.heading);
+    const lz = Math.sin(_pose.heading);
+    const sin = Math.max(0.35, Math.abs(lx * route.tz[ri] - lz * route.tx[ri]));
+    this.crossings.push({ line: L, s: sc, roadS: ri * ROUTE_DS, reach: DECK_HALF / sin + 2.4, gate: null });
+  }
+
+  /**
+   * Barriers for each crossing, one set for the tracks that cross the road together (a double
+   * line): on each side of the road for the traffic coming in, outside all their decks, a half
+   * barrier, a St Andrew's cross and a lamp box.
+   */
+  private buildGates(): void {
+    const { field } = this.site;
+    const list = this.crossings.slice().sort((a, b) => a.roadS - b.roadS);
+    for (let k = 0; k < list.length; ) {
+      let m = k;
+      while (m + 1 < list.length && list[m + 1].roadS - list[m].roadS < 30) m++;
+      const group = list.slice(k, m + 1);
+      const gate: Gate = { arms: [], up: 1, down: false };
+      for (const c of group) c.gate = gate;
+      // The tracks near the road, to keep the barriers and crosses off them.
+      const track: number[] = [];
+      for (const c of group) {
+        for (let ds = -40; ds <= 40; ds += 1) {
+          c.line.line.at(Math.max(0, Math.min(c.line.line.length, c.s + ds)), _pose);
+          track.push(_pose.x, _pose.z);
+        }
+      }
+      const clear = (x: number, z: number, room: number) => {
+        for (let q = 0; q < track.length; q += 2) if (Math.hypot(track[q] - x, track[q + 1] - z) < room) return false;
+        return true;
+      };
+      const fixed: THREE.BufferGeometry[] = [];
+      for (const dir of [1, -1] as const) {
+        // On the right of the traffic coming in, back from the crossing until clear of every track
+        // (the line crosses at an angle, so off the road's middle it is further back).
+        const side = dir;
+        let sb = dir > 0 ? Math.min(...group.map((c) => c.roadS - c.reach)) : Math.max(...group.map((c) => c.roadS + c.reach));
+        for (let k = 0; k < 60; k++) {
+          const a = this.site.at(sb, side * (ROAD_HALF_WIDTH + 0.9));
+          const b = this.site.at(sb - dir * 1.2, side * (ROAD_HALF_WIDTH + 2.0));
+          if (clear(a.x, a.z, 3.2) && clear(b.x, b.z, 3.2)) break;
+          sb -= dir * 0.5;
+        }
+        const post = this.site.at(sb, side * (ROAD_HALF_WIDTH + 0.9));
+        const gy = field.heightAt(post.x, post.z);
+        // The arm points across the lane, toward the road's middle.
+        const ax = side * post.tz;
+        const az = -side * post.tx;
+        const yaw = Math.atan2(-az, ax);
+        fixed.push(part(0.18, 1.1, 0.18, POST, post.x, gy + 0.55, post.z));
+        const pivot = new THREE.Group();
+        pivot.position.set(post.x, gy + 1.0, post.z);
+        pivot.rotation.order = 'YZX';
+        pivot.rotation.y = yaw;
+        pivot.rotation.z = ARM_UP;
+        const arm = new THREE.Mesh(barrierArm(), material('paint'));
+        arm.castShadow = true;
+        pivot.add(arm);
+        this.group.add(pivot);
+        gate.arms.push(pivot);
+        // St Andrew's cross and the lamp box, a little further out, facing the traffic.
+        const cp = this.site.at(sb - dir * 1.2, side * (ROAD_HALF_WIDTH + 2.0));
+        const cy = field.heightAt(cp.x, cp.z);
+        const face = Math.atan2(-dir * cp.tx, -dir * cp.tz);
+        const local: THREE.BufferGeometry[] = [part(0.08, 2.9, 0.08, POST, 0, 1.45, 0), part(0.42, 0.22, 0.14, LAMP_BOX, 0, 1.85, 0.06)];
+        for (const lamp of [-0.12, 0.12]) local.push(part(0.1, 0.1, 0.04, RED, lamp, 1.85, 0.15));
+        for (const roll of [Math.PI / 4, -Math.PI / 4]) {
+          local.push(part(1.25 * GROW_CROSS, 0.24 * GROW_CROSS, 0.03, RED, 0, 2.55, 0.06, roll));
+          local.push(part(1.13 * GROW_CROSS, 0.13 * GROW_CROSS, 0.03, WHITE, 0, 2.55, 0.085, roll));
+        }
+        const g2 = merge(local);
+        g2.rotateY(face);
+        g2.translate(cp.x, cy, cp.z);
+        fixed.push(g2);
+        this.site.occupy(post.x, post.z, 0, 1.2, 1.2, 0);
+        this.site.occupy(cp.x, cp.z, 0, 1.2, 1.2, 0);
+      }
+      // One static piece per crossing (the props are filed by where a piece stands).
+      this.site.props.addWorld(merge(fixed), 'paint');
+      this.gates.push(gate);
+      k = m + 1;
+    }
+  }
+
+  /** A point on the crossing deck: `lat` off the line at s, on the asphalt's top or the rail tops. */
+  private deckPoint(L: Line, s: number, lat: number, lift: number): number[] {
+    const { route, field } = this.site;
+    L.line.at(s, _front);
+    const nx = -Math.sin(_front.heading);
+    const nz = Math.cos(_front.heading);
+    const x = _front.x + nx * lat;
+    const z = _front.z + nz * lat;
+    const nr = field.nearestRoad(x, z);
+    const rail = _front.y + RAIL_DRAWN;
+    const road = nr && nr.i < route.count ? route.y[nr.i] + ROAD_LIFT + 0.02 : rail;
+    const t = nr ? smoothstep(ROAD_HALF_WIDTH + 0.3, ROAD_HALF_WIDTH + 3.5, nr.d) : 1;
+    return [x, road + (rail - road) * t + lift, z];
   }
 
   /** A box along a→b: `lat` across, `rise` up, `h` tall, `w` wide. Added to the static props. */
@@ -789,6 +1099,7 @@ export class Railways {
       this.nearTimer = 0.5;
       this.findNear(eye.x, eye.z);
     }
+    this.moveBarriers(dt);
     if (!this.vehicles.length) return;
     if (!this.active) {
       // The clock runs only while the rider is near a line: a train is something seen.
@@ -804,6 +1115,28 @@ export class Railways {
       return;
     }
     this.place(L, eye);
+  }
+
+  /** Barriers down from ARM_WARN before the train's front reaches a crossing until its tail is past. */
+  private moveBarriers(dt: number): void {
+    for (let i = 0; i < this.gates.length; i++) this.gates[i].down = false;
+    if (this.active) {
+      const len = this.trainLen();
+      for (let i = 0; i < this.crossings.length; i++) {
+        const c = this.crossings[i];
+        if (c.line !== this.active || !c.gate) continue;
+        const front = this.dir * (c.s - this.head);
+        if (front < ARM_WARN && front + len > -10) c.gate.down = true;
+      }
+    }
+    for (let i = 0; i < this.gates.length; i++) {
+      const g = this.gates[i];
+      const want = g.down ? 0 : 1;
+      if (g.up === want) continue;
+      g.up = want > g.up ? Math.min(want, g.up + ARM_SPEED * dt) : Math.max(want, g.up - ARM_SPEED * dt);
+      const a = ARM_UP * (0.5 - 0.5 * Math.cos(g.up * Math.PI));
+      for (let k = 0; k < g.arms.length; k++) g.arms[k].rotation.z = a;
+    }
   }
 
   /** Dev: the next train comes as soon as the rider is near a line. */

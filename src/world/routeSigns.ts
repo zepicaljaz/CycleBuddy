@@ -140,7 +140,7 @@ export function shortView(route: Site['route'], s: number): boolean {
 const BOARD_W = 2.4;
 const GROW_BOARD = 1.2;
 
-export function planRouteSigns(site: Site, towns: TownSpan[], spurs: Junction[], real: RealObjects | null, rules: SignRules): SignSpot[] {
+export function planRouteSigns(site: Site, towns: TownSpan[], spurs: Junction[], real: RealObjects | null, rules: SignRules, crossings: number[] = []): SignSpot[] {
   const { route, field } = site;
   const out: SignSpot[] = [];
   const retrace = !!route.retraceOf;
@@ -232,6 +232,17 @@ export function planRouteSigns(site: Site, towns: TownSpan[], spurs: Junction[],
         if (face && put(s, dir, warn(face))) lastSign = s;
       }
       k = m + 1;
+    }
+  }
+
+  // A level crossing with barriers ahead (Vienna Convention A,26a; the round RXR sign in the US),
+  // 150 m before it each way.
+  // One sign before the first of crossings close together (a double line, a line crossing twice).
+  const gate = rules.signs === 'us' ? 'us-rxr' : 'railgate';
+  for (const c of crossings) {
+    for (const dir of [1, -1] as const) {
+      if (crossings.some((o) => o !== c && dir * (c - o) > 0 && dir * (c - o) < 350)) continue;
+      for (const back of [150, 120, 190, 100]) if (put(c - dir * back, dir, gate)) break;
     }
   }
 
@@ -509,6 +520,47 @@ function paintDistance(arg: string, us: boolean): SignPaint {
   };
 }
 
+/** Level crossing with barriers: a red triangle with a gate (a fence of pickets on a rail). */
+function paintRailGate(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const cx = w / 2;
+  const cy = h / 2;
+  const R = Math.min(w, h) * 0.46;
+  poly(ctx, signCanvas.triUp(cx, cy, R), signCanvas.RED);
+  poly(ctx, signCanvas.triUp(cx, cy, R * 0.78), WHITE);
+  const r = R * 0.5;
+  const y0 = cy + R * 0.42;
+  const top = cy - R * 0.08;
+  ctx.fillStyle = BLACK;
+  // Rails across, then the pickets with pointed tops.
+  ctx.fillRect(cx - r, top + r * 0.18, r * 2, r * 0.12);
+  ctx.fillRect(cx - r, y0 - r * 0.32, r * 2, r * 0.12);
+  for (let k = 0; k < 5; k++) {
+    const x = cx - r * 0.86 + k * r * 0.43;
+    poly(ctx, [[x - r * 0.09, y0], [x + r * 0.09, y0], [x + r * 0.09, top], [x, top - r * 0.16], [x - r * 0.09, top]], BLACK);
+  }
+}
+
+/** The American advance warning: a round yellow sign, a black X and R R. */
+function paintRxr(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const cx = w / 2;
+  const cy = h / 2;
+  const r = Math.min(w, h) * 0.46;
+  poly(ctx, ngon(cx, cy, r, 32), BLACK);
+  poly(ctx, ngon(cx, cy, r * 0.94, 32), YELLOW);
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = BLACK;
+  for (const a of [Math.PI / 4, -Math.PI / 4]) {
+    ctx.save();
+    ctx.rotate(a);
+    ctx.fillRect(-r * 0.94, -r * 0.07, r * 1.88, r * 0.14);
+    ctx.restore();
+  }
+  ctx.restore();
+  fit(ctx, 'R', cx - r * 0.5, cy, r * 0.4, r * 0.5, '800', BLACK);
+  fit(ctx, 'R', cx + r * 0.5, cy, r * 0.4, r * 0.5, '800', BLACK);
+}
+
 function paintBoardBack(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   ctx.fillStyle = '#9a9da0';
   ctx.fillRect(0, 0, w, h);
@@ -568,6 +620,10 @@ function lifeSize(key: string): FaceDef | null {
       return { paint: usBend, shape: 'diamond', size: 0.95, y: 2.1 };
     case 'us-bendL':
       return { paint: mirror(usBend), shape: 'diamond', size: 0.95, y: 2.1 };
+    case 'railgate':
+      return { paint: paintRailGate, shape: 'triUp', size: 0.92, y: 2.05 };
+    case 'us-rxr':
+      return { paint: paintRxr, shape: 'circle', size: 0.92, y: 2.1 };
     case 'dist':
     case 'uk-dist':
     case 'us-dist':

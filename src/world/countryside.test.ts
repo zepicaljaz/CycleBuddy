@@ -16,6 +16,8 @@ import { PowerLines, planPowerLines } from './powerLines';
 import { PROP_MODELS, registerPropAsset, toPropGeometry } from './propAssets';
 import { Props } from './props';
 import { planRailways } from './railway';
+import { ROUTE_DS } from '../routes/route';
+import { RAIL_TOP } from './trainMotion';
 import { placeRealObjects } from './realObjects';
 import { planRouteSigns, signRules } from './routeSigns';
 import { planJunctions, planTowns } from './scenery';
@@ -69,7 +71,7 @@ function lay(route: Route, cs: Countryside) {
     planHayracks(site, racks, towns, cs);
     planFields(site, fields, towns, spurs, cs);
   }
-  const signs = planRouteSigns(site, towns, spurs, real, signRules(cs, null));
+  const signs = planRouteSigns(site, towns, spurs, real, signRules(cs, null), rail.paths.flatMap((p) => p.crossings ?? []));
   return { ...w, rail, fields, lines, turbines, racks, vines, rocks, signs };
 }
 
@@ -183,6 +185,20 @@ describe('real roads: only what OpenStreetMap maps', () => {
       expect(r.racks.count).toBe(0);
       expect(r.lines.count).toBeLessThanOrEqual(real.powerLines.length);
       expect(r.fields.area).toBeLessThanOrEqual(FIELD_AREA_BUDGET);
+      // Every crossing of the ridden road is a level crossing: the track there at the road's
+      // height (rail tops flush with the asphalt), a warning sign before it.
+      for (const p of r.rail.paths) {
+        for (const c of p.crossings ?? []) {
+          const ri = Math.round(c / ROUTE_DS);
+          let k = 0;
+          for (let i = 1; i < p.x.length; i++) if (Math.hypot(p.x[i] - route.x[ri], p.z[i] - route.z[ri]) < Math.hypot(p.x[k] - route.x[ri], p.z[k] - route.z[ri])) k = i;
+          expect(Math.abs(p.y[k] + RAIL_TOP - 0.18 - (route.y[ri] + 0.03)), `${id}: track height at the crossing at ${c} m`).toBeLessThan(0.5);
+        }
+      }
+      if (id === 'els-angels') {
+        expect(r.rail.paths.some((p) => p.crossings?.length), 'level crossings').toBe(true);
+        expect(r.signs.some((g) => g.face === 'railgate'), 'level crossing sign').toBe(true);
+      }
       (globalThis as { process?: { stdout: { write(s: string): void } } }).process?.stdout.write(`${id}: ${Math.round(ms)} ms, lines ${r.lines.count}, rail ${r.rail.paths.length}, turbines ${r.turbines.count}, fields ${r.fields.count}, vines ${r.vines.count}, signs ${r.signs.length}\n`);
     });
   }

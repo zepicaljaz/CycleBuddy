@@ -181,7 +181,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     });
     // Road signs last: they take the spots left at the verge.
     const style = route.def.track ? realSignStyle(real?.country ?? undefined) : null;
-    signs = buildRouteSigns(planRouteSigns(site, towns, spurs, real, signRules(cs, realRoad ? style : null)));
+    signs = buildRouteSigns(planRouteSigns(site, towns, spurs, real, signRules(cs, realRoad ? style : null), rail.paths.flatMap((p) => p.crossings ?? [])));
     country.group.add(signs.group);
     solids = site.boxes();
   }
