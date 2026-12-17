@@ -595,7 +595,7 @@ function rideTr(row: RideRow): string {
 
 /**
  * Routes first, climbs inside them. One route is open at a time (`state.routeId`), and inside it one climb
- * (`state.segmentId`). A route with a single climb shows that climb straight away.
+ * (`state.segmentId`). A route with a single climb is listed the same way.
  */
 function segmentsPage(rides: RideSummary[], efforts: ClimbEffort[], state: AnalyticsState, context: AnalyticsContext): string {
   const groups = segmentRoutes(efforts, rides);
@@ -640,8 +640,7 @@ function routeBody(group: RouteGroup, profile: RouteProfile | null, state: Analy
   const along = (series: SegmentSeries) => profile?.climbs.find((climb) => climb.id === series.climbId);
   // In the order a rider meets them on the road.
   const climbs = [...group.climbs].sort((a, b) => (along(a)?.fromM ?? 0) - (along(b)?.fromM ?? 0) || a.climbName.localeCompare(b.climbName));
-  const single = climbs.length === 1;
-  const openId = single ? climbs[0].climbId : climbs.find((series) => series.climbId === state.segmentId)?.climbId ?? '';
+  const openId = climbs.find((series) => series.climbId === state.segmentId)?.climbId ?? '';
   return `
     <div class="ac-body">
       <div class="ac-climbs">
@@ -649,7 +648,6 @@ function routeBody(group: RouteGroup, profile: RouteProfile | null, state: Analy
           .map((series) => {
             const active = series.climbId === openId;
             const spot = along(series);
-            if (single) return segmentBlock(series, context.weightKg, along(series), true);
             const length = series.lengthM ? `${(series.lengthM / 1000).toFixed(1)} km` : '';
             return `
               <div class="ac-climb${active ? ' is-open' : ''}">
@@ -659,7 +657,7 @@ function routeBody(group: RouteGroup, profile: RouteProfile | null, state: Analy
                   <span class="ac-climb-best"><small>Best</small>${formatDuration(series.best.timeSec)}</span>
                   <i class="chev" aria-hidden="true"></i>
                 </button>
-                ${active ? segmentBlock(series, context.weightKg, along(series), false) : ''}
+                ${active ? segmentBlock(series, context.weightKg, spot) : ''}
               </div>`;
           })
           .join('')}
@@ -667,7 +665,7 @@ function routeBody(group: RouteGroup, profile: RouteProfile | null, state: Analy
     </div>`;
 }
 
-function segmentBlock(series: SegmentSeries, weightKg: number, spot: ProfileClimb | undefined, titled: boolean): string {
+function segmentBlock(series: SegmentSeries, weightKg: number, spot: ProfileClimb | undefined): string {
   const best = series.best;
   const length = series.lengthM ? `${(series.lengthM / 1000).toFixed(1)} km` : '';
   const attempts = series.attempts.length;
@@ -677,7 +675,6 @@ function segmentBlock(series: SegmentSeries, weightKg: number, spot: ProfileClim
   const gap = latest && latest.effort.id !== best.id ? latest.effort.timeSec - best.timeSec : null;
   return `
     <div class="segment-card">
-      ${titled ? `<h4 class="ac-title">${esc(series.climbName)}</h4>` : ''}
       ${climbPicture(spot)}
       <dl class="an-figures four">
         <div><dt>Best time</dt><dd>${formatDuration(best.timeSec)}</dd><span>${esc(formatDay(best.createdAt))}</span></div>

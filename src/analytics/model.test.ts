@@ -359,8 +359,10 @@ describe('analytics pages', () => {
     expect(closed).toContain('data-route="name:alpe"');
     expect(closed).toContain('aria-expanded="false"');
     expect(closed).not.toContain('Hill-climb race: Alpe');
-    const segments = analyticsHtml(rides, efforts, { ...state('segments'), routeId: 'name:alpe' });
+    const segments = analyticsHtml(rides, efforts, { ...state('segments'), routeId: 'name:alpe', segmentId: 'alpe' });
     expect(segments).toContain('data-route=""');
+    // Even a route with one climb lists it, and the climb opens on a click.
+    expect(segments).toContain('class="ac-climb-head"');
     expect(segments).toContain('Alpe d’Huez');
     expect(segments).not.toContain('id="route-find"');
     expect(segments).toContain('Speed');

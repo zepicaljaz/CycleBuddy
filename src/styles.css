@@ -742,8 +742,7 @@ input[type=color] { width: 100%; height: 38px; padding: 2px; cursor: pointer; }
 .ac-climb-copy b { font-size: 16px; }
 .ac-climb-best { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-family: var(--display); font-weight: 800; font-size: 20px; font-variant-numeric: tabular-nums; }
 .ac-climb-best small { color: var(--muted); font-family: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.ac-climb .segment-card, .ac-body > .ac-climbs > .segment-card { padding: 4px 4px 12px; display: flex; flex-direction: column; gap: 12px; }
-.ac-title { margin: 0; font-size: 17px; }
+.ac-climb .segment-card { padding: 4px 4px 12px; display: flex; flex-direction: column; gap: 12px; }
 .route-sketch { width: 84px; height: 32px; flex: none; background: rgba(0,0,0,0.28); border-radius: 3px; }
 
 /* Calendar */
