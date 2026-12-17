@@ -129,6 +129,16 @@ export function rideKind(ride: Pick<RideSummary, 'mode' | 'title'>): RideKind {
   return 'career';
 }
 
+/**
+ * The ride's name for a list that already shows its kind: the place or the session, without the
+ * "Free ride:", "Hill-climb race:" or "Training ·" the game puts in front of the saved title.
+ */
+export function rideHeadline(ride: Pick<RideSummary, 'mode' | 'title'>): string {
+  const prefix = { free: /^Free ride:\s*/, train: /^Training\s*·\s*/, race: /^Hill-climb race:\s*/, career: /^$/ }[rideKind(ride)];
+  const short = ride.title.replace(prefix, '').trim();
+  return short || ride.title;
+}
+
 export function rideMovingSec(ride: Pick<RideSummary, 'movingSec' | 'durationSec'>): number {
   const moving = num(ride.movingSec);
   return moving > 0 ? moving : num(ride.durationSec);
@@ -305,6 +315,47 @@ export function segmentCatalog(efforts: ClimbEffort[]): { routes: RouteChoice[];
     routes: [...routes.values()].sort(byName),
     segments: [...segments.values()].sort(byName),
   };
+}
+
+/** One calendar week (Monday to Sunday) of the ride list, with what was ridden in it. */
+export interface RideWeek {
+  key: string;
+  /** "This week", "Last week", or the dates. */
+  label: string;
+  rows: RideRow[];
+  totals: Totals;
+  load: number;
+}
+
+/** Rides grouped by the week they started in, in the order of the rows (newest week first when `rows` is newest first). */
+export function groupRowsByWeek(rows: RideRow[], now: Date): RideWeek[] {
+  const thisWeek = mondayOf(now);
+  const weeks = new Map<string, RideWeek>();
+  for (const row of rows) {
+    const at = new Date(row.ride.startedAt);
+    const start = Number.isNaN(at.getTime()) ? null : mondayOf(at);
+    const key = start ? dayKey(start) : 'unknown';
+    let week = weeks.get(key);
+    if (!week) {
+      week = { key, label: start ? weekRangeLabel(start, thisWeek) : 'Date unknown', rows: [], totals: totals([]), load: 0 };
+      weeks.set(key, week);
+    }
+    week.rows.push(row);
+    week.load += row.load.tss;
+  }
+  for (const week of weeks.values()) week.totals = totals(week.rows.map((row) => row.ride));
+  return [...weeks.values()];
+}
+
+function weekRangeLabel(start: Date, thisWeek: Date): string {
+  const days = Math.round((thisWeek.getTime() - start.getTime()) / 86_400_000);
+  if (days === 0) return 'This week';
+  if (days === 7) return 'Last week';
+  const end = addDays(start, 6);
+  const a = start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const b = end.toLocaleDateString(undefined, { day: 'numeric', month: start.getMonth() === end.getMonth() ? undefined : 'short' });
+  const year = end.getFullYear() === thisWeek.getFullYear() ? '' : ` ${end.getFullYear()}`;
+  return `${a} – ${b}${year}`;
 }
 
 export function rideRows(rides: RideSummary[], efforts: ClimbEffort[], ftpOf: (ride: RideSummary) => number = () => 200): RideRow[] {

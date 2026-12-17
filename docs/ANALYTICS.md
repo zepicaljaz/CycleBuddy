@@ -33,7 +33,7 @@ labels are HTML text that stays readable at any width.
 | Overview | How fresh am I today? How does this week compare with last? Recent rides, totals |
 | Fitness | Fitness, fatigue and form over 6 weeks to all time. Volume by time, load, distance or climbing. Week by week. Aerobic efficiency |
 | Power | Best 5 s, 1 min, 5 min, 20 min, 1 h (W and W/kg) against the period before. Power curve. FTP estimate. Time in zones |
-| Rides | Every ride with NP and load. The detail opens IF, VI, kJ, HR, EF, best efforts, zones and decoupling |
+| Rides | Filter by kind, the totals of what is shown, then every ride in weeks (newest first, each week with its rides, distance, climbing, time and load). One line per ride: kind icon, name, date, distance, time, climbing, power and load with a bar against the heaviest ride. A ride opens to Effort, Power and Body-and-speed figures, the road ridden, best efforts, zones and decoupling, and downloads its FIT or deletes it there. Sorting by anything but date lists the rides flat |
 | Climbs | Each named climb: best time, best power, last attempt, every attempt with W/kg |
 | Calendar | The month with load per week |
 
