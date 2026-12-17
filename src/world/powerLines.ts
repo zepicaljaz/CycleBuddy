@@ -12,7 +12,7 @@ import type { Site } from './site';
  * 280-380 m apart that crosses the road somewhere and runs off over the land on both sides, with
  * seven sagging cables a span (three a side and the earth wire on the peak).
  *
- * They fill the world without being everywhere: a world has one or two lines, each seen for a few
+ * They fill the world without being everywhere: a world has two or three lines, each seen for a few
  * kilometres of the ride, hidden past ~3 km. On a real road only the lines OpenStreetMap maps
  * (`power=line` on `power=tower` nodes), tower by tower. Rules: docs/WORLD_OBJECTS.md → "Power lines".
  */
@@ -208,7 +208,7 @@ export class PowerLines {
 
 /**
  * Power lines for a generated world or landscape loop: each crosses the road at a spot away from
- * towns and bends, roughly square to it, and runs on 1.5-2.6 km each way in spans of 280-380 m,
+ * towns and bends, roughly square to it, and runs on 2-3.2 km each way in spans of 280-380 m,
  * turning a few degrees at some towers. A tower that would stand on the road, water, a side road
  * or a building moves along the line until it stands clear, or the line ends there.
  */
@@ -244,7 +244,7 @@ function walkLine(lines: PowerLines, x: number, z: number, heading: number, rng:
     // The first tower stands off the road on this side, half a span out.
     let cx = x;
     let cz = z;
-    const reach = 1500 + rng() * 1100;
+    const reach = 2000 + rng() * 1200;
     let gone = 0;
     let first = true;
     while (gone < reach) {
