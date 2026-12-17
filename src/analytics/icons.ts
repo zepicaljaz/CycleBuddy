@@ -24,6 +24,8 @@ export const ICONS = {
   climb: icon('<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>'),
   power: icon('<path d="M13 3 5 13.5h6L10 21l8-10.5h-6Z"/>'),
   load: icon('<path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/>'),
+  /** A stopwatch: a timed climb. */
+  stopwatch: icon('<circle cx="12" cy="13.5" r="7"/><path d="M12 10v4l2.5 1.5M9.5 3h5M12 3v3.5"/>'),
   rides: icon('<path d="M4 6h16M4 12h16M4 18h10"/>'),
   heart: icon('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.5 2.4C19.5 15.4 12 20 12 20Z"/>'),
   chevron: icon('<path d="m6 9 6 6 6-6"/>', 'ic chev-ic'),

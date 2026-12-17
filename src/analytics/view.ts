@@ -48,12 +48,14 @@ import {
   ridesInYear,
   segmentCatalog,
   segmentSeries,
+  segmentsByRide,
   sortRideRows,
   totals,
   weeklySeries,
   type RideKind,
   type RideRow,
   type RideWeek,
+  type RideSegmentTime,
   type RideSortKey,
   type SegmentSeries,
 } from './model';
@@ -113,7 +115,7 @@ export function analyticsHtml(rides: RideSummary[], efforts: ClimbEffort[], stat
   const rows = rideRows(rides, efforts, ftpOf);
   const page =
     state.page === 'rides'
-      ? ridesPage(rows, state)
+      ? ridesPage(rows, state, segmentsByRide(efforts, rides))
       : state.page === 'segments'
         ? segmentsPage(rides, efforts, state, context)
         : state.page === 'calendar'
@@ -504,7 +506,7 @@ function zoneList(zones: number[], ftp: number, compact: boolean): string {
  * week's volume. A ride is one line of numbers that opens to its detail; the list reads the same on a phone,
  * where the line becomes a name over two rows of figures. Sorting by anything but date lists the rides flat.
  */
-function ridesPage(rows: RideRow[], state: AnalyticsState): string {
+function ridesPage(rows: RideRow[], state: AnalyticsState, segments: Map<string, RideSegmentTime[]>): string {
   const counts = countKinds(rows.map((row) => row.ride));
   const filtered = state.kind === 'all' ? rows : rows.filter((row) => row.kind === state.kind);
   const sorted = sortRideRows(filtered, state.sortKey, state.sortDesc);
@@ -520,8 +522,8 @@ function ridesPage(rows: RideRow[], state: AnalyticsState): string {
         ${ridesHead(state)}
         ${
           byDate
-            ? weeks.map((week) => `<section class="rl-group">${weekHead(week, topWeek)}<ol class="rl-list">${week.rows.map((row) => rideItem(row, topLoad, state.now)).join('')}</ol></section>`).join('')
-            : `<ol class="rl-list">${sorted.map((row) => rideItem(row, topLoad, state.now)).join('')}</ol>`
+            ? weeks.map((week) => `<section class="rl-group">${weekHead(week, topWeek)}<ol class="rl-list">${week.rows.map((row) => rideItem(row, topLoad, state.now, segments.get(row.ride.id) ?? [])).join('')}</ol></section>`).join('')
+            : `<ol class="rl-list">${sorted.map((row) => rideItem(row, topLoad, state.now, segments.get(row.ride.id) ?? [])).join('')}</ol>`
         }
       </div>`;
   return `
@@ -570,7 +572,7 @@ function ridesHead(state: AnalyticsState): string {
     <span></span>
     <span class="rl-title">${cell('date', 'Date', 'rl-sorts')}${cell('name', 'Name', 'rl-sorts')}</span>
     <span class="rl-nums">${cell('distance', 'Distance')}${cell('time', 'Time')}${cell('elevation', 'Climbing')}${cell('power', 'Avg W', 'rl-num rl-avgw')}${cell('np', 'NP', 'rl-num rl-np')}${cell('load', 'Load', 'rl-num rl-loadcol')}</span>
-    <span></span>
+    <span class="rl-more-col"></span>
   </div>`;
 }
 
@@ -583,7 +585,35 @@ function weekHead(week: RideWeek, topWeek: number): string {
   </header>`;
 }
 
-function rideItem(row: RideRow, topLoad: number, now: Date): string {
+/** The named climbs timed on one ride, in road order, each against your best over that climb. */
+function segmentTimes(segments: RideSegmentTime[]): string {
+  const head = `<h4>${ICONS.stopwatch}Segment times${segments.length ? ` <small>${segments.length} ${segments.length === 1 ? 'climb' : 'climbs'}</small>` : ''}</h4>`;
+  if (!segments.length) return `<section class="rl-segs">${head}<p class="chart-note">No named climb was timed on this ride.</p></section>`;
+  const rows = segments
+    .map(({ effort, best, offBestSec }) => {
+      const length = effort.lengthM && effort.lengthM > 0 ? `${(effort.lengthM / 1000).toFixed(1)} km` : '—';
+      const against = best
+        ? '<b class="rl-seg-pb">Best</b>'
+        : offBestSec != null
+          ? `+${formatDuration(offBestSec)}`
+          : '<span title="Ridden over a different distance than the climb is now, so not compared.">—</span>';
+      return `<tr>
+        <th scope="row">${esc(effort.climbName)}</th>
+        <td class="num rl-seg-len">${length}</td>
+        <td class="num"><b>${formatDuration(effort.timeSec)}</b></td>
+        <td class="num">${Math.round(num(effort.avgPower))} W</td>
+        <td class="num rl-seg-wkg">${num(effort.wkg) > 0 ? num(effort.wkg).toFixed(2) : '—'}</td>
+        <td class="num rl-seg-vs">${against}</td>
+      </tr>`;
+    })
+    .join('');
+  return `<section class="rl-segs">${head}<table class="rl-segtable">
+    <thead><tr><th>Climb</th><th class="num rl-seg-len">Length</th><th class="num">Time</th><th class="num">Power</th><th class="num rl-seg-wkg">W/kg</th><th class="num rl-seg-vs">vs your best</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table></section>`;
+}
+
+function rideItem(row: RideRow, topLoad: number, now: Date, segments: RideSegmentTime[]): string {
   const ride = row.ride;
   const load = row.load;
   const at = new Date(ride.startedAt);
@@ -607,7 +637,7 @@ function rideItem(row: RideRow, topLoad: number, now: Date): string {
       <span class="rl-num rl-np" data-label="NP">${load.np > 0 ? `${Math.round(load.np)}<small>W</small>` : '—'}</span>
       <span class="rl-num rl-loadcol" data-label="Load"><b>${Math.round(load.tss)}</b><span class="load-bar" aria-hidden="true"><i style="width:${Math.max(3, (load.tss / topLoad) * 100).toFixed(0)}%"></i></span></span>
       </span>
-      <span class="rl-chev" aria-hidden="true">${ICONS.chevron}</span>
+      <span class="rl-more"><span class="rl-more-text">More details</span>${ICONS.chevron}</span>
     </button>
     <div class="rl-detail" id="detail-${id}" hidden>
       <div class="rl-facts">
@@ -632,6 +662,7 @@ function rideItem(row: RideRow, topLoad: number, now: Date): string {
           ...(result ? ([['Result', result]] as [string, string][]) : []),
         ])}
       </div>
+      ${segmentTimes(segments)}
       <div class="ride-detail-grid">
         <section><h4>Road ridden</h4><div data-detail-profile="${id}"><p class="chart-note">The profile of the distance you rode.</p></div></section>
         <section><h4>Power every 3 minutes</h4><p class="chart-note">Colours follow your FTP, the same way a training plan does.</p><div data-detail-power="${id}"></div></section>

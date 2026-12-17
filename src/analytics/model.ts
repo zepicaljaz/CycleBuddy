@@ -453,6 +453,38 @@ export function segmentSeries(efforts: ClimbEffort[], rides: RideSummary[]): Seg
     .sort((a, b) => (a.routeName + a.climbName).localeCompare(b.routeName + b.climbName));
 }
 
+/** One timed climb on one ride, with how it compares to your best over that climb. */
+export interface RideSegmentTime {
+  effort: ClimbEffort;
+  /** The fastest time you have over this climb's current distance (this attempt included). */
+  best: boolean;
+  /** Seconds slower than that best; null for the best itself, and for a time over a different distance. */
+  offBestSec: number | null;
+}
+
+/**
+ * The timed climbs of every ride, in the order they were ridden. A time counts against your best only when it
+ * was ridden over the climb's current distance (see `segmentSeries`), so an old time from before a start line
+ * moved is listed but never called a best or compared.
+ */
+export function segmentsByRide(efforts: ClimbEffort[], rides: RideSummary[]): Map<string, RideSegmentTime[]> {
+  const series = new Map(segmentSeries(efforts, rides).map((item) => [item.climbId, item]));
+  const ranked = new Set<string>();
+  for (const item of series.values()) for (const attempt of item.ranked) ranked.add(attempt.effort.id);
+  const byRide = new Map<string, RideSegmentTime[]>();
+  const ordered = [...efforts].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  for (const effort of ordered) {
+    if (!(num(effort.timeSec) > 0)) continue;
+    const bestTime = series.get(effort.climbId)?.best.timeSec;
+    const comparable = ranked.has(effort.id) && bestTime != null;
+    const off = comparable ? effort.timeSec - bestTime : null;
+    const list = byRide.get(effort.rideId) ?? [];
+    list.push({ effort, best: off != null && off <= 0, offBestSec: off != null && off > 0 ? off : null });
+    byRide.set(effort.rideId, list);
+  }
+  return byRide;
+}
+
 /** True when saved career stages exist, but none of them recorded a named climb. */
 export function careerSegmentsPending(rides: RideSummary[], efforts: ClimbEffort[]): boolean {
   const careerIds = rides.filter((ride) => rideKind(ride) === 'career').map((ride) => ride.id);
