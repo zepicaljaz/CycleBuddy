@@ -30,8 +30,13 @@ export interface Countryside {
   bigVineyards?: boolean;
   /** Hayracks (kozolci) in the meadows: about this many per 10 km of road. */
   hayracks?: number;
-  /** Power lines on lattice pylons that cross the road somewhere. */
+  /** Power lines on lattice pylons that cross the road somewhere: at least this many. */
   powerLines?: number;
+  /**
+   * And one line every this many km of road, on long loops more (plains and valleys, where real
+   * country is full of them; Domen, 2026-12-17). Unset: `powerLines` lines whatever the length.
+   */
+  powerLineEvery?: number;
   /** Wind turbines in one group on a ridge or plateau. 0: none. */
   windTurbines?: number;
   /** A railway on the flat valley floor, with a train now and then. */
@@ -71,9 +76,9 @@ export const COUNTRYSIDE: Readonly<Record<string, Countryside>> = {
   'twin-cols': { fields: 0.3, crops: ALPINE, powerLines: 2 },
   'val-dargent': { fields: 0.6, crops: ALPINE, railway: true },
   // Green Hills
-  lake: { fields: 0.7, crops: ARABLE, powerLines: 2 },
+  lake: { fields: 0.7, crops: ARABLE, powerLines: 3, powerLineEvery: 9 },
   riviera: { fields: 0.3, crops: SOUTHERN, vineyards: 0.5, railway: true },
-  lowlands: { fields: 1, crops: NORTHERN, windTurbines: 8, railway: true, powerLines: 3 },
+  lowlands: { fields: 1, crops: NORTHERN, windTurbines: 8, railway: true, powerLines: 3, powerLineEvery: 9 },
   'beech-plateau': { fields: 0.7, crops: ARABLE, hayracks: 1.5 },
   'belltower-hills': { fields: 0.6, crops: ARABLE, vineyards: 0.7, powerLines: 2 },
   'cellar-ridge': { fields: 0.8, crops: ARABLE, vineyards: 0.7, railway: true },
@@ -96,9 +101,9 @@ export const COUNTRYSIDE: Readonly<Record<string, Countryside>> = {
   'stone-serpent': { fields: 0.3, crops: DRY, vineyards: 0.4 },
   'whitecrag-hill': { fields: 0.3, crops: DRY, vineyards: 0.3 },
   // Sprucelands
-  normandy: { fields: 0.8, crops: NORTHERN, powerLines: 2 },
+  normandy: { fields: 0.8, crops: NORTHERN, powerLines: 2, powerLineEvery: 9 },
   eifel: { fields: 0.6, crops: NORTHERN, windTurbines: 7 },
-  flanders: { fields: 1, crops: NORTHERN, railway: true, powerLines: 3 },
+  flanders: { fields: 1, crops: NORTHERN, railway: true, powerLines: 3, powerLineEvery: 9 },
   'black-spruce': { fields: 0.3, crops: ALPINE, powerLines: 2 },
   'darkwater-shore': { fields: 0.3, crops: NORTHERN, powerLines: 3 },
   'hollow-lake': { fields: 0.4, crops: ALPINE, hayracks: 1.5 },
@@ -113,7 +118,7 @@ export const COUNTRYSIDE: Readonly<Record<string, Countryside>> = {
   'scarlet-escarpment': { desertRocks: 1, roadArch: true },
   'sunflat-basin': { desertRocks: 0.5, railway: true, powerLines: 2 },
   // Grasslands
-  condroz: { fields: 0.8, crops: NORTHERN, powerLines: 2 },
+  condroz: { fields: 0.8, crops: NORTHERN, powerLines: 2, powerLineEvery: 9 },
   limburg: { fields: 0.8, crops: NORTHERN, railway: true },
   'curlew-moor': { fields: 0.2, crops: ['meadow'], windTurbines: 8 },
   'granite-coves': { fields: 0.5, crops: NORTHERN, powerLines: 2 },

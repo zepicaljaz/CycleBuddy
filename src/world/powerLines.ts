@@ -213,9 +213,9 @@ export class PowerLines {
  * or a building moves along the line until it stands clear, or the line ends there.
  */
 export function planPowerLines(site: Site, lines: PowerLines, towns: TownSpan[], cs: Countryside): void {
-  const n = cs.powerLines ?? 0;
-  if (n <= 0) return;
   const { route } = site;
+  const n = powerLineCount(cs, route.length);
+  if (n <= 0) return;
   const rng = mulberry32(route.def.seed + 4127);
   const used: number[] = [];
   for (let l = 0; l < n; l++) {
@@ -234,6 +234,13 @@ export function planPowerLines(site: Site, lines: PowerLines, towns: TownSpan[],
       break;
     }
   }
+}
+
+/** How many lines a world of this road length (m) gets: its minimum, or one every `powerLineEvery` km. */
+export function powerLineCount(cs: Countryside, length: number): number {
+  const min = cs.powerLines ?? 0;
+  if (min <= 0) return 0;
+  return cs.powerLineEvery ? Math.max(min, Math.round(length / 1000 / cs.powerLineEvery)) : min;
 }
 
 /** Tower spots out from (x, z) both ways along `heading` (radians, from +x toward +z). */

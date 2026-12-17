@@ -86,7 +86,9 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
 
 ## Power lines (`world/powerLines.ts`)
 
-- Two or three lines a world (Domen, 2026-12-17: a few more pylons), crossing the road roughly square to it away from towns and bends,
+- Two or three lines a world (Domen, 2026-12-17: a few more pylons); the plains and valleys (Mirror
+  Lake, Lowland Plain, Normandy Coast, Flanders Lanes, Condroz) one every 9 km of road
+  (`powerLineEvery`), so 3-7. Each crosses the road roughly square to it away from towns and bends,
   2-3.2 km each way, pylons 280-380 m apart. Cables hidden beyond 3 km. Seen now and then, not
   all the time.
 - Cables are one-pixel lines, so they fade with distance (`cableMaterial`): dark and solid within
