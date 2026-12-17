@@ -34,7 +34,7 @@ labels are HTML text that stays readable at any width.
 | Fitness | Fitness, fatigue and form over 6 weeks to all time. Volume by time, load, distance or climbing. Week by week. Aerobic efficiency |
 | Power | Best 5 s, 1 min, 5 min, 20 min, 1 h (W and W/kg) against the period before. Power curve. FTP estimate. Time in zones |
 | Rides | Every ride with NP and load. The detail opens IF, VI, kJ, HR, EF, best efforts, zones and decoupling |
-| Climbs | Routes first, each opening to its side profile and the climbs on it (shaded on the profile); each climb opens to its own profile, best time, best power, last attempt and every attempt with W/kg |
+| Climbs | Routes first, each with a small side profile and opening to its climbs (also with a small profile); each climb opens to its full profile, best time, best power, last attempt and every attempt with W/kg |
 | Calendar | The month with load per week |
 
 ## How the numbers are worked out

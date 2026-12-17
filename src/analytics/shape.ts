@@ -139,19 +139,10 @@ export function routeProfile(source: ProfileSource, points = 160, climbPoints = 
   };
 }
 
-export interface ProfileMark {
-  id: string;
-  /** 0..1 along the profile. */
-  from: number;
-  to: number;
-  active: boolean;
-}
-
 /**
  * Side profile of a road, each slice coloured by its gradient like the in-game road book.
- * `marks` shade the named climbs on a whole route; each is a button for its climb (`data-segment`).
  */
-export function profileSvg(elevations: number[], lengthM: number, marks: ProfileMark[] = [], className = 'ac-profile-climb', width = 600, height = 120): string {
+export function profileSvg(elevations: number[], lengthM: number, className = 'ac-profile-climb', width = 600, height = 120): string {
   if (elevations.length < 2 || !(lengthM > 0)) return '';
   const slices = elevations.length - 1;
   const run = lengthM / slices;
@@ -172,17 +163,7 @@ export function profileSvg(elevations: number[], lengthM: number, marks: Profile
     })
     .join('');
   const line = elevations.map((value, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(value).toFixed(1)}`).join(' ');
-  // A light band over each timed climb; the open one is brighter, and a click on it closes it.
-  const shade = marks.length
-    ? marks
-        .map((mark) => {
-          const x = (mark.from * width).toFixed(1);
-          const w = Math.max(2, (mark.to - mark.from) * width).toFixed(1);
-          return `<rect class="profile-mark${mark.active ? ' is-active' : ''}" data-segment="${mark.active ? 'all' : mark.id}" x="${x}" y="0" width="${w}" height="${height}"/>`;
-        })
-        .join('')
-    : '';
-  return `<svg class="${className}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="Side profile, ${Math.round(min)} to ${Math.round(max)} metres">${fills}<path d="${line}" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>${shade}</svg>`;
+  return `<svg class="${className}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="Side profile, ${Math.round(min)} to ${Math.round(max)} metres">${fills}<path d="${line}" fill="none" stroke="rgba(255,255,255,0.92)" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
 
 /** Side profile of the ridden road, coloured by its gradient the same way the route profile is. */

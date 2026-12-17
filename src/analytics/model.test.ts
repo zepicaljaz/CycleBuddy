@@ -450,8 +450,9 @@ describe('climbs grouped by route', () => {
     expect(closed).not.toContain('class="ac-climb-head"');
     const profiles = new Map([['riviera', routeProfile(source)]]);
     const open = analyticsHtml(rides, efforts, { ...state, routeId: 'riviera' }, { ftp: 250, weightKg: 70, samples: new Map(), power: new Map(), profiles });
-    expect(open).toContain('class="ac-profile-route"');
-    expect(open).toContain('profile-mark');
+    // A small profile beside each route (2) and each climb of the open one (2); no big route profile.
+    expect(open.match(/class="ac-thumb"/g)).toHaveLength(4);
+    expect(open).not.toContain('ac-profile-route');
     expect(open.indexOf('>Alpe<')).toBeLessThan(open.indexOf('>Crest<'));
     // No climb is open yet: no attempts table.
     expect(open).not.toContain('an-attempts');
@@ -461,10 +462,12 @@ describe('climbs grouped by route', () => {
     expect(climb).toContain('an-attempts');
   });
 
-  it('says it is reading a route that has no profile yet, and shows nothing for one that never will', () => {
-    const waiting = analyticsHtml(rides, efforts, { ...state, routeId: 'name:unknown' });
-    expect(waiting).not.toContain('NaN');
-    const loading = analyticsHtml([ride({ id: 'r1', mode: 'free', title: 'T', startedAt: at(2026, 10, 10) })], [effort({ id: 'z', climbId: 'z1', climbName: 'Z', rideId: 'r1', routeId: 'real-road', routeName: 'Real road' }), effort({ id: 'y', climbId: 'z2', climbName: 'Y', rideId: 'r1', routeId: 'real-road', routeName: 'Real road' })], { ...state, routeId: 'real-road' });
-    expect(loading).toContain('Reading the road profile');
+  it('shows no profile, and no broken numbers, for a route whose road is not known', () => {
+    const html = analyticsHtml(rides, efforts, { ...state, routeId: 'name:unknown' });
+    expect(html).not.toContain('NaN');
+    const real = [effort({ id: 'z', climbId: 'z1', climbName: 'Z', rideId: 'r1', routeId: 'real-road', routeName: 'Real road' }), effort({ id: 'y', climbId: 'z2', climbName: 'Y', rideId: 'r1', routeId: 'real-road', routeName: 'Real road' })];
+    const open = analyticsHtml(rides, real, { ...state, routeId: 'real-road' });
+    expect(open).toContain('>Z<');
+    expect(open).not.toContain('class="ac-thumb"');
   });
 });

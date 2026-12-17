@@ -54,7 +54,7 @@ import {
   type RouteGroup,
   type SegmentSeries,
 } from './model';
-import { elevationSvg, gradeProfileSvg, powerBarsHtml, powerEvery, profileSvg, type ProfileClimb, type ProfileMark, type RouteProfile } from './shape';
+import { elevationSvg, gradeProfileSvg, powerBarsHtml, powerEvery, profileSvg, type ProfileClimb, type RouteProfile } from './shape';
 
 export type AnalyticsPage = 'dashboard' | 'fitness' | 'power' | 'rides' | 'segments' | 'calendar';
 export type VolumeMetric = 'time' | 'distance' | 'ascent' | 'load';
@@ -602,7 +602,7 @@ function segmentsPage(rides: RideSummary[], efforts: ClimbEffort[], state: Analy
   const pending = careerSegmentsPending(rides, efforts);
   return `
     <div class="analytics-stack">
-      <p class="an-lead">Your climbs, grouped by the road they are on. Open a route to see its profile and the climbs on it.</p>
+      <p class="an-lead">Your climbs, grouped by the road they are on. Open a route to see the climbs on it.</p>
       ${pending ? '<p class="chart-note">Climbs from career stages already saved were not stored one by one. The next stage you ride will add them here.</p>' : ''}
       ${
         groups.length
@@ -627,7 +627,7 @@ function routeGroup(group: RouteGroup, open: boolean, state: AnalyticsState, con
           <span class="ac-route-name"><b>${esc(group.name)}</b>${group.difficulty ? `<span class="badge ${group.difficulty}">${DIFFICULTY_LABEL[group.difficulty]}</span>` : ''}</span>
           <span class="muted">${esc(meta)}</span>
         </span>
-        ${open ? '' : elevationSvg(elevations, 120, 40, 'ac-thumb', true)}
+        ${elevationSvg(elevations, 120, 40, 'ac-thumb', true)}
         <i class="chev" aria-hidden="true"></i>
       </button>
       ${open ? routeBody(group, profile, state, context) : ''}
@@ -635,32 +635,13 @@ function routeGroup(group: RouteGroup, open: boolean, state: AnalyticsState, con
 }
 
 function routeBody(group: RouteGroup, profile: RouteProfile | null, state: AnalyticsState, context: AnalyticsContext): string {
-  const known = context.profiles?.has(group.id) ?? false;
   const along = (series: SegmentSeries) => profile?.climbs.find((climb) => climb.id === series.climbId);
   // In the order a rider meets them on the road.
   const climbs = [...group.climbs].sort((a, b) => (along(a)?.fromM ?? 0) - (along(b)?.fromM ?? 0) || a.climbName.localeCompare(b.climbName));
   const single = climbs.length === 1;
   const openId = single ? climbs[0].climbId : climbs.find((series) => series.climbId === state.segmentId)?.climbId ?? '';
-  const marks: ProfileMark[] =
-    profile && profile.lengthM > 0
-      ? climbs.flatMap((series) => {
-          const spot = along(series);
-          return spot ? [{ id: series.climbId, from: spot.fromM / profile.lengthM, to: spot.toM / profile.lengthM, active: series.climbId === openId && !single }] : [];
-        })
-      : [];
-  const picture = profile?.elevations.length
-    ? `<div class="profile-block">
-        ${profileSvg(profile.elevations, profile.lengthM, single ? [] : marks, 'ac-profile-route')}
-        <div class="profile-axis"><span>0 km</span>${marks.length && !single ? '<span>Boxed stretches are the timed climbs</span>' : ''}<span>${(profile.lengthM / 1000).toFixed(1)} km</span></div>
-      </div>`
-    : group.elevations.length
-      ? `<div class="profile-block">${elevationSvg(group.elevations, 600, 120, 'ac-profile-route', true)}</div>`
-      : known
-        ? ''
-        : '<p class="chart-note">Reading the road profile…</p>';
   return `
     <div class="ac-body">
-      ${picture}
       <div class="ac-climbs">
         ${climbs
           .map((series) => {
@@ -671,6 +652,7 @@ function routeBody(group: RouteGroup, profile: RouteProfile | null, state: Analy
               <div class="ac-climb${active ? ' is-open' : ''}">
                 <button type="button" class="ac-climb-head" data-segment="${active ? 'all' : esc(series.climbId)}" aria-expanded="${active}">
                   <span class="ac-climb-copy"><b>${esc(series.climbName)}</b><span class="muted">${esc([length, plural(series.attempts.length, 'attempt')].filter(Boolean).join(' · '))}</span></span>
+                  ${elevationSvg(along(series)?.elevations ?? [], 120, 40, 'ac-thumb', true)}
                   <span class="ac-climb-best"><small>Best</small>${formatDuration(series.best.timeSec)}</span>
                   <i class="chev" aria-hidden="true"></i>
                 </button>
@@ -743,7 +725,7 @@ function climbPicture(spot: ProfileClimb | undefined): string {
   const length = spot.toM - spot.fromM;
   const gain = spot.elevations[spot.elevations.length - 1] - spot.elevations[0];
   return `<div class="profile-block">
-    ${profileSvg(spot.elevations, length, [], 'ac-profile-climb')}
+    ${profileSvg(spot.elevations, length, 'ac-profile-climb')}
     <div class="profile-axis"><span>${Math.round(spot.elevations[0])} m</span><span>${(length / 1000).toFixed(1)} km · ${gain >= 0 ? '+' : ''}${Math.round(gain)} m · ${((gain / length) * 100).toFixed(1)} % average</span><span>${Math.round(spot.elevations[spot.elevations.length - 1])} m</span></div>
   </div>`;
 }

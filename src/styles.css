@@ -732,12 +732,8 @@ input[type=color] { width: 100%; height: 38px; padding: 2px; cursor: pointer; }
 [aria-expanded="true"] > .chev { transform: rotate(-135deg); margin-bottom: 0; margin-top: 3px; }
 .ac-body { padding: 0 0 18px; display: flex; flex-direction: column; gap: 14px; }
 .profile-block { display: flex; flex-direction: column; gap: 6px; }
-.ac-profile-route, .ac-profile-climb { display: block; width: 100%; }
-.ac-profile-route { height: 120px; }
+.ac-profile-climb { display: block; width: 100%; }
 .ac-profile-climb { height: 96px; }
-.profile-mark { fill: rgba(255, 255, 255, 0.08); stroke: rgba(255, 255, 255, 0.6); stroke-width: 1; vector-effect: non-scaling-stroke; cursor: pointer; }
-.profile-mark:hover { fill: rgba(255, 255, 255, 0.2); }
-.profile-mark.is-active { fill: rgba(255, 127, 42, 0.12); stroke: #ff7f2a; stroke-width: 2; }
 .profile-axis { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ac-climbs { display: flex; flex-direction: column; }
 .ac-climb { border-top: 1px solid var(--line); }

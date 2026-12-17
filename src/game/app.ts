@@ -2423,7 +2423,7 @@ export class App {
     if (next) next.scrollTop = top;
     this.bindAnalytics();
     if (missingPower) void this.loadRangePower();
-    this.loadOpenRouteProfile();
+    this.loadRouteProfiles();
   }
 
   private powerKey(ride: RideSummary, ftpOf: (ride: RideSummary) => number): string {
@@ -2739,21 +2739,32 @@ export class App {
     });
   }
 
-  /** Reads the side profile of the route open on the Climbs page. Real roads fetch their track first. */
-  private loadOpenRouteProfile(): void {
-    const id = this.analyticsRouteId;
-    if (this.analyticsPage !== 'segments' || !id || this.analyticsProfiles.has(id) || this.analyticsProfileLoading.has(id)) return;
-    this.analyticsProfileLoading.add(id);
-    void this.routeProfileOf(id)
-      .catch((err) => {
-        console.error('Could not read the route profile', err);
-        return null;
-      })
-      .then((profile) => {
-        this.analyticsProfileLoading.delete(id);
+  /**
+   * Reads the side profile of every route on the Climbs page, one at a time (a real road fetches its track
+   * first, and building a route is not free), repainting as each arrives. The open route goes first.
+   */
+  private loadRouteProfiles(): void {
+    if (this.analyticsPage !== 'segments' || this.analyticsProfileLoading.size) return;
+    const ids = an().segmentRoutes(this.analyticsEfforts, this.analyticsRides).map((group) => group.id);
+    const todo = [...ids.filter((id) => id === this.analyticsRouteId), ...ids.filter((id) => id !== this.analyticsRouteId)].filter((id) => !this.analyticsProfiles.has(id));
+    if (!todo.length) return;
+    this.analyticsProfileLoading.add('queue');
+    void (async () => {
+      for (const id of todo) {
+        let profile: RouteProfile | null = null;
+        try {
+          profile = await this.routeProfileOf(id);
+        } catch (err) {
+          console.error('Could not read the route profile', err);
+        }
         this.analyticsProfiles.set(id, profile);
-        if (this.screen === 'history' && this.analyticsPage === 'segments' && this.analyticsRouteId === id) void this.paintAnalytics(true);
-      });
+        // Let the page take input between two routes.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (this.screen !== 'history' || this.analyticsPage !== 'segments') break;
+        await this.paintAnalytics(true);
+      }
+      this.analyticsProfileLoading.delete('queue');
+    })();
   }
 
   private async routeProfileOf(id: string): Promise<RouteProfile | null> {
