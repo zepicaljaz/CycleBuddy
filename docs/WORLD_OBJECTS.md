@@ -10,8 +10,8 @@ the rare things (wind turbines, a railway) are in a few worlds only.
   `src/routes/countryside.ts`, one line per world id (visible loops and retired Career ones).
   A world not in the table gets none of these objects (road signs still go on every road).
   `src/world/countryside.test.ts` checks the table covers every visible world and the rare
-  things stay rare (wind turbines and hayracks in under a quarter of the worlds, railways in
-  under 40 %, desert rocks in desert worlds only).
+  things stay rare (wind turbines in under 30 % of the worlds, hayracks in under a quarter,
+  railways in under 40 %, desert rocks in desert worlds only).
 - **Real climbs (1:1 tracks) and real routes:** only what OpenStreetMap maps beside the real road,
   never the table. `scripts/real-track/objects.mjs` fetches it once per road
   (`data/osm/objects-<id>.json`) and writes `src/routes/real/objects/<id>.json`; the game loads
@@ -86,11 +86,12 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
 
 ## Power lines (`world/powerLines.ts`)
 
-- Two or three lines a world (Domen, 2026-12-17: a few more pylons); the plains and valleys (Mirror
-  Lake, Lowland Plain, Normandy Coast, Flanders Lanes, Condroz) one every 9 km of road
-  (`powerLineEvery`), so 3-7. Each crosses the road roughly square to it away from towns and bends,
-  2-3.2 km each way, pylons 280-380 m apart. Cables hidden beyond 3 km. Seen now and then, not
-  all the time.
+- In all but a few wild worlds (Cypress Island, Stone Serpent, Whitecrag Hill, Hollow Lake, the
+  canyon deserts, Curlew Moor). One line for every so many km of road (`powerLineEvery`, Domen
+  2026-12-17: pylons were still too rare): plains and valleys 6 km, hills and coasts 8 km, high
+  mountains and deserts 12 km; at least `powerLines` (2-3) on short loops. So 2-11 lines a
+  world. Each crosses the road roughly square to it away from towns and bends, 2-3.2 km each
+  way, pylons 280-380 m apart. Cables hidden beyond 3 km. `powerLineCount` gives the number.
 - Cables are one-pixel lines, so they fade with distance (`cableMaterial`): dark and solid within
   90 m, then lighter grey and fainter, nearly gone by 1.1 km.
 - Real roads: OSM `power=line` on `power=tower` nodes, tower by tower (low lines on poles are
@@ -98,11 +99,16 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
 
 ## Wind turbines (`world/windTurbines.ts`)
 
-- About ten worlds (the open ridges and plateaus: Apennine Spine, Jura Crest, Lowlands, Levante,
-  Eagle Sierra, Shepherd Road, Eifel, Curlew Moor, Heron Estuary, Jura). One group a world.
-- The group stands on a rise 160-520 m from the road, where the rider sees it (on far hills they
-  were barely visible), turbines 260-340 m apart in a row square to the wind, none further than
-  750 m from the road. All face the same wind. Rotors turn (`WIND_TURBINE_SPIN`) within 6 km.
+- Fourteen worlds (the open ridges, plateaus and windy plains: Apennine Spine, Jura Crest,
+  Lowlands, Levante, Eagle Sierra, Shepherd Road, Eifel, Curlew Moor, Heron Estuary, Flanders,
+  Limburg, Normandy, Peatland Plateau, Drystone Plateau; and Jura in Career). One group for
+  about every 15 km of road (`WIND_FARM_EVERY`, Domen 2026-12-17: still too rare), each on its
+  own stretch of the loop: 7-23 turbines a world.
+- A group stands on a rise 160-520 m from the road, where the rider sees it (on far hills they
+  were barely visible), turbines 260-340 m apart in a row square to the wind (bending up to
+  0.5 rad to follow the crest), none further than 750 m from the road. Of the six best rises
+  the one that fits the longest row wins: on the single best one the row often stopped after
+  one turbine. All face the same wind. Rotors turn (`WIND_TURBINE_SPIN`) within 6 km.
 - Real roads: OSM `generator:source=wind`, only where OSM shows a big turbine (output from
   500 kW, 50 m tall or a 30 m rotor) or a group (two more within 1.5 km). A lone generator with
   no size is often a small one on a hut or farm, and the model is a big one, so it is left out

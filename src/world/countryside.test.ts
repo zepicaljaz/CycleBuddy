@@ -87,7 +87,8 @@ describe('countryside table', () => {
     const rail = all.filter((id) => COUNTRYSIDE[id].railway);
     const hay = all.filter((id) => (COUNTRYSIDE[id].hayracks ?? 0) > 0);
     expect(turbines.length).toBeGreaterThan(2);
-    expect(turbines.length).toBeLessThan(all.length * 0.25);
+    // Domen, 2026-12-17: more turbines, still not everywhere.
+    expect(turbines.length).toBeLessThan(all.length * 0.3);
     expect(rail.length).toBeGreaterThan(2);
     expect(rail.length).toBeLessThan(all.length * 0.4);
     expect(hay.length).toBeLessThan(all.length * 0.25);

@@ -9,8 +9,8 @@ import type { Site } from './site';
 
 /**
  * Wind turbines (scripts/blender/turbine.py): a 40 m tower and a rotor that turns slowly, about
- * 10 rpm, all of a group facing the same wind. In a few worlds only, as one group on the highest
- * open ground near the road (a ridge, a plateau, the moor), 250-350 m apart; on a real road only
+ * 10 rpm, all facing the same wind. In some worlds only, a group for about every 15 km of road
+ * on the highest open ground near it (a ridge, a plateau, the moor), 250-350 m apart; on a real road only
  * where OpenStreetMap maps them (`generator:source=wind`). Rules: docs/WORLD_OBJECTS.md →
  * "Wind turbines".
  */
@@ -126,22 +126,48 @@ export class WindTurbines {
   }
 }
 
+/** A turbine world gets one group for about this many km of road (at least one). */
+export const WIND_FARM_EVERY = 15;
+
+/** How many groups a turbine world of this road length (m) gets. */
+export function windFarmCount(cs: Countryside, length: number): number {
+  if ((cs.windTurbines ?? 0) <= 0) return 0;
+  return Math.max(1, Math.round(length / 1000 / WIND_FARM_EVERY));
+}
+
 /**
- * One group of turbines on a rise 160-520 m from the road, where the rider sees them well (Domen,
- * 2026-12-16: on far hills they were barely visible): the best of a hundred candidate spots by
- * how much it stands above its surroundings, then turbines along the rise (square to the wind),
- * 260-340 m apart, each on its own level pad, none further than 750 m from the road.
+ * Groups of turbines, one for about every 15 km of road (Domen, 2026-12-17: turbines still too
+ * rare), each on its own stretch of the loop. A group stands on a rise 160-520 m from the road,
+ * where the rider sees it well (Domen, 2026-12-16: on far hills they were barely visible): the
+ * best of the candidate spots by how much it stands above its surroundings, then turbines along
+ * the rise (square to the wind), 260-340 m apart, each on its own level pad, none further than
+ * 750 m from the road. All groups face the same wind.
  */
 export function planWindFarm(site: Site, farm: WindTurbines, cs: Countryside): void {
   const want = cs.windTurbines ?? 0;
   if (want <= 0) return;
-  const { route, field } = site;
+  const { route } = site;
   const rng = mulberry32(route.def.seed + 3319);
   // The prevailing wind: from the west, give or take.
   const wind = Math.PI + (rng() - 0.5) * 0.8;
-  let best: { x: number; z: number; score: number } | null = null;
+  const groups = windFarmCount(cs, route.length);
+  for (let g = 0; g < groups; g++) {
+    // Group sizes vary a little: the first as asked, the others a turbine or two either way.
+    const n = g === 0 ? want : Math.max(3, want + Math.round((rng() - 0.6) * 4));
+    planGroup(site, farm, rng, wind, n, (route.length * g) / groups, route.length / groups);
+  }
+}
+
+/**
+ * One group of `want` turbines beside the road between s0 and s0 + span (m): of the best rises,
+ * the one that fits the longest row (2026-12-17: on the single best spot the row often stopped
+ * after one turbine). The row may bend a little to stay on the crest.
+ */
+function planGroup(site: Site, farm: WindTurbines, rng: () => number, wind: number, want: number, s0: number, span: number): void {
+  const { route, field } = site;
+  const cands: { x: number; z: number; score: number }[] = [];
   for (let t = 0; t < 120; t++) {
-    const s = rng() * route.length;
+    const s = s0 + rng() * span;
     const idx = Math.floor(s / ROUTE_DS) % route.count;
     const side = rng() < 0.5 ? 1 : -1;
     const p = site.at(s, side * (160 + rng() * 360));
@@ -156,32 +182,48 @@ export function planWindFarm(site: Site, farm: WindTurbines, cs: Countryside): v
     // A rise in view, not a summit far off: height over the road counts a little, and only up to 120 m.
     const score = y - around / 8 + Math.min(120, y - route.y[idx]) * 0.1;
     if (y > route.def.scenery.snowline - 200) continue;
-    if (!best || score > best.score) best = { x: p.x, z: p.z, score };
+    cands.push({ x: p.x, z: p.z, score });
   }
-  if (!best) return;
-  // Along the crest: square to the wind, both ways from the best spot.
-  const along = wind + Math.PI / 2;
-  const spots: [number, number][] = [[best.x, best.z]];
+  cands.sort((a, b) => b.score - a.score);
+  let spots: [number, number][] = [];
+  for (const c of cands.slice(0, 6)) {
+    const row = walkRow(farm, field, rng, wind, c.x, c.z, want);
+    if (row.length > spots.length) spots = row;
+    if (spots.length >= want) break;
+  }
+  for (const [x, z] of spots) farm.add(x, z, wind + (rng() - 0.5) * 0.08);
+}
+
+/** Turbine spots along the crest from (x, z), square to the wind both ways, up to `want`. */
+function walkRow(farm: WindTurbines, field: Site['field'], rng: () => number, wind: number, x: number, z: number, want: number): [number, number][] {
+  const y0 = field.heightAt(x, z);
+  const spots: [number, number][] = [[x, z]];
+  const far = (nx: number, nz: number) => spots.every(([sx, sz]) => Math.hypot(nx - sx, nz - sz) > 240);
   for (const dir of [1, -1]) {
-    let cx = best.x;
-    let cz = best.z;
-    for (let k = 0; k < want && spots.length < want; k++) {
+    let cx = x;
+    let cz = z;
+    const square = wind + Math.PI / 2;
+    let along = square;
+    while (spots.length < want) {
       const gap = 260 + rng() * 80;
       let ok = false;
-      // Slide a little up or down the slope to stay on the crest.
-      for (const off of [0, 40, -40, 80, -80]) {
-        const nx = cx + Math.cos(along) * gap * dir + Math.cos(wind) * off;
-        const nz = cz + Math.sin(along) * gap * dir + Math.sin(wind) * off;
-        if (!farm.standable(nx, nz, 160) || field.roadDistance(nx, nz) > 750) continue;
-        if (field.heightAt(nx, nz) < field.heightAt(best.x, best.z) - 70) continue;
+      // Slide up or down the slope, or turn the row a little, to stay on the crest.
+      for (const [off, turn] of [[0, 0], [40, 0], [-40, 0], [80, 0], [-80, 0], [0, 0.3], [0, -0.3], [120, 0], [-120, 0]]) {
+        const a = along + turn;
+        if (Math.abs(a - square) > 0.5) continue;
+        const nx = cx + Math.cos(a) * gap * dir + Math.cos(wind) * off;
+        const nz = cz + Math.sin(a) * gap * dir + Math.sin(wind) * off;
+        if (!farm.standable(nx, nz, 160) || field.roadDistance(nx, nz) > 750 || !far(nx, nz)) continue;
+        if (field.heightAt(nx, nz) < y0 - 70) continue;
         spots.push([nx, nz]);
         cx = nx;
         cz = nz;
+        along = a;
         ok = true;
         break;
       }
       if (!ok) break;
     }
   }
-  for (const [x, z] of spots) farm.add(x, z, wind + (rng() - 0.5) * 0.08);
+  return spots;
 }
