@@ -410,8 +410,6 @@ export interface RouteGroup {
   id: string;
   name: string;
   difficulty: Difficulty | null;
-  /** A light side profile for the list row. Empty for a real road until its profile is read. */
-  elevations: number[];
   climbs: SegmentSeries[];
   attempts: number;
   /** Date of the newest attempt on any climb of this route. */
@@ -427,7 +425,6 @@ export function segmentRoutes(efforts: ClimbEffort[], rides: RideSummary[]): Rou
       id: series.routeId,
       name: known?.name || series.routeName || 'Route',
       difficulty: known?.difficulty ?? null,
-      elevations: known ? routeElevations(known) : [],
       climbs: [],
       attempts: 0,
       lastAt: '',

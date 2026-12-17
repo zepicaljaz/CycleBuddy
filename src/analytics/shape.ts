@@ -2,6 +2,7 @@ import type { RouteDef } from '../routes/types';
 import type { RideSample } from '../storage/types';
 import { zoneAt } from '../training/workout';
 import { gradeColor } from '../ui/dom';
+import { PROFILE_FOOT, PROFILE_METRES } from '../ui/profileChart';
 
 export interface PowerBin {
   /** Start of the block, in minutes. */
@@ -137,6 +138,49 @@ export function routeProfile(source: ProfileSource, points = 160, climbPoints = 
         elevations: heightsBetween(source, climb.start, climb.end, climbPoints),
       })),
   };
+}
+
+/**
+ * A small side profile like the ones on the Free ride cards: grade colours on a fixed metre scale (the
+ * chart is at least `metres` tall, as `profileScale` does), so a flat road looks flat and Stelvio looks like
+ * Stelvio. A route uses the Free ride cards' scale; a climb a finer one, or a 150 m hill would be a strip.
+ * With `spans` (metres along the road) the rest is dimmed and those stretches are traced in orange.
+ */
+export function thumbSvg(elevations: number[], lengthM: number, spans: { from: number; to: number }[] = [], metres = PROFILE_METRES, className = 'ac-thumb', width = 160, height = 44): string {
+  if (elevations.length < 2 || !(lengthM > 0)) return '';
+  const slices = elevations.length - 1;
+  const run = lengthM / slices;
+  const low = Math.min(...elevations);
+  const span = Math.max(metres, (Math.max(...elevations) - low) * 1.04) / (1 - PROFILE_FOOT);
+  const base = low - span * PROFILE_FOOT;
+  const bar = spans.length ? 3 : 0;
+  const plotH = height - bar - 3;
+  const xOf = (i: number) => (i / slices) * width;
+  const yOf = (value: number) => height - bar - 1.5 - ((value - base) / span) * plotH;
+  const onClimb = (i: number) => spans.some((c) => (i + 0.5) * run >= c.from && (i + 0.5) * run <= c.to);
+  const floor = height - bar;
+  const fills = elevations
+    .slice(0, -1)
+    .map((value, i) => {
+      const next = elevations[i + 1];
+      const opacity = spans.length && !onClimb(i) ? 0.28 : 0.95;
+      return `<path d="M${xOf(i).toFixed(1)},${floor} L${xOf(i).toFixed(1)},${yOf(value).toFixed(1)} L${xOf(i + 1).toFixed(1)},${yOf(next).toFixed(1)} L${xOf(i + 1).toFixed(1)},${floor} Z" fill="${gradeColor((next - value) / run)}" fill-opacity="${opacity}"/>`;
+    })
+    .join('');
+  const line = elevations.map((value, i) => `${i === 0 ? 'M' : 'L'}${xOf(i).toFixed(1)},${yOf(value).toFixed(1)}`).join(' ');
+  const traces = spans
+    .map((c) => {
+      const i0 = Math.max(0, Math.floor(c.from / run));
+      const i1 = Math.min(slices, Math.ceil(c.to / run));
+      if (i1 <= i0) return '';
+      const d = elevations
+        .slice(i0, i1 + 1)
+        .map((value, k) => `${k === 0 ? 'M' : 'L'}${xOf(i0 + k).toFixed(1)},${yOf(value).toFixed(1)}`)
+        .join(' ');
+      return `<path d="${d}" fill="none" stroke="#ff7f2a" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><rect x="${xOf(i0).toFixed(1)}" y="${floor}" width="${Math.max(2, xOf(i1) - xOf(i0)).toFixed(1)}" height="${bar}" fill="#ff7f2a"/>`;
+    })
+    .join('');
+  return `<svg class="${className}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">${fills}<path d="${line}" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${traces}</svg>`;
 }
 
 /**

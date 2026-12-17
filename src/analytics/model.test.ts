@@ -24,7 +24,7 @@ import {
 } from './model';
 import { getRoute } from '../routes/route';
 import { ROUTES } from '../routes/definitions';
-import { gradeProfileSvg, powerEvery, riddenElevations, routeElevations, routeProfile } from './shape';
+import { gradeProfileSvg, powerEvery, riddenElevations, routeElevations, routeProfile, thumbSvg } from './shape';
 import type { RideSample } from '../storage/types';
 
 function at(year: number, month: number, day: number, hour = 12): string {
@@ -441,6 +441,23 @@ describe('climbs grouped by route', () => {
     expect(first.elevations.at(-1)).toBeCloseTo(climb.summitElevation, 0);
   });
 
+  it('draws small profiles on one metre scale, so relief shows and a flat road stays flat', () => {
+    const ys = (svg: string) => [...svg.matchAll(/ L[\d.]+,([\d.]+) L[\d.]+,([\d.]+) L/g)].flatMap((m) => [Number(m[1]), Number(m[2])]);
+    const flat = Array.from({ length: 40 }, () => 300);
+    const steep = Array.from({ length: 40 }, (_, i) => 300 + i * 30);
+    const mild = Array.from({ length: 40 }, (_, i) => 300 + i * 3);
+    const top = (values: number[]) => Math.min(...ys(thumbSvg(values, 10000)));
+    // Higher on screen is a smaller y: steeper relief reaches higher, on the same scale.
+    expect(top(steep)).toBeLessThan(top(mild));
+    expect(top(mild)).toBeLessThan(top(flat) + 0.01);
+    expect(thumbSvg(steep, 10000)).toContain('fill="#');
+    expect(thumbSvg([1], 10000)).toBe('');
+    // Climbs are traced when given; the rest is dimmed.
+    const marked = thumbSvg(steep, 10000, [{ from: 2000, to: 4000 }]);
+    expect(marked).toContain('stroke="#ff7f2a"');
+    expect(marked).toContain('fill-opacity="0.28"');
+  });
+
   it('lists routes closed, then opens one with its profile and its climbs in road order', () => {
     const closed = analyticsHtml(rides, efforts, state);
     // Known routes carry the game's own name and difficulty, not the name saved with the effort.
@@ -450,8 +467,8 @@ describe('climbs grouped by route', () => {
     expect(closed).not.toContain('class="ac-climb-head"');
     const profiles = new Map([['riviera', routeProfile(source)]]);
     const open = analyticsHtml(rides, efforts, { ...state, routeId: 'riviera' }, { ftp: 250, weightKg: 70, samples: new Map(), power: new Map(), profiles });
-    // A small profile beside each route (2) and each climb of the open one (2); no big route profile.
-    expect(open.match(/class="ac-thumb"/g)).toHaveLength(4);
+    // A small profile beside the route (its profile is read) and each of its climbs; no big route profile.
+    expect(open.match(/class="ac-thumb"/g)).toHaveLength(3);
     expect(open).not.toContain('ac-profile-route');
     expect(open.indexOf('>Alpe<')).toBeLessThan(open.indexOf('>Crest<'));
     // No climb is open yet: no attempts table.

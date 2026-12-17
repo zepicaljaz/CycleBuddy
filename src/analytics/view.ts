@@ -54,7 +54,7 @@ import {
   type RouteGroup,
   type SegmentSeries,
 } from './model';
-import { elevationSvg, gradeProfileSvg, powerBarsHtml, powerEvery, profileSvg, type ProfileClimb, type RouteProfile } from './shape';
+import { gradeProfileSvg, powerBarsHtml, powerEvery, profileSvg, thumbSvg, type ProfileClimb, type RouteProfile } from './shape';
 
 export type AnalyticsPage = 'dashboard' | 'fitness' | 'power' | 'rides' | 'segments' | 'calendar';
 export type VolumeMetric = 'time' | 'distance' | 'ascent' | 'load';
@@ -612,13 +612,15 @@ function segmentsPage(rides: RideSummary[], efforts: ClimbEffort[], state: Analy
     </div>`;
 }
 
+/** Least height of a climb's small profile: 300 m, so a short hill is not a strip and a long climb fills it. */
+const CLIMB_THUMB_METRES = 300;
+
 function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? '' : 's'}`;
 }
 
 function routeGroup(group: RouteGroup, open: boolean, state: AnalyticsState, context: AnalyticsContext): string {
   const profile = context.profiles?.get(group.id) ?? null;
-  const elevations = profile?.elevations.length ? profile.elevations : group.elevations;
   const meta = `${plural(group.climbs.length, 'climb')} · ${plural(group.attempts, 'attempt')} · last ${formatDay(group.lastAt)}`;
   return `
     <section class="an-section ac-route${open ? ' is-open' : ''}">
@@ -627,7 +629,7 @@ function routeGroup(group: RouteGroup, open: boolean, state: AnalyticsState, con
           <span class="ac-route-name"><b>${esc(group.name)}</b>${group.difficulty ? `<span class="badge ${group.difficulty}">${DIFFICULTY_LABEL[group.difficulty]}</span>` : ''}</span>
           <span class="muted">${esc(meta)}</span>
         </span>
-        ${elevationSvg(elevations, 120, 40, 'ac-thumb', true)}
+        ${profile ? thumbSvg(profile.elevations, profile.lengthM, profile.climbs.map((c) => ({ from: c.fromM, to: c.toM }))) : ''}
         <i class="chev" aria-hidden="true"></i>
       </button>
       ${open ? routeBody(group, profile, state, context) : ''}
@@ -646,13 +648,14 @@ function routeBody(group: RouteGroup, profile: RouteProfile | null, state: Analy
         ${climbs
           .map((series) => {
             const active = series.climbId === openId;
+            const spot = along(series);
             if (single) return segmentBlock(series, context.weightKg, along(series), true);
             const length = series.lengthM ? `${(series.lengthM / 1000).toFixed(1)} km` : '';
             return `
               <div class="ac-climb${active ? ' is-open' : ''}">
                 <button type="button" class="ac-climb-head" data-segment="${active ? 'all' : esc(series.climbId)}" aria-expanded="${active}">
                   <span class="ac-climb-copy"><b>${esc(series.climbName)}</b><span class="muted">${esc([length, plural(series.attempts.length, 'attempt')].filter(Boolean).join(' · '))}</span></span>
-                  ${elevationSvg(along(series)?.elevations ?? [], 120, 40, 'ac-thumb', true)}
+                  ${spot ? thumbSvg(spot.elevations, spot.toM - spot.fromM, [], CLIMB_THUMB_METRES) : ''}
                   <span class="ac-climb-best"><small>Best</small>${formatDuration(series.best.timeSec)}</span>
                   <i class="chev" aria-hidden="true"></i>
                 </button>
