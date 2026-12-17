@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { RideSim } from '../ai/peloton';
 import { awardRoadFeatures, breakFactor, decideRoad, flatRunIn, punchScore, shareFinishTimes, tickEnergy, trialFactor, type RaceAttrs, type RoadActor, type RoadBody, type RoadFeature, type RoadPlan } from '../ai/road';
 import { CLIMBERS } from '../ai/climbers';
-import { canEnter, climbOnStage, climbScoresOnStage, monthsFor, punchyStage, raceById, raceDays, RACES, stageKm, stageSegment, stageWindow, terrainBand } from './calendar';
+import { canEnter, climbOnStage, climbScoresOnStage, ensureCareerRoads, monthsFor, punchyStage, raceById, raceDays, RACES, stageKm, stageRoute, stageSegment, stageWindow, terrainBand } from './calendar';
 import { aiField, fieldFromList } from './squad';
 import { adoptCalendar, Career, mergeTime, repairClassifications, stagePrimes, teamRanking } from './season';
 import { buildOffers } from './classify';
@@ -24,6 +24,9 @@ function starter(id: string, flat: number) {
   const body: RoadBody = { riderId: id, teamId: 'atlas', age: 27, teammate: false, attrs: attrs(flat), kit: DEFAULT_COLORS };
   return { name: id, country: 'FRA', team: 'Atlas', mass: 70, colors: DEFAULT_COLORS, body };
 }
+
+// Stages on the real Free ride loops need their files (routes/real/loops.ts) before they build.
+beforeAll(() => ensureCareerRoads());
 
 describe('career season', () => {
   it('adds every stage of a race into one total, even when the ids do not match', () => {
@@ -53,7 +56,7 @@ describe('career season', () => {
     for (const race of RACES) {
       for (const stage of race.stages) {
         const piece = stageWindow(stage);
-        const route = getRoute(getRouteDef(piece.routeId));
+        const route = stageRoute(piece.routeId);
         const len = Math.max(1, piece.end - piece.start);
         let minY = Infinity;
         let maxY = -Infinity;
@@ -118,7 +121,7 @@ describe('career season', () => {
         const sprint = stagePrimes(stage, oneDay).find((mark) => mark.kind === 'sprint');
         if (!sprint) continue;
         const piece = stageWindow(stage);
-        const road = getRoute(getRouteDef(piece.routeId));
+        const road = stageRoute(piece.routeId);
         const span = piece.end - piece.start;
         const at = piece.from + piece.dir * sprint.at * span;
         for (let d = -40; d <= 40; d += 20) {
@@ -305,7 +308,7 @@ describe('career season', () => {
     expect(official.slice(3)).toEqual([12.2, 12.2]);
   });
 
-  it('keeps road stages near 20–30 km and time trials near 5 km', () => {
+  it('keeps road stages near 15–30 km and time trials near 5 km', () => {
     for (const race of RACES) {
       for (const stage of race.stages) {
         const km = stageKm(stage);
@@ -313,42 +316,43 @@ describe('career season', () => {
         if (seg.kind === 'tt' && seg.finish === 'mountain') expect(km, stage.name).toBeGreaterThan(2);
         else if (seg.kind === 'tt') expect(km, stage.name).toBeGreaterThan(3);
         else if (seg.world === 'lake') expect(km, stage.name).toBeGreaterThan(14);
-        else expect(km, stage.name).toBeGreaterThan(17);
+        else expect(km, stage.name).toBeGreaterThanOrEqual(15);
         if (seg.kind === 'tt' && seg.finish === 'mountain') expect(km, stage.name).toBeLessThan(3);
         else if (seg.kind === 'tt') expect(km, stage.name).toBeLessThan(6.5);
         else if (seg.world === 'lake') expect(km, stage.name).toBeLessThan(16);
         else expect(km, stage.name).toBeLessThan(33);
       }
     }
-    const argent = getRoute(getRouteDef('argent'));
-    const moon = argent.climbs.find((c) => c.id === 'arg-lune')!;
+    const argent = stageRoute('val-dargent');
+    const moon = argent.climbs.find((c) => c.name === 'Mur de Lune')!;
     expect(moon.length / 1000).toBeGreaterThan(4);
     expect(moon.length / 1000).toBeLessThan(6.5);
     expect(argent.def.scenery.mountainHeight).toBeGreaterThan(1500);
   });
 
   it('tags a stage from the climbing in every ten kilometres', () => {
-    expect(terrainBand(301, 10)).toBe('mountain');
-    expect(terrainBand(300, 10)).toBe('medium');
-    expect(terrainBand(200, 10)).toBe('medium');
-    expect(terrainBand(199, 10)).toBe('hilly');
+    // The Free ride tags: 50, 150 and 250 m in every 10 km (decided 2026-12-14).
+    expect(terrainBand(250, 10)).toBe('mountain');
+    expect(terrainBand(249, 10)).toBe('medium');
+    expect(terrainBand(150, 10)).toBe('medium');
+    expect(terrainBand(149, 10)).toBe('hilly');
     expect(terrainBand(50, 10)).toBe('hilly');
     expect(terrainBand(49, 10)).toBe('flat');
     const band = (id: string, index: number) => {
       const window = stageWindow(raceById(id)!.stages[index]);
       return terrainBand(window.ascent, window.km);
     };
-    expect(band('south-week', 2)).toBe('mountain');
-    expect(raceById('south-week')!.stages[2].segment).toBe('and-cal');
+    expect(band('south-week', 2)).toBe('medium');
+    expect(raceById('south-week')!.stages[2].segment).toBe('eag-cabras');
     expect(band('north-week', 2)).toBe('hilly');
-    expect(band('harbour-race', 0)).toBe('hilly');
+    expect(band('harbour-race', 0)).toBe('mountain');
     const riviera = raceById('riviera-tour')!;
     expect(band('riviera-tour', 3)).toBe('mountain');
     const ridge = new Set(stageWindow(riviera.stages[1]).climbs.map((climb) => climb.name));
     const other = stageWindow(riviera.stages[3]).climbs.map((climb) => climb.name);
     expect(other.some((name) => ridge.has(name))).toBe(false);
     const easier = stageWindow(raceById('mountain-week')!.stages[1]);
-    expect(raceById('mountain-week')!.stages[1].segment).not.toBe('mas-queen');
+    expect(raceById('mountain-week')!.stages[1].segment).toBe('combe-plan');
     expect(easier.ascent).toBeLessThan(650);
     const moor = stageWindow(raceById('moor-classic')!.stages[0]);
     expect(moor.ascent).toBeGreaterThan(160);
@@ -360,12 +364,12 @@ describe('career season', () => {
     expect(trial.km).toBeGreaterThan(2);
     expect(trial.km).toBeLessThan(3);
     expect(terrainBand(trial.ascent, trial.km)).toBe('mountain');
-    expect(band('coast-classic', 0)).toBe('hilly');
+    expect(band('coast-classic', 0)).toBe('medium');
     const cup = stageWindow(raceById('hill-cup')!.stages[0]);
     const cupPer = (cup.ascent / cup.km) * 10;
-    expect(terrainBand(cup.ascent, cup.km), `${Math.round(cupPer)} m per 10 km`).toBe('hilly');
+    expect(terrainBand(cup.ascent, cup.km), `${Math.round(cupPer)} m per 10 km`).toBe('medium');
     expect(cupPer).toBeGreaterThan(180);
-    expect(band('pass-race', 0)).toBe('hilly');
+    expect(band('pass-race', 0)).toBe('medium');
     const lake = stageWindow(raceById('lake-race')!.stages[0]);
     expect(lake.routeName).toBe('Mirror Lake');
     expect(terrainBand(lake.ascent, lake.km), `${Math.round(lake.ascent)} m over ${lake.km.toFixed(1)} km`).toBe('flat');
@@ -393,7 +397,7 @@ describe('career season', () => {
       return window.kind === 'road' && window.climbs.length > 0 && !window.summitFinish;
     });
     expect(summits).toHaveLength(8);
-    expect(valleys).toHaveLength(4);
+    expect(valleys).toHaveLength(6);
     const spain = RACES.find((race) => race.id === 'spanish-tour')!;
     const lastWeek = spain.stages.slice(-6).filter((stage) => stageWindow(stage).finish === 'mountain');
     expect(lastWeek.length).toBeGreaterThanOrEqual(3);
@@ -424,7 +428,7 @@ describe('career season', () => {
     expect(day7.climbs).toBe(2);
     expect(day7.first).toBeGreaterThan(8);
     expect(day7.tail).toBeLessThan(2);
-    expect(spain.stages[9].name).toContain('Alto de la Cruz');
+    expect(spain.stages[9].name).toContain('Caldera Lip');
     expect(spain.stages[14].name).toContain('Wijlreberg');
   });
 
@@ -448,12 +452,12 @@ describe('career season', () => {
 
   it('keeps flat sprints flat and gives queen stages two or three climbs', () => {
     const queens = new Set([
-      'arg-queen', 'mas-queen', 'sav-blanche', 'vos-ballon', 'sie-cielo',
-      'dol-grigio', 'ape-ferro', 'sic-vulcano', 'and-blanca', 'cat-turo',
+      'arg-lune', 'sav-blanche', 'spr-sangliers', 'dol-grigio', 'she-asciutto',
       'lom-rovere', 'pyr-foc',
     ]);
     const sprintWithClimbs = new Set(['fla-monument', 'fla-semi']);
-    const classics = new Set(['fla-berg', 'ard-arrow', 'ard-roche']);
+    // Classics: three or four short climbs in a row.
+    const classics = new Set(['fla-berg', 'rook-arrow', 'rook-peak', 'emb-caldera']);
     for (const race of RACES) {
       for (const stage of race.stages) {
         const window = stageWindow(stage);

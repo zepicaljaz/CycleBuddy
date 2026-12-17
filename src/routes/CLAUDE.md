@@ -12,9 +12,10 @@ physics, AI, world and HUD read.
 - `sections.ts`: section helpers: `climb`, `profile`, `steady`, `level`, `rolling`, `descent`, `lakeside`; styles `bend`, `winding`, `hairpins`, `larchBends`.
 - `grades.ts`: km pieces to 100 m grade steps (`kmPieces`, `piecesToGrades`, `piecesGain`).
 - `definitions.ts`: the hand-written loops plus `...CAREER_WORLDS` = `ROUTES`; `getRouteDef` falls back to `ROUTES[0]` for an unknown id.
-- `moreWorlds.ts`, `careerWorlds.ts`: spec-built worlds and career worlds, with `STAGE_SEGMENTS` (stretches of a world used as stages).
+- `moreWorlds.ts`, `careerWorlds.ts`: spec-built worlds and career worlds, with `STAGE_SEGMENTS` (stretches of a world used as stages). A retired world (`RETIRED_ROUTES`) keeps its road but has no segments.
+- `careerLoops.ts`: `LOOP_SEGMENTS`, Career stages on the real Free ride loops, as metre windows (`fromM`/`toM`) of one lap. Added to `STAGE_SEGMENTS`.
 - `flora.ts`: `FLORA` tree sets and `flora(name)`. Every generated world with forest sets `scenery.trees: flora('...')` (a `moreWorlds` spec: `flora: '...'`), so a Mediterranean coast grows Aleppo pine and holm oak and not spruce. Desert, moor and spruce-biome worlds keep their biome's own set.
-- `regions.ts`: the six Free ride landscapes (`RETIRED_ROUTES`: replaced invented loops, hidden from every road picker but kept for Career), `REAL_RIDE` and `REAL_ROUTES` categories and their pictures, `climbHairpinFence` (stone or metal by landscape). The picture (`public/route-previews/real-climbs.jpg`, 1200×712) is `/preview.html?scene=road&id=giau-selva&km=5.55&t=golden` in a 1600×950 window, camera moved through `window.preview`: 30 m back from km 5.55, 23 m above the road, aimed 18 m below the road at km 6.1, FOV 55, near plane 2. The Real routes picture (`real-routes.jpg`, 1200×712) is the Ghisallo card's view at full size: `/preview.html?scene=road&id=ghisallo&km=0.39&t=golden&h=30&pitch=-10` in a 1200×712 viewport, the canvas saved once the terrain and trees are in (`__viewReady`; keep the Browser pane visible, a hidden page stops streaming terrain).
+- `regions.ts`: the six Free ride landscapes (`RETIRED_ROUTES`: replaced invented loops, hidden from every road picker, kept so old rides still open; Career no longer rides them), `REAL_RIDE` and `REAL_ROUTES` categories and their pictures, `climbHairpinFence` (stone or metal by landscape). The picture (`public/route-previews/real-climbs.jpg`, 1200×712) is `/preview.html?scene=road&id=giau-selva&km=5.55&t=golden` in a 1600×950 window, camera moved through `window.preview`: 30 m back from km 5.55, 23 m above the road, aimed 18 m below the road at km 6.1, FOV 55, near plane 2. The Real routes picture (`real-routes.jpg`, 1200×712) is the Ghisallo card's view at full size: `/preview.html?scene=road&id=ghisallo&km=0.39&t=golden&h=30&pitch=-10` in a 1200×712 viewport, the canvas saved once the terrain and trees are in (`__viewReady`; keep the Browser pane visible, a hidden page stops streaming terrain).
 - `validate.ts`: `routeDefProblems`, run by `getRoute` (throws on a broken def).
 - `real/`: real climbs, stages and real roads. Own CLAUDE.md.
 
@@ -34,8 +35,8 @@ physics, AI, world and HUD read.
 4. Add new files to the README map. Run `npx vitest run src/routes/route.test.ts`.
 
 ## Add a career stage
-1. A stage is a stretch of one world: add a `StageSegment` (`STAGE_SEGMENTS` in `careerWorlds.ts`, or `segments` of a `moreWorlds.ts` spec) with `from`/`to` = section indices of that world, `kind` road or tt, `finish`.
-2. Career worlds are in `ROUTES` too, so a new world also needs a landscape in `regions.ts` and a preview still.
+1. A stage is a stretch of one road. On a real loop (the usual case): add it to `LOOP_SEGMENTS` in `careerLoops.ts` with `fromM`/`toM` in metres along the lap, `kind` road or tt, `finish`. The window never crosses the loop's start line (the race code needs start < finish); a summit finish ends at the end of a climb section; a sprint stage takes in no listed climb. On a generated world: a `StageSegment` in `STAGE_SEGMENTS` (`careerWorlds.ts`) or a `moreWorlds.ts` spec, with `from`/`to` = section indices.
+2. A new generated world is in `ROUTES` too, so it also needs a landscape in `regions.ts` and a preview still.
 3. Point a calendar stage at the segment id in `src/career/calendar.ts` (`segmentById` throws on an unknown id). Run `npx vitest run src/career/career.test.ts src/routes/route.test.ts`.
 
 ## Tests

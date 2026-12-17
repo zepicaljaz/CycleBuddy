@@ -86,6 +86,11 @@ function build(spec: Spec): RouteDef {
   };
 }
 
+/**
+ * A world whose Free ride loop was replaced by a real loop (regions.ts `RETIRED_ROUTES`) keeps
+ * its road for old rides but has no stage segments: its Career stages ride the real loop
+ * (careerLoops.ts).
+ */
 const WORLDS: Spec[] = [
   {
     id: 'normandy',
@@ -142,11 +147,7 @@ const WORLDS: Spec[] = [
       down(2.6, 6.2),
       flat(6.2), flat(6), flat(5.6),
     ],
-    segments: [
-      { id: 'bri-coast', from: 11, to: 13, kind: 'road', finish: 'sprint', name: 'Cove road' },
-      { id: 'bri-hill', from: 5, to: 9, kind: 'road', finish: 'hill', name: 'Menez Braz' },
-      { id: 'bri-run', from: 4, to: 6, kind: 'road', finish: 'sprint', name: 'Headland run-in' },
-    ],
+    segments: [],
   },
   {
     id: 'vosges',
@@ -178,13 +179,7 @@ const WORLDS: Spec[] = [
       up(4.8, [7.2, 7.8, 8, 7.4], 'Ballon Noir', 6, 'vos-ballon-c', 'The queen summit, the third climb of that final chain'),
       down(7.5, 6.2),
     ],
-    segments: [
-      { id: 'vos-tt', from: 0, to: 0, kind: 'tt', finish: 'sprint', name: 'Forest time trial' },
-      { id: 'vos-sapin', from: 4, to: 8, kind: 'road', finish: 'hill', name: 'Cote du Sapin' },
-      { id: 'vos-fagnes', from: 7, to: 11, kind: 'road', finish: 'hill', name: 'Col des Fagnes' },
-      { id: 'vos-ballon', from: 11, to: 15, kind: 'road', finish: 'mountain', name: 'Ballon Noir' },
-      { id: 'vos-after', from: 1, to: 3, kind: 'road', finish: 'sprint', name: 'After the ballon' },
-    ],
+    segments: [],
   },
   {
     id: 'jura',
@@ -210,12 +205,7 @@ const WORLDS: Spec[] = [
       up(4.6, [7, 7.6, 7.2], 'Cret du Jura', 6, 'jur-cret-c', 'The crest, left near the end of the loop'),
       down(6.5, 6.2),
     ],
-    segments: [
-      { id: 'jur-tt', from: 0, to: 0, kind: 'tt', finish: 'sprint', name: 'Valley time trial' },
-      { id: 'jur-recul', from: 0, to: 5, kind: 'road', finish: 'hill', name: 'After the Reculee' },
-      { id: 'jur-cret', from: 6, to: 9, kind: 'road', finish: 'hill', name: 'Cret du Jura' },
-      { id: 'jur-valley', from: 5, to: 7, kind: 'road', finish: 'sprint', name: 'Jura valley' },
-    ],
+    segments: [],
   },
   {
     id: 'massif',
@@ -243,11 +233,7 @@ const WORLDS: Spec[] = [
       down(5.5, 6.2),
       flat(6.2), flat(6), flat(5.6),
     ],
-    segments: [
-      { id: 'mas-plat', from: 5, to: 7, kind: 'road', finish: 'sprint', name: 'Plateau run' },
-      { id: 'mas-queen', from: 7, to: 10, kind: 'road', finish: 'mountain', name: 'Puy Noir' },
-      { id: 'mas-down', from: 12, to: 14, kind: 'road', finish: 'sprint', name: 'Descent to the plain' },
-    ],
+    segments: [],
   },
   {
     id: 'savoy',
@@ -276,12 +262,7 @@ const WORLDS: Spec[] = [
       up(4.8, [7.2, 7.8, 8, 7.4], 'Aiguille Blanche', 6, 'sav-blanche-c', 'The queen summit, the third climb of that final chain'),
       down(6.5, 6.4),
     ],
-    segments: [
-      { id: 'sav-tt', from: 0, to: 0, kind: 'tt', finish: 'sprint', name: 'Alpine time trial' },
-      { id: 'sav-neige', from: 4, to: 8, kind: 'road', finish: 'hill', name: 'Col de la Neige' },
-      { id: 'sav-blanche', from: 8, to: 12, kind: 'road', finish: 'mountain', name: 'Aiguille Blanche' },
-      { id: 'sav-valley', from: 1, to: 3, kind: 'road', finish: 'sprint', name: 'Savoy valley' },
-    ],
+    segments: [],
   },
   {
     id: 'lombardy',
@@ -310,12 +291,7 @@ const WORLDS: Spec[] = [
       up(4.8, [7.2, 7.8, 8.2, 7.4], 'Passo di Rovere', 6, 'lom-rovere-c', 'The queen summit, the third climb of that final chain'),
       down(6.5, 6.2),
     ],
-    segments: [
-      { id: 'lom-tt', from: 0, to: 0, kind: 'tt', finish: 'sprint', name: 'Lake time trial' },
-      { id: 'lom-lake', from: 1, to: 3, kind: 'road', finish: 'sprint', name: 'Around the lake' },
-      { id: 'lom-madonna', from: 4, to: 8, kind: 'road', finish: 'hill', name: 'Madonna del Lago' },
-      { id: 'lom-rovere', from: 8, to: 12, kind: 'road', finish: 'mountain', name: 'Passo di Rovere' },
-    ],
+    segments: [],
   },
   {
     id: 'tuscany',
@@ -375,11 +351,7 @@ const WORLDS: Spec[] = [
       up(4.8, [7.4, 8.2, 8.4, 7.6], 'Monte Ferro', 6, 'ape-ferro-c', 'The queen summit, the third climb of that final chain'),
       down(6.5, 6.2),
     ],
-    segments: [
-      { id: 'ape-first', from: 3, to: 7, kind: 'road', finish: 'hill', name: 'Passo del Corvo' },
-      { id: 'ape-ferro', from: 7, to: 11, kind: 'road', finish: 'mountain', name: 'Monte Ferro' },
-      { id: 'ape-home', from: 0, to: 2, kind: 'road', finish: 'sprint', name: 'Spine valley' },
-    ],
+    segments: [],
   },
   {
     id: 'sicily',
@@ -410,13 +382,7 @@ const WORLDS: Spec[] = [
       flat(5),
       flat(6.4), flat(6.2), flat(5.6),
     ],
-    segments: [
-      { id: 'sic-coast', from: 0, to: 2, kind: 'road', finish: 'sprint', name: 'Coast road' },
-      { id: 'sic-fumo', from: 3, to: 7, kind: 'road', finish: 'hill', name: 'Monte Fumante' },
-      { id: 'sic-vulcano', from: 7, to: 11, kind: 'road', finish: 'mountain', name: 'Vulcano Alto' },
-      { id: 'sic-tt', from: 13, to: 13, kind: 'tt', finish: 'sprint', name: 'Harbour time trial' },
-      { id: 'sic-town', from: 14, to: 16, kind: 'road', finish: 'sprint', name: 'Town finish' },
-    ],
+    segments: [],
   },
   {
     id: 'catalonia',
@@ -447,13 +413,7 @@ const WORLDS: Spec[] = [
       down(7, 6.2),
       flat(6.4), flat(6.2), flat(5.6),
     ],
-    segments: [
-      { id: 'cat-tt', from: 0, to: 0, kind: 'tt', finish: 'sprint', name: 'Coast time trial' },
-      { id: 'cat-coast', from: 1, to: 3, kind: 'road', finish: 'sprint', name: 'Pine coast' },
-      { id: 'cat-riba', from: 4, to: 8, kind: 'road', finish: 'hill', name: 'Coll de la Riba' },
-      { id: 'cat-turo', from: 8, to: 12, kind: 'road', finish: 'mountain', name: 'Turo Major' },
-      { id: 'cat-sprint', from: 14, to: 16, kind: 'road', finish: 'sprint', name: 'Harbour sprint' },
-    ],
+    segments: [],
   },
   {
     id: 'galicia',
@@ -478,12 +438,7 @@ const WORLDS: Spec[] = [
       flat(5.2),
       flat(6.4), flat(6.2), flat(5.6),
     ],
-    segments: [
-      { id: 'gal-sprint', from: 0, to: 2, kind: 'road', finish: 'sprint', name: 'Cape sprint' },
-      { id: 'gal-hill', from: 3, to: 7, kind: 'road', finish: 'hill', name: 'Serra Baixa' },
-      { id: 'gal-tt', from: 9, to: 9, kind: 'tt', finish: 'sprint', name: 'Ria time trial' },
-      { id: 'gal-cape', from: 10, to: 12, kind: 'road', finish: 'sprint', name: 'Long cape' },
-    ],
+    segments: [],
   },
   {
     id: 'andalucia',
@@ -514,13 +469,7 @@ const WORLDS: Spec[] = [
       flat(5),
       flat(6.4), flat(6.2), flat(5.6),
     ],
-    segments: [
-      { id: 'and-plain', from: 0, to: 2, kind: 'road', finish: 'sprint', name: 'White plain' },
-      { id: 'and-cal', from: 3, to: 7, kind: 'road', finish: 'hill', name: 'Alto de la Cal' },
-      { id: 'and-blanca', from: 7, to: 11, kind: 'road', finish: 'mountain', name: 'Sierra Blanca' },
-      { id: 'and-tt', from: 13, to: 13, kind: 'tt', finish: 'sprint', name: 'Town time trial' },
-      { id: 'and-home', from: 14, to: 16, kind: 'road', finish: 'sprint', name: 'Closing road' },
-    ],
+    segments: [],
   },
   {
     id: 'limburg',
@@ -734,12 +683,7 @@ const WORLDS: Spec[] = [
       ease(12.5, -2.15),
       ease(12.5, -2.15),
     ],
-    segments: [
-      { id: 'hcb-plan', from: 0, to: 3, kind: 'road', finish: 'hill', name: 'Col du Plan' },
-      { id: 'hcb-tt', from: 3, to: 3, kind: 'tt', finish: 'mountain', name: 'Col du Plan' },
-      { id: 'hcb-cimes', from: 4, to: 6, kind: 'road', finish: 'hill', name: 'After Col des Cimes' },
-      { id: 'hcb-aret', from: 4, to: 7, kind: 'road', finish: 'mountain', name: 'Mur des Arêtes' },
-    ],
+    segments: [],
   },
 ];
 
