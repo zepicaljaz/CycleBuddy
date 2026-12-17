@@ -55,10 +55,10 @@ const VISIBLE_RANGE = 450;
 
 /**
  * Other riders out on a free ride. They share the stretch of road around the player
- * (`FREE_WINDOW_M` in ai/peloton.ts), one every 30 m, whatever the length of the loop.
+ * (`FREE_WINDOW_M` in ai/peloton.ts), one every 50 m, whatever the length of the loop.
  */
 export function freeRiderCount(lengthM: number): number {
-  return Math.round(Math.min(2 * FREE_WINDOW_M, lengthM) / 30);
+  return Math.round(Math.min(2 * FREE_WINDOW_M, lengthM) / 50);
 }
 
 export class RideSession {
