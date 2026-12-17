@@ -4,10 +4,10 @@ Training numbers after a ride: overview, fitness/fatigue/form, power curve and z
 
 ## What lives here
 - `metrics.ts`: the training maths. Ride load (NP, IF, TSS), FTP on the day (`ftpTimeline`), fitness/fatigue/form (`loadSeries`, 42 and 7 days), form bands, ramp, power curve (`powerData`, `mergeCurves`), FTP estimate, zones, decoupling.
-- `model.ts`: ride lists and totals: ride kinds, week and month buckets, sorting, segment (climb) series, goals, calendar grid, number formatting. A climb's best and chart use only attempts over the latest attempt's length (`ranked`); the table lists all.
+- `model.ts`: ride lists and totals: ride kinds, week and month buckets, sorting, segment (climb) series, `segmentRoutes` (climbs grouped by route, route ridden last first), goals, calendar grid, number formatting. A climb's best and chart use only attempts over the latest attempt's length (`ranked`); the table lists all.
 - `view.ts`: the six pages as HTML strings (`analyticsHtml`), ride traces (`rideTraceHtml`), `powerRides`.
 - `charts.ts`: SVG charts (load, form, columns, power curve, dots, segments). One `plot()` frame: SVG body with `viewBox` + `preserveAspectRatio="none"`, axis labels as HTML so they stay readable at any width.
-- `shape.ts`: small ride sketches: elevation and grade profiles, power bars by zone.
+- `shape.ts`: small ride sketches: elevation and grade profiles, power bars by zone. `routeProfile` (a built `Route` to heights plus where each climb lies) and `profileSvg` (grade-coloured side profile, climbs shaded) draw the Climbs page; it takes a structural `ProfileSource` and never imports `route.ts`.
 
 Wired from `game/app.ts` (`loadAnalytics`, `paintAnalytics`, `loadRangePower`).
 
@@ -18,6 +18,7 @@ Wired from `game/app.ts` (`loadAnalytics`, `paintAnalytics`, `loadRangePower`).
 - FTP for a ride is the FTP on that day (`ftpTimeline`): a new FTP test must not rewrite older rides' load.
 - Samples are heavy. The Power page reads each ride's samples once per visit and keeps only `PowerData` (best efforts, zone seconds), cached in `app.ts` by `rideId:ftp`. Don't keep sample arrays for the whole range.
 - UI: one column on a phone, sections divided by rules not boxed in cards, no pills or emoji, numbers in tabular figures (`font-variant-numeric: tabular-nums`, styles in the Analytics block of `src/styles.css`). `esc()` every label that comes from data.
+- Climbs page: routes first, one open at a time (`state.routeId`, the same `data-route` buttons close it with `''`), inside it one climb (`state.segmentId`, `data-segment`); a route with one climb shows it straight away. Classes are `ac-*` (plain `.route-*` and `.climb-*` names are taken by the Free ride lists). A route's profile needs the built `Route`, which for a real road means fetching its track first, so `app.ts` reads it only for the open route (`loadOpenRouteProfile`) and passes the cache in `AnalyticsContext.profiles`; a generated route's thumbnail comes from its definition and needs no wait.
 - Every empty state renders: a rider with no rides, no HR or no power must see a sentence, not "NaN" or a blank chart.
 
 ## Common jobs

@@ -44,17 +44,17 @@ import {
   rideRows,
   ridesInMonth,
   ridesInYear,
-  segmentCatalog,
-  segmentSeries,
+  segmentRoutes,
   sortRideRows,
   totals,
   weeklySeries,
   type RideKind,
   type RideRow,
   type RideSortKey,
+  type RouteGroup,
   type SegmentSeries,
 } from './model';
-import { gradeProfileSvg, powerBarsHtml, powerEvery } from './shape';
+import { elevationSvg, gradeProfileSvg, powerBarsHtml, powerEvery, profileSvg, type ProfileClimb, type ProfileMark, type RouteProfile } from './shape';
 
 export type AnalyticsPage = 'dashboard' | 'fitness' | 'power' | 'rides' | 'segments' | 'calendar';
 export type VolumeMetric = 'time' | 'distance' | 'ascent' | 'load';
@@ -87,6 +87,8 @@ export interface AnalyticsContext {
   power: ReadonlyMap<string, PowerData>;
   /** Power data for the range is still being read. */
   powerLoading?: boolean;
+  /** Side profiles of routes opened on the Climbs page, read on demand. Null: this road has none to show. */
+  profiles?: ReadonlyMap<string, RouteProfile | null>;
 }
 
 const PAGES: { id: AnalyticsPage; label: string }[] = [
@@ -591,28 +593,96 @@ function rideTr(row: RideRow): string {
 
 // ---------- Climbs
 
+/**
+ * Routes first, climbs inside them. One route is open at a time (`state.routeId`), and inside it one climb
+ * (`state.segmentId`). A route with a single climb shows that climb straight away.
+ */
 function segmentsPage(rides: RideSummary[], efforts: ClimbEffort[], state: AnalyticsState, context: AnalyticsContext): string {
-  const series = segmentSeries(efforts, rides);
-  const catalog = segmentCatalog(efforts);
-  const route = catalog.routes.find((item) => item.id === state.routeId);
-  const onRoute = route ? series.filter((item) => item.routeId === route.id) : series;
-  const chosen = state.segmentId === 'all' || !state.segmentId ? onRoute : onRoute.filter((item) => item.climbId === state.segmentId);
+  const groups = segmentRoutes(efforts, rides);
   const pending = careerSegmentsPending(rides, efforts);
-  const segmentName = state.segmentId === 'all' ? '' : (catalog.segments.find((item) => item.climbId === state.segmentId)?.climbName ?? '');
   return `
     <div class="analytics-stack">
-      <p class="an-lead">Every named climb you have finished, with time and power for each attempt.</p>
+      <p class="an-lead">Your climbs, grouped by the road they are on. Open a route to see its profile and the climbs on it.</p>
       ${pending ? '<p class="chart-note">Climbs from career stages already saved were not stored one by one. The next stage you ride will add them here.</p>' : ''}
       ${
-        series.length
-          ? `${finder(catalog, route?.name ?? '', segmentName, state.routeId)}
-            ${chosen.length ? chosen.map((item) => segmentBlock(item, context.weightKg)).join('') : '<p class="empty-note">No climb matches that search.</p>'}`
+        groups.length
+          ? `<div class="ac-list">${groups.map((group) => routeGroup(group, group.id === state.routeId, state, context)).join('')}</div>`
           : '<p class="empty-note">No climbs yet. Finish a named climb on a free ride, a training session, a hill climb or a career stage.</p>'
       }
     </div>`;
 }
 
-function segmentBlock(series: SegmentSeries, weightKg: number): string {
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
+function routeGroup(group: RouteGroup, open: boolean, state: AnalyticsState, context: AnalyticsContext): string {
+  const profile = context.profiles?.get(group.id) ?? null;
+  const elevations = profile?.elevations.length ? profile.elevations : group.elevations;
+  const meta = `${plural(group.climbs.length, 'climb')} · ${plural(group.attempts, 'attempt')} · last ${formatDay(group.lastAt)}`;
+  return `
+    <section class="an-section ac-route${open ? ' is-open' : ''}">
+      <button type="button" class="ac-route-head" data-route="${open ? '' : esc(group.id)}" aria-expanded="${open}">
+        <span class="ac-route-copy">
+          <span class="ac-route-name"><b>${esc(group.name)}</b>${group.difficulty ? `<span class="badge ${group.difficulty}">${DIFFICULTY_LABEL[group.difficulty]}</span>` : ''}</span>
+          <span class="muted">${esc(meta)}</span>
+        </span>
+        ${open ? '' : elevationSvg(elevations, 120, 40, 'ac-thumb', true)}
+        <i class="chev" aria-hidden="true"></i>
+      </button>
+      ${open ? routeBody(group, profile, state, context) : ''}
+    </section>`;
+}
+
+function routeBody(group: RouteGroup, profile: RouteProfile | null, state: AnalyticsState, context: AnalyticsContext): string {
+  const known = context.profiles?.has(group.id) ?? false;
+  const along = (series: SegmentSeries) => profile?.climbs.find((climb) => climb.id === series.climbId);
+  // In the order a rider meets them on the road.
+  const climbs = [...group.climbs].sort((a, b) => (along(a)?.fromM ?? 0) - (along(b)?.fromM ?? 0) || a.climbName.localeCompare(b.climbName));
+  const single = climbs.length === 1;
+  const openId = single ? climbs[0].climbId : climbs.find((series) => series.climbId === state.segmentId)?.climbId ?? '';
+  const marks: ProfileMark[] =
+    profile && profile.lengthM > 0
+      ? climbs.flatMap((series) => {
+          const spot = along(series);
+          return spot ? [{ id: series.climbId, from: spot.fromM / profile.lengthM, to: spot.toM / profile.lengthM, active: series.climbId === openId && !single }] : [];
+        })
+      : [];
+  const picture = profile?.elevations.length
+    ? `<div class="profile-block">
+        ${profileSvg(profile.elevations, profile.lengthM, single ? [] : marks, 'ac-profile-route')}
+        <div class="profile-axis"><span>0 km</span>${marks.length && !single ? '<span>Boxed stretches are the timed climbs</span>' : ''}<span>${(profile.lengthM / 1000).toFixed(1)} km</span></div>
+      </div>`
+    : group.elevations.length
+      ? `<div class="profile-block">${elevationSvg(group.elevations, 600, 120, 'ac-profile-route', true)}</div>`
+      : known
+        ? ''
+        : '<p class="chart-note">Reading the road profile…</p>';
+  return `
+    <div class="ac-body">
+      ${picture}
+      <div class="ac-climbs">
+        ${climbs
+          .map((series) => {
+            const active = series.climbId === openId;
+            if (single) return segmentBlock(series, context.weightKg, along(series), true);
+            const length = series.lengthM ? `${(series.lengthM / 1000).toFixed(1)} km` : '';
+            return `
+              <div class="ac-climb${active ? ' is-open' : ''}">
+                <button type="button" class="ac-climb-head" data-segment="${active ? 'all' : esc(series.climbId)}" aria-expanded="${active}">
+                  <span class="ac-climb-copy"><b>${esc(series.climbName)}</b><span class="muted">${esc([length, plural(series.attempts.length, 'attempt')].filter(Boolean).join(' · '))}</span></span>
+                  <span class="ac-climb-best"><small>Best</small>${formatDuration(series.best.timeSec)}</span>
+                  <i class="chev" aria-hidden="true"></i>
+                </button>
+                ${active ? segmentBlock(series, context.weightKg, along(series), false) : ''}
+              </div>`;
+          })
+          .join('')}
+      </div>
+    </div>`;
+}
+
+function segmentBlock(series: SegmentSeries, weightKg: number, spot: ProfileClimb | undefined, titled: boolean): string {
   const best = series.best;
   const length = series.lengthM ? `${(series.lengthM / 1000).toFixed(1)} km` : '';
   const attempts = series.attempts.length;
@@ -621,8 +691,9 @@ function segmentBlock(series: SegmentSeries, weightKg: number): string {
   const latest = series.rows[0];
   const gap = latest && latest.effort.id !== best.id ? latest.effort.timeSec - best.timeSec : null;
   return `
-    <section class="an-section segment-card" id="segment-${esc(series.climbId)}">
-      <div class="an-head"><h3>${esc(series.climbName)}</h3><span class="muted">${series.routeName ? esc(series.routeName) : ''}</span></div>
+    <div class="segment-card">
+      ${titled ? `<h4 class="ac-title">${esc(series.climbName)}</h4>` : ''}
+      ${climbPicture(spot)}
       <dl class="an-figures four">
         <div><dt>Best time</dt><dd>${formatDuration(best.timeSec)}</dd><span>${esc(formatDay(best.createdAt))}</span></div>
         <div><dt>Best power</dt><dd>${Math.round(best.avgPower)}<small>W</small></dd><span>${best.wkg.toFixed(2)} W/kg</span></div>
@@ -663,44 +734,17 @@ function segmentBlock(series: SegmentSeries, weightKg: number): string {
           </tbody>
         </table>
       </div>
-    </section>`;
+    </div>`;
 }
 
-function finder(catalog: ReturnType<typeof segmentCatalog>, routeName: string, segmentName: string, routeId: string): string {
-  const segments = routeId ? catalog.segments.filter((item) => item.routeId === routeId) : catalog.segments;
-  return `<div class="finder">
-    <div class="finder-field">
-      <label for="route-find">Route</label>
-      <div class="finder-line">
-        <input id="route-find" type="search" placeholder="All routes" autocomplete="off" value="${esc(routeName)}" />
-        <button type="button" class="btn small finder-go" data-finder="route">Search</button>
-      </div>
-      <div class="finder-menu" id="route-menu" hidden>
-        <button type="button" data-route="" ${routeId ? '' : 'class="selected"'}>All routes</button>
-        ${catalog.routes
-          .map(
-            (route) => `<button type="button" data-route="${esc(route.id)}" data-name="${esc(route.name)}" ${route.id === routeId ? 'class="selected"' : ''}>
-              <span class="finder-copy"><b>${esc(route.name)}</b>${route.difficulty ? `<span class="badge ${route.difficulty}">${DIFFICULTY_LABEL[route.difficulty]}</span>` : ''}</span>
-            </button>`,
-          )
-          .join('')}
-      </div>
-    </div>
-    <div class="finder-field">
-      <label for="segment-find">Climb</label>
-      <div class="finder-line">
-        <input id="segment-find" type="search" placeholder="${routeId ? 'Climbs on this route' : 'All climbs'}" autocomplete="off" value="${esc(segmentName)}" />
-        <button type="button" class="btn small finder-go" data-finder="segment">Search</button>
-      </div>
-      <div class="finder-menu" id="segment-menu" hidden>
-        <button type="button" data-segment="all">All climbs</button>
-        ${segments
-          .map(
-            (segment) => `<button type="button" data-segment="${esc(segment.climbId)}" data-route-id="${esc(segment.routeId)}" data-name="${esc(segment.climbName)}"><span class="finder-copy"><b>${esc(segment.climbName)}</b><span>${esc(segment.routeName)}</span></span></button>`,
-          )
-          .join('')}
-      </div>
-    </div>
+/** The climb's own side profile, with its length and average gradient under it. */
+function climbPicture(spot: ProfileClimb | undefined): string {
+  if (!spot || spot.elevations.length < 2) return '';
+  const length = spot.toM - spot.fromM;
+  const gain = spot.elevations[spot.elevations.length - 1] - spot.elevations[0];
+  return `<div class="profile-block">
+    ${profileSvg(spot.elevations, length, [], 'ac-profile-climb')}
+    <div class="profile-axis"><span>${Math.round(spot.elevations[0])} m</span><span>${(length / 1000).toFixed(1)} km · ${gain >= 0 ? '+' : ''}${Math.round(gain)} m · ${((gain / length) * 100).toFixed(1)} % average</span><span>${Math.round(spot.elevations[spot.elevations.length - 1])} m</span></div>
   </div>`;
 }
 

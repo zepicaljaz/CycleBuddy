@@ -16,12 +16,15 @@ import {
   ridesBefore,
   ridesSince,
   segmentCatalog,
+  segmentRoutes,
   segmentSeries,
   sortRideRows,
   totals,
   weeklySeries,
 } from './model';
-import { gradeProfileSvg, powerEvery, riddenElevations, routeElevations } from './shape';
+import { getRoute } from '../routes/route';
+import { ROUTES } from '../routes/definitions';
+import { gradeProfileSvg, powerEvery, riddenElevations, routeElevations, routeProfile } from './shape';
 import type { RideSample } from '../storage/types';
 
 function at(year: number, month: number, day: number, hour = 12): string {
@@ -351,12 +354,15 @@ describe('analytics pages', () => {
     expect(table).toContain('<tr class="an-ride-row">');
     expect(table).not.toContain('class="ride-row"');
 
-    const segments = analyticsHtml(rides, efforts, state('segments'));
+    // Routes come first and stay closed until opened.
+    const closed = analyticsHtml(rides, efforts, state('segments'));
+    expect(closed).toContain('data-route="name:alpe"');
+    expect(closed).toContain('aria-expanded="false"');
+    expect(closed).not.toContain('Hill-climb race: Alpe');
+    const segments = analyticsHtml(rides, efforts, { ...state('segments'), routeId: 'name:alpe' });
+    expect(segments).toContain('data-route=""');
     expect(segments).toContain('Alpe d’Huez');
-    expect(segments).toContain('id="route-find"');
-    expect(segments).toContain('id="segment-find"');
-    expect(segments).toContain('>Search</button>');
-    expect(segments).not.toContain('route-sketch');
+    expect(segments).not.toContain('id="route-find"');
     expect(segments).toContain('Speed');
     expect(segments).toContain('W/kg');
     expect(segments).toContain('Hill-climb race: Alpe');
@@ -365,5 +371,100 @@ describe('analytics pages', () => {
     expect(calendar).toContain('Free ride: Coast');
     expect(calendar).toContain('data-day="2026-11-16"');
     expect(calendar).toContain('Result');
+  });
+});
+
+describe('climbs grouped by route', () => {
+  const rides = [ride({ id: 'r1', mode: 'free', title: 'Free ride: Coast', startedAt: at(2026, 10, 10) })];
+  const efforts = [
+    effort({ id: 'a1', climbId: 'alpe', climbName: 'Alpe', rideId: 'r1', routeId: 'riviera', routeName: 'Riviera', createdAt: at(2026, 10, 1) }),
+    effort({ id: 'a2', climbId: 'alpe', climbName: 'Alpe', rideId: 'r1', routeId: 'riviera', routeName: 'Riviera', createdAt: at(2026, 10, 5) }),
+    effort({ id: 'c1', climbId: 'crest', climbName: 'Crest', rideId: 'r1', routeId: 'riviera', routeName: 'Riviera', createdAt: at(2026, 10, 3) }),
+    effort({ id: 'p1', climbId: 'pass', climbName: 'Pass', rideId: 'r1', routeId: 'alpine', routeName: 'Alpine', createdAt: at(2026, 10, 8) }),
+  ];
+  const state: AnalyticsState = {
+    page: 'segments',
+    sortKey: 'date',
+    sortDesc: true,
+    kind: 'all',
+    year: 2026,
+    month: 10,
+    day: null,
+    segmentId: 'all',
+    routeId: '',
+    range: '3m',
+    volume: 'time',
+    now,
+  };
+  // A 4 km road with two timed climbs, one metre of height per 20 m driven.
+  const source = {
+    length: 4000,
+    count: 2000,
+    y: Float32Array.from({ length: 2000 }, (_, i) => 100 + i),
+    climbs: [
+      { id: 'crest', name: 'Crest', start: 2000, end: 3000 },
+      { id: 'alpe', name: 'Alpe', start: 200, end: 1200 },
+    ],
+  };
+
+  it('puts every climb under its route, the route ridden last first', () => {
+    const groups = segmentRoutes(efforts, rides);
+    expect(groups.map((group) => group.id)).toEqual(['alpine', 'riviera']);
+    const riviera = groups[1];
+    expect(riviera.climbs.map((series) => series.climbId).sort()).toEqual(['alpe', 'crest']);
+    expect(riviera.attempts).toBe(3);
+    expect(riviera.lastAt).toBe(at(2026, 10, 5));
+  });
+
+  it('reads a route profile: the lap, and each climb with its own heights', () => {
+    const profile = routeProfile(source);
+    expect(profile.lengthM).toBe(4000);
+    expect(profile.elevations).toHaveLength(160);
+    expect(profile.elevations[0]).toBe(100);
+    expect(profile.elevations.at(-1)).toBeGreaterThan(profile.elevations[0]);
+    const alpe = profile.climbs.find((climb) => climb.id === 'alpe');
+    expect(alpe?.fromM).toBe(200);
+    expect(alpe?.elevations[0]).toBeLessThan(alpe?.elevations.at(-1) ?? 0);
+    expect(routeProfile({ ...source, count: 0 }).elevations).toEqual([]);
+  });
+
+  it('reads the profile of a built route, climbs at the metres the game times them from', () => {
+    const def = ROUTES.find((route) => route.climbs.length >= 2) ?? ROUTES[0];
+    const route = getRoute(def);
+    const profile = routeProfile(route);
+    expect(profile.lengthM).toBeCloseTo(route.length);
+    expect(profile.climbs.map((climb) => climb.id)).toEqual(route.climbs.map((climb) => climb.id));
+    const first = profile.climbs[0];
+    const climb = route.climbs[0];
+    expect(first.fromM).toBe(climb.start);
+    expect(first.elevations[0]).toBeCloseTo(climb.startElevation, 0);
+    expect(first.elevations.at(-1)).toBeCloseTo(climb.summitElevation, 0);
+  });
+
+  it('lists routes closed, then opens one with its profile and its climbs in road order', () => {
+    const closed = analyticsHtml(rides, efforts, state);
+    // Known routes carry the game's own name and difficulty, not the name saved with the effort.
+    expect(closed).toContain('Riviera Coast');
+    expect(closed).toContain('Alpe du Geant');
+    expect(closed).toContain('2 climbs · 3 attempts');
+    expect(closed).not.toContain('class="ac-climb-head"');
+    const profiles = new Map([['riviera', routeProfile(source)]]);
+    const open = analyticsHtml(rides, efforts, { ...state, routeId: 'riviera' }, { ftp: 250, weightKg: 70, samples: new Map(), power: new Map(), profiles });
+    expect(open).toContain('class="ac-profile-route"');
+    expect(open).toContain('profile-mark');
+    expect(open.indexOf('>Alpe<')).toBeLessThan(open.indexOf('>Crest<'));
+    // No climb is open yet: no attempts table.
+    expect(open).not.toContain('an-attempts');
+    const climb = analyticsHtml(rides, efforts, { ...state, routeId: 'riviera', segmentId: 'crest' }, { ftp: 250, weightKg: 70, samples: new Map(), power: new Map(), profiles });
+    expect(climb).toContain('class="ac-profile-climb"');
+    expect(climb).toContain('% average');
+    expect(climb).toContain('an-attempts');
+  });
+
+  it('says it is reading a route that has no profile yet, and shows nothing for one that never will', () => {
+    const waiting = analyticsHtml(rides, efforts, { ...state, routeId: 'name:unknown' });
+    expect(waiting).not.toContain('NaN');
+    const loading = analyticsHtml([ride({ id: 'r1', mode: 'free', title: 'T', startedAt: at(2026, 10, 10) })], [effort({ id: 'z', climbId: 'z1', climbName: 'Z', rideId: 'r1', routeId: 'real-road', routeName: 'Real road' }), effort({ id: 'y', climbId: 'z2', climbName: 'Y', rideId: 'r1', routeId: 'real-road', routeName: 'Real road' })], { ...state, routeId: 'real-road' });
+    expect(loading).toContain('Reading the road profile');
   });
 });
