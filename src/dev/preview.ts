@@ -24,6 +24,8 @@ import { RetainingWalls, type WallRun } from '../world/retainingWalls';
 import { fencePost, fenceSpan, guardrailBeam, guardrailPost, stoneWall, woodPost, woodRails } from '../world/fences';
 import { buildSignCatalog } from '../world/roadSigns';
 import { buildSpectator, SPECTATOR_LOOKS, type SpectatorKind } from '../world/spectators';
+import { preloadPropAssets, propAsset, PROP_MODELS } from '../world/propAssets';
+import { skyLit } from '../world/skyLight';
 
 // Dev-only page for looking at models up close: /preview.html?scene=riders
 
@@ -356,6 +358,95 @@ scenes.signs = () => {
   camera.fov = 52;
   camera.updateProjectionMatrix();
   return () => undefined;
+};
+
+/**
+ * Desert canyon valley: the look wished for the Desert maps (a ride on the floor of a canyon, huge
+ * rock walls on both sides, the desert rock models standing on the floor and an arch over the road).
+ * The walls are the Blender cliff faces scaled up and tinted rust. /preview.html?scene=canyon&view=valley|arch|rim
+ */
+scenes.canyon = () => {
+  const view = params.get('view') ?? 'valley';
+  const rim = view === 'rim';
+  void preloadPropAssets().then(() => build());
+  const rust: [number, number, number] = [1.75, 0.8, 0.5];
+  const rockMat = skyLit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const tinted = (name: string, tint: [number, number, number]) => {
+    const g = propAsset(name)?.clone();
+    if (!g) return null;
+    const c = g.getAttribute('color') as THREE.BufferAttribute;
+    for (let i = 0; i < c.count; i++) c.setXYZ(i, Math.min(1, c.getX(i) * tint[0]), Math.min(1, c.getY(i) * tint[1]), Math.min(1, c.getZ(i) * tint[2]));
+    g.computeBoundingBox();
+    return g;
+  };
+  (ground.material as THREE.MeshStandardMaterial).color.set(0xc98d54);
+  (ground.geometry as THREE.PlaneGeometry).dispose();
+  ground.geometry = new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2);
+  road.geometry.dispose();
+  road.geometry = new THREE.PlaneGeometry(3000, 7.6).rotateX(-Math.PI / 2);
+  const place = (g: THREE.BufferGeometry | null, x: number, y: number, z: number, scale: number, yaw: number, tint?: boolean) => {
+    if (!g) return;
+    const m = new THREE.Mesh(g, rockMat);
+    m.position.set(x, y, z);
+    m.scale.setScalar(scale);
+    m.rotation.y = yaw;
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+    void tint;
+  };
+  function build() {
+    const cliffs = PROP_MODELS.cliffs.map((n) => tinted(n, rust));
+    const paleCliffs = PROP_MODELS.cliffs.map((n) => tinted(n, [1.9, 0.95, 0.6]));
+    // Three tiers of wall on each side, taller and further back, so the valley reads as deep.
+    const tiers = rim
+      ? [{ d: 150, s: 4, step: 62 }, { d: 260, s: 7, step: 100 }]
+      : [{ d: 48, s: 6, step: 85 }, { d: 100, s: 11, step: 150 }, { d: 190, s: 19, step: 250 }];
+    for (const side of [-1, 1]) {
+      tiers.forEach((t, ti) => {
+        for (let x = -900; x < 900; x += t.step * (0.85 + rnd() * 0.3)) {
+          const set = (ti % 2 ? paleCliffs : cliffs);
+          place(set[Math.floor(rnd() * 3)], x, 0, side * (t.d + rnd() * 18), t.s * (0.9 + rnd() * 0.25), side < 0 ? 0 : Math.PI);
+        }
+      });
+    }
+    // Rock towers and arches standing on the floor.
+    const names = PROP_MODELS.desert.filter((n) => n !== 'desert_rubble' && n !== 'desert_stones');
+    for (const side of [-1, 1]) {
+      for (let x = -300; x < 480; x += 45 + rnd() * 70) {
+        place(tinted(names[Math.floor(rnd() * names.length)], [1.25, 0.9, 0.75]), x, 0, side * (22 + rnd() * 18), 1.1 + rnd() * 1.3, rnd() * 6.28);
+      }
+    }
+    // Boulders and rubble along the foot of the walls and at the roadside.
+    for (const side of [-1, 1]) {
+      for (let x = -300; x < 400; x += 9 + rnd() * 16) {
+        const near = rnd() < 0.5;
+        place(tinted(PROP_MODELS.boulders[Math.floor(rnd() * 5)], [1.9, 0.95, 0.55]), x, 0, side * (near ? 7 + rnd() * 10 : 40 + rnd() * 25), near ? 0.8 + rnd() * 0.9 : 2 + rnd() * 2.5, rnd() * 6.28);
+      }
+    }
+    for (let x = -200; x < 300; x += 40 + rnd() * 60) place(propAsset('desert_rubble'), x, 0, (rnd() < 0.5 ? -1 : 1) * (12 + rnd() * 20), 1.6, rnd() * 6.28);
+    // The arch over the road (29.5 m wide, 15 m tall at scale 1).
+    if (view === 'arch') place(tinted(PROP_MODELS.desertArch[0], [1.2, 0.9, 0.7]), 75, 0, 0, 1.6, Math.PI / 2);
+  }
+  const kits = [
+    { jersey: '#e94e1b', helmet: '#e94e1b' }, { jersey: '#1f5fbf', helmet: '#ffffff' }, { jersey: '#ffcd1f', helmet: '#1d1d1f' },
+    { jersey: '#ffffff', helmet: '#ffffff' }, { jersey: '#2fa84f', helmet: '#2fa84f' }, { jersey: '#c8102e', helmet: '#1d1d1f' },
+  ];
+  const riders = new RiderRenderer(6);
+  riders.setColors(kits.map((k, i) => ({ ...DEFAULT_COLORS, ...k, bike: BRANDS[i % BRANDS.length].id })));
+  scene.add(riders.group);
+  const slot = [[0, 0.7], [0, -0.7], [2.3, 0.7], [2.3, -0.7], [4.6, 0.7], [4.6, -0.7]];
+  const poses: RiderPose[] = slot.map(([x, z]) => ({ x: -x, y: 0, z, tx: 1, tz: 0, grade: 0, crank: 0, wheel: 0, effort: 0.5, visible: true }));
+  camera.fov = Number(params.get('fov') ?? 68);
+  camera.updateProjectionMatrix();
+  if (view === 'arch') { camera.position.set(-14, 2.6, 3.2); controls.target.set(40, 6, 0); }
+  else if (rim) { camera.position.set(-12, 2.8, 4.5); controls.target.set(40, 14, -10); }
+  else { camera.position.set(-13, 2.4, 2.6); controls.target.set(60, 17, -2); }
+  return (dt) => {
+    for (const p of poses) { p.crank += dt * 9.4; p.wheel += dt * 9.4 * 0.9; }
+    riders.update(poses, camera.position);
+  };
 };
 
 const name = params.get('scene') ?? 'riders';

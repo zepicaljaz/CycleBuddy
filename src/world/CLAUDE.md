@@ -60,7 +60,7 @@ A real landmark that OpenStreetMap maps (hut, chapel, shrine) goes through `land
 4. Landmarks need the prop models (`preloadPropAssets`): rides and `?scene=road` have them, the home page and route previews do not, and simply show no landmarks.
 
 ## Dev preview
-`npm run dev:local`, then `/preview.html?scene=<name>`: riders, cars, organizer (the organiser's car in both colours), buildings, farm, spectators, fences, walls (every kind of stone), hotel, modern, restaurant, waterfront, signs. Riders: `&brand=<id>` one bike, `&lod=1|2` far models, `&crank=<rad>` or `preview.crank(a)` in the console holds the pedals (`preview.crank()` pedals again), `preview.cam(x, y, z, lx, ly, lz)` places the camera. `?scene=world&route=<id>&q=ultra&time=noon&cam=chase&riders=6` loads a whole world. `&still` pauses.
+`npm run dev:local`, then `/preview.html?scene=<name>`: riders, cars, organizer (the organiser's car in both colours), buildings, farm, spectators, fences, walls (every kind of stone), hotel, modern, restaurant, waterfront, signs, canyon (a desert canyon valley built from the desert rock models and scaled cliff faces, a look study for the Desert maps, not in any world yet: `&view=valley|arch|rim&time=golden`). Riders: `&brand=<id>` one bike, `&lod=1|2` far models, `&crank=<rad>` or `preview.crank(a)` in the console holds the pedals (`preview.crank()` pedals again), `preview.cam(x, y, z, lx, ly, lz)` places the camera. `?scene=world&route=<id>&q=ultra&time=noon&cam=chase&riders=6` loads a whole world. `&still` pauses.
 
 ## Tests
 - `npx vitest run src/world/terrainField.test.ts` (road sits on terrain, lakes, tree seating, hairpin banks per real road, and with the real height grids: no step 40-60 m out, no teeth on Ventoux's summit; slow-ish)
