@@ -190,7 +190,7 @@ cyclebuddy/
 | File | What it does |
 |---|---|
 | `world.ts` | Owns the scene: camera modes, the per-frame update, race finish and crowd |
-| `graphics.ts` | Renderer, quality presets, post-processing, dynamic resolution during rides |
+| `graphics.ts`, `frameBudget.ts` | Renderer, quality presets, post-processing; dynamic resolution and the step-down below the preset during rides (`frameBudget.ts`: what is given up, in which order, and when it comes back) |
 | `terrain.ts`, `terrainChunk.ts`, `terrainWorker.ts`, `terrainField.ts` | Terrain tiles built in workers with levels of detail and trees; the height field (with real elevation and land cover for real roads; colour and props from the cover map, see `docs/REAL_ROADS.md` → Land cover at runtime, tests in `terrainCover.test.ts`) |
 | `scenery.ts` | Roadside: towns, fences (culled per 500 m cell), race crowd (culled per 400 m cell), finish, signs, climb arches (`planArches`, both directions) |
 | `climbs.ts` | Climb furniture: km bornes, hairpin numbers, stone walls, graffiti, on climbs and their reverse sides |
