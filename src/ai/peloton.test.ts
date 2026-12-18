@@ -9,7 +9,7 @@ import { bestClimbers, riderName } from '../career/roster';
 import { fadeFactor } from './climbers';
 import { RideSim, type Racer } from './peloton';
 import { assignWindSlots, climbPeers, climbRating, isProtectedRider, staminaPlace, ttStartOrder, type RoadBody, type RoadPlan, type RoadStarter } from './road';
-import { draftFromGap } from '../physics/cycling';
+import { draftFromGap, makeBikeParams } from '../physics/cycling';
 
 describe('AI hill-climb race', () => {
   const route = new Route(getRouteDef('alpine'));
@@ -311,7 +311,17 @@ describe('AI hill-climb race', () => {
     }
     sim.started = true;
     for (let t = 0; t < 30; t += 0.1) sim.step(0.1, 180, 85);
-    for (const r of ai) expect(Math.abs(r.power - r.ftp)).toBeLessThan(1);
+    // Each holds their own effort, and never more. Down a descent they ease off (descentEffortShare);
+    // on level road or uphill, with no descent in the last 60 m, they choose it in full.
+    const levelBehind = (r: Racer) => {
+      for (let d = 0; d <= 60; d += 5) if (route.gradeAt(route.wrap(r.s - r.direction * d)) * r.direction < -0.01) return false;
+      return true;
+    };
+    for (const r of ai) {
+      expect(r.power).toBeLessThan(r.ftp + 1);
+      if (levelBehind(r)) expect(r.targetPower).toBeCloseTo(r.ftp, 6);
+    }
+    expect(ai.some(levelBehind)).toBe(true);
     for (const r of oncoming) expect(r.s).toBeLessThan(route.length);
   });
 
@@ -389,6 +399,50 @@ describe('AI hill-climb race', () => {
     expect(ahead.lat).toBeGreaterThan(1.7);
   });
 
+  it('lets a rider pushing three times the W/kg catch a free rider down a descent', () => {
+    const route = new Route(getRouteDef('alpine'));
+    // The longest stretch steeper than -5% on the loop, ridden from its top.
+    let best = 0;
+    let bestLen = 0;
+    for (let s = 0, run = 0; s < route.length; s += 10) {
+      run = route.gradeAt(s) < -0.05 ? run + 10 : 0;
+      if (run > bestLen) {
+        bestLen = run;
+        best = s - run + 10;
+      }
+    }
+    expect(bestLen).toBeGreaterThan(400);
+    const sim = new RideSim(route, {
+      startS: 0,
+      finishS: Infinity,
+      aiCount: 1,
+      freeRide: true,
+      seed: 4,
+      player: { name: 'Me', massKg: 72, ftp: 300, colors: DEFAULT_COLORS },
+    });
+    const ai = sim.racers.find((r) => !r.isPlayer)!;
+    // A heavy rider at 2.4 W/kg, 20 m ahead, both already rolling at the same speed.
+    ai.mass = 82;
+    ai.bike = makeBikeParams(82);
+    ai.ftp = 2.4 * 82;
+    ai.power = ai.targetPower = ai.ftp;
+    ai.direction = 1;
+    ai.group = 0;
+    ai.s = route.wrap(best + 20);
+    sim.player.s = route.wrap(best);
+    ai.v = sim.player.v = 14;
+    sim.started = true;
+    let caught = Infinity;
+    for (let t = 0; t < 40; t += 0.05) {
+      sim.step(0.05, 7.5 * 72, 95);
+      if (route.wrap(ai.s - sim.player.s) < 2 || route.wrap(ai.s - sim.player.s) > route.length / 2) {
+        caught = t;
+        break;
+      }
+    }
+    expect(caught).toBeLessThan(25);
+  });
+
   it('passes on the left when riders ahead are already overtaking three abreast', () => {
     const route = new Route(getRouteDef('alpine'));
     const sim = new RideSim(route, {
@@ -410,7 +464,10 @@ describe('AI hill-climb race', () => {
       r.v = 5;
       r.urge = 5;
       r.power = 100;
-      r.targetPower = 100;
+      // They hold their own FTP. This start is on a -3.5% descent, where they would otherwise ease off
+      // (descentEffortShare) and nobody would be overtaking: the test is about lanes, not descents.
+      r.targetPower = r.ftp;
+      r.decisionTimer = Infinity;
     }
     a.homeLat = 2.3;
     a.lat = 2.3;

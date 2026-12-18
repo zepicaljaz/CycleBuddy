@@ -15,6 +15,14 @@ How the racing is meant to look, and the tuning knobs: [docs/CAREER_RACING.md](.
 ## Free ride riders
 Their number (`freeRiderCount`, game/session.ts) does not grow with the loop: they are all within `FREE_WINDOW_M` of the player, and `recycleFreeRiders` moves a group that rides out of one end to the other. It happens far beyond the draw range, so keep `FREE_WINDOW_M` well above `VISIBLE_RANGE`.
 
+## Descents, in every mode
+Background and measurements: [docs/AI_DESCENDING.md](../../docs/AI_DESCENDING.md).
+- Free ride, buddy and Hill Climb riders ease off downhill with `descentEffortShare` (`road.ts`); Career uses `descentWkg` / `paceWkgAt`.
+- Air drag depends on each rider's size (`makeBikeParams(mass, bike, heightCm)`); the player's height is optional in the profile.
+- Career speed lock: own physics on descents; `PHYSICS_SLACK` (0.15 m/s) only for riders in `closing` (catching the wheel ahead).
+- Corner braking for everyone in `brakeForBends`, from `routes/corners.ts`, before the movement loop. A Career rider braked by a bend sets `cornerUntil` and gets back up to speed on own physics.
+- A free-ride rider held by `keepClear` drops `power` to what the held speed needs; `planFreeLanes` plans from `max(power, targetPower)` so they still pass.
+
 ## The hot path: what runs every physics step
 `game/session.ts` calls `sim.step(h, ...)` in substeps of at most 0.05 s, then `meter.update(...)`. That is 20+ calls a second per ride, and many more while the tab is hidden and catching up, or in `simulateToEnd` (0.5 s steps until everyone finishes). A Career field is up to 176 riders.
 

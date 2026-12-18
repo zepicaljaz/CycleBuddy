@@ -1,7 +1,8 @@
 # AI descending: what happens and what to change
 
-Status: research only, 2026-12-18. No code changed yet. The plan to decide on is under "Proposed changes,
-revised after comparing the apps" (A-E). The first proposals are kept in the appendix for their detail.
+Status: built, 2026-12-18. Domen chose A, B (with a height field), C2, D (corner braking) and E; what was
+built and the numbers after are under "What was built". The measurements below are from before the change.
+The first proposals are kept in the appendix for their detail.
 
 ## The reports
 
@@ -291,7 +292,38 @@ Dropped, because no app does it:
 - **Tuck.** Zwift's supertuck is much criticised: riders who pedal get dropped by a group that tucks. Not now.
 - **A spin-out limit for you.** No app caps pedalling.
 
-## How to test it (when the code changes)
+## What was built
+
+| # | What | Where |
+|---|---|---|
+| A | The Career speed lock gives at most 0.15 m/s over a rider's own physics (`PHYSICS_SLACK`, was 0.5), and only to a rider closing up to the wheel ahead (gap of 4-16 m, `markClosing`). Everyone else rides their own physics on descents. | `ai/peloton.ts` |
+| B | Air drag by size for every rider, you included: frontal area from height and weight (Bassett et al. 1999), 0.32 at 72 kg and 178 cm. New optional **Height** in Settings and onboarding, saved with the account (`Profile.heightCm`, 120-220 cm). Without it, height is guessed from weight. Your buddy copies your bike. | `physics/cycling.ts` (`riderCda`, `riderHeightM`, `makeBikeParams`), `game/app.ts`, `server/profile.js` |
+| C2 | Free ride riders, the buddy and Hill Climb riders ease off downhill (`descentEffortShare`): Career's table on descents (100% to -1%, 60% at -3%, 30% at -5%, nothing from -10%), a gentler one on hill-climb dips (85% at -3%, 50% at -5%, nothing from -8%), and no pedalling past 62 km/h (fading from 55). Career keeps its own table. | `ai/road.ts`, `ai/peloton.ts` (`decide`, `applyBuddyPower`) |
+| D | Corner braking for everyone, you included: the speed a bend allows is sqrt(0.6 g x radius) on a line 3 m wider than the centre line, with braking at 2.8 m/s² before it. A tight hairpin is about 29 km/h, most of a road sets no limit. Off for the first and last 500 m of a race, as in Rouvy. The Brake light on the HUD lights while it brakes you. | `routes/corners.ts`, `RideSim.brakeForBends`; HUD in `ui/hud.ts` |
+| E | A free-ride rider held behind a wheel eases off to what that speed takes in the draft, so the tag shows what the legs do. They still plan to pass from the effort they want. | `RideSim.keepClear`, `planFreeLanes` |
+
+After the change, with the same scratch tests as above:
+
+| Measured | Before | After |
+|---|---|---|
+| Free ride: 72 kg AI at 2.4 W/kg, 20 m ahead on -6%; you at 7.5 W/kg | gap 20 -> 29 -> 24 -> 16 m over 30 s | caught after about 15 s, 37 m ahead at 30 s, 110 m after a minute |
+| Free ride, long descent: time a rider is held by the wheel ahead | 32-38% | 10-11% |
+| Free ride, long descent: biggest group after 150 s | trains forming | 5-8 riders |
+| Career, Slenaken: AI speed above their own physics on descents steeper than -3% | mean 0.46 m/s, max 0.50 | mean 0.06, max 0.15 |
+| Hill Climb, -3% dip: AI group at 5 W/kg in the draft vs you alone at 5 W/kg | 65 vs 54 km/h | 58 vs 58 km/h |
+| Corner speeds, tightest bend: generated loops / real landscape loops / real roads (Stelvio, Mangart, Vrsic, Alpe d'Huez) | none | 31 / 26-31 / 25 km/h; on the real roads 8-12% of the road is under 45 km/h |
+
+Tests: `src/routes/corners.test.ts`, "free ride and hill climb: easing off downhill" in `src/ai/terrain.test.ts`,
+"lets a rider pushing three times the W/kg catch a free rider down a descent" in `src/ai/peloton.test.ts`,
+"air drag by rider size" in `src/physics/cycling.test.ts`, height in `server/profile.test.js` and
+`src/game/accountProfile.test.ts`. The Career measuring tool (`MEASURE=1`) was not run: it takes minutes and the
+laptop lags; run it before tuning Career descents again.
+
+What to watch when riding: corner braking makes every descent with hairpins slower for everyone, so times on
+those roads go up (in the hairpin test above, a 3 km, -7% descent with a hairpin every 300 m: 176 s without corners, about 218 s with them). Best times
+set before this change on such roads are faster than anyone can ride now.
+
+## How to test it
 
 - Unit tests for the shared descent power (taper and spin-out) next to the existing ones in
   `src/ai/terrain.test.ts`.

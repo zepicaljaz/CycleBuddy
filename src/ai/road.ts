@@ -531,6 +531,48 @@ export function descentShare(grade: number): number {
   return last[1];
 }
 
+/**
+ * Hill-climb races: a gentler taper. A race against the clock keeps pushing over a short dip, and only
+ * eases off on a real descent.
+ */
+const CLIMB_DIP_SHARE: ReadonlyArray<readonly [number, number]> = [
+  [-0.01, 1],
+  [-0.02, 0.95],
+  [-0.03, 0.85],
+  [-0.04, 0.7],
+  [-0.05, 0.5],
+  [-0.065, 0.25],
+  [-0.08, 0],
+];
+
+function shareFrom(table: ReadonlyArray<readonly [number, number]>, grade: number): number {
+  if (grade >= table[0][0]) return 1;
+  for (let i = 1; i < table.length; i++) {
+    const [g1, s1] = table[i];
+    if (grade >= g1) {
+      const [g0, s0] = table[i - 1];
+      return s0 + (s1 - s0) * ((g0 - grade) / (g0 - g1));
+    }
+  }
+  return table[table.length - 1][1];
+}
+
+/** Pedalling fades out between these speeds (m/s): a 53x11 at 110 rpm is about 67 km/h, and riders tuck well before. */
+const SPIN_FADE_FROM = 55 / 3.6;
+const SPIN_FADE_TO = 62 / 3.6;
+
+/**
+ * Share of a rider's chosen effort they pedal at here: less the steeper the descent, and nothing once
+ * they are going faster than pedalling helps. Free-ride riders and the buddy use the bunch table,
+ * hill-climb racers the gentler `climb` one. Career riders keep their own pacing (paceWkgAt).
+ */
+export function descentEffortShare(grade: number, speed: number, kind: 'ride' | 'climb' = 'ride'): number {
+  if (grade >= -0.01) return 1;
+  const slope = kind === 'climb' ? shareFrom(CLIMB_DIP_SHARE, grade) : descentShare(grade);
+  const spin = speed <= SPIN_FADE_FROM ? 1 : speed >= SPIN_FADE_TO ? 0 : (SPIN_FADE_TO - speed) / (SPIN_FADE_TO - SPIN_FADE_FROM);
+  return slope * spin;
+}
+
 /** W/kg the bunch holds on a descent. It follows the flat slider, so a higher flat setting lifts it too. */
 export function descentWkg(flatWkg: number, grade: number): number {
   return flatWkg * descentShare(grade);

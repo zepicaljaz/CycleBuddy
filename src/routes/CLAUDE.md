@@ -8,6 +8,7 @@ physics, AI, world and HUD read.
 ## What lives here
 - `types.ts`: `RouteDef`, `SectionDef`, `SectionStyle` (straight, winding, hairpins, traced), `ClimbDef`, `TrackDef`, `DemGrid`, scenery, towns and `RoadWork` (tunnel, gallery, bridge, toll booth).
 - `route.ts`: `Route` (turtle path or `trackPath`, grades, loop closing, climbs, reverse travel), `getRoute` (cached by id), `routeStarts`, `riddenClimbs`, `excerptRoute`. Structures: `Route.works`, per sample `work` / `workDepth` / `workIndex` (null on a road without tunnels, galleries or bridges; the way down is marked like the way up), `coveredAt(s)`, `nearWork(route, i, reach)`.
+- `corners.ts`: corner braking. `cornerTable(route)` (cached per `Route` in a `WeakMap`): per sample and direction, the fastest a rider may go for the bends ahead. `RideSim.brakeForBends` applies it to every rider each step. Rules and numbers: `docs/AI_DESCENDING.md` → D.
 - `retrace.ts`: on a real road the way down is laid onto the way up (`layOntoRoad`, `Route.retraceOf`), so it is one road to draw. Rules in `docs/REAL_ROADS.md` → "One road up and down".
 - `sections.ts`: section helpers: `climb`, `profile`, `steady`, `level`, `rolling`, `descent`, `lakeside`; styles `bend`, `winding`, `hairpins`, `larchBends`.
 - `grades.ts`: km pieces to 100 m grade steps (`kmPieces`, `piecesToGrades`, `piecesGain`).

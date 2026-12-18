@@ -13,6 +13,8 @@ export interface Profile {
   id: 'me';
   name: string;
   weightKg: number;
+  /** Optional. With weight it sets the rider's air drag; when unset, a typical height for the weight is used. */
+  heightCm?: number | null;
   ftp: number;
   /** 0..100: how much of the real gradient the trainer simulates. */
   difficulty: number;

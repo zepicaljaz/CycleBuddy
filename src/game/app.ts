@@ -1082,7 +1082,8 @@ export class App {
   private cardFigures(route: Route, reverse: boolean): { time: string; climbs: string; span: Climb | undefined } {
     const { ftp, weightKg } = this.profile;
     const span = this.cardSpan(route);
-    const seconds = span ? estimateTime(route, span.start, span.end, ftp, weightKg, 0.72) : estimateLap(route, ftp, weightKg, 0.72, reverse);
+    const height = this.profile.heightCm ?? null;
+    const seconds = span ? estimateTime(route, span.start, span.end, ftp, weightKg, 0.72, height) : estimateLap(route, ftp, weightKg, 0.72, reverse, height);
     return { time: formatDuration(seconds), climbs: this.climbRows(route, reverse && !span), span };
   }
 
@@ -1510,7 +1511,7 @@ export class App {
   }
 
   private climbCard(route: Route, climb: Climb): string {
-    const t = estimateTime(route, climb.start, climb.end, this.profile.ftp, this.profile.weightKg, 1.0);
+    const t = estimateTime(route, climb.start, climb.end, this.profile.ftp, this.profile.weightKg, 1.0, this.profile.heightCm ?? null);
     return `
         <button class="route-card ${climb.id === this.selectedClimb ? 'selected' : ''}" data-climb="${climb.id}" data-climb-name="${esc(climb.name)}" data-loop-name="${esc(route.def.name)}">
           <div class="route-card-head"><b>${esc(climb.name)}</b><span class="badge ${route.def.difficulty}">${DIFFICULTY_LABEL[route.def.difficulty]}</span></div>
@@ -2284,6 +2285,10 @@ export class App {
           <label>Weight (kg) <input id="s-weight" type="number" min="35" max="150" step="0.5" value="${p.weightKg}" /></label>
           <label>FTP (W) <input id="s-ftp" type="number" min="80" max="550" step="1" value="${p.ftp}" /></label>
         </div>
+        <div class="two">
+          <label>Height (cm) <input id="s-height" type="number" min="120" max="220" step="1" value="${p.heightCm ?? ''}" placeholder="Optional" /></label>
+        </div>
+        <p class="muted small">Height and weight set how much air you push. A bigger rider is slower on the flat and on descents at the same watts. Leave height empty to use a typical height for your weight.</p>
         <p class="muted small">The power you can hold for about an hour. The number you type here is used until you finish the 20-minute FTP test in Training Plans. That test replaces it.</p>
         <h3>Trainer difficulty: <b id="s-diff-label">${p.difficulty}%</b></h3>
         <input id="s-diff" type="range" min="0" max="100" step="5" value="${p.difficulty}" />
@@ -2327,12 +2332,19 @@ export class App {
     $('#s-save', this.panel).addEventListener('click', async () => {
       const weight = Number($<HTMLInputElement>('#s-weight', this.panel).value);
       const ftp = Number($<HTMLInputElement>('#s-ftp', this.panel).value);
+      const heightText = $<HTMLInputElement>('#s-height', this.panel).value.trim();
+      const height = heightText === '' ? null : Number(heightText);
       if (!(weight >= 35 && weight <= 150) || !(ftp >= 80 && ftp <= 550)) {
         toast('Please enter a weight between 35-150 kg and an FTP between 80-550 W.', 'error');
         return;
       }
+      if (height !== null && !(height >= 120 && height <= 220)) {
+        toast('Please enter a height between 120-220 cm, or leave it empty.', 'error');
+        return;
+      }
       this.profile.name = $<HTMLInputElement>('#s-name', this.panel).value.trim();
       this.profile.weightKg = weight;
+      this.profile.heightCm = height === null ? null : Math.round(height);
       this.profile.ftp = Math.round(ftp);
       this.profile.difficulty = Number(diff.value);
       await this.saveProfile();
@@ -2834,6 +2846,9 @@ export class App {
             <label>Weight (kg) <input id="o-weight" type="number" min="35" max="150" step="0.5" value="${this.profile.weightKg}" /></label>
             <label>FTP (W) <input id="o-ftp" type="number" min="80" max="550" value="${this.profile.ftp}" /></label>
           </div>
+          <div class="two">
+            <label>Height (cm) <input id="o-height" type="number" min="120" max="220" step="1" value="${this.profile.heightCm ?? ''}" placeholder="Optional" /></label>
+          </div>
           <p class="muted small">FTP is the power you can hold for about an hour. Not sure? 2.5-3.0 W/kg &times; your weight is a good start. You can measure it later with the 20-minute FTP test in Training Plans.</p>
         </div>
         <div class="modal-actions"><button class="btn primary" id="o-save">Let's ride</button></div>
@@ -2841,12 +2856,19 @@ export class App {
     $('#o-save', this.overlay).addEventListener('click', async () => {
       const weight = Number($<HTMLInputElement>('#o-weight', this.overlay).value);
       const ftp = Number($<HTMLInputElement>('#o-ftp', this.overlay).value);
+      const heightText = $<HTMLInputElement>('#o-height', this.overlay).value.trim();
+      const height = heightText === '' ? null : Number(heightText);
       if (!(weight >= 35 && weight <= 150) || !(ftp >= 80 && ftp <= 550)) {
         toast('Please enter a weight between 35-150 kg and an FTP between 80-550 W.', 'error');
         return;
       }
+      if (height !== null && !(height >= 120 && height <= 220)) {
+        toast('Please enter a height between 120-220 cm, or leave it empty.', 'error');
+        return;
+      }
       this.profile.name = $<HTMLInputElement>('#o-name', this.overlay).value.trim();
       this.profile.weightKg = weight;
+      this.profile.heightCm = height === null ? null : Math.round(height);
       this.profile.ftp = Math.round(ftp);
       await this.saveProfile();
       this.overlay.innerHTML = '';

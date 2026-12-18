@@ -120,7 +120,7 @@ cyclebuddy/
 ├── docs/FREE_RIDE_LOOPS.md    Plan: 10 famous real routes (not built) and 13 landscape loops on real roads (built); research data in data/loops/
 ├── docs/CAREER_RACING.md      How a Career road race is raced: breaks, chase, climbs, sprints
 ├── docs/RACE_MEASURING.md     How to measure Career racing, and the numbers so far
-├── docs/AI_DESCENDING.md      Why AI riders gain on descents in every mode, measured, and the proposed fixes
+├── docs/AI_DESCENDING.md      Why AI riders gained on descents in every mode, measured, and what was changed
 ├── docs/ANALYTICS.md          What the Analytics page shows and how each number is worked out
 ├── docs/CAREER_UI.md          Career screens: what they do, decisions, what is open
 ├── docs/CAREER_UI_PLAN.md     Career screens: the original audit and redesign plan
@@ -158,7 +158,7 @@ cyclebuddy/
 | Folder / file | What it does |
 |---|---|
 | `ble/` | Web Bluetooth. `devices.ts` owns trainer and HR connections and reconnects; `ftms.ts` and `fec.ts` are the two trainer protocols; `heartRate.ts`; `virtualTrainer.ts` (arrow keys) |
-| `physics/cycling.ts` | Speed from power, grade, mass, drag, drafting and braking |
+| `physics/cycling.ts` | Speed from power, grade, mass, drag, drafting and braking; air drag by rider size (height and weight) |
 | `ai/peloton.ts` | The AI field: pacing, drafting, lanes and packs, attacks, finish and time-trial clocks |
 | `ai/powerMeter.ts` | Each rider's power read from how they actually move (speed, grade, draft, acceleration), smoothed like a head unit. Feeds the W/kg tag |
 | `ai/road.ts` | Road-race plans and the road AI: terrain W/kg, each rider's move (`decideRoad`), group speeds and the chase (`shapeRoad`), team orders, time-trial start order and gaps |
@@ -171,6 +171,7 @@ cyclebuddy/
 | File | What it does |
 |---|---|
 | `routes/route.ts` | A route: samples a loop every 2 m, smooths the grade, finds the climbs, reverse travel |
+| `routes/corners.ts` | Corner braking: the speed each bend allows and the braking before it, per route and direction, for every rider |
 | `routes/retrace.ts` | Real roads: lays the way down onto the way up, so the road is drawn once |
 | `routes/definitions.ts`, `moreWorlds.ts`, `careerWorlds.ts` | Every loop's definition (sections, styles, towns) |
 | `routes/flora.ts` | Tree sets per kind of world (Alps, Dolomites, Jura, Pyrenees, uplands, lowland, Mediterranean...): which Blender tree models a generated world grows |

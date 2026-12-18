@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Profile } from '../storage/types';
 import { DEFAULT_COLORS, type RiderColors } from '../world/riders';
-import { mergeAccountProfile, type AccountProfile } from './accountProfile';
+import { accountProfileBody, mergeAccountProfile, type AccountProfile } from './accountProfile';
 
 function profile(over: Partial<Omit<Profile, 'colors'>> & { colors?: Partial<RiderColors> } = {}): Profile {
   const { colors, ...rest } = over;
@@ -113,6 +113,13 @@ describe('account profile', () => {
     expect(merged.profile.weightKg).toBe(56);
     expect(merged.profile.ftp).toBe(200);
     expect(merged.profile.name).toBe('AljazZ');
+  });
+
+  it('loads height from the account with weight, and sends it back', () => {
+    const remote = account({ weightKg: 56, heightCm: 169, ftp: 200, coins: 35, updatedAt: '2026-02-01T00:00:00.000Z' });
+    const merged = mergeAccountProfile(profile({ updatedAt: '2026-08-01T00:00:00.000Z' }), remote, false);
+    expect(merged.profile.heightCm).toBe(169);
+    expect(accountProfileBody(merged.profile).heightCm).toBe(169);
   });
 
   it('does not let the starter weight and FTP replace the saved rider', () => {
