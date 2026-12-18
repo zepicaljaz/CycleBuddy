@@ -33,6 +33,62 @@ for (const [id, entry] of Object.entries(all)) {
     c.push(p);
   }
   while (c.length > 4 && near(c[1], c.at(-2))) c = c.slice(1, -1);
+  // Clean the ring the way the loop builder does and a little more: a dead end ridden out and back, a stem at the start
+  // (the router leaves the first waypoint along a side road and returns by it), a small circle that passes the same point
+  // twice, or a lobe that crosses itself, each up to CAP metres, is cut. What is cut is reported as `cutM`.
+  let cutM = 0;
+  {
+    const CAP = +(process.env.CAP || 4000), TOL = +(process.env.TOL || 25);
+    const lat = rad(c[0][1]), kx = 111320 * Math.cos(lat), ky = 110540;
+    let ring = c.slice();
+    if (near(ring[0], ring.at(-1))) ring.pop();
+    const cr = (a, b, q) => (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]);
+    for (let guard = 0; guard < 200; guard++) {
+      const m = ring.length, Q = ring.map((p) => [p[0] * kx, p[1] * ky]);
+      const cum = [0];
+      for (let i = 1; i < m; i++) cum.push(cum[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));
+      const tot = cum[m - 1] + Math.hypot(Q[0][0] - Q[m - 1][0], Q[0][1] - Q[m - 1][1]);
+      const arc = (i, j) => { const d = cum[j] - cum[i]; return Math.min(d, tot - d); };
+      const cell = 25, g = new Map();
+      Q.forEach((q, i) => { const k = `${Math.floor(q[0] / cell)},${Math.floor(q[1] / cell)}`; (g.get(k) ?? g.set(k, []).get(k)).push(i); });
+      let best = null;
+      for (let i = 0; i < m; i++) {
+        const gx = Math.floor(Q[i][0] / cell), gy = Math.floor(Q[i][1] / cell);
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of g.get(`${gx + a},${gy + b}`) ?? []) {
+          if (j <= i) continue;
+          const ar = arc(i, j);
+          if (ar < 60 || ar > CAP) continue;
+          if (Math.hypot(Q[i][0] - Q[j][0], Q[i][1] - Q[j][1]) > TOL) continue;
+          if (!best || ar > best.ar) best = { i, j, ar, x: null };
+        }
+      }
+      if (!best) {
+        // a lobe that crosses itself with no vertex near another: cut at the crossing
+        for (let i = 0; i < m && !best; i++) for (let j = i + 2; j < m; j++) {
+          const i2 = (i + 1) % m, j2 = (j + 1) % m;
+          if (i2 === j || j2 === i) continue;
+          const ar = arc(i, j);
+          if (ar < 60 || ar > CAP) continue;
+          const A = Q[i], B = Q[i2], C = Q[j], E = Q[j2];
+          if (cr(A, B, C) * cr(A, B, E) < 0 && cr(C, E, A) * cr(C, E, B) < 0) {
+            const t = cr(C, E, A) / (cr(C, E, A) - cr(C, E, B));
+            best = { i, j, ar, x: [ring[i][0] + t * (ring[i2][0] - ring[i][0]), ring[i][1] + t * (ring[i2][1] - ring[i][1]), ring[i][2] + t * (ring[i2][2] - ring[i][2])] };
+            break;
+          }
+        }
+      }
+      if (!best) break;
+      // remove the shorter way round between i and j (which may run across the start of the list)
+      const { i, j } = best;
+      const inner = cum[j] - cum[i] <= tot - (cum[j] - cum[i]);
+      let keep;
+      if (inner) keep = [...ring.slice(0, i + 1), ...(best.x ? [best.x] : []), ...ring.slice(j + (best.x ? 1 : 0))];
+      else keep = [...(best.x ? [best.x] : []), ...ring.slice(i + (best.x ? 1 : 0), j + 1)];
+      cutM += best.ar;
+      ring = keep;
+    }
+    if (cutM > 0) { c = [...ring, ring[0]]; }
+  }
   // Surface and road class from the router's way tags.
   const msg = prop.messages, di = msg[0].indexOf('Distance'), wi = msg[0].indexOf('WayTags');
   let unpaved = 0, major = 0, path = 0, all_ = 0;
@@ -41,6 +97,35 @@ for (const [id, entry] of Object.entries(all)) {
     if (/surface=(unpaved|gravel|compacted|fine_gravel|ground|dirt|earth|sand|grass)/.test(t) || (/highway=track/.test(t) && !/surface=(asphalt|paved|concrete)/.test(t))) unpaved += m;
     if (/highway=(primary|trunk)/.test(t)) major += m;
     if (/highway=(cycleway|path|footway|track)/.test(t)) path += m;
+  }
+  // Crossings left in the cleaned line (two parts of it intersect) and what the map says about the roads there:
+  // a bridge or tunnel (or a layer) means one road passes over the other; otherwise they meet at a junction.
+  const crossings = [];
+  {
+    const kx = 111320 * Math.cos(rad(c[0][1])), ky = 110540;
+    const Q = c.map((p) => [p[0] * kx, p[1] * ky]), m = Q.length - 1;
+    const cum = [0];
+    for (let i = 1; i <= m; i++) cum.push(cum[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));
+    const cr = (a, b, q) => (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]);
+    const segs = [];
+    let prevP = null;
+    for (const row of msg.slice(1)) {
+      const e = [row[msg[0].indexOf('Longitude')] / 1e6 * kx, row[msg[0].indexOf('Latitude')] / 1e6 * ky];
+      if (prevP) segs.push({ a: prevP, b: e, tags: row[wi] });
+      prevP = e;
+    }
+    const dseg = (p, a, b) => { const vx = b[0] - a[0], vy = b[1] - a[1], L2 = vx * vx + vy * vy || 1; const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / L2)); return Math.hypot(p[0] - a[0] - t * vx, p[1] - a[1] - t * vy); };
+    for (let i = 0; i < m; i++) for (let j = i + 2; j < m; j++) {
+      if (i === 0 && j === m - 1) continue;
+      if (cum[j] - cum[i] < 150 || cum[m] - (cum[j] - cum[i]) < 150) continue;
+      const A = Q[i], B = Q[i + 1], C = Q[j], E = Q[j + 1];
+      if (cr(A, B, C) * cr(A, B, E) < 0 && cr(C, E, A) * cr(C, E, B) < 0) {
+        const t = cr(C, E, A) / (cr(C, E, A) - cr(C, E, B)), X = [A[0] + t * (B[0] - A[0]), A[1] + t * (B[1] - A[1])];
+        const here = segs.filter((q) => dseg(X, q.a, q.b) < 25).map((q) => q.tags);
+        const over = here.some((t2) => /bridge=|tunnel=|layer=[1-9-]/.test(t2));
+        crossings.push({ km: +(cum[i] / 1000).toFixed(1), km2: +(cum[j] / 1000).toFixed(1), at: [+(c[i][0]).toFixed(4), +(c[i][1]).toFixed(4)], over, tags: [...new Set(here.map((t2) => (t2.match(/highway=\w+/) || [''])[0] + (/bridge=/.test(t2) ? ' bridge' : '') + (/tunnel=/.test(t2) ? ' tunnel' : '') + (t2.match(/layer=-?\d/) || [''])[0]))] });
+      }
+    }
   }
   const lat0 = rad(c[0][1]);
   const x = c.map((p) => rad(p[0] - c[0][0]) * R * Math.cos(lat0));
@@ -128,10 +213,13 @@ for (const [id, entry] of Object.entries(all)) {
     lonlats: pts,
     path: c.filter((_, i) => i % 3 === 0).map((p) => [+p[0].toFixed(5), +p[1].toFixed(5)]),
     startIndexM: lo * STEP,
+    cutM: Math.round(cutM),
+    crossings,
   };
   results[id] = r;
   fs.writeFileSync(outFile, JSON.stringify(results));
-  console.log(`${id}: ${r.km} km, +${r.ascent} m (router ${r.routerKm} km +${r.routerAscent}), ${r.min}-${r.max} m, twice ${r.twicePct}%, unpaved ${r.unpavedPct}% path ${r.pathPct}% main ${r.majorPct}%`);
+  console.log(`${id}: ${r.km} km${r.cutM ? ' (cut ' + r.cutM + ' m)' : ''}, +${r.ascent} m (router ${r.routerKm} km +${r.routerAscent}), ${r.min}-${r.max} m, twice ${r.twicePct}%, unpaved ${r.unpavedPct}% path ${r.pathPct}% main ${r.majorPct}%`);
+  for (const q of crossings) console.log(`    CROSSING at km ${q.km} and ${q.km2} (${q.at}): ${q.over ? 'over or under a bridge or tunnel' : 'at grade'} ${q.tags.join(' | ')}`);
   for (const q of climbs) console.log(`    at km ${q.startKm}: ${q.km} km +${q.gain} m ${q.avg}% (500 m max ${q.max500}%) top ${q.top}`);
   if (process.env.WHERE) {
     const lo0 = Math.cos(lat0);
