@@ -1330,6 +1330,32 @@ export class TerrainField {
     return this.pads ?? new Float32Array(0);
   }
 
+  /**
+   * Memory: the hairpin bank search keeps its answers per 1 m cell (`legCache`, `coneCache`,
+   * `cutCache`, ...), and nothing ever dropped them. A worker that built a dozen near chunks on
+   * Passo Giau held 2.4 million entries (about 200 MB), and each of the 2-3 workers has its own
+   * field, so a long ride on a hairpin road grew towards a gigabyte. Past CACHE_BUDGET entries
+   * they are dropped, between chunks (`ChunkBuilder.build`) and after the scenery is placed: the
+   * next queries work them out again. About one chunk's worth stays, so a chunk and the ring
+   * round it still share their answers.
+   */
+  trimCaches(budget = CACHE_BUDGET): boolean {
+    if (this.cacheEntries() <= budget) return false;
+    this.legCache.clear();
+    this.coneCache.clear();
+    this.coneFloorCache.clear();
+    this.cutCache.clear();
+    this.bankCache.clear();
+    this.sideCache.clear();
+    this.insideCache.clear();
+    return true;
+  }
+
+  /** Entries held by the caches `trimCaches` drops. */
+  cacheEntries(): number {
+    return this.legCache.size + this.coneCache.size + this.coneFloorCache.size + this.cutCache.size + this.bankCache.size + this.sideCache.size + this.insideCache.size;
+  }
+
   /** Tuck the ground under these walls. Pass the same array on FieldInput for the workers. */
   setWalls(data: Float32Array): void {
     this.walls = data.length ? data : null;
@@ -3228,6 +3254,9 @@ export class TerrainField {
 }
 
 export const TERRAIN_TILE_SIZE = TILE_SIZE;
+
+/** Entries the bank search's caches may hold before `trimCaches` drops them (about one Giau chunk's worth, ~25 MB). */
+export const CACHE_BUDGET = 300_000;
 
 /** For mapArea.test.ts: the polygon tests, big-ring buckets included. */
 export const mapAreaForTest = { compileArea, ringHas, ringEdge };

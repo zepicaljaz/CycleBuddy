@@ -735,6 +735,8 @@ export class ChunkBuilder {
   build(req: ChunkRequest): ChunkResult {
     const { x0, z0, size, segs } = req;
     const field = this.field;
+    // Memory: the field's bank-search caches would otherwise grow with every chunk this worker builds.
+    field.trimCaches();
     const step = size / segs;
     this.prepareShape(x0, z0, size);
     const W = segs + 3; // includes a one-vertex border for curvature
