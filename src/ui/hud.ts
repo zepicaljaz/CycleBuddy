@@ -2,6 +2,7 @@ import { ROAD_GROUP_M } from '../ai/road';
 import type { Racer, RideSim } from '../ai/peloton';
 import type { DeviceManager } from '../ble/devices';
 import type { RideSession } from '../game/session';
+import { climbsFor, lapOrigin } from '../routes/route';
 import type { RideCamera, RideMap } from '../storage/types';
 import { ftpFromTwentyMinutes } from '../training/ftp';
 import { barsHtml } from '../training/workout';
@@ -291,8 +292,9 @@ export class Hud {
         direction: p.direction,
         name: route.def.name,
         lap: session.lap,
-        climbs: route.climbs,
+        climbs: climbsFor(route, p.direction),
         elevationAt: (at) => route.elevationAt(at),
+        origin: lapOrigin(route, p.direction),
       });
       this.text('#h-title', bar.title);
       this.style('#h-bar', 'width', `${bar.frac * 100}%`);
@@ -337,7 +339,10 @@ export class Hud {
       this.text('#h-elev-b', `${Math.round(low)} m`);
     } else {
       markers.push({ s, color: '#ff7f2a', size: 5 });
-      this.chart.draw(route, 0, route.length, markers, { wrap: true, reverse: p.direction < 0 });
+      // The lap from where it is ridden from (`lapOrigin`): backwards that can be below a climb, not the line.
+      const origin = lapOrigin(route, p.direction);
+      if (p.direction < 0) this.chart.draw(route, origin - route.length, origin, markers, { wrap: true, reverse: true });
+      else this.chart.draw(route, origin, origin + route.length, markers, { wrap: true });
       this.text('#h-gaps', '');
       this.text('#h-elev-a', `Lap ${session.lap}`);
       this.text('#h-elev-b', `${(route.length / 1000).toFixed(1)} km`);
@@ -438,22 +443,24 @@ export class Hud {
   // changed, so an unchanged board does not rebuild its DOM and dirty layout.
   /**
    * The big climb banner. A hill climb shows its own climb from start to finish; other rides
-   * show a named climb from 500 m before its foot, riding forward. It stands in for the top
-   * bar, except in a career stage, where that bar carries the stage. A workout has no banner:
-   * the coach panel fills the right side.
+   * show a named climb from 500 m before its foot: riding forward the road's climbs, turned
+   * around their reverse sides. It stands in for the top bar, except in a career stage, where
+   * that bar carries the stage. A workout has no banner: the coach panel fills the right side.
    */
   private updateClimb(session: RideSession): void {
     const { mode, career } = session.config;
     const hillClimb = mode === 'race' && !career;
-    const s = session.route.wrap(session.player.s);
+    const { route } = session;
+    const s = route.wrap(session.player.s);
     const climb = hillClimb
       ? session.config.climb!
-      : mode !== 'train' && session.player.direction > 0 ? climbAhead(session.route.climbs, s) : null;
+      : mode !== 'train' ? climbAhead(climbsFor(route, session.player.direction), s, route.length) : null;
     this.hide('#h-climb', !climb);
     this.hide('#h-top', climb != null && !career);
     if (!climb) return;
-    const along = hillClimb ? session.player.s : s;
-    const at = climbProgress(climb, along, (m) => session.route.elevationAt(m));
+    const at = hillClimb
+      ? climbProgress(climb, session.player.s, (m) => route.elevationAt(m))
+      : climbProgress(climb, s, (m) => route.elevationAt(m), route.length);
     const watts = session.climbPowerOn(climb.id);
     this.text('#h-climb-name', climb.name);
     this.text('#h-climb-starts', at.startsIn > 0 ? `Starts in ${at.startsIn} m` : '');
@@ -464,10 +471,11 @@ export class Hud {
     this.style('#h-climb-fill', 'width', pct);
     this.style('#h-climb-mark', 'left', pct);
     this.text('#h-climb-top', `Summit ${Math.round(climb.summitElevation)} m`);
-    this.updateClimbTime(session, climb, along);
+    this.updateClimbTime(session, climb, Math.max(0, climb.length - at.kmToSummit * 1000));
   }
 
-  private updateClimbTime(session: RideSession, climb: BarClimb & { id: string }, s: number): void {
+  /** The banner's clock, best and gap to the best. `along` is metres ridden up the climb. */
+  private updateClimbTime(session: RideSession, climb: BarClimb & { id: string }, along: number): void {
     const elapsed = session.climbElapsed(climb.id);
     const best = this.bestTime(climb.id);
     this.text('#h-climb-time', elapsed == null ? '--' : formatDuration(elapsed));
@@ -475,13 +483,15 @@ export class Hud {
     let delta: number | null = null;
     if (elapsed != null && best != null) {
       const { route, config } = session;
-      const key = `${route.def.id}|${climb.id}|${climb.start}|${climb.end}|${config.profile.weightKg}`;
+      // Unwrapped the way it is ridden: a reverse side runs toward smaller metres, maybe past 0.
+      const dir = climb.reverse || climb.end < climb.start ? -1 : 1;
+      const key = `${route.def.id}|${climb.id}|${climb.start}|${dir}|${climb.length}|${config.profile.weightKg}`;
       if (this.pace?.key !== key) {
         this.pace = {
           key,
           share: climbShares({
             start: climb.start,
-            end: climb.end,
+            end: climb.start + dir * climb.length,
             massKg: config.profile.weightKg,
             watts: config.profile.ftp,
             gradeAt: (m) => route.gradeAt(m),
@@ -489,7 +499,7 @@ export class Hud {
           }),
         };
       }
-      delta = elapsed - best * this.pace.share(s);
+      delta = elapsed - best * this.pace.share(climb.start + dir * along);
     }
     this.text('#h-climb-delta', delta == null ? '--' : deltaText(delta));
     this.style('#h-climb-delta', 'color', delta == null || Math.round(Math.abs(delta)) === 0 ? '' : delta < 0 ? 'var(--ok)' : 'var(--danger)');

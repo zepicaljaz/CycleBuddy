@@ -1,4 +1,4 @@
-import type { Route } from '../routes/route';
+import { climbAlong, climbsFor, lapOrigin, type Route } from '../routes/route';
 import { gradeColor } from './dom';
 
 /**
@@ -25,11 +25,13 @@ export function drawLoadProfile(
   if (!ctx) return;
   const p = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
   const n = 280;
-  const mirrored = reverse && !span;
-  const start = span?.start ?? 0;
-  const end = span?.end ?? route.length;
-  const len = Math.max(1, end - start);
-  const along = (i: number) => (mirrored ? end - (len * i) / n : start + (len * i) / n);
+  // A span that ends before it starts (a reverse-side hill climb) is drawn the way it is ridden.
+  const mirrored = span ? span.end < span.start : reverse;
+  const dir = mirrored ? -1 : 1;
+  // A whole lap is drawn from where it is ridden from (`lapOrigin`), so no climb is cut in two.
+  const from = span ? span.start : lapOrigin(route, dir);
+  const len = span ? Math.max(1, Math.abs(span.end - span.start)) : route.length;
+  const along = (i: number) => (span ? from + (dir * len * i) / n : route.wrap(from + (dir * len * i) / n));
   const ys: number[] = [];
   let minY = Infinity;
   let maxY = -Infinity;
@@ -43,11 +45,8 @@ export function drawLoadProfile(
   const plotBottom = h - 8 * dpr;
   const plotH = h - 18 * dpr;
   const Y = (y: number) => plotBottom - ((y - base) / chartSpan) * plotH;
-  const highlights = climbHighlightSpans(route, mirrored);
-  const onClimb = (i: number) => {
-    const s = along(i);
-    return highlights.some((c) => s >= c.start && s <= c.end);
-  };
+  // Slice i, judged at its middle.
+  const onClimb = (i: number) => onLapClimb(route, along(i + 0.5), dir);
   const fillSlice = (i: number) => {
     const g = (ys[i + 1] - ys[i]) / (len / n);
     ctx.fillStyle = gradeColor(g);
@@ -104,11 +103,7 @@ export function drawLoadProfile(
     ctx.clip();
     ctx.lineWidth = 1.6 * dpr;
     ctx.strokeStyle = '#ff7f2a';
-    for (const c of highlights) {
-      const chartIndex = (s: number) => ((mirrored ? end - s : s - start) / len) * n;
-      const i0 = Math.max(0, Math.floor(Math.min(chartIndex(c.start), chartIndex(c.end))));
-      const i1 = Math.min(n, Math.ceil(Math.max(chartIndex(c.start), chartIndex(c.end))));
-      if (i1 <= i0) continue;
+    for (const [i0, i1] of climbRuns(onClimb, n)) {
       ctx.beginPath();
       for (let i = i0; i <= i1; i++) {
         const x = (i / n) * w;
@@ -149,54 +144,48 @@ export function profileScale(minY: number, maxY: number): { base: number; span: 
 }
 
 /**
- * Stretches to mark as the climb on a route card.
- * Forwards, those are the named climbs. Backwards, a named climb is a descent,
- * so the mark follows the uphill you actually ride.
+ * Stretches to mark as the climb on a route card, low metre mark first. Forwards, those are the
+ * named climbs; backwards, their reverse sides (a side across the start line is two stretches).
  */
 export function climbHighlightSpans(route: Route, reverse: boolean): { start: number; end: number }[] {
   if (!reverse) return route.climbs.map((c) => ({ start: c.start, end: c.end }));
-  const step = 80;
   const spans: { start: number; end: number }[] = [];
-  let from: number | null = null;
-  let to = 0;
-  let gain = 0;
-  let length = 0;
-  let dip = 0;
-  const commit = () => {
-    if (from === null) return;
-    const start = Math.min(from, to);
-    const end = Math.max(from, to);
-    if (gain >= 40 && length >= 250 && gain / length >= 0.03 && end - start < route.length * 0.85) {
-      spans.push({ start, end });
-    }
-    from = null;
-    gain = 0;
-    length = 0;
-    dip = 0;
-  };
-  // Left to right on the reversed profile: from the end of the lap back to the start.
-  let s = route.length;
-  while (s > 1) {
-    const d = Math.min(step, s);
-    const s2 = s - d;
-    const dy = route.elevationAt(s2) - route.elevationAt(s);
-    if (dy > d * 0.02) {
-      if (from === null) from = s;
-      to = s2;
-      gain += dy;
-      length += d;
-      dip = 0;
-    } else if (from !== null) {
-      dip += d;
-      if (dip > 200) commit();
-    }
-    s = s2;
+  for (const c of route.reverseClimbs) {
+    if (c.end < c.start) spans.push({ start: c.end, end: c.start });
+    else spans.push({ start: 0, end: c.start }, { start: c.end, end: route.length });
   }
-  commit();
   return spans;
 }
 
-/** Side profile for a route card: grade colours, with the climb traced on top. Reverse mirrors the lap. */
+/** Whether s is on a climb timed riding this way round (a reverse side across the start line too). */
+export function onLapClimb(route: Route, s: number, direction: number): boolean {
+  for (const c of climbsFor(route, direction)) {
+    const along = climbAlong(c, s, route.length);
+    if (along >= 0 && along <= c.length) return true;
+  }
+  return false;
+}
+
+/**
+ * The climbs on a chart of `n` slices, as runs of chart points [first, last] for the traced line and
+ * bar. `onClimb(i)` says whether slice i (points i to i + 1) is on a climb.
+ */
+export function climbRuns(onClimb: (i: number) => boolean, n: number): [number, number][] {
+  const runs: [number, number][] = [];
+  let first = -1;
+  for (let i = 0; i < n; i++) {
+    if (onClimb(i)) {
+      if (first < 0) first = i;
+    } else if (first >= 0) {
+      runs.push([first, i]);
+      first = -1;
+    }
+  }
+  if (first >= 0) runs.push([first, n]);
+  return runs;
+}
+
+/** Side profile for a route card: grade colours, with the climb traced on top. Reverse is the lap the other way round, from where that is ridden from. */
 export function drawRouteCard(canvas: HTMLCanvasElement, route: Route, reverse = false, only?: { start: number; end: number }): void {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = Math.max(10, Math.round(canvas.clientWidth * dpr));
@@ -208,9 +197,10 @@ export function drawRouteCard(canvas: HTMLCanvasElement, route: Route, reverse =
   const n = 220;
   // `only` draws that stretch of the road, the way it is ridden up: a real climb without its way down.
   const back = reverse && !only;
-  const from = only?.start ?? 0;
+  const dir = back ? -1 : 1;
+  const from = only ? only.start : lapOrigin(route, dir);
   const length = only ? only.end - only.start : route.length;
-  const along = (i: number) => (back ? length * (1 - i / n) : from + (length * i) / n);
+  const along = (i: number) => (only ? from + (length * i) / n : route.wrap(from + (dir * length * i) / n));
   const ys: number[] = [];
   let minY = Infinity;
   let maxY = -Infinity;
@@ -224,10 +214,10 @@ export function drawRouteCard(canvas: HTMLCanvasElement, route: Route, reverse =
   const bar = 3 * dpr;
   const plotH = h - bar - 4 * dpr;
   const Y = (y: number) => h - bar - 2 * dpr - ((y - base) / span) * plotH;
-  const spans = only ? [only] : climbHighlightSpans(route, back);
+  // Slice i, judged at its middle.
   const onClimb = (i: number) => {
-    const s = along(i);
-    return spans.some((c) => s >= c.start && s <= c.end);
+    const s = along(i + 0.5);
+    return only ? s >= only.start && s <= only.end : onLapClimb(route, s, dir);
   };
   const fillSlice = (i: number) => {
     const g = (ys[i + 1] - ys[i]) / (length / n);
@@ -259,10 +249,7 @@ export function drawRouteCard(canvas: HTMLCanvasElement, route: Route, reverse =
   ctx.strokeStyle = '#ff7f2a';
   ctx.lineJoin = 'round';
   ctx.fillStyle = '#ff7f2a';
-  for (const c of spans) {
-    const chartIndex = (s: number) => (back ? 1 - s / length : (s - from) / length) * n;
-    const i0 = Math.max(0, Math.floor(Math.min(chartIndex(c.start), chartIndex(c.end))));
-    const i1 = Math.min(n, Math.ceil(Math.max(chartIndex(c.start), chartIndex(c.end))));
+  for (const [i0, i1] of climbRuns(onClimb, n)) {
     ctx.beginPath();
     for (let i = i0; i <= i1; i++) {
       const x = (i / n) * w;

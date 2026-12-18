@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { DeviceManager } from '../ble/devices';
 import { ensureTrack, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
-import { getRoute, routeStarts, type Route } from '../routes/route';
-import { getRouteDef } from '../routes/definitions';
+import { getRoute, REVERSE_SIDE_NAME, routeStarts, type Climb, type Route } from '../routes/route';
+import { getRouteDef, ROUTES } from '../routes/definitions';
 import type { Profile } from '../storage/types';
 import { DEFAULT_COLORS } from '../world/riders';
 import { RideSession } from './session';
@@ -161,5 +161,76 @@ describe('climb clock shown while riding', () => {
     const joined = new RideSession({ mode: 'free', route, profile, startS: climb.start + 100, aiCount: 0, seed: 1 });
     for (let i = 0; i < 50; i++) joined.update(0.1, devices);
     expect(joined.climbElapsed(climb.id)).toBeNull();
+  });
+});
+
+describe('riding the lap backwards', () => {
+  /** The shortest reverse side on any loop, so a whole ride over it fits in a test. */
+  function shortSide(): { route: Route; side: Climb } {
+    let best: { route: Route; side: Climb } | null = null;
+    for (const def of ROUTES) {
+      const route = getRoute(def);
+      for (const side of route.reverseClimbs) {
+        if (side.id === side.sideOf || side.length < 400) continue;
+        if (!best || side.length < best.side.length) best = { route, side };
+      }
+    }
+    return best!;
+  }
+
+  it('times a reverse side from its foot to its summit and saves it as its own segment', () => {
+    const { route, side } = shortSide();
+    const ride = new RideSession({ mode: 'free', route, profile, startS: side.start + 30, startDirection: -1, aiCount: 0, seed: 1 });
+    expect(ride.player.direction).toBe(-1);
+    expect(ride.climbElapsed(side.id)).toBeNull();
+    let guard = 0;
+    while (!ride.newEfforts.length && guard++ < 20000) ride.update(0.1, devices);
+    expect(ride.newEfforts).toHaveLength(1);
+    const effort = ride.newEfforts[0];
+    expect(effort.climbId).toBe(side.id);
+    expect(effort.climbId).not.toBe(side.sideOf);
+    expect(effort.climbName.endsWith(REVERSE_SIDE_NAME)).toBe(true);
+    expect(effort.lengthM).toBe(side.length);
+    expect(effort.timeSec).toBeGreaterThan(side.length / 20);
+    expect(ride.summary().reverse).toBe(true);
+  });
+
+  it('counts the climbing power on a reverse side, and none going down a climb', () => {
+    const { route, side } = shortSide();
+    const up = new RideSession({ mode: 'free', route, profile, startS: side.start - 30, startDirection: -1, aiCount: 0, seed: 1 });
+    for (let i = 0; i < 100; i++) up.update(0.1, devices);
+    expect(up.climbPowerOn(side.id)).toBeCloseTo(250);
+    // The same road ridden forward is a descent: nothing is timed or counted.
+    const down = new RideSession({ mode: 'free', route, profile, startS: side.end + 30, aiCount: 0, seed: 1 });
+    for (let i = 0; i < 100; i++) down.update(0.1, devices);
+    expect(down.climbPowerOn(side.id)).toBeNull();
+    expect(down.climbElapsed(side.id)).toBeNull();
+  });
+
+  it('times the way back down a real climb as the climb itself', () => {
+    const route = real('tourmalet-luz');
+    const climb = route.climbs[0];
+    const side = route.reverseClimbs.find((c) => c.sideOf === climb.id)!;
+    expect(side.id).toBe(climb.id);
+    const ride = new RideSession({ mode: 'free', route, profile, startS: side.start + 20, startDirection: -1, aiCount: 0, seed: 1 });
+    for (let i = 0; i < 100; i++) ride.update(0.1, devices);
+    expect(ride.climbElapsed(climb.id)!).toBeGreaterThan(3);
+  });
+
+  it('races a reverse side as a hill climb toward smaller metres', () => {
+    const { route, side } = shortSide();
+    const climb = { ...side, end: side.start - side.length };
+    const race = new RideSession({ mode: 'race', route, climb, profile, aiCount: 4, seed: 1 });
+    expect(race.sim.raceDir()).toBe(-1);
+    expect(race.player.direction).toBe(-1);
+    // Behind the line is at the larger metre mark.
+    expect(race.player.s - side.start).toBeGreaterThanOrEqual(0);
+    expect(race.player.s - side.start).toBeLessThan(12);
+    let guard = 0;
+    while (race.state !== 'finished' && guard++ < 20000) race.update(0.1, devices);
+    expect(race.state).toBe('finished');
+    expect(race.player.officialTime!).toBeGreaterThan(side.length / 20);
+    expect(race.raceClock).toBeLessThan(race.sim.time);
+    expect(race.sim.racers.filter((r) => !r.isPlayer).every((r) => (r.s - side.start) * -1 > 50)).toBe(true);
   });
 });

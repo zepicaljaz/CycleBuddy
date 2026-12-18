@@ -38,7 +38,50 @@ export interface Climb {
   maxGrade: number;
   startElevation: number;
   summitElevation: number;
+  /**
+   * Set on a climb's reverse side: the far side of the col, ridden against the lap (direction -1).
+   * `start` is its foot and `end` its summit, so `start` is the larger metre mark unless the side
+   * crosses the lap's start line. Length, gain and grades are as ridden, uphill.
+   */
+  reverse?: boolean;
+  /** On a reverse side: the id of the climb it is the far side of. */
+  sideOf?: string;
 }
+
+/** Appended to a climb's name for its reverse side. */
+export const REVERSE_SIDE_NAME = ' – Reverse side';
+/** Appended to a ride's title when the lap is ridden backwards. */
+export const REVERSE_RIDE_NAME = ' – Reverse';
+/** Appended to a climb's id for its reverse side. */
+export const REVERSE_SIDE_ID = '-reverse';
+
+// A reverse side counts as a climb by the same bar as a road's own climbs: over 3 % on average.
+const SIDE_MIN_GRADE = 0.03;
+const SIDE_MIN_GAIN = 30;
+const SIDE_MIN_LENGTH = 300;
+/** Rising this far above the lowest point so far ends the way down from a summit. */
+const SIDE_RISE_STOP = 8;
+/** The road climbing this much more within SIDE_TOP_REACH past the summit: no top from the far side. */
+const SIDE_TOP_RISE = 5;
+const SIDE_TOP_REACH = 300;
+/**
+ * Where the road climbs on past a climb's summit, the far side comes down from the real high point,
+ * looked for this far on (never into the next climb): Cap de Falaise's road rises 29 m more in
+ * 600 m before it drops 200 m.
+ */
+const SIDE_TOP_SEARCH = 1500;
+/** A run-in at the foot that rises less than SIDE_RUNIN_GRADE over SIDE_RUNIN_M is road, not climb. */
+const SIDE_RUNIN_GRADE = 0.025;
+const SIDE_RUNIN_M = 400;
+/**
+ * The way down also ends where the road levels out: once the next SIDE_FLAT_M drop less than
+ * SIDE_FLAT_DROP (under 1 %), the lowest point is looked for only SIDE_FLAT_M further. Without it
+ * a long valley floor that sinks a few metres more, with a rise at its far end (Monte Grigio:
+ * 6.5 km down, then 23 km of flat losing 37 m), is counted into the side and its average falls
+ * under 3 %. The flat bit that is kept goes with the run-in.
+ */
+const SIDE_FLAT_M = 3000;
+const SIDE_FLAT_DROP = 15;
 
 interface LocalPoint {
   u: number;
@@ -669,6 +712,11 @@ export class Route {
   /** 1 where the sample is on a hairpin-style section. */
   readonly hairpin: Uint8Array;
   readonly climbs: Climb[];
+  /**
+   * The reverse side of each climb that has one, in the same order as `climbs`: the far side of
+   * the col, climbed when the lap is ridden backwards. Found from the road heights (`buildReverseSide`).
+   */
+  readonly reverseClimbs: Climb[];
   readonly sectionStart: number[];
   readonly bounds: { minX: number; maxX: number; minZ: number; maxZ: number; minY: number; maxY: number };
   /** Real height grids around a track road, loaded before the world is built. Null for generated roads. */
@@ -866,6 +914,11 @@ export class Route {
       if (this.sectionStart[this.section[i]] === undefined) this.sectionStart[this.section[i]] = i * ROUTE_DS;
     }
     this.climbs = def.climbs.map((c) => this.buildClimb(c));
+    this.reverseClimbs = [];
+    for (const c of this.climbs) {
+      const side = this.buildReverseSide(c);
+      if (side) this.reverseClimbs.push(side);
+    }
     if (def.works?.length) this.markWorks(def.works, total);
   }
 
@@ -1096,6 +1149,117 @@ export class Route {
     };
   }
 
+  /**
+   * The far side of a climb, ridden against the lap: from its summit, down the road beyond it to
+   * where the road starts rising again, minus a gentle run-in at the foot. Null when that side is
+   * too gentle to be a climb, or the summit is no top from that side (the road keeps rising past it).
+   * On a real road whose way down is laid onto the way up (`retraceOf`) the far side is the same
+   * tarmac as the climb, so it keeps the climb's id and name: one segment, either way round.
+   */
+  private buildReverseSide(c: Climb): Climb | null {
+    const n = this.count;
+    let top = Math.round(c.end / ROUTE_DS) % n;
+    const back = this.retraceOf;
+    if (back) {
+      // Past the turn at the top, does the road come back down over the climb?
+      for (let k = 10; k * ROUTE_DS <= 1500; k += 10) {
+        const on = back[(top + k) % n];
+        if (on >= 0 && on * ROUTE_DS >= c.start - 40 && on * ROUTE_DS <= c.end + 40) return this.retracedSide(c, back);
+      }
+    }
+    if (this.def.publishedClimbsOnly) return null;
+    const risesOn = (at: number) => {
+      for (let k = 1; k * ROUTE_DS <= SIDE_TOP_REACH; k++) if (this.y[(at + k) % n] - this.y[at] > SIDE_TOP_RISE) return true;
+      return false;
+    };
+    if (risesOn(top)) {
+      // The high point further on, before the road drops off it, and short of the next climb.
+      let gap = SIDE_TOP_SEARCH / ROUTE_DS;
+      for (const o of this.climbs) if (o !== c) gap = Math.min(gap, ((Math.round(o.start / ROUTE_DS) - top) % n + n) % n - 1);
+      let high = top;
+      for (let k = 1; k <= gap; k++) {
+        const i = (top + k) % n;
+        if (this.y[i] > this.y[high]) high = i;
+        else if (this.y[high] - this.y[i] >= SIDE_RISE_STOP) break;
+      }
+      if (risesOn(high)) return null;
+      top = high;
+    }
+    // Down the far side, in lap order, to the lowest point before the road rises again.
+    let low = top;
+    const flat = Math.round(SIDE_FLAT_M / ROUTE_DS);
+    let last = n;
+    for (let step = 1; step < n && step <= last; step++) {
+      const k = (top + step) % n;
+      if (this.y[k] <= this.y[low]) {
+        low = k;
+        if (last === n && this.y[k] - this.y[(k + flat) % n] < SIDE_FLAT_DROP) last = step + flat;
+      } else if (this.y[k] - this.y[low] >= SIDE_RISE_STOP) break;
+    }
+    const samples = (low - top + n) % n;
+    // Ridden from the foot up: `at(j)` is the height j samples above the foot.
+    const at = (j: number) => this.y[(low - j + n) % n];
+    const runIn = Math.round(SIDE_RUNIN_M / ROUTE_DS);
+    let b = 0;
+    while (samples - b > runIn && at(b + runIn) - at(b) < SIDE_RUNIN_GRADE * SIDE_RUNIN_M) b++;
+    const length = (samples - b) * ROUTE_DS;
+    const startIndex = (low - b + n) % n;
+    const gain = this.y[top] - this.y[startIndex];
+    if (length < SIDE_MIN_LENGTH || gain < SIDE_MIN_GAIN || gain / length < SIDE_MIN_GRADE) return null;
+    let maxGrade = 0;
+    const w = 50;
+    for (let j = b; j + w <= samples; j += 5) maxGrade = Math.max(maxGrade, (at(j + w) - at(j)) / (w * ROUTE_DS));
+    return {
+      id: c.id + REVERSE_SIDE_ID,
+      name: c.name + REVERSE_SIDE_NAME,
+      inspiredBy: c.inspiredBy,
+      start: startIndex * ROUTE_DS,
+      foot: low * ROUTE_DS,
+      end: top * ROUTE_DS,
+      length,
+      gain,
+      avgGrade: gain / length,
+      maxGrade,
+      startElevation: this.y[startIndex],
+      summitElevation: this.y[top],
+      reverse: true,
+      sideOf: c.id,
+    };
+  }
+
+  /**
+   * The way back over a retraced climb: the same climb. Ridden backwards it starts where the way
+   * down passes the climb's start line and ends where it passes the summit, or on the summit
+   * itself where the top of the road is a ring ridden once.
+   */
+  private retracedSide(c: Climb, back: Float32Array): Climb | null {
+    const startAt = c.start / ROUTE_DS;
+    const endAt = c.end / ROUTE_DS;
+    let s0 = -1;
+    let s1 = -1;
+    let d0 = Infinity;
+    let d1 = Infinity;
+    for (let i = 0; i < this.count; i++) {
+      if (back[i] < 0) continue;
+      const a = Math.abs(back[i] - startAt);
+      const b = Math.abs(back[i] - endAt);
+      if (a < d0) {
+        d0 = a;
+        s0 = i;
+      }
+      if (b < d1) {
+        d1 = b;
+        s1 = i;
+      }
+    }
+    if (s0 < 0 || d0 * ROUTE_DS > 60) return null;
+    const top = s1 >= 0 && d1 * ROUTE_DS <= 60 ? s1 : Math.round(c.end / ROUTE_DS) % this.count;
+    const length = ((s0 - top + this.count) % this.count) * ROUTE_DS;
+    if (Math.abs(length - c.length) > Math.max(150, c.length * 0.1)) return null;
+    return { ...c, start: s0 * ROUTE_DS, foot: s0 * ROUTE_DS, end: top * ROUTE_DS, length, reverse: true, sideOf: c.id };
+  }
+
+
   wrap(s: number): number {
     return ((s % this.length) + this.length) % this.length;
   }
@@ -1193,17 +1357,21 @@ function loopDist(a: number, b: number, len: number): number {
   return Math.min(d, len - d);
 }
 
-function insideNamedClimb(route: Route, s: number): boolean {
-  return route.climbs.some((c) => s > c.start + 500 && s < c.end - 500);
+/** Well inside one of the climbs timed this way round, not at its foot or summit. */
+function insideNamedClimb(route: Route, s: number, dir: 1 | -1): boolean {
+  return climbsFor(route, dir).some((c) => {
+    const along = climbAlong(c, s, route.length);
+    return along > 500 && along < c.length - 500;
+  });
 }
 
 /** Walk back from a climb foot to the valley it leaves, not a point already on the slope. */
-function snapBottom(route: Route, s: number): number {
+function snapBottom(route: Route, s: number, dir: 1 | -1 = 1): number {
   let best = s;
   let bestY = route.elevationAt(s);
   for (let d = 40; d <= 3000; d += 40) {
-    const p = route.wrap(s - d);
-    if (insideNamedClimb(route, p)) break;
+    const p = route.wrap(s - dir * d);
+    if (insideNamedClimb(route, p, dir)) break;
     const y = route.elevationAt(p);
     if (y < bestY) {
       bestY = y;
@@ -1214,12 +1382,12 @@ function snapBottom(route: Route, s: number): number {
 }
 
 /** Walk forward from a summit marker to the high point, where the descent actually begins. */
-function snapTop(route: Route, s: number): number {
+function snapTop(route: Route, s: number, dir: 1 | -1 = 1): number {
   let best = s;
   let bestY = route.elevationAt(s);
   for (let d = 40; d <= 2500; d += 40) {
-    const p = route.wrap(s + d);
-    if (insideNamedClimb(route, p)) break;
+    const p = route.wrap(s + dir * d);
+    if (insideNamedClimb(route, p, dir)) break;
     const y = route.elevationAt(p);
     if (y > bestY) {
       bestY = y;
@@ -1230,7 +1398,7 @@ function snapTop(route: Route, s: number): number {
 }
 
 /** Valley bottoms and crests. A steady climb or descent has none of these in the middle. */
-function extrema(route: Route, prominence: number): StartCandidate[] {
+function extrema(route: Route, prominence: number, dir: 1 | -1 = 1): StartCandidate[] {
   const n = route.count;
   const y = movingAverage(route.y, 25);
   const half = Math.round(500 / ROUTE_DS);
@@ -1252,7 +1420,7 @@ function extrema(route: Route, prominence: number): StartCandidate[] {
       downR = Math.max(downR, here - at(i + k));
     }
     const s = i * ROUTE_DS;
-    if (insideNamedClimb(route, s)) continue;
+    if (insideNamedClimb(route, s, dir)) continue;
     if (here <= left && here <= right && Math.min(upL, upR) >= prominence) out.push({ s, kind: 'bottom' });
     else if (here >= left && here >= right && Math.min(downL, downR) >= prominence) out.push({ s, kind: 'top' });
   }
@@ -1301,59 +1469,118 @@ function pickSpread(pool: StartCandidate[], len: number, count: number): StartCa
   return picked.sort((a, b) => a.s - b.s);
 }
 
-function startName(c: StartCandidate): string {
+/** `km` is the kilometre the way the lap is ridden: backwards it counts from the start line the other way. */
+function startName(c: StartCandidate, km: number): string {
   if (c.climb) return c.kind === 'bottom' ? `Below ${c.climb}` : `Top of ${c.climb}`;
-  const km = Math.round(c.s / 1000);
   return c.kind === 'bottom' ? `Below a climb · km ${km}` : `Top of a climb · km ${km}`;
 }
 
+/** The climbs a rider times going this way round: the road's climbs forward, their reverse sides backwards. */
+export function climbsFor(route: Route, direction: number): Climb[] {
+  return direction < 0 ? route.reverseClimbs : route.climbs;
+}
+
 /**
- * Climbs in the order and with the grades a rider meets them.
- * Backwards, each named climb is a descent, listed as the reversed profile reads from left to right.
+ * Metres from a climb's start to `s`, ridden the climb's way (its reverse side runs against the lap).
+ * On the climb while 0 ≤ result ≤ its length; negative before the start, over half the rest of the lap.
  */
+export function climbAlong(c: Pick<Climb, 'start' | 'length' | 'reverse'>, s: number, length: number): number {
+  const raw = c.reverse ? c.start - s : s - c.start;
+  const d = ((raw % length) + length) % length;
+  return d > c.length + (length - c.length) / 2 ? d - length : d;
+}
+
+/** Climbs in the order a rider meets them from the lap start: forward the road's climbs, backwards their reverse sides. */
 export function riddenClimbs(route: Route, reverse = false): Climb[] {
   if (!reverse) return route.climbs;
-  return route.climbs
-    .map((c) => ({
-      ...c,
-      start: c.end,
-      foot: c.end,
-      end: c.start,
-      gain: -c.gain,
-      avgGrade: -c.avgGrade,
-      maxGrade: -c.maxGrade,
-      startElevation: c.summitElevation,
-      summitElevation: c.startElevation,
-    }))
-    .sort((a, b) => b.start - a.start || a.name.localeCompare(b.name));
+  const L = route.length;
+  const o = lapOrigin(route, -1);
+  const met = (c: Climb) => (((o - c.start) % L) + L) % L;
+  return [...route.reverseClimbs].sort((a, b) => met(a) - met(b) || a.name.localeCompare(b.name));
+}
+
+const origins = new WeakMap<Route, [number, number]>();
+
+/**
+ * Where a lap ridden this way round starts: the start line, or just below the climb it is partway
+ * up (`clearStart`). Profiles, the climb list and the start points all count from here.
+ */
+export function lapOrigin(route: Route, direction: number): number {
+  let o = origins.get(route);
+  if (!o) {
+    o = [clearStart(route, 0, 1).s, clearStart(route, 0, -1).s];
+    origins.set(route, o);
+  }
+  return direction < 0 ? o[1] : o[0];
 }
 
 /** Five free-ride starts: the loop start, plus feet and summits of climbs. */
-export function routeStarts(route: Route): RouteStart[] {
-  const named: StartCandidate[] = route.climbs.flatMap((c) => [
-    { s: snapBottom(route, c.start), kind: 'bottom' as const, climb: c.name },
-    { s: snapTop(route, c.end), kind: 'top' as const, climb: c.name },
+/** How far before a climb's foot a start moved off that climb stands, at most. */
+const START_LEAD = 150;
+
+/**
+ * Where a ride starting at `s` should start so it never begins partway up a climb it times:
+ * `s` itself when it is on no climb of this direction, otherwise just before that climb's foot
+ * (at most half way back to the summit of the climb before it), so the whole climb is timed.
+ * A reversed lap's start line often lies partway up a reverse side (the far side of the col the
+ * lap ends on).
+ */
+export function clearStart(route: Route, s: number, dir: 1 | -1): { s: number; climb?: Climb } {
+  const L = route.length;
+  const list = climbsFor(route, dir);
+  for (const c of list) {
+    const along = climbAlong(c, s, L);
+    if (!(along > 0 && along < c.length)) continue;
+    let gap = L;
+    for (const o of list) if (o !== c) gap = Math.min(gap, ((((c.start - o.end) * dir) % L) + L) % L);
+    return { s: route.wrap(c.start - dir * Math.min(START_LEAD, gap / 2)), climb: c };
+  }
+  return { s };
+}
+
+export function routeStarts(route: Route, reverse = false): RouteStart[] {
+  const dir: 1 | -1 = reverse ? -1 : 1;
+  const L = route.length;
+  // The lap's own start, unless that is partway up a climb: then just below it.
+  const origin = clearStart(route, 0, dir);
+  /** Metres ridden from the lap's start to s. */
+  const ridden = (s: number) => ((((s - origin.s) * dir) % L) + L) % L;
+  // Backwards, the named starts are the feet and summits of the reverse sides.
+  const named: StartCandidate[] = climbsFor(route, dir).flatMap((c) => [
+    { s: snapBottom(route, c.start, dir), kind: 'bottom' as const, climb: c.name },
+    { s: snapTop(route, c.end, dir), kind: 'top' as const, climb: c.name },
   ]);
-  const awayFromOrigin = (pool: StartCandidate[], gap: number) => pool.filter((c) => loopDist(c.s, 0, route.length) >= gap);
-  let pool = dedupeStarts([...named, ...extrema(route, 8)], route.length, 500);
+  const awayFromOrigin = (pool: StartCandidate[], gap: number) =>
+    dedupeStarts(
+      pool.map((c) => {
+        const moved = clearStart(route, c.s, dir);
+        return moved.climb ? { s: moved.s, kind: 'bottom' as const, climb: moved.climb.name } : c;
+      }),
+      L,
+      250,
+    ).filter((c) => loopDist(c.s, origin.s, L) >= gap);
+  let pool = dedupeStarts([...named, ...extrema(route, 8, dir)], route.length, 500);
   let choices = awayFromOrigin(pool, 1200);
   if (choices.length < 4) {
-    pool = dedupeStarts([...named, ...extrema(route, 5)], route.length, 350);
+    pool = dedupeStarts([...named, ...extrema(route, 5, dir)], route.length, 350);
     choices = awayFromOrigin(pool, 1200);
   }
-  if (choices.length < 4) choices = awayFromOrigin(dedupeStarts([...named, ...extrema(route, 3)], route.length, 250), 700);
-  const picked = [{ s: 0, kind: 'bottom' as const }, ...pickSpread(choices, route.length, 4)];
+  if (choices.length < 4) choices = awayFromOrigin(dedupeStarts([...named, ...extrema(route, 3, dir)], route.length, 250), 700);
+  const spread = pickSpread(choices, route.length, 4);
+  // Listed in the order the lap meets them.
+  spread.sort((a, b) => ridden(a.s) - ridden(b.s));
+  const picked: StartCandidate[] = [{ s: origin.s, kind: 'bottom' as const, climb: origin.climb?.name }, ...spread];
   const counts = new Map<string, number>();
-  const names = picked.map(startName);
+  const names = picked.map((c) => startName(c, Math.round(ridden(c.s) / 1000)));
   for (const name of names.slice(1)) counts.set(name, (counts.get(name) ?? 0) + 1);
   const seen = new Map<string, number>();
   return picked.map((c, i) => {
-    if (i === 0) return { name: 'Kilometre 0', s: 0 };
+    if (i === 0) return { name: origin.climb ? names[0] : 'Kilometre 0', s: origin.s };
     let name = names[i];
     if ((counts.get(name) ?? 0) > 1) {
       const n = (seen.get(name) ?? 0) + 1;
       seen.set(name, n);
-      name = `${name} · km ${Math.round(c.s / 1000)}`;
+      name = `${name} · km ${Math.round(ridden(c.s) / 1000)}`;
     }
     return { name, s: c.s };
   });
@@ -1405,6 +1632,7 @@ export function excerptRoute(route: Route, fromS: number, toS: number): { route:
     section: Uint8Array;
     hairpin: Uint8Array;
     climbs: Route['climbs'];
+    reverseClimbs: Route['reverseClimbs'];
     sectionStart: number[];
     bounds: Route['bounds'];
     retraceOf: Route['retraceOf'];
@@ -1429,6 +1657,7 @@ export function excerptRoute(route: Route, fromS: number, toS: number): { route:
   out.workDepth = route.workDepth ? cut(route.workDepth) : null;
   out.workIndex = route.workIndex ? route.workIndex.slice(fromIndex, toIndex + 1) : null;
   data.climbs = [];
+  data.reverseClimbs = [];
   data.sectionStart = [];
   for (let i = 0; i < count; i++) {
     if (data.sectionStart[data.section[i]] === undefined) data.sectionStart[data.section[i]] = i * ROUTE_DS;

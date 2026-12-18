@@ -7,7 +7,7 @@ physics, AI, world and HUD read.
 
 ## What lives here
 - `types.ts`: `RouteDef`, `SectionDef`, `SectionStyle` (straight, winding, hairpins, traced), `ClimbDef`, `TrackDef`, `DemGrid`, scenery, towns and `RoadWork` (tunnel, gallery, bridge, toll booth).
-- `route.ts`: `Route` (turtle path or `trackPath`, grades, loop closing, climbs, reverse travel), `getRoute` (cached by id), `routeStarts`, `riddenClimbs`, `excerptRoute`. Structures: `Route.works`, per sample `work` / `workDepth` / `workIndex` (null on a road without tunnels, galleries or bridges; the way down is marked like the way up), `coveredAt(s)`, `nearWork(route, i, reach)`.
+- `route.ts`: `Route` (turtle path or `trackPath`, grades, loop closing, climbs, reverse sides, reverse travel), `getRoute` (cached by id), `routeStarts` (forward or reversed), `riddenClimbs`, `climbsFor(route, direction)`, `climbAlong` (metres from a climb's start, either way, across the start line), `excerptRoute`. Structures: `Route.works`, per sample `work` / `workDepth` / `workIndex` (null on a road without tunnels, galleries or bridges; the way down is marked like the way up), `coveredAt(s)`, `nearWork(route, i, reach)`.
 - `corners.ts`: corner braking. `cornerTable(route)` (cached per `Route` in a `WeakMap`): per sample and direction, the fastest a rider may go for the bends ahead. `RideSim.brakeForBends` applies it to every rider each step. Rules and numbers: `docs/AI_DESCENDING.md` → D.
 - `retrace.ts`: on a real road the way down is laid onto the way up (`layOntoRoad`, `Route.retraceOf`), so it is one road to draw. Rules in `docs/REAL_ROADS.md` → "One road up and down".
 - `sections.ts`: section helpers: `climb`, `profile`, `steady`, `level`, `rolling`, `descent`, `lakeside`; styles `bend`, `winding`, `hairpins`, `larchBends`.
@@ -26,6 +26,8 @@ physics, AI, world and HUD read.
 - Trainer limit: every sample stays under 16 % (`route.test.ts`). Descents are capped at -15.2 % when scaled.
 - At most 255 sections (section index is a `Uint8Array`). Grades within ±30 %.
 - `ClimbDef.inspiredBy` says in plain words what a climb is modelled on. Never a race trademark as a name.
+- Reverse sides (`Route.reverseClimbs`, `buildReverseSide`): each climb's far side, ridden against the lap. `reverse: true`, `start` = its foot (the larger metre mark unless it crosses the start line), `end` = the summit, id `<climb id>-reverse`, name `<climb> – Reverse side`. Found from the built road's heights, over 3 % or none: down to the lowest point before an 8 m rise or a 3 km valley floor, from the real high point when the road climbs on past the summit (so a side's `end` can lie past its climb's). A way down laid onto the way up (`retraceOf`) is the same climb: same id and name. `RouteDef.publishedClimbsOnly` (real climbs and real stages) gives no other reverse side: their ways down have no published profile. How and why: `docs/REVERSE_SIDES.md`. Changing the thresholds moves saved segments: a side's length changes, and old times stop counting as bests (`sameClimbLength`).
+- No start point is partway up a climb of its direction (`clearStart`): a reversed lap whose start line is on a reverse side starts just below that side's foot, named "Below <side>" instead of "Kilometre 0" (`reverseSides.test.ts`). `lapOrigin(route, direction)` is that point (cached per route): the climb order (`riddenClimbs`), start-point kilometres, profiles and the top bar count from it.
 - `Climb.start` is where both ride modes time from. `ClimbDef.startFrac` moves it past a gentle run-in; `Climb.foot` stays at the bottom of the road section.
 - Real climb gradients come only from published profiles with sources (`real/`). Generated loops are fictional; don't put a real climb's name on one.
 - `Route.sample(s, out)` and `place(s, lateral, out)` take an `out` object. In per-frame or per-step code pass a reused one; don't allocate. See `docs/PERFORMANCE.md`.
@@ -42,6 +44,7 @@ physics, AI, world and HUD read.
 3. Point a calendar stage at the segment id in `src/career/calendar.ts` (`segmentById` throws on an unknown id). Run `npx vitest run src/career/career.test.ts src/routes/route.test.ts`.
 
 ## Tests
+- `npx vitest run src/routes/reverseSides.test.ts`: every road's reverse sides climb over 3 % from start to summit, have their own ids (or the climb's on a retraced road), are listed in riding order; most loop climbs have one. `PRINT_SIDES=1` prints both sides of every climb (the table Domen checks after a threshold change).
 - `npx vitest run src/routes/route.test.ts`: every loop in `ROUTES`: length 12–90 km, closes in position and elevation, under 16 %, climbs match their sections (±6 %), 5 distinct start points, reversible, never folds or crosses itself, roads above water, every loop in exactly one landscape.
 - Real roads: `npx vitest run src/routes/real` (see `real/CLAUDE.md`).
 

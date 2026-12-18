@@ -1,5 +1,5 @@
 import type { RoadBody, RoadFeature, RoadPlan, RoadStarter } from '../ai/road';
-import { canEnter, climbScoresOnStage, formatDate, monthsFor, punchyStage, raceById, raceEnd, RACES, risesOnCourse, sharesDay, segmentFinish, segmentKind, stageCourse, stageKm, type RaceDef, type RaceStage } from './calendar';
+import { canEnter, climbScoresOnStage, formatDate, monthsFor, punchyStage, raceById, raceEnd, RACES, reverseSideName, risesOnCourse, sharesDay, segmentFinish, segmentKind, stageCourse, stageKm, type RaceDef, type RaceStage } from './calendar';
 import { buildOffers, cybPoints, FINISH_POINTS, finishJerseyPoints, offerPoints } from './classify';
 import { seasonSnapshot, seasonUpdate, type SeasonUpdate } from './progress';
 import { nationColors, paintKits, type PaintContext } from './jerseys';
@@ -243,7 +243,7 @@ function roadFeatures(stage: RaceStage, oneDay = false): RoadFeature[] {
       features.push({
         s: climb.top - dir * 12,
         kind: 'kom',
-        name: climb.name,
+        name: reverseSideName(route, climb.name),
         points: komPoints(climb.length, climb.avgGrade),
         awarded: false,
         scored: [],

@@ -286,6 +286,7 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
   const places = t.towns ?? (t.town ? [t.town] : [{ name: c.side, fromM: 0, toM: 800 }]);
   return {
     id: c.id,
+    publishedClimbsOnly: true,
     name: c.name,
     description: c.description,
     difficulty: realRoadDifficulty(c),
@@ -350,6 +351,7 @@ export function realClimbRoute(c: RealClimb): RouteDef {
   const relief = c.summitElevation - c.startElevation;
   return {
     id: c.id,
+    publishedClimbsOnly: true,
     name: c.name,
     description: c.description,
     difficulty: difficultyFor(gain),
@@ -530,6 +532,7 @@ export function realStageRoute(stage: RealStage, climbs: Map<string, RealClimb>)
   const maxElev = Math.max(stage.startElevation, ...[...climbs.values()].filter((c) => marks.some((m) => m.climbId === c.id)).map((c) => c.summitElevation));
   const def: RouteDef = {
     id: `stage-${stage.id}`,
+    publishedClimbsOnly: true,
     name: stage.name,
     description: stage.description,
     difficulty: difficultyFor(gain / Math.max(1, climbDefs.length) + (stage.terrain === 'mountain' ? 600 : 0)),

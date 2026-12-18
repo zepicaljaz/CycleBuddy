@@ -45,7 +45,7 @@ export interface Hairpin {
   idx: number;
   /** -1: the outside of the bend is on the left of the rider, +1 on the right. */
   outside: -1 | 1;
-  /** First and last sample of the bend. */
+  /** First and last sample of the bend, in riding order: on a reverse side `from` is the larger index (or across the start line). */
   from: number;
   to: number;
   /** Number on the sign. The last bend before the summit is 1. */
@@ -54,19 +54,31 @@ export interface Hairpin {
 
 /**
  * Bends that turn more than ~120° within ~100 m, found from the road itself. Numbered
- * down toward the summit: the first one a rider meets carries the highest number.
+ * down toward the summit: the first one a rider meets carries the highest number. A reverse
+ * side is walked against the lap, its bends seen the way its riders meet them.
  */
 export function findHairpins(route: Route, climb: Climb): Hairpin[] {
-  const i0 = Math.max(2, Math.floor(climb.foot / ROUTE_DS));
-  const i1 = Math.min(route.count - 3, Math.floor(climb.end / ROUTE_DS));
-  const n = i1 - i0 + 1;
+  const back = climb.reverse === true;
+  const count = route.count;
+  let i0: number;
+  let n: number;
+  if (back) {
+    i0 = Math.floor(climb.foot / ROUTE_DS) % count;
+    n = ((i0 - Math.floor(climb.end / ROUTE_DS)) % count + count) % count + 1;
+  } else {
+    i0 = Math.max(2, Math.floor(climb.foot / ROUTE_DS));
+    n = Math.min(count - 3, Math.floor(climb.end / ROUTE_DS)) - i0 + 1;
+  }
   if (n < 10) return [];
+  /** The route sample k steps up the climb. */
+  const at = back ? (k: number) => (((i0 - k) % count) + count) % count : (k: number) => i0 + k;
+  const heading = (k: number) => (back ? Math.atan2(-route.tz[at(k)], -route.tx[at(k)]) : Math.atan2(route.tz[at(k)], route.tx[at(k)]));
   // Unwrapped heading. A positive change turns toward the rider's right.
   const ang = new Float64Array(n);
-  let prev = Math.atan2(route.tz[i0], route.tx[i0]);
+  let prev = heading(0);
   ang[0] = prev;
   for (let k = 1; k < n; k++) {
-    const a = Math.atan2(route.tz[i0 + k], route.tx[i0 + k]);
+    const a = heading(k);
     let d = a - prev;
     while (d > Math.PI) d -= Math.PI * 2;
     while (d < -Math.PI) d += Math.PI * 2;
@@ -78,7 +90,8 @@ export function findHairpins(route: Route, climb: Climb): Hairpin[] {
   const turning = (k: number) => k >= span && k < n - span && Math.abs(ang[k + span] - ang[k - span]) > (span * 2 * ROUTE_DS) / 45;
   const out: (Hairpin & { turn: number })[] = [];
   // A real road with a published hairpin count: take a looser look, then keep the sharpest ones.
-  const known = route.def?.track?.hairpinCount ?? 0;
+  // The count is for the published climb, not for its reverse side.
+  const known = back ? 0 : route.def?.track?.hairpinCount ?? 0;
   const minTurn = ((known ? 100 : 120) * Math.PI) / 180;
   const maxLength = known ? 130 : 110;
   let k = span;
@@ -105,12 +118,12 @@ export function findHairpins(route: Route, climb: Climb): Hairpin[] {
     if (Math.abs(total) > minTurn && length < maxLength) {
       let apex = a;
       while (apex < b && Math.abs(ang[apex] - ang[a]) < Math.abs(total) / 2) apex++;
-      out.push({ idx: i0 + apex, outside: total > 0 ? -1 : 1, from: i0 + a, to: i0 + b, number: 0, turn: Math.abs(total) });
+      out.push({ idx: at(apex), outside: total > 0 ? -1 : 1, from: at(a), to: at(b), number: 0, turn: Math.abs(total) });
     }
     k = end + 1;
   }
   // Most climbs count down to 1 at the top; some (Vršič) count up from the foot.
-  const up = route.def?.track?.hairpins === 'up';
+  const up = !back && route.def?.track?.hairpins === 'up';
   let pins = out;
   if (known && pins.length > known) {
     // The numbered bends are on the climb itself. A corner in the flat streets
@@ -131,7 +144,10 @@ export function findHairpins(route: Route, climb: Climb): Hairpin[] {
 /** One atlas cell, in pixels. Bornes and hairpin plates take one, a summit sign two side by side. */
 const CELL_W = 160;
 const CELL_H = 200;
-const COLS = 6;
+// Twelve signs a row: a loop with many climbs (Cielo, both ways round) stays well under the
+// 8192-pixel texture height many laptop GPUs allow.
+const COLS = 12;
+const SIGN_ATLAS_W = 2048;
 const ATLAS_W = 1024;
 
 interface Cell {
@@ -166,12 +182,12 @@ class Atlas {
     if (!this.slots.length) return null;
     const height = (this.row + 1) * CELL_H;
     const canvas = document.createElement('canvas');
-    canvas.width = ATLAS_W;
+    canvas.width = SIGN_ATLAS_W;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, ATLAS_W, height);
+    ctx.fillRect(0, 0, SIGN_ATLAS_W, height);
     for (const d of this.draws) d(ctx);
     // A two-pixel inset keeps mipmaps from bleeding the neighbouring sign in.
     const inset = 2;
@@ -180,8 +196,8 @@ class Atlas {
       const x1 = (s.col + s.span) * CELL_W - inset;
       const y0 = s.row * CELL_H + inset;
       const y1 = (s.row + 1) * CELL_H - inset;
-      s.cell.u0 = x0 / ATLAS_W;
-      s.cell.u1 = x1 / ATLAS_W;
+      s.cell.u0 = x0 / SIGN_ATLAS_W;
+      s.cell.u1 = x1 / SIGN_ATLAS_W;
       // Canvas textures are flipped on upload: canvas top is v = 1.
       s.cell.v1 = 1 - y0 / height;
       s.cell.v0 = 1 - y1 / height;
@@ -334,50 +350,73 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
       graffiti.push(...planRoadPaint(span.from, span.to, route.def.seed + Math.round(span.from), 'race', span.flip));
     }
   }
-  for (const climb of route.climbs) {
+  // A reverse side is the far side of a col, ridden against the lap: it gets its own plates,
+  // summit sign and kilometre stones, on its riders' side of the road. One that is the same road
+  // as its climb (a real climb's way back down) already has them.
+  const sides = route.reverseClimbs.filter((c) => c.id !== c.sideOf);
+  for (const climb of [...route.climbs, ...sides]) {
+    const dir: 1 | -1 = climb.reverse ? -1 : 1;
+    const count = route.count;
+    /** The route sample k steps along the way this climb is ridden from `from`. */
+    const step = (from: number, k: number) => (dir > 0 ? from + k : (((from - k) % count) + count) % count);
+    // Signs carry the col's name: a reverse side's own name is for the timing screens.
+    const colName = climb.reverse ? route.climbs.find((c) => c.id === climb.sideOf)?.name ?? climb.name : climb.name;
+    // The rider's right, in the road's own sideways direction.
+    const right = dir;
+    const rightSide: 0 | 1 = dir > 0 ? 1 : 0;
+
     // Hairpins: a numbered plate on a post at the outside of each bend, facing the way in.
     const pins = findHairpins(route, climb);
     for (const pin of pins) {
       // No plate on a bridge or in a tunnel's mouth.
       if (nearWork(route, pin.idx, 6)) continue;
-      const into = idxAt((pin.from - 12) * ROUTE_DS);
+      const into = idxAt((pin.from - dir * 12) * ROUTE_DS);
+      const lateral = pin.outside * right * (H + 1.55);
+      const bend = (((pin.to - pin.from) * dir) % count + count) % count;
+      const inBend = (i: number) => ((((i - pin.from) * dir) % count) + count) % count <= bend;
       // At the bend's apex, or the nearest spot round the bend clear of a side road.
-      const at = [0, 1, -1, 2, -2, 3, -3, 4, -4].map((d) => pin.idx + d).find((i) => i >= pin.from && i <= pin.to && !inMouth(i, pin.outside * (H + 1.55)));
+      const at = [0, 1, -1, 2, -2, 3, -3, 4, -4].map((d) => step(pin.idx, d)).find((i) => (dir > 0 ? i >= pin.from && i <= pin.to : inBend(i)) && !inMouth(i, lateral));
       if (at === undefined) continue;
-      const board = boardAt(at, pin.outside * (H + 1.55), { x: route.x[into], z: route.z[into] });
+      const board = boardAt(at, lateral, { x: route.x[into], z: route.z[into] });
       const cell = atlas.add(1, paintHairpin(pin.number, route.y[pin.idx], paintedNames[Math.floor(rng() * paintedNames.length)]));
       // The post stands just behind the plate, not through it.
       addPost(board.x - board.nx * 0.08, board.z - board.nz * 0.08, board.y + 2.2);
       backs.push({ board, w: 0.74, h: 0.92, lift: 1.72, color: 0xe9e9e6 });
       faces.push({ board, w: 0.7, h: 0.88, lift: 1.72, cell });
       // Mark the bend's outside for a stone wall.
-      const side = pin.outside > 0 ? 1 : 0;
-      for (let i = pin.from - 6; i <= pin.to + 6; i++) if (i >= 0 && i < route.count) walls[side][i] = 2;
+      const side = pin.outside * right > 0 ? 1 : 0;
+      for (let k = -6; k <= bend + 6; k++) {
+        const i = dir > 0 ? pin.from + k : step(pin.from, k);
+        if (i >= 0 && i < count) walls[side][i] = 2;
+      }
     }
 
     // Summit sign: two posts, brown board, past the line on the right.
     {
-      const past = [30, 36, 42, 48, 54, 60, 24, 18].find((d) => !inMouth(idxAt(climb.end + d), H + 2.3) && !inMouth(idxAt(climb.end + d), H + 3.1)) ?? 30;
-      const idx = idxAt(climb.end + past);
-      const back = idxAt(climb.end - 10);
-      const board = boardAt(idx, H + 2.3, { x: route.x[back], z: route.z[back] });
+      const past = [30, 36, 42, 48, 54, 60, 24, 18].find((d) => !inMouth(idxAt(climb.end + dir * d), right * (H + 2.3)) && !inMouth(idxAt(climb.end + dir * d), right * (H + 3.1))) ?? 30;
+      const idx = idxAt(climb.end + dir * past);
+      const back = idxAt(climb.end - dir * 10);
+      const board = boardAt(idx, right * (H + 2.3), { x: route.x[back], z: route.z[back] });
       const rx = board.nz;
       const rz = -board.nx;
       for (const k of [-0.68, 0.68]) addPost(board.x + rx * k - board.nx * 0.08, board.z + rz * k - board.nz * 0.08, board.y + 2.5);
       const altitude = route.elevationAt(climb.end);
       backs.push({ board, w: 1.72, h: 0.9, lift: 2.05, color: 0x4a2f1e });
-      faces.push({ board, w: 1.66, h: 0.84, lift: 2.05, cell: atlas.add(2, paintSummit(climb.name, altitude)) });
+      faces.push({ board, w: 1.66, h: 0.84, lift: 2.05, cell: atlas.add(2, paintSummit(colName, altitude)) });
     }
 
-    // Free rides paint the whole climb. Races already did, from the foot up.
+    // Free rides paint the whole climb. Races already did, from the foot up. On a reverse side
+    // the letters turn round to face its riders (one that crosses the start line stays bare).
     if (!writing && isBigClimb(climb)) {
-      graffiti.push(...planRoadPaint(climb.start + 30, climb.end - 25, route.def.seed + Math.round(climb.start), 'ride'));
+      if (dir > 0) graffiti.push(...planRoadPaint(climb.start + 30, climb.end - 25, route.def.seed + Math.round(climb.start), 'ride'));
+      else if (climb.end < climb.start) graffiti.push(...planRoadPaint(climb.end + 25, climb.start - 30, route.def.seed + 17 + Math.round(climb.start), 'ride', true));
     }
 
     // Stone walls above steep drops anywhere on the climb's road, the run-in to the start line too.
-    const i0 = idxAt(climb.foot);
-    const i1 = idxAt(climb.end);
-    for (let i = i0; i <= i1; i++) {
+    const i0 = idxAt(dir > 0 ? climb.foot : climb.end);
+    const span = dir > 0 ? idxAt(climb.end) - i0 : ((idxAt(climb.foot) - i0) % count + count) % count;
+    for (let k = 0; k <= span; k++) {
+      const i = (i0 + k) % count;
       for (const side of [0, 1] as const) {
         const sign = side ? 1 : -1;
         const ox = route.x[i] - route.tz[i] * sign * (H + 8);
@@ -390,19 +429,20 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
 
     // Kilometre bornes: one per whole kilometre to the summit, on the right verge, facing down the road.
     if (climb.length >= BORNE_MIN_LENGTH) {
-      for (let km = Math.floor((climb.end - climb.foot) / 1000); km >= 1; km--) {
-        const s = climb.end - km * 1000;
-        if (s < climb.foot + 150) continue;
-        const grade = (route.elevationAt(Math.min(climb.end, s + 1000)) - route.elevationAt(s)) / Math.min(1000, climb.end - s);
+      const road = dir > 0 ? climb.end - climb.foot : ((climb.foot - climb.end) % route.length + route.length) % route.length;
+      for (let km = Math.floor(road / 1000); km >= 1; km--) {
+        if (km * 1000 > road - 150) continue;
+        const s = climb.end - dir * km * 1000;
+        const grade = (route.elevationAt(s + dir * 1000) - route.elevationAt(s)) / 1000;
         let idx = idxAt(s);
         // On a bridge, in a tunnel or in a side road's mouth the stone stands just past it.
-        for (let tries = 0; tries < 400 && (nearWork(route, idx, 4) || inMouth(idx, H + 0.55)); tries++) idx = (idx + 1) % route.count;
-        const back = idxAt(idx * ROUTE_DS - 20);
+        for (let tries = 0; tries < 400 && (nearWork(route, idx, 4) || inMouth(idx, right * (H + 0.55))); tries++) idx = step(idx, 1) % count;
+        const back = idxAt(idx * ROUTE_DS - dir * 20);
         // On the verge, or tucked in front of a stone wall where there is one.
-        const board = boardAt(idx, walls[1][idx] ? H + 0.24 : H + 0.55, { x: route.x[back], z: route.z[back] });
+        const board = boardAt(idx, right * (walls[rightSide][idx] ? H + 0.24 : H + 0.55), { x: route.x[back], z: route.z[back] });
         board.y -= 0.12;
         bornes.push({ board, grade });
-        const cell = atlas.add(1, paintBorne(climb.name, km, grade));
+        const cell = atlas.add(1, paintBorne(colName, km, grade));
         faces.push({ board, w: 0.44, h: 0.6, lift: 0.43, cell });
       }
     }

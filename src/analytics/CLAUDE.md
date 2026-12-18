@@ -12,6 +12,7 @@ Training numbers after a ride: overview, fitness/fatigue/form, power curve and z
 Wired from `game/app.ts` (`loadAnalytics`, `paintAnalytics`, `loadRangePower`).
 
 ## Rules
+- A climb's reverse side is its own segment (`<id>-reverse`, "<climb> – Reverse side"), sorted next to the climb by name. A real climb's way back down is the same segment as the climb. `RideSummary.reverse` marks a ride that set off against the lap.
 - The page is a lazy chunk: `app.ts` loads it with `import('../analytics/view')` and `import('../analytics/model')` on first open. Outside this folder use `import type` only; a value import from here pulls the whole page into the game bundle.
 - Pure functions. Pass `now: Date` in (it is on `AnalyticsState`); no `new Date()` or `Date.now()` inside metrics, model or view, so tests and screens stay deterministic.
 - Zones come from `ZONES` in `training/workout.ts`. Don't define a second zone table.

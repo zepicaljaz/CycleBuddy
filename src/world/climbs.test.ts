@@ -57,6 +57,27 @@ describe('findHairpins', () => {
     ]);
     expect(findHairpins(route, climbOver(route))).toEqual([]);
   });
+
+  it("numbers a reverse side's bends the way its riders meet them", () => {
+    const route = path([
+      { straight: 200 },
+      { turnDeg: 175, radius: 15 },
+      { straight: 160 },
+      { turnDeg: -175, radius: 15 },
+      { straight: 160 },
+      { turnDeg: 170, radius: 16 },
+      { straight: 200 },
+    ]);
+    const top = (route.count - 1) * ROUTE_DS;
+    const side = { start: top, foot: top, end: 0, length: top, reverse: true } as Climb;
+    const pins = findHairpins(route, side);
+    expect(pins.map((p) => p.number)).toEqual([3, 2, 1]);
+    // Ridden the other way, each right-hand bend is a left-hander.
+    expect(pins.map((p) => p.outside)).toEqual([1, -1, 1]);
+    // Met from the far end first, each bend entered at its larger index.
+    expect(pins[0].idx).toBeGreaterThan(pins[2].idx);
+    for (const p of pins) expect(p.from).toBeGreaterThan(p.to);
+  });
 });
 
 describe('gradeBand', () => {

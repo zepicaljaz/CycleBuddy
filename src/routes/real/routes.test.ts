@@ -95,7 +95,7 @@ describe('real routes: the road', () => {
           expect(c.start).toBeGreaterThan(200);
           expect(c.end).toBeLessThan(route.length);
         }
-        expect(riddenClimbs(route, true).length).toBe(route.climbs.length);
+        expect(riddenClimbs(route, true).length).toBe(route.reverseClimbs.length);
         expect(routeStarts(route)[0].s).toBe(0);
       });
 

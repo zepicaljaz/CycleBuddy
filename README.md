@@ -118,6 +118,7 @@ cyclebuddy/
 ├── logo/                      Logo source files
 ├── docs/REAL_ROADS.md         How real roads are built
 ├── docs/WORLD_OBJECTS.md      Fields, vineyards, hayracks, power lines, wind turbines, railways, desert rocks, road signs: rules and which world gets what
+├── docs/REVERSE_SIDES.md      Reverse sides: how each climb's far side is found and timed, and the table of both sides
 ├── docs/FREE_RIDE_LOOPS.md    Plan: 10 famous real routes (not built) and 13 landscape loops on real roads (built); research data in data/loops/
 ├── docs/FREE_RIDE_REPLACEMENTS.html  Suggested real roads for 14 of the 15 generated Free ride loops still offered (Mirror Lake stays): same length and same side profile as the old loop, top and side views before and after, dark by default; also the Desert canyon look with pictures (built by data/loops/replacements/build-doc.mjs; research files in that folder: fit.mjs, mae.mjs, reuse.mjs, needles.mjs and turns.mjs check a line, ringloop.mjs makes a ring of waypoints, prep.mjs + addconfigs.mjs turn a pick into a loop config and its planned profile (newloops.mjs holds the names), checkbuilt.mjs, gains.mjs and findneedles.mjs (spurs.json) check the built loops (boost.json), canyon-*.jpg are the Desert look pictures)
 ├── docs/CAREER_RACING.md      How a Career road race is raced: breaks, chase, climbs, sprints
@@ -173,7 +174,7 @@ cyclebuddy/
 
 | File | What it does |
 |---|---|
-| `routes/route.ts` | A route: samples a loop every 2 m, smooths the grade, finds the climbs, reverse travel |
+| `routes/route.ts` | A route: samples a loop every 2 m, smooths the grade, finds the climbs and each climb's reverse side (the far side of the col, timed when the lap is ridden backwards; see `docs/REVERSE_SIDES.md`), reverse travel |
 | `routes/corners.ts` | Corner braking: the speed each bend allows and the braking before it, per route and direction, for every rider |
 | `routes/retrace.ts` | Real roads: lays the way down onto the way up, so the road is drawn once |
 | `routes/definitions.ts`, `moreWorlds.ts`, `careerWorlds.ts` | Every loop's definition (sections, styles, towns) |
@@ -191,8 +192,8 @@ cyclebuddy/
 | `world.ts` | Owns the scene: camera modes, the per-frame update, race finish and crowd |
 | `graphics.ts` | Renderer, quality presets, post-processing, dynamic resolution during rides |
 | `terrain.ts`, `terrainChunk.ts`, `terrainWorker.ts`, `terrainField.ts` | Terrain tiles built in workers with levels of detail and trees; the height field (with real elevation and land cover for real roads; colour and props from the cover map, see `docs/REAL_ROADS.md` → Land cover at runtime, tests in `terrainCover.test.ts`) |
-| `scenery.ts` | Roadside: towns, fences (culled per 500 m cell), race crowd (culled per 400 m cell), finish, signs |
-| `climbs.ts` | Climb furniture: km bornes, hairpin numbers, stone walls, graffiti |
+| `scenery.ts` | Roadside: towns, fences (culled per 500 m cell), race crowd (culled per 400 m cell), finish, signs, climb arches (`planArches`, both directions) |
+| `climbs.ts` | Climb furniture: km bornes, hairpin numbers, stone walls, graffiti, on climbs and their reverse sides |
 | `riders.ts`, `riderBody.ts`, `riderHips.ts`, `riderArms.ts`, `riderTorso.ts`, `bikes.ts` | Instanced riders with three levels of detail; body and bike; the skinned shorts and thighs (one piece, bent at the hips in the vertex shader); sleeves grown out of the jersey and each bare arm one piece to the fingertips; the torso the jersey is lofted from, as a distance field to blend into |
 | `riderHead.ts` | The rider's head: face, ears, hair, vented helmet with straps and cradle, wraparound glasses (fit checked by `riderHead.test.ts`) |
 | `riderPick.ts` | Which rider is under the mouse, found on screen without raycasting |
