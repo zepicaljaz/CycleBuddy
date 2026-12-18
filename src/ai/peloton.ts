@@ -256,7 +256,8 @@ export class RideSim {
     }
     this.order = [...this.racers];
     if (isFinite(opts.finishS)) {
-      for (const r of this.racers) if (r.s >= opts.startS) r.startTime = 0;
+      const dir = this.raceDir();
+      for (const r of this.racers) if ((r.s - opts.startS) * dir >= 0) r.startTime = 0;
     }
   }
 
@@ -546,11 +547,14 @@ export class RideSim {
     // The bunch lines up on the right. The left lane stays free for oncoming cars.
     ai.sort((a, b) => b.wkg - a.wkg);
     const grid = [...ai.slice(0, perRow), this.player, ...ai.slice(perRow)];
+    // A reverse-side hill climb runs toward smaller metres: the grid faces that way.
+    const dir = this.raceDir();
     grid.forEach((r, i) => {
       const row = Math.floor(i / perRow);
       const col = i % perRow;
-      r.s = this.opts.startS - 1 - row * 2.0;
-      r.lat = 0.55 + col * 0.7;
+      r.direction = dir;
+      r.s = this.opts.startS - dir * (1 + row * 2.0);
+      r.lat = (0.55 + col * 0.7) * dir;
       r.latTarget = r.lat;
       r.homeLat = r.lat;
     });

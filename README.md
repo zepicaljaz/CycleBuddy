@@ -117,6 +117,7 @@ cyclebuddy/
 ├── public/route-previews/     Free ride picker pictures: one still per loop, `real-climbs.jpg` for Real climbs and `real-routes.jpg` for Real routes
 ├── logo/                      Logo source files
 ├── docs/REAL_ROADS.md         How real roads are built
+├── docs/REVERSE_SIDES.md      Reverse sides: how each climb's far side is found and timed, and the table of both sides
 ├── docs/FREE_RIDE_LOOPS.md    Plan: 10 famous real routes (not built) and 13 landscape loops on real roads (built); research data in data/loops/
 ├── docs/CAREER_RACING.md      How a Career road race is raced: breaks, chase, climbs, sprints
 ├── docs/RACE_MEASURING.md     How to measure Career racing, and the numbers so far
@@ -169,7 +170,7 @@ cyclebuddy/
 
 | File | What it does |
 |---|---|
-| `routes/route.ts` | A route: samples a loop every 2 m, smooths the grade, finds the climbs, reverse travel |
+| `routes/route.ts` | A route: samples a loop every 2 m, smooths the grade, finds the climbs and each climb's reverse side (the far side of the col, timed when the lap is ridden backwards; see `docs/REVERSE_SIDES.md`), reverse travel |
 | `routes/retrace.ts` | Real roads: lays the way down onto the way up, so the road is drawn once |
 | `routes/definitions.ts`, `moreWorlds.ts`, `careerWorlds.ts` | Every loop's definition (sections, styles, towns) |
 | `routes/careerLoops.ts` | Career stages on the real Free ride loops (metre windows of one lap) |

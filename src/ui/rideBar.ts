@@ -1,3 +1,5 @@
+import { climbAlong } from '../routes/route';
+
 /** A named climb, only the fields the lap bar needs. */
 export interface BarClimb {
   name: string;
@@ -6,6 +8,8 @@ export interface BarClimb {
   length: number;
   startElevation: number;
   summitElevation: number;
+  /** A reverse side: ridden against the lap, from `start` down the metres to `end`. */
+  reverse?: boolean;
 }
 
 export interface RideBar {
@@ -27,9 +31,17 @@ export function distanceAhead(s: number, target: number, length: number, directi
   return ((raw % length) + length) % length;
 }
 
-/** The climb the rider is on, or about to start, riding forward. */
-export function climbAhead<C extends BarClimb>(climbs: C[], s: number): C | null {
-  return climbs.find((c) => s >= c.start - 500 && s <= c.end) ?? null;
+/**
+ * The climb the rider is on, or about to start: from 500 m before its start to its summit. Pass
+ * the climbs of the way the rider faces (`climbsFor`): forward the road's climbs, backwards their
+ * reverse sides.
+ */
+export function climbAhead<C extends BarClimb>(climbs: C[], s: number, length: number): C | null {
+  for (const c of climbs) {
+    const along = climbAlong(c, s, length);
+    if (along >= -500 && along <= c.length) return c;
+  }
+  return null;
 }
 
 /** What the climb banner shows. A hill climb may run against the route (end before start). */
@@ -42,8 +54,12 @@ export interface ClimbProgress {
   mToClimb: number;
 }
 
-export function climbProgress(climb: BarClimb, s: number, elevationAt: (s: number) => number): ClimbProgress {
-  const along = (s - climb.start) * (climb.end >= climb.start ? 1 : -1);
+/**
+ * Where the rider is on a climb. On a lap, pass `lapLength` so a climb across the start line
+ * reads right; a hill climb's `s` runs on unwrapped, and may run against the route (end before start).
+ */
+export function climbProgress(climb: BarClimb, s: number, elevationAt: (s: number) => number, lapLength?: number): ClimbProgress {
+  const along = lapLength ? climbAlong(climb, s, lapLength) : (s - climb.start) * (climb.reverse || climb.end < climb.start ? -1 : 1);
   return {
     frac: Math.max(0, Math.min(1, along / climb.length)),
     startsIn: Math.round(Math.max(0, -along)),
@@ -53,9 +69,9 @@ export function climbProgress(climb: BarClimb, s: number, elevationAt: (s: numbe
 }
 
 /**
- * The top-of-screen bar. Forward, it is the lap from kilometre 0 and the next
- * climb start. Turned around, the marker still moves to the right, and the
- * next climb is the one now ahead.
+ * The top-of-screen bar. Forward, it is the lap from kilometre 0 and the next climb start.
+ * Turned around, the marker still moves to the right, and the climbs are the reverse sides
+ * now ahead: pass the climbs of the way the rider faces (`climbsFor`).
  */
 export function rideBar(args: {
   s: number;
@@ -67,75 +83,21 @@ export function rideBar(args: {
   elevationAt: (s: number) => number;
 }): RideBar {
   const s = wrapMetres(args.s, args.length);
-  return args.direction < 0 ? reverseBar(args, s) : forwardBar(args, s);
-}
-
-function forwardBar(args: {
-  length: number;
-  name: string;
-  lap: number;
-  climbs: BarClimb[];
-  elevationAt: (s: number) => number;
-}, s: number): RideBar {
-  const climb = climbAhead(args.climbs, s);
+  const climb = climbAhead(args.climbs, s, args.length);
   if (climb) {
-    const frac = Math.max(0, Math.min(1, (s - climb.start) / climb.length));
-    const left = Math.max(0, climb.end - s);
+    const at = climbProgress(climb, s, args.elevationAt, args.length);
     return {
-      title: s < climb.start ? `${climb.name} starts in ${Math.round(climb.start - s)} m` : climb.name,
-      frac,
-      detail: `${(left / 1000).toFixed(1)} km to summit · ${Math.round(climb.summitElevation - args.elevationAt(s))} m to climb`,
+      title: at.startsIn > 0 ? `${climb.name} starts in ${at.startsIn} m` : climb.name,
+      frac: at.frac,
+      detail: `${at.kmToSummit.toFixed(1)} km to summit · ${at.mToClimb} m to climb`,
     };
   }
-  const next = nearest(args.climbs, (c) => distanceAhead(s, c.start, args.length, 1));
-  return {
-    title: `${args.name} · Lap ${args.lap}`,
-    frac: s / args.length,
-    detail: next
-      ? `Next climb: ${next.climb.name} in ${(next.distance / 1000).toFixed(1)} km`
-      : `${((args.length - s) / 1000).toFixed(1)} km to lap finish`,
-  };
-}
-
-function reverseBar(args: {
-  length: number;
-  name: string;
-  lap: number;
-  climbs: BarClimb[];
-  elevationAt: (s: number) => number;
-}, s: number): RideBar {
-  // A named climb is a descent this way: you meet the summit, then ride down to the foot.
-  let on: BarClimb | null = null;
-  let approach: BarClimb | null = null;
-  let approachM = Infinity;
-  for (const c of args.climbs) {
-    if (s >= c.start && s <= c.end) {
-      on = c;
-      break;
-    }
-    const toSummit = distanceAhead(s, c.end, args.length, -1);
-    if (toSummit > 0 && toSummit <= 500 && toSummit < approachM) {
-      approach = c;
-      approachM = toSummit;
-    }
-  }
-  const climb = on ?? approach;
-  if (climb) {
-    const toFoot = distanceAhead(s, climb.start, args.length, -1);
-    const frac = Math.max(0, Math.min(1, (climb.length - toFoot) / Math.max(climb.length, 1)));
-    const drop = Math.max(0, Math.round(args.elevationAt(s) - climb.startElevation));
-    return {
-      title: on ? climb.name : `${climb.name} in ${Math.round(approachM)} m`,
-      frac,
-      detail: `${(toFoot / 1000).toFixed(1)} km to the bottom · ${drop} m to descend`,
-    };
-  }
-  const next = nearest(args.climbs, (c) => distanceAhead(s, c.start, args.length, -1));
-  let toFinish = distanceAhead(s, 0, args.length, -1);
+  const next = nearest(args.climbs, (c) => distanceAhead(s, c.start, args.length, args.direction));
+  let toFinish = distanceAhead(s, 0, args.length, args.direction);
   if (toFinish < 1) toFinish = args.length;
   return {
     title: `${args.name} · Lap ${args.lap}`,
-    frac: (args.length - s) / args.length,
+    frac: args.direction < 0 ? (args.length - s) / args.length : s / args.length,
     detail: next
       ? `Next climb: ${next.climb.name} in ${(next.distance / 1000).toFixed(1)} km`
       : `${(toFinish / 1000).toFixed(1)} km to lap finish`,

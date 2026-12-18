@@ -1,5 +1,5 @@
 import { getRouteDef } from '../routes/definitions';
-import { getRoute } from '../routes/route';
+import { getRoute, type Route } from '../routes/route';
 import { segmentById, type StageFinish, type StageKind, type StageSegment } from '../routes/careerWorlds';
 import { ensureLoop, isRealLoop, loopReady, loopStats, realLoopRoute } from '../routes/real/loops';
 import type { RouteDef } from '../routes/types';
@@ -404,6 +404,15 @@ function summitName(route: ReturnType<typeof getRoute>, top: number): string {
   return best;
 }
 
+/**
+ * Ridden the other way, a rise over a named col is that col's reverse side, where the road has one:
+ * the name the timed segment carries (`Route.reverseClimbs`). Otherwise the col's own name.
+ */
+export function reverseSideName(route: Route, name: string): string {
+  const of = route.climbs.find((c) => c.name === name)?.id;
+  return (of && route.reverseClimbs.find((c) => c.sideOf === of && c.id !== of)?.name) || name;
+}
+
 /** Uphill runs in the direction the stage is ridden. A reversed stage climbs the other side of each col. */
 export function risesOnCourse(stage: RaceStage): TravelClimb[] {
   const { route, from, to, dir } = stageCourse(stage);
@@ -467,7 +476,7 @@ export function stageWindow(stage: RaceStage): StageWindow {
   }
   const climbs = reverse
     ? risesOnCourse(stage).map((climb) => ({
-      name: climb.name,
+      name: reverseSideName(route, climb.name),
       km: climb.length / 1000,
       grade: climb.avgGrade * 100,
       atKm: Math.abs(climb.top - from) / 1000,

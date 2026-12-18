@@ -8,7 +8,7 @@ What the rider sees during a ride, plus shared DOM helpers. Menu screens are bui
 - `profileChart.ts` (`ProfileChart`, `CssSize`): elevation profiles for the HUD, cards, loading screen and stages. All share one height scale (`profileScale`: a chart is `PROFILE_METRES` high), so never fit a route's profile to its own range.
 - `roadAhead.ts` (`RoadAhead`): grade, next pitch, km to the top, zone. It sits in the left column between the metrics and the map.
 - `climbPace.ts`: the banner's gap to your best. Saved bests hold only a total time, so it assumes an even effort over the climb's gradients.
-- `roadbook.ts`: roadbook profile (`drawRoadbook`). `rideBar.ts`: lap bar and the climb banner's numbers (`climbAhead`, `climbProgress`). `riderTag.ts`: label over the AI rider under the mouse.
+- `roadbook.ts`: roadbook profile (`drawRoadbook`). `rideBar.ts`: lap bar and the climb banner's numbers (`climbAhead`, `climbProgress`). Both take the climbs of the way the rider faces (`climbsFor(route, direction)`): turned around, the banner and bar show the reverse sides, never a climb as a descent. `riderTag.ts`: label over the AI rider under the mouse.
 - `helpContent.ts`: trainer setup and help text (`HELP_SECTIONS`).
 - `dom.ts`: `$`, `$$`, `esc`, `toast`, `climbToast` (finished climb: time, watts, W/kg), `personalBestPopup` (a beaten best), `gradeColor`.
 - `menus.css`: home menu styles. Most HUD styles are in `src/styles.css` → "Broadcast skin" section.

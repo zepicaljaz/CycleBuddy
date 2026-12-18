@@ -1,8 +1,15 @@
-/** Named climbs that sit fully inside a career stage, long enough to count as a segment. */
-export function climbsInside<T extends { start: number; end: number; length: number }>(climbs: T[], startS: number, finishS: number): T[] {
+/**
+ * Named climbs that sit fully inside a career stage, long enough to count as a segment. A reverse
+ * side runs from its foot at the higher metre mark down to its summit; the summit gets the slack.
+ */
+export function climbsInside<T extends { start: number; end: number; length: number; reverse?: boolean }>(climbs: T[], startS: number, finishS: number): T[] {
   const start = Math.min(startS, finishS);
   const end = Math.max(startS, finishS);
-  return climbs.filter((climb) => climb.start >= start - 40 && climb.end <= end + 50 && climb.length > 180);
+  return climbs.filter((climb) => {
+    if (!(climb.length > 180)) return false;
+    if (climb.reverse) return climb.end < climb.start && climb.end >= start - 50 && climb.start <= end + 40;
+    return climb.start >= start - 40 && climb.end <= end + 50;
+  });
 }
 
 /**

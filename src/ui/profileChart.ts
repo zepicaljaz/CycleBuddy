@@ -25,9 +25,10 @@ export function drawLoadProfile(
   if (!ctx) return;
   const p = Number.isFinite(progress) ? Math.max(0, Math.min(1, progress)) : 0;
   const n = 280;
-  const mirrored = reverse && !span;
-  const start = span?.start ?? 0;
-  const end = span?.end ?? route.length;
+  // A span that ends before it starts (a reverse-side hill climb) is drawn the way it is ridden.
+  const mirrored = span ? span.end < span.start : reverse;
+  const start = span ? Math.min(span.start, span.end) : 0;
+  const end = span ? Math.max(span.start, span.end) : route.length;
   const len = Math.max(1, end - start);
   const along = (i: number) => (mirrored ? end - (len * i) / n : start + (len * i) / n);
   const ys: number[] = [];
@@ -149,50 +150,16 @@ export function profileScale(minY: number, maxY: number): { base: number; span: 
 }
 
 /**
- * Stretches to mark as the climb on a route card.
- * Forwards, those are the named climbs. Backwards, a named climb is a descent,
- * so the mark follows the uphill you actually ride.
+ * Stretches to mark as the climb on a route card, low metre mark first. Forwards, those are the
+ * named climbs; backwards, their reverse sides (a side across the start line is two stretches).
  */
 export function climbHighlightSpans(route: Route, reverse: boolean): { start: number; end: number }[] {
   if (!reverse) return route.climbs.map((c) => ({ start: c.start, end: c.end }));
-  const step = 80;
   const spans: { start: number; end: number }[] = [];
-  let from: number | null = null;
-  let to = 0;
-  let gain = 0;
-  let length = 0;
-  let dip = 0;
-  const commit = () => {
-    if (from === null) return;
-    const start = Math.min(from, to);
-    const end = Math.max(from, to);
-    if (gain >= 40 && length >= 250 && gain / length >= 0.03 && end - start < route.length * 0.85) {
-      spans.push({ start, end });
-    }
-    from = null;
-    gain = 0;
-    length = 0;
-    dip = 0;
-  };
-  // Left to right on the reversed profile: from the end of the lap back to the start.
-  let s = route.length;
-  while (s > 1) {
-    const d = Math.min(step, s);
-    const s2 = s - d;
-    const dy = route.elevationAt(s2) - route.elevationAt(s);
-    if (dy > d * 0.02) {
-      if (from === null) from = s;
-      to = s2;
-      gain += dy;
-      length += d;
-      dip = 0;
-    } else if (from !== null) {
-      dip += d;
-      if (dip > 200) commit();
-    }
-    s = s2;
+  for (const c of route.reverseClimbs) {
+    if (c.end < c.start) spans.push({ start: c.end, end: c.start });
+    else spans.push({ start: 0, end: c.start }, { start: c.end, end: route.length });
   }
-  commit();
   return spans;
 }
 

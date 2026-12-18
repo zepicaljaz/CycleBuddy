@@ -1,0 +1,104 @@
+// Reverse sides: the far side of every climb, timed when a loop is ridden backwards.
+// `PRINT_SIDES=1 npx vitest run src/routes/reverseSides.test.ts` prints the table of both sides.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { ROUTES } from './definitions';
+import { ensureAllTracks, realClimbRoute } from './real/build';
+import { REAL_CLIMBS } from './real/data';
+import { ensureAllLoops, ensureLoop, realLoopIds, realLoopRoute, realRouteIds } from './real/loops';
+import { RETIRED_ROUTES } from './regions';
+import { climbAlong, getRoute, REVERSE_SIDE_ID, REVERSE_SIDE_NAME, riddenClimbs, type Climb, type Route } from './route';
+
+const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
+
+function roads(): { kind: string; route: Route }[] {
+  const list: { kind: string; route: Route }[] = [];
+  for (const def of ROUTES) if (!RETIRED_ROUTES.has(def.id)) list.push({ kind: 'loop', route: getRoute(def) });
+  for (const id of realLoopIds()) list.push({ kind: 'real loop', route: getRoute(realLoopRoute(id)) });
+  for (const id of realRouteIds()) list.push({ kind: 'real route', route: getRoute(realLoopRoute(id)) });
+  for (const c of REAL_CLIMBS) list.push({ kind: 'real climb', route: getRoute(realClimbRoute(c)) });
+  return list;
+}
+
+/** Height along a reverse side, from its start toward its summit, every `step` metres. */
+function heights(route: Route, c: Climb, step = 20): number[] {
+  const out: number[] = [];
+  for (let d = 0; d <= c.length; d += step) out.push(route.elevationAt(c.start - d));
+  return out;
+}
+
+describe('reverse sides', () => {
+  let all: { kind: string; route: Route }[] = [];
+  beforeAll(async () => {
+    await Promise.all([ensureAllLoops(), ensureAllTracks(), ...realRouteIds().map(ensureLoop)]);
+    all = roads();
+  }, 120_000);
+
+  it('prints both sides of every climb (PRINT_SIDES=1)', () => {
+    if (!env.PRINT_SIDES) return;
+    const rows: string[] = [];
+    const fmt = (c: Climb) => `${(c.length / 1000).toFixed(1)} km, ${Math.round(c.gain)} m, ${(c.avgGrade * 100).toFixed(1)} %, max ${(c.maxGrade * 100).toFixed(0)} %`;
+    for (const { kind, route } of all) {
+      for (const c of route.climbs) {
+        const side = route.reverseClimbs.find((r) => r.sideOf === c.id);
+        rows.push(`${kind}\t${route.def.name}\t${c.name}\t${fmt(c)}\t${side ? (side.id === c.id ? 'same road' : fmt(side)) : '—'}`);
+      }
+    }
+    console.log(rows.join('\n'));
+  });
+
+  it('each reverse side climbs over 3 % against the lap, under 16 %, from its start to its summit', () => {
+    for (const { route } of all) {
+      for (const side of route.reverseClimbs) {
+        const label = `${route.def.id}: ${side.name}`;
+        expect(side.reverse, label).toBe(true);
+        expect(side.length, label).toBeGreaterThanOrEqual(300);
+        expect(side.avgGrade, label).toBeGreaterThan(0.03);
+        const h = heights(route, side);
+        expect(h[h.length - 1] - h[0], label).toBeGreaterThan(0.03 * side.length - 5);
+        expect(climbAlong(side, side.start, route.length), label).toBe(0);
+        expect(Math.abs(climbAlong(side, side.end, route.length) - side.length), label).toBeLessThan(ROUTE_STEP);
+        expect(climbAlong(side, side.start + 50, route.length), label).toBeLessThan(0);
+      }
+    }
+  });
+
+  it('a reverse side is its own segment, except on a road that comes back down the same way', () => {
+    for (const { kind, route } of all) {
+      const ids = new Set(route.climbs.map((c) => c.id));
+      for (const side of route.reverseClimbs) {
+        expect(ids.has(side.sideOf!)).toBe(true);
+        if (route.retraceOf && side.id === side.sideOf) continue;
+        expect(side.id).toBe(side.sideOf + REVERSE_SIDE_ID);
+        expect(side.name.endsWith(REVERSE_SIDE_NAME)).toBe(true);
+        expect(ids.has(side.id), `${kind} ${route.def.id}`).toBe(false);
+      }
+    }
+  });
+
+  it('most loop climbs have a reverse side', () => {
+    const loops = all.filter((r) => r.kind === 'real loop');
+    const climbs = loops.reduce((n, r) => n + r.route.climbs.length, 0);
+    const sides = loops.reduce((n, r) => n + r.route.reverseClimbs.length, 0);
+    expect(sides / climbs).toBeGreaterThan(0.6);
+  });
+
+  it('a real climb ridden backwards is the same climb, on its way down', () => {
+    for (const { kind, route } of all) {
+      if (kind !== 'real climb' || !route.retraceOf) continue;
+      const c = route.climbs[0];
+      const side = route.reverseClimbs.find((r) => r.sideOf === c.id);
+      expect(side?.id, route.def.id).toBe(c.id);
+      expect(Math.abs(side!.length - c.length), route.def.id).toBeLessThan(c.length * 0.1);
+    }
+  });
+
+  it('lists reverse sides in the order a backwards ride meets them', () => {
+    for (const { route } of all) {
+      const list = riddenClimbs(route, true);
+      const L = route.length;
+      for (let i = 1; i < list.length; i++) expect((L - list[i].start) % L).toBeGreaterThanOrEqual((L - list[i - 1].start) % L);
+    }
+  });
+});
+
+const ROUTE_STEP = 2.5;

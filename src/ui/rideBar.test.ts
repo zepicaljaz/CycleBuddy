@@ -26,13 +26,15 @@ describe('ride bar', () => {
   });
 
   it('follows the new direction after turning around', () => {
-    const turned = bar(2000, -1);
+    // Turned around, the climbs are the reverse sides: here the far side of Long Meadow.
+    const back: BarClimb[] = [{ name: 'Long Meadow – Reverse side', start: 31000, end: 28000, length: 3000, startElevation: 250, summitElevation: 410, reverse: true }];
+    const turned = bar(2000, -1, back);
     expect(turned.frac).toBeCloseTo((length - 2000) / length);
-    expect(turned.detail).toBe('Next climb: Long Meadow in 18.0 km');
+    expect(turned.detail).toBe('Next climb: Long Meadow – Reverse side in 10.0 km');
 
-    const further = bar(1000, -1);
+    const further = bar(1000, -1, back);
     expect(further.frac).toBeGreaterThan(turned.frac);
-    expect(further.detail).toBe('Next climb: Long Meadow in 17.0 km');
+    expect(further.detail).toBe('Next climb: Long Meadow – Reverse side in 9.0 km');
     expect(distanceAhead(1000, 23000, length, -1)).toBe(17000);
   });
 
@@ -43,18 +45,27 @@ describe('ride bar', () => {
     expect(on.detail).toBe('1.8 km to summit · 180 m to climb');
   });
 
-  it('descends a climb when riding it the other way, and the bar still advances', () => {
-    const high = bar(6000, -1);
-    expect(high.title).toBe('Oak Ridge');
-    expect(high.detail).toBe('1.7 km to the bottom · 20 m to descend');
-    const lower = bar(5000, -1);
-    expect(lower.frac).toBeGreaterThan(high.frac);
-    expect(lower.detail).toBe('0.7 km to the bottom · 20 m to descend');
-
-    const approach = bar(8000, -1);
-    expect(approach.title).toBe('Oak Ridge in 200 m');
+  it('climbs a reverse side when riding the lap the other way, and the bar still advances', () => {
+    // The far side of Oak Ridge: from its foot at 11 000 m back down the metres to the summit at 7800 m.
+    const side: BarClimb = { name: 'Oak Ridge – Reverse side', start: 11000, end: 7800, length: 3200, startElevation: 210, summitElevation: 400, reverse: true };
+    const approach = bar(11400, -1, [side]);
+    expect(approach.title).toBe('Oak Ridge – Reverse side starts in 400 m');
     expect(approach.frac).toBe(0);
-    expect(approach.detail).toBe('3.7 km to the bottom · 20 m to descend');
+    const on = bar(9000, -1, [side]);
+    expect(on.title).toBe('Oak Ridge – Reverse side');
+    expect(on.frac).toBeCloseTo(2000 / 3200);
+    expect(on.detail).toBe('1.2 km to summit · 180 m to climb');
+    expect(bar(8000, -1, [side]).frac).toBeGreaterThan(on.frac);
+    // Past the summit, going down the climb's own side, there is no banner.
+    expect(bar(7000, -1, [side]).title).toBe('Oakwood Hills · Lap 1');
+  });
+
+  it('follows a reverse side across the start line', () => {
+    const side: BarClimb = { name: 'Gate Rise – Reverse side', start: 600, end: 38200, length: 1400, startElevation: 150, summitElevation: 220, reverse: true };
+    expect(climbAhead([side], 300, length)?.name).toBe('Gate Rise – Reverse side');
+    expect(climbAhead([side], 38500, length)?.name).toBe('Gate Rise – Reverse side');
+    expect(climbAhead([side], 38100, length)).toBeNull();
+    expect(climbProgress(side, 38800, elevationAt, length).kmToSummit).toBeCloseTo(0.6);
   });
 
   it('measures the lap finish back to the start when there is no climb', () => {
@@ -71,10 +82,10 @@ describe('ride bar', () => {
 
 describe('climb banner', () => {
   it('appears 500 m before the foot and goes at the summit', () => {
-    expect(climbAhead(climbs, 3700)).toBeNull();
-    expect(climbAhead(climbs, 3900)?.name).toBe('Oak Ridge');
-    expect(climbAhead(climbs, 7800)?.name).toBe('Oak Ridge');
-    expect(climbAhead(climbs, 7801)).toBeNull();
+    expect(climbAhead(climbs, 3700, length)).toBeNull();
+    expect(climbAhead(climbs, 3900, length)?.name).toBe('Oak Ridge');
+    expect(climbAhead(climbs, 7800, length)?.name).toBe('Oak Ridge');
+    expect(climbAhead(climbs, 7801, length)).toBeNull();
   });
 
   it('counts down to the foot, then to the summit', () => {
@@ -85,11 +96,14 @@ describe('climb banner', () => {
     expect(on.frac).toBeCloseTo(1700 / 3500);
   });
 
-  it('follows a hill climb that runs against the route', () => {
+  it('follows a hill climb that runs against the route, a reverse side too', () => {
     const back: BarClimb = { ...climbs[0], start: 7800, end: 4300 };
     const on = climbProgress(back, 6800, elevationAt);
     expect(on.frac).toBeCloseTo(1000 / 3500);
     expect(on.kmToSummit).toBeCloseTo(2.5);
+    // A reverse-side hill climb: its finish is unwrapped, past 0.
+    const side: BarClimb = { ...climbs[0], start: 900, end: -2600, reverse: true };
+    expect(climbProgress(side, -100, elevationAt).kmToSummit).toBeCloseTo(2.5);
   });
 });
 

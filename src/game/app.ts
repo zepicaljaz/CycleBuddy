@@ -1353,12 +1353,13 @@ export class App {
       box?.addEventListener('change', () => {
         if (box.checked) this.reverseRoutes.add(id);
         else this.reverseRoutes.delete(id);
+        // The other way round the starts are the feet and summits of the reverse sides.
         if (this.selectedRoute !== id) {
           this.selectedRoute = id;
-          this.startIndex = 0;
           $$('[data-route]', this.panel).forEach((x) => x.classList.toggle('selected', x.dataset.route === id));
-          this.paintStarts();
         }
+        this.startIndex = 0;
+        this.paintStarts();
         this.paintFreeCard(el, id);
       });
     });
@@ -1448,7 +1449,7 @@ export class App {
       host.innerHTML = ''; // filled by the rebuild when the track arrives
       return;
     }
-    const starts = routeStarts(getRoute(this.defById(this.selectedRoute)));
+    const starts = routeStarts(getRoute(this.defById(this.selectedRoute)), this.reverseRoutes.has(this.selectedRoute));
     if (this.startIndex >= starts.length) this.startIndex = 0;
     host.innerHTML =
       `<span class="muted">Start</span>` +
@@ -1469,6 +1470,8 @@ export class App {
       if (RETIRED_ROUTES.has(def.id)) continue;
       const r = getRoute(def);
       for (const c of r.climbs) if (c.length >= 2500) list.push({ route: r, climb: c });
+      // A reverse side is raced against the lap: its finish is unwrapped, so the race runs toward smaller metres.
+      for (const c of r.reverseClimbs) if (c.length >= 2500 && c.id !== c.sideOf) list.push({ route: r, climb: { ...c, end: c.start - c.length } });
     }
     for (const real of REAL_CLIMBS) {
       const r = getRoute(realClimbRoute(real));
@@ -1764,7 +1767,7 @@ export class App {
     const longest = Math.max(1, ...all.map((item) => item.climb.length));
     $$<HTMLCanvasElement>('canvas.climb-profile', this.panel).forEach((canvas) => {
       const found = all.find((c) => c.climb.id === canvas.dataset.climbProfile);
-      if (found) drawClimbCard(canvas, found.route, found.climb.start, found.climb.end, [], longest);
+      if (found) drawClimbCard(canvas, found.route, found.climb.start, found.climb.end, [], longest, found.climb.end < found.climb.start);
     });
     $$('[data-climb]', this.panel).forEach((el) =>
       el.addEventListener('click', () => {
@@ -3102,7 +3105,7 @@ export class App {
           }
         : undefined;
       await this.presentRideLoad(route, climb, mode === 'free' && this.reverseRoutes.has(route.def.id), writing);
-      const starts = routeStarts(route);
+      const starts = routeStarts(route, mode === 'free' && this.reverseRoutes.has(route.def.id));
       const session = new RideSession({
         mode,
         route,
@@ -3126,7 +3129,8 @@ export class App {
       this.seenEfforts = 0;
       void this.storage.listClimbEfforts().then((list) => {
         this.segmentBests.clear();
-        const lengths = new Map(route.climbs.map((c) => [c.id, c.length]));
+        // A real climb's way back down is the same climb: its own climb's length counts.
+        const lengths = new Map([...route.reverseClimbs, ...route.climbs].map((c) => [c.id, c.length]));
         for (const e of list) {
           const length = lengths.get(e.climbId);
           if (length !== undefined && !sameClimbLength(e.lengthM, length)) continue;
@@ -3657,8 +3661,9 @@ export class App {
     let crowd = 0;
     let toFinish: number | null = null;
     if (race && climb) {
-      toFinish = climb.end - p.s;
-      const t = (p.s - climb.start) / Math.max(1, climb.length);
+      const dir = climb.end >= climb.start ? 1 : -1;
+      toFinish = (climb.end - p.s) * dir;
+      const t = ((p.s - climb.start) * dir) / Math.max(1, climb.length);
       if (t > 0 && t < 1.02) crowd = Math.min(1, 0.15 + 0.85 * t * t);
       // A big field stretches the crowd over the whole climb, not just the top.
       if (s.config.career) crowd = Math.max(crowd, t > 0 && t < 1 ? 0.35 : 0);

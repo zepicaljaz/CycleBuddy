@@ -169,6 +169,21 @@ describe('segments and goals', () => {
     expect(series.attempts).toHaveLength(2);
   });
 
+  it('keeps a climb and its reverse side as two segments, listed side by side', () => {
+    const sides = [
+      effort({ id: 'n1', climbId: 'twin-cols-1', climbName: 'Col du Nord', routeId: 'twin-cols', routeName: 'Twin Cols', rideId: 'free', timeSec: 2400, lengthM: 12000 }),
+      effort({ id: 'z1', climbId: 'twin-cols-2', climbName: 'Col du Sud', routeId: 'twin-cols', routeName: 'Twin Cols', rideId: 'free', timeSec: 1500, lengthM: 7000 }),
+      effort({ id: 'r1', climbId: 'twin-cols-1-reverse', climbName: 'Col du Nord – Reverse side', routeId: 'twin-cols', routeName: 'Twin Cols', rideId: 'hill', timeSec: 1300, lengthM: 5600 }),
+    ];
+    const series = segmentSeries(sides, rides);
+    expect(series.map((item) => item.climbName)).toEqual(['Col du Nord', 'Col du Nord – Reverse side', 'Col du Sud']);
+    expect(series[1].best.timeSec).toBe(1300);
+    expect(series[0].best.timeSec).toBe(2400);
+    const catalog = segmentCatalog(sides);
+    expect(catalog.routes).toHaveLength(1);
+    expect(catalog.segments.map((item) => item.climbId)).toEqual(['twin-cols-1', 'twin-cols-1-reverse', 'twin-cols-2']);
+  });
+
   it('sorts missing segment power to the end', () => {
     const sorted = sortRideRows(rideRows(rides, efforts), 'segmentPower', true);
     expect(sorted.at(-1)?.segmentPower).toBeNull();

@@ -44,6 +44,7 @@ Add a per-race lookup: put it on `RaceBrain` or in a `WeakMap` keyed by the fiel
 - Career results built on this: `npx vitest run src/career/career.test.ts`.
 
 ## Traps
+- A hill-climb grid (`placeOnGrid`) faces `raceDir()`: a reverse-side hill climb has `finishS < startS`, so the field lines up at the larger metre mark facing toward smaller metres. A race's direction comes only from `finishS` vs `startS`.
 - `teamBestCache` is keyed by the field array, but `indexFrame` passes a fresh `racers.filter(...)` array every step, so it is rebuilt once per step, not once per race (`road.ts` ~350, `peloton.ts` ~1006). `shapeRoad` also calls `teamTempoRank` uncached every step.
 - `descentSkill()` hashes a new string on every call and `shapeRoad` calls it per attacking rider per step on descents. `packKey()` builds a string per rider per step in free rides. Known cost; don't copy the pattern.
 - `brainFor` keys on the array you pass. Pass `sim.racers` (the same array every step), or each call gets a new brain and the race state resets.

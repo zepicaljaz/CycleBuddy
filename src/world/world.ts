@@ -269,7 +269,8 @@ export class World {
     this.raceFinish = buildRaceFinish(this.route, climb, this.field, crowd, painted, this.scenery.walls);
     this.raceCrowd = raceCrowdCells(this.raceFinish);
     this.routeGroup.add(this.raceFinish);
-    const hide = new Set([`summit-arch:${climb.id}`, 'summit-rails']);
+    // A reverse side tops out under its climb's own summit arch.
+    const hide = new Set([`summit-arch:${climb.sideOf ?? climb.id}`, 'summit-rails']);
     this.routeGroup.traverse((o) => {
       if (!hide.has(o.name) || o.parent === this.raceFinish) return;
       o.visible = false;

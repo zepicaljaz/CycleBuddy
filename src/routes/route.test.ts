@@ -60,15 +60,15 @@ describe('routes', () => {
       it('can be ridden the other way', () => {
         expect(riddenClimbs(route)).toBe(route.climbs);
         const back = riddenClimbs(route, true);
-        expect(back.map((c) => c.id).sort()).toEqual(route.climbs.map((c) => c.id).sort());
+        expect(back.map((c) => c.id).sort()).toEqual(route.reverseClimbs.map((c) => c.id).sort());
         for (const c of back) {
-          const forward = route.climbs.find((f) => f.id === c.id && Math.abs(f.end - c.start) < 1)!;
-          expect(c.avgGrade).toBe(-forward.avgGrade);
-          expect(c.maxGrade).toBe(-forward.maxGrade);
-          expect(c.length).toBe(forward.length);
-          expect(c.end).toBe(forward.start);
+          expect(c.reverse).toBe(true);
+          expect(route.climbs.some((f) => f.id === c.sideOf)).toBe(true);
+          expect(c.avgGrade).toBeGreaterThan(0.03);
+          expect(route.elevationAt(c.end) - route.elevationAt(c.start)).toBeCloseTo(c.gain, 0);
         }
-        for (let i = 1; i < back.length; i++) expect(back[i - 1].start).toBeGreaterThanOrEqual(back[i].start);
+        const L = route.length;
+        for (let i = 1; i < back.length; i++) expect((L - back[i].start) % L).toBeGreaterThanOrEqual((L - back[i - 1].start) % L);
         const forwardLap = estimateLap(route, 230, 72, 0.72);
         const reverseLap = estimateLap(route, 230, 72, 0.72, true);
         expect(forwardLap).toBeCloseTo(estimateTime(route, 0, route.length, 230, 72, 0.72), 4);
@@ -76,16 +76,11 @@ describe('routes', () => {
         expect(reverseLap).toBeLessThan(forwardLap * 4);
       });
 
-      it('highlights the uphill of a reversed lap', () => {
+      it('highlights the reverse sides of a reversed lap', () => {
         expect(climbHighlightSpans(route, false)).toEqual(route.climbs.map((c) => ({ start: c.start, end: c.end })));
-        for (const span of climbHighlightSpans(route, true)) {
-          expect(span.end).toBeGreaterThan(span.start);
-          expect(route.elevationAt(span.start) - route.elevationAt(span.end)).toBeGreaterThan(30);
-          for (const climb of route.climbs) {
-            const overlap = Math.max(0, Math.min(span.end, climb.end) - Math.max(span.start, climb.start));
-            expect(overlap / (span.end - span.start)).toBeLessThan(0.35);
-          }
-        }
+        const spans = climbHighlightSpans(route, true);
+        expect(spans.length).toBeGreaterThanOrEqual(route.reverseClimbs.length);
+        for (const span of spans) expect(span.end).toBeGreaterThan(span.start);
       });
 
       it('does not fold the road over itself', () => {

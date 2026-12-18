@@ -49,6 +49,7 @@
 - `advanceSession` resets the clock (returns without stepping) on the first call for a new session; the first frame of a ride steps nothing.
 - In `countdown` the sim does not step but the trainer already gets the grade; in `finished` the rider keeps rolling (`rollOn`) but nothing is recorded.
 - Hill climb time is line to line (`RideSession.raceClock` → `sim.ownClock`): HUD, climb banner, pause, result and saved climb time all read it. `sim.time` and `finishTime` count from GO. Never show or save those for a hill climb.
+- Two sets of climb trackers and zones: forward the road's climbs, backwards their reverse sides (`climbTrackersBack`, `climbZonesBack`). Each step resets the set of the other direction, so turning around drops an open timing. A reversed Career stage has only the back set (reverse sides inside the stage). A reverse-side hill climb's `climb.end` is unwrapped (`start - length`), so the race runs toward smaller metres.
 - A climb's timer starts when the rider leaves its line (`leftStartLine`), so a Free ride that sets off on the line is timed. Saved times count as a best only over today's length (`sameClimbLength`): a start line can move.
 - A time trial records only after the player's `ttStart`; `syncLaneUsers` leaves riders still on the ramp off the road.
 - `render()` empties the panel while a session exists; ride UI lives in the HUD and overlay, not in screens.

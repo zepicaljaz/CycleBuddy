@@ -99,6 +99,8 @@ export interface RideSummary {
   routeId: string;
   routeName: string;
   climbId?: string;
+  /** Set when the ride set off against the lap: Ride in reverse, a reversed career stage, a reverse-side hill climb. */
+  reverse?: boolean;
   title: string;
   durationSec: number;
   movingSec: number;
