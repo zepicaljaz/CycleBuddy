@@ -120,6 +120,7 @@ cyclebuddy/
 ├── docs/FREE_RIDE_LOOPS.md    Plan: 10 famous real routes (not built) and 13 landscape loops on real roads (built); research data in data/loops/
 ├── docs/CAREER_RACING.md      How a Career road race is raced: breaks, chase, climbs, sprints
 ├── docs/RACE_MEASURING.md     How to measure Career racing, and the numbers so far
+├── docs/AI_DESCENDING.md      Why AI riders gain on descents in every mode, measured, and the proposed fixes
 ├── docs/ANALYTICS.md          What the Analytics page shows and how each number is worked out
 ├── docs/CAREER_UI.md          Career screens: what they do, decisions, what is open
 ├── docs/CAREER_UI_PLAN.md     Career screens: the original audit and redesign plan
