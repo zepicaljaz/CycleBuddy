@@ -4,6 +4,9 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PICKS, LAND } from './picks.mjs';
+import { fit, ground } from './fit.mjs';
+
+const medianOf = (a) => [...a].sort((u, v) => u - v)[a.length >> 1];
 
 const here = (f) => new URL(f, import.meta.url);
 const BEFORE = JSON.parse(fs.readFileSync(here('before.json'), 'utf8'));
@@ -25,14 +28,40 @@ function before(id) {
     north: false,
   };
 }
-function after(key) {
-  const a = AFTER[key];
+/** The replacement: the real road line carrying the OLD profile (planned), stretched to the real length.
+ *  fit() says where on the routed line (and in which direction) the real hills agree best with the old profile. */
+function placed(p) {
+  const b = BEFORE[p.old], a = AFTER[p.key];
+  // start: among the starts whose class fit is within 2 points of the best, the one that keeps the planned heights nearest the real ground
+  const gapAt = (s) => { const g = ground(p.key, s.dir, s.shift, b.elev.length), d = b.elev.map((v, i) => v - g[i]), md = medianOf(d); return d.reduce((u, v) => u + Math.abs(v - md), 0) / d.length; };
+  const f = fit(p.old, p.key, (all) => { const top = Math.max(...all.map((x) => x.score)); return all.filter((x) => x.score >= top - 0.02).map((x) => ({ x, g: gapAt(x) })).reduce((u, v) => (v.g < u.g ? v : u)).x; });
+  const n = b.elev.length, ratio = a.km / b.km;
+  const sh = a.shape.slice();
+  if (f.dir < 0) sh.reverse();
+  const k = Math.round((f.shift / n) * (sh.length - 1));
+  const rot = sh.slice(k).concat(sh.slice(1, k + 1));
+  const g = ground(p.key, f.dir, f.shift, n);
+  // the real ground is drawn at the height where it sits on average under the planned profile
+  const diff = b.elev.map((v, i) => v - g[i]), med = [...diff].sort((u, v) => u - v)[n >> 1];
+  const gaps = diff.map((d) => Math.abs(d - med));
+  const gapMean = gaps.reduce((u, v) => u + v, 0) / n, gapMax = Math.max(...gaps);
   return {
-    km: a.km, ascent: a.ascent, elev: a.profile,
-    pts: a.shape.map(([x, y]) => [x, -y]),
-    climbs: a.climbs.map((c) => ({ s: c.startKm >= a.km - 0.05 ? c.startKm - a.km : c.startKm, km: c.km, gain: c.gain, avg: c.avg, max500: c.max500, top: c.top })).sort((p, q) => p.s - q.s),
-    north: true, raw: a,
+    km: a.km, ascent: b.ascentM, elev: b.elev, step: a.km / n, ratio,
+    ground: g.map((v) => v + med), gapMean, gapMax, groundAscent: a.ascent, groundMin: a.min, groundMax: a.max,
+    pts: rot.map(([x, y]) => [x, -y]),
+    climbs: b.climbs.map((c) => { const km = (c.length / 1000) * ratio; return { s: (c.start / 1000) * ratio, km, gain: c.gain, avg: c.gain / (km * 10) }; }),
+    north: true, fit: f, startKm: (f.shift / n) * a.km,
   };
+}
+
+/** Match: length within 3 % and a ground fit of 70 % is strong; within 7 % and a fit of 50 % (or a mean height gap under 70 m) is fair; else weak.
+ *  Nearly flat routes (under 4 m of climbing per km) are judged on their flats only: their few small rises can not be found on real ground. */
+function rate(p, r) {
+  const b = BEFORE[p.old], flat = b.ascentM / b.km < 4;
+  const score = flat ? r.fit.flats : r.fit.score;
+  const dl = Math.abs(r.ratio - 1) * 100;
+  const m = dl <= 3 && score >= 0.7 ? 'Strong' : dl <= 7 && (score >= 0.5 || r.gapMean <= 70) ? 'Fair' : 'Weak';
+  return { match: m, score, flat, dl };
 }
 
 function ranges(c, km) {
@@ -79,24 +108,25 @@ function mapSvg(r, span, label) {
 }
 
 function profileSvg(r, maxKm, mPerPx, label) {
-  const e = r.elev;
+  const e = r.elev, st = r.step ?? 0.1; // km between two samples
   const W = 640, base = 138, x0 = 8, pxKm = (W - 16) / maxKm;
   const lo = Math.min(...e), hi = Math.max(...e);
   const X = (km) => x0 + km * pxKm, Y = (m) => base - (m - lo) / mPerPx;
-  const pts = e.map((m, i) => `${X(i / 10).toFixed(1)},${Y(m).toFixed(1)}`);
+  const pts = e.map((m, i) => `${X(i * st).toFixed(1)},${Y(m).toFixed(1)}`);
   const H = 164;
   let s = `<svg class="profile" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}: side view, ${fmt(lo)} to ${fmt(hi)} m">`;
-  s += `<path class="area" d="M${x0},${base} L${pts.join(' L')} L${X((e.length - 1) / 10).toFixed(1)},${base} Z"/>`;
+  s += `<path class="area" d="M${x0},${base} L${pts.join(' L')} L${X((e.length - 1) * st).toFixed(1)},${base} Z"/>`;
+  if (r.ground) s += `<polyline class="ground" points="${r.ground.map((m, i) => `${X(i * st).toFixed(1)},${Y(m).toFixed(1)}`).join(' ')}"/>`;
   s += `<polyline class="line" points="${pts.join(' ')}"/>`;
   r.climbs.forEach((c, i) => {
     for (const [a, b] of ranges(c, r.km)) {
-      const i0 = Math.max(0, Math.round(a * 10)), i1 = Math.min(e.length - 1, Math.round(b * 10));
+      const i0 = Math.max(0, Math.round(a / st)), i1 = Math.min(e.length - 1, Math.round(b / st));
       const seg = [];
-      for (let j = i0; j <= i1; j++) seg.push(`${X(j / 10).toFixed(1)},${Y(e[j]).toFixed(1)}`);
+      for (let j = i0; j <= i1; j++) seg.push(`${X(j * st).toFixed(1)},${Y(e[j]).toFixed(1)}`);
       if (seg.length > 1) s += `<polyline class="climb${c.avg < 3 ? ' soft' : ''}" points="${seg.join(' ')}"/>`;
     }
     const [a, b] = ranges(c, r.km).sort((u, v) => v[1] - v[0] - (u[1] - u[0]))[0];
-    const jm = Math.min(e.length - 1, Math.round(((a + b) / 2) * 10));
+    const jm = Math.min(e.length - 1, Math.round(((a + b) / 2) / st));
     s += `<text class="cnum" x="${X((a + b) / 2).toFixed(1)}" y="${Math.max(12, Y(e[jm]) - 10).toFixed(1)}">${i + 1}</text>`;
   });
   s += `<line class="base" x1="${x0}" x2="${W - 8}" y1="${base}" y2="${base}"/>`;
@@ -105,7 +135,7 @@ function profileSvg(r, maxKm, mPerPx, label) {
     const x = X(k), last = k + step > maxKm;
     s += `<line class="tick" x1="${x}" x2="${x}" y1="${base}" y2="${base + 4}"/><text class="axis" x="${x}" y="${base + 17}" text-anchor="${k === 0 ? 'start' : last ? 'end' : 'middle'}">${k}${last ? ' km' : ''}</text>`;
   }
-  s += `<text class="axis" x="${W - 8}" y="12" text-anchor="end">lowest ${fmt(lo)} m · highest ${fmt(hi)} m</text></svg>`;
+  s += `<text class="axis" x="${W - 8}" y="12" text-anchor="end">${r.ground ? 'planned heights: ' : ''}lowest ${fmt(lo)} m · highest ${fmt(hi)} m</text></svg>`;
   return s;
 }
 
@@ -119,28 +149,33 @@ function climbList(r, named) {
 }
 
 function panel(kind, title, sub, r, span, maxKm, mPerPx, named) {
+  const legend = r.ground ? `<p class="legend"><i class="key line"></i> planned profile (the old one) <i class="key ground"></i> the real ground under the road, matched to the planned heights on average: it really lies at ${fmt(r.groundMin)} to ${fmt(r.groundMax)} m with ${fmt(r.groundAscent)} m of climbing</p>` : '';
   return `<div class="panel ${kind}"><div class="ph"><span class="tag">${kind === 'old' ? 'Before' : 'After'}</span><h4>${esc(title)}</h4><p class="sub">${esc(sub)}</p>
 <dl><div><dt>km</dt><dd>${f1(r.km).replace(/\.0$/, '')}</dd></div><div><dt>m up</dt><dd>${fmt(r.ascent)}</dd></div><div><dt>climbs</dt><dd>${r.climbs.length || '–'}</dd></div></dl></div>
-${mapSvg(r, span, title)}${profileSvg(r, maxKm, mPerPx, title)}${climbList(r, named)}</div>`;
+${mapSvg(r, span, title)}${profileSvg(r, maxKm, mPerPx, title)}${legend}${climbList(r, named)}</div>`;
 }
 
 const rows = [], sections = [];
 for (const land of Object.keys(LAND)) {
   const items = PICKS.filter((p) => p.land === land);
   const arts = items.map((p) => {
-    const b = before(p.old), a = after(p.key), def = BEFORE[p.old];
+    const b = before(p.old), a = placed(p), def = BEFORE[p.old], rt = rate(p, a);
+    p.match = rt.match;
+    const cls = rt.match === 'Weak' ? 'weak' : rt.match === 'Strong' ? 'strong' : '';
     const spanOf = (r) => { const xs = r.pts.map((q) => q[0]), ys = r.pts.map((q) => q[1]); return Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)); };
     const span = Math.max(spanOf(b), spanOf(a));
     const maxKm = Math.ceil(Math.max(b.km, a.km) / 10) * 10;
     const range = (r) => Math.max(...r.elev) - Math.min(...r.elev);
-    const mPerPx = nice(Math.max(range(b), range(a)) / 112, [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25]);
-    const m = AFTER[p.key];
+    const mPerPx = nice(Math.max(range(b), range(a), Math.max(...a.ground) - Math.min(...a.ground)) / 112, [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40]);
+    const m = AFTER[p.key], pc = (x) => Math.round(x * 100);
+    const dkm = (a.ratio - 1) * 100, sgn = dkm >= 0 ? '+' : '−';
     const roads = `${m.majorPct} % main road · ${m.pathPct} % cycle path or track · ${m.unpavedPct} % unpaved · ${m.twicePct} % ridden twice`;
-    rows.push(`<tr class="${land}"><td><a href="#${p.old}">${esc(def.name)}</a><span>${esc(LAND[land].name)}</span></td><th scope="row">${esc(p.name)}<span>${esc(p.place.split(' · ')[1] || '')}</span></th><td>${f1(b.km)} → ${f1(a.km)}</td><td>${fmt(b.ascent)} → ${fmt(a.ascent)}</td><td>${b.climbs.length || '–'} → ${a.climbs.length || '–'}</td><td class="m ${p.match.startsWith('Weak') ? 'weak' : p.match === 'Strong' ? 'strong' : ''}">${esc(p.match)}</td></tr>`);
+    const fitTxt = `Length ${f1(a.km)} km against ${f1(b.km)} km (${sgn}${f1(Math.abs(dkm))} %): the old profile is stretched by that much, so every climb and flat keeps its order and its height, only a little longer or shorter. Real ground under it: where the planned profile climbs the real road climbs for ${pc(a.fit.climbs)} % of that distance, where it is flat the real road is flat for ${pc(a.fit.flats)} %, where it descends the real road descends for ${pc(a.fit.desc)} %. The planned heights are ${fmt(a.gapMean)} m from the real ground on average and ${fmt(a.gapMax)} m at most.${rt.flat ? ' This loop is nearly flat, so only the flats count for the rating.' : ''} Best start found: ${f1(a.startKm)} km along the routed line, ridden ${a.fit.dir > 0 ? 'in the routed direction' : 'in reverse'}.`;
+    rows.push(`<tr class="${land}"><td><a href="#${p.old}">${esc(def.name)}</a><span>${esc(LAND[land].name)}</span></td><th scope="row">${esc(p.name)}<span>${esc(p.place.split(' · ')[1] || '')}</span></th><td>${f1(b.km)} → ${f1(a.km)}<span>${sgn}${f1(Math.abs(dkm))} %</span></td><td>${fmt(b.ascent)}<span>real ground ${fmt(a.groundAscent)}</span></td><td>${b.climbs.length || '–'}</td><td>${pc(rt.score)} %<span>${rt.flat ? 'flats only' : 'all parts'}</span></td><td>${fmt(a.gapMean)} / ${fmt(a.gapMax)}<span>mean / max m</span></td><td class="m ${cls}">${esc(rt.match)}</td></tr>`);
     return `<article id="${p.old}" class="${land}"><div class="head"><div><h3>${esc(def.name)} <i>→</i> ${esc(p.name)}</h3>
-<p class="where">Real road (internal, never shown in the game): ${esc(p.place)}</p></div><span class="match ${p.match.startsWith('Weak') ? 'weak' : p.match === 'Strong' ? 'strong' : ''}">${esc(p.match)}</span></div>
-<div class="pair">${panel('old', def.name, 'Generated: invented road', b, span, maxKm, mPerPx, true)}${panel('new', p.name, 'Real road, as measured', a, span, maxKm, mPerPx, false)}</div>
-<div class="notes"><p>${esc(p.why)}</p><p class="roads">${esc(roads)} · steepest climb 500 m ${f1(Math.max(0, ...m.climbs.map((c) => c.max500)))} %</p><ul>${p.checks.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div></article>`;
+<p class="where">Real road (internal, never shown in the game): ${esc(p.place)}</p></div><span class="match ${cls}">${esc(rt.match)}</span></div>
+<div class="pair">${panel('old', def.name, 'Generated: invented road', b, span, maxKm, mPerPx, true)}${panel('new', p.name, `Real road line, old profile laid on it (${sgn}${f1(Math.abs(dkm))} % long)`, a, span, maxKm, mPerPx, true)}</div>
+<div class="notes"><p>${esc(p.why)}</p><p class="fit">${esc(fitTxt)}</p><p class="roads">${esc(roads)} · steepest real climb 500 m ${f1(Math.max(0, ...m.climbs.map((c) => c.max500)))} %</p><ul>${p.checks.map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div></article>`;
   }).join('');
   sections.push(`<section class="${land}"><header><h2>${esc(LAND[land].name)}</h2><p>${esc(LAND[land].note)} ${items.length === 1 ? '1 loop' : items.length + ' loops'} to replace.</p></header>${arts}</section>`);
 }
@@ -179,25 +214,29 @@ svg{display:block;width:100%;height:auto}.map{max-width:300px;justify-self:cente
 .axis{font:12px var(--text);fill:var(--mute)}.scale,.base,.tick{stroke:var(--mute);stroke-width:1}
 .area{fill:var(--tone);opacity:.16}.old .area{fill:var(--old)}.line{fill:none;stroke:var(--tone);stroke-width:1.6}.old .line{stroke:var(--old)}.climb{fill:none;stroke:var(--climb);stroke-width:3.4;stroke-linejoin:round}.cnum{font:700 15px var(--display);fill:var(--climb);text-anchor:middle}
 ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:3px;font-size:15px}li::marker{color:var(--climb);font-weight:700}li span{color:var(--mute);font-size:13px}li.soft{color:var(--mute)}.none{color:var(--mute);font-size:15px}
-.notes{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:12px}.notes ul{margin:0;padding-left:20px;font-size:15px;display:flex;flex-direction:column;gap:2px}.roads{color:var(--mute);font-size:14px}
+.notes{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:12px}.notes ul{margin:0;padding-left:20px;font-size:15px;display:flex;flex-direction:column;gap:2px}.roads,.fit{color:var(--mute);font-size:14px}.fit{color:var(--fg)}
+.ground{fill:none;stroke:var(--mute);stroke-width:1.4;stroke-dasharray:4 3}.legend{font-size:12px;color:var(--mute);display:block}.key{display:inline-block;width:18px;height:0;border-top:2px solid var(--tone);vertical-align:middle;margin:0 4px 0 0}.key.ground{border-top:2px dashed var(--mute);margin-left:10px}
 .method{display:flex;flex-direction:column;gap:10px;border-top:3px solid var(--fg);padding-top:14px}.method ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;max-width:78ch}
 @media(max-width:760px){.pair{grid-template-columns:minmax(0,1fr)}h1{font-size:38px}h3{font-size:25px}table{font-size:14px}}
 </style></head><body><main>
 <div class="intro"><h1>Free Ride: real-road replacements</h1>
-<p>The 15 loops still offered in Free ride are invented roads. Here is a real road suggested for each, next to the old loop: top view and side view, before and after, on the same scale. Nothing here is built yet.</p>
+<p>The 15 loops still offered in Free ride are invented roads. Here is a real road suggested for each, with the same length and the same side profile as the old loop: top view and side view, before and after, on the same scale. Nothing here is built yet.</p>
 <ul>
-<li><b>Rules, as for the other landscape loops:</b> a real road line from OpenStreetMap, paved, 12 to 90 km, under 16 %, made-up names, no real place shown in the game. The landscape keeps its look: High Mountains keeps its high pointed peaks, Sprucelands its spruce, and so on.</li>
-<li><b>Not reused:</b> none of the 15 shares a road with the 41 landscape loops, 9 real routes or 13 real climbs already in the game (checked on the road line).</li>
-<li><b>Maps:</b> the old loops have no real direction (invented), the new ones are north up. Both use the same scale within a pair. Start is the black dot, direction by the arrow, climbs orange and numbered.</li>
-<li><b>Side views:</b> same distance and height scale within a pair, each starting at its own lowest point. The real heights are from about 30 m open elevation data (SRTM), smoothed: short walls under 50 m do not show. The build would use a planned profile, as for the 28 planned loops.</li>
-<li><b>Match:</b> ${strong} strong, ${PICKS.length - strong - weak} fair, ${weak} weak. A weak one is the best I found, not a good fit: say if you want me to search again for those.</li>
+<li><b>Same length, same profile:</b> each new road is within 7 % of the old loop’s length (the old profile is stretched by that difference), and its side view is the old profile, unchanged: Giant of Provence stays one long climb with flat before and after, Dolomite Crown keeps its five climbs (1,516 m), flat stretches stay flat. Career stages are cut from these routes by section, so they keep their character.</li>
+<li><b>How the profile sits on a real road:</b> the road line is real (OpenStreetMap), the heights are the planned profile, as for the 28 planned loops (decided 2026-12-14): the ground is pinned to the road and may differ from the real land by hundreds of metres. The real ground is the dashed line in the side view. For each loop every start point and both directions were tried, to put the real hills as near as possible under the planned climbs.</li>
+<li><b>Rules, as for the other landscape loops:</b> paved, 12 to 90 km, under 16 %, made-up names, no real place shown in the game. The landscape keeps its look: High Mountains keeps its high pointed peaks, Sprucelands its spruce, and so on.</li>
+<li><b>Not reused:</b> none of the 15 shares a road with the 41 landscape loops, 9 real routes or 13 real climbs already in the game (checked on the road line), except 4 % of Wall Lanes near Vaals.</li>
+<li><b>Maps:</b> the old loops have no real direction (invented), the new ones are north up. Same scale within a pair. Start is the black dot, direction by the arrow, planned climbs orange and numbered.</li>
+<li><b>Ground fit:</b> how well the real ground carries the planned profile: the share of the planned climbs that lie on a real climb, of the flats that lie on real flat, and of the descents that lie on a real descent (1 km averages, 2 % limit), averaged. Nearly flat loops are judged on their flats only. Real heights are from about 30 m open elevation data (SRTM).</li>
+<li><b>Height gap:</b> how far the planned heights are from the real ground under the road (mean and most, in metres, at the start chosen). The ground is pinned to the road in the game, so a big gap means the land beside the road is cut or raised to meet it.</li>
+<li><b>Match:</b> strong is within 3 % of the length and a fit of 70 % or more; fair is within 7 % and a fit of 50 % or more (or a mean gap under 70 m); weak is the rest. ${strong} strong, ${PICKS.length - strong - weak} fair, ${weak} weak. Fair means the length is right but the real hills lie under the planned climbs only in part: the ground fit and the height gap say how much. Dolomite Crown is the loosest (the real land under it is gentle); say if you want a region searched again for it or any other.</li>
 </ul></div>
-<div class="scroll"><table><thead><tr><th>Old loop</th><th>Suggested</th><th>km</th><th>m up</th><th>Climbs</th><th>Match</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Old loop</th><th>Suggested</th><th>km</th><th>m up (planned)</th><th>Climbs</th><th>Ground fit</th><th>Height gap</th><th>Match</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
 ${sections.join('')}
 <div class="method"><h2 style="color:var(--fg)">How these were found</h2>
-<ul><li>For each generated loop I looked for a real place with the same kind of ride (long hairpin climb, flat lake lap, short walls on farm lanes) that is not in the game yet, and routed it with BRouter (OpenStreetMap, fast-bike profile, or the car-eco profile where the bike one chose paths) through waypoints at the villages and passes.</li>
+<ul><li>For each generated loop I looked for a real place of about the same length with the same kind of ride (a single long climb, five mid climbs, a flat lake lap, flat polders, short walls on farm lanes) that is not in the game yet. About ${Math.floor(Object.keys(AFTER).length / 5) * 5} loops were routed with BRouter (OpenStreetMap, fast-bike profile, or the car-eco profile where the bike one chose paths) through waypoints at the villages and passes. The tuned versions that came out near the old length were then compared with the old profile (<code>fit.mjs</code>).</li>
 <li>Figures are from the router and SRTM heights, not from the game's builder: expect about 10 % difference once built. Where the clean line is much shorter than the router's, a dead end was cut.</li>
-<li>Candidates tried and dropped: Dolomites (Fiemme, Costalunga: 97 km, half main road), Oléron (13 % of the road ridden twice, only 38 km), the lakes of Aiguebelette, Paladru, Viverone and Saint-Point (no road all the way round, or 20 to 30 % path and gravel), Chianti and a Costa Dorada ring (40 to 75 % of the road ridden twice), Costa Brava (85 km), the Eifel’s Rursee (75 km, 53 % main road).</li>
+<li>Candidates tried and dropped: Dolomites (Fiemme, Costalunga: 97 km, half main road), Oléron (13 % of the road ridden twice, only 38 km), the lake laps of Aiguebelette, Viverone, Saint-Point, Pfäffikersee, Fuschlsee, Irrsee, Staffelsee, Lago di Pusiano, Lago di Annone and Baldeggersee (little road beside the water, or 20 to 64 % path and gravel), Chianti and a Costa Dorada ring (40 to 75 % of the road ridden twice), Costa Brava (85 km), the Eifel’s Rursee (75 km, 53 % main road), Texel, Walcheren, Schouwen and Flevoland ring roads (38 to 90 km or 15 to 27 % ridden twice).</li>
 <li>Data and scripts: <code>data/loops/replacements/</code> (candidates, measured.json, before.json, build-doc.mjs). Roads © OpenStreetMap contributors (ODbL).</li></ul></div>
 </main></body></html>`;
 fs.writeFileSync(out, html);
