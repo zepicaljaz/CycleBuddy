@@ -1137,6 +1137,7 @@ export const LOOPS = {
       [11.73342, 47.62287], [11.71391, 47.62238], [11.69450, 47.61909], [11.67540, 47.61553], [11.65807, 47.61213],
       [11.64028, 47.60880], [11.63618, 47.59653], [11.63291, 47.58426]
     ],
+    spurs: [[11.5503355, 47.5864978, 11.5502735, 47.5865521]], // a finger the router rode out and back, 7 m beside the road (Dolomite Crown km 5.9)
     climbs: [
       { name: 'Sella Chiara', inspiredBy: 'The first climb, after the flat valley' },
       { name: 'Passo Nevoso', inspiredBy: 'The second climb' },

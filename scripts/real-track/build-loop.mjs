@@ -89,6 +89,20 @@ let ll = [];
 }
 if (near(ll[0], ll.at(-1))) ll.pop();
 
+// `spurs: [[lonA, latA, lonB, latB]]`: a finger of road the router rode out and back, its two legs side by side
+// (7 m apart: the road drawn twice). The line goes from A straight to B, where the two junctions on the main road are.
+// data/loops/replacements/findneedles.mjs finds them; loops.test.ts fails on any left.
+for (const [lonA, latA, lonB, latB] of cfg.spurs ?? []) {
+  const nearest = (lon, lat) => ll.reduce((best, p, i) => { const d = Math.hypot((p[0] - lon) * 111320 * Math.cos((lat * Math.PI) / 180), (p[1] - lat) * 111320); return d < best.d ? { d, i } : best; }, { d: Infinity, i: -1 });
+  const a = nearest(lonA, latA), b = nearest(lonB, latB);
+  const [from, to] = a.i < b.i ? [a.i, b.i] : [b.i, a.i];
+  if (a.d > 15 || b.d > 15 || to - from < 2) throw new Error(`spurs: ${lonA},${latA} to ${lonB},${latB} is not on the line (${a.d.toFixed(0)} and ${b.d.toFixed(0)} m away)`);
+  let m = 0;
+  for (let i = from + 1; i <= to; i++) m += Math.hypot((ll[i][0] - ll[i - 1][0]) * 111320 * Math.cos((ll[0][1] * Math.PI) / 180), (ll[i][1] - ll[i - 1][1]) * 111320);
+  console.log(`spur cut: ${Math.round(m)} m of road out and back at ${ll[from][0].toFixed(5)},${ll[from][1].toFixed(5)}`);
+  ll.splice(from + 1, to - from);
+}
+
 // A turn taken through a junction's slip-road loop (link ramp round under the road, a roundabout
 // and back): the line crosses itself within a short way. Cut the circle at the crossing.
 {

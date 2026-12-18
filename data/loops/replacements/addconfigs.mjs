@@ -10,6 +10,7 @@ const FILE = fileURLToPath(new URL('../../../scripts/real-track/loops.mjs', impo
 let src = fs.readFileSync(FILE, 'utf8');
 const ids = process.argv.slice(2);
 const todo = (ids.length ? ids : Object.keys(NEW)).filter((o) => fs.existsSync(here(`prep-${NEW[o].id}.json`)));
+const SPURS = fs.existsSync(here('spurs.json')) ? JSON.parse(fs.readFileSync(here('spurs.json'), 'utf8')) : {};
 const LAND = { high: 'High Mountains', green: 'Green Hills', limestone: 'Limestone Hills', spruce: 'Sprucelands', desert: 'Desert', grass: 'Grasslands' };
 const q = (s) => `'${String(s).replace(/'/g, "\\'")}'`;
 const num = (n) => (Math.round(n * 100000) / 100000).toFixed(5);
@@ -17,6 +18,9 @@ const num = (n) => (Math.round(n * 100000) / 100000).toFixed(5);
 for (const old of todo) {
   const nw = NEW[old], pre = JSON.parse(fs.readFileSync(here(`prep-${nw.id}.json`), 'utf8'));
   const pick = PICKS.find((p) => p.old === old);
+  // Dead-end fingers cut from the line (findneedles.mjs -> spurs.json): [lonA, latA, lonB, latB], the line goes from A straight to B.
+  const spurs = SPURS[nw.id] ?? [];
+  const spurText = spurs.length ? `\n    spurs: [${spurs.map((c) => `[${c.join(', ')}]`).join(', ')}], // a finger the router rode out and back, 7 m beside the road (Dolomite Crown km 5.9)` : '';
   // the real places: the pick's own list ("Town, Town · Region, Country") and the extras
   const places = [...new Set([...pick.place.split(/[,·()]/).map((t) => t.replace(/^the far side was routed toward /, '').replace(/ and /g, ', ')).flatMap((t) => t.split(',')).map((t) => t.trim()).filter((t) => t.length > 2), ...nw.extraReal])];
   const via = pre.via.map(([lo, la]) => `[${num(lo)}, ${num(la)}]`);
@@ -42,7 +46,7 @@ for (const old of todo) {
     allPaved: true,${pre.profile !== 'fastbike' ? `\n    profile: ${q(pre.profile)},` : ''}
     scenery: { ${sc} },
     via: [${viaText}
-    ],
+    ],${spurText}
     climbs: [
 ${climbs}
     ],${nw.river ? `\n    river: ${nw.river},` : ''}

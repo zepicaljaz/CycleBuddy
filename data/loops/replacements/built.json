@@ -23,12 +23,12 @@
  },
  {
   "id": "dolomite-crown",
-  "km": 72.4,
+  "km": 72,
   "up": 1485,
   "maxG": 15.1,
-  "gap": 5,
-  "alike": 96,
-  "minR": 20,
+  "gap": 9,
+  "alike": 93,
+  "minR": 27,
   "crossings": 0,
   "twice": 0
  },
