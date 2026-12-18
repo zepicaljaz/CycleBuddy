@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { freeRiderCount } from '../game/session';
 import { FREE_WINDOW_M } from './peloton';
-import { raceById, stageCourse } from '../career/calendar';
+import { ensureCareerRoads, raceById, stageCourse } from '../career/calendar';
 import { getRouteDef } from '../routes/definitions';
 import { Route } from '../routes/route';
 import { DEFAULT_COLORS } from '../world/riders';
@@ -10,6 +10,9 @@ import { fadeFactor } from './climbers';
 import { RideSim, type Racer } from './peloton';
 import { assignWindSlots, climbPeers, climbRating, isProtectedRider, staminaPlace, ttStartOrder, type RoadBody, type RoadPlan, type RoadStarter } from './road';
 import { draftFromGap, makeBikeParams } from '../physics/cycling';
+
+// Career stages ride the real Free ride loops, which load on demand (routes/real/loops.ts).
+beforeAll(() => ensureCareerRoads());
 
 describe('AI hill-climb race', () => {
   const route = new Route(getRouteDef('alpine'));
