@@ -363,71 +363,102 @@ scenes.signs = () => {
 /**
  * Desert canyon valley: the look wished for the Desert maps (a ride on the floor of a canyon, huge
  * rock walls on both sides, the desert rock models standing on the floor and an arch over the road).
- * The walls are the Blender cliff faces scaled up and tinted rust. /preview.html?scene=canyon&view=valley|arch|rim
+ * The walls are the Blender cliff faces scaled up and tinted rust; every rock model is tinted to the
+ * same average colour as the walls. Nothing overlaps: walls sit side by side by their real width,
+ * each tier starts behind the back of the one in front, and rocks are placed on free ground only.
+ * /preview.html?scene=canyon&view=valley|arch|rim&time=golden&wall=1  (`wall` scales the wall distance)
  */
 scenes.canyon = () => {
   const view = params.get('view') ?? 'valley';
   const rim = view === 'rim';
+  const wall = Number(params.get('wall') ?? 1);
   void preloadPropAssets().then(() => build());
   const rust: [number, number, number] = [1.75, 0.8, 0.5];
   const rockMat = skyLit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const tinted = (name: string, tint: [number, number, number]) => {
-    const g = propAsset(name)?.clone();
-    if (!g) return null;
+  const mean = (g: THREE.BufferGeometry) => {
+    const c = g.getAttribute('color') as THREE.BufferAttribute;
+    let r = 0, gg = 0, b = 0;
+    for (let i = 0; i < c.count; i++) { r += c.getX(i); gg += c.getY(i); b += c.getZ(i); }
+    return [r / c.count, gg / c.count, b / c.count] as const;
+  };
+  const tintBy = (g: THREE.BufferGeometry, tint: readonly number[]) => {
     const c = g.getAttribute('color') as THREE.BufferAttribute;
     for (let i = 0; i < c.count; i++) c.setXYZ(i, Math.min(1, c.getX(i) * tint[0]), Math.min(1, c.getY(i) * tint[1]), Math.min(1, c.getZ(i) * tint[2]));
     g.computeBoundingBox();
     return g;
   };
+  const model = (name: string) => propAsset(name)?.clone() ?? null;
+  const wallModel = (name: string, tint: readonly number[]) => { const g = model(name); return g ? tintBy(g, tint) : null; };
   (ground.material as THREE.MeshStandardMaterial).color.set(0xc98d54);
-  (ground.geometry as THREE.PlaneGeometry).dispose();
+  ground.geometry.dispose();
   ground.geometry = new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2);
   road.geometry.dispose();
   road.geometry = new THREE.PlaneGeometry(3000, 7.6).rotateX(-Math.PI / 2);
-  const place = (g: THREE.BufferGeometry | null, x: number, y: number, z: number, scale: number, yaw: number, tint?: boolean) => {
-    if (!g) return;
+  const ROAD_HALF = 3.8;
+  /** Footprints already taken on the ground (circles in x, z), so nothing is placed on top of anything else. */
+  const taken: { x: number; z: number; r: number }[] = [];
+  const free = (x: number, z: number, r: number) => taken.every((t) => Math.hypot(t.x - x, t.z - z) >= t.r + r);
+  const put = (g: THREE.BufferGeometry, x: number, z: number, scale: number, yaw: number) => {
     const m = new THREE.Mesh(g, rockMat);
-    m.position.set(x, y, z);
+    m.position.set(x, 0, z);
     m.scale.setScalar(scale);
     m.rotation.y = yaw;
     m.castShadow = m.receiveShadow = true;
     scene.add(m);
-    void tint;
+  };
+  /** A rock on free ground between zMin and zMax from the road (either side); null if nothing fits after a few tries. */
+  const rock = (g: THREE.BufferGeometry | null, xMin: number, xMax: number, zMin: number, zMax: number, sMin: number, sMax: number) => {
+    if (!g) return;
+    const b = g.boundingBox!;
+    for (let k = 0; k < 14; k++) {
+      const s = sMin + rnd() * (sMax - sMin), side = rnd() < 0.5 ? -1 : 1;
+      const x = xMin + rnd() * (xMax - xMin), z = side * (zMin + rnd() * (zMax - zMin));
+      const r = (Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2) * s * 0.9;
+      if (Math.abs(z) - r < ROAD_HALF + 2 || !free(x, z, r)) continue;
+      taken.push({ x, z, r });
+      put(g, x, z, s, rnd() * 6.28);
+      return;
+    }
   };
   function build() {
-    const cliffs = PROP_MODELS.cliffs.map((n) => tinted(n, rust));
-    const paleCliffs = PROP_MODELS.cliffs.map((n) => tinted(n, [1.9, 0.95, 0.6]));
-    // Three tiers of wall on each side, taller and further back, so the valley reads as deep.
-    const tiers = rim
-      ? [{ d: 150, s: 4, step: 62 }, { d: 260, s: 7, step: 100 }]
-      : [{ d: 48, s: 6, step: 85 }, { d: 100, s: 11, step: 150 }, { d: 190, s: 19, step: 250 }];
+    const rustWalls = PROP_MODELS.cliffs.map((n) => wallModel(n, rust));
+    const paleWalls = PROP_MODELS.cliffs.map((n) => wallModel(n, [1.9, 0.95, 0.6]));
+    // The colour every rock must have: the average of the rust walls. Each model is scaled channel by channel to it.
+    const wallMean = [0, 0, 0];
+    for (const g of rustWalls) if (g) mean(g).forEach((v, i) => (wallMean[i] += v / 3));
+    const matched = (name: string) => { const g = model(name); if (!g) return null; const m = mean(g); return tintBy(g, wallMean.map((v, i) => v / m[i])); };
+    // Tiers of wall on each side. A cliff face has its front at z = 0 and its body 8 m (at scale 1) behind it, so each
+    // tier starts a few metres behind the back of the one in front: no wall overlaps another.
+    const specs = rim ? [{ d: 90, s: 3.5 }, { d: 0, s: 6 }] : [{ d: 36, s: 5 }, { d: 0, s: 9 }, { d: 0, s: 15 }];
+    specs[0].d *= wall;
+    for (let i = 1; i < specs.length; i++) specs[i].d = specs[i - 1].d + 8.4 * specs[i - 1].s + 4;
     for (const side of [-1, 1]) {
-      tiers.forEach((t, ti) => {
-        for (let x = -900; x < 900; x += t.step * (0.85 + rnd() * 0.3)) {
-          const set = (ti % 2 ? paleCliffs : cliffs);
-          place(set[Math.floor(rnd() * 3)], x, 0, side * (t.d + rnd() * 18), t.s * (0.9 + rnd() * 0.25), side < 0 ? 0 : Math.PI);
+      specs.forEach((t, ti) => {
+        const set = ti % 2 ? paleWalls : rustWalls;
+        for (let x = -900; x < 900; ) {
+          const g = set[Math.floor(rnd() * 3)];
+          if (!g) break;
+          const s = t.s * (0.92 + rnd() * 0.16), w = (g.boundingBox!.max.x - g.boundingBox!.min.x) * s;
+          put(g, x + w / 2, side * t.d, s, side < 0 ? 0 : Math.PI);
+          x += w + 0.5 + rnd() * 2;
         }
       });
     }
-    // Rock towers and arches standing on the floor.
+    // The arch over the road keeps its own clear ground: 29.5 m across at scale 1.1 leaves the legs inside the first wall.
+    if (view === 'arch') {
+      const g = matched(PROP_MODELS.desertArch[0]);
+      if (g) { put(g, 75, 0, 1.1, Math.PI / 2); taken.push({ x: 75, z: 0, r: 22 }); }
+    }
+    const floor = specs[0].d - 6; // rocks stay in front of the first wall
     const names = PROP_MODELS.desert.filter((n) => n !== 'desert_rubble' && n !== 'desert_stones');
-    for (const side of [-1, 1]) {
-      for (let x = -300; x < 480; x += 45 + rnd() * 70) {
-        place(tinted(names[Math.floor(rnd() * names.length)], [1.25, 0.9, 0.75]), x, 0, side * (22 + rnd() * 18), 1.1 + rnd() * 1.3, rnd() * 6.28);
-      }
-    }
-    // Boulders and rubble along the foot of the walls and at the roadside.
-    for (const side of [-1, 1]) {
-      for (let x = -300; x < 400; x += 9 + rnd() * 16) {
-        const near = rnd() < 0.5;
-        place(tinted(PROP_MODELS.boulders[Math.floor(rnd() * 5)], [1.9, 0.95, 0.55]), x, 0, side * (near ? 7 + rnd() * 10 : 40 + rnd() * 25), near ? 0.8 + rnd() * 0.9 : 2 + rnd() * 2.5, rnd() * 6.28);
-      }
-    }
-    for (let x = -200; x < 300; x += 40 + rnd() * 60) place(propAsset('desert_rubble'), x, 0, (rnd() < 0.5 ? -1 : 1) * (12 + rnd() * 20), 1.6, rnd() * 6.28);
-    // The arch over the road (29.5 m wide, 15 m tall at scale 1).
-    if (view === 'arch') place(tinted(PROP_MODELS.desertArch[0], [1.2, 0.9, 0.7]), 75, 0, 0, 1.6, Math.PI / 2);
+    const towers = names.map(matched);
+    for (let i = 0; i < 70; i++) rock(towers[Math.floor(rnd() * towers.length)], -300, 480, 11, floor, 1.2, 2.4);
+    const boulders = PROP_MODELS.boulders.map(matched);
+    for (let i = 0; i < 90; i++) rock(boulders[Math.floor(rnd() * 5)], -300, 400, 7, floor, 0.8, 2.2);
+    const rubble = matched('desert_rubble');
+    for (let i = 0; i < 12; i++) rock(rubble, -200, 300, 12, floor, 1.2, 1.6);
   }
   const kits = [
     { jersey: '#e94e1b', helmet: '#e94e1b' }, { jersey: '#1f5fbf', helmet: '#ffffff' }, { jersey: '#ffcd1f', helmet: '#1d1d1f' },
