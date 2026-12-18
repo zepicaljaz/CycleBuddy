@@ -2,12 +2,14 @@
 
 Status: research only, 2026-12-18. No code changed yet. Waiting for Domen's go-ahead on the proposals below.
 
-## The three reports
+## The reports
 
 1. **Free ride.** Coasting downhill at 0.4 W/kg, an AI rider passed at 2.4 W/kg. Pushing 7-8 W/kg did not
    catch him: he stayed about the same distance ahead.
 2. **Career.** Descents have caused trouble before. Check every descending parameter.
 3. **Hill Climb.** On a short descent inside the climb, the AI riders usually ride away.
+4. **Free ride, long descents.** Small groups merge into trains of 20+. The front riders pedal about
+   3.4 W/kg, the riders behind show 0.0 W/kg and still follow easily.
 
 ## How the AI moves today
 
@@ -72,6 +74,56 @@ before you catch him.
 
 Nothing else held you back: the player's power is not capped or smoothed, there is no cornering brake for
 anyone, and `keepClear` only holds you behind a rider you are not faster than.
+
+#### Why 3-4 times the power is not 3-4 times the push
+
+On a descent, gravity pedals too, and much harder than either rider. On a -8% descent at 71 km/h, gravity
+puts about **1,400 W** into an 82 kg rider and bike (90 kg), and about 1,300 W into you (80 kg with the bike,
+at your 75 km/h).
+
+| | Your legs | Gravity | Total |
+|---|---|---|---|
+| You, 7.5 W/kg | 540 W | ~1,300 W | ~1,840 W |
+| AI, 2.4 W/kg, 82 kg | 197 W | ~1,400 W | ~1,600 W |
+
+So you push about 15% more in total, not 3-4 times more. Air drag grows with the cube of speed, so that is
+4-6 km/h. Uphill it is the other way: gravity works against both of you, and 3 times the power is close to
+3 times the speed. This is why riders stop pedalling on steep descents.
+
+The fixes below do not change this physics. They remove what the AI get that a real rider would not:
+pedalling at 80 km/h and a heavy rider's free speed. With them, at 7.5 W/kg you catch the 2.4 W/kg rider in
+about 15 s. To catch faster than that, pedalling on descents would have to count for more than physics.
+That is possible as a game choice, but this doc does not recommend it.
+
+### Free ride: groups merge into long trains on descents
+
+You saw groups merge on long descents into trains of 20 or more. The riders at the front pedal about
+3.4 W/kg, and the riders behind show 0.0 W/kg and still follow easily. Measured in the full free-ride
+field (80 riders, Alpine, 4 minutes down a -3% to -11% descent, seeds 1 and 3):
+
+- **32-38% of the AI riders are held back by the wheel ahead at any moment**, on average 15 km/h slower
+  than their own power and draft would take them. On the flat this does not happen.
+- Groups grow and mix: a solo 4.4 W/kg rider and solo 1.9 W/kg riders in one group of 7-8 for over two
+  minutes; another group of 10 with riders from 1.5 to 4.5 W/kg.
+
+Four things cause it:
+
+1. **Speeds converge on a descent.** Power counts for little there (see above), so riders of very
+   different W/kg ride at nearly the same speed, and groups that were far apart on the flat drift
+   together.
+2. **Weight decides, not power.** The clearest case: a 70 kg rider at 4.4 W/kg was held for minutes behind
+   an 83 kg rider at 1.9 W/kg. On that -11% slope the heavy, weak rider's solo speed is higher (88.6
+   against 85.5 km/h), so the strong rider is not allowed to pass. With air drag by body size (fix 3), the
+   two are level (79.2 and 79.4 km/h at sea level).
+3. **Anyone sits on anyone's wheel.** `keepClear` (`peloton.ts` ~1358) holds a rider 0.35-2.35 m behind
+   any rider who is not 0.35 m/s faster solo, strangers included. In that draft (0.30-0.45) they could go
+   much faster, so they stay glued on and the train grows. A real stranger does not tailgate someone at
+   80 km/h; they leave a gap and lose the draft.
+4. **The 0.0 W/kg is the tag, not the rider.** The tag works W/kg out from how a rider moves
+   (`powerMeter.ts`). A rider held in the draft on a descent needs no power to hold that speed, so it reads
+   0.0. The rider is actually still pedalling their full effort (2-5 W/kg in the samples) and the legs
+   keep turning. What the tag shows is what a real rider would do there; the rider's own power is what is
+   wrong.
 
 ### Career: the AI ride 0.46 m/s faster than their own physics on every descent
 
@@ -155,11 +207,25 @@ CdA from body mass instead of one value for everyone: 0.32 at 72 kg, rising abou
 and height held fixed). A 85 kg rider gets about 0.34, a 60 kg rider 0.30.
 
 - It cuts the heavy rider's coasting advantage from about +8% to about +5% at 85 kg against 72 kg.
+- After the group measurements I now recommend it: without it a heavy 1.9 W/kg rider outruns a light
+  4.4 W/kg one on a steep descent, and that is what builds the mixed trains.
 - **Side effects, so this is your call:** heavy riders, sprinters included, get about 2% slower on the flat at
   the same watts, and so does a player heavier than 72 kg; a lighter player gets a little faster. Career flat racing
   shifts a little and needs measuring. The starter weight (72 kg) stays exactly as today.
 
-### 4. Optional, not recommended yet
+### 4. Free ride: strangers keep a gap, and a held rider eases off
+
+- **A gap behind strangers.** A free-ride rider behind someone from another group (or alone) who cannot
+  pass them keeps a gap that grows with speed, about 1 s of road: 8 m at 30 km/h, 20 m at 72 km/h. That
+  is out of the draft, so they ride at their own speed and do not glue on. Riders in the same group still
+  ride close together, as they do now. That stops trains of 20+ strangers. It does not touch you: you can
+  still sit on any wheel.
+- **A held rider eases off.** While a rider is held behind a wheel, their power drops to what holds that
+  speed, and comes back when they are free. Their legs then match the tag (0.0 W/kg means freewheeling),
+  and a rider eased off in a train is not counted as pushing 5 W/kg.
+- Measure after: the share of held riders on the Alpine descent (32-38% today) and the biggest group size.
+
+### 5. Optional, not recommended yet
 
 - **Tuck when coasting** (lower CdA, for example 0.27, when not pedalling above about 50 km/h, for the
   player and the AI). This is realistic, but it makes coasting nearly as fast as pedalling and so takes
