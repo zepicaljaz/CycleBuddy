@@ -32,6 +32,7 @@ const QUIET: { go: string; title: string }[] = [
   { go: 'garage', title: 'Bike and kit' },
   { go: 'settings', title: 'Settings' },
   { go: 'help', title: 'Trainer setup' },
+  { go: 'credits', title: 'Credits' },
 ];
 
 /** Same climb all day, a different one tomorrow. */

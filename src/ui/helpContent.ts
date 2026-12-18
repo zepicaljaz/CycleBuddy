@@ -154,4 +154,29 @@ export const HELP_SECTIONS: HelpSection[] = [
 <p>On your account. Sign in on another browser and the same rides are there. A copy also stays in the browser you rode on, so a finished ride is still on this computer if the connection drops. Use <b>Analytics &rarr; Rides &rarr; Export backup</b> when you want a file, and upload important rides to Strava or Garmin as .FIT files.</p>
 `,
   },
+  {
+    id: 'credits',
+    title: 'Credits',
+    // Required by the data licences once the game is public (ATTRIBUTION.md). Keep it in step
+    // with ATTRIBUTION.md when a source is added.
+    html: `
+<h3>Maps</h3>
+<p>Roads, towns, buildings, forests, lakes, rivers, tunnels, bridges, railways, power lines and landmarks on the real roads and loops: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License (ODbL). Loops routed with <a href="https://brouter.de" target="_blank" rel="noopener">BRouter</a>.</p>
+<h3>Terrain</h3>
+<p>Terrain Tiles on AWS Open Data (Mapzen / Tilezen). Sources include SRTM (NASA) and EU-DEM, produced using Copernicus data and information funded by the European Union.</p>
+<p>Land cover where OpenStreetMap has none: &copy; ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+<h3>Road heights on the real routes</h3>
+<ul>
+  <li>France: RGE ALTI, &copy; IGN, Licence Ouverte 2.0.</li>
+  <li>Spain: MDT05, &copy; Instituto Geogr&aacute;fico Nacional (CNIG), CC BY 4.0.</li>
+  <li>Italy (Lombardy): DTM 5x5, &copy; Regione Lombardia.</li>
+  <li>Netherlands: AHN, Rijkswaterstaat, CC0.</li>
+  <li>Belgium (Wallonia): Relief de la Wallonie, &copy; SPW, CC BY 4.0.</li>
+  <li>United States: USGS 3D Elevation Program.</li>
+  <li>Australia (Victoria): Vicmap Elevation, &copy; State of Victoria, CC BY 4.0.</li>
+</ul>
+<h3>Climb profiles</h3>
+<p>Gradients of the real climbs follow their published profiles, each listed with its sources in the game's data: cols-cyclisme.com, cyclefiesta.com, cyclingdolomites.com, quaeldich.de, climbfinder.com, bikeclimbs.com and others.</p>
+`,
+  },
 ];

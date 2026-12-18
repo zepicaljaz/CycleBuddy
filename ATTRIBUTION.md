@@ -77,6 +77,6 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   Saint-Martin-sur-la-Chambre, Montaimont and Saint-François-Longchamp. Facts only, no text
   or images copied beyond short quotes.
 
-If the app goes public, show "© OpenStreetMap contributors", the terrain credit and
-"© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)" in the
-game's credits or on the ride screen of a real road.
+The game shows these credits under Help → Credits (home menu → Credits, `src/ui/helpContent.ts`),
+and "© OpenStreetMap contributors" on the ride screen of every road built from map data. A new
+source goes into both this file and that list.

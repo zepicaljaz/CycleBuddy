@@ -71,7 +71,7 @@ npm start               # production server (after a build)
 Pro race (six stages modelled on real ones, at 25, 50 or 100 % of the day) is built, and off the play menu for now.
 
 Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs, calendar),
-**Bike and kit**, **Settings** and **Trainer setup** (help).
+**Bike and kit**, **Settings**, **Trainer setup** (help) and **Credits** (map, terrain and land-cover data and their licences).
 
 - **Real climbs:** `src/routes/real/climbs.json` holds 22 climbs (Stelvio, Alpe d'Huez, Ventoux,
   Mortirolo, Vršič, Mangart, Krvavec…). Per-km gradients are rebuilt from published profiles,
@@ -231,7 +231,7 @@ cyclebuddy/
 | `riderTag.ts` | The label over the AI rider under the mouse: W/kg, plus name and overall standing where the ride has them |
 | `profileChart.ts` | Elevation profiles (HUD, cards, stages) |
 | `roadAhead.ts`, `roadbook.ts`, `rideBar.ts`, `climbPace.ts` | Road-ahead panel, roadbook profile, lap bar and climb banner numbers, gap to your best |
-| `helpContent.ts` | Trainer setup and help text |
+| `helpContent.ts` | Trainer setup and help text, and the data Credits (home menu → Credits) |
 | `dom.ts` | Small DOM helpers (`$`, `esc`) and the gradient colours |
 | `menus.css` | Home menu styles |
 
