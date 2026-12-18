@@ -113,6 +113,7 @@ export class Hud {
         </div>
       </div>
       <div class="hud-hint" id="h-hint"></div>
+      <div class="hud-credit" id="h-credit" hidden>&copy; OpenStreetMap contributors</div>
       <div class="hud-countdown" id="h-countdown"></div>
       <div class="hud-status" id="h-status"></div>
     `;
@@ -228,6 +229,8 @@ export class Hud {
     const route = session.route;
     const weight = session.config.profile.weightKg;
     const pw = Math.round(session.power3s);
+    // Roads built from map data credit it on screen (ODbL; the full list is under Credits).
+    this.hide('#h-credit', !route.def.track);
     this.text('#h-power', String(pw));
     const trainCue = session.config.mode === 'train' ? session.workoutCue(session.config.profile.ftp) : null;
     if (trainCue) {

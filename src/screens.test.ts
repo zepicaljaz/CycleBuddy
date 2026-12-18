@@ -122,6 +122,15 @@ describe('menu screens render', () => {
     expect(HELP_SECTIONS.length).toBeGreaterThan(0);
     for (const section of HELP_SECTIONS) expectClean(section.html, `help ${section.id}`);
   });
+
+  it('credits the map, terrain and land cover data, reachable from the home menu (ATTRIBUTION.md)', () => {
+    const credits = HELP_SECTIONS.find((section) => section.id === 'credits');
+    expect(credits, 'a Credits section in Help').toBeDefined();
+    for (const must of ['OpenStreetMap contributors', 'Open Database License', 'Terrain Tiles', 'Copernicus', 'ESA WorldCover', 'CC BY 4.0', 'IGN', 'CNIG', 'Regione Lombardia', 'SPW', 'State of Victoria']) {
+      expect(credits!.html, must).toContain(must);
+    }
+    expect(homeHtml({ name: 'A', weightKg: 70, ftp: 250, trainer: '' }, '')).toContain('data-go="credits"');
+  });
 });
 
 describe('career screens render', () => {

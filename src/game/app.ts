@@ -65,7 +65,7 @@ import { RiderTag, tagLines, type TagMode } from '../ui/riderTag';
 import { pickRider } from '../world/riderPick';
 import '../ui/menus.css';
 
-type Screen = 'home' | 'free' | 'race' | 'pro' | 'plans' | 'plan' | 'train-route' | 'garage' | 'history' | 'settings' | 'help' | 'career';
+type Screen = 'home' | 'free' | 'race' | 'pro' | 'plans' | 'plan' | 'train-route' | 'garage' | 'history' | 'settings' | 'help' | 'credits' | 'career';
 type PlanFilter = PlanGroup | 'all';
 
 /** Most ride time one frame may catch up after a stall. */
@@ -934,6 +934,8 @@ export class App {
       history: () => '<div class="panel-body"><p>Loading...</p></div>',
       settings: () => this.viewSettings(),
       help: () => this.viewHelp(),
+      // The data credits the map and terrain licences ask for: the help screen, on its Credits tab.
+      credits: () => this.viewHelp('credits'),
     };
     const careerHub = this.screen === 'career' && this.career.tab === 'hub';
     this.panel.className = `screen-${this.screen}${careerHub ? ' career-hub' : ''}`;
@@ -963,6 +965,7 @@ export class App {
       garage: () => this.bindGarage(),
       settings: () => this.bindSettings(),
       help: () => this.bindHelp(),
+      credits: () => this.bindHelp(),
       history: () => void this.renderHistory(),
     };
     binders[this.screen]?.();
@@ -2379,12 +2382,12 @@ export class App {
 
   // ---- Help
 
-  private viewHelp(): string {
+  private viewHelp(open = HELP_SECTIONS[0].id): string {
     return `
       ${this.header('Help & Setup')}
       <div class="panel-body help">
-        <div class="tabs">${HELP_SECTIONS.map((s, i) => `<button class="tab ${i === 0 ? 'active' : ''}" data-tab="${s.id}">${s.title}</button>`).join('')}</div>
-        ${HELP_SECTIONS.map((s, i) => `<article class="help-section ${i === 0 ? '' : 'hidden'}" data-section="${s.id}">${s.html}</article>`).join('')}
+        <div class="tabs">${HELP_SECTIONS.map((s) => `<button class="tab ${s.id === open ? 'active' : ''}" data-tab="${s.id}">${s.title}</button>`).join('')}</div>
+        ${HELP_SECTIONS.map((s) => `<article class="help-section ${s.id === open ? '' : 'hidden'}" data-section="${s.id}">${s.html}</article>`).join('')}
       </div>`;
   }
 
