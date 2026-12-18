@@ -738,7 +738,9 @@ export class ChunkBuilder {
     const step = size / segs;
     this.prepareShape(x0, z0, size);
     const W = segs + 3; // includes a one-vertex border for curvature
-    const H = new Float32Array(W * W);
+    // Full precision: a plain cell's edge and a finer neighbour's seam interpolate the same corner
+    // heights, and stored as 32-bit floats here they came out a hair apart (a slit).
+    const H = new Float64Array(W * W);
     let minY = Infinity;
     let maxY = -Infinity;
     for (let j = 0; j < W; j++) {
@@ -807,6 +809,7 @@ export class ChunkBuilder {
       bx: number, by: number, bz: number,
       cx: number, cy: number, cz: number,
       top: number, aoV: number, jitter: number,
+      col: RGB | null = null,
     ) => {
       poly.length = 0;
       const vs = [ax, ay, az, bx, by, bz, cx, cy, cz];
@@ -822,7 +825,7 @@ export class ChunkBuilder {
       if (poly.length < 9) return;
       clipping = true;
       for (let k = 3; k + 5 < poly.length; k += 3) {
-        pushTri(poly[0], poly[1], poly[2], poly[k], poly[k + 1], poly[k + 2], poly[k + 3], poly[k + 4], poly[k + 5], aoV, jitter);
+        pushTri(poly[0], poly[1], poly[2], poly[k], poly[k + 1], poly[k + 2], poly[k + 3], poly[k + 4], poly[k + 5], aoV, jitter, col);
       }
       clipping = false;
     };
@@ -831,8 +834,10 @@ export class ChunkBuilder {
       bx: number, by: number, bz: number,
       cx: number, cy: number, cz: number,
       aoV: number, jitter: number,
+      col: RGB | null = null,
     ) => {
-      if (gallery && inGallery(ax, ay, az, bx, by, bz, cx, cy, cz)) return;
+      // A piece of a split triangle (col set) was tested as the whole triangle.
+      if (col === null && gallery && inGallery(ax, ay, az, bx, by, bz, cx, cy, cz)) return;
       if (mouth && !clipping) {
         let road = field.mouthRoad((ax + bx + cx) / 3 + x0, (az + bz + cz) / 3 + z0);
         if (road !== road) road = field.mouthRoad(ax + x0, az + z0);
@@ -841,7 +846,7 @@ export class ChunkBuilder {
         if (road === road) {
           // A triangle at a tunnel's mouth would cut across the bore: keep only its part above
           // the portal wall's top, so the rock face over the portal has no hole in it.
-          clipAbove(ax, ay, az, bx, by, bz, cx, cy, cz, road + MOUTH_TOP, aoV, jitter);
+          clipAbove(ax, ay, az, bx, by, bz, cx, cy, cz, road + MOUTH_TOP, aoV, jitter, col);
           return;
         }
       }
@@ -852,7 +857,7 @@ export class ChunkBuilder {
       let nz = ux * vy - uy * vx;
       const l = Math.hypot(nx, ny, nz) || 1;
       nx /= l; ny /= l; nz /= l;
-      const c = faceColor((ax + bx + cx) / 3, (ay + by + cy) / 3, (az + bz + cz) / 3, ny, aoV, jitter);
+      const c = col ?? faceColor((ax + bx + cx) / 3, (ay + by + cy) / 3, (az + bz + cz) / 3, ny, aoV, jitter);
       if (len + 9 > cap) {
         cap *= 2;
         positions = grow(positions, cap);
@@ -876,26 +881,101 @@ export class ChunkBuilder {
       if (cy > maxY) maxY = cy;
     };
 
-    // Same diagonal as TerrainField.groundMesh, so props sit on the face the rider sees.
-    const drawQuad = (wx: number, wz: number, q: number, aoV: number, h00: number, h10: number, h01: number, h11: number) => {
-      const gx = Math.floor(wx / q);
-      const gz = Math.floor(wz / q);
-      const lx = wx - x0;
-      const lz = wz - z0;
+    // Where a finer grid meets this cell, its edge gets the finer grid's points, on this cell's
+    // own straight edge. Without them each extra point of the finer side is a T-junction: a slit
+    // between the two meshes, a few millimetres to 8 cm wide, that showed as a dotted line of sky
+    // and skirt along every refined patch (Dec 2026). With them both sides share every vertex.
+    // The heights come from the edge's low end (smaller x or z) with the same arithmetic as
+    // stitchEdge's coarse side, so the two meet bit for bit. Same plane, so the ground's shape,
+    // and the props that sit on it (TerrainField.groundMesh), do not change.
+    const ring: number[] = [];
+    const ringCol: RGB = [0, 0, 0];
+    // Points strictly inside the edge p -> q split in `m` equal parts, in that order.
+    const edgePoints = (px: number, py: number, pz: number, qx: number, qy: number, qz: number, m: number) => {
+      if (m <= 1) return;
+      const up = px < qx || pz < qz;
+      const lx = up ? px : qx, ly = up ? py : qy, lz = up ? pz : qz;
+      const hx = up ? qx : px, hy = up ? qy : py, hz = up ? qz : pz;
+      for (let k = 1; k < m; k++) {
+        const t = (up ? k : m - k) / m;
+        ring.push(lx + (hx - lx) * t, ly * (1 - t) + hy * t, lz + (hz - lz) * t);
+      }
+    };
+    // A ground triangle whose edges may carry a finer neighbour's points (`mAB`, `mBC`, `mCA` parts
+    // per edge, 1 = none): split into a fan round its centre, one colour for the whole triangle.
+    const fanTri = (
+      ax: number, ay: number, az: number,
+      bx: number, by: number, bz: number,
+      cx: number, cy: number, cz: number,
+      mAB: number, mBC: number, mCA: number,
+      aoV: number, jitter: number,
+    ) => {
+      if (mAB <= 1 && mBC <= 1 && mCA <= 1) {
+        pushTri(ax, ay, az, bx, by, bz, cx, cy, cz, aoV, jitter);
+        return;
+      }
+      if (gallery && inGallery(ax, ay, az, bx, by, bz, cx, cy, cz)) return;
+      const ux = bx - ax, uy = by - ay, uz = bz - az;
+      const vx = cx - ax, vy = cy - ay, vz = cz - az;
+      const nyRaw = uz * vx - ux * vz;
+      const ny = nyRaw / (Math.hypot(uy * vz - uz * vy, nyRaw, ux * vy - uy * vx) || 1);
+      const c = faceColor((ax + bx + cx) / 3, (ay + by + cy) / 3, (az + bz + cz) / 3, ny, aoV, jitter);
+      ringCol[0] = c[0]; ringCol[1] = c[1]; ringCol[2] = c[2];
+      ring.length = 0;
+      // Only one edge split (the usual case): fan from the corner across from it, no centre point
+      // and two triangles fewer. Each piece keeps the triangle's winding.
+      const one = (mAB > 1 ? 1 : 0) + (mBC > 1 ? 1 : 0) + (mCA > 1 ? 1 : 0) === 1;
+      if (one) {
+        let px = ax, py = ay, pz = az, qx = bx, qy = by, qz = bz, ox = cx, oy = cy, oz = cz, m = mAB;
+        if (mBC > 1) { px = bx; py = by; pz = bz; qx = cx; qy = cy; qz = cz; ox = ax; oy = ay; oz = az; m = mBC; }
+        else if (mCA > 1) { px = cx; py = cy; pz = cz; qx = ax; qy = ay; qz = az; ox = bx; oy = by; oz = bz; m = mCA; }
+        ring.push(px, py, pz);
+        edgePoints(px, py, pz, qx, qy, qz, m);
+        ring.push(qx, qy, qz);
+        for (let k = 0; k + 5 < ring.length; k += 3) {
+          pushTri(ring[k], ring[k + 1], ring[k + 2], ring[k + 3], ring[k + 4], ring[k + 5], ox, oy, oz, aoV, jitter, ringCol);
+        }
+        return;
+      }
+      ring.push(ax, ay, az);
+      edgePoints(ax, ay, az, bx, by, bz, mAB);
+      ring.push(bx, by, bz);
+      edgePoints(bx, by, bz, cx, cy, cz, mBC);
+      ring.push(cx, cy, cz);
+      edgePoints(cx, cy, cz, ax, ay, az, mCA);
+      const gx = (ax + bx + cx) / 3, gy = (ay + by + cy) / 3, gz = (az + bz + cz) / 3;
+      // pushTri (and its clipping at a tunnel mouth) never touches `ring` or `ringCol`.
+      const n = ring.length;
+      for (let k = 0; k < n; k += 3) {
+        const k2 = (k + 3) % n;
+        pushTri(gx, gy, gz, ring[k], ring[k + 1], ring[k + 2], ring[k2], ring[k2 + 1], ring[k2 + 2], aoV, jitter, ringCol);
+      }
+    };
+
+    // One ground square (chunk-local corner lx, lz, side q), split on the same diagonal as
+    // TerrainField.groundMesh so props sit on the face the rider sees. mS/mN/mW/mE: parts a finer
+    // neighbour splits the south (z = lz), north, west (x = lx) and east edge into.
+    const quad = (
+      lx: number, lz: number, q: number, gx: number, gz: number,
+      h00: number, h10: number, h01: number, h11: number,
+      aoA: number, aoB: number, jA: number, jB: number,
+      mS: number, mN: number, mW: number, mE: number,
+    ) => {
       if (crossSplit(gx, gz, h00, h10, h01, h11)) {
-        pushTri(lx, h00, lz, lx, h01, lz + q, lx + q, h10, lz, aoV, hash2(gx, gz * 2));
-        pushTri(lx + q, h10, lz, lx, h01, lz + q, lx + q, h11, lz + q, aoV, hash2(gx, gz * 2 + 1));
+        fanTri(lx, h00, lz, lx, h01, lz + q, lx + q, h10, lz, mW, 1, mS, aoA, jA);
+        fanTri(lx + q, h10, lz, lx, h01, lz + q, lx + q, h11, lz + q, 1, mN, mE, aoB, jB);
       } else {
-        pushTri(lx, h00, lz, lx, h01, lz + q, lx + q, h11, lz + q, aoV, hash2(gx, gz * 2));
-        pushTri(lx, h00, lz, lx + q, h11, lz + q, lx + q, h10, lz, aoV, hash2(gx, gz * 2 + 1));
+        fanTri(lx, h00, lz, lx, h01, lz + q, lx + q, h11, lz + q, mW, mN, 1, aoA, jA);
+        fanTri(lx, h00, lz, lx + q, h11, lz + q, lx + q, h10, lz, 1, mE, mS, aoB, jB);
       }
     };
 
     // The fine bank grid meets a coarser cell along a shared edge. The coarse
     // side is the straight line between the corners; the fine side follows the
-    // slope. On a steep face that crack is a hole. A ribbon between the two
-    // edges closes it. It is not a wall dropped below the ground: that reads
-    // as the zigzag cliff. Only the finer cell emits it, so both chunks agree.
+    // slope. A ribbon between the two edges closes it. It is not a wall dropped
+    // below the ground: that reads as the zigzag cliff. Only the finer cell emits
+    // it, so both chunks agree. Every segment where the two differ at all gets
+    // one: the coarse cell carries the same points (`quad`), so no slit is left.
     const stitchEdge = (ax: number, az: number, bx: number, bz: number, fine: number, coarse: number) => {
       const at = (t: number) => field.heightAt(ax + (bx - ax) * t, az + (bz - az) * t);
       const coarseH: number[] = [];
@@ -909,24 +989,38 @@ export class ChunkBuilder {
         const f = u - i;
         return coarseH[i] * (1 - f) + coarseH[Math.min(coarse, i + 1)] * f;
       };
-      let deviate = 0;
-      for (let k = 1; k < fine; k++) deviate = Math.max(deviate, Math.abs(fineH[k] - coarseAt(k)));
-      if (deviate < 0.08) return;
       for (let k = 0; k < fine; k++) {
+        const y0 = fineH[k];
+        const y1 = fineH[k + 1];
+        const c0 = coarseAt(k);
+        const c1 = coarseAt(k + 1);
+        // Equal once stored as 32-bit floats: the two meshes share that point, and the ribbon's
+        // triangle on that end would have no area.
+        const same0 = Math.fround(y0) === Math.fround(c0);
+        const same1 = Math.fround(y1) === Math.fround(c1);
+        if (same0 && same1) continue;
         const t0 = k / fine;
         const t1 = (k + 1) / fine;
         const xA = ax + (bx - ax) * t0;
         const zA = az + (bz - az) * t0;
         const xB = ax + (bx - ax) * t1;
         const zB = az + (bz - az) * t1;
-        const y0 = fineH[k];
-        const y1 = fineH[k + 1];
-        const c0 = coarseAt(k);
-        const c1 = coarseAt(k + 1);
-        pushTri(xA - x0, y0, zA - z0, xB - x0, y1, zB - z0, xA - x0, c0, zA - z0, 0.92, 0.35);
-        pushTri(xB - x0, y1, zB - z0, xB - x0, c1, zB - z0, xA - x0, c0, zA - z0, 0.92, 0.35);
+        if (!same0) pushTri(xA - x0, y0, zA - z0, xB - x0, y1, zB - z0, xA - x0, c0, zA - z0, 0.92, 0.35);
+        if (!same1) pushTri(xB - x0, y1, zB - z0, xB - x0, c1, zB - z0, xA - x0, c0, zA - z0, 0.92, 0.35);
       }
     };
+
+    // Grid level of every cell and of the ring of cells round the chunk: how many parts each
+    // edge is split into (1 for a plain cell). Read by a cell and by its four neighbours.
+    const LW = segs + 2;
+    const level = new Int32Array(LW * LW);
+    for (let j = -1; j <= segs; j++) {
+      for (let i = -1; i <= segs; i++) {
+        const sub = field.meshStep(x0 + i * step, z0 + j * step, step);
+        level[(j + 1) * LW + (i + 1)] = sub < step - 1e-3 ? Math.max(1, Math.round(step / sub)) : 1;
+      }
+    }
+    const lv = (i: number, j: number) => level[(j + 1) * LW + (i + 1)];
 
     let sub_h = new Float64Array(0);
     // Positions are chunk-local (relative to x0/z0) to keep float precision.
@@ -934,47 +1028,56 @@ export class ChunkBuilder {
       for (let i = 0; i < segs; i++) {
         const wx = x0 + i * step;
         const wz = z0 + j * step;
-        const sub = field.meshStep(wx, wz, step);
-        if (sub < step - 1e-3) {
-          const n = Math.max(1, Math.round(step / sub));
+        const n = lv(i, j);
+        const nS = lv(i, j - 1), nN = lv(i, j + 1), nW = lv(i - 1, j), nE = lv(i + 1, j);
+        if (n > 1) {
           const q = step / n;
           // Perf: each corner of the refined cell is sampled once and shared by the quads around it
           // (heightAt is ~20 us on a real road; four calls per quad was most of a near chunk's build).
           const m = n + 1;
           if (sub_h.length < m * m) sub_h = new Float64Array(m * m);
           for (let jj = 0; jj <= n; jj++) for (let ii = 0; ii <= n; ii++) sub_h[jj * m + ii] = field.heightAt(wx + ii * q, wz + jj * q);
+          // A finer neighbour splits each of this cell's small edges on that side.
+          const mS = nS > n ? Math.round(nS / n) : 1;
+          const mN = nN > n ? Math.round(nN / n) : 1;
+          const mW = nW > n ? Math.round(nW / n) : 1;
+          const mE = nE > n ? Math.round(nE / n) : 1;
           for (let jj = 0; jj < n; jj++) {
             for (let ii = 0; ii < n; ii++) {
               const o = jj * m + ii;
-              drawQuad(wx + ii * q, wz + jj * q, q, 0.92, sub_h[o], sub_h[o + 1], sub_h[o + m], sub_h[o + m + 1]);
+              const sx = wx + ii * q;
+              const sz = wz + jj * q;
+              const gx = Math.floor(sx / q);
+              const gz = Math.floor(sz / q);
+              quad(
+                sx - x0, sz - z0, q, gx, gz,
+                sub_h[o], sub_h[o + 1], sub_h[o + m], sub_h[o + m + 1],
+                0.92, 0.92, hash2(gx, gz * 2), hash2(gx, gz * 2 + 1),
+                jj === 0 ? mS : 1, jj === n - 1 ? mN : 1, ii === 0 ? mW : 1, ii === n - 1 ? mE : 1,
+              );
             }
           }
-          const seam = (ox: number, oz: number, ax: number, az: number, bx: number, bz: number) => {
-            const nb = field.meshStep(wx + ox * step, wz + oz * step, step);
-            if (!(nb > sub + 1e-3)) return;
-            const coarse = Math.max(1, Math.round(step / Math.min(nb, step)));
-            if (coarse >= n) return;
-            stitchEdge(ax, az, bx, bz, n, coarse);
-          };
-          seam(0, -1, wx, wz, wx + step, wz);
-          seam(0, 1, wx, wz + step, wx + step, wz + step);
-          seam(-1, 0, wx, wz, wx, wz + step);
-          seam(1, 0, wx + step, wz, wx + step, wz + step);
+          // This cell is the finer one: it closes the step to a coarser neighbour.
+          if (nS < n) stitchEdge(wx, wz, wx + step, wz, n, nS);
+          if (nN < n) stitchEdge(wx, wz + step, wx + step, wz + step, n, nN);
+          if (nW < n) stitchEdge(wx, wz, wx, wz + step, n, nW);
+          if (nE < n) stitchEdge(wx + step, wz, wx + step, wz + step, n, nE);
           continue;
         }
-        const xa = i * step, xb = (i + 1) * step;
-        const za = j * step, zb = (j + 1) * step;
+        const xa = i * step;
+        const za = j * step;
         const h00 = hAt(i, j), h10 = hAt(i + 1, j), h01 = hAt(i, j + 1), h11 = hAt(i + 1, j + 1);
         const a00 = ao(i, j), a10 = ao(i + 1, j), a01 = ao(i, j + 1), a11 = ao(i + 1, j + 1);
         const gx = Math.floor(wx / step);
         const gz = Math.floor(wz / step);
-        if (crossSplit(gx, gz, h00, h10, h01, h11)) {
-          pushTri(xa, h00, za, xa, h01, zb, xb, h10, za, (a00 + a01 + a10) / 3, hash2(gx, gz * 2));
-          pushTri(xb, h10, za, xa, h01, zb, xb, h11, zb, (a10 + a01 + a11) / 3, hash2(gx, gz * 2 + 1));
-        } else {
-          pushTri(xa, h00, za, xa, h01, zb, xb, h11, zb, (a00 + a01 + a11) / 3, hash2(gx, gz * 2));
-          pushTri(xa, h00, za, xb, h11, zb, xb, h10, za, (a00 + a11 + a10) / 3, hash2(gx, gz * 2 + 1));
-        }
+        const split = crossSplit(gx, gz, h00, h10, h01, h11);
+        quad(
+          xa, za, step, gx, gz, h00, h10, h01, h11,
+          split ? (a00 + a01 + a10) / 3 : (a00 + a01 + a11) / 3,
+          split ? (a10 + a01 + a11) / 3 : (a00 + a11 + a10) / 3,
+          hash2(gx, gz * 2), hash2(gx, gz * 2 + 1),
+          nS, nN, nW, nE,
+        );
       }
     }
 
