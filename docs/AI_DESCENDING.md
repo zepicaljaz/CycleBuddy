@@ -1,6 +1,7 @@
 # AI descending: what happens and what to change
 
-Status: research only, 2026-12-18. No code changed yet. Waiting for Domen's go-ahead on the proposals below.
+Status: research only, 2026-12-18. No code changed yet. The plan to decide on is under "Proposed changes,
+revised after comparing the apps" (A-E). The first proposals are kept in the appendix for their detail.
 
 ## The reports
 
@@ -225,11 +226,89 @@ the trainer goes light, take about 22 s. That loses 5 s and about 65 m per dip, 
 ramp. Riders in the real world do gain in a group on a dip. Two things here are not realistic, though:
 the AI never ease off on a descent (unlike Career), and they hold 5 W/kg even on a steep dip at 60+ km/h.
 
-## Proposed changes
+## How other indoor apps handle descents
+
+Checked 2026-12-18. Zwift's rules are documented by Zwift staff and by Zwift Insider's tests. Rouvy's and
+RGT's are from their own announcements. MyWhoosh says little.
+
+| | Zwift | Rouvy | RGT | MyWhoosh |
+|---|---|---|---|---|
+| Brakes for corners | **No.** Discussed, never released. | **Yes, automatic** since Sept 2024. Corner speed from the road's curvature; you speed up again as you pedal out. Off for the first and last 500 m of a route. The old 72 km/h cap was removed at the same time. | **Yes, automatic.** Corner speed from the bend angle, forces, the rider's line and pedal strike. Sold as "the concertina effect" and a place to attack. | Not stated |
+| Air drag by rider size | **Yes**, frontal area from height and weight, after a published study. A 203 cm rider is about 5.7% slower than a 153 cm rider at the same weight and power on the flat. | Not stated | Not stated | Not stated |
+| Tuck | Supertuck from 58 km/h, -3% and under 11 W. In races it cuts drag by roughly 25%; in other rides it only lifts a small coasting brake. | Not stated | Not stated | Not stated |
+| Coasting on descents | A slight brake when you coast downhill, outside races only. | Not stated | Not stated | Not stated |
+| Pedalling hard on descents | Not capped. Zwift: "We didn't want to disincentivize people to pedal." | Not stated | Not stated | Says the power needed for a given speed matches outdoors, descents included |
+| Draft on descents | Since Nov 2025 the draft follows the slope: much easier to hold a wheel downhill (you can sit on a supertucking rider at 0 W), and packs are 10-15% faster on steep descents. | Not stated | "Sticky draft" braking keeps you off the wheel ahead; you get past with much more power or speed. | Draft depends on speed, gradient and place in the group; less draft at lower speed |
+| AI riders on descents | RoboPacers: up to about 20% less power downhill, up to 10% more uphill (reported by riders, not by Zwift). | Not checked | Not checked | Not checked |
+
+What this means for us:
+
+- **Corners:** the apps are split. Rouvy and RGT brake, Zwift does not. Rouvy is the closest to us: real
+  roads, and it brakes from the curvature automatically.
+- **Big groups on descents are normal in these apps.** Zwift made the downhill draft stronger on purpose in
+  2025, and RGT holds you behind the wheel ahead as we do. Our long trains are not a bug in themselves.
+  They come from no corners, one air drag for everyone, and the Career slack.
+- **Air drag by size is standard.** Zwift has had it for years. It uses height as well as weight; our
+  profile has no height today.
+- **Your Free ride case, Zwift-style** (AI ease off 20% downhill, air drag by size, no corners). The gap to
+  the 2.4 W/kg rider after you start pushing 7.5 W/kg:
+
+  | Slope | Today: 0 / 10 / 20 / 30 s | Zwift-style |
+  |---|---|---|
+  | -4% | 20 / 28 / 16 m / caught | 20 / 21 / 2 m / caught |
+  | -6% | 20 / 28 / 20 / 7 m | 20 / 21 / 7 m / caught |
+  | -8% | 20 / 29 / 24 / 16 m | 20 / 22 / 11 m / caught |
+
+  You catch him within about 25 s. Our own stronger taper (no pedalling above 60 km/h) catches him in
+  about 15 s.
+
+Sources for the table above:
+[Zwift Insider: race descent dynamics](https://zwiftinsider.com/updated-race-descent-dynamics),
+[Zwift Insider: supertuck tests](https://zwiftinsider.com/tt-supertucking/),
+[Zwift: drafting update, Nov 2025](https://forums.zwift.com/t/drafting-update-november-2025/659439/1),
+[Zwift Insider: drafting update](https://zwiftinsider.com/drafting-update/),
+[Zwift Insider: height speed tests](https://zwiftinsider.com/speed-tests-height/),
+[Cycling Weekly: how fair is Zwift racing](https://www.cyclingweekly.com/news/product-news/how-fair-is-zwift-racing-455774/amp),
+[Zwift Insider: RoboPacers](https://zwiftinsider.com/robopacers),
+[Rouvy: Corner Braking](https://support.rouvy.com/hc/en-us/articles/30790985241745-Corner-Braking),
+[BikeRadar: Rouvy autumn 2024](https://www.bikeradar.com/news/rouvy-autumn-2024-updates),
+[RGT: physics and corner braking](https://docs.google.com/document/d/1QskARa3vbRUxhljeHHxXTW5UWB82weCtGVC7ri17C0Y),
+[MyWhoosh: ride dynamics](https://mywhoosh.com/ride-dynamics).
+
+## Proposed changes, revised after comparing the apps
+
+| # | Change | Other apps | Recommendation |
+|---|---|---|---|
+| A | **Career slack bug:** the AI ride 0.46 m/s over their own physics on every descent. Give the allowance only while closing up to a wheel, about 0.15 m/s. | No app gives AI free speed. | Do it. It is a bug. |
+| B | **Air drag by size**, all riders and you. 0.32 at 72 kg; about 0.293 at your 56 kg. | Zwift does it (height and weight). | Do it. Optional extra: a height field in the profile, as Zwift uses. Without it, height is fixed at 178 cm. |
+| C | **AI ease off on descents**, Free ride, buddy and Hill Climb. Two options: **C1 Zwift-style**, up to 20% less from -4%; **C2 ours**, Career's table and no pedalling above 60 km/h. Career keeps its table either way. | Zwift's pacers: up to 20% less. | C1 to match Zwift; C2 is more like real riders. Your choice. |
+| D | **Corners:** everyone, you included, slows automatically for hairpins and tight bends, speed from the curvature, off for the first and last 500 m, as Rouvy does. | Rouvy and RGT yes, Zwift no. | Your call. I'd do it, Rouvy-style, after A to C. |
+| E | **A held rider eases off:** a rider stuck behind a wheel drops to the power that speed needs, so the tag and the legs agree (0.0 W/kg means freewheeling). | Zwift: you sit on a wheel at 0 W downhill. | Do it. Small. |
+
+Dropped, because no app does it:
+- **Strangers keep a 1 s gap** (old fix 4). Zwift and RGT both let you sit on anyone's wheel, and Zwift made
+  it easier downhill in 2025. A, B and D already take out what makes our trains unrealistic.
+- **Tuck.** Zwift's supertuck is much criticised: riders who pedal get dropped by a group that tucks. Not now.
+- **A spin-out limit for you.** No app caps pedalling.
+
+## How to test it (when the code changes)
+
+- Unit tests for the shared descent power (taper and spin-out) next to the existing ones in
+  `src/ai/terrain.test.ts`.
+- A free-ride test in `src/ai/peloton.test.ts`: an 82 kg AI at 2.4 W/kg, 20 m ahead on a -6% descent,
+  a 72 kg player at 7.5 W/kg catches him within 25 s.
+- A hill-climb test on a climb with a dip: a player at the median AI W/kg loses no more than about 1 s per
+  dip to an AI group.
+- Career: `raceMeasure` before and after (a few minutes, with Domen's OK because the laptop lags), plus a
+  check that an equal-power player in the bunch reaches the bottom of a descent in the bunch.
+- Update `docs/CAREER_RACING.md` (Descents, Tuning knobs), `src/ai/CLAUDE.md` and `CHANGES.md` in the
+  same commit.
+
+## Appendix: the first proposals in detail (before comparing the apps)
 
 In order of impact. Each one can be done and measured on its own.
 
-### 1. One descent-power rule for every AI rider (Free ride, buddy, Hill Climb)
+#### 1. One descent-power rule for every AI rider (Free ride, buddy, Hill Climb)
 
 Free-ride riders, the buddy and hill-climb riders taper their power with the slope and stop pedalling
 above `SPIN_OUT` (60 km/h), as Career riders already do. Use one shared function in `road.ts`, e.g.
@@ -242,7 +321,7 @@ above `SPIN_OUT` (60 km/h), as Career riders already do. Use one shared function
 - Effect in the free-ride case above: you catch the 2.4 W/kg rider in 15-20 s instead of 30-45+ s (the
   gap at -6% goes 20, 15, caught).
 
-### 2. Career: the slack only while closing up to a wheel
+#### 2. Career: the slack only while closing up to a wheel
 
 Keep `PHYSICS_SLACK` for what it was meant for, closing a small gap to the wheel ahead, and remove the
 constant bonus:
@@ -255,7 +334,7 @@ Target: AI speed minus own physics on descents at or below +0.1 m/s on average (
 `MEASURE=1 npx vitest run src/ai/raceMeasure.test.ts` before and after, and check that the bunch does not
 split on descents. That was the reason the slack exists.
 
-### 3. Air drag that grows with body size (all modes, player included)
+#### 3. Air drag that grows with body size (all modes, player included)
 
 CdA from body mass instead of one value for everyone: 0.32 at 72 kg, rising about 0.4% per kilo
 (frontal area after Bassett et al., 1999, *Med. Sci. Sports Exerc.* 31(11), with mass to the power 0.425
@@ -268,7 +347,7 @@ and height held fixed). A 85 kg rider gets about 0.34, a 60 kg rider 0.30.
   the same watts, and so does a player heavier than 72 kg; a lighter player gets a little faster. Career flat racing
   shifts a little and needs measuring. The starter weight (72 kg) stays exactly as today.
 
-### 4. Free ride: strangers keep a gap, and a held rider eases off
+#### 4. Free ride: strangers keep a gap, and a held rider eases off
 
 - **A gap behind strangers.** A free-ride rider behind someone from another group (or alone) who cannot
   pass them keeps a gap that grows with speed, about 1 s of road: 8 m at 30 km/h, 20 m at 72 km/h. That
@@ -280,7 +359,7 @@ and height held fixed). A 85 kg rider gets about 0.34, a 60 kg rider 0.30.
   and a rider eased off in a train is not counted as pushing 5 W/kg.
 - Measure after: the share of held riders on the Alpine descent (32-38% today) and the biggest group size.
 
-### 5. Corners: everyone slows for hairpins and tight bends
+#### 5. Corners: everyone slows for hairpins and tight bends
 
 The route already stores the direction of the road every 2 m and marks hairpins (`Route.tx/tz`,
 `Route.hairpin`), so the bend radius can be read ahead.
@@ -298,7 +377,7 @@ The route already stores the direction of the road every 2 m and marks hairpins 
   measure again.
 - A HUD hint ("Hairpin, 28 km/h") is optional, so the slowdown does not come as a surprise.
 
-### 6. Optional, not recommended yet
+#### 6. Optional, not recommended yet
 
 - **Tuck when coasting** (lower CdA, for example 0.27, when not pedalling above about 50 km/h, for the
   player and the AI). This is realistic, but it makes coasting nearly as fast as pedalling and so takes
@@ -307,16 +386,3 @@ The route already stores the direction of the road every 2 m and marks hairpins 
   still feel unfair after change 1. You can sit in their draft too.
 - **Spin-out for the player** (less drive above about 67 km/h). This is realistic, but you are doing the
   work on the trainer, so we leave it out.
-
-## How to test it (when the code changes)
-
-- Unit tests for the shared descent power (taper and spin-out) next to the existing ones in
-  `src/ai/terrain.test.ts`.
-- A free-ride test in `src/ai/peloton.test.ts`: an 82 kg AI at 2.4 W/kg, 20 m ahead on a -6% descent,
-  a 72 kg player at 7.5 W/kg catches him within 25 s.
-- A hill-climb test on a climb with a dip: a player at the median AI W/kg loses no more than about 1 s per
-  dip to an AI group.
-- Career: `raceMeasure` before and after (a few minutes, with Domen's OK because the laptop lags), plus a
-  check that an equal-power player in the bunch reaches the bottom of a descent in the bunch.
-- Update `docs/CAREER_RACING.md` (Descents, Tuning knobs), `src/ai/CLAUDE.md` and `CHANGES.md` in the
-  same commit.
