@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
+import { configDefaults } from 'vitest/config';
 
 /** What this build is: package version, git commit, and whether the tree had uncommitted changes. */
 function buildStamp() {
@@ -22,6 +23,9 @@ const stamp = buildStamp();
 
 export default defineConfig({
   test: {
+    // Claude Code's worktrees (.claude/worktrees/*) are other checkouts of this repo, often weeks
+    // old: their copies of the tests ran too and failed on code that is not this branch's.
+    exclude: [...configDefaults.exclude, '.claude/**'],
     // Route and terrain tests build whole worlds; with every file running at once on a laptop
     // or a 4-core CI machine, the 5 s default is too short.
     testTimeout: 180_000,
