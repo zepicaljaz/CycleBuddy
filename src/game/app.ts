@@ -16,6 +16,7 @@ import { IndexedDbStorage } from '../storage/indexedDb';
 import type { AnalyticsPage, AnalyticsState, VolumeMetric } from '../analytics/view';
 import type { AnalyticsRange, PowerData } from '../analytics/metrics';
 import type { RideKind, RideSortKey } from '../analytics/model';
+import type { RouteProfile } from '../analytics/shape';
 import type { ClimbEffort, Profile, RideCamera, RideSample, RideSummary, StorageProvider } from '../storage/types';
 import { formatDuration, uuid } from '../util/math';
 import { ATMOSPHERES, type TimeOfDay } from '../world/atmosphere';
@@ -369,6 +370,9 @@ export class App {
   private analyticsDay: string | null = null;
   private analyticsSegment = 'all';
   private analyticsRouteId = '';
+  /** Side profile of each route opened on the Climbs page. Null: none to show (an unknown road). */
+  private analyticsProfiles = new Map<string, RouteProfile | null>();
+  private analyticsProfileLoading = new Set<string>();
   private analyticsRange: AnalyticsRange = '3m';
   private analyticsVolume: VolumeMetric = 'time';
   /** Best efforts and zone time per ride, keyed by ride id and the FTP they were scored with. */
@@ -2444,12 +2448,14 @@ export class App {
           samples: this.analyticsSamples,
           power: this.ridePowerMap(),
           powerLoading: missingPower,
+          profiles: this.analyticsProfiles,
         })}
       </div>`;
     const next = this.panel.querySelector('.panel-body');
     if (next) next.scrollTop = top;
     this.bindAnalytics();
     if (missingPower) void this.loadRangePower();
+    this.loadRouteProfiles();
   }
 
   private powerKey(ride: RideSummary, ftpOf: (ride: RideSummary) => number): string {
@@ -2613,7 +2619,6 @@ export class App {
       }),
     );
     this.bindChartTip();
-    this.bindFinder();
     if (this.analyticsPage !== 'rides') return;
     const rides = this.analyticsRides;
     $$('[data-fit]', this.panel).forEach((b) =>
@@ -2766,91 +2771,43 @@ export class App {
     });
   }
 
-  private bindFinder(): void {
-    const routeInput = this.panel.querySelector<HTMLInputElement>('#route-find');
-    const segmentInput = this.panel.querySelector<HTMLInputElement>('#segment-find');
-    const routeMenu = this.panel.querySelector<HTMLElement>('#route-menu');
-    const segmentMenu = this.panel.querySelector<HTMLElement>('#segment-menu');
-    if (!routeInput || !segmentInput || !routeMenu || !segmentMenu) return;
-    const filter = (input: HTMLInputElement, menu: HTMLElement) => {
-      const query = input.value.trim().toLowerCase();
-      menu.querySelectorAll('button').forEach((button) => {
-        const name = (button.dataset.name || button.textContent || '').toLowerCase();
-        const always = button.dataset.route === '' || button.dataset.segment === 'all';
-        button.hidden = !always && query.length > 0 && !name.includes(query);
-      });
-    };
-    const fieldOf = (input: HTMLInputElement) => input.closest('.finder-field');
-    const openRoute = () => {
-      segmentMenu.hidden = true;
-      routeMenu.hidden = false;
-      filter(routeInput, routeMenu);
-      matchSegments();
-    };
-    const openSegment = () => {
-      routeMenu.hidden = true;
-      segmentMenu.hidden = false;
-      matchSegments();
-    };
-    routeInput.addEventListener('focus', () => {
-      routeInput.select();
-      openRoute();
-    });
-    const matchSegments = () => {
-      const visible = [...routeMenu.querySelectorAll('button')].filter((button) => !button.hidden && button.dataset.route);
-      const typed = routeInput.value.trim();
-      const only = !typed ? '' : visible.length === 1 ? visible[0].dataset.route || '' : this.analyticsRouteId;
-      const query = segmentInput.value.trim().toLowerCase();
-      segmentMenu.querySelectorAll('button').forEach((button) => {
-        if (button.dataset.segment === 'all') {
-          button.hidden = false;
-          return;
+  /**
+   * Reads the side profile of every route on the Climbs page, one at a time (a real road fetches its track
+   * first, and building a route is not free), repainting as each arrives. The open route goes first.
+   */
+  private loadRouteProfiles(): void {
+    if (this.analyticsPage !== 'segments' || this.analyticsProfileLoading.size) return;
+    const ids = an().segmentRoutes(this.analyticsEfforts, this.analyticsRides).map((group) => group.id);
+    const todo = [...ids.filter((id) => id === this.analyticsRouteId), ...ids.filter((id) => id !== this.analyticsRouteId)].filter((id) => !this.analyticsProfiles.has(id));
+    if (!todo.length) return;
+    this.analyticsProfileLoading.add('queue');
+    void (async () => {
+      for (const id of todo) {
+        let profile: RouteProfile | null = null;
+        try {
+          profile = await this.routeProfileOf(id);
+        } catch (err) {
+          console.error('Could not read the route profile', err);
         }
-        const name = (button.dataset.name || button.textContent || '').toLowerCase();
-        const onRoute = !only || button.dataset.routeId === only;
-        button.hidden = !onRoute || (query.length > 0 && !name.includes(query));
-      });
-    };
-    routeInput.addEventListener('input', () => {
-      if (!routeMenu.hidden) {
-        filter(routeInput, routeMenu);
-        matchSegments();
+        this.analyticsProfiles.set(id, profile);
+        // Let the page take input between two routes.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (this.screen !== 'history' || this.analyticsPage !== 'segments') break;
+        await this.paintAnalytics(true);
       }
-    });
-    segmentInput.addEventListener('focus', () => {
-      segmentInput.select();
-      openSegment();
-    });
-    segmentInput.addEventListener('input', () => {
-      if (!segmentMenu.hidden) matchSegments();
-    });
-    $$('[data-finder]', this.panel).forEach((button) =>
-      button.addEventListener('click', () => {
-        if (button.dataset.finder === 'segment') {
-          matchSegments();
-          const matches = [...segmentMenu.querySelectorAll('button')].filter((item) => !item.hidden && item.dataset.segment && item.dataset.segment !== 'all');
-          if (segmentInput.value.trim() && matches.length === 1) {
-            matches[0].click();
-            return;
-          }
-          openSegment();
-          return;
-        }
-        filter(routeInput, routeMenu);
-        const matches = [...routeMenu.querySelectorAll('button')].filter((item) => !item.hidden && item.dataset.route);
-        if (routeInput.value.trim() && matches.length === 1) {
-          matches[0].click();
-          return;
-        }
-        openRoute();
-      }),
-    );
-    this.panel.addEventListener('pointerdown', (event) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (!fieldOf(routeInput)?.contains(target)) routeMenu.hidden = true;
-      if (!fieldOf(segmentInput)?.contains(target)) segmentMenu.hidden = true;
-    });
+      this.analyticsProfileLoading.delete('queue');
+    })();
+  }
+
+  private async routeProfileOf(id: string): Promise<RouteProfile | null> {
+    // An effort saved without a route id carries only a name: nothing to look up.
+    if (id.startsWith('name:')) return null;
+    if (isRealLoop(id)) await ensureLoop(id);
+    else if (REAL_CLIMB_MAP.has(id) && hasRealRoad(id)) await ensureTrack(id);
+    const def = this.defById(id);
+    // `defById` falls back to the first route for an id it does not know (a stage, a removed loop).
+    if (def.id !== id) return null;
+    return an().routeProfile(getRoute(def));
   }
 
   // ---------------------------------------------------------------- onboarding & recovery

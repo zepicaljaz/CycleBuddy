@@ -6,6 +6,9 @@ import { flattenWorkouts, planById } from '../training/plans';
 import { rideLoad, type RideLoad } from './metrics';
 import { routeElevations } from './shape';
 
+/** The app reads a route's side profile through this module, the one it already loads. */
+export { routeProfile } from './shape';
+
 /** How a saved ride was started. Career stages are stored as races, with the stage name as the title. */
 export type RideKind = 'free' | 'train' | 'race' | 'career';
 
@@ -483,6 +486,39 @@ export function segmentsByRide(efforts: ClimbEffort[], rides: RideSummary[]): Ma
     byRide.set(effort.rideId, list);
   }
   return byRide;
+}
+
+/** A route with the climbs ridden on it, for the Climbs page. */
+export interface RouteGroup {
+  id: string;
+  name: string;
+  difficulty: Difficulty | null;
+  climbs: SegmentSeries[];
+  attempts: number;
+  /** Date of the newest attempt on any climb of this route. */
+  lastAt: string;
+}
+
+/** Climbs grouped by the route they were ridden on, the route ridden most recently first. */
+export function segmentRoutes(efforts: ClimbEffort[], rides: RideSummary[]): RouteGroup[] {
+  const groups = new Map<string, RouteGroup>();
+  for (const series of segmentSeries(efforts, rides)) {
+    const known = ROUTES.find((route) => route.id === series.routeId);
+    const group = groups.get(series.routeId) ?? {
+      id: series.routeId,
+      name: known?.name || series.routeName || 'Route',
+      difficulty: known?.difficulty ?? null,
+      climbs: [],
+      attempts: 0,
+      lastAt: '',
+    };
+    group.climbs.push(series);
+    group.attempts += series.attempts.length;
+    const last = series.attempts[series.attempts.length - 1]?.effort.createdAt ?? '';
+    if (last > group.lastAt) group.lastAt = last;
+    groups.set(series.routeId, group);
+  }
+  return [...groups.values()].sort((a, b) => b.lastAt.localeCompare(a.lastAt) || a.name.localeCompare(b.name));
 }
 
 /** True when saved career stages exist, but none of them recorded a named climb. */
