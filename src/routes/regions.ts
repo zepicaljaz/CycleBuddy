@@ -37,12 +37,14 @@ export interface RideRegion {
 }
 
 /**
- * Invented loops replaced by real-road loops (2026-12-14). Not offered anywhere a rider picks a road; the definitions stay because Career stages are still ridden on them.
+ * Invented loops replaced by real-road loops (2026-12-14 and 2026-12-18). Not offered anywhere a rider picks a road; the definitions stay because Career stages are still ridden on them.
  */
 export const RETIRED_ROUTES: ReadonlySet<string> = new Set(['cielo', 'twins', 'jura', 'savoy', 'hautecombe', 'lombardy', 'apennine', 'argent', 'pyrenees',
   'massif', 'hills', 'ardennes', 'oakwood', 'mistral', 'larch', 'cypress',
   'calobra', 'sicily', 'catalonia', 'andalucia', 'sierra',
-  'vosges', 'glenmass', 'canyon', 'badlands', 'highland', 'brittany', 'galicia']);
+  'vosges', 'glenmass', 'canyon', 'badlands', 'highland', 'brittany', 'galicia',
+  // 2026-12-18: replaced by real-road loops with the same profile (Dune Sea, 'dunes', is not replaced yet; Mirror Lake stays)
+  'alpine', 'provence', 'dolomite', 'riviera', 'lowlands', 'tuscany', 'corsica', 'levante', 'normandy', 'eifel', 'flanders', 'condroz', 'limburg']);
 
 /** The invented loops of a landscape that a rider can pick. */
 export function listedRoutes(region: RideRegion): string[] {

@@ -445,6 +445,20 @@ const PASS_STOPS: [string, Scheme][] = [
   ['red-mesa-1', 'grey'],
   ['granite-coves-1', 'wood'],
   ['heron-estuary-1', 'wood'],
+  // The replacements of the generated loops (2026-12-18): the highest climb of each.
+  ['alpe-du-geant-1', 'wood'],
+  ['giant-of-provence-1', 'grey'],
+  ['dolomite-crown-5', 'wood'],
+  ['pebble-shore-1', 'grey'],
+  ['polder-lanes-2', 'wood'],
+  ['cypress-ridges-2', 'grey'],
+  ['headland-run-5', 'wood'],
+  ['almond-coast-2', 'grey'],
+  ['spruce-rim-2', 'wood'],
+  ['timber-ramps-3', 'grey'],
+  ['flanders-lanes-6', 'wood'],
+  ['gritstone-circuit-4', 'grey'],
+  ['wall-lanes-8', 'wood'],
 ];
 
 function placeOne(site: Site, climbId: string, scheme: Scheme, parking = false): void {

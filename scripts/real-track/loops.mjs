@@ -1037,4 +1037,534 @@ export const LOOPS = {
       { name: 'O Cruceiro', km: 20.0, length: 200, village: true },
     ],
   },
+  'alpe-du-geant': {
+    // High Mountains, built on 2026-12-18 from the suggested replacements (docs/FREE_RIDE_REPLACEMENTS.html); replaces the generated 'alpine'.
+    // The road is Samoëns, Col de Joux Plane, Morzine, Les Gets, Taninges · Haute-Savoie, France. The line is the cached data/osm/loop-<id>.json (waypoints every ~1.5 km along the measured replacement); heights: design/alpe-du-geant.json (the old loop's profile laid on it).
+    code: 'M-geant',
+    realPlaces: ['Samoëns', 'Col de Joux Plane', 'Morzine', 'Les Gets', 'Taninges', 'Haute-Savoie', 'France', 'Alps', 'Joux Plane'],
+    name: 'Alpe du Geant',
+    description: 'Classic alpine loop: one long climb of tight hairpins, a bendy descent and a rolling valley back.',
+    difficulty: 'mountain',
+    landscape: 'high',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (as the 28 planned loops, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1860, treeline: 1900, snowline: 2300, waterLevel: null, forestDensity: 0.56, flora: 'alps' },
+    via: [
+      [6.63777, 46.10109], [6.65635, 46.09738], [6.67335, 46.09113], [6.69181, 46.08763], [6.71061, 46.08446],
+      [6.72596, 46.08375], [6.71399, 46.09039], [6.70904, 46.09605], [6.70353, 46.10370], [6.71476, 46.10404],
+      [6.71262, 46.10869], [6.70509, 46.11243], [6.71216, 46.11791], [6.71210, 46.12962], [6.69822, 46.12929],
+      [6.69662, 46.13889], [6.70923, 46.13746], [6.70507, 46.14888], [6.70304, 46.15943], [6.70937, 46.16546],
+      [6.70772, 46.17691], [6.70459, 46.18078], [6.69115, 46.18835], [6.68158, 46.18277], [6.67866, 46.17064],
+      [6.66947, 46.15920], [6.65646, 46.14991], [6.64280, 46.14242], [6.62917, 46.13435], [6.62120, 46.12365],
+      [6.60451, 46.11834], [6.59892, 46.10937], [6.60058, 46.10665], [6.61979, 46.10561]
+    ],
+    climbs: [
+      { name: 'Alpe du Geant', inspiredBy: 'One long climb of tight hairpins, about an hour at 3.5 W/kg' },
+    ],
+    river: 6,
+    towns: [
+      { name: 'Les Granges Hautes', km: 3.9, length: 200, village: true },
+      { name: 'Pre Neuf', km: 11.1, length: 200, village: true },
+      { name: 'La Combe Claire', km: 22.4, length: 200, village: true },
+      { name: 'Chalet du Lac', km: 28.2, length: 200, village: true },
+      { name: 'Val Perdu', km: 37.3, length: 200, village: true },
+      { name: 'Les Epiceas', km: 45.2, length: 200, village: true },
+    ],
+  },
+  'giant-of-provence': {
+    // High Mountains, built on 2026-12-18 from the suggested replacements (docs/FREE_RIDE_REPLACEMENTS.html); replaces the generated 'provence'.
+    // The road is Saint-Étienne-de-Cuines, Col du Glandon, Col de la Croix de Fer, Saint-Jean-de-Maurienne · Savoie, France. The line is the cached data/osm/loop-<id>.json (waypoints every ~1.5 km along the measured replacement); heights: design/giant-of-provence.json (the old loop's profile laid on it).
+    code: 'M-provence',
+    realPlaces: ['Saint-Étienne-de-Cuines', 'Col du Glandon', 'Col de la Croix de Fer', 'Saint-Jean-de-Maurienne', 'Savoie', 'France', 'Maurienne', 'Alps', 'Glandon', 'Croix de Fer'],
+    name: 'Giant of Provence',
+    description: 'One giant bendy climb of more than twenty kilometres, with flat valley road before it and after it.',
+    difficulty: 'mountain',
+    landscape: 'high',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (as the 28 planned loops, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 2100, treeline: 2000, snowline: 2450, waterLevel: null, forestDensity: 0.56, flora: 'alps' },
+    via: [
+      [6.35205, 45.30140], [6.35304, 45.29021], [6.34701, 45.27918], [6.34237, 45.27073], [6.33004, 45.26079],
+      [6.32201, 45.24935], [6.31526, 45.23753], [6.30982, 45.22720], [6.30625, 45.22963], [6.30423, 45.22629],
+      [6.30637, 45.21400], [6.30579, 45.20227], [6.29640, 45.19357], [6.28183, 45.19635], [6.26714, 45.20324],
+      [6.25427, 45.21235], [6.24018, 45.21984], [6.22319, 45.22075], [6.21724, 45.22511], [6.21608, 45.22761],
+      [6.21464, 45.22921], [6.20346, 45.22749], [6.19114, 45.23664], [6.17597, 45.24053], [6.17134, 45.24261],
+      [6.18084, 45.25036], [6.19346, 45.25921], [6.19800, 45.26826], [6.20839, 45.27713], [6.21834, 45.28778],
+      [6.22998, 45.29604], [6.24479, 45.29998], [6.25531, 45.30759], [6.26452, 45.31507], [6.27134, 45.32021],
+      [6.28243, 45.32973], [6.29002, 45.34028], [6.30391, 45.33626], [6.31646, 45.32655], [6.32523, 45.31532],
+      [6.34034, 45.31188]
+    ],
+    climbs: [
+      { name: 'Giant of Provence', inspiredBy: 'One long climb to the summit, about 1.7 hours at 3.5 W/kg', ramps: [[2.2,500,12.5],[12.7,500,13],[19.8,500,12]] },
+    ],
+    river: 6,
+    towns: [
+      { name: 'La Fontaine Haute', km: 5.1, length: 200, village: true },
+      { name: 'Pont Rouge', km: 13.6, length: 200, village: true },
+      { name: 'Les Melezes', km: 26.9, length: 200, village: true },
+      { name: 'Combe Noire', km: 36.1, length: 200, village: true },
+      { name: 'Hameau du Col', km: 48.3, length: 200, village: true },
+      { name: 'Plan Fleuri', km: 55.7, length: 200, village: true },
+    ],
+  },
+  'dolomite-crown': {
+    // High Mountains, built on 2026-12-18 from the suggested replacements (docs/FREE_RIDE_REPLACEMENTS.html); replaces the generated 'dolomite'.
+    // The road is Bad Tölz, Lenggries, Achenpass, Kreuth, Tegernsee · Bavarian Alps, Germany. The line is the cached data/osm/loop-<id>.json (waypoints every ~1.5 km along the measured replacement); heights: design/dolomite-crown.json (the old loop's profile laid on it).
+    code: 'M-crown',
+    realPlaces: ['Bad Tölz', 'Lenggries', 'Achenpass', 'Kreuth', 'Tegernsee', 'Bavarian Alps', 'Germany', 'Alps', 'Austria'],
+    name: 'Dolomite Crown',
+    description: 'A flat valley, then five climbs of three to five kilometres with a valley between them. Monte Grigio is the queen.',
+    difficulty: 'mountain',
+    landscape: 'high',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (as the 28 planned loops, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 1700, treeline: 1850, snowline: 2400, waterLevel: null, forestDensity: 0.56, flora: 'alps' },
+    via: [
+      [11.62058, 47.58448], [11.60396, 47.58306], [11.58719, 47.58199], [11.56829, 47.58556], [11.54935, 47.58621],
+      [11.56217, 47.59342], [11.57580, 47.60216], [11.58729, 47.61287], [11.59524, 47.62480], [11.59394, 47.63811],
+      [11.58897, 47.65046], [11.58590, 47.66358], [11.57899, 47.67598], [11.57314, 47.68845], [11.56979, 47.70144],
+      [11.56697, 47.71465], [11.57058, 47.72761], [11.56709, 47.74046], [11.56143, 47.75291], [11.56529, 47.76192],
+      [11.58255, 47.76010], [11.60135, 47.76221], [11.62081, 47.76183], [11.63837, 47.76780], [11.65701, 47.77024],
+      [11.67568, 47.77031], [11.69261, 47.76364], [11.70928, 47.75690], [11.72710, 47.75303], [11.73820, 47.74533],
+      [11.73984, 47.73243], [11.74895, 47.72070], [11.75520, 47.70966], [11.76662, 47.70027], [11.76801, 47.69047],
+      [11.75909, 47.68077], [11.74999, 47.66962], [11.74919, 47.65672], [11.74509, 47.64359], [11.74547, 47.63026],
+      [11.73342, 47.62287], [11.71391, 47.62238], [11.69450, 47.61909], [11.67540, 47.61553], [11.65807, 47.61213],
+      [11.64028, 47.60880], [11.63618, 47.59653], [11.63291, 47.58426]
+    ],
+    climbs: [
+      { name: 'Sella Chiara', inspiredBy: 'The first climb, after the flat valley' },
+      { name: 'Passo Nevoso', inspiredBy: 'The second climb' },
+      { name: 'Forcella Rosa', inspiredBy: 'The third climb' },
+      { name: 'Sella Grigia', inspiredBy: 'The fourth climb, straight before the queen' },
+      { name: 'Monte Grigio', inspiredBy: 'The queen of the loop' },
+    ],
+    river: 6,
+    towns: [
+      { name: 'Birkfeld', km: 6.1, length: 200, village: true },
+      { name: 'Hirschau', km: 18.2, length: 200, village: true },
+      { name: 'Almwiese', km: 31.3, length: 200, village: true },
+      { name: 'Larchbach', km: 42.9, length: 200, village: true },
+      { name: 'Tannhof', km: 53.9, length: 200, village: true },
+      { name: 'Weidmoos', km: 66.8, length: 200, village: true },
+    ],
+  },
+  'pebble-shore': {
+    // Green Hills, built on 2026-12-18 from the suggested replacements (docs/FREE_RIDE_REPLACEMENTS.html); replaces the generated 'riviera'.
+    // The road is Rimini, Riccione, Cattolica, Gradara, San Giovanni in Marignano, Saludecio, Morciano di Romagna, Montescudo, Coriano · Adriatic coast and hinterland, Italy. The line is the cached data/osm/loop-<id>.json (waypoints every ~1.5 km along the measured replacement); heights: design/pebble-shore.json (the old loop's profile laid on it).
+    code: 'G-pebble',
+    realPlaces: ['Rimini', 'Riccione', 'Cattolica', 'Gradara', 'San Giovanni in Marignano', 'Saludecio', 'Morciano di Romagna', 'Montescudo', 'Coriano', 'Adriatic coast', 'hinterland', 'Italy', 'Adriatic', 'Romagna', 'Marche'],
+    name: 'Pebble Shore',
+    description: 'A fast coastal loop that stays almost flat, with one short headland climb. Most of the road is within about 1 %.',
+    difficulty: 'flat',
+    landscape: 'green',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (as the 28 planned loops, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    profile: 'car-eco',
+    scenery: { mountainHeight: 420, treeline: 1600, snowline: 3000, waterLevel: null, forestDensity: 0.4, flora: 'lowland' },
+    via: [
+      [12.69327, 43.89709], [12.67800, 43.89904], [12.67363, 43.90938], [12.66484, 43.91466], [12.64902, 43.91460],
+      [12.63151, 43.91329], [12.61304, 43.91395], [12.59529, 43.91701], [12.57766, 43.91941], [12.56189, 43.91426],
+      [12.55318, 43.91918], [12.54238, 43.92031], [12.54122, 43.93038], [12.54896, 43.94061], [12.56257, 43.94873],
+      [12.57218, 43.95956], [12.58110, 43.97027], [12.59699, 43.96889], [12.60392, 43.97551], [12.60534, 43.98826],
+      [12.60177, 44.00022], [12.59697, 44.01271], [12.58573, 44.02261], [12.58098, 44.03451], [12.58205, 44.04146],
+      [12.59800, 44.03680], [12.61214, 44.02820], [12.62614, 44.01946], [12.63336, 44.00807], [12.64388, 43.99979],
+      [12.65663, 43.99217], [12.67267, 43.98754], [12.68659, 43.97879], [12.70171, 43.97108], [12.71496, 43.96399],
+      [12.73260, 43.96324], [12.74823, 43.96062], [12.75205, 43.95327], [12.74660, 43.94211], [12.73329, 43.93448],
+      [12.72281, 43.92529], [12.71642, 43.91380], [12.70050, 43.90827]
+    ],
+    climbs: [
+      { name: 'Pebble Kicker', inspiredBy: 'A short headland climb' },
+    ],
+    river: 5,
+    towns: [
+      { name: 'Borgo Mare', km: 5.3, length: 200, village: true },
+      { name: 'Torre Sabbia', km: 14.3, length: 200, village: true },
+      { name: 'Villa Pineta', km: 26.6, length: 200, village: true },
+      { name: 'Case Bianche', km: 37.2, length: 200, village: true },
+      { name: 'Poggio Alto', km: 47.8, length: 200, village: true },
+      { name: 'Fornace', km: 58.6, length: 200, village: true },
+    ],
+  },
+  'polder-lanes': {
+    // Green Hills, built on 2026-12-18 from the suggested replacements (docs/FREE_RIDE_REPLACEMENTS.html); replaces the generated 'lowlands'.
+    // The road is Goes, Kapelle, Kruiningen, Krabbendijke, Yerseke, Wemeldinge, Kattendijke · Zuid-Beveland, Zeeland, Netherlands. The line is the cached data/osm/loop-<id>.json (waypoints every ~1.5 km along the measured replacement); heights: design/polder-lanes.json (the old loop's profile laid on it).
+    code: 'G-polder',
+    realPlaces: ['Goes', 'Kapelle', 'Kruiningen', 'Krabbendijke', 'Yerseke', 'Wemeldinge', 'Kattendijke', 'Zuid-Beveland', 'Zeeland', 'Netherlands', 'Beveland', 'Oosterschelde'],
+    name: 'Polder Lanes',
+    description: 'A fast flat plain of dykes and lanes. Two short bridge rises sit together in the middle of the loop.',
+    difficulty: 'flat',
+    landscape: 'green',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (as the 28 planned loops, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 120, treeline: 1600, snowline: 3000, waterLevel: null, forestDensity: 0.18, flora: 'lowland' },
+    via: [
+      [4.04617, 51.49795], [4.02860, 51.50319], [4.00855, 51.49852], [4.00361, 51.50611], [3.99915, 51.51753],
+      [3.98228, 51.52057], [3.96168, 51.51861], [3.94658, 51.52161], [3.93165, 51.51841], [3.91351, 51.51497],
+      [3.90276, 51.50689], [3.90025, 51.49857], [3.92049, 51.49677], [3.94011, 51.49317], [3.96019, 51.49143],
+      [3.96109, 51.47924], [3.98057, 51.47981], [3.99018, 51.47052], [4.00823, 51.46926], [4.01763, 51.45853],
+      [4.03290, 51.44984], [4.04993, 51.44346], [4.06900, 51.43783], [4.08978, 51.43584], [4.10986, 51.43106],
+      [4.10497, 51.43916], [4.08602, 51.44589], [4.07443, 51.45659], [4.05544, 51.46176], [4.04834, 51.47300],
+      [4.04912, 51.48604]
+    ],
+    climbs: [
+      { name: 'Harbour Rise', inspiredBy: 'A short rise over a bridge' },
+      { name: 'Dike Top', inspiredBy: 'The second bridge rise, straight after' },
+    ],
+    towns: [
+      { name: 'Dijkhoek', km: 4.7, length: 200, village: true },
+      { name: 'Molenpolder', km: 14.1, length: 200, village: true },
+      { name: 'Kreekdorp', km: 22.3, length: 200, village: true },
+      { name: 'Zandweg', km: 32.7, length: 200, village: true },
+      { name: 'Oudland', km: 42.5, length: 200, village: true },
+    ],
+  },
+  'cypress-ridges': {
+    // Limestone Hills, built on 2026-12-18 from the suggested replacements (docs/FREE_RIDE_REPLACEMENTS.html); replaces the generated 'tuscany'.
+    // The road is Montalcino, Castelnuovo dell’Abate, Castiglione d’Orcia, Bagno Vignoni, Pienza, San Quirico d’Orcia · Val d’Orcia, Tuscany, Italy. The line is the cached data/osm/loop-<id>.json (waypoints every ~1.5 km along the measured replacement); heights: design/cypress-ridges.json (the old loop's profile laid on it).
+    code: 'L-cypress',
+    realPlaces: ['Montalcino', 'Castelnuovo dell’Abate', 'Castiglione d’Orcia', 'Bagno Vignoni', 'Pienza', 'San Quirico d’Orcia', 'Val d’Orcia', 'Tuscany', 'Italy', 'Toscana', 'Orcia', 'Siena'],
+    name: 'Cypress Ridges',
+    description: 'Two vineyard ridges with a valley between them. The run-in and the road home stay on the flat.',
+    difficulty: 'flat',
+    landscape: 'limestone',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (as the 28 planned loops, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    profile: 'car-eco',
+    scenery: { mountainHeight: 620, treeline: 1400, snowline: 4000, forestDensity: 0.35, flora: 'cypressCoast', waterLevel: null, biome: 'mediterranean' },
+    via: [
+      [11.65342, 43.09171], [11.66349, 43.08535], [11.67735, 43.07766], [11.67503, 43.07508], [11.67795, 43.06642],
+      [11.68542, 43.05677], [11.68549, 43.04464], [11.68803, 43.03210], [11.68279, 43.02880], [11.66524, 43.03239],
+      [11.64723, 43.03462], [11.62923, 43.03338], [11.62618, 43.02445], [11.61911, 43.01522], [11.62171, 43.00731],
+      [11.61347, 43.00202], [11.60385, 42.99203], [11.60022, 42.97915], [11.58644, 42.97178], [11.57915, 42.97273],
+      [11.56943, 42.97209], [11.55866, 42.97624], [11.54764, 42.97566], [11.54114, 42.98452], [11.53181, 42.98907],
+      [11.52111, 42.99627], [11.52662, 43.00878], [11.52008, 43.02032], [11.50835, 43.02958], [11.49998, 43.04050],
+      [11.49704, 43.05014], [11.49008, 43.05738], [11.50277, 43.05176], [11.51797, 43.04989], [11.52212, 43.06035],
+      [11.53764, 43.06637], [11.54865, 43.06667], [11.56594, 43.06445], [11.58111, 43.06922], [11.59340, 43.06002],
+      [11.60957, 43.06296], [11.62016, 43.07311], [11.62919, 43.08211], [11.64511, 43.08168]
+    ],
+    climbs: [
+      { name: 'Poggio Alto', inspiredBy: 'The first ridge' },
+      { name: 'Colle di Vino', inspiredBy: 'The second ridge' },
+    ],
+    river: 5,
+    towns: [
+      { name: 'Podere Alto', km: 6, length: 200, village: true },
+      { name: 'Cipressi', km: 16.6, length: 200, village: true },
+      { name: 'Borgo Vigna', km: 26.2, length: 200, village: true },
+      { name: 'Pieve Vecchia', km: 39.1, length: 200, village: true },
+      { name: 'Fonte Chiara', km: 50, length: 200, village: true },
+      { name: 'Colle Rosso', km: 61.1, length: 200, village: true },
+    ],
+  },
+  'almond-coast': {
+    // Limestone Hills, built on 2026-12-18 from the suggested replacements (docs/FREE_RIDE_REPLACEMENTS.html); replaces the generated 'levante'.
+    // The road is Dénia, Xàbia, Cap de la Nau, Moraira, Calp, Benissa · Costa Blanca, Spain. The line is the cached data/osm/loop-<id>.json (waypoints every ~1.5 km along the measured replacement); heights: design/almond-coast.json (the old loop's profile laid on it).
+    code: 'L-almond',
+    realPlaces: ['Dénia', 'Xàbia', 'Cap de la Nau', 'Moraira', 'Calp', 'Benissa', 'Costa Blanca', 'Spain', 'Alicante', 'Valencia'],
+    name: 'Almond Coast',
+    description: 'Long flat sea roads. Col del Far and Costa Alta stay together. Cap de Marina sits on its own, near the end of the loop.',
+    difficulty: 'hilly',
+    landscape: 'limestone',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (as the 28 planned loops, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 800, treeline: 1400, snowline: 4000, forestDensity: 0.25, flora: 'mediterranean', waterLevel: null, biome: 'mediterranean' },
+    via: [
+      [0.14321, 38.72795], [0.13970, 38.71636], [0.13580, 38.70370], [0.13303, 38.69103], [0.12556, 38.68598],
+      [0.11202, 38.67943], [0.10218, 38.67540], [0.09383, 38.67165], [0.08472, 38.66540], [0.07754, 38.65631],
+      [0.06566, 38.64779], [0.05015, 38.64617], [0.05131, 38.64954], [0.06016, 38.66005], [0.06937, 38.67097],
+      [0.07427, 38.68320], [0.08048, 38.69504], [0.07886, 38.70719], [0.07155, 38.71662], [0.05677, 38.71600],
+      [0.04605, 38.72013], [0.03587, 38.72775], [0.02354, 38.73549], [0.01953, 38.74576], [0.02443, 38.75299],
+      [0.03870, 38.75880], [0.05152, 38.76499], [0.06447, 38.77230], [0.07719, 38.77994], [0.07242, 38.78997],
+      [0.06970, 38.80272], [0.06174, 38.81443], [0.06606, 38.82608], [0.07937, 38.83252], [0.09271, 38.83774],
+      [0.10757, 38.83911], [0.11973, 38.83521], [0.13412, 38.82900], [0.14366, 38.81868], [0.14731, 38.81406],
+      [0.15697, 38.80390], [0.15763, 38.79416], [0.16643, 38.78900], [0.17938, 38.78310], [0.18638, 38.77096],
+      [0.19544, 38.76159], [0.20299, 38.75088], [0.21119, 38.74102], [0.21250, 38.73911], [0.20000, 38.74425],
+      [0.18814, 38.74835], [0.17768, 38.75398], [0.16592, 38.74590], [0.15279, 38.73785]
+    ],
+    climbs: [
+      { name: 'Col del Far', inspiredBy: 'The first of two climbs together' },
+      { name: 'Costa Alta', inspiredBy: 'The second, straight after' },
+      { name: 'Cap de Marina', inspiredBy: 'A climb on its own, near the end' },
+    ],
+    river: 4,
+    towns: [
+      { name: 'Cala Blanca', km: 6.6, length: 200, village: true },
+      { name: 'Els Ametlers', km: 18.6, length: 200, village: true },
+      { name: 'Penya Roja', km: 34.9, length: 200, village: true },
+      { name: 'Mas Nou', km: 45.9, length: 200, village: true },
+      { name: 'Raco del Sol', km: 61.1, length: 200, village: true },
+      { name: 'Marjal', km: 72.4, length: 200, village: true },
+    ],
+  },
+  'spruce-rim': {
+    // Sprucelands, built on 2026-12-18 from the suggested replacements (docs/FREE_RIDE_REPLACEMENTS.html); replaces the generated 'normandy'.
+    // The road is Wernigerode, Schierke, Braunlage, Torfhaus, Bad Harzburg, Ilsenburg · Harz, Germany. The line is the cached data/osm/loop-<id>.json (waypoints every ~1.5 km along the measured replacement); heights: design/spruce-rim.json (the old loop's profile laid on it).
+    code: 'S-rim',
+    realPlaces: ['Wernigerode', 'Schierke', 'Braunlage', 'Torfhaus', 'Bad Harzburg', 'Ilsenburg', 'Harz', 'Germany', 'Lower Saxony', 'Saxony-Anhalt'],
+    name: 'Spruce Rim',
+    description: 'Two spruce ridges with a forest valley between them, and long flat roads on either side for the sprints.',
+    difficulty: 'flat',
+    landscape: 'spruce',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (as the 28 planned loops, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    profile: 'car-eco',
+    scenery: { mountainHeight: 1100, treeline: 1450, snowline: 1900, waterLevel: null, forestDensity: 0.62, biome: 'spruce' },
+    via: [
+      [10.67377, 51.88605], [10.67445, 51.87304], [10.68401, 51.86537], [10.70210, 51.85947], [10.72093, 51.85465],
+      [10.73903, 51.84847], [10.75658, 51.84090], [10.77558, 51.83623], [10.78224, 51.83467], [10.76615, 51.82771],
+      [10.74915, 51.82033], [10.73514, 51.81130], [10.73509, 51.79893], [10.73952, 51.78701], [10.73625, 51.78084],
+      [10.72571, 51.77008], [10.71533, 51.75917], [10.69950, 51.75861], [10.68497, 51.75515], [10.69002, 51.74647],
+      [10.67624, 51.73924], [10.65600, 51.73796], [10.63550, 51.73448], [10.61672, 51.72784], [10.60787, 51.73514],
+      [10.59024, 51.74020], [10.57276, 51.74705], [10.55442, 51.75288], [10.54689, 51.76542], [10.55167, 51.77763],
+      [10.54628, 51.79044], [10.53682, 51.80206], [10.52584, 51.81256], [10.52200, 51.82535], [10.52960, 51.83724],
+      [10.53843, 51.84707], [10.55139, 51.85627], [10.55870, 51.86865], [10.56513, 51.88115], [10.57699, 51.88465],
+      [10.59284, 51.88710], [10.60866, 51.89628], [10.62887, 51.90035], [10.65010, 51.90076], [10.66562, 51.89798]
+    ],
+    climbs: [
+      { name: 'Spruce Ridge', inspiredBy: 'The first ridge' },
+      { name: 'Rim Climb', inspiredBy: 'The second ridge' },
+    ],
+    river: 6,
+    towns: [
+      { name: 'Kohlerplatz', km: 5.6, length: 200, village: true },
+      { name: 'Fichtenau', km: 16.7, length: 200, village: true },
+      { name: 'Moorwinkel', km: 29.6, length: 200, village: true },
+      { name: 'Silbergrund', km: 38.7, length: 200, village: true },
+      { name: 'Klippenhof', km: 50.4, length: 200, village: true },
+      { name: 'Bergwiese', km: 61.2, length: 200, village: true },
+    ],
+  },
+  'timber-ramps': {
+    // Sprucelands, built on 2026-12-18 from the suggested replacements (docs/FREE_RIDE_REPLACEMENTS.html); replaces the generated 'eifel'.
+    // The road is Gehlberg, Zella-Mehlis, Oberhof, Suhl, Schmiedefeld am Rennsteig · Thuringian Forest, Germany. The line is the cached data/osm/loop-<id>.json (waypoints every ~1.5 km along the measured replacement); heights: design/timber-ramps.json (the old loop's profile laid on it).
+    code: 'S-timber',
+    realPlaces: ['Gehlberg', 'Zella-Mehlis', 'Oberhof', 'Suhl', 'Schmiedefeld am Rennsteig', 'Thuringian Forest', 'Germany', 'Thuringia', 'Rennsteig'],
+    name: 'Timber Ramps',
+    description: 'Rolling forest roads with eight short ramps of 200 to 500 m at 6 to 8 %. A few come in pairs. The rest are separated by flat.',
+    difficulty: 'flat',
+    landscape: 'spruce',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (as the 28 planned loops, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    profile: 'car-eco',
+    scenery: { mountainHeight: 1100, treeline: 1450, snowline: 1900, waterLevel: null, forestDensity: 0.62, biome: 'spruce' },
+    via: [
+      [10.69201, 50.60217], [10.68974, 50.61165], [10.69915, 50.62159], [10.69623, 50.63387], [10.67933, 50.64092],
+      [10.66979, 50.65164], [10.65875, 50.65897], [10.66898, 50.66518], [10.68468, 50.66647], [10.68495, 50.67891],
+      [10.70032, 50.68336], [10.71284, 50.69155], [10.72361, 50.69337], [10.73462, 50.68494], [10.73469, 50.67318],
+      [10.74495, 50.66340], [10.75594, 50.65343], [10.77320, 50.65355], [10.77627, 50.64110], [10.78697, 50.63158],
+      [10.79754, 50.62746], [10.81436, 50.62868], [10.82873, 50.62133], [10.82356, 50.61007], [10.80950, 50.60844],
+      [10.79046, 50.60758], [10.77970, 50.61815], [10.76424, 50.61457], [10.74517, 50.61560], [10.73182, 50.61523],
+      [10.72382, 50.61372], [10.70781, 50.61209], [10.70726, 50.60280]
+    ],
+    climbs: [
+      { name: 'Honberg', inspiredBy: 'A short ramp, the first of a pair' },
+      { name: 'Pinnerberg', inspiredBy: 'The second of the pair' },
+      { name: 'Wolfsberg', inspiredBy: 'A ramp after a flat' },
+      { name: 'Krausberg', inspiredBy: 'A short ramp' },
+      { name: 'Muhlenberg', inspiredBy: 'The first of a pair' },
+      { name: 'Hochstein', inspiredBy: 'The second of the pair' },
+      { name: 'Drachenberg', inspiredBy: 'A ramp after a flat' },
+      { name: 'Kasberg', inspiredBy: 'The last ramp' },
+    ],
+    river: 6,
+    towns: [
+      { name: 'Holzbach', km: 4.1, length: 200, village: true },
+      { name: 'Waldhaus', km: 12.4, length: 200, village: true },
+      { name: 'Kiefernfeld', km: 21.1, length: 200, village: true },
+      { name: 'Rodeland', km: 29.4, length: 200, village: true },
+      { name: 'Sagemuhle', km: 37.2, length: 200, village: true },
+      { name: 'Buchhain', km: 46.2, length: 200, village: true },
+    ],
+  },
+  'flanders-lanes': {
+    // Sprucelands, built on 2026-12-18 from the suggested replacements (docs/FREE_RIDE_REPLACEMENTS.html); replaces the generated 'flanders'.
+    // The road is Zwiesel and Bodenmais · Bavarian Forest, Germany (the far side was routed toward Regen). The line is the cached data/osm/loop-<id>.json (waypoints every ~1.5 km along the measured replacement); heights: design/flanders-lanes.json (the old loop's profile laid on it).
+    code: 'S-flanders',
+    realPlaces: ['Zwiesel', 'Bodenmais', 'Bavarian Forest', 'Germany', 'Regen', 'Bavaria', 'Bohemian'],
+    name: 'Flanders Lanes',
+    description: 'Flat lanes broken by short steep bergs. One classic finishes in town, another on the last hill.',
+    difficulty: 'hilly',
+    landscape: 'spruce',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (as the 28 planned loops, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    profile: 'car-eco',
+    scenery: { mountainHeight: 1100, treeline: 1450, snowline: 1900, waterLevel: null, forestDensity: 0.62, biome: 'spruce' },
+    via: [
+      [12.98910, 49.02058], [12.99088, 49.03119], [12.99518, 49.04241], [13.01299, 49.04668], [13.03177, 49.05080],
+      [13.04894, 49.05681], [13.06717, 49.06120], [13.08516, 49.06418], [13.10089, 49.05618], [13.11376, 49.04635],
+      [13.12084, 49.03403], [13.13154, 49.02369], [13.14656, 49.01526], [13.16544, 49.01667], [13.18393, 49.01638],
+      [13.19896, 49.00976], [13.21537, 49.01058], [13.21992, 49.00298], [13.20828, 48.99426], [13.19062, 48.98983],
+      [13.17271, 48.98758], [13.16153, 48.98167], [13.14632, 48.97380], [13.13193, 48.96503], [13.11317, 48.96575],
+      [13.09490, 48.97021], [13.07941, 48.97852], [13.06597, 48.98748], [13.05145, 48.99599], [13.03247, 48.99891],
+      [13.01480, 48.99809], [13.00255, 48.99124], [12.98569, 48.98720], [12.98171, 48.99674], [12.98293, 49.00951]
+    ],
+    climbs: [
+      { name: 'Berg van Zand', inspiredBy: 'The first berg' },
+      { name: 'Muur van Kerk', inspiredBy: 'A short steep wall' },
+      { name: 'Kop van Eik', inspiredBy: 'A longer berg' },
+      { name: 'Paterheuvel', inspiredBy: 'A berg behind a flat' },
+      { name: 'Oude Kassei', inspiredBy: 'A classic berg that finishes in town' },
+      { name: 'Kapelberg', inspiredBy: 'The last berg, on the last hill' },
+    ],
+    river: 6,
+    towns: [
+      { name: 'Zandhoek', km: 4.3, length: 200, village: true },
+      { name: 'Kerkdreef', km: 13.8, length: 200, village: true },
+      { name: 'Molenstraat', km: 22.2, length: 200, village: true },
+      { name: 'Eikenhof', km: 31.9, length: 200, village: true },
+      { name: 'Veldwijk', km: 39.7, length: 200, village: true },
+      { name: 'Heuvelrand', km: 48.8, length: 200, village: true },
+    ],
+  },
+  'gritstone-circuit': {
+    // Grasslands, built on 2026-12-18 from the suggested replacements (docs/FREE_RIDE_REPLACEMENTS.html); replaces the generated 'condroz'.
+    // The road is Hathersage, Castleton, Winnats Pass, Peak Forest, Tideswell, Eyam · Peak District, England. The line is the cached data/osm/loop-<id>.json (waypoints every ~1.5 km along the measured replacement); heights: design/gritstone-circuit.json (the old loop's profile laid on it).
+    code: 'R-gritstone',
+    realPlaces: ['Hathersage', 'Castleton', 'Winnats Pass', 'Peak Forest', 'Tideswell', 'Eyam', 'Peak District', 'England', 'Derbyshire', 'United Kingdom'],
+    name: 'Gritstone Circuit',
+    description: 'A short loop with four climbs: a steep wall, a ridge climb, a ramp and a long rise.',
+    difficulty: 'flat',
+    landscape: 'grass',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (as the 28 planned loops, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    profile: 'safety',
+    scenery: { mountainHeight: 520, forestDensity: 0.12, treeline: 900, snowline: 1700, waterLevel: null, biome: 'moor' },
+    via: [
+      [-1.68938, 53.33755], [-1.66861, 53.33222], [-1.65324, 53.32577], [-1.64361, 53.31366], [-1.63975, 53.30129],
+      [-1.64178, 53.28933], [-1.65475, 53.28046], [-1.67526, 53.28404], [-1.69420, 53.29031], [-1.71630, 53.28840],
+      [-1.73551, 53.29337], [-1.75612, 53.28794], [-1.77223, 53.27851], [-1.79238, 53.28150], [-1.80424, 53.29009],
+      [-1.81193, 53.30267], [-1.81562, 53.31095], [-1.83380, 53.31804], [-1.84928, 53.32763], [-1.82993, 53.33217],
+      [-1.81195, 53.34022], [-1.79227, 53.34145], [-1.77385, 53.34132], [-1.75394, 53.34157], [-1.73615, 53.34666],
+      [-1.71884, 53.35173], [-1.70280, 53.34487]
+    ],
+    climbs: [
+      { name: 'Gritstone Wall', inspiredBy: 'A short steep wall' },
+      { name: 'Moor Edge', inspiredBy: 'A ridge climb' },
+      { name: 'Cairn Ramp', inspiredBy: 'A steady ramp' },
+      { name: 'Heather Rise', inspiredBy: 'A long rise' },
+    ],
+    river: 4,
+    towns: [
+      { name: 'Edgeley', km: 4.4, length: 200, village: true },
+      { name: 'Millstone Hollow', km: 12.1, length: 200, village: true },
+      { name: 'Heatherside', km: 20.8, length: 200, village: true },
+      { name: 'Cairn Row', km: 27.6, length: 200, village: true },
+      { name: 'Stanbrook', km: 37.4, length: 200, village: true },
+    ],
+  },
+  'wall-lanes': {
+    // Grasslands, built on 2026-12-18 from the suggested replacements (docs/FREE_RIDE_REPLACEMENTS.html); replaces the generated 'limburg'.
+    // The road is Bocholtz, Voerendaal, Klimmen, Valkenburg, Margraten, Sint Geertruid, Noorbeek, Hombourg, Vaals · South Limburg, Netherlands (and the Belgian border villages). The line is the cached data/osm/loop-<id>.json (waypoints every ~1.5 km along the measured replacement); heights: design/wall-lanes.json (the old loop's profile laid on it).
+    code: 'R-walls',
+    realPlaces: ['Bocholtz', 'Voerendaal', 'Klimmen', 'Valkenburg', 'Margraten', 'Sint Geertruid', 'Noorbeek', 'Hombourg', 'Vaals', 'South Limburg', 'Netherlands', 'and the Belgian border villages', 'Limburg', 'Belgium'],
+    name: 'Wall Lanes',
+    description: 'Mostly flat lanes, broken by ten short walls of about 500 m at 8 to 10 %. Some walls sit one after another. Others have a flat road between them.',
+    difficulty: 'flat',
+    landscape: 'grass',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (as the 28 planned loops, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 320, forestDensity: 0.2, treeline: 900, snowline: 1700, waterLevel: null, biome: 'moor' },
+    via: [
+      [5.89121, 50.73887], [5.87916, 50.73058], [5.86524, 50.73177], [5.85554, 50.74365], [5.84572, 50.75221],
+      [5.82793, 50.75882], [5.81694, 50.76800], [5.80505, 50.77332], [5.80860, 50.78498], [5.80473, 50.79695],
+      [5.80484, 50.80972], [5.81894, 50.81847], [5.80483, 50.82643], [5.81603, 50.83118], [5.82126, 50.84202],
+      [5.82250, 50.85332], [5.83044, 50.86490], [5.84471, 50.86813], [5.86515, 50.86802], [5.88376, 50.86849],
+      [5.90095, 50.86679], [5.91752, 50.85945], [5.93210, 50.86273], [5.94495, 50.85379], [5.96355, 50.84744],
+      [5.97930, 50.83938], [5.99018, 50.82904], [5.99915, 50.81869], [5.99998, 50.80738], [5.99537, 50.79474],
+      [5.99163, 50.78534], [5.98914, 50.77474], [5.99915, 50.76549], [6.00121, 50.75337], [5.98752, 50.74410],
+      [5.97046, 50.74131], [5.95401, 50.73676], [5.93567, 50.73061], [5.91951, 50.72282], [5.90401, 50.72822]
+    ],
+    climbs: [
+      { name: 'Mergelwand', inspiredBy: 'The first wall' },
+      { name: 'Kalkberg', inspiredBy: 'The second wall, straight after' },
+      { name: 'Heuvelwand', inspiredBy: 'The third wall, straight after' },
+      { name: 'Akkerberg', inspiredBy: 'A wall on its own' },
+      { name: 'Leemberg', inspiredBy: 'A wall on its own' },
+      { name: 'Wijnberg', inspiredBy: 'A wall' },
+      { name: 'Beekwand', inspiredBy: 'The second of two together' },
+      { name: 'Molenberg', inspiredBy: 'The third of three together' },
+      { name: 'Bronberg', inspiredBy: 'A wall behind a flat' },
+      { name: 'Kruisberg', inspiredBy: 'The last wall' },
+    ],
+    river: 4,
+    towns: [
+      { name: 'Holleweg', km: 5.1, length: 200, village: true },
+      { name: 'Kasteelhof', km: 15.3, length: 200, village: true },
+      { name: 'Heuvelhof', km: 25.8, length: 200, village: true },
+      { name: 'Akkerrand', km: 36.9, length: 200, village: true },
+      { name: 'Mergelkuil', km: 45.8, length: 200, village: true },
+      { name: 'Windmolen', km: 56, length: 200, village: true },
+    ],
+  },
+  'headland-run': {
+    // Limestone Hills, built on 2026-12-18 from the suggested replacements (docs/FREE_RIDE_REPLACEMENTS.html); replaces the generated 'corsica'.
+    // The road is Gijón, Candás, Luanco, Avilés, Corvera de Asturias, Llanera · Asturian coast and hinterland, Spain. The line is the cached data/osm/loop-<id>.json (waypoints every ~1.5 km along the measured replacement); heights: design/headland-run.json (the old loop's profile laid on it).
+    code: 'L-headland',
+    realPlaces: ['Gijón', 'Candás', 'Luanco', 'Avilés', 'Corvera de Asturias', 'Llanera', 'Asturian coast', 'hinterland', 'Spain', 'Asturias', 'Cantabrian', 'Gijon'],
+    name: 'Headland Run',
+    description: 'A long coast with ten short capes of 300 to 800 m at 6 to 10 %. Some capes follow straight on. Others wait behind a flat stretch.',
+    difficulty: 'flat',
+    landscape: 'limestone',
+    design: true,
+    // The planned line, gravel stretches ridden as asphalt (as the 28 planned loops, 2026-12-14). The line itself is
+    // the cached data/osm/loop-<id>.json: do not delete it to route again.
+    allPaved: true,
+    scenery: { mountainHeight: 480, treeline: 1400, snowline: 4000, forestDensity: 0.4, flora: 'mediterranean', waterLevel: null, biome: 'mediterranean' },
+    via: [
+      [-5.84626, 43.59379], [-5.86302, 43.58978], [-5.87525, 43.58051], [-5.88556, 43.57096], [-5.90164, 43.56620],
+      [-5.91188, 43.55633], [-5.91780, 43.55240], [-5.90605, 43.54633], [-5.89833, 43.53665], [-5.88441, 43.53120],
+      [-5.87177, 43.52353], [-5.86861, 43.51097], [-5.85946, 43.49963], [-5.84728, 43.48957], [-5.84796, 43.48019],
+      [-5.84629, 43.47249], [-5.84646, 43.46299], [-5.82858, 43.46388], [-5.81212, 43.46559], [-5.79997, 43.47228],
+      [-5.78790, 43.48000], [-5.78778, 43.49288], [-5.78418, 43.50351], [-5.76911, 43.50317], [-5.75295, 43.50720],
+      [-5.74046, 43.51256], [-5.72568, 43.51740], [-5.71474, 43.52451], [-5.69839, 43.52990], [-5.68651, 43.52783],
+      [-5.67619, 43.53542], [-5.68577, 43.54049], [-5.70397, 43.53838], [-5.72036, 43.53757], [-5.72983, 43.54743],
+      [-5.73837, 43.55715], [-5.74278, 43.56912], [-5.75364, 43.57781], [-5.76262, 43.58864], [-5.77323, 43.59302],
+      [-5.77816, 43.60400], [-5.79012, 43.60757], [-5.79947, 43.61412], [-5.81546, 43.60752], [-5.83053, 43.59996]
+    ],
+    climbs: [
+      { name: 'Cape Rise', inspiredBy: 'A short cape on the coast road' },
+      { name: 'Punta Brava', inspiredBy: 'A short cape, straight after' },
+      { name: 'Cove Wall', inspiredBy: 'A steep wall above the cove' },
+      { name: 'Lighthouse Ramp', inspiredBy: 'A cape behind a flat stretch' },
+      { name: 'Cliff Road', inspiredBy: 'A cape on the cliff road' },
+      { name: 'Gull Rise', inspiredBy: 'A short rise' },
+      { name: 'Quarry Wall', inspiredBy: 'A short steep wall' },
+      { name: 'Sea Pass', inspiredBy: 'A cape with a sea view' },
+      { name: 'Bell Cape', inspiredBy: 'The ninth cape' },
+      { name: 'Dune Kicker', inspiredBy: 'The last cape' },
+    ],
+    river: 5,
+    towns: [
+      { name: 'La Punta', km: 4.4, length: 200, village: true },
+      { name: 'Playa Honda', km: 16.9, length: 200, village: true },
+      { name: 'Casas del Cabo', km: 27.9, length: 200, village: true },
+      { name: 'Vega Alta', km: 39.3, length: 200, village: true },
+      { name: 'El Molino', km: 50.7, length: 200, village: true },
+      { name: 'Llosa Nueva', km: 61.8, length: 200, village: true },
+    ],
+  },
 };

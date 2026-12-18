@@ -24,8 +24,8 @@ for (let round = 0; round < 7; round++) {
     const m = JSON.parse(fs.readFileSync(dir + 'measured.json', 'utf8'))[id];
     if (!m) continue;
     const err = (m.km - target) / target;
-    const score = Math.abs(err) + (m.crossings?.length ?? 0) * 0.5 + m.twicePct / 100 + m.pathPct / 400 + m.unpavedPct / 200;
-    tried.push(`r ${r.toFixed(1)} ph ${phase}: ${m.km} km (${(err * 100).toFixed(1)} %) cut ${m.cutM} cross ${m.crossings?.length ?? 0} twice ${m.twicePct} path ${m.pathPct} unp ${m.unpavedPct} main ${m.majorPct}`);
+    const score = Math.abs(err) + (m.crossings?.length ?? 0) * 0.5 + m.twicePct / 100 + (m.motorwayKm ?? 0) / 5 + m.pathPct / 400 + m.unpavedPct / 200;
+    tried.push(`r ${r.toFixed(1)} ph ${phase}: ${m.km} km (${(err * 100).toFixed(1)} %) cut ${m.cutM} cross ${m.crossings?.length ?? 0} twice ${m.twicePct} path ${m.pathPct} unp ${m.unpavedPct} main ${m.majorPct} motorway ${m.motorwayKm}`);
     console.log(tried.at(-1));
     if (!best || score < best.score) best = { score, via, m: { km: m.km }, r, phase };
   }

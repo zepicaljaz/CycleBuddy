@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PICKS, LAND, STAYS } from './picks.mjs';
 import { fit, ground } from './fit.mjs';
+import { NEW } from './newloops.mjs';
 
+const PLACEMENTS = {};
 const medianOf = (a) => [...a].sort((u, v) => u - v)[a.length >> 1];
 
 const here = (f) => new URL(f, import.meta.url);
@@ -199,6 +201,24 @@ const DESERT_MAPS = [
 ];
 const TURNS = JSON.parse(fs.readFileSync(here('turns.json'), 'utf8'));
 const MPP = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40];
+/** What has been built from the suggestions (built.json, written by checkbuilt.mjs). */
+function builtBlock() {
+  if (!fs.existsSync(here('built.json'))) return '';
+  const B = JSON.parse(fs.readFileSync(here('built.json'), 'utf8'));
+  const byId = Object.fromEntries(Object.entries(NEW).map(([old, n]) => [n.id, { old, n }]));
+  const rows = B.map((r) => {
+    const { old, n } = byId[r.id], o = BEFORE[old], land = PICKS.find((p) => p.old === old).land;
+    return `<tr class="${land}"><th scope="row">${esc(n.name)}<span>${esc(LAND[land].name)}</span></th><td>${f1(o.km)} → ${f1(r.km)}</td><td>${fmt(o.ascentM)} → ${fmt(r.up)}</td><td>${r.alike} %</td><td>${r.gap} m</td><td>${r.minR} m</td><td>${r.crossings} / ${r.twice} %</td></tr>`;
+  }).join('');
+  return `<div class="changes" id="built"><b>Built on 2026-12-18: ${B.length} of the 14 loops are in the game (on a branch, not merged)</b>
+<ul>
+<li>Each is a real loop of the game now (planned profile = the old loop’s profile laid on the real road, as for the 28 planned loops), in its landscape, with made-up villages, rivers and the old climb names. The old generated loops are hidden from the road pickers; Career stages keep using them.</li>
+<li><b>Dune Sea is not built yet.</b> I found that the router’s first Fuerteventura line had 7.9 km of motorway (the “main road” figure left motorways out, my mistake: a bike may not ride them), and the first Headland Run line 23.9 km (before cleaning). Headland Run is re-routed for bikes without any: 67.0 km as built, 4.8 % shorter than the old loop. A ring of Fuerteventura without motorway needs 46 km (15 % longer than the old 40 km) or 36 km (11 % shorter) to stay on paved roads, and Joshua Tree, Sedona and Moab gave nothing usable. Until you choose, the generated Dune Sea stays in the Desert list.</li>
+<li>Columns: length and climbing old → built; <i>grade classes alike</i> = the share of the road whose 1 km gradient class (climb, flat, descent) is the same as in the old loop; <i>side-view gap</i> = mean height difference of the two profiles in metres; sharpest turn as a radius; crossings / road ridden twice. No crossing and no road ridden twice anywhere. Where the old profile’s wall or descent is steeper than a real road of this length can be ridden under the 16 % trainer limit, the new climb is a little lower: two Wall Lanes walls (9 and 11 m), one Headland Run climb and Gritstone Circuit’s first (4 m each), Almond Coast’s three climbs (6 to 12 m) and Dolomite Crown’s third and fifth (8 m each).</li>
+</ul>
+<div class="scroll"><table><thead><tr><th>Loop</th><th>km</th><th>m up</th><th>Grade classes alike</th><th>Side-view gap</th><th>Sharpest turn</th><th>Crossings / twice</th></tr></thead><tbody>${rows}</tbody></table></div></div>
+`;
+}
 function desertIntro() {
   const defs = [
     { name: 'Dune Sea', turn: TURNS['dune-sea'].min, now: 'invented loop → real road (below)', km: f1(BEFORE.dunes.km) + ' → ' + f1(AFTER[PICKS.find((p) => p.old === 'dunes').key].km), up: fmt(BEFORE.dunes.ascentM), look: 'Valley floor for the whole ride; the one 3 km rim climb (km 13) is the road climbing toward the rim, the walls drop as it goes up and rise again on the way down.' },
@@ -242,6 +262,7 @@ for (const land of Object.keys(LAND)) {
   }).join('');
   const arts = stayArts + items.map((p) => {
     const b = before(p.old), a = placed(p), def = BEFORE[p.old], rt = rate(p, a);
+    PLACEMENTS[p.old] = { key: p.key, dir: a.fit.dir, shift: a.fit.shift, n: BEFORE[p.old].elev.length, startKm: +a.startKm.toFixed(3), kmReal: a.km, kmOld: BEFORE[p.old].km };
     p.match = rt.match;
     const nm = p.name ?? def.name, kept = p.name == null;
     const cls = rt.match === 'Weak' ? 'weak' : rt.match === 'Strong' ? 'strong' : '';
@@ -310,6 +331,7 @@ td.wrap{white-space:normal;text-align:left;min-width:280px}.changes{border-left:
 </style></head><body><button id="theme" type="button" aria-label="Switch between dark and light">Light</button><script>document.getElementById('theme').onclick=function(){var h=document.documentElement,l=h.dataset.theme==='light';h.dataset.theme=l?'dark':'light';this.textContent=l?'Light':'Dark'}</script><main>
 <div class="intro"><h1>Free Ride: real-road replacements</h1>
 <p>The 15 loops still offered in Free ride are invented roads. Here is a real road suggested for 14 of them (Mirror Lake stays as it is), with the same length and the same side profile as the old loop: top view and side view, before and after, on the same scale. Nothing here is built yet.</p>
+${builtBlock()}
 <div class="changes"><b>Changes since the last version</b><ul>
 <li><b>Names:</b> Alpe du Geant, Giant of Provence, Dolomite Crown, Flanders Lanes and Dune Sea keep their names.</li>
 <li><b>Mirror Lake</b> stays as it is.</li>
@@ -336,4 +358,5 @@ ${sections.join('')}
 <li>Data and scripts: <code>data/loops/replacements/</code> (candidates, measured.json, before.json, build-doc.mjs). Roads © OpenStreetMap contributors (ODbL).</li></ul></div>
 </main></body></html>`;
 fs.writeFileSync(out, html);
+fs.writeFileSync(here('placements.json'), JSON.stringify(PLACEMENTS, null, 1) + '\n');
 console.log('wrote', out, fs.statSync(out).size, 'bytes');

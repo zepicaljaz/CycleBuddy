@@ -1175,6 +1175,41 @@ is shaped to the road (see `build-loop.mjs`).
   near km 32 (up to 10 m). Gypsum Gulches and Curlew Moor have no timed climb.
 
 
+### Replacements of the generated Free ride loops (2026-12-18)
+
+Domen asked for real-road replacements of the generated loops still offered in Free ride, with
+the **same length and the same side profile** as the old loop (Career stages are ridden on the
+old ones, which stay defined but hidden: `RETIRED_ROUTES` in `routes/regions.ts`). The
+suggestions, with top and side views before and after, are in `docs/FREE_RIDE_REPLACEMENTS.html`;
+the research and the pipeline are in `data/loops/replacements/`. Mirror Lake stays as it is.
+Built so far (13): Alpe du Geant, Giant of Provence, Dolomite Crown, Pebble Shore, Polder Lanes,
+Cypress Ridges, Headland Run, Almond Coast, Spruce Rim, Timber Ramps, Flanders Lanes, Gritstone
+Circuit, Wall Lanes. Dune Sea is held back (see below).
+- **Design loops.** Each is a `design: true`, `allPaved: true` loop (rules above): the road height
+  is the OLD loop's profile (`before.json`, 100 m samples) stretched to the real length and laid
+  at the real ground's level (shifted by the median difference, never below 3 m), with each old
+  climb's foot and top on the line. The real ground only shapes the terrain around the road.
+- **Pipeline.** `measure.mjs` routes and measures a candidate; `picks.mjs` + `build-doc.mjs` choose
+  the start and direction that fit best (`placements.json`); `prep.mjs` routes the cleaned line again
+  with a waypoint every ~1.5 km (so the builder gets the same road, with the way tags), writes
+  `data/osm/loop-<id>.json` and `scripts/real-track/design/<id>.json`, and keeps the waypoints,
+  steep ramps and village kilometres in `prep-<id>.json`; `addconfigs.mjs` writes the config into
+  `loops.mjs` from `newloops.mjs` (names, scenery, climb and village names); then `build-loop.mjs`,
+  `npm run loop-index`, a still, `checkbuilt.mjs` (length, climbing, side-view gap, crossings, road
+  ridden twice, sharpest turn) and `gains.mjs`.
+- **Motorways.** A bike may not ride one. `car-eco` routes on them (the first Dune Sea and Headland
+  Run lines had 8 and 24 km of motorway, not counted as "main road" at first). `measure.mjs` now
+  reports `motorwayKm` and `ringloop.mjs` penalises it; Headland Run is routed with `fastbike`.
+  A waypoint that lands on a motorway beside the lane makes the router detour to the next
+  junction: `prep.mjs` drops such waypoints and routes again (it prints the detours).
+- **Short climbs lose height.** The builder smooths the 100 m plan (σ 60 m) before it lays the
+  pitches, so a 500 m wall of 43 m came out at 33 m. `gains.mjs --update` writes a factor per climb
+  into `boost.json` (built gain against the old climb's), `prep.mjs` raises the plan along the
+  climb by it and lets the extra height go again over 70 % of the way to the next climb (150 to 1500 m: a quicker release made the descent after a top steeper than the plan and Wall Lanes broke the 16 % limit). Long climbs need none.
+- **Villages and pass restaurants.** `src/world/villages.test.ts` builds every village and wants a restaurant with its car park on a climb of each loop that has one: the climb ids go in `PASS_STOPS` (`world/alpineRestaurant.ts`), here the highest climb of each loop; the test also counts the loops with villages.
+- **Checks on the built loops** (`checkbuilt.mjs`): every length within 5 % of the old loop and
+  the side view within 9 m (mean) of it; no crossing and no road ridden twice.
+
 ### The landscape loops (built 2026-12-09)
 
 Length and climbing as the game counts them. Real places stay in `scripts/real-track/loops.mjs`.

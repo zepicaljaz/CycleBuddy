@@ -40,10 +40,10 @@ export const PICKS = [
     checks: ['41 % of the road is main road along the valley.', 'Many roads in this country are white gravel: the router found 0 % unpaved, but it needs a check.', 'No road ridden twice, no crossing and no dead end (checked on the road line).'],
   },
   {
-    old: 'corsica', key: 'ast-a', land: 'limestone', name: 'Headland Run',
+    old: 'corsica', key: 'ast-f', land: 'limestone', name: 'Headland Run',
     place: 'Gijón, Candás, Luanco, Avilés, Corvera de Asturias, Llanera · Asturian coast and hinterland, Spain',
-    why: 'A coast road across the headlands from Gijón to Luanco and Avilés, and back by the inland roads of Corvera and Llanera, so that no road is ridden twice (the first version went out to dead-end capes and back, and had stems at its start and end). Two real climbs of 2.4 and 3 km at 3 to 4 %. The old loop’s ten short capes come from the planned profile; the real headlands are longer and gentler.',
-    checks: ['42 % main road, mostly the inland return.', 'No road ridden twice, no crossing and no dead end (checked on the road line).', '72.3 km against 70.4 km, 2.7 % longer.'],
+    why: 'A coast road across the headlands from Gijón to Luanco and Avilés, and back by the inland roads of Corvera and Llanera, so that no road is ridden twice (the first version went out to dead-end capes and back, and had stems at its start and end). The old loop’s ten short capes come from the planned profile; the real headlands are longer and gentler. Routed for bikes, so it stays off the motorway: the router’s first line ran 24 km on the motorway between Gijón and Avilés, which a bike may not use, and was dropped.',
+    checks: ['23 % main road, no motorway; 6 % cycle path, no unpaved road.', 'No road ridden twice, no crossing and no dead end (checked on the road line).', '67.7 km against 70.4 km, 3.8 % shorter.'],
   },
   {
     old: 'levante', key: 'xabia-nao', land: 'limestone', name: 'Almond Coast',

@@ -1,0 +1,303 @@
+{
+ "alpe-du-geant": [
+  {
+   "name": "Alpe du Geant",
+   "got": 1152,
+   "want": 1151.9
+  }
+ ],
+ "giant-of-provence": [
+  {
+   "name": "Giant of Provence",
+   "got": 1729.5,
+   "want": 1737.1
+  }
+ ],
+ "dolomite-crown": [
+  {
+   "name": "Sella Chiara",
+   "got": 203.5,
+   "want": 206.5
+  },
+  {
+   "name": "Passo Nevoso",
+   "got": 244.3,
+   "want": 244.6
+  },
+  {
+   "name": "Forcella Rosa",
+   "got": 266.4,
+   "want": 274.3
+  },
+  {
+   "name": "Sella Grigia",
+   "got": 263.7,
+   "want": 264
+  },
+  {
+   "name": "Monte Grigio",
+   "got": 369.1,
+   "want": 376.9
+  }
+ ],
+ "pebble-shore": [
+  {
+   "name": "Pebble Kicker",
+   "got": 72.6,
+   "want": 72.7
+  }
+ ],
+ "polder-lanes": [
+  {
+   "name": "Harbour Rise",
+   "got": 60.2,
+   "want": 60.3
+  },
+  {
+   "name": "Dike Top",
+   "got": 60,
+   "want": 59.9
+  }
+ ],
+ "cypress-ridges": [
+  {
+   "name": "Poggio Alto",
+   "got": 185.5,
+   "want": 185.4
+  },
+  {
+   "name": "Colle di Vino",
+   "got": 239.5,
+   "want": 239.7
+  }
+ ],
+ "headland-run": [
+  {
+   "name": "Cape Rise",
+   "got": 30.7,
+   "want": 32.3
+  },
+  {
+   "name": "Punta Brava",
+   "got": 43.2,
+   "want": 43.1
+  },
+  {
+   "name": "Cove Wall",
+   "got": 31.9,
+   "want": 32
+  },
+  {
+   "name": "Lighthouse Ramp",
+   "got": 39.1,
+   "want": 39.1
+  },
+  {
+   "name": "Cliff Road",
+   "got": 52,
+   "want": 52.1
+  },
+  {
+   "name": "Gull Rise",
+   "got": 21.5,
+   "want": 25.7
+  },
+  {
+   "name": "Quarry Wall",
+   "got": 44.4,
+   "want": 44.5
+  },
+  {
+   "name": "Sea Pass",
+   "got": 36.6,
+   "want": 36.7
+  },
+  {
+   "name": "Bell Cape",
+   "got": 48.3,
+   "want": 48.5
+  },
+  {
+   "name": "Dune Kicker",
+   "got": 43.9,
+   "want": 44
+  }
+ ],
+ "almond-coast": [
+  {
+   "name": "Col del Far",
+   "got": 365.9,
+   "want": 372.4
+  },
+  {
+   "name": "Costa Alta",
+   "got": 277,
+   "want": 289.5
+  },
+  {
+   "name": "Cap de Marina",
+   "got": 274.8,
+   "want": 286
+  }
+ ],
+ "spruce-rim": [
+  {
+   "name": "Spruce Ridge",
+   "got": 154,
+   "want": 154.1
+  },
+  {
+   "name": "Rim Climb",
+   "got": 184.3,
+   "want": 184.5
+  }
+ ],
+ "timber-ramps": [
+  {
+   "name": "Honberg",
+   "got": 14.9,
+   "want": 16.3
+  },
+  {
+   "name": "Pinnerberg",
+   "got": 25.3,
+   "want": 25
+  },
+  {
+   "name": "Wolfsberg",
+   "got": 37.9,
+   "want": 37.8
+  },
+  {
+   "name": "Krausberg",
+   "got": 13.8,
+   "want": 14.3
+  },
+  {
+   "name": "Muhlenberg",
+   "got": 22.2,
+   "want": 23.1
+  },
+  {
+   "name": "Hochstein",
+   "got": 31.9,
+   "want": 32
+  },
+  {
+   "name": "Drachenberg",
+   "got": 21.7,
+   "want": 21.4
+  },
+  {
+   "name": "Kasberg",
+   "got": 12.6,
+   "want": 13.2
+  }
+ ],
+ "flanders-lanes": [
+  {
+   "name": "Berg van Zand",
+   "got": 57.2,
+   "want": 57.5
+  },
+  {
+   "name": "Muur van Kerk",
+   "got": 55.5,
+   "want": 55.9
+  },
+  {
+   "name": "Kop van Eik",
+   "got": 80.1,
+   "want": 80.3
+  },
+  {
+   "name": "Paterheuvel",
+   "got": 67.5,
+   "want": 67.7
+  },
+  {
+   "name": "Oude Kassei",
+   "got": 73.7,
+   "want": 74
+  },
+  {
+   "name": "Kapelberg",
+   "got": 59.3,
+   "want": 60
+  }
+ ],
+ "gritstone-circuit": [
+  {
+   "name": "Gritstone Wall",
+   "got": 27,
+   "want": 31
+  },
+  {
+   "name": "Moor Edge",
+   "got": 42,
+   "want": 42.2
+  },
+  {
+   "name": "Cairn Ramp",
+   "got": 42.6,
+   "want": 43.4
+  },
+  {
+   "name": "Heather Rise",
+   "got": 76.5,
+   "want": 76.6
+  }
+ ],
+ "wall-lanes": [
+  {
+   "name": "Mergelwand",
+   "got": 41.4,
+   "want": 42.7
+  },
+  {
+   "name": "Kalkberg",
+   "got": 40.6,
+   "want": 43.9
+  },
+  {
+   "name": "Heuvelwand",
+   "got": 47.8,
+   "want": 47.4
+  },
+  {
+   "name": "Akkerberg",
+   "got": 41.6,
+   "want": 41.5
+  },
+  {
+   "name": "Leemberg",
+   "got": 42.1,
+   "want": 42.2
+  },
+  {
+   "name": "Wijnberg",
+   "got": 34.7,
+   "want": 46.1
+  },
+  {
+   "name": "Beekwand",
+   "got": 35.4,
+   "want": 44
+  },
+  {
+   "name": "Molenberg",
+   "got": 48,
+   "want": 48.2
+  },
+  {
+   "name": "Bronberg",
+   "got": 41.6,
+   "want": 41.8
+  },
+  {
+   "name": "Kruisberg",
+   "got": 43.1,
+   "want": 43.6
+  }
+ ]
+}

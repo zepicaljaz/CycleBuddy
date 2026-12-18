@@ -91,11 +91,12 @@ for (const [id, entry] of Object.entries(all)) {
   }
   // Surface and road class from the router's way tags.
   const msg = prop.messages, di = msg[0].indexOf('Distance'), wi = msg[0].indexOf('WayTags');
-  let unpaved = 0, major = 0, path = 0, all_ = 0;
+  let unpaved = 0, major = 0, path = 0, all_ = 0, motorway = 0;
   for (const row of msg.slice(1)) {
     const m = +row[di], t = row[wi]; all_ += m;
     if (/surface=(unpaved|gravel|compacted|fine_gravel|ground|dirt|earth|sand|grass)/.test(t) || (/highway=track/.test(t) && !/surface=(asphalt|paved|concrete)/.test(t))) unpaved += m;
     if (/highway=(primary|trunk)/.test(t)) major += m;
+    if (/highway=(motorway|motorway_link)/.test(t)) motorway += m;
     if (/highway=(cycleway|path|footway|track)/.test(t)) path += m;
   }
   // Crossings left in the cleaned line (two parts of it intersect) and what the map says about the roads there:
@@ -204,7 +205,7 @@ for (const [id, entry] of Object.entries(all)) {
     ascent: (() => { let up = 0, ref = S[lo]; for (let i = 1; i <= n; i++) { const h = S[(lo + i) % n]; if (h > ref + 3) { up += h - ref; ref = h; } else if (h < ref - 3) ref = h; } return Math.round(up); })(),
     routerKm: +(prop['track-length'] / 1000).toFixed(1),
     routerAscent: +prop['filtered ascend'],
-    unpavedPct: Math.round((unpaved / all_) * 100), majorPct: Math.round((major / all_) * 100), pathPct: Math.round((path / all_) * 100),
+    unpavedPct: Math.round((unpaved / all_) * 100), majorPct: Math.round((major / all_) * 100), motorwayKm: +(motorway / 1000).toFixed(1), pathPct: Math.round((path / all_) * 100),
     min: Math.round(Math.min(...S)), max: Math.round(Math.max(...S)),
     twicePct: Math.round((twice / n) * 100),
     climbs,
@@ -218,7 +219,7 @@ for (const [id, entry] of Object.entries(all)) {
   };
   results[id] = r;
   fs.writeFileSync(outFile, JSON.stringify(results));
-  console.log(`${id}: ${r.km} km${r.cutM ? ' (cut ' + r.cutM + ' m)' : ''}, +${r.ascent} m (router ${r.routerKm} km +${r.routerAscent}), ${r.min}-${r.max} m, twice ${r.twicePct}%, unpaved ${r.unpavedPct}% path ${r.pathPct}% main ${r.majorPct}%`);
+  console.log(`${id}: ${r.km} km${r.cutM ? ' (cut ' + r.cutM + ' m)' : ''}, +${r.ascent} m (router ${r.routerKm} km +${r.routerAscent}), ${r.min}-${r.max} m, twice ${r.twicePct}%, motorway ${r.motorwayKm} km, unpaved ${r.unpavedPct}% path ${r.pathPct}% main ${r.majorPct}%`);
   for (const q of crossings) console.log(`    CROSSING at km ${q.km} and ${q.km2} (${q.at}): ${q.over ? 'over or under a bridge or tunnel' : 'at grade'} ${q.tags.join(' | ')}`);
   for (const q of climbs) console.log(`    at km ${q.startKm}: ${q.km} km +${q.gain} m ${q.avg}% (500 m max ${q.max500}%) top ${q.top}`);
   if (process.env.WHERE) {
