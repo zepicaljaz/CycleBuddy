@@ -1298,15 +1298,57 @@ export function archSpot(route: Route, field: TerrainField, s: number): number {
   return s;
 }
 
+export interface ArchPlan {
+  s: number;
+  label: string;
+  sub: string;
+  color: string;
+  /** -1: put up for riders going against the lap (a reverse side's start). */
+  face: 1 | -1;
+  /** Object name, for arches a race hides. */
+  name?: string;
+}
+
+/** Two arches closer than this read as one muddle: the later one moves. */
+const ARCH_GAP = 25;
+
+/**
+ * The start/finish arch, a start arch at the foot of every climb and of every reverse side (facing
+ * its riders, who come the other way), and a summit arch on each top: one per col, both sides read
+ * it. A real climb's way back down is the same climb and gets no arch of its own.
+ */
+export function planArches(route: Route): ArchPlan[] {
+  const L = route.length;
+  const sides = route.reverseClimbs.filter((c) => c.id !== c.sideOf);
+  const nearLine = (s: number) => Math.min(s, Math.abs(L - s)) < 40;
+  const climbAtStart = [...route.climbs, ...sides].some((c) => nearLine(c.start));
+  const out: ArchPlan[] = [];
+  if (!climbAtStart) out.push({ s: 0, label: 'CYCLEBUDDY', sub: `${route.def.name} - start / finish`, color: '#ff7f2a', face: 1 });
+  const grade = (c: Climb) => `${(c.length / 1000).toFixed(1)} km @ ${(c.avgGrade * 100).toFixed(1)}%`;
+  for (const c of route.climbs) {
+    out.push({ s: c.start, label: c.name.toUpperCase(), sub: `Climb start - ${grade(c)}`, color: '#2d6a3e', face: 1 });
+    out.push({ s: c.end, label: 'SUMMIT', sub: `${c.name} - ${Math.round(c.summitElevation)} m`, color: '#c8102e', face: 1, name: `summit-arch:${c.id}` });
+  }
+  const gap = (a: number, b: number) => {
+    const d = Math.abs(route.wrap(a) - route.wrap(b));
+    return Math.min(d, L - d);
+  };
+  for (const c of sides) {
+    const col = route.climbs.find((k) => k.id === c.sideOf);
+    // On the foot, or moved up the side, clear of an arch already standing there.
+    let s = c.start;
+    for (let d = 0; d <= 200 && out.some((a) => gap(a.s, s) < ARCH_GAP); d += 5) s = route.wrap(c.start - d);
+    out.push({ s, label: (col?.name ?? c.name).toUpperCase(), sub: `Reverse side - climb start - ${grade(c)}`, color: '#2d6a3e', face: -1 });
+  }
+  return out;
+}
+
 function buildArches(route: Route, field: TerrainField): THREE.Group {
   const group = new THREE.Group();
-  const climbAtStart = route.climbs.some((c) => Math.min(c.start, Math.abs(route.length - c.start)) < 40);
-  if (!climbAtStart) group.add(makeArch(route, archSpot(route, field, 0), 'CYCLEBUDDY', `${route.def.name} - start / finish`, '#ff7f2a'));
-  for (const c of route.climbs) {
-    group.add(makeArch(route, archSpot(route, field, c.start), c.name.toUpperCase(), `Climb start - ${(c.length / 1000).toFixed(1)} km @ ${(c.avgGrade * 100).toFixed(1)}%`, '#2d6a3e'));
-    const summit = makeArch(route, archSpot(route, field, c.end), 'SUMMIT', `${c.name} - ${Math.round(c.summitElevation)} m`, '#c8102e');
-    summit.name = `summit-arch:${c.id}`;
-    group.add(summit);
+  for (const a of planArches(route)) {
+    const arch = makeArch(route, archSpot(route, field, a.s), a.label, a.sub, a.color, a.face);
+    if (a.name) arch.name = a.name;
+    group.add(arch);
   }
   return group;
 }

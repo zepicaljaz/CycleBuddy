@@ -48,8 +48,15 @@ the metres ridden up either kind of climb, across the start line too.
   the reverse side where one exists.
 - **Analytics:** each side is its own segment, sorted next to the climb by name.
 
-Not done yet: the roadside furniture (kilometre bornes, hairpin numbers, summit signs) stands
-only on the normal side of each climb.
+- **Roadside:** a reverse side has its own furniture, on its riders' right and facing them
+  (`buildClimbFurniture` in `src/world/climbs.ts`): kilometre stones (3 km and longer), numbered
+  hairpin plates counting down to 1 at the top (`findHairpins` walks the side against the lap; a
+  published hairpin count is for the normal side only), a summit sign past the top, and painted
+  names on a big side. The signs carry the col's own name. A green start arch stands at its foot,
+  "<COL> / Reverse side - climb start", facing its riders, moved up the side (at most 200 m)
+  when another arch already stands there (`planArches` in `src/world/scenery.ts`). The summit arch
+  is one per col and reads from both sides. A real climb's way back down already has the climb's
+  own furniture and gets none twice.
 
 ## Times saved before
 
