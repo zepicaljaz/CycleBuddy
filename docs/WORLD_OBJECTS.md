@@ -23,6 +23,8 @@ Everything is placed in `buildScenery` (`world/scenery.ts`) after the towns, far
 landmarks, so it fits round them (`Site.free` / `occupy`). The ground is levelled under a
 railway (`TerrainField.setSideRoads`, same as the side roads).
 
+- **The real-road replacements of generated loops (2026-12-18)** (Alpe du Geant, Giant of Provence, Dolomite Crown, Pebble Shore, Polder Lanes, Cypress Ridges, Headland Run, Almond Coast, Spruce Rim, Timber Ramps, Flanders Lanes, Gritstone Circuit, Wall Lanes) are landscape loops, so they are in the table: each has the line of the loop it replaces (same crops, vines, hayracks, pylons, turbines, railway), one exception: Alpe du Geant 0.3 fields (little flat land). Every new loop with a loop in the table needs its line, else `countryside.test.ts` fails.
+
 ## Fields (`world/fields.ts`)
 
 - On flat stretches only: road grade under 3 %, ground within a few metres of level across the

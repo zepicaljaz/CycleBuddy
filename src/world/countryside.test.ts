@@ -107,7 +107,12 @@ describe('countryside table', () => {
 });
 
 describe('generated worlds', () => {
-  for (const id of ['lowlands', 'gypsum-gulches', 'larch-gorge', 'tuscany']) {
+  for (const id of [
+    'lowlands', 'gypsum-gulches', 'larch-gorge', 'tuscany',
+    // The real-road replacements of generated loops (2026-12-18).
+    'alpe-du-geant', 'giant-of-provence', 'dolomite-crown', 'pebble-shore', 'polder-lanes', 'cypress-ridges', 'headland-run',
+    'almond-coast', 'spruce-rim', 'timber-ramps', 'flanders-lanes', 'gritstone-circuit', 'wall-lanes',
+  ]) {
     it(`${id}: objects off the road, the water and each other`, async () => {
       await ensureLoop(id);
       let def;

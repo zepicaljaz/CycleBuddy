@@ -132,6 +132,20 @@ export const COUNTRYSIDE: Readonly<Record<string, Countryside>> = {
   'curlew-moor': { fields: 0.2, crops: ['meadow'], windTurbines: 8 },
   'granite-coves': { fields: 0.5, crops: NORTHERN, powerLines: 2, powerLineEvery: LINES_HILLS },
   'heron-estuary': { fields: 0.5, crops: ['meadow', 'meadow', 'maize'], windTurbines: 6, powerLines: 2, powerLineEvery: LINES_HILLS },
+  // The real-road loops that replaced the generated ones (2026-12-18): the same countryside as the loop each replaces.
+  'alpe-du-geant': { fields: 0.3, crops: ALPINE, hayracks: 2, powerLines: 2, powerLineEvery: LINES_HIGH },  // replaces 'alpine'
+  'giant-of-provence': { fields: 0.5, crops: SOUTHERN, vineyards: 0.5, powerLines: 2, powerLineEvery: LINES_HILLS },  // replaces 'provence'
+  'dolomite-crown': { fields: 0.3, crops: ALPINE, powerLines: 2, powerLineEvery: LINES_HIGH },  // replaces 'dolomite'
+  'pebble-shore': { fields: 0.3, crops: SOUTHERN, vineyards: 0.5, railway: true, powerLines: 2, powerLineEvery: LINES_HILLS },  // replaces 'riviera'
+  'polder-lanes': { fields: 1, crops: NORTHERN, windTurbines: 8, railway: true, powerLines: 3, powerLineEvery: LINES_PLAIN },  // replaces 'lowlands'
+  'cypress-ridges': { fields: 0.7, crops: SOUTHERN, vineyards: 0.8, powerLines: 2, powerLineEvery: LINES_HILLS },  // replaces 'tuscany'
+  'headland-run': { fields: 0.2, crops: DRY, powerLines: 2, powerLineEvery: LINES_HILLS },  // replaces 'corsica'
+  'almond-coast': { fields: 0.4, crops: DRY, vineyards: 0.4, windTurbines: 6, powerLines: 2, powerLineEvery: LINES_HILLS },  // replaces 'levante'
+  'spruce-rim': { fields: 0.8, crops: NORTHERN, powerLines: 2, windTurbines: 6, powerLineEvery: LINES_PLAIN },  // replaces 'normandy'
+  'timber-ramps': { fields: 0.6, crops: NORTHERN, windTurbines: 7, powerLines: 2, powerLineEvery: LINES_HILLS },  // replaces 'eifel'
+  'flanders-lanes': { fields: 1, crops: NORTHERN, railway: true, powerLines: 3, windTurbines: 7, powerLineEvery: LINES_PLAIN },  // replaces 'flanders'
+  'gritstone-circuit': { fields: 0.8, crops: NORTHERN, powerLines: 2, powerLineEvery: LINES_PLAIN },  // replaces 'condroz'
+  'wall-lanes': { fields: 0.8, crops: NORTHERN, railway: true, windTurbines: 6, powerLines: 2, powerLineEvery: LINES_PLAIN },  // replaces 'limburg'
   // Retired loops, still ridden as Career stages.
   hills: { fields: 0.6, crops: ARABLE, vineyards: 1, bigVineyards: true },
   cielo: { fields: 0.4, crops: ALPINE, hayracks: 2, powerLines: 2, powerLineEvery: LINES_HIGH },
