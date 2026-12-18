@@ -4,7 +4,7 @@ import { ROUTES } from '../routes/definitions';
 import { ensureAllLoops, realLoopIds, realLoopRoute } from '../routes/real/loops';
 import { RETIRED_ROUTES } from '../routes/regions';
 import { getRoute, type Route } from '../routes/route';
-import { planArches } from './scenery';
+import { planArches, sharesTop } from './scenery';
 
 describe('climb arches', () => {
   let roads: Route[] = [];
@@ -34,10 +34,13 @@ describe('climb arches', () => {
     expect(sides).toBeGreaterThan(80);
   });
 
-  it('keeps one summit arch per col and no reverse-side arch on top of another', () => {
+  it('keeps one summit arch per top and no reverse-side arch on top of another', () => {
     for (const route of roads) {
       const arches = planArches(route);
-      expect(arches.filter((a) => a.name?.startsWith('summit-arch:')).length).toBe(route.climbs.length);
+      // One per col, plus one for each reverse side that tops out further on.
+      const ownTops = route.reverseClimbs.filter((c) => c.id !== c.sideOf && !sharesTop(route, c));
+      expect(arches.filter((a) => a.name?.startsWith('summit-arch:')).length).toBe(route.climbs.length + ownTops.length);
+      for (const c of ownTops) expect(arches.find((a) => a.name === `summit-arch:${c.id}`)?.s).toBe(c.end);
       const L = route.length;
       for (const a of arches.filter((x) => x.face < 0)) {
         for (const b of arches) {

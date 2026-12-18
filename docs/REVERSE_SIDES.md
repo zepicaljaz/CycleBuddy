@@ -12,13 +12,21 @@ ridden against the lap (direction -1).
 - **Found from the road the game already rides.** From the climb's summit, down the road beyond
   it to the lowest point before the road rises again by 8 m. Nothing is invented: these are the
   heights every rider already climbs and descends.
+- **A valley floor ends it.** Once the road levels out (the next 3 km drop less than 15 m, under
+  0.5 %), the lowest point is looked for only 3 km further. Monte Grigio (Dolomite Crown) drops
+  6.5 km to a valley floor that then sinks 37 m over 23 km before the next rise: without this its
+  side ran 30.6 km at 1.8 % and was dropped. A plateau that keeps falling 1 % (Col du Sud) stays
+  part of the climb.
 - **No flat run-in.** From the bottom, the side starts where the next 400 m rise by 2.5 % or more
   (the reverse-side counterpart of `ClimbDef.startFrac`).
 - **Only a real climb.** At least 300 m long and 30 m of gain, over 3 % on average: the same bar
   as a road's own climbs (`loops.test.ts`, "the game times climbs over 3 %"). A gentler far side
   is road, not a segment.
-- **No top, no side.** When the road keeps rising more than 5 m within 300 m past the summit, the
-  summit is not a top seen from the other side (the climb runs on into the next one).
+- **The real top.** When the road keeps rising more than 5 m within 300 m past the summit, the
+  side comes down from the high point further on: up to 1.5 km on, before the road drops 8 m off
+  it, never into the next climb (Cap de Falaise: 29 m more in 600 m, then 200 m down; Salita del
+  Gregge, Old La Honda). Such a side has its own summit arch. When the road still climbs on from
+  there (it runs into the next climb, or onto a plateau), there is no top and no side.
 - **Names and ids.** `<climb> – Reverse side`, id `<climb id>-reverse`. The climb keeps its own
   name and id, so every time saved before stays where it was.
 - **Same road, same climb.** On a real climb whose way down is laid onto the way up
@@ -42,7 +50,7 @@ the metres ridden up either kind of climb, across the start line too.
   banner, the top bar, the ride profile, the route card's profile and climb list, and the start
   points (Below / Top of) all use the reverse sides.
 - **Where a reversed lap starts:** the start line is often partway up a reverse side (the far side
-  of the col the lap ends on: Passo del Cielo, Sella Ronda and 15 more). Riding from there would
+  of the col the lap ends on: Passo del Cielo, Sella Ronda and 16 more). Riding from there would
   join that climb partway up, so it could not be timed. The reversed lap starts instead just below
   that side's foot ("Below <climb> – Reverse side", 150 m before it, or half way back to the
   summit before it when that is closer). `clearStart` in `route.ts` does it, for every start point
@@ -112,7 +120,7 @@ Length, gain, average and steepest 100 m. "same road": the way back up is the cl
 | Oakwood Hills | Col des Charbonniers | 7.2 km, 415 m, 5.8 %, max 12 % | 1.1 km, 61 m, 5.5 %, max 8 % |
 | Oakwood Hills | Col du Chene | 2.7 km, 164 m, 6.1 %, max 12 % | 13.3 km, 501 m, 3.8 %, max 12 % |
 | Cypress Coast | Salita dell'Eremo | 4.2 km, 355 m, 8.5 %, max 12 % | 6.5 km, 358 m, 5.5 %, max 7 % |
-| Cypress Coast | Salita del Faro | 4.2 km, 257 m, 6.2 %, max 13 % | 4.7 km, 258 m, 5.5 %, max 7 % |
+| Cypress Coast | Salita del Faro | 4.2 km, 257 m, 6.2 %, max 13 % | 4.6 km, 258 m, 5.6 %, max 7 % |
 | Darkwater Shore | Shore Rise | 1.3 km, 77 m, 6.0 %, max 15 % | 4.7 km, 229 m, 4.9 %, max 15 % |
 | Darkwater Shore | Ridge Road | 4.0 km, 225 m, 5.6 %, max 14 % | — |
 | Andalusian Sierra | Puerto del Aguila | 3.6 km, 189 m, 5.2 %, max 6 % | 5.5 km, 219 m, 4.0 %, max 9 % |
@@ -154,7 +162,7 @@ Length, gain, average and steepest 100 m. "same road": the way back up is the cl
 | Savoy Alps | Col de la Neige | 8.5 km, 433 m, 5.1 %, max 11 % | 0.9 km, 63 m, 7.2 %, max 10 % |
 | Savoy Alps | Aiguille Blanche | 4.7 km, 335 m, 7.2 %, max 13 % | 7.3 km, 549 m, 7.5 %, max 10 % |
 | Scarlet Escarpment | Sandstone Drive | 6.7 km, 318 m, 4.8 %, max 12 % | 3.6 km, 118 m, 3.3 %, max 12 % |
-| Sicilian Coast | Salita del Gregge | 2.5 km, 147 m, 5.8 %, max 7 % | — |
+| Sicilian Coast | Salita del Gregge | 2.5 km, 147 m, 5.8 %, max 7 % | 4.9 km, 165 m, 3.3 %, max 8 % |
 | Sicilian Coast | Sella Bianca | 2.5 km, 147 m, 5.8 %, max 12 % | 4.4 km, 187 m, 4.3 %, max 8 % |
 | Sicilian Coast | Costa del Pastore | 3.6 km, 172 m, 4.8 %, max 6 % | — |
 | Sicilian Coast | Monte Asciutto | 8.4 km, 367 m, 4.4 %, max 11 % | 1.4 km, 54 m, 3.9 %, max 6 % |
@@ -183,7 +191,7 @@ Length, gain, average and steepest 100 m. "same road": the way back up is the cl
 | Els Àngels from Girona | Els Àngels | 10.9 km, 387 m, 3.5 %, max 8 % | 9.4 km, 394 m, 4.2 %, max 12 % |
 | Madonna del Ghisallo loop | Madonna del Ghisallo | 8.6 km, 488 m, 5.7 %, max 13 % | 8.2 km, 313 m, 3.8 %, max 12 % |
 | Lake Annecy | Côte de Talloires | 1.7 km, 106 m, 6.2 %, max 9 % | 2.8 km, 89 m, 3.2 %, max 7 % |
-| Old La Honda loop | Old La Honda | 5.2 km, 393 m, 7.5 %, max 10 % | — |
+| Old La Honda loop | Old La Honda | 5.2 km, 393 m, 7.5 %, max 10 % | 2.0 km, 91 m, 4.5 %, max 7 % |
 | Sella Ronda | Passo Gardena | 5.8 km, 249 m, 4.3 %, max 10 % | 8.8 km, 597 m, 6.8 %, max 11 % |
 | Sella Ronda | Passo Campolongo | 6.0 km, 352 m, 5.9 %, max 9 % | 3.9 km, 279 m, 7.2 %, max 8 % |
 | Sella Ronda | Passo Pordoi | 9.1 km, 634 m, 6.9 %, max 10 % | 6.4 km, 423 m, 6.6 %, max 9 % |
@@ -234,7 +242,7 @@ Length, gain, average and steepest 100 m. "same road": the way back up is the cl
 | Dolomite Crown | Passo Nevoso | 3.6 km, 245 m, 6.8 %, max 8 % | 4.1 km, 265 m, 6.5 %, max 14 % |
 | Dolomite Crown | Forcella Rosa | 3.8 km, 274 m, 7.2 %, max 8 % | 2.6 km, 209 m, 8.0 %, max 15 % |
 | Dolomite Crown | Sella Grigia | 3.6 km, 264 m, 7.3 %, max 8 % | 2.4 km, 189 m, 7.8 %, max 12 % |
-| Dolomite Crown | Monte Grigio | 4.8 km, 377 m, 7.9 %, max 9 % | — |
+| Dolomite Crown | Monte Grigio | 4.8 km, 377 m, 7.9 %, max 9 % | 6.8 km, 513 m, 7.5 %, max 15 % |
 | Flanders Lanes | Berg van Zand | 0.8 km, 58 m, 6.8 %, max 8 % | — |
 | Flanders Lanes | Muur van Kerk | 0.6 km, 56 m, 10.2 %, max 12 % | — |
 | Flanders Lanes | Kop van Eik | 1.2 km, 80 m, 6.7 %, max 8 % | — |
@@ -242,10 +250,10 @@ Length, gain, average and steepest 100 m. "same road": the way back up is the cl
 | Flanders Lanes | Oude Kassei | 0.9 km, 74 m, 7.8 %, max 10 % | — |
 | Flanders Lanes | Kapelberg | 0.6 km, 60 m, 10.0 %, max 13 % | — |
 | Levante Coast | Col del Far | 5.4 km, 372 m, 6.9 %, max 8 % | 3.0 km, 280 m, 9.4 %, max 15 % |
-| Levante Coast | Costa Alta | 4.2 km, 290 m, 6.9 %, max 8 % | 3.1 km, 268 m, 8.7 %, max 15 % |
-| Levante Coast | Cap de Marina | 3.8 km, 286 m, 7.5 %, max 9 % | 4.1 km, 375 m, 9.1 %, max 15 % |
+| Levante Coast | Costa Alta | 4.2 km, 290 m, 6.9 %, max 8 % | 3.0 km, 269 m, 9.1 %, max 15 % |
+| Levante Coast | Cap de Marina | 3.8 km, 286 m, 7.5 %, max 9 % | 4.0 km, 375 m, 9.4 %, max 15 % |
 | Normandy Coast | Cote de Caux | 2.4 km, 154 m, 6.4 %, max 8 % | 3.5 km, 201 m, 5.8 %, max 12 % |
-| Normandy Coast | Cap de Falaise | 2.6 km, 184 m, 7.0 %, max 8 % | — |
+| Normandy Coast | Cap de Falaise | 2.6 km, 184 m, 7.0 %, max 8 % | 2.8 km, 242 m, 8.6 %, max 11 % |
 | Tuscan Hills | Poggio Alto | 2.8 km, 185 m, 6.6 %, max 7 % | 3.4 km, 214 m, 6.2 %, max 11 % |
 | Tuscan Hills | Colle di Vino | 3.5 km, 240 m, 6.8 %, max 8 % | 4.1 km, 252 m, 6.2 %, max 11 % |
 | Limburg Bergs | Berg van Eijs | 0.5 km, 43 m, 8.5 %, max 9 % | 0.5 km, 42 m, 8.5 %, max 9 % |
@@ -271,7 +279,7 @@ Length, gain, average and steepest 100 m. "same road": the way back up is the cl
 | Corsican Capes | Côte de Nonza | 0.7 km, 45 m, 6.7 %, max 8 % | 0.9 km, 47 m, 5.2 %, max 8 % |
 | Corsican Capes | Mur de Pino | 0.5 km, 37 m, 8.2 %, max 9 % | 0.7 km, 40 m, 5.9 %, max 10 % |
 | Corsican Capes | Col de Sainte Lucie | 0.8 km, 49 m, 6.5 %, max 7 % | 0.8 km, 55 m, 7.1 %, max 8 % |
-| Corsican Capes | Côte de Luri | 0.5 km, 44 m, 8.8 %, max 9 % | 0.8 km, 44 m, 5.6 %, max 9 % |
+| Corsican Capes | Côte de Luri | 0.5 km, 44 m, 8.8 %, max 9 % | 0.6 km, 44 m, 7.9 %, max 9 % |
 | Eifel Ramps | Honberg | 0.3 km, 16 m, 6.5 %, max 8 % | — |
 | Eifel Ramps | Pinnerberg | 0.4 km, 25 m, 6.2 %, max 7 % | — |
 | Eifel Ramps | Wolfsberg | 0.5 km, 38 m, 7.6 %, max 8 % | 0.8 km, 42 m, 5.6 %, max 9 % |

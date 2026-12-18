@@ -64,9 +64,24 @@ const SIDE_RISE_STOP = 8;
 /** The road climbing this much more within SIDE_TOP_REACH past the summit: no top from the far side. */
 const SIDE_TOP_RISE = 5;
 const SIDE_TOP_REACH = 300;
+/**
+ * Where the road climbs on past a climb's summit, the far side comes down from the real high point,
+ * looked for this far on (never into the next climb): Cap de Falaise's road rises 29 m more in
+ * 600 m before it drops 200 m.
+ */
+const SIDE_TOP_SEARCH = 1500;
 /** A run-in at the foot that rises less than SIDE_RUNIN_GRADE over SIDE_RUNIN_M is road, not climb. */
 const SIDE_RUNIN_GRADE = 0.025;
 const SIDE_RUNIN_M = 400;
+/**
+ * The way down also ends where the road levels out: once the next SIDE_FLAT_M drop less than
+ * SIDE_FLAT_DROP (under 1 %), the lowest point is looked for only SIDE_FLAT_M further. Without it
+ * a long valley floor that sinks a few metres more, with a rise at its far end (Monte Grigio:
+ * 6.5 km down, then 23 km of flat losing 37 m), is counted into the side and its average falls
+ * under 3 %. The flat bit that is kept goes with the run-in.
+ */
+const SIDE_FLAT_M = 3000;
+const SIDE_FLAT_DROP = 15;
 
 interface LocalPoint {
   u: number;
@@ -1143,7 +1158,7 @@ export class Route {
    */
   private buildReverseSide(c: Climb): Climb | null {
     const n = this.count;
-    const top = Math.round(c.end / ROUTE_DS) % n;
+    let top = Math.round(c.end / ROUTE_DS) % n;
     const back = this.retraceOf;
     if (back) {
       // Past the turn at the top, does the road come back down over the climb?
@@ -1153,15 +1168,33 @@ export class Route {
       }
     }
     if (this.def.publishedClimbsOnly) return null;
-    for (let k = 1; k * ROUTE_DS <= SIDE_TOP_REACH; k++) {
-      if (this.y[(top + k) % n] - this.y[top] > SIDE_TOP_RISE) return null;
+    const risesOn = (at: number) => {
+      for (let k = 1; k * ROUTE_DS <= SIDE_TOP_REACH; k++) if (this.y[(at + k) % n] - this.y[at] > SIDE_TOP_RISE) return true;
+      return false;
+    };
+    if (risesOn(top)) {
+      // The high point further on, before the road drops off it, and short of the next climb.
+      let gap = SIDE_TOP_SEARCH / ROUTE_DS;
+      for (const o of this.climbs) if (o !== c) gap = Math.min(gap, ((Math.round(o.start / ROUTE_DS) - top) % n + n) % n - 1);
+      let high = top;
+      for (let k = 1; k <= gap; k++) {
+        const i = (top + k) % n;
+        if (this.y[i] > this.y[high]) high = i;
+        else if (this.y[high] - this.y[i] >= SIDE_RISE_STOP) break;
+      }
+      if (risesOn(high)) return null;
+      top = high;
     }
     // Down the far side, in lap order, to the lowest point before the road rises again.
     let low = top;
-    for (let step = 1; step < n; step++) {
+    const flat = Math.round(SIDE_FLAT_M / ROUTE_DS);
+    let last = n;
+    for (let step = 1; step < n && step <= last; step++) {
       const k = (top + step) % n;
-      if (this.y[k] <= this.y[low]) low = k;
-      else if (this.y[k] - this.y[low] >= SIDE_RISE_STOP) break;
+      if (this.y[k] <= this.y[low]) {
+        low = k;
+        if (last === n && this.y[k] - this.y[(k + flat) % n] < SIDE_FLAT_DROP) last = step + flat;
+      } else if (this.y[k] - this.y[low] >= SIDE_RISE_STOP) break;
     }
     const samples = (low - top + n) % n;
     // Ridden from the foot up: `at(j)` is the height j samples above the foot.

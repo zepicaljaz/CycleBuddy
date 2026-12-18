@@ -1312,10 +1312,19 @@ export interface ArchPlan {
 /** Two arches closer than this read as one muddle: the later one moves. */
 const ARCH_GAP = 25;
 
+/** Whether a reverse side tops out at its climb's summit (under the climb's summit arch). */
+export function sharesTop(route: Route, side: Climb): boolean {
+  const col = route.climbs.find((k) => k.id === side.sideOf);
+  if (!col) return true;
+  const d = Math.abs(route.wrap(col.end) - route.wrap(side.end));
+  return Math.min(d, route.length - d) < ARCH_GAP;
+}
+
 /**
  * The start/finish arch, a start arch at the foot of every climb and of every reverse side (facing
  * its riders, who come the other way), and a summit arch on each top: one per col, both sides read
- * it. A real climb's way back down is the same climb and gets no arch of its own.
+ * it; a reverse side whose top is further on (the road climbs on past the climb's summit) has its
+ * own. A real climb's way back down is the same climb and gets no arch of its own.
  */
 export function planArches(route: Route): ArchPlan[] {
   const L = route.length;
@@ -1335,6 +1344,9 @@ export function planArches(route: Route): ArchPlan[] {
   };
   for (const c of sides) {
     const col = route.climbs.find((k) => k.id === c.sideOf);
+    if (!sharesTop(route, c)) {
+      out.push({ s: c.end, label: 'SUMMIT', sub: `${col?.name ?? c.name} - ${Math.round(c.summitElevation)} m`, color: '#c8102e', face: -1, name: `summit-arch:${c.id}` });
+    }
     // On the foot, or moved up the side, clear of an arch already standing there.
     let s = c.start;
     for (let d = 0; d <= 200 && out.some((a) => gap(a.s, s) < ARCH_GAP); d += 5) s = route.wrap(c.start - d);

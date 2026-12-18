@@ -150,6 +150,23 @@ describe('reverse sides', () => {
       }
     }
   });
+
+  it('finds the far side below a long flat valley and past a summit the road climbs on from', () => {
+    const find = (road: string, climb: string) => {
+      const route = all.find((x) => x.route.def.name === road)!.route;
+      const c = route.climbs.find((k) => k.name === climb)!;
+      return { route, c, side: route.reverseClimbs.find((k) => k.sideOf === c.id) };
+    };
+    // 6.5 km down, then 23 km of valley floor: the side ends at the valley, not 30 km away.
+    const grigio = find('Dolomite Crown', 'Monte Grigio');
+    expect(grigio.side).toBeDefined();
+    expect(grigio.side!.length).toBeLessThan(8000);
+    expect(grigio.side!.avgGrade).toBeGreaterThan(0.07);
+    // The road climbs 29 m on past the summit, then drops 200 m: the side tops out up there.
+    const falaise = find('Normandy Coast', 'Cap de Falaise');
+    expect(falaise.side).toBeDefined();
+    expect(falaise.side!.summitElevation).toBeGreaterThan(falaise.c.summitElevation + 20);
+  });
 });
 
 const ROUTE_STEP = 2.5;
