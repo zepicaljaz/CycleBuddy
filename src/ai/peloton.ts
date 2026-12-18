@@ -399,8 +399,8 @@ export class RideSim {
     let nextGroup = 1;
     while (made < n) {
       const room = n - made;
-      const grouped = room >= 2 && rng() < 0.46;
-      const size = grouped ? Math.min(room, 2 + Math.floor(rng() * 4)) : 1;
+      const grouped = room >= 2 && rng() < 0.2;
+      const size = grouped ? Math.min(room, 2 + Math.floor(rng() * 3)) : 1;
       const oncoming = rng() < 0.24;
       const wkg = this.freeEffort(rng);
       const mass = this.bodyMass(wkg, rng);

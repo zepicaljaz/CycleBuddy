@@ -345,7 +345,7 @@ describe('AI hill-climb race', () => {
       sim.step(0.5, 230, 85);
       if (t % 100 !== 99) continue;
       expect(Math.max(...ai.map(away))).toBeLessThan(FREE_WINDOW_M + 100);
-      expect(ai.filter((r) => away(r) < 450).length).toBeGreaterThan(15);
+      expect(ai.filter((r) => away(r) < 450).length).toBeGreaterThan(8);
     }
   });
 
@@ -778,7 +778,8 @@ describe('neighbour lookups match the full scan', () => {
     const sim = new RideSim(route, {
       startS: 400,
       finishS: Infinity,
-      aiCount: freeRiderCount(route.length),
+      // Denser than a ride, so every rule fires.
+      aiCount: 200,
       freeRide: true,
       seed: 11,
       buddy: { flat: 2.6, hill: 3.2, mountain: 3.8 },
