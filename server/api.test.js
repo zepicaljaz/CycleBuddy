@@ -1,8 +1,10 @@
 // The account server runs end to end: it starts against a throwaway in-memory MongoDB and
 // goes through sign-up, the session, the rider profile, saving and reading a ride, two
-// accounts kept apart, and sign-out. Nothing touches .localdb/ or a real database.
+// accounts kept apart, sign-out, and Google sign-in and account linking (against a local
+// stand-in for Google's token check). Nothing touches .localdb/, a real database or Google.
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MongoMemoryServer } from 'mongodb-memory-server';
@@ -16,7 +18,27 @@ let mongo;
 let server;
 let log = '';
 
+// Google's tokeninfo, stood in: each test credential is the token of one Google account.
+const GOOGLE_APP = 'cyclebuddy-test.apps.googleusercontent.com';
+const googleToken = (sub, email, more = {}) => ({ aud: GOOGLE_APP, sub, email, email_verified: 'true', name: 'Google Rider', ...more });
+const GOOGLE_TOKENS = {
+  'token-new': googleToken('g-1001', 'climber@example.test'),
+  'token-link': googleToken('g-1002', 'linked@example.test'),
+  'token-same-email-other-google': googleToken('g-1003', 'climber@example.test'),
+  'token-other-app': googleToken('g-1004', 'other-app@example.test', { aud: 'someone-else.apps.googleusercontent.com' }),
+  'token-unverified': googleToken('g-1005', 'unverified@example.test', { email_verified: 'false' }),
+};
+const googlePort = port + 1;
+let google;
+
 beforeAll(async () => {
+  google = createServer((req, res) => {
+    const token = new URL(req.url || '/', 'http://local').searchParams.get('id_token') || '';
+    const info = GOOGLE_TOKENS[token];
+    res.writeHead(info ? 200 : 400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(info ?? { error: 'invalid_token' }));
+  });
+  await new Promise((resolve) => google.listen(googlePort, '127.0.0.1', resolve));
   mongo = await MongoMemoryServer.create();
   server = spawn(process.execPath, ['server/index.js'], {
     cwd: root,
@@ -27,6 +49,8 @@ beforeAll(async () => {
       MONGODB_URI: mongo.getUri(),
       MONGODB_DB: 'cyclebuddy-test',
       SESSION_SECRET: randomBytes(32).toString('hex'),
+      GOOGLE_CLIENT_ID: GOOGLE_APP,
+      GOOGLE_TOKENINFO_URL: `http://127.0.0.1:${googlePort}/tokeninfo`,
     },
   });
   server.stdout.on('data', (chunk) => (log += chunk));
@@ -41,6 +65,7 @@ beforeAll(async () => {
 afterAll(async () => {
   server?.kill('SIGTERM');
   await mongo?.stop();
+  google?.close();
 });
 
 /** A client with its own cookie jar: one browser. */
@@ -191,5 +216,44 @@ describe('account server', { timeout: 30_000 }, () => {
 
   it('answers 404 for an unknown endpoint', async () => {
     expect((await a('GET', '/api/nothing-here')).status).toBe(404);
+  });
+});
+
+describe('Google sign-in', { timeout: 30_000 }, () => {
+  it('makes an account on the first sign-in and finds the same one the next time', async () => {
+    const phone = client();
+    const laptop = client();
+    const first = await phone('POST', '/api/auth/google', { credential: 'token-new' });
+    expect(first.status).toBe(200);
+    expect(first.body.user.email).toBe('climber@example.test');
+    expect((await phone('PUT', '/api/rides/ride-google-01', ride('ride-google-01'))).status).toBe(200);
+    const again = await laptop('POST', '/api/auth/google', { credential: 'token-new' });
+    expect(again.body.user.id).toBe(first.body.user.id);
+    expect((await laptop('GET', '/api/rides')).body.rides.map((r) => r.id)).toEqual(['ride-google-01']);
+  });
+
+  it('links a password account with the same email, ends its sessions and drops the unproven password', async () => {
+    // Sign-up never proves the email, so whoever made the password account may not own it.
+    const before = client();
+    const up = await before('POST', '/api/auth/signup', { name: 'Linked', email: 'linked@example.test', password: 'long-enough-3' });
+    expect(up.status).toBe(200);
+    const google = client();
+    const linked = await google('POST', '/api/auth/google', { credential: 'token-link' });
+    expect(linked.status).toBe(200);
+    expect(linked.body.user.id).toBe(up.body.user.id);
+    expect(linked.body.user.name).toBe('Linked');
+    expect((await before('GET', '/api/auth/me')).body.user).toBeNull();
+    expect((await client()('POST', '/api/auth/signin', { email: 'linked@example.test', password: 'long-enough-3' })).status).toBe(401);
+    expect((await google('GET', '/api/auth/me')).body.user.email).toBe('linked@example.test');
+  });
+
+  it('refuses a second Google account for the same email, another app\'s token, an unverified email and a bad token', async () => {
+    const c = client();
+    expect((await c('POST', '/api/auth/google', { credential: 'token-same-email-other-google' })).status).toBe(409);
+    expect((await c('POST', '/api/auth/google', { credential: 'token-other-app' })).status).toBe(401);
+    expect((await c('POST', '/api/auth/google', { credential: 'token-unverified' })).status).toBe(401);
+    expect((await c('POST', '/api/auth/google', { credential: 'not-a-token' })).status).toBe(401);
+    expect((await c('POST', '/api/auth/google', {})).status).toBe(400);
+    expect((await c('GET', '/api/auth/me')).body.user).toBeNull();
   });
 });

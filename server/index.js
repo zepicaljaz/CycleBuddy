@@ -17,6 +17,10 @@ const production = process.env.NODE_ENV === 'production';
 const dbName = process.env.MONGODB_DB || 'cyclebuddy';
 const sessionSecret = process.env.SESSION_SECRET || '';
 const googleClientId = process.env.GOOGLE_CLIENT_ID || '';
+// Google's check of a sign-in token. Only the end-to-end test (NODE_ENV=test) may point it at
+// its stand-in (server/api.test.js); every other run asks Google.
+const googleTokenInfo =
+  process.env.NODE_ENV === 'test' && process.env.GOOGLE_TOKENINFO_URL ? process.env.GOOGLE_TOKENINFO_URL : 'https://oauth2.googleapis.com/tokeninfo';
 const appOrigin = process.env.APP_ORIGIN?.trim() || '';
 const cookieName = 'cb_session';
 const sessionDays = 30;
@@ -272,7 +276,7 @@ async function handleApi(req, res, url) {
     if (!credential) return send(res, 400, { error: 'Google did not return a sign-in.' });
     let info;
     try {
-      const infoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`, {
+      const infoRes = await fetch(`${googleTokenInfo}?id_token=${encodeURIComponent(credential)}`, {
         signal: AbortSignal.timeout(5000),
       });
       if (!infoRes.ok) return send(res, 401, { error: 'Google sign-in could not be verified.' });
