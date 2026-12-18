@@ -48,6 +48,7 @@ interface ClimbTracker {
   climb: Climb;
   startTime: number | null;
   startEnergy: number;
+  startDistance: number;
 }
 
 const COUNTDOWN = 10;
@@ -416,7 +417,7 @@ export class RideSession {
     if (mode !== 'race') climbs = list;
     else if (!career) climbs = [];
     else climbs = (career.road.dir === -1) === (direction < 0) ? climbsInside(list, career.road.startS, career.road.finishS) : [];
-    return climbs.map((climb) => ({ climb, startTime: null, startEnergy: 0 }));
+    return climbs.map((climb) => ({ climb, startTime: null, startEnergy: 0, startDistance: 0 }));
   }
 
   private trackClimbs(prevS: number, s: number) {
@@ -430,6 +431,7 @@ export class RideSession {
       if (leftStartLine(prevS, s, t.climb.start, L)) {
         t.startTime = this.rideTime;
         t.startEnergy = this.energyJ;
+        t.startDistance = this.distance;
       }
       if (crossed(t.climb.end)) this.recordClimb(t);
     }
@@ -442,6 +444,7 @@ export class RideSession {
       if (passedMarkBackward(prevS, s, t.climb.start, length)) {
         t.startTime = this.rideTime;
         t.startEnergy = this.energyJ;
+        t.startDistance = this.distance;
       }
       if (passedMarkBackward(prevS, s, t.climb.end, length)) this.recordClimb(t);
     }
@@ -466,6 +469,7 @@ export class RideSession {
       timeSec: time,
       avgPower,
       wkg: avgPower / this.config.profile.weightKg,
+      startDistanceM: t.startDistance,
     });
   }
 

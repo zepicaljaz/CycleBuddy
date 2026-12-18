@@ -5,7 +5,7 @@ Plain Node `http`, no framework. Accounts (email + scrypt password, Google sign-
 `npm start` also serves the built game from `dist/`.
 
 ## What lives here
-- `index.js`: `handle(req, res)`: every `/api/...` endpoint (`auth/config|me|signup|signin|signout|google`, `profile`, `rides`, `rides/<id>`), cleaning of ride summaries/samples/efforts, static files when `NODE_ENV=production`. Connects to MongoDB on import.
+- `index.js`: `handle(req, res)`: every `/api/...` endpoint (`auth/config|me|signup|signin|signout|google`, `profile`, `rides`, `rides/<id>`), cleaning of ride summaries/samples/efforts (an effort's optional `startDistanceM` is kept), static files when `NODE_ENV=production`. Connects to MongoDB on import.
 - `security.js`: `hashPassword`/`verifyPassword` (scrypt, versioned, old format rehashed), `createRateLimiter`, `originAllowed`, JSON body reading with size limits, cookie reading, `staticPath` (no path escape).
 - `profile.js`: `cleanProfile` and `mergeProfiles`: the rider record saved on the account (weight, optional height 120-220 cm or null, FTP, kit) and how two computers' copies merge (bought bikes add up, starter kit never overwrites a real one, timestamps never in the future).
 - `local.js`: `npm run dev:local`. Starts a private MongoDB in `.localdb/` (mongodb-memory-server), then `dev.js` against it. `--api-only` runs just the API.

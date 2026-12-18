@@ -50,6 +50,7 @@ import { summarizeSamples } from './recorder';
 import { sound } from '../audio/sound';
 import { REAL_CLIMB_MAP, REAL_CLIMBS } from '../routes/real/data';
 import type { RealClimb } from '../routes/real/types';
+import { bestSplits, type ClimbEnds, type ClimbSplits } from '../ui/climbPace';
 import { allTracksReady, ensureAllTracks, ensureTrack, hasRealRoad, realClimbRoute, realRoadClimbs, realRoadDifficulty, realRoadStats, trackReady } from '../routes/real/build';
 import { ensureLoop, isRealLoop, loopReady, loopStats, loopsIn, realLoopRoute, realRouteIds, routeStats } from '../routes/real/loops';
 import { drawRoadbook } from '../ui/roadbook';
@@ -319,6 +320,11 @@ export class App {
   private selectedClimb = '';
   private startIndex = 0;
   private segmentBests = new Map<string, number>();
+  /**
+   * Real splits of each best on the ride's climbs, for the banner's gap. A value is read from
+   * its ride's samples once (or, for a best set on this ride, once the samples reach the summit).
+   */
+  private bestSplitReaders = new Map<string, { splits: ClimbSplits | null; read: (() => ClimbSplits | null) | null }>();
   private seenEfforts = 0;
   private aiCount = 75;
   private aiTop = 4.5;
@@ -397,6 +403,12 @@ export class App {
     this.overlay = $('#overlay', this.ui);
     this.hud = new Hud(this.ui);
     this.hud.bestTime = (climbId) => this.segmentBests.get(climbId);
+    this.hud.bestSplits = (climbId) => {
+      const r = this.bestSplitReaders.get(climbId);
+      if (!r) return null;
+      if (!r.splits && r.read) r.splits = r.read();
+      return r.splits;
+    };
     this.riderTag = new RiderTag(this.ui);
     const left = this.ui.querySelector<HTMLElement>('#hud .hud-left');
     this.roadAhead = new RoadAhead(left ?? this.ui);
@@ -3178,15 +3190,24 @@ export class App {
       this.afterRide = launch ? (this.quickRide ? 'pro' : 'career') : mode === 'train' ? 'plan' : mode === 'race' ? 'race' : 'home';
       this.pendingLaunch = null;
       this.seenEfforts = 0;
+      this.bestSplitReaders.clear();
       void this.storage.listClimbEfforts().then((list) => {
         this.segmentBests.clear();
         // A real climb's way back down is the same climb: its own climb's length counts.
         const lengths = new Map([...route.reverseClimbs, ...route.climbs].map((c) => [c.id, c.length]));
+        const bests = new Map<string, ClimbEffort>();
         for (const e of list) {
           const length = lengths.get(e.climbId);
           if (length !== undefined && !sameClimbLength(e.lengthM, length)) continue;
-          const prev = this.segmentBests.get(e.climbId);
-          if (prev === undefined || e.timeSec < prev) this.segmentBests.set(e.climbId, e.timeSec);
+          const prev = bests.get(e.climbId);
+          if (prev === undefined || e.timeSec < prev.timeSec) bests.set(e.climbId, e);
+        }
+        for (const [id, e] of bests) this.segmentBests.set(id, e.timeSec);
+        // Both ways round: a reverse side has its own best. A real climb's way back down shares its id.
+        const climbs = mode === 'race' && climb && !launch ? [climb] : [...route.climbs, ...route.reverseClimbs.filter((r) => !route.climbs.some((c) => c.id === r.id))];
+        for (const c of climbs) {
+          const e = bests.get(c.id);
+          if (e) void this.loadBestSplits(session, c, e);
         }
       });
       session.onFinish = () => {
@@ -3431,6 +3452,20 @@ export class App {
       </div>`;
   }
 
+  /** A climb's length and road heights at its lines, to find it in a saved ride. */
+  private climbEnds(route: Route, c: Climb): ClimbEnds {
+    return { length: c.length, footM: route.elevationAt(c.start), summitM: route.elevationAt(c.end) };
+  }
+
+  /** Reads the real splits of a best from its ride's samples, for the banner's gap. */
+  private async loadBestSplits(session: RideSession, c: Climb, e: ClimbEffort): Promise<void> {
+    const samples = await this.storage.getRideSamples(e.rideId).catch(() => null);
+    if (this.session !== session || !samples) return;
+    // A best set on this ride since the list was read wins.
+    if (this.bestSplitReaders.has(c.id)) return;
+    this.bestSplitReaders.set(c.id, { splits: bestSplits(samples, e, this.climbEnds(session.route, c)), read: null });
+  }
+
   private announceSegments(s: RideSession): void {
     while (this.seenEfforts < s.newEfforts.length) {
       const e = s.newEfforts[this.seenEfforts];
@@ -3441,6 +3476,10 @@ export class App {
         if (best === undefined) climbToast(e, 'New best', 'success');
         else personalBestPopup(e, best);
         this.segmentBests.set(e.climbId, e.timeSec);
+        // The next lap is measured against this one, from this ride's samples.
+        const c = s.route.climbs.find((x) => x.id === e.climbId) ?? s.route.reverseClimbs.find((x) => x.id === e.climbId);
+        const ends = c ? this.climbEnds(s.route, c) : null;
+        this.bestSplitReaders.set(e.climbId, { splits: null, read: ends ? () => bestSplits(s.recorder.samples, e, ends) : null });
       } else {
         climbToast(e, e.timeSec > best + 0.5 ? `${formatDuration(e.timeSec - best)} off your best` : '', 'info');
       }
