@@ -135,7 +135,7 @@ export class RideSession {
       buddy: mode === 'free' ? config.buddy : undefined,
       startDirection: mode === 'free' ? config.startDirection : undefined,
       seed: config.seed ?? Math.floor(Math.random() * 1e9),
-      player: { name: profile.name || 'You', massKg: profile.weightKg, ftp: profile.ftp, colors: profile.colors },
+      player: { name: profile.name || 'You', massKg: profile.weightKg, heightCm: profile.heightCm ?? null, ftp: profile.ftp, colors: profile.colors },
     });
     this.recorder = new RideRecorder();
     this.state = mode === 'race' ? 'countdown' : 'riding';

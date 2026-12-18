@@ -25,8 +25,38 @@ export interface BikeParams {
   crr: number;
 }
 
-export function makeBikeParams(riderMassKg: number, bikeMassKg = DEFAULT_BIKE_MASS): BikeParams {
-  return { mass: riderMassKg + bikeMassKg, cda: DEFAULT_CDA, crr: DEFAULT_CRR };
+/** The rider DEFAULT_CDA belongs to: 72 kg and 178 cm. */
+const REF_MASS_KG = 72;
+const REF_HEIGHT_M = 1.78;
+/**
+ * A guessed height follows weight only loosely (to the power 0.2): 56 kg comes out at 169 cm,
+ * 85 kg at 184 cm. A fixed body mass index would make light riders far too short.
+ */
+const HEIGHT_FROM_MASS = 0.2;
+
+/** Frontal area (m²) of rider and bike, Bassett et al. 1999 (Med. Sci. Sports Exerc. 31(11)). */
+function frontalArea(massKg: number, heightM: number): number {
+  return 0.0293 * Math.pow(heightM, 0.725) * Math.pow(massKg, 0.425) + 0.0604;
+}
+
+/** Height in metres: the one given, or a typical one for the weight. */
+export function riderHeightM(massKg: number, heightCm?: number | null): number {
+  if (heightCm != null && heightCm >= 120 && heightCm <= 220) return heightCm / 100;
+  return REF_HEIGHT_M * Math.pow(Math.max(30, massKg) / REF_MASS_KG, HEIGHT_FROM_MASS);
+}
+
+/**
+ * Air drag area for a rider of this size. A bigger rider pushes more air: DEFAULT_CDA at 72 kg and
+ * 178 cm, scaled by frontal area (about 0.29 at 56 kg, 0.34 at 85 kg with a typical height).
+ * Zwift does the same from height and weight. Without it a heavy rider coasts far too fast downhill.
+ */
+export function riderCda(massKg: number, heightCm?: number | null): number {
+  const ref = frontalArea(REF_MASS_KG, REF_HEIGHT_M);
+  return DEFAULT_CDA * (frontalArea(Math.max(30, massKg), riderHeightM(massKg, heightCm)) / ref);
+}
+
+export function makeBikeParams(riderMassKg: number, bikeMassKg = DEFAULT_BIKE_MASS, heightCm: number | null = null): BikeParams {
+  return { mass: riderMassKg + bikeMassKg, cda: riderCda(riderMassKg, heightCm), crr: DEFAULT_CRR };
 }
 
 /** Air density in kg/m^3 at the given altitude (simple barometric model). */

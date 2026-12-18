@@ -31,6 +31,20 @@ describe('account profile record', () => {
     expect(saved.name).toBe('Aljaz');
   });
 
+  it('keeps an optional height and stores a missing or impossible one as unset', () => {
+    expect(cleanProfile(body({ heightCm: 171.4 })).heightCm).toBe(171);
+    expect(cleanProfile(body()).heightCm).toBeNull();
+    expect(cleanProfile(body({ heightCm: 20 })).heightCm).toBeNull();
+    expect(cleanProfile(body({ heightCm: '' })).heightCm).toBeNull();
+  });
+
+  it('moves height with weight and FTP from the latest real save', () => {
+    const prev = cleanProfile(body({ heightCm: 170, updatedAt: '2026-04-01T00:00:00.000Z' }));
+    const merged = mergeProfiles(prev, body({ weightKg: 56, heightCm: 168, updatedAt: '2026-04-02T00:00:00.000Z' }));
+    expect(merged.weightKg).toBe(56);
+    expect(merged.heightCm).toBe(168);
+  });
+
   it('rejects a profile that is not a rider record', () => {
     expect(cleanProfile(null)).toBeNull();
     expect(cleanProfile(body({ coins: -1 }))).toBeNull();

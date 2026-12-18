@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { makeBikeParams, steadySpeed } from '../physics/cycling';
-import { descentShare, descentWkg, overTheTop, paceWkgAt, prepareCrests, terrainWkg, type RoadPlan } from './road';
+import { descentEffortShare, descentShare, descentWkg, overTheTop, paceWkgAt, prepareCrests, terrainWkg, type RoadPlan } from './road';
 
 function plan(over: Partial<RoadPlan> = {}): RoadPlan {
   return {
@@ -87,6 +87,35 @@ describe('descent pedalling', () => {
     const at = (g: number) => steadySpeed(terrainWkg(p, g) * 70, g, bike);
     expect(at(-0.015)).toBeGreaterThan(at(-0.01));
     expect(at(-0.02)).toBeGreaterThan(at(-0.015));
+  });
+});
+
+describe('free ride and hill climb: easing off downhill', () => {
+  it('rides in full on the flat and uphill', () => {
+    expect(descentEffortShare(0, 10)).toBe(1);
+    expect(descentEffortShare(0.08, 5)).toBe(1);
+    expect(descentEffortShare(-0.005, 12, 'climb')).toBe(1);
+  });
+
+  it('eases off more the steeper the road, and a hill-climb rider eases off later', () => {
+    let last = 1;
+    for (const g of [-0.02, -0.03, -0.05, -0.07, -0.09]) {
+      const share = descentEffortShare(g, 10);
+      expect(share).toBeLessThanOrEqual(last);
+      last = share;
+    }
+    expect(descentEffortShare(-0.09, 10)).toBeLessThan(0.2);
+    // On a short dip in a hill climb the riders keep pushing longer than on a real descent.
+    expect(descentEffortShare(-0.02, 10, 'climb')).toBeGreaterThanOrEqual(descentEffortShare(-0.02, 10));
+    expect(descentEffortShare(-0.03, 10, 'climb')).toBeGreaterThan(0.8);
+    expect(descentEffortShare(-0.08, 10, 'climb')).toBe(0);
+  });
+
+  it('stops pedalling once the bike runs past what the legs can turn', () => {
+    expect(descentEffortShare(-0.03, 55 / 3.6)).toBeCloseTo(descentEffortShare(-0.03, 10), 6);
+    expect(descentEffortShare(-0.03, 58 / 3.6)).toBeLessThan(descentEffortShare(-0.03, 10));
+    expect(descentEffortShare(-0.03, 62 / 3.6)).toBe(0);
+    expect(descentEffortShare(-0.03, 70 / 3.6, 'climb')).toBe(0);
   });
 });
 

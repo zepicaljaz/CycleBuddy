@@ -69,6 +69,9 @@ export function cleanProfile(body) {
   colors.bike = ownedFrames.includes(colorsIn.bike) ? colorsIn.bike : 'montvar';
   colors.wheelBrand = ownedWheels.includes(wheel) ? wheel : 'montvar';
   const weight = Number(body.weightKg);
+  // Optional. Anything outside 120-220 cm is stored as unset, so an old client never loses its save.
+  const heightIn = body.heightCm == null || body.heightCm === '' ? NaN : Number(body.heightCm);
+  const heightCm = heightIn >= 120 && heightIn <= 220 ? Math.round(heightIn) : null;
   const ftp = Number(body.ftp);
   const difficulty = Number(body.difficulty);
   const coins = Number(body.coins);
@@ -87,6 +90,7 @@ export function cleanProfile(body) {
   return {
     name,
     weightKg: Math.round(weight * 10) / 10,
+    heightCm,
     ftp: Math.round(ftp),
     difficulty: Math.round(difficulty),
     colors,
@@ -124,6 +128,7 @@ export function mergeProfiles(current, incoming) {
     ...winner,
     name: body.name,
     weightKg: body.weightKg,
+    heightCm: body.heightCm,
     ftp: body.ftp,
     colors,
     ownedFrames,

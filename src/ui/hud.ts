@@ -240,8 +240,10 @@ export class Hud {
     const hr = devices.currentHeartRate();
     this.text('#h-hr', hr > 0 ? String(hr) : '--');
     this.text('#h-speed', (p.v * 3.6).toFixed(1));
-    this.node('#h-brake').classList.toggle('on', session.braking);
-    this.setBrake(session.braking);
+    // Lit for the rider's own brake and while the bike slows itself for a bend (corner braking).
+    const braking = session.braking || session.sim.playerCornering;
+    this.node('#h-brake').classList.toggle('on', braking);
+    this.setBrake(braking);
     this.node('#h-draft').classList.toggle('on', p.draft > 0.08);
 
     this.map.draw(session);
