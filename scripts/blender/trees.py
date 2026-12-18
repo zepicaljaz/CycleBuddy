@@ -174,19 +174,25 @@ def aleppo_pine(far=False):
     crown = C.hex_rgb(0x4f6e36)
     light = foliage_light(up=0.1, down=0.22)
     n = 4 if far else 5
+    # The trunk leans a little. Everything that sits on its top (limbs, crown) moves with it:
+    # left at the upright position it floated 0.5 m off the trunk, which showed as a notch
+    # in the trunk and limbs that did not reach it.
+    lean = 0.06
     # The far version has no limbs, so its trunk runs up into the crown instead.
-    trunk(m, n, 0.36, 0.2 if far else 0.24, 0, 6.4 if far else 4.2, C.hex_rgb(0x5e4a3a), tilt=(0.06, 0))
+    top_z = 6.4 if far else 4.2
+    tx, ty = 0.0, -top_z * math.sin(lean)
+    trunk(m, n, 0.36, 0.2 if far else 0.24, 0, top_z, C.hex_rgb(0x5e4a3a), tilt=(lean, 0), cap=True)
     if not far:
         for a in (0.4, 2.5, 4.4):
             v, f = C.frustum(4, 0.18, 0.1, 0, 2.6, m.rng, cap_top=False)
-            m.add(C.xform(v, tilt=(0, 0.55), rot_z=a, offset=(0, 0.25, 4.0)), f, C.hex_rgb(0x5e4a3a), jitter=0.05)
+            m.add(C.xform(v, tilt=(0, 0.55), rot_z=a, offset=(tx, ty, 3.9)), f, C.hex_rgb(0x5e4a3a), jitter=0.05)
     seg = 6 if far else 9
     profile = [(0, 6.0), (3.9, 6.4), (4.2, 7.2), (2.9, 8.2), (0, 8.5)] if not far else [(0, 6.0), (4.0, 6.6), (3.0, 8.0), (0, 8.4)]
     v, f = C.lathe(profile, seg, m.rng, wobble=0.16, phase=m.rng.random())
-    v = C.xform(v, scale=(1.05, 0.9, 1), offset=(0, 0.25, 0))
+    v = C.xform(v, scale=(1.05, 0.9, 1), offset=(tx, ty, 0))
     m.add(v, f, crown, jitter=0.07, colour_fn=light)
     if not far:
-        for (x, y, z, r, c) in ((1.6, 1.0, 8.1, 1.5, 0x557538), (-1.8, -0.6, 7.9, 1.4, 0x4a6834)):
+        for (x, y, z, r, c) in ((1.6 + tx, 1.0 + ty, 8.1, 1.5, 0x557538), (-1.8 + tx, -0.6 + ty, 7.9, 1.4, 0x4a6834)):
             bv, bf = C.blob(m.rng, r, (1.4, 1.2, 0.55), wobble=0.2, flat_bottom=0.2)
             m.add(C.xform(bv, offset=(x, y, z)), bf, C.hex_rgb(c), jitter=0.07, colour_fn=light)
     return m
@@ -243,7 +249,8 @@ def holm_oak(far=False):
     m = C.Model('holm_oak_far' if far else 'holm_oak', 109)
     greens = [C.hex_rgb(h) for h in (0x3e5a30, 0x46623a, 0x384f2c, 0x42603a)]
     light = foliage_light(up=0.1, down=0.25)
-    trunk(m, 4 if far else 5, 0.4, 0.28, 0, 2.6, C.hex_rgb(0x4e4034))
+    # The trunk runs up inside the crown (the crown's flat underside starts near 3 m): at 2.6 m it ended below it and the crown floated.
+    trunk(m, 4 if far else 5, 0.4, 0.26, 0, 4.2, C.hex_rgb(0x4e4034), cap=True)
     if far:
         blobs = [((0, 0, 4.4), 3.2, (1.1, 1.05, 0.85)), ((0.4, 0.3, 5.8), 2.2, (1, 1, 0.9))]
     else:

@@ -57,10 +57,10 @@ blender -b --factory-startup --python scripts/blender/turbine.py -- [--preview D
 | `larch` | 150 / 72 | 10.4 m, 4.2 m wide | Soft yellow-green cone from 1.2 m: overlapping drooping tiers, no trunk between them |
 | `mugo` | 160 / 60 | 1.9 m tall, 3.5 m wide | Dwarf mountain pine mound (scrub) |
 | `scots_pine` | 140 / 68 | 10.9 m | Orange upper trunk, one irregular flat-topped crown of touching clumps over the upper third |
-| `aleppo_pine` | 128 / 32 | 8.9 m, 9 m wide | Mediterranean umbrella pine |
+| `aleppo_pine` | 131 / 34 | 8.8 m, 8.4 m wide | Mediterranean umbrella pine; the limbs and crown sit on the leaning trunk's top (they floated 0.5 m off it before 2026-12-18) |
 | `cypress` | 106 / 30 | 11.2 m, 2 m wide | Italian columnar cypress |
 | `beech` | 168 / 68 | 11.6 m | Grey trunk, fresh-green crown from ~3 m, widest low down |
-| `holm_oak` | 110 / 48 | 7.5 m, 7.7 m wide | Dense round dark-olive crown |
+| `holm_oak` | 113 / 50 | 7.3 m, 6.8 m wide | Dense round dark-olive crown; the trunk runs up inside it (it ended below the crown, which floated, before 2026-12-18) |
 | `boulder_a`..`e` | 32-46 | 1.4-3.1 m | Angular limestone / granite: block, slab, shard, split, chunky |
 | `scree_patch_a`, `_b` | 144 | 5.5-6 m across, 0.4 m tall | 12 small flat stones as one mesh |
 | `cliff_face_a`, `_b`, `_c` | 84 / 112 / 72 | 14x10, 18x14, 11x8 m | Rock face with ledges (green tops), ribs, ragged top |
