@@ -375,18 +375,19 @@ describe('land cover', () => {
 
   describe('roads without cover look exactly as before', () => {
     // Chunk colours and props of the generated look. A deliberate change to it updates these
-    // numbers (last: 2026-12-09, each ground square is split along the diagonal joining its two
-    // closer corners, `crossSplit`, so creases no longer draw as a sawtooth).
+    // numbers (last: 2026-12-18, a coarse cell carries a finer neighbour's points on its edge and
+    // the finer one adds a ribbon wherever the edges differ: more triangles, the same colour per
+    // square metre and the same props; before that 2026-12-09, `crossSplit`).
     const cases: { name: string; route: () => Route; s: number; picks: number[][]; props: number; p: number }[] = [
       {
         name: 'alpine (generated)',
         route: () => new Route(ROUTES.find((r) => r.id === 'alpine')!),
-        s: 4335229.156069625,
+        s: 4393854.702864759,
         picks: [
-          [0.06436300277709961, 0.1292346566915512, 0.029728436842560768],
-          [0.0458698645234108, 0.09370778501033783, 0.021487746387720108],
-          [0.061511170119047165, 0.12337981909513474, 0.028406884521245956],
-          [0.0606355294585228, 0.12236930429935455, 0.02826613374054432],
+          [0.06436260044574738, 0.12923383712768555, 0.029728250578045845],
+          [0.04586978256702423, 0.0937076136469841, 0.021487707272171974],
+          [0.11658845841884613, 0.0999106839299202, 0.08010821044445038],
+          [0.06979063898324966, 0.1279701441526413, 0.028325894847512245],
         ],
         props: 14598,
         p: 251126645.65231967,
@@ -398,12 +399,12 @@ describe('land cover', () => {
           const def = realClimbRoute(REAL_CLIMB_MAP.get('stelvio-prato')!);
           return new Route({ ...def, scenery: { ...def.scenery, treeline: 2050, snowline: 2850, rockTone: undefined } });
         },
-        s: 16810801.19475835,
+        s: 17081822.0652747,
         picks: [
-          [0.24394889175891876, 0.21776963770389557, 0.16048498451709747],
-          [0.19777698814868927, 0.22898434102535248, 0.05706631764769554],
-          [0.2702368497848511, 0.23908045887947083, 0.17416368424892426],
-          [0.25082477927207947, 0.24069000780582428, 0.14296108484268188],
+          [0.24395057559013367, 0.21777114272117615, 0.16048608720302582],
+          [0.1977797895669937, 0.22898757457733154, 0.057067129760980606],
+          [0.27023670077323914, 0.23908032476902008, 0.1741635948419571],
+          [0.18671637773513794, 0.16718249022960663, 0.12277953326702118],
         ],
         props: 786,
         p: 16276483.675935809,

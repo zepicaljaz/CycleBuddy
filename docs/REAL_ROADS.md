@@ -829,10 +829,21 @@ next road gets it without a change to the builder.
 
 The fine edge follows the slope and the coarse edge is the straight line
 between the same corners. On a steep face that crack is a hole you can see
-through. The finer cell closes it with a ribbon between those two edges
-(`stitchEdge` in the chunk builder). Do not hide the crack by dropping a wall
-below the ground. That wall is the zigzag cliff. The ribbon only spans the
-gap that is actually open.
+through, and on gentle ground it is still a dotted slit of sky along every
+refined cell. The chunk builder makes the mesh watertight in two parts:
+
+- The coarse cell carries the finer neighbour's points on its own edge
+  (`quad` / `fanTri`): a triangle on that edge becomes a fan round its centre
+  through every point, each at the coarse edge's height there, so no vertex of
+  one cell sits in the middle of the other's edge.
+- The finer cell closes the step between its edge and the coarse straight
+  line with a ribbon (`stitchEdge`) wherever the two differ, however little.
+
+Corner heights are kept at full precision (`H` is a `Float64Array`), so both
+cells compute exactly the same vertex. Do not hide the crack by dropping a
+wall below the ground. That wall is the zigzag cliff. `terrainSeams.test.ts`
+counts open edges on refined chunks of a generated world and two real roads:
+it must stay at zero.
 
 Three things that still turned up on the ridden roads, usually at the hairpins,
 and that the mesh above is there to stop. Do not undo them when the next road
