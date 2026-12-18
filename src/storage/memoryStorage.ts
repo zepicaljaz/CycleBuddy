@@ -63,6 +63,10 @@ export class MemoryStorage implements StorageProvider {
     this.efforts.set(e.id, e);
   }
 
+  async deleteClimbEffort(id: string): Promise<void> {
+    this.efforts.delete(id);
+  }
+
   async saveActiveRide(s: ActiveRideSnapshot): Promise<void> {
     this.active = s;
   }

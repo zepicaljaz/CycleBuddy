@@ -41,6 +41,7 @@ function emptyStorage(): StorageProvider {
     getRideFit: async () => null,
     listClimbEfforts: async () => [],
     saveClimbEffort: async () => undefined,
+    deleteClimbEffort: async () => undefined,
     saveRide: async () => undefined,
     deleteRide: async () => undefined,
   } as unknown as StorageProvider;

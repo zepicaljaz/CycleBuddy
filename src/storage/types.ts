@@ -158,6 +158,7 @@ export interface StorageProvider {
   getRideFit(id: string): Promise<Uint8Array | null>;
   listClimbEfforts(climbId?: string): Promise<ClimbEffort[]>;
   saveClimbEffort(e: ClimbEffort): Promise<void>;
+  deleteClimbEffort(id: string): Promise<void>;
   saveActiveRide(s: ActiveRideSnapshot): Promise<void>;
   getActiveRide(): Promise<ActiveRideSnapshot | null>;
   clearActiveRide(): Promise<void>;

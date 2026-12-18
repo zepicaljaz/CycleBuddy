@@ -152,6 +152,7 @@ cyclebuddy/
 | `game/quickRace.ts`, `game/proRaceView.ts` | Pro race: builds a stage launch, and its setup page |
 | `game/recorder.ts` | One sample per second of riding, ride statistics |
 | `game/coins.ts`, `accountProfile.ts`, `climbRecord.ts`, `estimates.ts` | Coins and kit, the rider record on the account, climb segments, lap-time estimates |
+| `game/descentEfforts.ts` | Finds climb times that were ridden downhill (old reversed Career stages) and deletes them, here and on the account |
 
 **Riding: devices, physics, AI**
 

@@ -7,6 +7,7 @@ import { loadRouteTerrain, prefetchTerrain } from '../routes/real/terrain';
 import { preloadPropAssets } from '../world/propAssets';
 import type { Difficulty, RouteDef } from '../routes/types';
 import { deleteAccountRide, publishRide, syncAccountRides } from '../storage/accountRides';
+import { isDescentEffort, removeDescentEfforts } from './descentEfforts';
 import { clearLocalAccountData } from '../storage/localOwner';
 import { exportBackup, importBackup } from '../storage/backup';
 import { downloadBytes, rideFileName } from '../storage/download';
@@ -514,7 +515,9 @@ export class App {
     this.career.load();
     await this.forgetLocalRidesOnce();
     // A sync failure (server or database down) must not stop the app from starting.
-    const syncing = syncAccountRides(this.storage).catch((err) => console.error('Ride sync failed', err));
+    const syncing = syncAccountRides(this.storage)
+      .catch((err) => console.error('Ride sync failed', err))
+      .then(() => this.dropDescentEffortsOnce());
     this.selectedRoute = 'alpine';
     this.pendingPlan = this.takePlanLink();
     requestAnimationFrame(() => this.loop());
@@ -2888,6 +2891,31 @@ export class App {
     localStorage.setItem(key, '1');
   }
 
+  /**
+   * Once per computer: delete the descents that reversed Career stages saved as climb times, here and
+   * in the account (each ride they came from is saved again without them). See game/descentEfforts.ts.
+   * Runs after the first sync, so the account's copies are downloaded (and skipped) first.
+   */
+  private async dropDescentEffortsOnce(): Promise<void> {
+    const key = 'cb-descent-efforts-cleared';
+    if (localStorage.getItem(key)) return;
+    try {
+      const rides = await removeDescentEfforts(this.storage);
+      let pushed = true;
+      for (const id of rides) {
+        try {
+          await publishRide(this.storage, id);
+        } catch {
+          // Signed out or offline: try again next start, the local copies are gone already.
+          pushed = false;
+        }
+      }
+      if (pushed) localStorage.setItem(key, '1');
+    } catch (err) {
+      console.error('Clearing descent times failed', err);
+    }
+  }
+
   private async checkRecovery() {
     const snap = await this.storage.getActiveRide();
     if (!snap || snap.samples.length < 60) {
@@ -3472,7 +3500,8 @@ export class App {
           wkg: summary.avgPower / s.config.profile.weightKg,
         });
       }
-      for (const e of efforts) await this.storage.saveClimbEffort({ ...e, rideId: summary.id });
+      // A reversed Career stage times each climb from the top down: that is no climb time.
+      for (const e of efforts) if (!isDescentEffort(e)) await this.storage.saveClimbEffort({ ...e, rideId: summary.id });
       try {
         await publishRide(this.storage, summary.id);
         saved = 'account';

@@ -8,6 +8,7 @@
 - `boot.ts`, `playBoot.ts`: startup (which account owns local data) and the loading screen. `main.ts` (one level up) lazy-loads the game or the site.
 - `homeView.ts`: home menu HTML (`homeHtml`, `HOME_KEYS`). `proRaceView.ts` + `quickRace.ts`: Pro race setup page and its stage launch.
 - `recorder.ts`: one sample per second, ride stats. `coins.ts`, `accountProfile.ts`, `climbRecord.ts`, `estimates.ts`: coins/kit, the rider record on the account, climb segments, lap-time estimates.
+- `descentEfforts.ts`: `isDescentEffort` (a climb time faster than the flat speed for its W/kg in a full draft, +10 %, was ridden downhill) and `removeDescentEfforts`. `App.dropDescentEffortsOnce` runs it once per computer after the first sync (`cb-descent-efforts-cleared`) and saves the rides it touched to the account again; sync and the ride save skip such times too.
 
 ## What runs when
 - `loop()` every display frame (requestAnimationFrame). Menus draw at ~30 fps (`MENU_FRAME_MS`) on every window size; behind a glass panel that covers ≥ 55 % of the window (`updateMenuCover`, from a `ResizeObserver` on `#panel`, not a layout read) `graphics.lite` turns bloom off, at the same frame rate. Home, the career hub and the garage never count as covered. A ride draws every frame, render `dt` capped at 0.1 s.
@@ -49,6 +50,7 @@
 - `advanceSession` resets the clock (returns without stepping) on the first call for a new session; the first frame of a ride steps nothing.
 - In `countdown` the sim does not step but the trainer already gets the grade; in `finished` the rider keeps rolling (`rollOn`) but nothing is recorded.
 - Hill climb time is line to line (`RideSession.raceClock` → `sim.ownClock`): HUD, climb banner, pause, result and saved climb time all read it. `sim.time` and `finishTime` count from GO. Never show or save those for a hill climb.
+- Reversed Career stages time each named climb from the top down (`trackClimbsBackward`). Those times are dropped on save by `isDescentEffort`; don't save a climb time without passing it.
 - A climb's timer starts when the rider leaves its line (`leftStartLine`), so a Free ride that sets off on the line is timed. Saved times count as a best only over today's length (`sameClimbLength`): a start line can move.
 - A time trial records only after the player's `ttStart`; `syncLaneUsers` leaves riders still on the ramp off the road.
 - `render()` empties the panel while a session exists; ride UI lives in the HUD and overlay, not in screens.

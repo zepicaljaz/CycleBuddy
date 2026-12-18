@@ -319,6 +319,13 @@ Tests: `src/routes/corners.test.ts`, "free ride and hill climb: easing off downh
 `src/game/accountProfile.test.ts`. The Career measuring tool (`MEASURE=1`) was not run: it takes minutes and the
 laptop lags; run it before tuning Career descents again.
 
+**Descent times deleted** (Domen, 2026-12-18). Reversed Career stages had saved descents as climb times,
+which made those climbs' best times impossible to beat. `src/game/descentEfforts.ts` finds them from the
+physics: up any climb you are slower than on the flat at the same W/kg in a full draft, so a time more than
+10 % faster than that was ridden down (at 3 W/kg: above about 46 km/h, at 5 W/kg above 56). Each computer
+deletes them once after its first sync and saves the rides they came from to the account again, so the
+account copy loses them too. Sync and saving a new ride skip them. Times saved without a length are kept.
+
 What to watch when riding: corner braking makes every descent with hairpins slower for everyone, so times on
 those roads go up (in the hairpin test above, a 3 km, -7% descent with a hairpin every 300 m: 176 s without corners, about 218 s with them). Best times
 set before this change on such roads are faster than anyone can ride now.

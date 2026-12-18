@@ -1,3 +1,4 @@
+import { isDescentEffort } from '../game/descentEfforts';
 import type { ClimbEffort, RideSample, RideSummary, StorageProvider } from './types';
 
 const SYNCED_KEY = 'cb-synced-ride-ids';
@@ -92,14 +93,16 @@ async function runRideSync(storage: StorageProvider, options?: { uploadAllLocal?
       const full = await fetchRemoteRide(id);
       if (!full) continue;
       await storage.saveRide(full.summary, full.samples, full.fit);
-      for (const effort of full.efforts) await storage.saveClimbEffort(effort);
+      // A descent saved as a climb time on another computer stays deleted here (game/descentEfforts.ts).
+      for (const effort of full.efforts) if (!isDescentEffort(effort)) await storage.saveClimbEffort(effort);
       next.add(id);
     } catch (err) {
       console.error('Ride download failed', err);
     }
   }
 
-  const remoteEffortIds = new Set(remote.efforts.map((effort) => effort.id));
+  const remoteEfforts = remote.efforts.filter((effort) => !isDescentEffort(effort));
+  const remoteEffortIds = new Set(remoteEfforts.map((effort) => effort.id));
   const effortRides = new Set<string>();
   for (const effort of await storage.listClimbEfforts()) {
     if (!remoteEffortIds.has(effort.id) && !uploaded.has(effort.rideId)) effortRides.add(effort.rideId);
@@ -112,7 +115,7 @@ async function runRideSync(storage: StorageProvider, options?: { uploadAllLocal?
       console.error('Ride upload failed', err);
     }
   }
-  for (const effort of remote.efforts) await storage.saveClimbEffort(effort);
+  for (const effort of remoteEfforts) await storage.saveClimbEffort(effort);
   const synced = new Set(readSynced());
   for (const id of removed) synced.delete(id);
   for (const id of added) synced.add(id);
