@@ -23,6 +23,7 @@ Docs: [docs/CAREER_UI.md](../../docs/CAREER_UI.md) (screens and decisions), [doc
 - Race and stage names are made up. No race trademarks (see root `CLAUDE.md`).
 - Screens: HTML strings, `esc()` anything that comes from data, no card grids, pills or emoji; numbers in tabular figures. `progress.ts` stays read-only.
 - Terrain bands use the Free ride tags: climbing per 10 km under 50 m flat, 50–150 hilly, 150–250 medium mountain, 250 and more mountain (decided 2026-12-14). A shared edge goes to the higher band.
+- A race named for a place rides that place's road (Vineyard Day on Vineyard Hills).
 - Most stages ride the real Free ride loops (decided 2026-12-17). The retired invented worlds keep their roads for old rides but have no stages. Every Career screen measures every stage, so the app waits for `ensureCareerRoads()` before drawing the Career view (`app.ts` `bindCareer`), and tests that touch `RACES` call it in `beforeAll`.
 
 ## Common jobs
@@ -38,6 +39,7 @@ Change points or offers: edit `classify.ts`, update the tables in `docs/CAREER_U
 
 ## Tests
 - `npx vitest run src/career/career.test.ts`: season, results, time trials, fast-forward, pack shape; simulated finishes follow the ratings.
+  Its `career stage roads` test fails when a stage rides a retired world, or a road Free ride does not list under the same name, or two Free ride roads share a name.
 - `npx vitest run src/career/progress.test.ts`: contract meter, payouts, season strip, standings, totals.
 - `npx vitest run src/screens.test.ts`: every Career tab renders without "undefined", "NaN" or an empty screen.
 

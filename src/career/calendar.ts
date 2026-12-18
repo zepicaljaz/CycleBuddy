@@ -107,7 +107,7 @@ export const RACES: RaceDef[] = [
   { id: 'south-week', name: 'South Week', month: 2, day: 10, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [
     s('tus-sprint', 'Stage 1 · Vineyard run-in'), s('tus-hill', 'Stage 2 · Colle di Vino'), s('eag-cabras', 'Stage 3 · Puerto de las Cabras'), s('buz-tt', 'Stage 4 · Coast time trial'), s('cor-cape', 'Stage 5 · Cape ramps'),
   ] },
-  { id: 'vineyard-day', name: 'Vineyard Day', month: 2, day: 10, level: 'continental', profile: 'sprint', jerseys: 'none', stages: [s('tus-poggio', 'Vineyard Day')] },
+  { id: 'vineyard-day', name: 'Vineyard Day', month: 2, day: 10, level: 'continental', profile: 'hilly', jerseys: 'none', stages: [s('vin-campanile', 'Vineyard Day')] },
   { id: 'dike-race', name: 'Dike Race', month: 2, day: 16, level: 'continental', profile: 'hilly', jerseys: 'none', stages: [s('eif-mid', 'Dike Race')] },
   { id: 'lowland-trophy', name: 'Lowland Trophy', month: 2, day: 18, level: 'continental', profile: 'sprint', jerseys: 'none', stages: [s('low-a', 'Lowland Trophy')] },
   { id: 'north-week', name: 'North Week', month: 2, day: 22, level: 'pro', profile: 'sprint', jerseys: 'none', stages: [

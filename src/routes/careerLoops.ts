@@ -80,6 +80,11 @@ const moor = loop('curlew-moor');
 const ser = loop('stone-serpent');
 // Gypsum Gulches, 30.6 km: rolling desert road, no listed climb.
 const gyp = loop('gypsum-gulches');
+// Vintner Hills (shown as Vineyard Hills), 53.8 km: valley 0, Bric Rosso 8.4 (3.9 km, 263 m),
+// rolling 12.3, Salita del Torchio 17.1 (4.1 km, 258 m), descent 21.1 (Pieve Alta 22.2),
+// Costa dei Noccioli 32.4 (3.1 km, 190 m), descent 35.4, Bric del Campanile 43.4 (3.5 km, 223 m),
+// descent 46.9.
+const vin = loop('vintner-hills');
 
 export const LOOP_SEGMENTS: StageSegment[] = [
   lav('lav-tt', 3500, 8500, 'tt', 'sprint', 'Town time trial'),
@@ -156,4 +161,6 @@ export const LOOP_SEGMENTS: StageSegment[] = [
   ser('ser-climb', 14000, 36976, 'road', 'mountain', 'Monte del Serpente'),
 
   gyp('gyp-run', 15500, 30556, 'road', 'sprint', 'Gypsum desert'),
+
+  vin('vin-campanile', 22200, 53808, 'road', 'hill', 'Bric del Campanile'),
 ];

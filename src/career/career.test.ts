@@ -8,6 +8,8 @@ import { adoptCalendar, Career, mergeTime, repairClassifications, stagePrimes, t
 import { buildOffers } from './classify';
 import { CAREER_WORLDS, STAGE_SEGMENTS } from '../routes/careerWorlds';
 import { getRouteDef } from '../routes/definitions';
+import { RETIRED_ROUTES, RIDE_REGIONS, listedRoutes } from '../routes/regions';
+import { loopStats, realLoopIds, realRouteIds, routeStats } from '../routes/real/loops';
 import { getRoute } from '../routes/route';
 import { PROFILE_METRES, profileScale } from '../ui/profileChart';
 import { RIDERS, bestClimbers, riderName, ridersOf, teamStars, teamStrength } from './roster';
@@ -921,6 +923,37 @@ describe('career season', () => {
     const spread = Math.max(...strong.map((r) => r.s)) - Math.min(...strong.map((r) => r.s));
     expect(spread).toBeLessThan(50);
     expect(Math.max(...strong.map((r) => r.s)) - weak.s).toBeLessThan(40);
+  });
+});
+
+describe('career stage roads', () => {
+  it('rides only roads Free ride lists, under the name Free ride gives them', () => {
+    // Every road a rider can pick in Free ride, by id, with the name the list shows.
+    const listed = new Map<string, string>();
+    for (const region of RIDE_REGIONS) for (const id of listedRoutes(region)) listed.set(id, getRouteDef(id).name);
+    for (const id of realLoopIds()) listed.set(id, loopStats(id)!.name);
+    for (const id of realRouteIds()) listed.set(id, routeStats(id)!.name);
+    // One name, one road. The retired invented worlds kept the names the real loops took over,
+    // so a stage left on one showed a different road than Free ride under the same name.
+    const byName = new Map<string, string[]>();
+    for (const [id, name] of listed) byName.set(name, [...(byName.get(name) ?? []), id]);
+    expect([...byName].filter(([, ids]) => ids.length > 1)).toEqual([]);
+    for (const race of RACES) {
+      for (const stage of race.stages) {
+        const world = stageSegment(stage).world;
+        const where = `${race.name} · ${stage.name} (${world})`;
+        expect(RETIRED_ROUTES.has(world), `${where} rides a retired world`).toBe(false);
+        expect(listed.get(world), `${where} is not a Free ride road`).toBe(stageWindow(stage).routeName);
+      }
+    }
+  });
+
+  it('runs Vineyard Day on Vineyard Hills', () => {
+    const window = stageWindow(raceById('vineyard-day')!.stages[0]);
+    expect(window.routeId).toBe('vintner-hills');
+    expect(window.routeName).toBe('Vineyard Hills');
+    expect(window.climbs.map((climb) => climb.name)).toEqual(['Costa dei Noccioli', 'Bric del Campanile']);
+    expect(terrainBand(window.ascent, window.km)).toBe('medium');
   });
 });
 
