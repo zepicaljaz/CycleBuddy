@@ -129,6 +129,16 @@ export function rideKind(ride: Pick<RideSummary, 'mode' | 'title'>): RideKind {
   return 'career';
 }
 
+/**
+ * The ride's name for a list that already shows its kind: the place or the session, without the
+ * "Free ride:", "Hill-climb race:" or "Training ·" the game puts in front of the saved title.
+ */
+export function rideHeadline(ride: Pick<RideSummary, 'mode' | 'title'>): string {
+  const prefix = { free: /^Free ride:\s*/, train: /^Training\s*·\s*/, race: /^Hill-climb race:\s*/, career: /^$/ }[rideKind(ride)];
+  const short = ride.title.replace(prefix, '').trim();
+  return short || ride.title;
+}
+
 export function rideMovingSec(ride: Pick<RideSummary, 'movingSec' | 'durationSec'>): number {
   const moving = num(ride.movingSec);
   return moving > 0 ? moving : num(ride.durationSec);
@@ -307,6 +317,47 @@ export function segmentCatalog(efforts: ClimbEffort[]): { routes: RouteChoice[];
   };
 }
 
+/** One calendar week (Monday to Sunday) of the ride list, with what was ridden in it. */
+export interface RideWeek {
+  key: string;
+  /** "This week", "Last week", or the dates. */
+  label: string;
+  rows: RideRow[];
+  totals: Totals;
+  load: number;
+}
+
+/** Rides grouped by the week they started in, in the order of the rows (newest week first when `rows` is newest first). */
+export function groupRowsByWeek(rows: RideRow[], now: Date): RideWeek[] {
+  const thisWeek = mondayOf(now);
+  const weeks = new Map<string, RideWeek>();
+  for (const row of rows) {
+    const at = new Date(row.ride.startedAt);
+    const start = Number.isNaN(at.getTime()) ? null : mondayOf(at);
+    const key = start ? dayKey(start) : 'unknown';
+    let week = weeks.get(key);
+    if (!week) {
+      week = { key, label: start ? weekRangeLabel(start, thisWeek) : 'Date unknown', rows: [], totals: totals([]), load: 0 };
+      weeks.set(key, week);
+    }
+    week.rows.push(row);
+    week.load += row.load.tss;
+  }
+  for (const week of weeks.values()) week.totals = totals(week.rows.map((row) => row.ride));
+  return [...weeks.values()];
+}
+
+function weekRangeLabel(start: Date, thisWeek: Date): string {
+  const days = Math.round((thisWeek.getTime() - start.getTime()) / 86_400_000);
+  if (days === 0) return 'This week';
+  if (days === 7) return 'Last week';
+  const end = addDays(start, 6);
+  const a = start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const b = end.toLocaleDateString(undefined, { day: 'numeric', month: start.getMonth() === end.getMonth() ? undefined : 'short' });
+  const year = end.getFullYear() === thisWeek.getFullYear() ? '' : ` ${end.getFullYear()}`;
+  return `${a} – ${b}${year}`;
+}
+
 export function rideRows(rides: RideSummary[], efforts: ClimbEffort[], ftpOf: (ride: RideSummary) => number = () => 200): RideRow[] {
   const byRide = new Map<string, { powerTime: number; time: number }>();
   for (const effort of efforts) {
@@ -400,6 +451,38 @@ export function segmentSeries(efforts: ClimbEffort[], rides: RideSummary[]): Seg
       };
     })
     .sort((a, b) => (a.routeName + a.climbName).localeCompare(b.routeName + b.climbName));
+}
+
+/** One timed climb on one ride, with how it compares to your best over that climb. */
+export interface RideSegmentTime {
+  effort: ClimbEffort;
+  /** The fastest time you have over this climb's current distance (this attempt included). */
+  best: boolean;
+  /** Seconds slower than that best; null for the best itself, and for a time over a different distance. */
+  offBestSec: number | null;
+}
+
+/**
+ * The timed climbs of every ride, in the order they were ridden. A time counts against your best only when it
+ * was ridden over the climb's current distance (see `segmentSeries`), so an old time from before a start line
+ * moved is listed but never called a best or compared.
+ */
+export function segmentsByRide(efforts: ClimbEffort[], rides: RideSummary[]): Map<string, RideSegmentTime[]> {
+  const series = new Map(segmentSeries(efforts, rides).map((item) => [item.climbId, item]));
+  const ranked = new Set<string>();
+  for (const item of series.values()) for (const attempt of item.ranked) ranked.add(attempt.effort.id);
+  const byRide = new Map<string, RideSegmentTime[]>();
+  const ordered = [...efforts].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+  for (const effort of ordered) {
+    if (!(num(effort.timeSec) > 0)) continue;
+    const bestTime = series.get(effort.climbId)?.best.timeSec;
+    const comparable = ranked.has(effort.id) && bestTime != null;
+    const off = comparable ? effort.timeSec - bestTime : null;
+    const list = byRide.get(effort.rideId) ?? [];
+    list.push({ effort, best: off != null && off <= 0, offBestSec: off != null && off > 0 ? off : null });
+    byRide.set(effort.rideId, list);
+  }
+  return byRide;
 }
 
 /** True when saved career stages exist, but none of them recorded a named climb. */

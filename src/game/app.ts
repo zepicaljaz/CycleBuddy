@@ -2640,8 +2640,8 @@ export class App {
         row.toggleAttribute('hidden', !open);
         button.setAttribute('aria-expanded', open ? 'true' : 'false');
         button.classList.toggle('is-open', open);
-        const label = button.querySelector('span');
-        if (label) label.textContent = open ? 'Hide' : 'More details';
+        const label = button.querySelector('.rl-more-text');
+        if (label) label.textContent = open ? 'Hide details' : 'More details';
         if (!open || row.dataset.ready === '1') return;
         const samples = this.analyticsSamples.get(id) ?? (await this.storage.getRideSamples(id)) ?? [];
         this.analyticsSamples.set(id, samples);
