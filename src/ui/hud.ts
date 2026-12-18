@@ -11,7 +11,7 @@ import { CAMERA_LABEL } from '../world/world';
 import { $, esc, gradeColor } from './dom';
 import { Minimap, type MapMode } from './minimap';
 import { ProfileChart, type ChartMarker } from './profileChart';
-import { climbShares, deltaText } from './climbPace';
+import { deltaText, type ClimbSplits } from './climbPace';
 import { climbAhead, climbProgress, rideBar, type BarClimb } from './rideBar';
 
 const ICON = {
@@ -34,8 +34,9 @@ export class Hud {
   private lastStandings = 0;
   /** The rider's saved best on a climb, set by the app. */
   bestTime: (climbId: string) => number | undefined = () => undefined;
+  /** The real splits of the best ride on a climb, once read from its samples. */
+  bestSplits: (climbId: string) => ClimbSplits | null = () => null;
   /** How the best is assumed to have been spread over the climb shown now. */
-  private pace: { key: string; share: (s: number) => number } | null = null;
   private tools: { camera: () => void; time: () => void; map: () => void; reverse: () => void; brake: (held: boolean) => void; lookBack: (held: boolean) => void } | null = null;
   private onOrder: ((kind: 'pace' | 'wait' | 'wkg', value?: number) => void) | null = null;
 
@@ -470,25 +471,9 @@ export class Hud {
     const best = this.bestTime(climb.id);
     this.text('#h-climb-time', elapsed == null ? '--' : formatDuration(elapsed));
     this.text('#h-climb-best', best == null ? '--' : formatDuration(best));
-    let delta: number | null = null;
-    if (elapsed != null && best != null) {
-      const { route, config } = session;
-      const key = `${route.def.id}|${climb.id}|${climb.start}|${climb.end}|${config.profile.weightKg}`;
-      if (this.pace?.key !== key) {
-        this.pace = {
-          key,
-          share: climbShares({
-            start: climb.start,
-            end: climb.end,
-            massKg: config.profile.weightKg,
-            watts: config.profile.ftp,
-            gradeAt: (m) => route.gradeAt(m),
-            elevationAt: (m) => route.elevationAt(m),
-          }),
-        };
-      }
-      delta = elapsed - best * this.pace.share(s);
-    }
+    // The gap is to where you were in your best ride at this metre, read from its samples.
+    const splits = best != null ? this.bestSplits(climb.id) : null;
+    const delta = elapsed != null && splits ? elapsed - splits((s - climb.start) * (climb.end >= climb.start ? 1 : -1)) : null;
     this.text('#h-climb-delta', delta == null ? '--' : deltaText(delta));
     this.style('#h-climb-delta', 'color', delta == null || Math.round(Math.abs(delta)) === 0 ? '' : delta < 0 ? 'var(--ok)' : 'var(--danger)');
   }

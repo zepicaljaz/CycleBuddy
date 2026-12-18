@@ -471,6 +471,7 @@ function cleanEffort(effort, rideId) {
     timeSec: num(effort.timeSec),
     avgPower: num(effort.avgPower),
     wkg: num(effort.wkg),
+    ...(effort.startDistanceM == null ? {} : { startDistanceM: num(effort.startDistanceM) }),
   };
 }
 

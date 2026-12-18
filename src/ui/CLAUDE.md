@@ -7,7 +7,7 @@ What the rider sees during a ride, plus shared DOM helpers. Menu screens are bui
 - `minimap.ts` (`Minimap`): nearby road, wider road and full loop maps.
 - `profileChart.ts` (`ProfileChart`, `CssSize`): elevation profiles for the HUD, cards, loading screen and stages. All share one height scale (`profileScale`: a chart is `PROFILE_METRES` high), so never fit a route's profile to its own range.
 - `roadAhead.ts` (`RoadAhead`): grade, next pitch, km to the top, zone. It sits in the left column between the metrics and the map.
-- `climbPace.ts`: the banner's gap to your best. Saved bests hold only a total time, so it assumes an even effort over the climb's gradients.
+- `climbPace.ts`: the banner's gap to your best (`bestSplits`). It reads the best ride's samples and gives your time at each metre of the climb as you really rode it; `game/app.ts` loads them at ride start (`loadBestSplits`) and after a new best on the ride. Never compare with a modelled or even-paced rider: with no samples the gap is `--`.
 - `roadbook.ts`: roadbook profile (`drawRoadbook`). `rideBar.ts`: lap bar and the climb banner's numbers (`climbAhead`, `climbProgress`). `riderTag.ts`: label over the AI rider under the mouse.
 - `helpContent.ts`: trainer setup and help text (`HELP_SECTIONS`).
 - `dom.ts`: `$`, `$$`, `esc`, `toast`, `climbToast` (finished climb: time, watts, W/kg), `personalBestPopup` (a beaten best), `gradeColor`.

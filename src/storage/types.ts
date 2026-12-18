@@ -129,6 +129,8 @@ export interface ClimbEffort {
   timeSec: number;
   avgPower: number;
   wkg: number;
+  /** Ride distance at the start line, to read the real splits from the ride's samples. Older efforts have none. */
+  startDistanceM?: number;
 }
 
 /** An unfinished ride snapshot, so a browser crash doesn't lose the whole ride. */
