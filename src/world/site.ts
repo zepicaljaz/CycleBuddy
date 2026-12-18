@@ -47,6 +47,21 @@ export interface Spot {
   yaw: number;
 }
 
+const TAKEN_CELL = 64;
+const cellKey = (i: number, k: number) => (i + 32768) * 65536 + (k + 32768);
+
+/** Two boxes (centres `dx, dz` apart; each a yaw's cos/sin and half sizes) do not overlap (SAT). */
+function apartBoxes(dx: number, dz: number, c: number, s: number, hd: number, hw: number, c2: number, s2: number, hd2: number, hw2: number): boolean {
+  for (let k = 0; k < 4; k++) {
+    const ax = k === 0 ? c : k === 1 ? s : k === 2 ? c2 : s2;
+    const az = k === 0 ? -s : k === 1 ? c : k === 2 ? -s2 : c2;
+    const ra = hd * Math.abs(c * ax - s * az) + hw * Math.abs(s * ax + c * az);
+    const rb = hd2 * Math.abs(c2 * ax - s2 * az) + hw2 * Math.abs(s2 * ax + c2 * az);
+    if (Math.abs(dx * ax + dz * az) >= ra + rb - 0.05) return true;
+  }
+  return false;
+}
+
 /** Shared state while laying out houses: the route, what is taken, and helpers to put things down. */
 export class Site {
   readonly rng: () => number;
@@ -54,6 +69,10 @@ export class Site {
   readonly water: number | null;
   /** Built-on boxes: centre x, z, cos and sin of yaw, half depth, half width. */
   private taken: number[] = [];
+  /** `taken` boxes by 64 m cell (box index lists), so `free` looks only at boxes near it. */
+  private takenCells = new Map<number, number[]>();
+  private takenStamp: Uint32Array = new Uint32Array(64);
+  private takenQuery = 0;
   /** Camera blockers: centre x, z, cos, sin, half depth, half width, base y, height. */
   private solids: number[] = [];
   private tmp: RouteSample = { x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0 };
@@ -131,23 +150,48 @@ export class Site {
     const hd = d / 2;
     const hw = w / 2;
     const t = this.taken;
-    for (let j = 0; j < t.length; j += 6) {
-      const dx = t[j] - x;
-      const dz = t[j + 1] - z;
-      const c2 = t[j + 2];
-      const s2 = t[j + 3];
-      const axes = [c, -s, s, c, c2, -s2, s2, c2];
-      let apart = false;
-      for (let k = 0; k < 8 && !apart; k += 2) {
-        const ax = axes[k];
-        const az = axes[k + 1];
-        const ra = hd * Math.abs(c * ax - s * az) + hw * Math.abs(s * ax + c * az);
-        const rb = t[j + 4] * Math.abs(c2 * ax - s2 * az) + t[j + 5] * Math.abs(s2 * ax + c2 * az);
-        if (Math.abs(dx * ax + dz * az) >= ra + rb - 0.05) apart = true;
+    const r = Math.hypot(hd, hw);
+    const stamp = this.takenStamp;
+    const q = ++this.takenQuery;
+    const i0 = Math.floor((x - r) / TAKEN_CELL);
+    const i1 = Math.floor((x + r) / TAKEN_CELL);
+    const k0 = Math.floor((z - r) / TAKEN_CELL);
+    const k1 = Math.floor((z + r) / TAKEN_CELL);
+    for (let i = i0; i <= i1; i++) {
+      for (let k = k0; k <= k1; k++) {
+        const list = this.takenCells.get(cellKey(i, k));
+        if (!list) continue;
+        for (let n = 0; n < list.length; n++) {
+          const b = list[n];
+          if (stamp[b] === q) continue;
+          stamp[b] = q;
+          const j = b * 6;
+          if (!apartBoxes(t[j] - x, t[j + 1] - z, c, s, hd, hw, t[j + 2], t[j + 3], t[j + 4], t[j + 5])) return false;
+        }
       }
-      if (!apart) return false;
     }
     return true;
+  }
+
+  /** Files a box just pushed onto `taken` under every cell its circle touches. */
+  private fileTaken(): void {
+    const t = this.taken;
+    const b = t.length / 6 - 1;
+    const j = b * 6;
+    const r = Math.hypot(t[j + 4], t[j + 5]);
+    if (b >= this.takenStamp.length) {
+      const grown = new Uint32Array(this.takenStamp.length * 2);
+      grown.set(this.takenStamp);
+      this.takenStamp = grown;
+    }
+    for (let i = Math.floor((t[j] - r) / TAKEN_CELL); i <= Math.floor((t[j] + r) / TAKEN_CELL); i++) {
+      for (let k = Math.floor((t[j + 1] - r) / TAKEN_CELL); k <= Math.floor((t[j + 1] + r) / TAKEN_CELL); k++) {
+        const key = cellKey(i, k);
+        const list = this.takenCells.get(key);
+        if (list) list.push(b);
+        else this.takenCells.set(key, [b]);
+      }
+    }
   }
 
   /** A solid the ride camera must stay outside. y is the base, h the height. */
@@ -164,6 +208,7 @@ export class Site {
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
     this.taken.push(x, z, c, s, d / 2, w / 2);
+    this.fileTaken();
     const long = Math.max(d, w);
     const short = Math.min(d, w);
     const n = Math.max(1, Math.ceil(long / short));
@@ -186,6 +231,7 @@ export class Site {
       const c = this.at(sm, (side * (lat0 + lat1)) / 2);
       const yaw = this.facing(sm, side);
       this.taken.push(c.x, c.z, Math.cos(yaw), Math.sin(yaw), (lat1 - lat0) / 2, (b - a) / 2);
+      this.fileTaken();
     }
   }
 

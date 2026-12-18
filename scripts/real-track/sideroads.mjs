@@ -37,6 +37,12 @@ const CLASSES = {
   unclassified: [5, 300], residential: [5, 220], living_street: [4.5, 200], pedestrian: [4, 160],
   service: [3.5, 140], track: [3, 140],
 };
+/**
+ * Drawn: only the main roads, the ones that link towns and cities (Domen, 2026-12-16: the lanes,
+ * streets and farm tracks got in the way of the countryside objects). The other classes stay in
+ * CLASSES for the query and for roundabout rings, but are not drawn.
+ */
+const MAIN = new Set(['motorway', 'trunk', 'primary', 'secondary', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link']);
 /** A bridge this long or shorter (a brook, a ditch) is kept as road; longer ones are left out. */
 const SHORT_BRIDGE = 25;
 /** A way that comes within reach of the ridden road is followed this far (m) along its own path to the edge. */
@@ -681,7 +687,7 @@ async function build(id, fetchNew) {
   for (const w of ways) {
     const tags = w.tags ?? {};
     const cls = CLASSES[tags.highway];
-    if (!cls) continue;
+    if (!cls || !MAIN.has(tags.highway)) continue;
     if (ringWays.has(w)) continue;
     if (tags.area === 'yes') continue;
     if ((tags.tunnel && tags.tunnel !== 'no') || tags.covered === 'yes') continue;

@@ -117,7 +117,9 @@ describe.each(ROUTES)('side roads: %s', (id) => {
       }
     }
     const what = `${id}: ${rows} sections; buried ${buried} (worst ${worst.toFixed(2)} m), lifted ${lifted} (most ${bump.toFixed(2)} m), floating edges ${floating}`;
-    expect(rows, what).toBeGreaterThan(100);
+    // Only the main roads are drawn (sideroads.mjs MAIN), so a route may have few or none.
+    if (!route.def.sideRoads?.length) return;
+    expect(rows, what).toBeGreaterThan(0);
     // Under 1 % of sections with ground through the asphalt, never by much; under 2 % lifted off
     // their profile (a lane alongside a higher one, the end of a road at an overpass).
     expect(buried / rows, what).toBeLessThan(0.01);
@@ -144,7 +146,7 @@ describe.each(ROUTES)('side roads: %s', (id) => {
     // Every junction is one of these, a roundabout's run or an arm coming into a ring beside it.
     const ringRuns = plan.rings.reduce((n, r) => n + r.spans.length * 2, 0);
     expect(joins).toBeLessThanOrEqual(plan.junctions.length - ringRuns);
-    expect(joins).toBeGreaterThan(10);
+    if (plan.junctions.length > ringRuns) expect(joins).toBeGreaterThan(0);
   });
 
   it('every mouth follows the ridden road and never comes up through its asphalt', () => {
@@ -239,8 +241,7 @@ describe.each(ROUTES)('side roads: %s', (id) => {
       }
       expect(beside, `side road along the ridden road from (${r.p[0].toFixed(0)}, ${r.p[1].toFixed(0)})`).toBeLessThan(30);
     }
-    expect(roads.length).toBeGreaterThan(100);
-    expect(loose).toBeLessThan(roads.length);
+    if (roads.length) expect(loose).toBeLessThan(roads.length);
   });
 
   it('none on a hillside', () => {
@@ -331,7 +332,7 @@ describe.each(ROUTES)('side roads: %s', (id) => {
     });
     // Islands stop at the ridden road's asphalt edge; signs stand clear of it.
     expect(isle, 'nearest island or kerb vertex to the ridden road').toBeGreaterThan(ROAD_HALF_WIDTH - 0.05);
-    expect(signs, 'sign vertices').toBeGreaterThan(0);
+    if (plan.junctions.length) expect(signs, 'sign vertices').toBeGreaterThan(0);
     expect(sign, 'nearest sign vertex to the ridden road').toBeGreaterThan(ROAD_HALF_WIDTH + 0.3);
     for (const ring of plan.rings) {
       // Where the ridden road rides a roundabout: no centre line, and an island clear of it or a painted dome.

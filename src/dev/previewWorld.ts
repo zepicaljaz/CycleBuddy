@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import { getRouteDef } from '../routes/definitions';
 import { getRoute } from '../routes/route';
 import { ensureTrack, realClimbRoute } from '../routes/real/build';
+import { ensureLoop, isRealLoop, realLoopRoute } from '../routes/real/loops';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
 import { loadRouteTerrain } from '../routes/real/terrain';
+import { loadRealObjects } from '../routes/real/objects';
 import type { TimeOfDay } from '../world/atmosphere';
 import { BRAND_IDS } from '../world/bikes';
 import type { GraphicsQuality } from '../world/graphics';
@@ -20,9 +22,10 @@ const hud = document.getElementById('hud')!;
 const requested = params.get('route') ?? 'lake';
 const climb = REAL_CLIMB_MAP.get(requested);
 if (climb) await ensureTrack(climb.id); // real-road tracks load on demand
-const route = getRoute(climb ? realClimbRoute(climb) : getRouteDef(requested));
+if (isRealLoop(requested)) await ensureLoop(requested); // and the landscape loops
+const route = getRoute(climb ? realClimbRoute(climb) : isRealLoop(requested) ? realLoopRoute(requested) : getRouteDef(requested));
 // The Blender trees, rocks and landmarks, as in a ride (without them the world shows the code-built fallbacks).
-await Promise.all([loadRouteTerrain(route), preloadPropAssets()]);
+await Promise.all([loadRouteTerrain(route), preloadPropAssets(), loadRealObjects(route)]);
 const names = params.get('names') === 'race' ? { dir: 1 as const } : undefined;
 const world = new World(route, canvas, null, (params.get('q') as GraphicsQuality) || 'ultra', (params.get('time') as TimeOfDay) || 'noon', { roadWriting: names });
 world.cameraMode = (params.get('cam') as CameraMode) || 'chase';

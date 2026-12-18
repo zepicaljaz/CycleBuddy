@@ -1,0 +1,29 @@
+{
+ "dolomite-crown": [
+  {
+   "name": "Sella Chiara",
+   "got": 203.5,
+   "want": 206.5
+  },
+  {
+   "name": "Passo Nevoso",
+   "got": 244.3,
+   "want": 244.6
+  },
+  {
+   "name": "Forcella Rosa",
+   "got": 266.4,
+   "want": 274.3
+  },
+  {
+   "name": "Sella Grigia",
+   "got": 263.7,
+   "want": 264
+  },
+  {
+   "name": "Monte Grigio",
+   "got": 369.1,
+   "want": 376.9
+  }
+ ]
+}
