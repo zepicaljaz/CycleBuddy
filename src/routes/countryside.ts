@@ -134,7 +134,7 @@ export const COUNTRYSIDE: Readonly<Record<string, Countryside>> = {
   'heron-estuary': { fields: 0.5, crops: ['meadow', 'meadow', 'maize'], windTurbines: 6, powerLines: 2, powerLineEvery: LINES_HILLS },
   // The real-road loops that replaced the generated ones (2026-12-18): the same countryside as the loop each replaces.
   'alpe-du-geant': { fields: 0.3, crops: ALPINE, hayracks: 2, powerLines: 2, powerLineEvery: LINES_HIGH },  // replaces 'alpine'
-  'giant-of-provence': { fields: 0.5, crops: SOUTHERN, vineyards: 0.5, powerLines: 2, powerLineEvery: LINES_HILLS },  // replaces 'provence'
+  'giant-of-provence': { fields: 0.3, crops: SOUTHERN, vineyards: 0.5, powerLines: 2, powerLineEvery: LINES_HILLS },  // replaces 'provence'
   'dolomite-crown': { fields: 0.3, crops: ALPINE, powerLines: 2, powerLineEvery: LINES_HIGH },  // replaces 'dolomite'
   'pebble-shore': { fields: 0.3, crops: SOUTHERN, vineyards: 0.5, railway: true, powerLines: 2, powerLineEvery: LINES_HILLS },  // replaces 'riviera'
   'polder-lanes': { fields: 1, crops: NORTHERN, windTurbines: 8, railway: true, powerLines: 3, powerLineEvery: LINES_PLAIN },  // replaces 'lowlands'

@@ -133,6 +133,18 @@ function keepLargest(inside: Uint8Array, why: Uint8Array, nu: number, nv: number
     }
   }
 }
+/**
+ * No crop on a slope (Domen, 2026-12-18: a wheat field climbed a bank on Pebble Shore, its edge a cliff).
+ * A cell whose drawn ground (the mesh) falls more than `max` (rise over run, over 12 m) is not part of a
+ * field; a parcel that loses more than `maxLoss` of its cells that way is not laid at all. Mutable so the
+ * test can measure what the old rule allowed.
+ */
+/** Half the distance the slope is measured over, m. */
+const SLOPE_SPAN = 6;
+/** Within this distance of the road (m) one steep cell refuses the whole field. */
+const SLOPE_NEAR = 70;
+export const FIELD_SLOPE = { max: 0.2, maxLoss: 0.12 };
+
 /** All of a world's fields together, m² (about 60 ha: 2.5 m cells, a few hundred thousand triangles). */
 export const FIELD_AREA_BUDGET = 600000;
 
@@ -145,6 +157,14 @@ export class Fields {
   private readonly rng: () => number;
   /** How many fields were laid. */
   count = 0;
+  /** The steepest ground under any cell that was a candidate (rise over run), whether or not it was laid: what `FIELD_SLOPE` held back. */
+  steepest = 0;
+  /** The steepest ground under a cell that stays in a laid field, and the cells dropped for slope / looked at (tests). */
+  steepestLaid = 0;
+  /** Candidate cells by slope, 2 % a bucket (the last: 40 % and over). */
+  readonly slopeHist = new Float64Array(21);
+  droppedCells = 0;
+  candidateCells = 0;
   /** Field area laid so far, m² (`FIELD_AREA_BUDGET`). */
   area = 0;
   /** Each field's outline (x, z pairs), for tests and for what is placed after. */
@@ -352,6 +372,33 @@ export class Fields {
           }
         }
       }
+    }
+    // Slope: the drawn ground's fall over 2 x SLOPE_SPAN, both ways, at each cell's centre (a shorter span measures the facets of the mesh).
+    {
+      let before = 0;
+      let steep = 0;
+      for (let j = 0; j < nv; j++) {
+        for (let i = 0; i < nu; i++) {
+          const k = j * nu + i;
+          if (!inside[k]) continue;
+          before++;
+          const x = toX(u0 + (i + 0.5) * cu, v0 + (j + 0.5) * cv);
+          const z = toZ(u0 + (i + 0.5) * cu, v0 + (j + 0.5) * cv);
+          const slope = Math.hypot(this.h(x + SLOPE_SPAN, z) - this.h(x - SLOPE_SPAN, z), this.h(x, z + SLOPE_SPAN) - this.h(x, z - SLOPE_SPAN)) / (2 * SLOPE_SPAN);
+          this.slopeHist[Math.min(20, Math.floor(slope * 50))]++;
+          this.steepest = Math.max(this.steepest, slope);
+          // Where the rider sees it close (the band and the 15 m behind it) a field is whole or not laid: cells dropped there left steps in its edge.
+          if (slope > FIELD_SLOPE.max && dist[k] < SLOPE_NEAR) return false;
+          if (slope > FIELD_SLOPE.max) {
+            inside[k] = 0;
+            why[k] = OTHER;
+            steep++;
+          } else this.steepestLaid = Math.max(this.steepestLaid, slope);
+        }
+      }
+      this.droppedCells += steep;
+      this.candidateCells += before;
+      if (steep > before * FIELD_SLOPE.maxLoss) return false;
     }
     keepLargest(inside, why, nu, nv);
     cells = 0;

@@ -140,7 +140,8 @@ describe('generated worlds', () => {
       else expect(r.turbines.count).toBe(0);
       if ((cs.desertRocks ?? 0) > 0) expect(r.rocks.count).toBeGreaterThan(10);
       else expect(r.rocks.count).toBe(0);
-      if ((cs.fields ?? 0) > 0.3) expect(r.fields.count).toBeGreaterThan(2);
+      // Steep valleys keep few (no field on a slope, FIELD_SLOPE: 2026-12-18).
+      if ((cs.fields ?? 0) > 0.3) expect(r.fields.count).toBeGreaterThan(1);
       // Field edges run straight or follow the road, never in steps (Domen, 2026-12-16).
       expect(r.fields.jogs.length / 2, `${id}: steps in field edges`).toBe(0);
       if ((cs.hayracks ?? 0) > 0) expect(r.racks.count).toBeGreaterThan(0);
