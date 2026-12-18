@@ -37,7 +37,8 @@ export interface RideRegion {
 }
 
 /**
- * Invented loops replaced by real-road loops (2026-12-14 and 2026-12-18). Not offered anywhere a rider picks a road; the definitions stay because Career stages are still ridden on them.
+ * Invented loops replaced by real-road loops (2026-12-14 and 2026-12-18). Not offered anywhere a rider picks a road; the definitions stay so
+ * old rides and their analytics still open. Career rides the real loops instead (careerLoops.ts, since 2026-12-17).
  */
 export const RETIRED_ROUTES: ReadonlySet<string> = new Set(['cielo', 'twins', 'jura', 'savoy', 'hautecombe', 'lombardy', 'apennine', 'argent', 'pyrenees',
   'massif', 'hills', 'ardennes', 'oakwood', 'mistral', 'larch', 'cypress',

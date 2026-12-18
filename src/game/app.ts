@@ -39,7 +39,7 @@ import { progressFromRides, workoutKey } from '../training/progress';
 import { barsHtml, expandBlocks, formatSession, prescribedLoad } from '../training/workout';
 import { estimateLap, estimateTime } from './estimates';
 import { RideSession, type SessionMode } from './session';
-import { formatDate, raceById, raceDays, stageWindow } from '../career/calendar';
+import { careerRoadsReady, ensureCareerRoads, formatDate, raceById, raceDays, stageRoute, stageWindow } from '../career/calendar';
 import { startMateCount } from '../career/squad';
 import { teamCode } from '../career/teams';
 import { calendarChipClass, careerHtml, seasonUpdateHtml } from '../career/panel';
@@ -906,7 +906,8 @@ export class App {
     if (this.world) this.world.cameraMode = this.screen === 'garage' ? 'garage' : 'flyover';
     const views: Record<Screen, () => string> = {
       home: () => this.viewHome(),
-      career: () => careerHtml(this.career, this.profile.name || 'You'),
+      // Perf: many stages ride real loops, fetched on demand; the screens measure every stage, so they wait (bindCareer).
+      career: () => careerRoadsReady() ? careerHtml(this.career, this.profile.name || 'You') : '<div class="panel-body"><p class="muted">Loading the stage roads…</p></div>',
       free: () => this.viewFree(),
       race: () => this.viewRace(),
       pro: () => proRaceHtml(this.proChoice, this.profile.ftp / Math.max(30, this.profile.weightKg)),
@@ -3795,11 +3796,19 @@ export class App {
       const stage = race?.stages[Number(indexRaw)];
       if (!race || !stage) return;
       const span = stageWindow(stage);
-      drawClimbCard(canvas, getRoute(getRouteDef(span.routeId)), span.start, span.end, stagePrimes(stage, race.stages.length === 1), 0, span.reverse);
+      drawClimbCard(canvas, stageRoute(span.routeId), span.start, span.end, stagePrimes(stage, race.stages.length === 1), 0, span.reverse);
     });
   }
 
   private bindCareer(): void {
+    if (!careerRoadsReady()) {
+      void ensureCareerRoads()
+        .then(() => {
+          if (!this.session && this.screen === 'career') this.render();
+        })
+        .catch(() => toast('Could not load the stage roads. Check the connection.', 'error'));
+      return;
+    }
     requestAnimationFrame(() => this.paintCareerStages());
     const read = (key: string) => Number(this.panel.querySelector<HTMLInputElement>(`[data-career="${key}"]`)?.value);
     const riderSearch = this.panel.querySelector<HTMLInputElement>('[data-career="rider-search"]');

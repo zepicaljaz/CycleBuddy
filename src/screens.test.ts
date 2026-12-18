@@ -1,10 +1,10 @@
 // Every menu screen renders. Screens are HTML strings, so each one is built here with real
 // data (a fresh career, sample rides) and checked for the marks of a broken template:
 // "undefined", "NaN", "[object Object]", "Infinity", or an empty page.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { analyticsHtml, type AnalyticsPage, type AnalyticsState } from './analytics/view';
 import { Career } from './career/season';
-import { RACES } from './career/calendar';
+import { ensureCareerRoads, RACES } from './career/calendar';
 import { buildOffers } from './career/classify';
 import { ridersOf } from './career/roster';
 import { careerHtml, seasonUpdateHtml } from './career/panel';
@@ -125,6 +125,9 @@ describe('menu screens render', () => {
 });
 
 describe('career screens render', () => {
+  // Stages on the real Free ride loops need their files before they build.
+  beforeAll(() => ensureCareerRoads());
+
   it('team pick, before a career exists: how it works, teams, pace folded away, start', () => {
     const html = careerHtml(new Career());
     expectClean(html, 'career pick');

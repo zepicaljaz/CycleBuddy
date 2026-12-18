@@ -178,6 +178,7 @@ cyclebuddy/
 | `routes/retrace.ts` | Real roads: lays the way down onto the way up, so the road is drawn once |
 | `routes/definitions.ts`, `moreWorlds.ts`, `careerWorlds.ts` | Every loop's definition (sections, styles, towns) |
 | `routes/countryside.ts` | Which countryside objects each generated world and landscape loop has (fields, vineyards, hayracks, power lines, wind turbines, railway, desert rocks, sign style). See `docs/WORLD_OBJECTS.md` |
+| `routes/careerLoops.ts` | Career stages on the real Free ride loops (metre windows of one lap) |
 | `routes/flora.ts` | Tree sets per kind of world (Alps, Dolomites, Jura, Pyrenees, uplands, lowland, Mediterranean...): which Blender tree models a generated world grows |
 | `routes/regions.ts` | The six Free ride landscapes, the loops in each, and the Real climbs category |
 | `routes/sections.ts`, `grades.ts`, `types.ts`, `validate.ts` | Section shapes, gradient resolution, types, definition checks |
