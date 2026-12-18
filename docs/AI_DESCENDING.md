@@ -10,6 +10,8 @@ Status: research only, 2026-12-18. No code changed yet. Waiting for Domen's go-a
 3. **Hill Climb.** On a short descent inside the climb, the AI riders usually ride away.
 4. **Free ride, long descents.** Small groups merge into trains of 20+. The front riders pedal about
    3.4 W/kg, the riders behind show 0.0 W/kg and still follow easily.
+5. **Free ride, 56 kg rider.** Descending at 5.2 W/kg, a group whose front riders rode 4.8 W/kg passed.
+   Sitting in their draft at more W/kg than their front riders, you could not come past.
 
 ## How the AI moves today
 
@@ -125,6 +127,59 @@ Four things cause it:
    keep turning. What the tag shows is what a real rider would do there; the rider's own power is what is
    wrong.
 
+### Is the physics wrong? The formulas no, the descents yes
+
+The physics formulas give real-world numbers. A 72 kg rider on the flat rides 34.0 km/h at 200 W, 36.9 at
+250 W and 39.5 at 300 W, and coasts at 49 km/h on -5%, 63 km/h on -8% and 70 km/h on -10%. Online bike
+speed calculators with the same position give about the same.
+
+What is not real is the descent around the formulas. Four things make it too uniform, so groups glue
+together:
+
+1. **No corners.** Every descent is ridden flat out at top speed from top to bottom. That is exactly where
+   power counts least and weight and air drag count most. On a real descent every hairpin brings everyone
+   down to about 30 km/h. Accelerating out of it is where power, and W/kg, count most: the stronger rider
+   gains on every exit, and groups string out and break up.
+2. **Strangers tailgate** at 0.35-2.35 m and get 30-45% draft (`keepClear`, a rule, not physics).
+3. **One air drag for everyone**, which favours heavy riders and costs light ones.
+4. **AI pedal at 80 km/h.**
+
+3 km at -7% (time, lower is better):
+
+| | No corners | No corners, drag by size | Hairpin every 600 m, drag by size | Hairpin every 300 m, drag by size |
+|---|---|---|---|---|
+| You, 56 kg, 5.2 W/kg | 175.7 s | 169.6 s | 194.0 s | 218.2 s |
+| AI 75 kg, 4.8 W/kg | 158.8 s | 159.8 s | 188.0 s | 214.4 s |
+| AI 82 kg, 2.4 W/kg | **163.0 s** | 166.1 s | 196.7 s | 224.3 s |
+| You, 56 kg, coasting | 206.2 s | 198.0 s | 224.3 s | 249.4 s |
+
+Today, with no corners and one air drag for everyone, the 82 kg rider at 2.4 W/kg beats you at 5.2 W/kg by
+almost 13 s. With air drag by size the gap shrinks to 3.5 s. With hairpins every 300 m you beat him by 6 s,
+and you lose only 4 s to the 75 kg rider at 4.8 W/kg instead of 17 s. (The model corners at 30 km/h and
+brakes at 2.8 m/s², the game's own brake.)
+
+### Free ride: a 56 kg rider and a 4.8 W/kg group
+
+**W/kg decides climbs. On the flat and on descents, watts against air drag decide, plus weight downhill.**
+That is real cycling, not a bug: the AI at 4.8 W/kg and 75 kg push 360 W, and at 5.2 W/kg you push 291 W.
+You had the higher W/kg but 20% fewer watts. A real 56 kg rider is also passed by that group on a fast
+descent.
+
+The game makes it worse than real life, though:
+
+| Slope | You, 56 kg, 5.2 W/kg: today / drag by size | AI 66 kg, 4.8 W/kg | AI 72 kg, 4.8 W/kg | AI 78 kg, 4.8 W/kg |
+|---|---|---|---|---|
+| 0% | 39.4 / 40.5 | 40.4 / 40.8 | 41.5 / 41.5 | 42.6 / 42.3 |
+| -4% | 52.7 / 54.6 | 55.3 / 56.0 | 57.2 / 57.2 | 59.0 / 58.3 |
+| -8% | 64.7 / 67.3 | 68.6 / 69.6 | 71.1 / 71.1 | 73.5 / 72.6 |
+
+- At 56 kg the game gives you the air drag of a 72 kg rider (CdA 0.32). Scaled by size it would be about
+  0.293, which is worth 1-2.6 km/h to you. Of all players, you lose most to the one-drag-for-all rule.
+- In their draft you could not come past because `keepClear` also applies to you: behind a rider who is
+  not 0.35 m/s faster than you solo, your speed is capped at theirs. That part is fair. Out of the draft
+  you are 3-6 km/h slower than them, so a pass would not stick, and in real life you would be on the
+  brakes in their wheel. With corners, you would gain on them out of every hairpin.
+
 ### Career: the AI ride 0.46 m/s faster than their own physics on every descent
 
 North Week stage 3 (Slenaken, three 12% descents), full field of 140, seed 1. On every descent steeper
@@ -225,7 +280,25 @@ and height held fixed). A 85 kg rider gets about 0.34, a 60 kg rider 0.30.
   and a rider eased off in a train is not counted as pushing 5 W/kg.
 - Measure after: the share of held riders on the Alpine descent (32-38% today) and the biggest group size.
 
-### 5. Optional, not recommended yet
+### 5. Corners: everyone slows for hairpins and tight bends
+
+The route already stores the direction of the road every 2 m and marks hairpins (`Route.tx/tz`,
+`Route.hairpin`), so the bend radius can be read ahead.
+
+- Corner speed from the bend radius: `v = sqrt(a * R)`, with `a` the sideways grip a rider uses, about
+  0.6 g (a 31° lean). A 10 m hairpin gives about 28 km/h, a 30 m bend about 48 km/h, and gentle bends
+  change nothing. Worked out once per route into a speed table, not per step.
+- Everyone brakes ahead of the bend at the game's own brake (`BRAKE_DECEL`, 2.8 m/s²), the player
+  automatically too. You can still brake harder yourself. With a manual brake only, the AI would brake and
+  you would fly through, which is unfair both ways.
+- Career: the bunch's pace lock must respect the same table, or the pace lock drags riders through the
+  bend.
+- This is the change that makes descents feel like descents: power matters out of every bend, groups string
+  out, and a light, strong rider gains. It is also the biggest of these changes. Do it after fixes 1-4 and
+  measure again.
+- A HUD hint ("Hairpin, 28 km/h") is optional, so the slowdown does not come as a surprise.
+
+### 6. Optional, not recommended yet
 
 - **Tuck when coasting** (lower CdA, for example 0.27, when not pedalling above about 50 km/h, for the
   player and the AI). This is realistic, but it makes coasting nearly as fast as pedalling and so takes
