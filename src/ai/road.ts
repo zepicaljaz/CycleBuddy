@@ -1470,7 +1470,8 @@ export function shapeRoad(
       return slotOffset(at) + (at < LINE_LENGTH ? 0 : (rider.id % 5) * 0.17);
     };
     const head = noseAlong;
-    for (const rider of current) {
+    for (let ri = 0; ri < current.length; ri++) {
+      const rider = current[ri];
       // A rider easing up the last climb rides their own share of the pace, whoever's wheel they are on.
       const share = rider.climbShare ?? 1;
       let base = pace;
@@ -1493,7 +1494,16 @@ export function shapeRoad(
       if (!opening && !(orderedOn && rider.road?.teammate)) {
         if (rider === lead && rider !== nose) drift = 0.3;
         else if (rider === nose && rider !== lead) drift = -0.18;
-        else if (rider !== nose) drift = clamp((wantAlong - along(rider.s)) * 0.08, -0.2, 0.3);
+        else if (rider !== nose) {
+          // A rider with a hole in front of them on the flat (the wheel ahead more than 4 m away)
+          // rides back onto it at up to 0.8 m/s, as a real rider does with a short effort: at a
+          // fixed 0.3 m/s a 15 m gap behind the front rider stayed open for over a minute and read
+          // as a small break. Riders moving up through a closed bunch, and every climb, keep 0.3.
+          const behind = wantAlong - along(rider.s);
+          const hole = along(current[ri - 1].s) - along(rider.s) - (FILE_SPACING + 2);
+          const up = hole > 0 && slope(rider.s) < 0.03 ? 0.3 + clamp(hole * 0.1, 0, 0.5) : 0.3;
+          drift = clamp(behind * 0.08, -0.2, up);
+        }
         // The same few percent of the pace at any speed. A flat 0.2 m/s is nothing at 10 m/s and a tenth of the speed on a wall.
         drift *= clamp(base / DRIFT_PACE, 0.25, 1);
       }

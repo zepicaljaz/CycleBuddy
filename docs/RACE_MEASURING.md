@@ -95,6 +95,21 @@ the attacks of a finale are not counted as a break. The tables above were made b
 before-and-after comparison on the new stages, five seeds each, is in `docs/CAREER_RACING.md` under
 "What the measuring tool says".
 
+## After the real-road career and the hole fix (2026-12-18)
+
+Five seeds per stage, Shore road (Italy Tour 16), Autumn Classic, Colle di Vino (South Week 2) and
+Monte del Serpente (Spanish Tour 17). Before: the merged descending fix and real-road stages; after:
+the flat hole-closing rule (`docs/CAREER_RACING.md` → "The front of the bunch").
+
+| Stage | Break forms / wins, before → after | Splits on the last climb | Best finisher wins | Biggest 1 s speed change |
+|---|---|---|---|---|
+| Shore road (flat) | 0% / 0% → 0% / 0% | 0% → 0% | 0% → 0% (top three 60%) | 1.9 → 1.9 km/h |
+| Autumn Classic (hilly) | 60% / 0% → 60% / 0% | 40% → 40% | 60% → 60% | 3.4 → 3.5 km/h |
+| Colle di Vino (medium) | 0% / 60% → 0% / 40% | 100% → 100% | 100% → 100% | 8.1 → 7.7 km/h |
+| Monte del Serpente (mountain) | 80% / 80% → 80% / 80% | 80% → 80% | 60% → 40% (top three 100%) | 2.3 → 2.3 km/h |
+
+The Harbour Race check (gaps over 8 m in the first 16 riders) went from 10.8% (failing, limit 10%) to 6.8%.
+
 ## Limits
 
 - Three seeds on four stages is a first look, not a verdict. Use `MEASURE_SEEDS` for more.
