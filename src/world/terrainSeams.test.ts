@@ -5,7 +5,7 @@ import { getRoute, type Route } from '../routes/route';
 import { ensureAllTracks, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
 import { ChunkBuilder } from './terrainChunk';
-import { TerrainField } from './terrainField';
+import { CACHE_BUDGET, TerrainField } from './terrainField';
 
 // Real-road tracks load on demand in the game (routes/real/build.ts); this test builds them synchronously.
 await ensureAllTracks();
@@ -103,4 +103,23 @@ describe('terrain seams', () => {
       }
     }, 120_000);
   }
+
+  it("keeps a worker's memory bounded on a long hairpin road (the bank caches are dropped between chunks)", () => {
+    // Before (2026-12-18): 2.4 million cache entries, about 200 MB, after 12 near chunks on Passo Giau,
+    // in each terrain worker, growing for the whole ride.
+    const { route, field } = realField('stelvio-prato');
+    const builder = new ChunkBuilder(field, route.def.seed);
+    const seen = new Set<string>();
+    let most = 0;
+    for (let i = 0; i < route.count && seen.size < 10; i += 60) {
+      const x0 = Math.floor(route.x[i] / SIZE) * SIZE;
+      const z0 = Math.floor(route.z[i] / SIZE) * SIZE;
+      if (seen.has(`${x0},${z0}`)) continue;
+      seen.add(`${x0},${z0}`);
+      builder.build({ id: seen.size, x0, z0, size: SIZE, segs: SEGS, treeSpacing: 9, propDetail: 0, treeScale: 1 });
+      most = Math.max(most, field.cacheEntries());
+    }
+    // Without the trim: about 950 000 after twelve of these chunks. With it, one chunk's worth past the budget at most.
+    expect(most).toBeLessThan(CACHE_BUDGET * 2);
+  }, 120_000);
 });
