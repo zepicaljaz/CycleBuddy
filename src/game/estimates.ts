@@ -1,5 +1,5 @@
 import { makeBikeParams, steadySpeed } from '../physics/cycling';
-import type { Route } from '../routes/route';
+import { lapOrigin, type Route } from '../routes/route';
 
 /**
  * Estimated riding time between two route distances at a fraction of FTP. `s1` before `s0`
@@ -29,7 +29,7 @@ export function estimateLap(route: Route, ftp: number, massKg: number, intensity
   const step = 100;
   let t = 0;
   let travelled = 0;
-  let s = 0;
+  let s = lapOrigin(route, -1);
   while (travelled < route.length - 1e-6) {
     const d = Math.min(step, route.length - travelled);
     const s2 = route.wrap(s - d);

@@ -1461,7 +1461,24 @@ export function climbAlong(c: Pick<Climb, 'start' | 'length' | 'reverse'>, s: nu
 export function riddenClimbs(route: Route, reverse = false): Climb[] {
   if (!reverse) return route.climbs;
   const L = route.length;
-  return [...route.reverseClimbs].sort((a, b) => (L - a.start) % L - (L - b.start) % L || a.name.localeCompare(b.name));
+  const o = lapOrigin(route, -1);
+  const met = (c: Climb) => (((o - c.start) % L) + L) % L;
+  return [...route.reverseClimbs].sort((a, b) => met(a) - met(b) || a.name.localeCompare(b.name));
+}
+
+const origins = new WeakMap<Route, [number, number]>();
+
+/**
+ * Where a lap ridden this way round starts: the start line, or just below the climb it is partway
+ * up (`clearStart`). Profiles, the climb list and the start points all count from here.
+ */
+export function lapOrigin(route: Route, direction: number): number {
+  let o = origins.get(route);
+  if (!o) {
+    o = [clearStart(route, 0, 1).s, clearStart(route, 0, -1).s];
+    origins.set(route, o);
+  }
+  return direction < 0 ? o[1] : o[0];
 }
 
 /** Five free-ride starts: the loop start, plus feet and summits of climbs. */
@@ -1493,6 +1510,8 @@ export function routeStarts(route: Route, reverse = false): RouteStart[] {
   const L = route.length;
   // The lap's own start, unless that is partway up a climb: then just below it.
   const origin = clearStart(route, 0, dir);
+  /** Metres ridden from the lap's start to s. */
+  const ridden = (s: number) => ((((s - origin.s) * dir) % L) + L) % L;
   // Backwards, the named starts are the feet and summits of the reverse sides.
   const named: StartCandidate[] = climbsFor(route, dir).flatMap((c) => [
     { s: snapBottom(route, c.start, dir), kind: 'bottom' as const, climb: c.name },
@@ -1516,8 +1535,7 @@ export function routeStarts(route: Route, reverse = false): RouteStart[] {
   if (choices.length < 4) choices = awayFromOrigin(dedupeStarts([...named, ...extrema(route, 3, dir)], route.length, 250), 700);
   const spread = pickSpread(choices, route.length, 4);
   // Listed in the order the lap meets them.
-  if (reverse) spread.sort((a, b) => (L - a.s) % L - (L - b.s) % L);
-  const ridden = (s: number) => (reverse ? (L - s) % L : s);
+  spread.sort((a, b) => ridden(a.s) - ridden(b.s));
   const picked: StartCandidate[] = [{ s: origin.s, kind: 'bottom' as const, climb: origin.climb?.name }, ...spread];
   const counts = new Map<string, number>();
   const names = picked.map((c) => startName(c, Math.round(ridden(c.s) / 1000)));

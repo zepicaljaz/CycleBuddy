@@ -6,7 +6,9 @@ import { ensureAllTracks, realClimbRoute } from './real/build';
 import { REAL_CLIMBS } from './real/data';
 import { ensureAllLoops, ensureLoop, realLoopIds, realLoopRoute, realRouteIds } from './real/loops';
 import { RETIRED_ROUTES } from './regions';
-import { climbAlong, climbsFor, getRoute, REVERSE_SIDE_ID, REVERSE_SIDE_NAME, riddenClimbs, routeStarts, type Climb, type Route } from './route';
+import { onLapClimb } from '../ui/profileChart';
+import { rideBar } from '../ui/rideBar';
+import { climbAlong, climbsFor, getRoute, lapOrigin, REVERSE_SIDE_ID, REVERSE_SIDE_NAME, riddenClimbs, routeStarts, type Climb, type Route } from './route';
 
 const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
 
@@ -96,7 +98,9 @@ describe('reverse sides', () => {
     for (const { route } of all) {
       const list = riddenClimbs(route, true);
       const L = route.length;
-      for (let i = 1; i < list.length; i++) expect((L - list[i].start) % L).toBeGreaterThanOrEqual((L - list[i - 1].start) % L);
+      // Counted from where the reversed lap starts (`lapOrigin`).
+      const met = (c: Climb) => (((lapOrigin(route, -1) - c.start) % L) + L) % L;
+      for (let i = 1; i < list.length; i++) expect(met(list[i])).toBeGreaterThanOrEqual(met(list[i - 1]));
     }
   });
 
@@ -125,6 +129,26 @@ describe('reverse sides', () => {
     }
     // Passo del Cielo, Sella Ronda and more start their reversed lap partway up the far side of a col.
     expect(moved).toBeGreaterThan(10);
+  });
+
+  it('draws and lists a reversed lap from where it is ridden from', () => {
+    for (const { kind, route } of all) {
+      if (kind === 'real climb') continue;
+      for (const dir of [1, -1] as const) {
+        const origin = lapOrigin(route, dir);
+        const id = `${route.def.id} ${dir}`;
+        // The first start point, the profiles and the top bar all begin here, never on a climb.
+        expect(routeStarts(route, dir < 0)[0].s, id).toBeCloseTo(origin, 6);
+        expect(onLapClimb(route, route.wrap(origin + dir * 1), dir), id).toBe(false);
+        const bar = rideBar({ s: origin, length: route.length, direction: dir, name: '', lap: 1, climbs: [], elevationAt: () => 0, origin });
+        expect(bar.frac, id).toBe(0);
+        // The climb list starts with the first climb ridden from there.
+        const list = riddenClimbs(route, dir < 0);
+        if (!list.length) continue;
+        const ahead = (c: Climb) => (((c.start - origin) * dir) % route.length + route.length) % route.length;
+        expect(Math.min(...list.map(ahead)), id).toBe(ahead(list[0]));
+      }
+    }
   });
 });
 

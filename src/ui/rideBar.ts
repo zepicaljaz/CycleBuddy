@@ -69,7 +69,7 @@ export function climbProgress(climb: BarClimb, s: number, elevationAt: (s: numbe
 }
 
 /**
- * The top-of-screen bar. Forward, it is the lap from kilometre 0 and the next climb start.
+ * The top-of-screen bar. Forward, it is the lap from kilometre 0 (or `origin`) and the next climb start.
  * Turned around, the marker still moves to the right, and the climbs are the reverse sides
  * now ahead: pass the climbs of the way the rider faces (`climbsFor`).
  */
@@ -81,6 +81,8 @@ export function rideBar(args: {
   lap: number;
   climbs: BarClimb[];
   elevationAt: (s: number) => number;
+  /** Where the lap starts this way round (`lapOrigin`); 0, the start line, unless that is partway up a climb. */
+  origin?: number;
 }): RideBar {
   const s = wrapMetres(args.s, args.length);
   const climb = climbAhead(args.climbs, s, args.length);
@@ -93,11 +95,12 @@ export function rideBar(args: {
     };
   }
   const next = nearest(args.climbs, (c) => distanceAhead(s, c.start, args.length, args.direction));
-  let toFinish = distanceAhead(s, 0, args.length, args.direction);
+  const origin = args.origin ?? 0;
+  let toFinish = distanceAhead(s, origin, args.length, args.direction);
   if (toFinish < 1) toFinish = args.length;
   return {
     title: `${args.name} · Lap ${args.lap}`,
-    frac: args.direction < 0 ? (args.length - s) / args.length : s / args.length,
+    frac: (args.length - toFinish) / args.length,
     detail: next
       ? `Next climb: ${next.climb.name} in ${(next.distance / 1000).toFixed(1)} km`
       : `${(toFinish / 1000).toFixed(1)} km to lap finish`,

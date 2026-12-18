@@ -2,7 +2,7 @@ import { ROAD_GROUP_M } from '../ai/road';
 import type { Racer, RideSim } from '../ai/peloton';
 import type { DeviceManager } from '../ble/devices';
 import type { RideSession } from '../game/session';
-import { climbsFor } from '../routes/route';
+import { climbsFor, lapOrigin } from '../routes/route';
 import type { RideCamera, RideMap } from '../storage/types';
 import { ftpFromTwentyMinutes } from '../training/ftp';
 import { barsHtml } from '../training/workout';
@@ -292,6 +292,7 @@ export class Hud {
         lap: session.lap,
         climbs: climbsFor(route, p.direction),
         elevationAt: (at) => route.elevationAt(at),
+        origin: lapOrigin(route, p.direction),
       });
       this.text('#h-title', bar.title);
       this.style('#h-bar', 'width', `${bar.frac * 100}%`);
@@ -336,7 +337,10 @@ export class Hud {
       this.text('#h-elev-b', `${Math.round(low)} m`);
     } else {
       markers.push({ s, color: '#ff7f2a', size: 5 });
-      this.chart.draw(route, 0, route.length, markers, { wrap: true, reverse: p.direction < 0 });
+      // The lap from where it is ridden from (`lapOrigin`): backwards that can be below a climb, not the line.
+      const origin = lapOrigin(route, p.direction);
+      if (p.direction < 0) this.chart.draw(route, origin - route.length, origin, markers, { wrap: true, reverse: true });
+      else this.chart.draw(route, origin, origin + route.length, markers, { wrap: true });
       this.text('#h-gaps', '');
       this.text('#h-elev-a', `Lap ${session.lap}`);
       this.text('#h-elev-b', `${(route.length / 1000).toFixed(1)} km`);

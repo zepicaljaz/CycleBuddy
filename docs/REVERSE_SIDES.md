@@ -46,7 +46,11 @@ the metres ridden up either kind of climb, across the start line too.
   join that climb partway up, so it could not be timed. The reversed lap starts instead just below
   that side's foot ("Below <climb> – Reverse side", 150 m before it, or half way back to the
   summit before it when that is closer). `clearStart` in `route.ts` does it, for every start point
-  either way round. A climb joined partway up (after turning around, say) is never timed: its clock
+  either way round. Everything about the reversed lap counts from that point (`lapOrigin`): the
+  route card's and the loading screen's profiles, the ride's lap profile, the top bar's progress
+  and "km to lap finish", the climb list on the route card, the start points' kilometres and the
+  lap time estimate. So the profile begins below the first climb and no climb is drawn in two
+  pieces at the chart's ends. A climb joined partway up (after turning around, say) is never timed: its clock
   starts only at its foot.
 - **Hill climb:** reverse sides of 2.5 km or more are races of their own, run against the lap
   (`climb.end = start - length`; the start grid faces the race direction).

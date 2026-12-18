@@ -4,7 +4,7 @@ import { planTowns } from '../world/scenery';
 import { ROUTES } from './definitions';
 import { RIDE_REGIONS } from './regions';
 import { estimateLap, estimateTime } from '../game/estimates';
-import { Route, ROUTE_DS, riddenClimbs, routeStarts } from './route';
+import { lapOrigin, Route, ROUTE_DS, riddenClimbs, routeStarts, type Climb } from './route';
 
 describe('routes', () => {
   for (const def of ROUTES) {
@@ -68,7 +68,8 @@ describe('routes', () => {
           expect(route.elevationAt(c.end) - route.elevationAt(c.start)).toBeCloseTo(c.gain, 0);
         }
         const L = route.length;
-        for (let i = 1; i < back.length; i++) expect((L - back[i].start) % L).toBeGreaterThanOrEqual((L - back[i - 1].start) % L);
+        const met = (c: Climb) => (((lapOrigin(route, -1) - c.start) % L) + L) % L;
+        for (let i = 1; i < back.length; i++) expect(met(back[i])).toBeGreaterThanOrEqual(met(back[i - 1]));
         const forwardLap = estimateLap(route, 230, 72, 0.72);
         const reverseLap = estimateLap(route, 230, 72, 0.72, true);
         expect(forwardLap).toBeCloseTo(estimateTime(route, 0, route.length, 230, 72, 0.72), 4);
