@@ -163,7 +163,7 @@ describe('reverse sides', () => {
     expect(grigio.side!.length).toBeLessThan(8000);
     expect(grigio.side!.avgGrade).toBeGreaterThan(0.07);
     // The road climbs 29 m on past the summit, then drops 200 m: the side tops out up there.
-    const falaise = find('Normandy Coast', 'Cap de Falaise');
+    const falaise = find('Spruce Rim', 'Rim Climb');
     expect(falaise.side).toBeDefined();
     expect(falaise.side!.summitElevation).toBeGreaterThan(falaise.c.summitElevation + 20);
   });

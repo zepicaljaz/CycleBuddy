@@ -2,7 +2,8 @@ import type { StageSegment } from './careerWorlds';
 
 /**
  * Career stages on the real Free ride loops (routes/real/loops.ts). These loops replaced the
- * invented worlds the stages used to ride (regions.ts `RETIRED_ROUTES`, decided 2026-12-17).
+ * invented worlds the stages used to ride (regions.ts `RETIRED_ROUTES`, decided 2026-12-17; the
+ * 13 replaced on 2026-12-18 followed, see below).
  *
  * A stage is a stretch of one lap, `fromM` to `toM` in metres. It never crosses the loop's start
  * line: the race code expects the finish further along the road than the start. Summit finishes
@@ -86,6 +87,45 @@ const gyp = loop('gypsum-gulches');
 // descent 46.9.
 const vin = loop('vintner-hills');
 
+// The 13 invented loops Free ride replaced on 2026-12-18 were laid on real roads with the old loop's
+// length and side profile, so their stages moved across unchanged: each window is the old one,
+// carried over climb by climb (every old climb's foot and top land on the new climb's foot and
+// top, the road between scaled to fit). Same segment ids and kinds; a stage named after a climb
+// takes the new climb's name.
+// Polder Lanes (was Lowlands), 46.5 km: flat 0, Harbour Rise 22.5 (1.6 km, 60 m), Dike Top 25.9
+// (1.5 km, 60 m), flat to the line.
+const pol = loop('polder-lanes');
+// Dolomite Crown, 72.0 km: valley 0 (27.5 km), Sella Chiara 27.5 (3.2 km, 203 m), Passo Nevoso
+// 37.2 (3.6 km, 247 m), Forcella Rosa 48.4 (3.8 km, 268 m), Sella Grigia 54.7 (3.6 km, 265 m),
+// Monte Grigio 60.7 (4.8 km, 369 m), descent 65.5.
+const dol = loop('dolomite-crown');
+// Flanders Lanes, 51.7 km: Berg van Zand 4.9, Muur van Kerk 8.3, Kop van Eik 12.2, Paterheuvel
+// 16.1, Oude Kassei 20.4, Kapelberg 24.2 (0.6 to 1.2 km, 55 to 81 m each), lanes to the line.
+const fla = loop('flanders-lanes');
+// Almond Coast (was Levante), 77.9 km: coast 0, Col del Far 18.7 (5.5 km, 369 m), Costa Alta 27.0
+// (4.1 km, 277 m), coast 31.1, Cap de Marina 52.3 (3.9 km, 281 m), coast 56.1.
+const alm = loop('almond-coast');
+// Spruce Rim (was Normandy), 66.6 km: flat 0, Spruce Ridge 24.3 (2.5 km, 156 m), Rim Climb 41.5
+// (2.7 km, 185 m), flat 44.2.
+const rim = loop('spruce-rim');
+// Cypress Ridges (was Tuscany), 65.2 km: valley 0, Poggio Alto 23.1 (2.8 km, 186 m), Colle di
+// Vino 40.7 (3.5 km, 240 m), valley 44.2.
+const cyp = loop('cypress-ridges');
+// Wall Lanes (was Limburg), 60.6 km: ten 500 m walls of 37 to 50 m: Mergelwand 5.6, Kalkberg 6.6,
+// Heuvelwand 7.5, Akkerberg 18.8, Leemberg 23.0, Wijnberg 33.7, Beekwand 34.6, Molenberg 35.5,
+// Bronberg 46.4, Kruisberg 49.8.
+const wall = loop('wall-lanes');
+// Gritstone Circuit (was Condroz), 41.2 km: Gritstone Wall 6.3 (0.3 km, 27 m), Moor Edge 12.5
+// (0.6 km, 42 m), Cairn Ramp 27.6 (0.5 km, 42 m), Heather Rise 28.6 (1.6 km, 77 m).
+const grit = loop('gritstone-circuit');
+// Headland Run (was Corsica), 67.0 km: ten short capes: Cape Rise 4.7, Punta Brava 5.5, Cove Wall
+// 17.4, Lighthouse Ramp 20.9, Cliff Road 28.1, Gull Rise 39.4, Quarry Wall 39.9, Sea Pass 48.2,
+// Bell Cape 51.3, Dune Kicker 57.2 (0.3 to 0.8 km, 22 to 52 m each).
+const head = loop('headland-run');
+// Timber Ramps (was Eifel), 49.0 km: eight ramps of 13 to 37 m: Honberg 4.6, Pinnerberg 5.1,
+// Wolfsberg 14.7, Krausberg 17.9, Muhlenberg 23.9, Hochstein 24.6, Drachenberg 36.2, Kasberg 38.5.
+const tim = loop('timber-ramps');
+
 export const LOOP_SEGMENTS: StageSegment[] = [
   lav('lav-tt', 3500, 8500, 'tt', 'sprint', 'Town time trial'),
   lav('lav-moulin', 0, 21896, 'road', 'hill', 'Cote du Vieux Moulin'),
@@ -163,4 +203,63 @@ export const LOOP_SEGMENTS: StageSegment[] = [
   gyp('gyp-run', 15500, 30556, 'road', 'sprint', 'Gypsum desert'),
 
   vin('vin-campanile', 22200, 53808, 'road', 'hill', 'Bric del Campanile'),
+
+  pol('low-tt', 0, 4415, 'tt', 'sprint', 'Harbour time trial'),
+  pol('low-a', 4415, 22534, 'road', 'sprint', 'Plain of the north'),
+  pol('low-b', 29059, 46522, 'road', 'sprint', 'Dike road'),
+
+  dol('dol-tt', 0, 4721, 'tt', 'sprint', 'Lake time trial'),
+  dol('dol-valley', 4721, 22657, 'road', 'sprint', 'Crown valley'),
+  dol('dol-nevoso', 22657, 40832, 'road', 'hill', 'Passo Nevoso'),
+  dol('dol-rosa', 33038, 52132, 'road', 'hill', 'Forcella Rosa'),
+  dol('dol-grigio', 48354, 65542, 'road', 'mountain', 'Monte Grigio'),
+
+  fla('fla-monument', 0, 28899, 'road', 'sprint', 'Bergs to the square'),
+  fla('fla-berg', 5820, 24848, 'road', 'hill', 'Kapelberg'),
+  fla('fla-semi', 8838, 36980, 'road', 'sprint', 'Lanes of the south'),
+  fla('fla-north', 32238, 51742, 'road', 'sprint', 'North lanes'),
+
+  alm('lev-coast', 0, 18738, 'road', 'sprint', 'Sea road'),
+  alm('lev-far', 13023, 31144, 'road', 'hill', 'Col del Far'),
+  alm('lev-town', 33973, 52252, 'road', 'sprint', 'Bay town'),
+  alm('lev-bay', 60136, 77894, 'road', 'sprint', 'Long bay'),
+
+  rim('nor-tt', 0, 5164, 'tt', 'sprint', 'Forest time trial'),
+  rim('nor-sprint', 5164, 24250, 'road', 'sprint', 'Rim run-in'),
+  rim('nor-falaise-tt', 41504, 44230, 'tt', 'mountain', 'Rim Climb'),
+  // Ends 1.6 km sooner on the flat than the carried-over 54390: the real road climbs a little less
+  // here, and the stage keeps its medium band (about 156 m per 10 km, as before).
+  rim('nor-hilly', 24250, 52810, 'road', 'hill', 'After the Rim Climb'),
+  rim('nor-coast', 47753, 66586, 'road', 'sprint', 'Rim road'),
+
+  cyp('tus-tt', 0, 4948, 'tt', 'sprint', 'Town time trial'),
+  cyp('tus-sprint', 4948, 23056, 'road', 'sprint', 'Vineyard run-in'),
+  cyp('tus-poggio', 4948, 25856, 'road', 'hill', 'Poggio Alto'),
+  cyp('tus-hill', 23056, 44238, 'road', 'hill', 'Colle di Vino'),
+  cyp('tus-home', 48026, 65172, 'road', 'sprint', 'Home straight'),
+
+  wall('lim-early', 0, 19276, 'road', 'hill', 'Akkerberg'),
+  wall('lim-chain', 0, 23522, 'road', 'hill', 'Leemberg'),
+  wall('lim-bergs', 13947, 35994, 'road', 'hill', 'Molenberg'),
+  wall('lim-slena', 29251, 50306, 'road', 'hill', 'Kruisberg'),
+  wall('lim-south', 24025, 56346, 'road', 'hill', 'Southern walls'),
+  wall('lim-late', 36492, 60568, 'road', 'hill', 'Bronberg'),
+
+  grit('con-all', 0, 30206, 'road', 'hill', 'Heather Rise'),
+  grit('con-early', 0, 27610, 'road', 'hill', 'Moor Edge'),
+  grit('con-late', 13688, 31902, 'road', 'hill', 'Heather Rise'),
+  grit('con-trio', 6951, 31902, 'road', 'hill', 'After Heather Rise'),
+  grit('con-home', 20171, 41152, 'road', 'hill', 'Home ramps'),
+
+  head('cor-north', 0, 28096, 'road', 'hill', 'Northern capes'),
+  head('cor-cape', 12777, 29625, 'road', 'hill', 'Cape ramps'),
+  head('cor-pair', 21967, 48186, 'road', 'hill', 'Cliff Road and Quarry Wall'),
+  head('cor-south', 41181, 57672, 'road', 'hill', 'Southern capes'),
+  head('cor-east', 49034, 67022, 'road', 'hill', 'Dune Kicker'),
+
+  tim('eif-east', 0, 17912, 'road', 'hill', 'Eastern ramps'),
+  tim('eif-north', 0, 23932, 'road', 'hill', 'Northern ramps'),
+  tim('eif-mid', 5861, 31791, 'road', 'hill', 'Middle ramps'),
+  tim('eif-south', 18352, 49014, 'road', 'hill', 'Southern ramps'),
+  tim('eif-west', 25592, 49014, 'road', 'hill', 'Western ramps'),
 ];

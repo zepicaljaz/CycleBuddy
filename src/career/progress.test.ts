@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { canEnter, RACES } from './calendar';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { canEnter, ensureCareerRoads, RACES } from './calendar';
 import { CONT_OFFER_WEIGHT, cybPoints, PRO_OFFER, WORLD_OFFER } from './classify';
 import { bookFor, careerTotals, contractProgress, racePayout, rankIn, rankTop, seasonProgress, standingIn } from './progress';
 import { Career } from './season';
@@ -18,6 +18,9 @@ function rideOpeningClassic(career: Career, playerTime: number): void {
   });
   career.commit([row('other', 'A. Rider', 90), row('player', 'You', playerTime, true)]);
 }
+
+// Simulating a skipped race measures its stage, which rides a real loop.
+beforeAll(() => ensureCareerRoads());
 
 describe('contract progress', () => {
   it('starts a Continental rider at zero, with the Pro offer next', () => {

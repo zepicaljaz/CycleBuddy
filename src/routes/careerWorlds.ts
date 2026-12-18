@@ -355,26 +355,6 @@ export type StageSegment = SegmentBase & (
 );
 
 export const STAGE_SEGMENTS: StageSegment[] = [
-  { id: 'low-tt', world: 'lowlands', from: 0, to: 0, kind: 'tt', finish: 'sprint', name: 'Harbour time trial' },
-  { id: 'low-a', world: 'lowlands', from: 1, to: 3, kind: 'road', finish: 'sprint', name: 'Plain of the north' },
-  { id: 'low-b', world: 'lowlands', from: 8, to: 10, kind: 'road', finish: 'sprint', name: 'Dike road' },
-
-  { id: 'dol-tt', world: 'dolomite', from: 0, to: 0, kind: 'tt', finish: 'sprint', name: 'Lake time trial' },
-  { id: 'dol-nevoso', world: 'dolomite', from: 4, to: 8, kind: 'road', finish: 'hill', name: 'Passo Nevoso' },
-  { id: 'dol-rosa', world: 'dolomite', from: 7, to: 11, kind: 'road', finish: 'hill', name: 'Forcella Rosa' },
-  { id: 'dol-valley', world: 'dolomite', from: 1, to: 3, kind: 'road', finish: 'sprint', name: 'Crown valley' },
-  { id: 'dol-grigio', world: 'dolomite', from: 11, to: 15, kind: 'road', finish: 'mountain', name: 'Monte Grigio' },
-
-  { id: 'fla-monument', world: 'flanders', from: 0, to: 12, kind: 'road', finish: 'sprint', name: 'Bergs to the square' },
-  { id: 'fla-berg', world: 'flanders', from: 2, to: 11, kind: 'road', finish: 'hill', name: 'Kapelberg' },
-  { id: 'fla-semi', world: 'flanders', from: 4, to: 14, kind: 'road', finish: 'sprint', name: 'Lanes of the south' },
-  { id: 'fla-north', world: 'flanders', from: 14, to: 17, kind: 'road', finish: 'sprint', name: 'North lanes' },
-
-  { id: 'lev-coast', world: 'levante', from: 0, to: 2, kind: 'road', finish: 'sprint', name: 'Sea road' },
-  { id: 'lev-far', world: 'levante', from: 2, to: 5, kind: 'road', finish: 'hill', name: 'Col del Far' },
-  { id: 'lev-town', world: 'levante', from: 7, to: 9, kind: 'road', finish: 'sprint', name: 'Bay town' },
-  { id: 'lev-bay', world: 'levante', from: 12, to: 14, kind: 'road', finish: 'sprint', name: 'Long bay' },
-
   { id: 'lake-loop', world: 'lake', from: 0, to: 6, kind: 'road', finish: 'sprint', name: 'Mirror Lake' },
 ];
 

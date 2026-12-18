@@ -115,13 +115,7 @@ const WORLDS: Spec[] = [
       down(3.4, 6.6),
       flat(6.5), flat(6.2), flat(5.6),
     ],
-    segments: [
-      { id: 'nor-tt', from: 0, to: 0, kind: 'tt', finish: 'sprint', name: 'Sea-front time trial' },
-      { id: 'nor-falaise-tt', from: 8, to: 8, kind: 'tt', finish: 'mountain', name: 'Cap de Falaise' },
-      { id: 'nor-sprint', from: 1, to: 3, kind: 'road', finish: 'sprint', name: 'Normandy run-in' },
-      { id: 'nor-hilly', from: 4, to: 10, kind: 'road', finish: 'hill', name: 'After Cap de Falaise' },
-      { id: 'nor-coast', from: 10, to: 12, kind: 'road', finish: 'sprint', name: 'Cliff road' },
-    ],
+    segments: [],
   },
   {
     id: 'brittany',
@@ -317,13 +311,7 @@ const WORLDS: Spec[] = [
       down(4, 6.4),
       flat(6.4), flat(6.2), flat(5.6),
     ],
-    segments: [
-      { id: 'tus-tt', from: 0, to: 0, kind: 'tt', finish: 'sprint', name: 'Town time trial' },
-      { id: 'tus-sprint', from: 1, to: 3, kind: 'road', finish: 'sprint', name: 'Vineyard run-in' },
-      { id: 'tus-poggio', from: 1, to: 4, kind: 'road', finish: 'hill', name: 'Poggio Alto' },
-      { id: 'tus-hill', from: 4, to: 8, kind: 'road', finish: 'hill', name: 'Colle di Vino' },
-      { id: 'tus-home', from: 10, to: 12, kind: 'road', finish: 'sprint', name: 'Home straight' },
-    ],
+    segments: [],
   },
   {
     id: 'apennine',
@@ -513,14 +501,7 @@ const WORLDS: Spec[] = [
       drop(0.5, 9.2),
       flat(5.6), flat(4.2),
     ],
-    segments: [
-      { id: 'lim-early', from: 0, to: 9, kind: 'road', finish: 'hill', name: 'Rasberg' },
-      { id: 'lim-chain', from: 0, to: 12, kind: 'road', finish: 'hill', name: 'Gulperberg' },
-      { id: 'lim-bergs', from: 8, to: 20, kind: 'road', finish: 'hill', name: 'Camerig' },
-      { id: 'lim-slena', from: 15, to: 27, kind: 'road', finish: 'hill', name: 'Slenaken' },
-      { id: 'lim-south', from: 14, to: 29, kind: 'road', finish: 'hill', name: 'Limburg bergs' },
-      { id: 'lim-late', from: 22, to: 30, kind: 'road', finish: 'hill', name: 'Wijlreberg' },
-    ],
+    segments: [],
   },
   {
     id: 'condroz',
@@ -549,13 +530,7 @@ const WORLDS: Spec[] = [
       drop(1.55, 4.8),
       flat(6), flat(3.1),
     ],
-    segments: [
-      { id: 'con-all', from: 0, to: 10, kind: 'road', finish: 'hill', name: 'Côte d\'Esneux' },
-      { id: 'con-early', from: 0, to: 7, kind: 'road', finish: 'hill', name: 'Côte de Trixhe' },
-      { id: 'con-late', from: 6, to: 11, kind: 'road', finish: 'hill', name: 'Côte d\'Esneux' },
-      { id: 'con-trio', from: 3, to: 11, kind: 'road', finish: 'hill', name: 'After Esneux' },
-      { id: 'con-home', from: 7, to: 13, kind: 'road', finish: 'hill', name: 'Home ramps' },
-    ],
+    segments: [],
   },
   {
     id: 'corsica',
@@ -602,13 +577,7 @@ const WORLDS: Spec[] = [
       drop(0.5, 9),
       flat(6), flat(3.3),
     ],
-    segments: [
-      { id: 'cor-north', from: 0, to: 12, kind: 'road', finish: 'hill', name: 'Northern capes' },
-      { id: 'cor-cape', from: 6, to: 14, kind: 'road', finish: 'hill', name: 'Cape ramps' },
-      { id: 'cor-pair', from: 12, to: 21, kind: 'road', finish: 'hill', name: 'Serra and Nonza' },
-      { id: 'cor-south', from: 21, to: 28, kind: 'road', finish: 'hill', name: 'Southern capes' },
-      { id: 'cor-east', from: 24, to: 31, kind: 'road', finish: 'hill', name: 'Côte de Luri' },
-    ],
+    segments: [],
   },
   {
     id: 'eifel',
@@ -648,13 +617,7 @@ const WORLDS: Spec[] = [
       drop(0.2, 7.4),
       flat(5.4), flat(4.8),
     ],
-    segments: [
-      { id: 'eif-north', from: 0, to: 12, kind: 'road', finish: 'hill', name: 'Northern ramps' },
-      { id: 'eif-mid', from: 5, to: 17, kind: 'road', finish: 'hill', name: 'Middle ramps' },
-      { id: 'eif-south', from: 12, to: 25, kind: 'road', finish: 'hill', name: 'Southern ramps' },
-      { id: 'eif-west', from: 17, to: 25, kind: 'road', finish: 'hill', name: 'Western ramps' },
-      { id: 'eif-east', from: 0, to: 9, kind: 'road', finish: 'hill', name: 'Eastern ramps' },
-    ],
+    segments: [],
   },
   {
     id: 'hautecombe',
