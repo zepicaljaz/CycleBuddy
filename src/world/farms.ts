@@ -5,74 +5,23 @@ import { building } from './buildings';
 import { placement, v3 } from './geometry';
 import { flume, waterWheel, windmillSails, windmillTower, WINDMILL_HUB } from './mills';
 import { material } from './materials';
-import { drape } from './props';
 import { EDGE, Frame, FRONT, patch, type Site } from './site';
 import type { Junction, TownSpan } from './scenery';
+import type { CropKind } from '../routes/countryside';
+import type { Fields } from './fields';
 import { parkedTractor, TractorRig } from './tractor';
 import { parkedMotorhome } from './motorhome';
 
-const WHEAT = 0xc4a84a;
-const GREEN = 0x5a8a3a;
-const PLOUGH = 0x6b4a32;
-const VINE = 0x3d5c28;
 const GRAVEL = 0x9a8c78;
-const CROPS = [WHEAT, GREEN, PLOUGH, VINE];
-/** Fallow desert plots: straw, dust, rust soil, pale sand. */
-const DESERT_CROPS = [0xd2b07a, 0xc49558, 0xa56a3a, 0xe0c896];
+/** The farm's own field starts this far behind the front of its yard. */
+const YARD = 20;
 
 function inTown(towns: TownSpan[], s: number, pad: number): boolean {
   return towns.some((t) => s >= t.s0 - pad && s <= t.s1 + pad);
 }
 
-function fieldPatch(site: Site, s: number, side: 1 | -1, lat0: number, lat1: number, along: number, color: number, rows = false): boolean {
-  const f = new Frame(site, s, side);
-  const samples: [number, number][] = [];
-  for (let u = 0; u <= 4; u++) {
-    for (let v = 0; v <= 3; v++) {
-      const d = lat0 + ((lat1 - lat0) * v) / 3;
-      const w = ((u / 4) - 0.5) * along;
-      const x = f.x(d, w);
-      const z = f.z(d, w);
-      const h = site.ground(x, z);
-      if (site.field.onLake(x, z) || site.field.blocksProp(x, z)) return false;
-      if (site.water !== null && h < site.water + 1.4) return false;
-      if (Math.abs(h - f.y) > 0.12 * d + 2.2) return false;
-      samples.push([x, z]);
-    }
-  }
-  if (!site.freeStrip(s - along / 2, s + along / 2, lat0, lat1, side)) return false;
-  site.occupyStrip(s - along / 2, s + along / 2, lat0, lat1, side, 2);
-  const spanLat = Math.abs(lat1 - lat0);
-  const nu = Math.max(10, Math.ceil(along / 4));
-  const nv = Math.max(6, Math.ceil(spanLat / 4));
-  // Cover this cell, so a terrain vertex inside the crop cannot stand above it.
-  const cover = Math.hypot(along / nu, spanLat / nv) + 1;
-  const geom = drape(site.field, nu, nv, (u, v) => {
-    const d = lat0 + v * (lat1 - lat0);
-    const w = (u - 0.5) * along;
-    return [f.x(d, w), f.z(d, w)];
-  }, 0.1, undefined, cover);
-  site.add(geom, color, 'ground', rows ? 0.08 : 0.04, 0.4);
-  if (rows && color === VINE) {
-    for (let i = 1; i < 8; i++) {
-      const w = (i / 8 - 0.5) * along * 0.9;
-      site.add(
-        drape(site.field, 8, 1, (u) => {
-          const d = lat0 + 2 + u * (lat1 - lat0 - 4);
-          return [f.x(d, w), f.z(d, w)];
-        }, 0.16, undefined, 6),
-        0x2f4a20,
-        'foliage',
-        0.05,
-        0,
-      );
-    }
-  }
-  void samples;
-  return true;
-}
-
-function gravelLane(site: Site, s: number, side: 1 | -1, end: number): void {
+/** A gravel lane from the road's edge out to `end` (lateral metres), opening the verge there. */
+export function gravelLane(site: Site, s: number, side: 1 | -1, end: number): void {
   site.openAt(side, s - 2, s + 2);
   const f = new Frame(site, s, side);
   const yAt = (d: number, w: number) => Math.max(site.ground(f.x(d, w), f.z(d, w)) + 0.03, lerp(f.y + 0.01, site.ground(f.x(end, 0), f.z(end, 0)) + 0.03, smoothstep(EDGE, end, d)));
@@ -88,10 +37,13 @@ function gravelLane(site: Site, s: number, side: 1 | -1, end: number): void {
   );
 }
 
-/** Farms on the flatter valley floor: mixed fields, a yard, a mill and a working tractor. */
-export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[]): void {
+/**
+ * Farms on the flatter valley floor: a yard, a mill and a tractor ploughing the farm's own field,
+ * with a crop field beside it (fields.ts). The old flat-coloured plots under the mill are gone
+ * (Domen, 2026-12-16): the farm's land is drawn by `Fields` where the world has crops.
+ */
+export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[], fields?: Fields, crops?: readonly CropKind[], real = false): void {
   const { route, rng } = site;
-  const crops = route.def.scenery.biome === 'desert' ? DESERT_CROPS : CROPS;
   const treeline = route.def.scenery.treeline;
   let next = 1400;
   let farms = 0;
@@ -109,12 +61,19 @@ export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[])
     const lat0 = FRONT + 8;
     const lat1 = lat0 + 28 + rng() * 18;
     const along = 42 + rng() * 28;
-    const crop = crops[Math.floor(rng() * crops.length)];
-    if (!fieldPatch(site, next, side, lat0, lat1, along, crop, crop === VINE || rng() < 0.4)) {
+    // The farm's own land: ploughed where the tractor works, a crop beside it. Without crops
+    // (desert, moor) the yard stands in the grass, as before, on even ground only.
+    if (fields && crops?.length) {
+      // Behind the yard (houses, barn and silo stand in its first 18 m).
+      if (!fields.rect(next, side, lat0 + YARD, lat1 + YARD, along, 'plough')) {
+        next += 420;
+        continue;
+      }
+      if (rng() < 0.7) fields.rect(next + along * 0.85 + 3, side, lat0 + YARD, lat1 + YARD - 4, along * 0.7, crops[Math.floor(rng() * crops.length)]);
+    } else if (!site.freeStrip(next - along / 2, next + along / 2, lat0 + YARD, lat1 + YARD, side)) {
       next += 420;
       continue;
-    }
-    if (rng() < 0.7) fieldPatch(site, next + along * 0.55, side, lat0, lat1 - 4, along * 0.7, crops[Math.floor(rng() * crops.length)], rng() < 0.5);
+    } else site.occupyStrip(next - along / 2, next + along / 2, lat0 + YARD, lat1 + YARD, side, 2);
     gravelLane(site, next, side, lat0 + 4);
     const yardS = next + (rng() - 0.5) * 10;
     const barn = building('barn', Math.floor(rng() * 4));
@@ -123,7 +82,7 @@ export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[])
     site.put(farmhouse, yardS, side, lat0 + 2, { bury: 1.3 });
     site.put(barn, yardS + 14, side, lat0 + 10, { bury: 1.2 });
     site.put(silo, yardS + 20, side, lat0 + 8, { bury: 1 });
-    {
+    if (levelPad(site, yardS + 8, side, lat0 + 6)) {
       const p = site.at(yardS + 8, side * (lat0 + 6));
       site.props.place(parkedTractor(Math.floor(rng() * 4)), placement(p.x, site.ground(p.x, p.z), p.z, site.facing(yardS, side) + 0.4));
     }
@@ -132,7 +91,7 @@ export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[])
     const millLat = lat0 + 6;
     const millAt = site.at(millS, side * millLat);
     const millY = site.ground(millAt.x, millAt.z);
-    if (site.water === null || millY > site.water + 2) {
+    if ((site.water === null || millY > site.water + 2) && !site.field.onLake(millAt.x, millAt.z) && !site.field.overWater(millAt.x, millAt.z)) {
       const yaw = site.facing(millS, side);
       site.props.place(windmillTower(Math.floor(rng() * 2)), placement(millAt.x, millY, millAt.z, yaw));
       site.occupy(millAt.x, millAt.z, yaw, 10, 10, 4);
@@ -151,9 +110,15 @@ export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[])
         sails.rotateX(-dt * 0.55);
       }, millAt);
     }
-    if (site.water !== null) {
+    // A water wheel turns in a stream at the yard, never in a lake (Domen, 2026-12-16: a mill stood
+    // in Lake Como on the Ghisallo). A real road maps no such mill, so it gets none.
+    if (site.water !== null && !real) {
       const wheelAt = site.at(next + 8, side * (lat0 + 2));
-      if (Math.abs(site.ground(wheelAt.x, wheelAt.z) - site.water) < 4) {
+      const wet = [-4, 0, 4].some((d) => {
+        const q = site.at(next + 8 + d, side * (lat0 + 2));
+        return site.field.onLake(q.x, q.z);
+      });
+      if (!wet && Math.abs(site.ground(wheelAt.x, wheelAt.z) - site.water) < 4) {
         site.props.place(flume(7, 4.1), placement(wheelAt.x, site.water, wheelAt.z, site.facing(next, side)));
         const wheel = new THREE.Group();
         for (const g of waterWheel().groups) {
@@ -170,49 +135,83 @@ export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[])
       }
     }
 
-    const rig = new TractorRig(Math.floor(rng() * 4));
-    site.props.group.add(rig.group);
+    // The tractor ploughs the farm's field, only where that field is even (no tractor on a hillside).
     const f = new Frame(site, next, side);
-    const pathLat0 = lat0 + 6;
-    const pathLat1 = lat1 - 4;
+    const pathLat0 = lat0 + YARD + 5;
+    const pathLat1 = lat1 + YARD - 4;
     const half = along * 0.32;
-    let travelled = rng() * 40;
-    site.props.onUpdate((dt) => {
-      travelled += dt * 2.4;
-      const loop = (pathLat1 - pathLat0) * 2 + half * 4;
-      const d = travelled % loop;
-      let lat = pathLat0;
-      let alongOff = -half;
-      let yaw = f.yaw(0, 1);
-      let steer = 0;
+    if (evenGround(site, f, pathLat0, pathLat1, half)) {
+      const rig = new TractorRig(Math.floor(rng() * 4));
+      site.props.group.add(rig.group);
+      let travelled = rng() * 40;
       const up = pathLat1 - pathLat0;
-      if (d < up) {
-        lat = pathLat0 + d;
-        alongOff = -half;
-        yaw = f.yaw(0, 1);
-      } else if (d < up + half * 2) {
-        lat = pathLat1;
-        alongOff = -half + (d - up);
-        yaw = f.yaw(1, 0);
-        steer = 0.15;
-      } else if (d < up * 2 + half * 2) {
-        lat = pathLat1 - (d - up - half * 2);
-        alongOff = half;
-        yaw = f.yaw(0, -1);
-      } else {
-        lat = pathLat0;
-        alongOff = half - (d - up * 2 - half * 2);
-        yaw = f.yaw(-1, 0);
-        steer = 0.15;
-      }
-      const x = f.x(lat, alongOff);
-      const z = f.z(lat, alongOff);
-      rig.pose(x, site.ground(x, z), z, yaw, 0, 0, travelled, steer);
-    }, { x: f.x(0.5 * (pathLat0 + pathLat1), 0), z: f.z(0.5 * (pathLat0 + pathLat1), 0) });
+      const loop = up * 2 + half * 4;
+      // Headings in the field's frame: Frame.yaw(a, b) points +x (the tractor's front) along
+      // a across the road and b along it.
+      const out = f.yaw(1, 0);
+      const ahead = f.yaw(0, 1);
+      const back = f.yaw(-1, 0);
+      const behind = f.yaw(0, -1);
+      site.props.onUpdate((dt) => {
+        travelled += dt * 2.4;
+        const d = travelled % loop;
+        let lat: number;
+        let alongOff: number;
+        let yaw: number;
+        let steer = 0;
+        if (d < up) {
+          lat = pathLat0 + d;
+          alongOff = -half;
+          yaw = out;
+        } else if (d < up + half * 2) {
+          lat = pathLat1;
+          alongOff = -half + (d - up);
+          yaw = ahead;
+          steer = 0.15;
+        } else if (d < up * 2 + half * 2) {
+          lat = pathLat1 - (d - up - half * 2);
+          alongOff = half;
+          yaw = back;
+        } else {
+          lat = pathLat0;
+          alongOff = half - (d - up * 2 - half * 2);
+          yaw = behind;
+          steer = 0.15;
+        }
+        const x = f.x(lat, alongOff);
+        const z = f.z(lat, alongOff);
+        // Pitch and roll with the ground under the wheels (+x front, +z left in the model).
+        const cx = Math.cos(yaw);
+        const sz = -Math.sin(yaw);
+        const front = site.ground(x + cx * 1.5, z + sz * 1.5);
+        const rear = site.ground(x - cx * 0.9, z - sz * 0.9);
+        const left = site.ground(x - sz * 0.9, z + cx * 0.9);
+        const right = site.ground(x + sz * 0.9, z - cx * 0.9);
+        const pitch = Math.atan2(front - rear, 2.4);
+        const roll = -Math.atan2(left - right, 1.8);
+        rig.pose(x, Math.min(front, rear, left, right), z, yaw, pitch, roll, travelled, steer);
+      }, { x: f.x(0.5 * (pathLat0 + pathLat1), 0), z: f.z(0.5 * (pathLat0 + pathLat1), 0) });
+    }
 
     farms++;
     next += 2800 + rng() * 2400;
   }
+}
+
+/** A tractor's field: the ground over its whole path falls less than 6 % and has no bump. */
+function evenGround(site: Site, f: Frame, lat0: number, lat1: number, half: number): boolean {
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let a = 0; a <= 4; a++) {
+    for (let b = 0; b <= 4; b++) {
+      const lat = lat0 + ((lat1 - lat0) * a) / 4;
+      const w = -half + (2 * half * b) / 4;
+      const y = site.ground(f.x(lat, w), f.z(lat, w));
+      lo = Math.min(lo, y);
+      hi = Math.max(hi, y);
+    }
+  }
+  return hi - lo < 0.5 + Math.max(lat1 - lat0, 2 * half) * 0.06;
 }
 
 /** A parked van needs a level pad, not the face of a roadside bank. */

@@ -30,6 +30,17 @@ import { rightVector } from './road';
 import { ChunkBuilder } from './terrainChunk';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 import { textTexture } from './textures';
+import { countrysideOf, realSignStyle } from '../routes/countryside';
+import { hasRealObjects, realObjectsOf } from '../routes/real/objects';
+import { DesertRocks, planDesertRocks } from './desertRocks';
+import { Fields, planFields } from './fields';
+import { Hayracks, planHayracks } from './hayracks';
+import { PowerLines, planPowerLines } from './powerLines';
+import { planRailways, Railways } from './railway';
+import { placeRealObjects } from './realObjects';
+import { buildRouteSigns, planRouteSigns, signRules, type RouteSigns } from './routeSigns';
+import { planVineyards, Vineyards } from './vineyards';
+import { planWindFarm, WindTurbines } from './windTurbines';
 
 function placeOnRoute(route: Route, idx: number, lateral: number) {
   const [rx, rz] = rightVector(route, idx);
@@ -84,10 +95,13 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   const props = new Props();
   // A real route draws its real side roads (OpenStreetMap) instead of the generated spurs. They
   // level the ground under them first, so everything placed after stands on that ground.
-  const sidePlan = !corridor && route.def.sideRoads?.length ? planSideRoads(route, field) : null;
+  // A route with a side-road file keeps to it even when it lists no roads (only the main roads
+  // are drawn): no generated spurs there.
+  const mapped = !!route.def.sideRoads;
+  const sidePlan = !corridor && (route.def.sideRoads?.length || route.def.sideRings?.length) ? planSideRoads(route, field) : null;
   // Nothing stands on a side road's asphalt or a mouth's surface: lamps, bins, parked cars, hedges.
   if (sidePlan) keepPropsOff(props, field);
-  const spurs = corridor || sidePlan ? [] : planJunctions(route, field);
+  const spurs = corridor || sidePlan || mapped ? [] : planJunctions(route, field);
   const riverRoads = levelRiverRoads(route, field, spurs);
   // Every place a road joins: the spurs and the real side roads. Rails, fences, pavements and
   // farms leave these open.
@@ -95,6 +109,15 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   let signals: Signal[] = [];
   let solids: Scenery['solids'] = new Float32Array(0);
   let site: Site | null = null;
+  // The ground levelled under side roads (and railways, below), for the field and the workers.
+  let levelled: Float32Array = sidePlan ? sidePlan.field : riverRoads;
+  // Countryside objects (docs/WORLD_OBJECTS.md): a real road gets only what OSM maps beside it.
+  const real = hasRealObjects(route.def.id) ? realObjectsOf(route.def.id) : null;
+  const realRoad = hasRealObjects(route.def.id);
+  const cs = realRoad ? {} : countrysideOf(route.def);
+  const country = { group: new THREE.Group(), update: [] as ((dt: number, eye: THREE.Vector3) => void)[] };
+  country.group.name = 'countryside';
+  let signs: RouteSigns | null = null;
   if (!corridor) {
     group.add(buildJunctions(route, field, spurs));
     site = new Site(route, field, props, styleFor(route));
@@ -108,8 +131,21 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
       const js = j.idx * ROUTE_DS;
       site.occupyStrip(js - 3.6, js + 3.6, ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + j.length + 1, j.side, 0.5);
     }
-    signals = buildSettlements(site, towns, junctions);
-    buildFarms(site, towns, junctions);
+    // A railway before anything is built: it levels its bed and keeps its corridor.
+    const rail = planRailways(site, cs, real, spurs);
+    if (rail.records.length) {
+      const all = new Float32Array(levelled.length + rail.records.length);
+      all.set(levelled);
+      all.set(rail.records, levelled.length);
+      levelled = all;
+      field.setSideRoads(levelled);
+    }
+    const railways = new Railways(site, rail.paths);
+    country.group.add(railways.group);
+    country.update.push((dt, eye) => railways.update(dt, eye));
+    signals = buildSettlements(site, towns, junctions, undefined, railways.roadGaps());
+    const fields = new Fields(site);
+    buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
     placeMotorhomes(site, route.climbs);
     buildWaterfront(site);
     placeMappedLakeBoats(site);
@@ -119,6 +155,34 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     placeAlpineRestaurants(site);
     // After everything hand-placed, so a mapped hut never lands on a pass restaurant or hotel.
     placeMappedLandmarks(site);
+    // The countryside: pylons and turbines first (tall, few), then what covers ground.
+    const lines = new PowerLines(site);
+    const turbines = new WindTurbines(site);
+    const racks = new Hayracks(site);
+    const vines = new Vineyards(site);
+    const rocks = new DesertRocks(site);
+    if (real) placeRealObjects(real, { fields, vines, racks, lines, turbines });
+    else if (!realRoad) {
+      planPowerLines(site, lines, towns, cs);
+      planWindFarm(site, turbines, cs);
+      planDesertRocks(site, rocks, towns, cs);
+      planVineyards(site, vines, towns, cs);
+      planHayracks(site, racks, towns, cs);
+      planFields(site, fields, towns, junctions, cs);
+    }
+    country.group.add(lines.build(), turbines.build(), racks.build(), vines.build(), rocks.build(), fields.build());
+    country.update.push((dt, eye) => {
+      lines.update(eye);
+      turbines.update(dt, eye);
+      racks.update(eye);
+      vines.update(eye);
+      rocks.update(eye);
+      fields.update(eye);
+    });
+    // Road signs last: they take the spots left at the verge.
+    const style = route.def.track ? realSignStyle(real?.country ?? undefined) : null;
+    signs = buildRouteSigns(planRouteSigns(site, towns, spurs, real, signRules(cs, realRoad ? style : null), rail.paths.flatMap((p) => p.crossings ?? [])));
+    country.group.add(signs.group);
     solids = site.boxes();
   }
   // Walls last, round everything that is built, and before the clearings: nothing grows on them.
@@ -164,7 +228,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   group.add(buildMappedPlaces(route, field, site));
   const antenna = ventouxAntennaGroup(route, field);
   if (antenna) group.add(antenna);
-  group.add(props.build());
+  group.add(props.build(), country.group);
+  const countryUpdate = country.update;
   return {
     group,
     signals,
@@ -173,7 +238,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     underlay,
     solids,
     walls,
-    sideRoads: sidePlan ? sidePlan.field : riverRoads,
+    sideRoads: levelled,
     roadMarks: sidePlan ? sidePlan.marks : null,
     roadOpenings: sidePlan ? sidePlan.openings : [],
     update: (dt, eye) => {
@@ -181,6 +246,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
       stonework.update(eye);
       cullFences(cells, eye);
       sideRoads?.update(eye);
+      for (let i = 0; i < countryUpdate.length; i++) countryUpdate[i](dt, eye);
+      signs?.update(eye);
     },
   };
 }
@@ -354,7 +421,6 @@ function buildJunctions(route: Route, field: TerrainField, junctions: Junction[]
     }
   };
 
-  const signs: { x: number; y: number; z: number; yaw: number }[] = [];
   const bridges: { m: THREE.Matrix4; color: THREE.Color }[] = [];
   for (const j of junctions) {
     const idx = j.idx;
@@ -386,12 +452,6 @@ function buildJunctions(route: Route, field: TerrainField, junctions: Junction[]
       corner(stop + 0.4, halfW - 0.35, yStop),
       line,
     );
-    signs.push({
-      x: route.x[idx] + rx * j.side * (ROAD_HALF_WIDTH + 0.7) + tx * (halfW + 0.7),
-      y: route.y[idx],
-      z: route.z[idx] + rz * j.side * (ROAD_HALF_WIDTH + 0.7) + tz * (halfW + 0.7),
-      yaw: Math.atan2(-tx, -tz),
-    });
   }
 
   const geom = new THREE.BufferGeometry();
@@ -426,24 +486,8 @@ function buildJunctions(route: Route, field: TerrainField, junctions: Junction[]
     group.add(boxes);
   }
 
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.15 });
-  const posts = new THREE.InstancedMesh(colored(new THREE.CylinderGeometry(0.06, 0.06, 2.1, 5).translate(0, 1.05, 0), 0x9aa0a6), mat, signs.length);
-  const boards = new THREE.InstancedMesh(colored(new THREE.BoxGeometry(0.08, 0.7, 0.85).translate(0, 1.9, 0), 0xf2f4f6), mat, signs.length);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
-  signs.forEach((sg, i) => {
-    q.setFromAxisAngle(up, sg.yaw);
-    m.compose(new THREE.Vector3(sg.x, sg.y, sg.z), q, new THREE.Vector3(1, 1, 1));
-    posts.setMatrixAt(i, m);
-    boards.setMatrixAt(i, m);
-  });
-  for (const im of [posts, boards]) {
-    im.castShadow = true;
-    im.receiveShadow = true;
-    im.computeBoundingSphere();
-  }
-  group.add(posts, boards);
+  // The give-way sign at each junction is planned with the other signs (routeSigns.ts); the
+  // blank white boards that stood here had no face (Domen, 2026-12-16).
   return group;
 }
 

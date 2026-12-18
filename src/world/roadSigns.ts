@@ -621,7 +621,7 @@ export type SignKind =
 
 export type SignOpts = {
   /** For `speed`: 50, 70 or 90 depending on the road. */
-  speed?: SpeedLimit;
+  speed?: SpeedLimit | number;
   /** For `pass`: the climb / pass name (not a fixed label). */
   climbName?: string;
   /** For `pass`: summit altitude in metres. */
@@ -815,3 +815,40 @@ export function buildSignCatalog(): THREE.Group {
 
   return root;
 }
+
+// --- faces for route-wide sign atlases (routeSigns.ts) -----------------------
+
+export type { Paint as SignPaint, CutShape as SignShape };
+
+/**
+ * The painter and outline of a cut-out sign's face, for drawing it into an atlas cell instead of
+ * its own texture (routeSigns.ts puts hundreds of signs along a road in one mesh).
+ */
+export function signFace(kind: 'stop' | 'yield' | 'speed' | 'steep' | 'winding' | 'rocks' | 'bicycle' | 'prohibited', opts: SignOpts = {}): { paint: Paint; shape: CutShape } {
+  switch (kind) {
+    case 'stop':
+      return { paint: paintStop, shape: 'octagon' };
+    case 'yield':
+      return { paint: paintYield, shape: 'triDown' };
+    case 'speed':
+      return { paint: paintSpeed(opts.speed ?? 50), shape: 'circle' };
+    case 'steep':
+      return { paint: paintSteep(opts.gradePct ?? 10), shape: 'triUp' };
+    case 'winding':
+      return { paint: paintWinding, shape: 'triUp' };
+    case 'rocks':
+      return { paint: paintRocks, shape: 'triUp' };
+    case 'bicycle':
+      return { paint: paintBike, shape: 'triUp' };
+    case 'prohibited':
+      return { paint: paintProhibited, shape: 'circle' };
+  }
+}
+
+/** The grey reverse of a cut-out sign of this outline. */
+export function signBack(shape: CutShape): Paint {
+  return paintGreyBack(shape);
+}
+
+/** Canvas helpers the atlas painters share with the signs here. */
+export const signCanvas = { fit, poly, ngon, triUp, triDown, RED, WHITE, BLACK, YELLOW };

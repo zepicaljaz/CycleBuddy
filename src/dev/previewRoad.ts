@@ -4,6 +4,7 @@ import { ensureTrack, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
 import { ensureLoop, isRealLoop, realLoopRoute } from '../routes/real/loops';
 import { loadRouteTerrain } from '../routes/real/terrain';
+import { loadRealObjects } from '../routes/real/objects';
 import type { TimeOfDay } from '../world/atmosphere';
 import { QUALITY } from '../world/graphics';
 import { preloadPropAssets } from '../world/propAssets';
@@ -57,7 +58,7 @@ if (!def.track) throw new Error(`"${id}" has no real road (src/routes/real/track
 const route = getRoute(def);
 // Like app.ts mountWorld: the Blender trees, rocks and cliffs load with the terrain. Without them the
 // shots would show the code-built fallback props, not what a ride shows.
-await Promise.all([loadRouteTerrain(route), preloadPropAssets()]);
+await Promise.all([loadRouteTerrain(route), preloadPropAssets(), loadRealObjects(route)]);
 
 const time = (params.get('t') as TimeOfDay) || 'noon';
 const world = new World(route, canvas, null, 'high', time);
