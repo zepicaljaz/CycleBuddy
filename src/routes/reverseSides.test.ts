@@ -6,7 +6,7 @@ import { ensureAllTracks, realClimbRoute } from './real/build';
 import { REAL_CLIMBS } from './real/data';
 import { ensureAllLoops, ensureLoop, realLoopIds, realLoopRoute, realRouteIds } from './real/loops';
 import { RETIRED_ROUTES } from './regions';
-import { climbAlong, getRoute, REVERSE_SIDE_ID, REVERSE_SIDE_NAME, riddenClimbs, type Climb, type Route } from './route';
+import { climbAlong, climbsFor, getRoute, REVERSE_SIDE_ID, REVERSE_SIDE_NAME, riddenClimbs, routeStarts, type Climb, type Route } from './route';
 
 const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
 
@@ -98,6 +98,33 @@ describe('reverse sides', () => {
       const L = route.length;
       for (let i = 1; i < list.length; i++) expect((L - list[i].start) % L).toBeGreaterThanOrEqual((L - list[i - 1].start) % L);
     }
+  });
+
+  it('never starts a ride partway up a climb, either way round', () => {
+    let moved = 0;
+    for (const { kind, route } of all) {
+      if (kind === 'real climb') continue;
+      for (const dir of [1, -1] as const) {
+        const starts = routeStarts(route, dir < 0);
+        for (const start of starts) {
+          for (const c of climbsFor(route, dir)) {
+            const along = climbAlong(c, start.s, route.length);
+            expect(along > 0 && along < c.length, `${route.def.id} ${dir} ${start.name} on ${c.name}`).toBe(false);
+          }
+        }
+        // A lap whose start line is partway up a climb starts just below it, and says so.
+        if (starts[0].name !== 'Kilometre 0') {
+          moved++;
+          const c = climbsFor(route, dir).find((k) => starts[0].name === `Below ${k.name}`);
+          expect(c, `${route.def.id} ${starts[0].name}`).toBeDefined();
+          const along = climbAlong(c!, starts[0].s, route.length);
+          expect(along, route.def.id).toBeLessThanOrEqual(0);
+          expect(along, route.def.id).toBeGreaterThanOrEqual(-150);
+        }
+      }
+    }
+    // Passo del Cielo, Sella Ronda and more start their reversed lap partway up the far side of a col.
+    expect(moved).toBeGreaterThan(10);
   });
 });
 

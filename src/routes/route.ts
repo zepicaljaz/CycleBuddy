@@ -1465,15 +1465,48 @@ export function riddenClimbs(route: Route, reverse = false): Climb[] {
 }
 
 /** Five free-ride starts: the loop start, plus feet and summits of climbs. */
+/** How far before a climb's foot a start moved off that climb stands, at most. */
+const START_LEAD = 150;
+
+/**
+ * Where a ride starting at `s` should start so it never begins partway up a climb it times:
+ * `s` itself when it is on no climb of this direction, otherwise just before that climb's foot
+ * (at most half way back to the summit of the climb before it), so the whole climb is timed.
+ * A reversed lap's start line often lies partway up a reverse side (the far side of the col the
+ * lap ends on).
+ */
+export function clearStart(route: Route, s: number, dir: 1 | -1): { s: number; climb?: Climb } {
+  const L = route.length;
+  const list = climbsFor(route, dir);
+  for (const c of list) {
+    const along = climbAlong(c, s, L);
+    if (!(along > 0 && along < c.length)) continue;
+    let gap = L;
+    for (const o of list) if (o !== c) gap = Math.min(gap, ((((c.start - o.end) * dir) % L) + L) % L);
+    return { s: route.wrap(c.start - dir * Math.min(START_LEAD, gap / 2)), climb: c };
+  }
+  return { s };
+}
+
 export function routeStarts(route: Route, reverse = false): RouteStart[] {
   const dir: 1 | -1 = reverse ? -1 : 1;
   const L = route.length;
+  // The lap's own start, unless that is partway up a climb: then just below it.
+  const origin = clearStart(route, 0, dir);
   // Backwards, the named starts are the feet and summits of the reverse sides.
   const named: StartCandidate[] = climbsFor(route, dir).flatMap((c) => [
     { s: snapBottom(route, c.start, dir), kind: 'bottom' as const, climb: c.name },
     { s: snapTop(route, c.end, dir), kind: 'top' as const, climb: c.name },
   ]);
-  const awayFromOrigin = (pool: StartCandidate[], gap: number) => pool.filter((c) => loopDist(c.s, 0, route.length) >= gap);
+  const awayFromOrigin = (pool: StartCandidate[], gap: number) =>
+    dedupeStarts(
+      pool.map((c) => {
+        const moved = clearStart(route, c.s, dir);
+        return moved.climb ? { s: moved.s, kind: 'bottom' as const, climb: moved.climb.name } : c;
+      }),
+      L,
+      250,
+    ).filter((c) => loopDist(c.s, origin.s, L) >= gap);
   let pool = dedupeStarts([...named, ...extrema(route, 8, dir)], route.length, 500);
   let choices = awayFromOrigin(pool, 1200);
   if (choices.length < 4) {
@@ -1485,13 +1518,13 @@ export function routeStarts(route: Route, reverse = false): RouteStart[] {
   // Listed in the order the lap meets them.
   if (reverse) spread.sort((a, b) => (L - a.s) % L - (L - b.s) % L);
   const ridden = (s: number) => (reverse ? (L - s) % L : s);
-  const picked = [{ s: 0, kind: 'bottom' as const }, ...spread];
+  const picked: StartCandidate[] = [{ s: origin.s, kind: 'bottom' as const, climb: origin.climb?.name }, ...spread];
   const counts = new Map<string, number>();
   const names = picked.map((c) => startName(c, Math.round(ridden(c.s) / 1000)));
   for (const name of names.slice(1)) counts.set(name, (counts.get(name) ?? 0) + 1);
   const seen = new Map<string, number>();
   return picked.map((c, i) => {
-    if (i === 0) return { name: 'Kilometre 0', s: 0 };
+    if (i === 0) return { name: origin.climb ? names[0] : 'Kilometre 0', s: origin.s };
     let name = names[i];
     if ((counts.get(name) ?? 0) > 1) {
       const n = (seen.get(name) ?? 0) + 1;

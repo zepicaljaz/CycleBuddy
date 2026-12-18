@@ -41,6 +41,13 @@ the metres ridden up either kind of climb, across the start line too.
   turning around (R) drops an open timing and switches to the other direction's climbs. The climb
   banner, the top bar, the ride profile, the route card's profile and climb list, and the start
   points (Below / Top of) all use the reverse sides.
+- **Where a reversed lap starts:** the start line is often partway up a reverse side (the far side
+  of the col the lap ends on: Passo del Cielo, Sella Ronda and 15 more). Riding from there would
+  join that climb partway up, so it could not be timed. The reversed lap starts instead just below
+  that side's foot ("Below <climb> – Reverse side", 150 m before it, or half way back to the
+  summit before it when that is closer). `clearStart` in `route.ts` does it, for every start point
+  either way round. A climb joined partway up (after turning around, say) is never timed: its clock
+  starts only at its foot.
 - **Hill climb:** reverse sides of 2.5 km or more are races of their own, run against the lap
   (`climb.end = start - length`; the start grid faces the race direction).
 - **Career:** a reversed stage times the reverse sides inside it, never a descent. Its card and
