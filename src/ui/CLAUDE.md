@@ -18,6 +18,7 @@ What the rider sees during a ride, plus shared DOM helpers. Menu screens are bui
 - No card grids, no pills, no emoji (the conventions test fails on emoji in `src/`, `styles.css`, `menus.css`). Typographic marks like ★ are fine.
 - Keep the broadcast look: display font, uppercase headings, glass panels already in `styles.css`. Reuse classes before adding new ones.
 - Escape every name or user string with `esc()`.
+- The four play menus (Free ride, Hill climb race, Training plans with its plan and route pages, Career mode) share one window: the full screen width minus an edge gap, the same top and bottom gaps, the same head, body and foot spacing. The numbers are `--win-side`, `--win-top`, `--win-bottom` and `--win-pad`, set on `#panel` in `styles.css` ("play menus" rules, with tablet at 1000 px, phone at 760 px). A new play menu joins the `:is(.screen-…)` lists there; never give one screen its own width or phone offsets. Check all four at desktop, tablet (768) and phone (375) widths.
 
 ## Update rules
 - The HUD and road-ahead panel update at 10 Hz (called from `app.ts` every 100 ms), never per frame. The standings side panel refreshes every 400 ms.
