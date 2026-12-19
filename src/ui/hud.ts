@@ -67,8 +67,7 @@ export class Hud {
           <div class="metric"><span class="ico">${ICON.cadence}</span><b id="h-cad">0</b><small>rpm</small></div>
           <div class="metric"><span class="ico heart">${ICON.heart}</span><b id="h-hr">--</b><small>bpm</small></div>
           <div class="metric"><span class="ico">${ICON.speed}</span><b id="h-speed">0.0</b><small>km/h</small></div>
-          <div class="hud-brake" id="h-brake">BRAKE</div>
-          <div class="hud-draft" id="h-draft">DRAFT</div>
+          <div class="hud-flags"><div class="hud-draft" id="h-draft">DRAFT</div><div class="hud-brake" id="h-brake">BRAKE</div></div>
         </div>
         <div class="hud-map glass"><canvas id="h-map"></canvas></div>
       </div>
