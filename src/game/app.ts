@@ -77,6 +77,21 @@ const FRAME_CATCH_UP_SEC = 5;
  */
 const BACKGROUND_CATCH_UP_SEC = 75;
 
+/**
+ * The world behind the menus when the app opens (a real-road Green Hills loop picked for its mix of
+ * objects: fields, vineyards, a railway and its train, pylons, two lakes, six towns, with mountains
+ * behind; Domen, 2026-12-19). Once a ride has been ridden the menus show that ride's world instead.
+ */
+const MENU_WORLD = 'lombardy-lakes';
+/**
+ * Where the menu flyover starts on `MENU_WORLD` (metres along the road). Not the first climb, which
+ * is in the woods: here the road runs beside the first lake, then Riva Quieta (3.3 km) and the second
+ * lake (4.5-7.1 km) come up within five minutes of flying.
+ */
+const MENU_WORLD_START = 900;
+/** A generated world (no file to fetch) for when `MENU_WORLD`'s loop file cannot be fetched. */
+const MENU_WORLD_FALLBACK = 'lake';
+
 const DIFFICULTY_LABEL: Record<Difficulty, string> = { flat: 'Flat', hilly: 'Hilly', medium: 'Medium mountain', mountain: 'Mountain', epic: 'Epic' };
 
 function cssEscape(value: string): string {
@@ -287,7 +302,7 @@ export class App {
   private dragY = 0;
   private dragYaw = 0;
   private dragPitch = 0;
-  private selectedRoute = 'alpine';
+  private selectedRoute = MENU_WORLD;
   private planFilter: PlanFilter = 'all';
   private selectedPlan = 'ftp-builder';
   private selectedWorkout = '';
@@ -536,7 +551,7 @@ export class App {
     const syncing = syncAccountRides(this.storage)
       .catch((err) => console.error('Ride sync failed', err))
       .then(() => this.dropDescentEffortsOnce());
-    this.selectedRoute = 'alpine';
+    this.selectedRoute = MENU_WORLD;
     this.pendingPlan = this.takePlanLink();
     requestAnimationFrame(() => this.loop());
     // Frames stop in a background tab. Keep the ride clock, the ride file and the
@@ -546,7 +561,13 @@ export class App {
     }, 1000);
     let menuReady = false;
     try {
-      await this.loadWorld(this.selectedRoute);
+      // The world behind the menus. If the loop's file cannot be fetched, the menu still opens on a generated world.
+      await this.loadWorld(this.selectedRoute).catch(async (err) => {
+        console.error('Menu world failed to load', err);
+        this.selectedRoute = MENU_WORLD_FALLBACK;
+        await this.loadWorld(this.selectedRoute);
+      });
+      if (this.selectedRoute === MENU_WORLD) this.world?.setFlyoverStart(MENU_WORLD_START);
       await syncing;
       this.render();
       const onPath = this.screenOnPath();
@@ -584,7 +605,9 @@ export class App {
 
   private async loadWorld(routeId: string): Promise<void> {
     if (this.world?.route.def.id === routeId && !this.world.roadWriting) return;
-    await this.mountWorld(getRoute(getRouteDef(routeId)));
+    // A real loop's file is its own chunk: fetch it before the route is built.
+    if (isRealLoop(routeId)) await ensureLoop(routeId);
+    await this.mountWorld(getRoute(this.defById(routeId)));
   }
 
   private async mountWorld(route: Route, onProgress?: (visual: number) => void, writing?: RoadWriting): Promise<void> {
