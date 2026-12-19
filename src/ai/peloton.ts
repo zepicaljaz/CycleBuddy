@@ -1,8 +1,9 @@
-import { BRAKE_DECEL, draftFromGap, makeBikeParams, steadySpeed, stepSpeed, type BikeParams } from '../physics/cycling';
-import type { Route } from '../routes/route';
+import { BRAKE_DECEL, draftFromGap, makeBikeParams, powerForSpeed, steadySpeed, stepSpeed, type BikeParams } from '../physics/cycling';
+import { cornerTable, CORNER_FREE_ENDS_M, CORNER_SLACK } from '../routes/corners';
+import { ROUTE_DS, type Route } from '../routes/route';
 import { clamp, mulberry32, randRange, smoothstep } from '../util/math';
 import type { RiderColors } from '../world/riders';
-import { assignWindSlots, awardRoadFeatures, climbDrain, climbPeers, climbRating, decideRoad, FILE_SPACING, FILE_WIDTH, isProtectedRider, overTheTop, prepareCrests, ROAD_GROUP_M, sealGroupTimes, shapeRoad, stageStrength, staminaPlace, teamTempoRank, terrainWkg, tickEnergy, tickRoadReserve, trialFactor, TT_GAP, ttStartOrder, type EnergyPlace, type RoadBody, type RoadOrders, type RoadPlan, type RoadStarter, type WindSlot } from './road';
+import { assignWindSlots, awardRoadFeatures, climbDrain, climbPeers, climbRating, decideRoad, descentEffortShare, FILE_SPACING, FILE_WIDTH, isProtectedRider, overTheTop, prepareCrests, ROAD_GROUP_M, sealGroupTimes, shapeRoad, stageStrength, staminaPlace, teamTempoRank, terrainWkg, tickEnergy, tickRoadReserve, trialFactor, TT_GAP, ttStartOrder, type EnergyPlace, type RoadBody, type RoadOrders, type RoadPlan, type RoadStarter, type WindSlot } from './road';
 import { climbEffortWatts, fadeFactor, hillClimbFades, hillClimbWattsPerKilo, type Fade } from './climbers';
 import { NATIONS, TEAMS, teamColors } from './names';
 import { bestClimbers, riderName } from '../career/roster';
@@ -60,6 +61,8 @@ export interface Racer {
    * Undefined elsewhere.
    */
   free?: number;
+  /** Race clock until which this rider is still getting back up to speed out of a bend (corner braking). */
+  cornerUntil?: number;
   /** Same speed with no draft, so a teammate sitting in the wheels is not treated as faster. */
   open: number;
   /** Hill-climbs only: this rider loses power near the top. Undefined for one who holds their effort. */
@@ -103,7 +106,7 @@ export interface RaceOptions {
   road?: RoadPlan;
   roadField?: RoadStarter[];
   playerRoad?: RoadBody;
-  player: { name: string; massKg: number; ftp: number; colors: RiderColors };
+  player: { name: string; massKg: number; ftp: number; colors: RiderColors; heightCm?: number | null };
 }
 
 const LANE_LIMIT = 3.0;
@@ -174,14 +177,17 @@ const CLIMB_BRAKE = 0.2;
 /** m/s² a pace-locked rider may speed up beyond their own physics in one step. */
 const EXTRA_ACCEL = 0.55;
 /**
- * Over the top of a climb and on any descent, a pace-locked rider rides at most this much (m/s) faster
- * than their own power, draft and the slope would have taken them (Racer.free). Enough to close up to a
- * wheel; not enough to gain speed out of nothing. With a flat allowance instead the bunch got a running
- * start over every summit (0.9 m/s² more than physics in the first 100 m) that a player holding the same
- * power could not close until the bottom. On the flat and on climbs EXTRA_ACCEL is enough, and the bunch
- * needs it to stay together.
+ * Over the top of a climb and on any descent, a pace-locked rider rides at their own physics: what their
+ * power, draft and the slope give them (Racer.free), as the player does. Only a rider closing up to the
+ * rider ahead (a gap of CLOSING_FROM_M to ROAD_GROUP_M) may go this much (m/s) faster, to get back on.
+ * It was 0.5 m/s for every rider, and on a descent the pace lock always wants more than physics, so the
+ * whole bunch rode 0.46 m/s above physics all the way down: about 15 s on a 10-minute descent that a
+ * player at the same power could not close. On the flat and on climbs EXTRA_ACCEL is enough, and the
+ * bunch needs it to stay together.
  */
-const PHYSICS_SLACK = 0.5;
+const PHYSICS_SLACK = 0.15;
+/** A rider further than this behind the rider ahead (m) has lost their place and is closing up. */
+const CLOSING_FROM_M = FILE_SPACING + 1;
 /** A descent for that rule: steeper than this. */
 const DESCENT_FROM = -0.01;
 /** From the standing start the field may roll out faster than that, for this far. */
@@ -192,6 +198,19 @@ const ROLLOUT_M = 300;
  * to EXTRA_BRAKE. The brake stays for everything else, such as a rider in the draft held to their place.
  */
 const MOMENTUM_M_S = 1;
+
+/**
+ * After a bend cut a rider's speed, for this long (s) a pace-locked rider gets back up to speed on their
+ * own physics only (Racer.free), like over a summit, so the bunch cannot accelerate out of a bend faster
+ * than a player at the same power.
+ */
+const CORNER_EXIT_S = 8;
+
+/**
+ * The Brake light stays on this long (s) after the last cut for a bend. A rider held at the limit is
+ * cut on one step and a hair under it on the next, which made the light blink.
+ */
+const PLAYER_CORNER_HOLD_S = 0.6;
 
 /** Metres between the split times a hill-climb keeps for its live gaps. */
 const SPLIT_M = 20;
@@ -213,6 +232,14 @@ export class RideSim {
   private rolledScratch: number[] = [];
   /** Riders that physics slowed this step: carrying more speed than their power holds here. */
   private slowing = new Set<Racer>();
+  /** Road races: riders closing a gap to the rider ahead this step (see PHYSICS_SLACK). Reused every step. */
+  private closing = new Set<Racer>();
+  /** Allowed speed per route sample for the bends ahead, each way (routes/corners.ts). */
+  private corners: { forward: Float32Array; backward: Float32Array };
+  /** True while the bike slows the player for a bend, and for PLAYER_CORNER_HOLD_S after the last cut. The HUD shows the brake. */
+  playerCornering = false;
+  /** Race clock until which `playerCornering` stays lit. */
+  private playerCorneringUntil = -1;
   /** Per-step lookups. Positions, lanes and directions hold still from the top of a step until riders move. */
   private lanes = new Map<1 | -1, Lane>();
   private packs = new Map<number, Racer[]>();
@@ -235,8 +262,10 @@ export class RideSim {
 
   constructor(private route: Route, readonly opts: RaceOptions) {
     this.rng = mulberry32(opts.seed);
+    this.corners = cornerTable(route);
     const p = opts.player;
     this.player = this.makeRacer(0, p.name, 'YOU', 'Independent', p.ftp / p.massKg, p.massKg, p.ftp, 20000, p.colors, true);
+    this.player.bike = makeBikeParams(p.massKg, undefined, p.heightCm ?? null);
     if (opts.playerRoad) this.player.road = opts.playerRoad;
     this.racers.push(this.player);
     if (opts.freeRide && opts.buddy) {
@@ -256,7 +285,8 @@ export class RideSim {
     }
     this.order = [...this.racers];
     if (isFinite(opts.finishS)) {
-      for (const r of this.racers) if (r.s >= opts.startS) r.startTime = 0;
+      const dir = this.raceDir();
+      for (const r of this.racers) if ((r.s - opts.startS) * dir >= 0) r.startTime = 0;
     }
   }
 
@@ -377,8 +407,8 @@ export class RideSim {
     let nextGroup = 1;
     while (made < n) {
       const room = n - made;
-      const grouped = room >= 2 && rng() < 0.46;
-      const size = grouped ? Math.min(room, 2 + Math.floor(rng() * 4)) : 1;
+      const grouped = room >= 2 && rng() < 0.2;
+      const size = grouped ? Math.min(room, 2 + Math.floor(rng() * 3)) : 1;
       const oncoming = rng() < 0.24;
       const wkg = this.freeEffort(rng);
       const mass = this.bodyMass(wkg, rng);
@@ -546,11 +576,14 @@ export class RideSim {
     // The bunch lines up on the right. The left lane stays free for oncoming cars.
     ai.sort((a, b) => b.wkg - a.wkg);
     const grid = [...ai.slice(0, perRow), this.player, ...ai.slice(perRow)];
+    // A reverse-side hill climb runs toward smaller metres: the grid faces that way.
+    const dir = this.raceDir();
     grid.forEach((r, i) => {
       const row = Math.floor(i / perRow);
       const col = i % perRow;
-      r.s = this.opts.startS - 1 - row * 2.0;
-      r.lat = 0.55 + col * 0.7;
+      r.direction = dir;
+      r.s = this.opts.startS - dir * (1 + row * 2.0);
+      r.lat = (0.55 + col * 0.7) * dir;
       r.latTarget = r.lat;
       r.homeLat = r.lat;
     });
@@ -567,6 +600,8 @@ export class RideSim {
       false,
     );
     buddy.buddy = true;
+    // The buddy is your size, so it shares your air drag.
+    buddy.bike = { ...this.player.bike };
     buddy.power = 0;
     buddy.targetPower = 0;
     return buddy;
@@ -578,7 +613,7 @@ export class RideSim {
     return t * t * (3 - 2 * t);
   }
 
-  /** W/kg the buddy holds on this slope. Descents use the flat effort. */
+  /** W/kg the buddy holds on this slope. Descents start from the flat effort; applyBuddyPower eases it off. */
   private buddyWkg(grade: number): number {
     const pace = this.opts.buddy!;
     if (grade >= 0.05) return pace.mountain;
@@ -590,9 +625,11 @@ export class RideSim {
   private applyBuddyPower() {
     const b = this.buddy;
     if (!b) return;
-    const grade = Math.max(0, this.route.gradeAt(b.s));
+    const slope = this.route.gradeAt(b.s) * this.player.direction;
+    const grade = Math.max(0, slope);
     const wkg = this.buddyWkg(grade);
-    const power = wkg * b.mass * this.buddyWarmup();
+    // Down a descent the buddy eases off and tucks, like the other riders.
+    const power = wkg * b.mass * this.buddyWarmup() * descentEffortShare(slope, b.v);
     b.wkg = wkg;
     b.power = power;
     b.targetPower = power;
@@ -882,6 +919,7 @@ export class RideSim {
     // Lane choice uses the speed the power would hold. Matching a wheel must not cancel the pass.
     if (this.openRoad()) this.planFreeLanes();
     this.slowing.clear();
+    if (this.opts.road) this.markClosing();
     for (const r of this.racers) {
       this.updateWBal(r, dt);
       const held = holding && (r.isPlayer || r.buddy);
@@ -891,8 +929,9 @@ export class RideSim {
       if (held || this.holdingStart(r)) r.v = 0;
       else {
         const road = this.opts.road;
-        if (road && !r.isPlayer && (grade < DESCENT_FROM || overTheTop(road, r.s)) && (r.s - this.opts.startS) * this.raceDir() >= ROLLOUT_M) {
-          const from = Math.min(r.free ?? r.v, r.v + PHYSICS_SLACK);
+        const exiting = (r.cornerUntil ?? -1) > this.time;
+        if (road && !r.isPlayer && (grade < DESCENT_FROM || exiting || overTheTop(road, r.s)) && (r.s - this.opts.startS) * this.raceDir() >= ROLLOUT_M) {
+          const from = Math.min(r.free ?? r.v, r.v + this.slackOf(r));
           r.free = stepSpeed(from, r.power, grade, r.bike, dt, alt, r.draft, 0);
         } else r.free = undefined;
         const before = r.v;
@@ -919,12 +958,13 @@ export class RideSim {
         if (r.isPlayer || r.finishTime != null || !rolled || this.holdingStart(r)) continue;
         const g = this.route.gradeAt(r.s) * r.direction;
         let top = rolled[i] + EXTRA_ACCEL * dt;
-        if (r.free != null) top = Math.min(top, r.free + PHYSICS_SLACK);
+        if (r.free != null) top = Math.min(top, r.free + this.slackOf(r));
         const carrying = this.slowing.has(r) && rolled[i] - r.v > MOMENTUM_M_S;
         const brake = carrying ? 0 : g > 0.03 ? CLIMB_BRAKE : EXTRA_BRAKE;
         r.v = clamp(r.v, rolled[i] - brake * dt, top);
       }
     }
+    this.brakeForBends();
     for (const r of this.racers) {
       const held = holding && (r.isPlayer || r.buddy);
       const parked = this.holdingStart(r);
@@ -1008,6 +1048,55 @@ export class RideSim {
     const now = r.officialTime ?? this.time - (r.startTime ?? 0);
     if (to <= from) return marks[last];
     return marks[last] + (now - marks[last]) * clamp((along - from) / (to - from), 0, 1);
+  }
+
+  /**
+   * Corner braking: nobody rides into a bend faster than it allows, the player included. Races leave
+   * the first and last CORNER_FREE_ENDS_M alone, as Rouvy does. One array read per rider.
+   */
+  private brakeForBends(): void {
+    const raceDir = this.raceDir();
+    const finite = isFinite(this.opts.finishS);
+    const finishAlong = (this.opts.finishS - this.opts.startS) * raceDir;
+    const count = this.route.count;
+    for (const r of this.racers) {
+      if (r.v <= 0) continue;
+      if (finite) {
+        const along = (r.s - this.opts.startS) * raceDir;
+        if (along < CORNER_FREE_ENDS_M || finishAlong - along < CORNER_FREE_ENDS_M) continue;
+      }
+      const list = r.direction > 0 ? this.corners.forward : this.corners.backward;
+      // This sample and the next one along: the rider moves on before the next look, and the
+      // brake curve drops by about 0.3 m/s per 2 m sample at 70 km/h.
+      const i = Math.floor(this.route.wrap(r.s) / ROUTE_DS) % count;
+      const limit = Math.min(list[i], list[(i + r.direction + count) % count]);
+      // A cut of under CORNER_SLACK is not worth a brake: the rider carries on, the light stays dark.
+      if (r.v <= limit + CORNER_SLACK) continue;
+      r.v = limit;
+      r.cornerUntil = this.time + CORNER_EXIT_S;
+      if (r.isPlayer) this.playerCorneringUntil = this.time + PLAYER_CORNER_HOLD_S;
+    }
+    this.playerCornering = this.time < this.playerCorneringUntil;
+  }
+
+  /** Road races: who is closing up to the rider ahead, from the sorted `order`. O(n), no allocation. */
+  private markClosing(): void {
+    this.closing.clear();
+    const dir = this.raceDir();
+    let ahead: Racer | null = null;
+    for (const r of this.order) {
+      if (r.finishTime != null) continue;
+      if (ahead) {
+        const gap = (ahead.s - r.s) * dir;
+        if (gap > CLOSING_FROM_M && gap < ROAD_GROUP_M) this.closing.add(r);
+      }
+      ahead = r;
+    }
+  }
+
+  /** How far (m/s) above their own physics a rider may go over a summit or down a descent. */
+  private slackOf(r: Racer): number {
+    return this.closing.has(r) ? PHYSICS_SLACK : 0;
   }
 
   private updateWBal(r: Racer, dt: number) {
@@ -1186,9 +1275,11 @@ export class RideSim {
       decideRoad(r, this.opts.road, this.roadOrders(), this.route.gradeAt(r.s) * r.direction, this.racers, this.events);
       return;
     }
+    const grade = this.route.gradeAt(r.s) * r.direction;
     if (!isFinite(this.opts.finishS)) {
+      // Out training: ease off down a descent and stop pedalling once it no longer adds speed.
       r.mode = 'steady';
-      r.targetPower = r.ftp;
+      r.targetPower = r.ftp * descentEffortShare(grade, r.v);
       return;
     }
     if (r.mode === 'finished') {
@@ -1206,7 +1297,8 @@ export class RideSim {
       return;
     }
     r.mode = 'steady';
-    r.targetPower = effort;
+    // A dip in the climb: keep pushing over a small one, ease off on a real descent.
+    r.targetPower = effort * descentEffortShare(grade, r.v, 'climb');
   }
 
   private pickPassingLane(r: Racer) {
@@ -1340,9 +1432,11 @@ export class RideSim {
       const dir = r.direction;
       const grade = this.route.gradeAt(r.s) * dir;
       const alt = this.route.elevationAt(r.s);
-      r.urge = steadySpeed(Math.max(0, r.power), grade, r.bike, alt, r.draft);
+      // An AI rider eased off behind a wheel (keepClear) still plans from the effort they want.
+      const want = r.isPlayer || r.buddy ? r.power : Math.max(r.power, r.targetPower);
+      r.urge = steadySpeed(Math.max(0, want), grade, r.bike, alt, r.draft);
       // Out of the wind the two are the same; skip the second solve.
-      r.open = r.draft === 0 ? r.urge : steadySpeed(Math.max(0, r.power), grade, r.bike, alt, 0);
+      r.open = r.draft === 0 ? r.urge : steadySpeed(Math.max(0, want), grade, r.bike, alt, 0);
     }
     this.packShift.clear();
     for (const r of this.racers) {
@@ -1364,7 +1458,15 @@ export class RideSim {
       const ahead = this.along(r.s, o.s, dir);
       if (ahead <= 0.35 || ahead >= 2.35) return;
       if (r.open > o.open + 0.35) return;
-      r.v = Math.min(r.v, o.v);
+      if (o.v >= r.v) return;
+      r.v = o.v;
+      // Held behind the wheel: an AI rider eases off to what this speed takes in the draft (often
+      // nothing on a descent), as a real rider would, so their legs match the W/kg their tag shows.
+      // Their effort comes back through the power smoothing once they are free.
+      if (!r.isPlayer) {
+        const grade = this.route.gradeAt(r.s) * dir;
+        r.power = Math.min(r.power, powerForSpeed(r.v, grade, r.bike, this.route.elevationAt(r.s), r.draft));
+      }
     });
   }
 

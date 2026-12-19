@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRAKE_DECEL, DRIVETRAIN_EFFICIENCY, GRAVITY, MAX_SPEED, airDensity, makeBikeParams, powerForSpeed, steadySpeed, stepSpeed, draftFromGap, type BikeParams } from './cycling';
+import { BRAKE_DECEL, DEFAULT_CDA, DRIVETRAIN_EFFICIENCY, GRAVITY, MAX_SPEED, airDensity, makeBikeParams, powerForSpeed, riderCda, riderHeightM, steadySpeed, stepSpeed, draftFromGap, type BikeParams } from './cycling';
 
 describe('cycling physics', () => {
   const bike = makeBikeParams(70);
@@ -116,5 +116,33 @@ describe('steadySpeed solver', () => {
       }
     }
     expect(worst).toBeLessThan(0.05);
+  });
+});
+
+describe('air drag by rider size', () => {
+  it('is the default for the 72 kg, 178 cm reference rider, with or without a height', () => {
+    expect(riderCda(72, 178)).toBeCloseTo(DEFAULT_CDA, 6);
+    expect(riderCda(72)).toBeCloseTo(DEFAULT_CDA, 3);
+    expect(riderHeightM(72)).toBeCloseTo(1.78, 2);
+  });
+
+  it('grows with weight and with height', () => {
+    expect(riderCda(56)).toBeGreaterThan(0.28);
+    expect(riderCda(56)).toBeLessThan(0.3);
+    expect(riderCda(85)).toBeGreaterThan(0.33);
+    expect(riderCda(85)).toBeLessThan(0.35);
+    expect(riderCda(72, 195)).toBeGreaterThan(riderCda(72, 165));
+  });
+
+  it('ignores a height outside 120-220 cm', () => {
+    expect(riderCda(70, 20)).toBe(riderCda(70));
+  });
+
+  it('leaves less of a heavy rider\'s coasting advantage downhill', () => {
+    const light = steadySpeed(0, -0.1, makeBikeParams(56));
+    const heavy = steadySpeed(0, -0.1, makeBikeParams(85));
+    const sameDrag = (mass: number) => steadySpeed(0, -0.1, { ...makeBikeParams(mass), cda: DEFAULT_CDA });
+    expect(heavy / light).toBeLessThan(sameDrag(85) / sameDrag(56));
+    expect(heavy).toBeGreaterThan(light);
   });
 });

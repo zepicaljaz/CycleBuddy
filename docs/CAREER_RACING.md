@@ -142,6 +142,12 @@ empty for minutes, and the riders really at the front lined up behind the empty 
   inside the bunch showed up as a separate group with its own time.
 - The race leader (first overall, or in a leader's jersey) is never in the early move, never in a descent
   attack (nor is anyone in the top 5 overall), and never takes a turn in the wind (`leadsRace`).
+- A rider with a hole in front of them on the flat (the wheel ahead more than 4 m off, grade under 3%)
+  rides back onto it at up to 0.8 m/s, 0.1 m/s more per metre of hole (2026-12-18). With the old fixed
+  0.3 m/s a rider who lost 10-15 m over a crest stayed off the front rider's wheel for over a minute, and
+  after the descending and real-road changes the Harbour Race check failed again (holes 10.8% of the time).
+  Riders moving up through a closed bunch, and every climb, keep 0.3 m/s. Holes now 6.8%; five seeds of
+  the four measured stages race as before (breaks, splits and winners within the seed-to-seed spread).
 
 Gaps over 8 m among the first 15 riders, share of samples from 1.5 km to the last climb, seeds 1 and 2:
 
@@ -315,6 +321,15 @@ There is no Easy/Normal/Hard setting in Career today, so nothing scales the spri
   Tests: `over the top of a climb` and `over the top and at the bottom` in `raceMeasure.test.ts`, and
   `over the top of a climb` in `terrain.test.ts`.
 
+  Since 2026-12-18 (`docs/AI_DESCENDING.md`, A): the allowance is 0.15 m/s, not 0.5, and only for a rider
+  closing up to the wheel ahead (4-16 m behind it, `markClosing`). Measured on Slenaken, the AI rode a mean
+  0.46 m/s over their own physics on descents steeper than -3% before, 0.06 after.
+
+- **Corner braking** (`src/routes/corners.ts`, `RideSim.brakeForBends`). Everyone, the player included, slows
+  for tight bends: sqrt(0.6 g x radius) on a line 3 m wider than the centre line, braking at 2.8 m/s² before
+  it. Not in the first and last 500 m of a stage. For 8 s after a bend a rider gets back up to speed on their
+  own physics only, as over a summit, so the bunch cannot jump out of a hairpin faster than the player.
+
   What is left: the front of the bunch crosses the top first and is already going faster, so on long
   descents the bunch stretches and groups of 5-20 riders can sit 1.5-3 s ahead until the flat (riders
   ahead of the bunch 14-17% of the time on Ardenne Peak, 8-11% before). That is how a real bunch looks
@@ -427,9 +442,11 @@ These are five races per stage. Read the shares as "always", "mostly", "sometime
 | Cracked share on a climb | `CRACKED_SHARE`, `CRACKED_FLOOR`, `CRACK_SINK_M` | 0.88, sinking to 0.80 over 300 m |
 | Easy pace on the last climb | `climbEaseShare` (`EASE_FROM`, `EASE_FLOOR`) | top 30% race it; the rest 0.80 to just under 1 |
 | Moving up through the bunch | `ENGINE_LIFT`, `WIND_LIFT` | 8 and 20 places |
+| Closing a hole on the flat | `shapeRoad` (slot drift) | 0.3 m/s, up to 0.8 with a hole over 4 m ahead below 3% |
 | Failed attempt eases to | `SIT_UP_SHARE` | 0.65 |
 | Same group | `ROAD_GROUP_M` | 16 m (AI and HUD) |
-| Speed lock beyond physics | `EXTRA_ACCEL`, `PHYSICS_SLACK`, `MOMENTUM_M_S` | 0.55 m/s² on flat and climbs; over the top and on descents within 0.5 m/s of own physics; no extra brake when carrying 1 m/s+ |
+| Speed lock beyond physics | `EXTRA_ACCEL`, `PHYSICS_SLACK`, `MOMENTUM_M_S` | 0.55 m/s² on flat and climbs; over the top and on descents own physics, +0.15 m/s only when closing up to a wheel; no extra brake when carrying 1 m/s+ |
+| Corner braking | `CORNER_GRIP`, `CORNER_LINE_M`, `CORNER_FREE_ENDS_M` (`routes/corners.ts`), `CORNER_EXIT_S` | 0.6 g, 3 m, 500 m, 8 s |
 | Effort carried over a summit | `prepareCrests` (`CREST_*`) | mean of the climb's last 300 m, until 300 m of level road after the descent |
 | Chasing on a descent | `SPIN_OUT` | flat effort x chase factor below 60 km/h |
 | Lead-out | `flatRunIn`, `sprintRampFrom` | 1.15 / 1.28 / 1.38 |

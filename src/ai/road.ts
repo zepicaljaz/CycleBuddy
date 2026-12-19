@@ -531,6 +531,48 @@ export function descentShare(grade: number): number {
   return last[1];
 }
 
+/**
+ * Hill-climb races: a gentler taper. A race against the clock keeps pushing over a short dip, and only
+ * eases off on a real descent.
+ */
+const CLIMB_DIP_SHARE: ReadonlyArray<readonly [number, number]> = [
+  [-0.01, 1],
+  [-0.02, 0.95],
+  [-0.03, 0.85],
+  [-0.04, 0.7],
+  [-0.05, 0.5],
+  [-0.065, 0.25],
+  [-0.08, 0],
+];
+
+function shareFrom(table: ReadonlyArray<readonly [number, number]>, grade: number): number {
+  if (grade >= table[0][0]) return 1;
+  for (let i = 1; i < table.length; i++) {
+    const [g1, s1] = table[i];
+    if (grade >= g1) {
+      const [g0, s0] = table[i - 1];
+      return s0 + (s1 - s0) * ((g0 - grade) / (g0 - g1));
+    }
+  }
+  return table[table.length - 1][1];
+}
+
+/** Pedalling fades out between these speeds (m/s): a 53x11 at 110 rpm is about 67 km/h, and riders tuck well before. */
+const SPIN_FADE_FROM = 55 / 3.6;
+const SPIN_FADE_TO = 62 / 3.6;
+
+/**
+ * Share of a rider's chosen effort they pedal at here: less the steeper the descent, and nothing once
+ * they are going faster than pedalling helps. Free-ride riders and the buddy use the bunch table,
+ * hill-climb racers the gentler `climb` one. Career riders keep their own pacing (paceWkgAt).
+ */
+export function descentEffortShare(grade: number, speed: number, kind: 'ride' | 'climb' = 'ride'): number {
+  if (grade >= -0.01) return 1;
+  const slope = kind === 'climb' ? shareFrom(CLIMB_DIP_SHARE, grade) : descentShare(grade);
+  const spin = speed <= SPIN_FADE_FROM ? 1 : speed >= SPIN_FADE_TO ? 0 : (SPIN_FADE_TO - speed) / (SPIN_FADE_TO - SPIN_FADE_FROM);
+  return slope * spin;
+}
+
 /** W/kg the bunch holds on a descent. It follows the flat slider, so a higher flat setting lifts it too. */
 export function descentWkg(flatWkg: number, grade: number): number {
   return flatWkg * descentShare(grade);
@@ -1428,7 +1470,8 @@ export function shapeRoad(
       return slotOffset(at) + (at < LINE_LENGTH ? 0 : (rider.id % 5) * 0.17);
     };
     const head = noseAlong;
-    for (const rider of current) {
+    for (let ri = 0; ri < current.length; ri++) {
+      const rider = current[ri];
       // A rider easing up the last climb rides their own share of the pace, whoever's wheel they are on.
       const share = rider.climbShare ?? 1;
       let base = pace;
@@ -1451,7 +1494,16 @@ export function shapeRoad(
       if (!opening && !(orderedOn && rider.road?.teammate)) {
         if (rider === lead && rider !== nose) drift = 0.3;
         else if (rider === nose && rider !== lead) drift = -0.18;
-        else if (rider !== nose) drift = clamp((wantAlong - along(rider.s)) * 0.08, -0.2, 0.3);
+        else if (rider !== nose) {
+          // A rider with a hole in front of them on the flat (the wheel ahead more than 4 m away)
+          // rides back onto it at up to 0.8 m/s, as a real rider does with a short effort: at a
+          // fixed 0.3 m/s a 15 m gap behind the front rider stayed open for over a minute and read
+          // as a small break. Riders moving up through a closed bunch, and every climb, keep 0.3.
+          const behind = wantAlong - along(rider.s);
+          const hole = along(current[ri - 1].s) - along(rider.s) - (FILE_SPACING + 2);
+          const up = hole > 0 && slope(rider.s) < 0.03 ? 0.3 + clamp(hole * 0.1, 0, 0.5) : 0.3;
+          drift = clamp(behind * 0.08, -0.2, up);
+        }
         // The same few percent of the pace at any speed. A flat 0.2 m/s is nothing at 10 m/s and a tenth of the speed on a wall.
         drift *= clamp(base / DRIFT_PACE, 0.25, 1);
       }

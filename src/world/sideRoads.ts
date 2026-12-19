@@ -11,6 +11,7 @@ import { smoothstep } from '../util/math';
 import { MARK_LEFT_BROKEN, MARK_LEFT_OFF, MARK_NO_CENTRE, MARK_RIGHT_BROKEN, MARK_RIGHT_OFF, type RoadOpening } from './roadMarks';
 import { type MouthFrame, mouthGrid, type MouthShape, planMouth, RingFrame, RoadFrame, type Section, type SV } from './junctionMouth';
 import { JunctionSigns } from './junctionSigns';
+import { shortView } from './routeSigns';
 import { drawRing, type PlannedRing, planRing, ringFieldRecords, ringHeight, ringOuter } from './roundabouts';
 
 /**
@@ -1149,7 +1150,13 @@ export function buildSideRoads(route: Route, field: TerrainField, plan: SideRoad
           // Heading in is along the rows at the far end: the sign faces back along them.
           const fx = (e === 1 ? -1 : 1) * back.nz;
           const fz = (e === 1 ? -1 : 1) * -back.nx;
-          if (clearSpot(x, z)) signs.giveWay(x, field.surfaceHeight(x, z), z, fx, fz);
+          // Stop where a driver coming out sees little of the ridden road (a bend or a crest near).
+          if (clearSpot(x, z)) {
+            const end = e === 0 ? rows[1] : rows[rows.length - 2];
+            const at = end ? joinAt(route, field, end.x, end.z) : null;
+            if (at && shortView(route, at.idx * ROUTE_DS)) signs.stop(x, field.surfaceHeight(x, z), z, fx, fz);
+            else signs.giveWay(x, field.surfaceHeight(x, z), z, fx, fz);
+          }
         }
         // A board on the ridden road before a junction with a bigger road, both ways.
         if (r.join[e] && r.w >= DIRECTION_MIN) {

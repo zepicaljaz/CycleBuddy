@@ -29,7 +29,7 @@ for (const id of realLoopIds()) {
 }
 
 describe('villages on the planned loops', () => {
-  it('there are some', () => expect(ids.length).toBe(28));
+  it('there are some', () => expect(ids.length).toBe(41));
 
   for (const id of ids) {
     it(`${id}: every village has houses`, () => {

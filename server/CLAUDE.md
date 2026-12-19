@@ -5,9 +5,9 @@ Plain Node `http`, no framework. Accounts (email + scrypt password, Google sign-
 `npm start` also serves the built game from `dist/`.
 
 ## What lives here
-- `index.js`: `handle(req, res)`: every `/api/...` endpoint (`auth/config|me|signup|signin|signout|google`, `profile`, `rides`, `rides/<id>`), cleaning of ride summaries/samples/efforts, static files when `NODE_ENV=production`. Connects to MongoDB on import.
+- `index.js`: `handle(req, res)`: every `/api/...` endpoint (`auth/config|me|signup|signin|signout|google`, `profile`, `rides`, `rides/<id>`), cleaning of ride summaries/samples/efforts (an effort's optional `startDistanceM` is kept), static files when `NODE_ENV=production`. Connects to MongoDB on import.
 - `security.js`: `hashPassword`/`verifyPassword` (scrypt, versioned, old format rehashed), `createRateLimiter`, `originAllowed`, JSON body reading with size limits, cookie reading, `staticPath` (no path escape).
-- `profile.js`: `cleanProfile` and `mergeProfiles`: the rider record saved on the account and how two computers' copies merge (bought bikes add up, starter kit never overwrites a real one, timestamps never in the future).
+- `profile.js`: `cleanProfile` and `mergeProfiles`: the rider record saved on the account (weight, optional height 120-220 cm or null, FTP, kit) and how two computers' copies merge (bought bikes add up, starter kit never overwrites a real one, timestamps never in the future).
 - `local.js`: `npm run dev:local`. Starts a private MongoDB in `.localdb/` (mongodb-memory-server), then `dev.js` against it. `--api-only` runs just the API.
 - `dev.js`: `npm run dev`. API on 127.0.0.1:8787, waits for it, then Vite; Vite proxies `/api` to 8787 (`vite.config.ts`).
 - `../api/index.js`: Vercel. `vercel.json` rewrites `/api/:path*` to `/api/index?__path=…`; this file restores the path and calls the same `handle`. Vercel serves `dist/` itself.
@@ -30,7 +30,7 @@ Plain Node `http`, no framework. Accounts (email + scrypt password, Google sign-
 3. Add a case to `server/api.test.js`. Run `npx vitest run server/api.test.js`.
 
 ## Tests
-- `npx vitest run server/api.test.js`: spawns the real server on a throwaway MongoDB: sign-up, profile, rides, two accounts apart, delete, sign-out, 404. Slow (30 s budget).
+- `npx vitest run server/api.test.js`: spawns the real server on a throwaway MongoDB: sign-up, profile, rides, two accounts apart, delete, sign-out, 404, and Google sign-in (first sign-in, same account again, linking a password account with the same email, refusals) against a local stand-in for Google's tokeninfo. The server takes the stand-in's address from `GOOGLE_TOKENINFO_URL` only when `NODE_ENV=test`. Slow (30 s budget).
 - `npx vitest run server/security.test.js server/profile.test.js`: passwords, rate limiter, origin check, profile merge. Fast.
 - `npm run smoke` after `npm run build`: the production server serves `/`, `/play`, the built files and the API.
 

@@ -1,0 +1,128 @@
+{
+ "alpine": {
+  "key": "joux-plane",
+  "dir": 1,
+  "shift": 412,
+  "n": 484,
+  "startKm": 43.583,
+  "kmReal": 51.2,
+  "kmOld": 48.306
+ },
+ "provence": {
+  "key": "glandon",
+  "dir": -1,
+  "shift": 72,
+  "n": 613,
+  "startKm": 7.223,
+  "kmReal": 61.5,
+  "kmOld": 61.244
+ },
+ "dolomite": {
+  "key": "tegernsee-t3",
+  "dir": -1,
+  "shift": 443,
+  "n": 726,
+  "startKm": 44.483,
+  "kmReal": 72.9,
+  "kmOld": 72.578
+ },
+ "riviera": {
+  "key": "ri-c",
+  "dir": 1,
+  "shift": 278,
+  "n": 619,
+  "startKm": 28.923,
+  "kmReal": 64.4,
+  "kmOld": 61.896
+ },
+ "lowlands": {
+  "key": "beve-c",
+  "dir": 1,
+  "shift": 319,
+  "n": 486,
+  "startKm": 31.178,
+  "kmReal": 47.5,
+  "kmOld": 48.538
+ },
+ "tuscany": {
+  "key": "orcia2",
+  "dir": -1,
+  "shift": 197,
+  "n": 668,
+  "startKm": 19.376,
+  "kmReal": 65.7,
+  "kmOld": 66.736
+ },
+ "corsica": {
+  "key": "ast-f",
+  "dir": 1,
+  "shift": 239,
+  "n": 704,
+  "startKm": 22.983,
+  "kmReal": 67.7,
+  "kmOld": 70.398
+ },
+ "levante": {
+  "key": "xabia-nao",
+  "dir": 1,
+  "shift": 273,
+  "n": 775,
+  "startKm": 28.885,
+  "kmReal": 82,
+  "kmOld": 77.416
+ },
+ "normandy": {
+  "key": "harz-eco",
+  "dir": 1,
+  "shift": 532,
+  "n": 644,
+  "startKm": 55.596,
+  "kmReal": 67.3,
+  "kmOld": 64.376
+ },
+ "eifel": {
+  "key": "thu-r9",
+  "dir": -1,
+  "shift": 242,
+  "n": 502,
+  "startKm": 23.622,
+  "kmReal": 49,
+  "kmOld": 50.188
+ },
+ "flanders": {
+  "key": "bavarian2",
+  "dir": -1,
+  "shift": 273,
+  "n": 516,
+  "startKm": 27.565,
+  "kmReal": 52.1,
+  "kmOld": 51.5
+ },
+ "dunes": {
+  "key": "fvr-a",
+  "dir": 1,
+  "shift": 365,
+  "n": 400,
+  "startKm": 37.595,
+  "kmReal": 41.2,
+  "kmOld": 39.986
+ },
+ "condroz": {
+  "key": "peak-safe",
+  "dir": -1,
+  "shift": 382,
+  "n": 408,
+  "startKm": 39.043,
+  "kmReal": 41.7,
+  "kmOld": 40.744
+ },
+ "limburg": {
+  "key": "limburg-r",
+  "dir": -1,
+  "shift": 204,
+  "n": 604,
+  "startKm": 20.535,
+  "kmReal": 60.8,
+  "kmOld": 60.358
+ }
+}

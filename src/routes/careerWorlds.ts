@@ -2,6 +2,7 @@ import type { RouteDef } from './types';
 import { MORE_SEGMENTS, MORE_WORLDS } from './moreWorlds';
 import { bend, climb, descent, hairpins, level, rolling } from './sections';
 import { flora } from './flora';
+import { LOOP_SEGMENTS } from './careerLoops';
 
 const pins = (count: number) => hairpins(count, 10, 14);
 
@@ -334,75 +335,31 @@ export const CAREER_WORLDS: RouteDef[] = [
 export type StageKind = 'road' | 'tt';
 export type StageFinish = 'sprint' | 'hill' | 'mountain';
 
-/** A stage is a stretch of one world, from the start of `from` to the end of `to`. */
-export interface StageSegment {
+interface SegmentBase {
   id: string;
+  /** A generated world here, or the id of a real loop (routes/real/loops.ts, see careerLoops.ts). */
   world: string;
-  from: number;
-  to: number;
   kind: StageKind;
   finish: StageFinish;
   name: string;
 }
 
+/**
+ * A stage is a stretch of one world. On a generated world it runs from the start of section
+ * `from` to the end of section `to`. On a real loop it runs from `fromM` to `toM`, metres along
+ * the lap (a loop's sections are long valleys and whole climbs, too coarse to cut stages from).
+ */
+export type StageSegment = SegmentBase & (
+  | { from: number; to: number; fromM?: undefined; toM?: undefined }
+  | { fromM: number; toM: number; from?: undefined; to?: undefined }
+);
+
 export const STAGE_SEGMENTS: StageSegment[] = [
-  { id: 'low-tt', world: 'lowlands', from: 0, to: 0, kind: 'tt', finish: 'sprint', name: 'Harbour time trial' },
-  { id: 'low-a', world: 'lowlands', from: 1, to: 3, kind: 'road', finish: 'sprint', name: 'Plain of the north' },
-  { id: 'low-b', world: 'lowlands', from: 8, to: 10, kind: 'road', finish: 'sprint', name: 'Dike road' },
-
-  { id: 'mis-tt', world: 'mistral', from: 0, to: 0, kind: 'tt', finish: 'sprint', name: 'Town time trial' },
-  { id: 'mis-ridge', world: 'mistral', from: 3, to: 7, kind: 'road', finish: 'hill', name: 'Crest de Vent' },
-  { id: 'mis-sprint', world: 'mistral', from: 1, to: 3, kind: 'road', finish: 'sprint', name: 'Valley run-in' },
-  { id: 'mis-east', world: 'mistral', from: 9, to: 11, kind: 'road', finish: 'sprint', name: 'East wind' },
-  { id: 'mis-hilly', world: 'mistral', from: 4, to: 7, kind: 'road', finish: 'hill', name: 'Over the ridge' },
-
-  { id: 'arg-tt', world: 'argent', from: 0, to: 0, kind: 'tt', finish: 'sprint', name: 'Valley time trial' },
-  { id: 'arg-hilly', world: 'argent', from: 1, to: 4, kind: 'road', finish: 'hill', name: 'Col du Coteau' },
-  { id: 'arg-after', world: 'argent', from: 1, to: 6, kind: 'road', finish: 'hill', name: 'After Col du Coteau' },
-  { id: 'arg-queen', world: 'argent', from: 9, to: 12, kind: 'road', finish: 'mountain', name: 'Mur de Lune' },
-  { id: 'arg-valley', world: 'argent', from: 6, to: 8, kind: 'road', finish: 'sprint', name: 'After the moon' },
-
-  { id: 'dol-tt', world: 'dolomite', from: 0, to: 0, kind: 'tt', finish: 'sprint', name: 'Lake time trial' },
-  { id: 'dol-nevoso', world: 'dolomite', from: 4, to: 8, kind: 'road', finish: 'hill', name: 'Passo Nevoso' },
-  { id: 'dol-rosa', world: 'dolomite', from: 7, to: 11, kind: 'road', finish: 'hill', name: 'Forcella Rosa' },
-  { id: 'dol-valley', world: 'dolomite', from: 1, to: 3, kind: 'road', finish: 'sprint', name: 'Crown valley' },
-  { id: 'dol-grigio', world: 'dolomite', from: 11, to: 15, kind: 'road', finish: 'mountain', name: 'Monte Grigio' },
-
-  { id: 'sie-false', world: 'sierra', from: 0, to: 2, kind: 'road', finish: 'sprint', name: 'False flat' },
-  { id: 'sie-pena', world: 'sierra', from: 3, to: 7, kind: 'road', finish: 'hill', name: 'Peña Roja' },
-  { id: 'sie-cruz', world: 'sierra', from: 6, to: 10, kind: 'road', finish: 'hill', name: 'Alto de la Cruz' },
-  { id: 'sie-run', world: 'sierra', from: 16, to: 18, kind: 'road', finish: 'sprint', name: 'Red plain' },
-  { id: 'sie-cielo', world: 'sierra', from: 10, to: 14, kind: 'road', finish: 'mountain', name: 'Alto del Cielo' },
-  { id: 'sie-tt', world: 'sierra', from: 19, to: 19, kind: 'tt', finish: 'sprint', name: 'Evening time trial' },
-
-  { id: 'pyr-crest', world: 'pyrenees', from: 3, to: 7, kind: 'road', finish: 'hill', name: 'Col du Crest' },
-  { id: 'pyr-after', world: 'pyrenees', from: 3, to: 8, kind: 'road', finish: 'hill', name: 'After Col du Crest' },
-  { id: 'pyr-foc', world: 'pyrenees', from: 7, to: 11, kind: 'road', finish: 'mountain', name: 'Port del Foc' },
-  { id: 'pyr-link', world: 'pyrenees', from: 0, to: 2, kind: 'road', finish: 'sprint', name: 'Far valley' },
-
-  { id: 'fla-monument', world: 'flanders', from: 0, to: 12, kind: 'road', finish: 'sprint', name: 'Bergs to the square' },
-  { id: 'fla-berg', world: 'flanders', from: 2, to: 11, kind: 'road', finish: 'hill', name: 'Kapelberg' },
-  { id: 'fla-semi', world: 'flanders', from: 4, to: 14, kind: 'road', finish: 'sprint', name: 'Lanes of the south' },
-  { id: 'fla-north', world: 'flanders', from: 14, to: 17, kind: 'road', finish: 'sprint', name: 'North lanes' },
-
-  { id: 'ard-arrow', world: 'ardennes', from: 0, to: 4, kind: 'road', finish: 'hill', name: 'Cote de Mur' },
-  { id: 'ard-roche', world: 'ardennes', from: 2, to: 7, kind: 'road', finish: 'mountain', name: 'Cote de la Roche' },
-  { id: 'ard-run', world: 'ardennes', from: 11, to: 13, kind: 'road', finish: 'sprint', name: 'Valley road' },
-
-  { id: 'glen-pass', world: 'glenmass', from: 3, to: 7, kind: 'road', finish: 'hill', name: 'Pass of Glen' },
-  { id: 'glen-brae', world: 'glenmass', from: 8, to: 12, kind: 'road', finish: 'hill', name: 'Brae of Loch' },
-  { id: 'glen-moor', world: 'glenmass', from: 0, to: 2, kind: 'road', finish: 'sprint', name: 'Home moor' },
-
-  { id: 'lev-coast', world: 'levante', from: 0, to: 2, kind: 'road', finish: 'sprint', name: 'Sea road' },
-  { id: 'lev-far', world: 'levante', from: 2, to: 5, kind: 'road', finish: 'hill', name: 'Col del Far' },
-  { id: 'lev-town', world: 'levante', from: 7, to: 9, kind: 'road', finish: 'sprint', name: 'Bay town' },
-  { id: 'lev-bay', world: 'levante', from: 12, to: 14, kind: 'road', finish: 'sprint', name: 'Long bay' },
-
   { id: 'lake-loop', world: 'lake', from: 0, to: 6, kind: 'road', finish: 'sprint', name: 'Mirror Lake' },
 ];
 
 CAREER_WORLDS.push(...MORE_WORLDS);
-STAGE_SEGMENTS.push(...MORE_SEGMENTS);
+STAGE_SEGMENTS.push(...MORE_SEGMENTS, ...LOOP_SEGMENTS);
 
 export function segmentById(id: string): StageSegment {
   const found = STAGE_SEGMENTS.find((s) => s.id === id);

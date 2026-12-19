@@ -1,11 +1,11 @@
 # src/career: Career mode
 
-The season: calendar, teams, riders, entries, results, classifications, jerseys, contract offers, and the Career screens. The racing itself is in `src/ai/` (see `src/ai/CLAUDE.md`); the 3D stage roads are in `src/routes/careerWorlds.ts`.
+The season: calendar, teams, riders, entries, results, classifications, jerseys, contract offers, and the Career screens. The racing itself is in `src/ai/` (see `src/ai/CLAUDE.md`); the 3D stage roads are in `src/routes/careerWorlds.ts` (generated worlds) and `src/routes/careerLoops.ts` (stretches of the real Free ride loops).
 
 ## What lives here
 - `season.ts`: `Career` class (state, `load`/`save`, `launch()` builds a ride, `commit()` takes the result rows), `adoptCalendar`, `mergeTime`, `stagePrimes`, rankings, palmarès.
 - `types.ts`: `CareerState` (saved, `version: 1`), divisions, race levels and profiles.
-- `calendar.ts`: `RACES` (every race and its stages), stage km, terrain bands, `stageWindow`, `punchyStage`, race days and clashes.
+- `calendar.ts`: `RACES` (every race and its stages), stage km, terrain bands, `stageWindow`, `punchyStage`, race days and clashes. `stageRoute(world)` builds a stage's road (a real loop or a generated world); `ensureCareerRoads()` fetches the real loops the calendar rides, `careerRoadsReady()` says they are in.
 - `teams.ts`, `roster.ts`, `surnames.ts`: teams and divisions; `RIDERS` built once at import from a seeded rng per team; names.
 - `squad.ts`: who starts a race: invited teams, `aiField`, `champField`, the player's teammates.
 - `simulate.ts`: races the player does not ride, scored from ratings (seeded by year + race id).
@@ -22,6 +22,10 @@ Docs: [docs/CAREER_UI.md](../../docs/CAREER_UI.md) (screens and decisions), [doc
 - Everything is seeded (`mulberry32`, `hashString`). No `Math.random()`: the same year and race must simulate the same way, and the roster must be the same on every device.
 - Race and stage names are made up. No race trademarks (see root `CLAUDE.md`).
 - Screens: HTML strings, `esc()` anything that comes from data, no card grids, pills or emoji; numbers in tabular figures. `progress.ts` stays read-only.
+- Terrain bands use the Free ride tags: climbing per 10 km under 50 m flat, 50–150 hilly, 150–250 medium mountain, 250 and more mountain (decided 2026-12-14). A shared edge goes to the higher band.
+- A race named for a place rides that place's road (Vineyard Day on Vineyard Hills).
+- A reversed stage times the climbs' reverse sides (`Route.reverseClimbs` inside the stage), not their descents. Its card and mountain primes still find the rises with `risesOnCourse` (scoring unchanged) but name them after the reverse side where one exists (`reverseSideName`).
+- Most stages ride the real Free ride loops (decided 2026-12-17). The retired invented worlds keep their roads for old rides but have no stages. Every Career screen measures every stage, so the app waits for `ensureCareerRoads()` before drawing the Career view (`app.ts` `bindCareer`), and tests that touch `RACES` call it in `beforeAll`.
 
 ## Common jobs
 Add a race:
@@ -30,18 +34,20 @@ Add a race:
 3. `adoptCalendar` ticks it on for existing saves; nothing else is needed for old careers.
 4. Run `npx vitest run src/career/career.test.ts src/screens.test.ts`.
 
-Add a stage road: add the segment in `routes/careerWorlds.ts` (see `src/routes/CLAUDE.md`), then reference it here.
+Add a stage road: add the segment in `routes/careerLoops.ts` (a real loop, in metres) or `routes/careerWorlds.ts` (a generated world, in sections); see `src/routes/CLAUDE.md`. Then reference it here.
 
 Change points or offers: edit `classify.ts`, update the tables in `docs/CAREER_UI.md`, run `progress.test.ts` and `career.test.ts`.
 
 ## Tests
 - `npx vitest run src/career/career.test.ts`: season, results, time trials, fast-forward, pack shape; simulated finishes follow the ratings.
+  Its `career stage roads` test fails when a stage rides a retired world, or a road Free ride does not list under the same name, or two Free ride roads share a name.
 - `npx vitest run src/career/progress.test.ts`: contract meter, payouts, season strip, standings, totals.
 - `npx vitest run src/screens.test.ts`: every Career tab renders without "undefined", "NaN" or an empty screen.
 
 ## Traps
 - `RIDERS` is built at import time. Changing roster maths changes every rider in existing saves (ids stay, ratings move).
 - Saved results are not re-simulated: a save from an older build keeps its old results (see "Races you do not ride" in `docs/CAREER_UI.md`).
-- `calendar.ts` imports `routes/route.ts` and `routes/definitions.ts`; `stageKm` reads section lengths without building the road, keep it that way in loops over `RACES`.
+- `calendar.ts` imports `routes/route.ts` and `routes/definitions.ts`; `stageKm` reads section lengths (or `loopIndex.json` for a real loop) without building the road, keep it that way in loops over `RACES`.
+- A stage on a real loop throws until its loop is fetched (`realLoopRoute`). `stageWindow`, `stageCourse`, `simulateRace`, `aiField` and the screens all build roads: await `ensureCareerRoads()` first.
 - `Career.load()` swallows errors and leaves `state = null`, so a load bug looks like "no career". Check the console and the saved JSON.
 - The Pro race (`game/quickRace.ts`) reuses Career races and rosters with no career state; `app.quickRide` stops it from writing results. Test both when changing `launch()`.

@@ -348,4 +348,9 @@ export interface RouteDef {
    * where it is; only the direction, profile and climbs turn around.
    */
   reversed?: boolean;
+  /**
+   * A real climb's road: only its published climb is timed. Its way down has no published profile,
+   * so it gets no reverse side of its own; a way down on the same road is the same climb.
+   */
+  publishedClimbsOnly?: boolean;
 }

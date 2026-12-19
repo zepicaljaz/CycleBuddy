@@ -149,23 +149,26 @@ export class TrackLine {
     }
   }
 
-  /** The line at arc length s (clamped to the line). */
-  at(s: number): TrackPose {
+  /**
+   * The line at arc length s (clamped to the line). Pass `out` in per-frame code: then nothing is
+   * allocated.
+   */
+  at(s: number, out?: TrackPose): TrackPose {
     const n = this.xs.length;
     const f = Math.min(n - 1, Math.max(0, s / this.step));
     const i = Math.min(n - 2, Math.floor(f));
     const t = f - i;
-    const lerp = (arr: Float64Array) => arr[i] + (arr[i + 1] - arr[i]) * t;
-    const run = Math.hypot(this.xs[i + 1] - this.xs[i], this.zs[i + 1] - this.zs[i]);
-    return {
-      x: lerp(this.xs),
-      y: lerp(this.ys),
-      z: lerp(this.zs),
-      heading: lerp(this.hs),
-      grade: run > 1e-9 ? (this.ys[i + 1] - this.ys[i]) / run : 0,
-      curvature: lerp(this.ks),
-      cant: lerp(this.cs),
-    };
+    const { xs, ys, zs, hs, ks, cs } = this;
+    const run = Math.hypot(xs[i + 1] - xs[i], zs[i + 1] - zs[i]);
+    const o = out ?? { x: 0, y: 0, z: 0, heading: 0, grade: 0, curvature: 0, cant: 0 };
+    o.x = xs[i] + (xs[i + 1] - xs[i]) * t;
+    o.y = ys[i] + (ys[i + 1] - ys[i]) * t;
+    o.z = zs[i] + (zs[i + 1] - zs[i]) * t;
+    o.heading = hs[i] + (hs[i + 1] - hs[i]) * t;
+    o.grade = run > 1e-9 ? (ys[i + 1] - ys[i]) / run : 0;
+    o.curvature = ks[i] + (ks[i + 1] - ks[i]) * t;
+    o.cant = cs[i] + (cs[i + 1] - cs[i]) * t;
+    return o;
   }
 
   /** Tightest radius along the line, metres. */
@@ -287,11 +290,12 @@ const CANT_PIVOT_Y = 0.33;
  * cut every 2 m, so a piece follows any curve down to MIN_RADIUS within millimetres.
  */
 export function bendTrackPiece(src: Float32Array, line: TrackLine, s0: number, out = new Float32Array(src.length)): Float32Array {
+  const p: TrackPose = { x: 0, y: 0, z: 0, heading: 0, grade: 0, curvature: 0, cant: 0 };
   for (let i = 0; i < src.length; i += 3) {
     const lx = src[i];
     const ly = src[i + 1];
     const lz = src[i + 2];
-    const p = line.at(s0 + lx);
+    line.at(s0 + lx, p);
     let across = lz;
     let up = ly;
     if (ly > CANT_PIVOT_Y - 0.08) {

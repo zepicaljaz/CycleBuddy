@@ -13,6 +13,8 @@ export interface Profile {
   id: 'me';
   name: string;
   weightKg: number;
+  /** Optional. With weight it sets the rider's air drag; when unset, a typical height for the weight is used. */
+  heightCm?: number | null;
   ftp: number;
   /** 0..100: how much of the real gradient the trainer simulates. */
   difficulty: number;
@@ -99,6 +101,8 @@ export interface RideSummary {
   routeId: string;
   routeName: string;
   climbId?: string;
+  /** Set when the ride set off against the lap: Ride in reverse, a reversed career stage, a reverse-side hill climb. */
+  reverse?: boolean;
   title: string;
   durationSec: number;
   movingSec: number;
@@ -129,6 +133,8 @@ export interface ClimbEffort {
   timeSec: number;
   avgPower: number;
   wkg: number;
+  /** Ride distance at the start line, to read the real splits from the ride's samples. Older efforts have none. */
+  startDistanceM?: number;
 }
 
 /** An unfinished ride snapshot, so a browser crash doesn't lose the whole ride. */
@@ -156,6 +162,7 @@ export interface StorageProvider {
   getRideFit(id: string): Promise<Uint8Array | null>;
   listClimbEfforts(climbId?: string): Promise<ClimbEffort[]>;
   saveClimbEffort(e: ClimbEffort): Promise<void>;
+  deleteClimbEffort(id: string): Promise<void>;
   saveActiveRide(s: ActiveRideSnapshot): Promise<void>;
   getActiveRide(): Promise<ActiveRideSnapshot | null>;
   clearActiveRide(): Promise<void>;

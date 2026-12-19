@@ -2,7 +2,7 @@ import { FREE_WINDOW_M, RideSim, type Racer } from '../ai/peloton';
 import { PowerMeter } from '../ai/powerMeter';
 import type { RoadBody, RoadPlan, RoadStarter } from '../ai/road';
 import type { DeviceManager } from '../ble/devices';
-import type { Climb, Route } from '../routes/route';
+import { climbAlong, REVERSE_RIDE_NAME, type Climb, type Route } from '../routes/route';
 import type { ClimbEffort, HillClimbRecord, Profile, RideSample, RideSummary, WorkoutResult } from '../storage/types';
 import { isRampTestStep, RampTest, sampleTwentyMinute, type TwentyWindow } from '../training/ftp';
 import { cueAt, stepAt, zoneName, type ActiveWorkout, type WorkoutCue } from '../training/workout';
@@ -48,6 +48,7 @@ interface ClimbTracker {
   climb: Climb;
   startTime: number | null;
   startEnergy: number;
+  startDistance: number;
 }
 
 const COUNTDOWN = 10;
@@ -55,10 +56,10 @@ const VISIBLE_RANGE = 450;
 
 /**
  * Other riders out on a free ride. They share the stretch of road around the player
- * (`FREE_WINDOW_M` in ai/peloton.ts), one every 30 m, whatever the length of the loop.
+ * (`FREE_WINDOW_M` in ai/peloton.ts), one every 50 m, whatever the length of the loop.
  */
 export function freeRiderCount(lengthM: number): number {
-  return Math.round(Math.min(2 * FREE_WINDOW_M, lengthM) / 30);
+  return Math.round(Math.min(2 * FREE_WINDOW_M, lengthM) / 50);
 }
 
 export class RideSession {
@@ -79,11 +80,15 @@ export class RideSession {
   private nowClimbId: string | null = null;
   private nowClimbEnergyJ = 0;
   private nowClimbTimeSec = 0;
+  /** Climbs that count as climbing, by the way the rider faces: the road's climbs, then their reverse sides. */
   private readonly climbZones: readonly Climb[];
+  private readonly climbZonesBack: readonly Climb[];
   private startS: number;
   /** Last 3 s of power. Sized for 120 updates a second, the most the window keeps. */
   private powerWindow = new RollingMean(361);
+  /** Timed climbs riding with the lap, and riding against it (reverse sides). */
   private climbTrackers: ClimbTracker[];
+  private climbTrackersBack: ClimbTracker[];
   readonly newEfforts: ClimbEffort[] = [];
   /** True only while the rider is rolling through the banner, before the results card. */
   coasting = false;
@@ -135,13 +140,17 @@ export class RideSession {
       buddy: mode === 'free' ? config.buddy : undefined,
       startDirection: mode === 'free' ? config.startDirection : undefined,
       seed: config.seed ?? Math.floor(Math.random() * 1e9),
-      player: { name: profile.name || 'You', massKg: profile.weightKg, ftp: profile.ftp, colors: profile.colors },
+      player: { name: profile.name || 'You', massKg: profile.weightKg, heightCm: profile.heightCm ?? null, ftp: profile.ftp, colors: profile.colors },
     });
     this.recorder = new RideRecorder();
     this.state = mode === 'race' ? 'countdown' : 'riding';
     if (mode !== 'race') this.sim.started = true;
-    this.climbTrackers = this.trackersForRoute();
-    this.climbZones = mode === 'race' && climb && !config.career ? [climb] : route.climbs;
+    this.climbTrackers = this.trackersForRoute(1);
+    this.climbTrackersBack = this.trackersForRoute(-1);
+    const hillClimb = mode === 'race' && climb && !config.career;
+    const stageBack = config.career?.road.dir === -1;
+    this.climbZones = hillClimb ? [climb] : stageBack ? [] : route.climbs;
+    this.climbZonesBack = hillClimb ? [climb] : config.career && !stageBack ? [] : route.reverseClimbs;
     this.poses = this.sim.racers.map(() => ({ x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0, crank: 0, wheel: 0, effort: 0, visible: true }));
   }
 
@@ -202,13 +211,19 @@ export class RideSession {
   climbElapsed(climbId: string): number | null {
     const { mode, climb, career } = this.config;
     if (mode === 'race' && !career && climb?.id === climbId) return this.raceClock > 0 ? this.raceClock : null;
-    const started = this.climbTrackers.find((t) => t.climb.id === climbId)?.startTime;
+    const trackers = this.sim.player.direction < 0 ? this.climbTrackersBack : this.climbTrackers;
+    const started = trackers.find((t) => t.climb.id === climbId)?.startTime;
     return started == null ? null : this.rideTime - started;
   }
 
-  private climbAt(s: number): Climb | null {
-    const at = this.route.wrap(s);
-    for (const c of this.climbZones) if (at >= c.start && at <= c.end) return c;
+  /** The climb under the rider, timed the way they face. A hill climb's own climb is not wrapped: `s` runs on past the lap. */
+  private climbAt(s: number, direction: number): Climb | null {
+    const zones = direction < 0 ? this.climbZonesBack : this.climbZones;
+    const hillClimb = this.config.mode === 'race' && !this.config.career;
+    for (const c of zones) {
+      const along = hillClimb ? (s - c.start) * (c.reverse ? -1 : 1) : climbAlong(c, s, this.route.length);
+      if (along >= 0 && along <= c.length) return c;
+    }
     return null;
   }
 
@@ -285,14 +300,14 @@ export class RideSession {
     }
 
     const moving = p.v > 0.3 || power > 0;
-    // Backwards along the route a named climb is a descent.
-    const climbNow = this.climbAt(p.s);
+    // Backwards along the route a named climb is a descent; its reverse side is the climb.
+    const climbNow = this.climbAt(p.s, p.direction);
     if ((climbNow?.id ?? null) !== this.nowClimbId) {
       this.nowClimbId = climbNow?.id ?? null;
       this.nowClimbEnergyJ = 0;
       this.nowClimbTimeSec = 0;
     }
-    if (recording && moving && p.direction > 0 && climbNow) {
+    if (recording && moving && climbNow) {
       this.climbEnergyJ += power * dt;
       this.climbTimeSec += dt;
       this.nowClimbEnergyJ += power * dt;
@@ -310,10 +325,14 @@ export class RideSession {
       });
     }
 
-    if (this.config.career && p.direction < 0) this.trackClimbsBackward(prevS, p.s);
-    else if (p.direction < 0) {
+    // Turned around, the climbs of the other way are no longer being ridden.
+    if (p.direction < 0) {
       for (const t of this.climbTrackers) t.startTime = null;
-    } else this.trackClimbs(prevS, p.s);
+      this.trackClimbsBackward(prevS, p.s);
+    } else {
+      for (const t of this.climbTrackersBack) t.startTime = null;
+      this.trackClimbs(prevS, p.s);
+    }
 
     if (this.config.mode === 'race' && this.state === 'riding') {
       if (trial) this.noteTimeTrial(p);
@@ -387,11 +406,18 @@ export class RideSession {
     return r ? this.meter.wkgOf(index, r.mass) : 0;
   }
 
-  /** Hill climbs stay one race segment. Career stages record each named climb on the road. */
-  private trackersForRoute(): ClimbTracker[] {
+  /**
+   * Hill climbs stay one race segment. Career stages record each climb on the road the way the
+   * stage runs; a free ride times the road's climbs forward and their reverse sides backwards.
+   */
+  private trackersForRoute(direction: 1 | -1): ClimbTracker[] {
     const { mode, route, career } = this.config;
-    const climbs = mode === 'race' ? (career ? climbsInside(route.climbs, career.road.startS, career.road.finishS) : []) : route.climbs;
-    return climbs.map((climb) => ({ climb, startTime: null, startEnergy: 0 }));
+    const list = direction < 0 ? route.reverseClimbs : route.climbs;
+    let climbs: Climb[];
+    if (mode !== 'race') climbs = list;
+    else if (!career) climbs = [];
+    else climbs = (career.road.dir === -1) === (direction < 0) ? climbsInside(list, career.road.startS, career.road.finishS) : [];
+    return climbs.map((climb) => ({ climb, startTime: null, startEnergy: 0, startDistance: 0 }));
   }
 
   private trackClimbs(prevS: number, s: number) {
@@ -405,20 +431,22 @@ export class RideSession {
       if (leftStartLine(prevS, s, t.climb.start, L)) {
         t.startTime = this.rideTime;
         t.startEnergy = this.energyJ;
+        t.startDistance = this.distance;
       }
       if (crossed(t.climb.end)) this.recordClimb(t);
     }
   }
 
-  /** A reversed career stage enters a climb at the summit and leaves it at the bottom. */
+  /** Riding against the lap: a reverse side starts at its foot (the larger metre mark) and ends at its summit. */
   private trackClimbsBackward(prevS: number, s: number) {
     const length = this.route.length;
-    for (const t of this.climbTrackers) {
-      if (passedMarkBackward(prevS, s, t.climb.end, length)) {
+    for (const t of this.climbTrackersBack) {
+      if (passedMarkBackward(prevS, s, t.climb.start, length)) {
         t.startTime = this.rideTime;
         t.startEnergy = this.energyJ;
+        t.startDistance = this.distance;
       }
-      if (passedMarkBackward(prevS, s, t.climb.start, length)) this.recordClimb(t);
+      if (passedMarkBackward(prevS, s, t.climb.end, length)) this.recordClimb(t);
     }
   }
 
@@ -434,12 +462,14 @@ export class RideSession {
       climbName: t.climb.name,
       routeId: this.route.def.id,
       routeName: this.route.def.name,
-      lengthM: t.climb.length,
+      // The way back down a real climb is that climb: saved over its own length, one segment.
+      lengthM: t.climb.id === t.climb.sideOf ? this.route.climbs.find((c) => c.id === t.climb.id)?.length ?? t.climb.length : t.climb.length,
       rideId: this.recorder.id,
       createdAt: new Date().toISOString(),
       timeSec: time,
       avgPower,
       wkg: avgPower / this.config.profile.weightKg,
+      startDistanceM: t.startDistance,
     });
   }
 
@@ -545,7 +575,7 @@ export class RideSession {
       ? `Hill-climb race: ${climb.name}`
       : mode === 'train' && workoutPlan
         ? `Training · ${workoutPlan.planName} · ${workoutPlan.workoutName}`
-        : `Free ride: ${route.def.name}`;
+        : `Free ride: ${route.def.name}${this.config.startDirection === -1 ? REVERSE_RIDE_NAME : ''}`;
     const compliance = this.compliance;
     const workout: WorkoutResult | undefined = mode === 'train' && workoutPlan
       ? {
@@ -561,7 +591,7 @@ export class RideSession {
           completed: this.workoutCompleted,
         }
       : undefined;
-    return this.recorder.summarize({
+    const out = this.recorder.summarize({
       mode,
       routeId: route.def.id,
       routeName: route.def.name,
@@ -571,6 +601,8 @@ export class RideSession {
       race,
       workout,
     });
+    if (this.config.startDirection === -1 || this.config.career?.road.dir === -1 || climb?.reverse) out.reverse = true;
+    return out;
   }
 
   nudgeErg(delta: number): void {

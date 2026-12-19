@@ -496,7 +496,7 @@ export class TerrainField {
   private side: Float32Array | null = null;
   /** Per hash cell: pairs of (segment's first point offset, its road's record offset). */
   private readonly sideHash = new Map<number, number[]>();
-  private readonly sideOut = { d: 0, y: 0, half: 0, fade: 0 };
+  private readonly sideOut = { d: 0, y: 0, half: 0, fade: 0, rail: false };
   private readonly lakes: MapArea[] = [];
   private readonly lots: MapArea[] = [];
   private readonly woods: MapArea[] = [];
@@ -1330,6 +1330,32 @@ export class TerrainField {
     return this.pads ?? new Float32Array(0);
   }
 
+  /**
+   * Memory: the hairpin bank search keeps its answers per 1 m cell (`legCache`, `coneCache`,
+   * `cutCache`, ...), and nothing ever dropped them. A worker that built a dozen near chunks on
+   * Passo Giau held 2.4 million entries (about 200 MB), and each of the 2-3 workers has its own
+   * field, so a long ride on a hairpin road grew towards a gigabyte. Past CACHE_BUDGET entries
+   * they are dropped, between chunks (`ChunkBuilder.build`) and after the scenery is placed: the
+   * next queries work them out again. About one chunk's worth stays, so a chunk and the ring
+   * round it still share their answers.
+   */
+  trimCaches(budget = CACHE_BUDGET): boolean {
+    if (this.cacheEntries() <= budget) return false;
+    this.legCache.clear();
+    this.coneCache.clear();
+    this.coneFloorCache.clear();
+    this.cutCache.clear();
+    this.bankCache.clear();
+    this.sideCache.clear();
+    this.insideCache.clear();
+    return true;
+  }
+
+  /** Entries held by the caches `trimCaches` drops. */
+  cacheEntries(): number {
+    return this.legCache.size + this.coneCache.size + this.coneFloorCache.size + this.cutCache.size + this.bankCache.size + this.sideCache.size + this.insideCache.size;
+  }
+
   /** Tuck the ground under these walls. Pass the same array on FieldInput for the workers. */
   setWalls(data: Float32Array): void {
     this.walls = data.length ? data : null;
@@ -1361,7 +1387,7 @@ export class TerrainField {
     this.sideCache.clear();
     for (let o = 0; o < data.length; o += 3 + data[o] * 3) {
       const n = data[o];
-      const reach = data[o + 1] + data[o + 2];
+      const reach = data[o + 1] + Math.abs(data[o + 2]);
       for (let k = 0; k + 1 < n; k++) {
         const a = o + 3 + k * 3;
         const x0 = Math.min(data[a], data[a + 3]) - reach;
@@ -1385,7 +1411,7 @@ export class TerrainField {
    * line, its asphalt height there, its flat half width and fade. Null elsewhere. The result is
    * shared scratch.
    */
-  sideRoadAt(x: number, z: number): { d: number; y: number; half: number; fade: number } | null {
+  sideRoadAt(x: number, z: number): { d: number; y: number; half: number; fade: number; rail: boolean } | null {
     const data = this.side;
     if (!data) return null;
     const list = this.sideHash.get(key(Math.floor(x / SIDE_CELL), Math.floor(z / SIDE_CELL)));
@@ -1408,7 +1434,7 @@ export class TerrainField {
       const d = Math.sqrt(px * px + pz * pz);
       // Measured from the edge of the flat, so a wide road wins over a lane beside it.
       const edge = d - data[o + 1];
-      if (edge < best && d < data[o + 1] + data[o + 2]) {
+      if (edge < best && d < data[o + 1] + Math.abs(data[o + 2])) {
         best = edge;
         by = data[a + 1] + (data[a + 4] - data[a + 1]) * t;
         bo = o;
@@ -1417,7 +1443,8 @@ export class TerrainField {
     if (bo < 0) return null;
     const out = this.sideOut;
     out.half = data[bo + 1];
-    out.fade = data[bo + 2];
+    out.fade = Math.abs(data[bo + 2]);
+    out.rail = data[bo + 2] < 0;
     out.d = best + out.half;
     out.y = by;
     return out;
@@ -1432,9 +1459,13 @@ export class TerrainField {
     const s = this.sideRoadAt(x, z);
     if (!s) return h;
     // At a mouth the bench follows the ridden road's grade, as the drawn mouth does (not over a structure).
-    const own = roadI >= 0 ? mouthHeight(s.y, roadElev, dMain, !!this.work?.[roadI]) : s.y;
+    // A railway's bed (its record's fade negative, `railway.ts`) keeps its own height: at a level
+    // crossing its ballast lies below the road's top right up to the asphalt's edge, where the
+    // road's verge would come up over it.
+    const own = roadI >= 0 && !s.rail ? mouthHeight(s.y, roadElev, dMain, !!this.work?.[roadI]) : s.y;
     let w = 1 - smoothstep(s.half, s.half + s.fade, s.d);
-    w *= smoothstep(ROAD_HALF_WIDTH + 0.6, ROAD_HALF_WIDTH + 2.4, dMain);
+    const verge = smoothstep(ROAD_HALF_WIDTH + 0.6, ROAD_HALF_WIDTH + 2.4, dMain);
+    w *= s.rail ? lerp(verge, smoothstep(ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + 0.3, dMain), 1 - smoothstep(s.half - 1, s.half + 0.5, s.d)) : verge;
     // Over a tunnel or gallery and round its portals the rock is shaped for the ridden road.
     if (w > 0 && roadI >= 0 && this.work && (this.work[roadI] === W_TUNNEL || this.work[roadI] === W_GALLERY)) {
       w *= smoothstep(BORE_HALF + 4, BORE_HALF + 14, dMain);
@@ -3223,6 +3254,9 @@ export class TerrainField {
 }
 
 export const TERRAIN_TILE_SIZE = TILE_SIZE;
+
+/** Entries the bank search's caches may hold before `trimCaches` drops them (about one Giau chunk's worth, ~25 MB). */
+export const CACHE_BUDGET = 300_000;
 
 /** For mapArea.test.ts: the polygon tests, big-ring buckets included. */
 export const mapAreaForTest = { compileArea, ringHas, ringEdge };

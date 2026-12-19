@@ -43,9 +43,9 @@ In order. Each step says how you know it's done.
 
 ## 8. Before anything goes public
 - Naming: stage texts mention the real races they're modelled on. No race trademarks as product or mode names.
-- Credits: show "© OpenStreetMap contributors" and the terrain credit (`ATTRIBUTION.md`).
-- Server: set `TRUST_PROXY` behind a proxy; add a test for Google account linking.
-- Known bug: the bottom profile in the HUD shows its elevation labels the wrong way round.
+- Credits: done (2026-12-18). Home → Credits lists every data source and licence; the ride screen of a real road or loop shows "© OpenStreetMap contributors". Add each new source to both `ATTRIBUTION.md` and `ui/helpContent.ts`.
+- Server: `TRUST_PROXY=1` in the Vercel dashboard (Domen; rate limits need `X-Forwarded-For`). Google account linking has its test (`server/api.test.js`, 2026-12-18).
+- The bottom profile's elevation labels: fixed (the higher height on top).
 
 Research behind this list (what indoor riders want, ranked): ask Domen for the
 cycling community research note.

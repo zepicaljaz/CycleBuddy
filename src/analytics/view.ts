@@ -37,24 +37,30 @@ import {
   formatKm,
   formatMoving,
   formatWhen,
+  groupRowsByWeek,
   monthGrid,
   monthlyActivity,
   rideKind,
   rideMovingSec,
+  rideHeadline,
   rideRows,
   ridesInMonth,
   ridesInYear,
-  segmentCatalog,
-  segmentSeries,
+  segmentsByRide,
+  segmentRoutes,
   sortRideRows,
   totals,
   weeklySeries,
   type RideKind,
   type RideRow,
+  type RideWeek,
+  type RideSegmentTime,
   type RideSortKey,
+  type RouteGroup,
   type SegmentSeries,
 } from './model';
-import { gradeProfileSvg, powerBarsHtml, powerEvery } from './shape';
+import { ICONS, kindIcon } from './icons';
+import { gradeProfileSvg, powerBarsHtml, powerEvery, profileSvg, thumbSvg, type ProfileClimb, type RouteProfile } from './shape';
 
 export type AnalyticsPage = 'dashboard' | 'fitness' | 'power' | 'rides' | 'segments' | 'calendar';
 export type VolumeMetric = 'time' | 'distance' | 'ascent' | 'load';
@@ -87,6 +93,8 @@ export interface AnalyticsContext {
   power: ReadonlyMap<string, PowerData>;
   /** Power data for the range is still being read. */
   powerLoading?: boolean;
+  /** Side profiles of routes opened on the Climbs page, read on demand. Null: this road has none to show. */
+  profiles?: ReadonlyMap<string, RouteProfile | null>;
 }
 
 const PAGES: { id: AnalyticsPage; label: string }[] = [
@@ -109,7 +117,7 @@ export function analyticsHtml(rides: RideSummary[], efforts: ClimbEffort[], stat
   const rows = rideRows(rides, efforts, ftpOf);
   const page =
     state.page === 'rides'
-      ? ridesPage(rows, state)
+      ? ridesPage(rows, state, segmentsByRide(efforts, rides))
       : state.page === 'segments'
         ? segmentsPage(rides, efforts, state, context)
         : state.page === 'calendar'
@@ -495,48 +503,56 @@ function zoneList(zones: number[], ftp: number, compact: boolean): string {
 
 // ---------- Rides
 
-function ridesPage(rows: RideRow[], state: AnalyticsState): string {
+/**
+ * The ride list: filter by kind, the totals of what is shown, then the rides in weeks (newest first) with each
+ * week's volume. A ride is one line of numbers that opens to its detail; the list reads the same on a phone,
+ * where the line becomes a name over two rows of figures. Sorting by anything but date lists the rides flat.
+ */
+function ridesPage(rows: RideRow[], state: AnalyticsState, segments: Map<string, RideSegmentTime[]>): string {
   const counts = countKinds(rows.map((row) => row.ride));
   const filtered = state.kind === 'all' ? rows : rows.filter((row) => row.kind === state.kind);
   const sorted = sortRideRows(filtered, state.sortKey, state.sortDesc);
   const sum = totals(filtered.map((row) => row.ride));
   const load = filtered.reduce((acc, row) => acc + row.load.tss, 0);
+  const byDate = state.sortKey === 'date';
+  const weeks = byDate ? groupRowsByWeek(sorted, state.now) : [];
+  const topLoad = Math.max(1, ...sorted.map((row) => row.load.tss));
+  const topWeek = Math.max(1, ...weeks.map((week) => week.load));
+  const list = !sorted.length
+    ? '<p class="empty-note">No rides in this view yet.</p>'
+    : `<div class="rl">
+        ${ridesHead(state)}
+        ${
+          byDate
+            ? weeks.map((week) => `<section class="rl-group">${weekHead(week, topWeek)}<ol class="rl-list">${week.rows.map((row) => rideItem(row, topLoad, state.now, segments.get(row.ride.id) ?? [])).join('')}</ol></section>`).join('')
+            : `<ol class="rl-list">${sorted.map((row) => rideItem(row, topLoad, state.now, segments.get(row.ride.id) ?? [])).join('')}</ol>`
+        }
+      </div>`;
   return `
     <div class="analytics-stack">
       <div class="an-seg wrap" role="group" aria-label="Ride type">
         ${kindChip('all', 'All', rows.length, state.kind)}
         ${KINDS.map((kind) => kindChip(kind, KIND_LABEL[kind], counts[kind], state.kind)).join('')}
       </div>
-      ${glossary(['avgw', 'np', 'load', 'intensity', 'variability', 'work', 'efficiency', 'decoupling'])}
-      <p class="analytics-summary">${filtered.length} ${filtered.length === 1 ? 'ride' : 'rides'} · ${formatKm(sum.distanceM)} · ${formatAscent(sum.ascentM)} · ${formatMoving(sum.movingSec)} · load ${Math.round(load)}</p>
+      <dl class="an-figures five rl-summary" aria-label="Totals of the rides shown">
+        <div><dt>${ICONS.rides}Rides</dt><dd>${filtered.length}</dd></div>
+        <div><dt>${ICONS.distance}Distance</dt><dd>${Math.round(sum.distanceM / 1000).toLocaleString('en-GB')}<small>km</small></dd></div>
+        <div><dt>${ICONS.climb}Climbing</dt><dd>${Math.round(sum.ascentM).toLocaleString('en-GB')}<small>m</small></dd></div>
+        <div><dt>${ICONS.time}Time</dt><dd>${formatMoving(sum.movingSec)}</dd></div>
+        <div><dt>${ICONS.load}Load</dt><dd>${Math.round(load).toLocaleString('en-GB')}</dd></div>
+      </dl>
       <label class="an-sort">Sort by
         <select data-sort-select aria-label="Sort rides by">
           ${sortOption('date', 'Date', state)}${sortOption('load', 'Load', state)}${sortOption('time', 'Time', state)}${sortOption('distance', 'Distance', state)}${sortOption('elevation', 'Climbing', state)}${sortOption('power', 'Average power', state)}${sortOption('np', 'Normalized power', state)}${sortOption('name', 'Name', state)}
         </select>
       </label>
-      <div class="table-wrap an-section flush">
-        <table class="analytics-table ride-table">
-          <thead><tr>
-            ${head('name', 'Ride', state)}
-            ${head('date', 'Date', state)}
-            ${head('distance', 'Distance', state, true)}
-            ${head('time', 'Time', state, true)}
-            ${head('elevation', 'Climbing', state, true)}
-            ${head('power', 'Avg W', state, true)}
-            ${head('np', 'NP', state, true)}
-            ${head('load', 'Load', state, true)}
-            <th class="actions"><span>Actions</span></th>
-          </tr></thead>
-          <tbody>
-            ${sorted.length ? sorted.map((row) => rideTr(row)).join('') : `<tr><td class="empty-cell" colspan="9">No rides in this view yet.</td></tr>`}
-          </tbody>
-        </table>
-      </div>
+      ${list}
+      ${glossary(['avgw', 'np', 'load', 'intensity', 'variability', 'work', 'efficiency', 'decoupling'])}
       <section class="an-section backup-card">
         <h3>Backup</h3>
         <div class="row-buttons">
-          <button class="btn" id="backup-export" type="button">Export backup</button>
-          <label class="btn ghost" title="A CycleBuddy backup, or one or more .fit rides">Import backup<input type="file" id="backup-import" accept=".json,.fit,application/json" multiple hidden /></label>
+          <button class="btn" id="backup-export" type="button">${ICONS.download}Export backup</button>
+          <label class="btn ghost" title="A CycleBuddy backup, or one or more .fit rides">${ICONS.upload}Import backup<input type="file" id="backup-import" accept=".json,.fit,application/json" multiple hidden /></label>
         </div>
         <p class="muted small">A CycleBuddy backup (.json), or ride files (.fit) from this game or another app.</p>
       </section>
@@ -547,72 +563,196 @@ function sortOption(key: RideSortKey, label: string, state: AnalyticsState): str
   return `<option value="${key}" ${state.sortKey === key ? 'selected' : ''}>${label}</option>`;
 }
 
-function rideTr(row: RideRow): string {
+/** Column heads on a wide screen, each one a sort button. A phone uses the sort menu above the list instead. */
+function ridesHead(state: AnalyticsState): string {
+  const cell = (key: RideSortKey, label: string, cls = 'rl-num') => {
+    const on = state.sortKey === key;
+    const dir = on ? (state.sortDesc ? 'descending' : 'ascending') : 'none';
+    return `<span class="${cls}" aria-sort="${dir}"><button type="button" class="${on ? 'on' : ''}" data-sort="${key}">${label}${on ? ` <span class="sort-dir">${state.sortDesc ? '↓' : '↑'}</span>` : ''}</button></span>`;
+  };
+  return `<div class="rl-head">
+    <span></span>
+    <span class="rl-title">${cell('date', 'Date', 'rl-sorts')}${cell('name', 'Name', 'rl-sorts')}</span>
+    <span class="rl-nums">${cell('distance', 'Distance')}${cell('time', 'Time')}${cell('elevation', 'Climbing')}${cell('power', 'Avg W', 'rl-num rl-avgw')}${cell('np', 'NP', 'rl-num rl-np')}${cell('load', 'Load', 'rl-num rl-loadcol')}</span>
+    <span class="rl-more-col"></span>
+  </div>`;
+}
+
+function weekHead(week: RideWeek, topWeek: number): string {
+  const t = week.totals;
+  return `<header class="rl-week">
+    <h3>${esc(week.label)}</h3>
+    <span class="rl-week-stats">${t.sessions} ${t.sessions === 1 ? 'ride' : 'rides'} · ${(t.distanceM / 1000).toFixed(0)} km · ${formatAscent(t.ascentM)} · ${formatMoving(t.movingSec)}</span>
+    <span class="rl-week-load"><b>${Math.round(week.load)}</b> load<span class="load-bar" aria-hidden="true"><i style="width:${Math.max(3, (week.load / topWeek) * 100).toFixed(0)}%"></i></span></span>
+  </header>`;
+}
+
+/** The named climbs timed on one ride, in road order, each against your best over that climb. */
+function segmentTimes(segments: RideSegmentTime[]): string {
+  const head = `<h4>${ICONS.stopwatch}Segment times${segments.length ? ` <small>${segments.length} ${segments.length === 1 ? 'climb' : 'climbs'}</small>` : ''}</h4>`;
+  if (!segments.length) return `<section class="rl-segs">${head}<p class="chart-note">No named climb was timed on this ride.</p></section>`;
+  const rows = segments
+    .map(({ effort, best, offBestSec }) => {
+      const length = effort.lengthM && effort.lengthM > 0 ? `${(effort.lengthM / 1000).toFixed(1)} km` : '—';
+      const against = best
+        ? '<b class="rl-seg-pb">Best</b>'
+        : offBestSec != null
+          ? `+${formatDuration(offBestSec)}`
+          : '<span title="Ridden over a different distance than the climb is now, so not compared.">—</span>';
+      return `<tr>
+        <th scope="row">${esc(effort.climbName)}</th>
+        <td class="num rl-seg-len">${length}</td>
+        <td class="num"><b>${formatDuration(effort.timeSec)}</b></td>
+        <td class="num">${Math.round(num(effort.avgPower))} W</td>
+        <td class="num rl-seg-wkg">${num(effort.wkg) > 0 ? num(effort.wkg).toFixed(2) : '—'}</td>
+        <td class="num rl-seg-vs">${against}</td>
+      </tr>`;
+    })
+    .join('');
+  return `<section class="rl-segs">${head}<table class="rl-segtable">
+    <thead><tr><th>Climb</th><th class="num rl-seg-len">Length</th><th class="num">Time</th><th class="num">Power</th><th class="num rl-seg-wkg">W/kg</th><th class="num rl-seg-vs">vs your best</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table></section>`;
+}
+
+function rideItem(row: RideRow, topLoad: number, now: Date, segments: RideSegmentTime[]): string {
   const ride = row.ride;
   const load = row.load;
+  const at = new Date(ride.startedAt);
+  const sameYear = !Number.isNaN(at.getTime()) && at.getFullYear() === now.getFullYear();
+  const day = Number.isNaN(at.getTime()) ? '' : at.toLocaleDateString(undefined, sameYear ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' });
+  const result = ride.race && ride.race.finishTimeSec != null ? `P${ride.race.position} of ${ride.race.field}` : '';
+  const sub = [KIND_LABEL[row.kind], day, formatClock(ride.startedAt), result].filter(Boolean).join(' · ');
   const hr = ride.avgHeartRate > 0 ? `${Math.round(ride.avgHeartRate)} bpm · max ${Math.round(ride.maxHeartRate)}` : '—';
-  const facts: [string, string][] = [
-    ['Normalized power', load.np > 0 ? `${Math.round(load.np)} W` : '—'],
-    ['Intensity', load.np > 0 ? load.intensity.toFixed(2) : '—'],
-    ['Load', String(Math.round(load.tss))],
-    ['Variability', load.vi == null ? '—' : load.vi.toFixed(2)],
-    ['Work', `${Math.round(load.kj).toLocaleString('en-GB')} kJ`],
-    ['Max power', ride.maxPower > 0 ? `${Math.round(ride.maxPower)} W` : '—'],
-    ['Heart rate', hr],
-    ['Efficiency', load.ef == null ? '—' : load.ef.toFixed(2)],
-    ['Cadence', ride.avgCadence > 0 ? `${Math.round(ride.avgCadence)} rpm` : '—'],
-    ['Avg speed', `${num(ride.avgSpeedKmh).toFixed(1)} km/h`],
-    ['FTP that day', `${Math.round(load.ftp)} W`],
-    ['Power on climbs', row.segmentPower == null ? '—' : `${Math.round(row.segmentPower)} W`],
-  ];
-  if (ride.race && ride.race.finishTimeSec != null) facts.push(['Result', `P${ride.race.position} of ${ride.race.field}`]);
-  return `<tr class="an-ride-row">
-    <td class="name" title="${esc(ride.title)}"><span class="name-line">${esc(ride.title)}</span><span class="name-sub">${kindBadge(row.kind)}<span class="when-inline">${esc(formatDay(ride.startedAt))}</span></span><button class="ride-open" type="button" data-more="${esc(ride.id)}" aria-expanded="false">${CARET}<span>More details</span></button></td>
-    <td class="when"><span class="when-day">${esc(formatDay(ride.startedAt))}</span><span class="when-time">${esc(formatClock(ride.startedAt))}</span></td>
-    <td class="num" data-label="Distance">${(num(ride.distanceM) / 1000).toFixed(1)} km</td>
-    <td class="num" data-label="Time">${formatDuration(rideMovingSec(ride))}</td>
-    <td class="num" data-label="Climbing">+${Math.round(num(ride.ascentM))} m</td>
-    <td class="num" data-label="Avg W">${Math.round(num(ride.avgPower))} W</td>
-    <td class="num" data-label="NP">${load.np > 0 ? `${Math.round(load.np)} W` : '—'}</td>
-    <td class="num" data-label="Load"><b>${Math.round(load.tss)}</b></td>
-    <td class="actions"><div class="row-actions"><button class="btn small" type="button" data-fit="${esc(ride.id)}">FIT</button><button class="btn small ghost danger" type="button" data-del="${esc(ride.id)}">Delete</button></div></td>
-  </tr>
-  <tr class="ride-detail" id="detail-${esc(ride.id)}" hidden>
-    <td colspan="9">
-      <dl class="an-facts">${facts.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
-      <div class="ride-detail-grid">
-        <section><h4>Road ridden</h4><div data-detail-profile="${esc(ride.id)}"><p class="chart-note">The profile of the distance you rode.</p></div></section>
-        <section><h4>Power every 3 minutes</h4><p class="chart-note">Colours follow your FTP, the same way a training plan does.</p><div data-detail-power="${esc(ride.id)}"></div></section>
+  const group = (title: string, icon: string, items: [string, string][]) =>
+    `<section><h4>${icon}${title}</h4><dl>${items.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></section>`;
+  const id = esc(ride.id);
+  return `<li class="rl-ride">
+    <button type="button" class="rl-line" data-more="${id}" aria-expanded="false" aria-controls="detail-${id}" title="${esc(ride.title)}">
+      <span class="rl-icon kind-${row.kind}" title="${KIND_LABEL[row.kind]}">${kindIcon(row.kind)}</span>
+      <span class="rl-title"><b>${esc(rideHeadline(ride))}</b><span class="rl-sub">${esc(sub)}</span></span>
+      <span class="rl-nums">
+      <span class="rl-num" data-label="Distance">${(num(ride.distanceM) / 1000).toFixed(1)}<small>km</small></span>
+      <span class="rl-num" data-label="Time">${formatDuration(rideMovingSec(ride))}</span>
+      <span class="rl-num" data-label="Climbing">+${Math.round(num(ride.ascentM))}<small>m</small></span>
+      <span class="rl-num rl-avgw" data-label="Avg W">${Math.round(num(ride.avgPower))}<small>W</small></span>
+      <span class="rl-num rl-np" data-label="NP">${load.np > 0 ? `${Math.round(load.np)}<small>W</small>` : '—'}</span>
+      <span class="rl-num rl-loadcol" data-label="Load"><b>${Math.round(load.tss)}</b><span class="load-bar" aria-hidden="true"><i style="width:${Math.max(3, (load.tss / topLoad) * 100).toFixed(0)}%"></i></span></span>
+      </span>
+      <span class="rl-more"><span class="rl-more-text">More details</span>${ICONS.chevron}</span>
+    </button>
+    <div class="rl-detail" id="detail-${id}" hidden>
+      <div class="rl-facts">
+        ${group('Effort', ICONS.load, [
+          ['Load', String(Math.round(load.tss))],
+          ['Intensity', load.np > 0 ? load.intensity.toFixed(2) : '—'],
+          ['Variability', load.vi == null ? '—' : load.vi.toFixed(2)],
+          ['Work', `${Math.round(load.kj).toLocaleString('en-GB')} kJ`],
+          ['FTP that day', `${Math.round(load.ftp)} W`],
+        ])}
+        ${group('Power', ICONS.power, [
+          ['Average power', `${Math.round(num(ride.avgPower))} W`],
+          ['Normalized power', load.np > 0 ? `${Math.round(load.np)} W` : '—'],
+          ['Max power', ride.maxPower > 0 ? `${Math.round(ride.maxPower)} W` : '—'],
+          ['Power on climbs', row.segmentPower == null ? '—' : `${Math.round(row.segmentPower)} W`],
+          ['Efficiency', load.ef == null ? '—' : load.ef.toFixed(2)],
+        ])}
+        ${group('Body and speed', ICONS.heart, [
+          ['Heart rate', hr],
+          ['Cadence', ride.avgCadence > 0 ? `${Math.round(ride.avgCadence)} rpm` : '—'],
+          ['Avg speed', `${num(ride.avgSpeedKmh).toFixed(1)} km/h`],
+          ...(result ? ([['Result', result]] as [string, string][]) : []),
+        ])}
       </div>
-      <div data-detail-extra="${esc(ride.id)}"></div>
-    </td>
-  </tr>`;
+      ${segmentTimes(segments)}
+      <div class="ride-detail-grid">
+        <section><h4>Road ridden</h4><div data-detail-profile="${id}"><p class="chart-note">The profile of the distance you rode.</p></div></section>
+        <section><h4>Power every 3 minutes</h4><p class="chart-note">Colours follow your FTP, the same way a training plan does.</p><div data-detail-power="${id}"></div></section>
+      </div>
+      <div data-detail-extra="${id}"></div>
+      <div class="rl-actions">
+        <button class="rl-act" type="button" data-fit="${id}">${ICONS.download}Download FIT</button>
+        <button class="rl-act danger" type="button" data-del="${id}">${ICONS.trash}Delete ride</button>
+      </div>
+    </div>
+  </li>`;
 }
 
 // ---------- Climbs
 
+/**
+ * Routes first, climbs inside them. One route is open at a time (`state.routeId`), and inside it one climb
+ * (`state.segmentId`). A route with a single climb is listed the same way.
+ */
 function segmentsPage(rides: RideSummary[], efforts: ClimbEffort[], state: AnalyticsState, context: AnalyticsContext): string {
-  const series = segmentSeries(efforts, rides);
-  const catalog = segmentCatalog(efforts);
-  const route = catalog.routes.find((item) => item.id === state.routeId);
-  const onRoute = route ? series.filter((item) => item.routeId === route.id) : series;
-  const chosen = state.segmentId === 'all' || !state.segmentId ? onRoute : onRoute.filter((item) => item.climbId === state.segmentId);
+  const groups = segmentRoutes(efforts, rides);
   const pending = careerSegmentsPending(rides, efforts);
-  const segmentName = state.segmentId === 'all' ? '' : (catalog.segments.find((item) => item.climbId === state.segmentId)?.climbName ?? '');
   return `
     <div class="analytics-stack">
-      <p class="an-lead">Every named climb you have finished, with time and power for each attempt.</p>
+      <p class="an-lead">Your climbs, grouped by the road they are on. Open a route to see the climbs on it.</p>
       ${pending ? '<p class="chart-note">Climbs from career stages already saved were not stored one by one. The next stage you ride will add them here.</p>' : ''}
       ${
-        series.length
-          ? `${finder(catalog, route?.name ?? '', segmentName, state.routeId)}
-            ${chosen.length ? chosen.map((item) => segmentBlock(item, context.weightKg)).join('') : '<p class="empty-note">No climb matches that search.</p>'}`
+        groups.length
+          ? `<div class="ac-list">${groups.map((group) => routeGroup(group, group.id === state.routeId, state, context)).join('')}</div>`
           : '<p class="empty-note">No climbs yet. Finish a named climb on a free ride, a training session, a hill climb or a career stage.</p>'
       }
     </div>`;
 }
 
-function segmentBlock(series: SegmentSeries, weightKg: number): string {
+/** Least height of a climb's small profile: 300 m, so a short hill is not a strip and a long climb fills it. */
+const CLIMB_THUMB_METRES = 300;
+
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`;
+}
+
+function routeGroup(group: RouteGroup, open: boolean, state: AnalyticsState, context: AnalyticsContext): string {
+  const profile = context.profiles?.get(group.id) ?? null;
+  const meta = `${plural(group.climbs.length, 'climb')} · ${plural(group.attempts, 'attempt')} · last ${formatDay(group.lastAt)}`;
+  return `
+    <section class="an-section ac-route${open ? ' is-open' : ''}">
+      <button type="button" class="ac-route-head" data-route="${open ? '' : esc(group.id)}" aria-expanded="${open}">
+        <span class="ac-route-copy">
+          <span class="ac-route-name"><b>${esc(group.name)}</b>${group.difficulty ? `<span class="badge ${group.difficulty}">${DIFFICULTY_LABEL[group.difficulty]}</span>` : ''}</span>
+          <span class="muted">${esc(meta)}</span>
+        </span>
+        ${profile ? thumbSvg(profile.elevations, profile.lengthM, profile.climbs.map((c) => ({ from: c.fromM, to: c.toM }))) : ''}
+        <i class="chev" aria-hidden="true"></i>
+      </button>
+      ${open ? routeBody(group, profile, state, context) : ''}
+    </section>`;
+}
+
+function routeBody(group: RouteGroup, profile: RouteProfile | null, state: AnalyticsState, context: AnalyticsContext): string {
+  const along = (series: SegmentSeries) => profile?.climbs.find((climb) => climb.id === series.climbId);
+  // In the order a rider meets them on the road.
+  const climbs = [...group.climbs].sort((a, b) => (along(a)?.fromM ?? 0) - (along(b)?.fromM ?? 0) || a.climbName.localeCompare(b.climbName));
+  const openId = climbs.find((series) => series.climbId === state.segmentId)?.climbId ?? '';
+  return `
+    <div class="ac-body">
+      <div class="ac-climbs">
+        ${climbs
+          .map((series) => {
+            const active = series.climbId === openId;
+            const spot = along(series);
+            const length = series.lengthM ? `${(series.lengthM / 1000).toFixed(1)} km` : '';
+            return `
+              <div class="ac-climb${active ? ' is-open' : ''}">
+                <button type="button" class="ac-climb-head" data-segment="${active ? 'all' : esc(series.climbId)}" aria-expanded="${active}">
+                  <span class="ac-climb-copy"><b>${esc(series.climbName)}</b><span class="muted">${esc([length, plural(series.attempts.length, 'attempt')].filter(Boolean).join(' · '))}</span></span>
+                  ${spot ? thumbSvg(spot.elevations, spot.toM - spot.fromM, [], CLIMB_THUMB_METRES) : ''}
+                  <span class="ac-climb-best"><small>Best</small>${formatDuration(series.best.timeSec)}</span>
+                  <i class="chev" aria-hidden="true"></i>
+                </button>
+                ${active ? segmentBlock(series, context.weightKg, spot) : ''}
+              </div>`;
+          })
+          .join('')}
+      </div>
+    </div>`;
+}
+
+function segmentBlock(series: SegmentSeries, weightKg: number, spot: ProfileClimb | undefined): string {
   const best = series.best;
   const length = series.lengthM ? `${(series.lengthM / 1000).toFixed(1)} km` : '';
   const attempts = series.attempts.length;
@@ -621,8 +761,8 @@ function segmentBlock(series: SegmentSeries, weightKg: number): string {
   const latest = series.rows[0];
   const gap = latest && latest.effort.id !== best.id ? latest.effort.timeSec - best.timeSec : null;
   return `
-    <section class="an-section segment-card" id="segment-${esc(series.climbId)}">
-      <div class="an-head"><h3>${esc(series.climbName)}</h3><span class="muted">${series.routeName ? esc(series.routeName) : ''}</span></div>
+    <div class="segment-card">
+      ${climbPicture(spot)}
       <dl class="an-figures four">
         <div><dt>Best time</dt><dd>${formatDuration(best.timeSec)}</dd><span>${esc(formatDay(best.createdAt))}</span></div>
         <div><dt>Best power</dt><dd>${Math.round(best.avgPower)}<small>W</small></dd><span>${best.wkg.toFixed(2)} W/kg</span></div>
@@ -663,44 +803,17 @@ function segmentBlock(series: SegmentSeries, weightKg: number): string {
           </tbody>
         </table>
       </div>
-    </section>`;
+    </div>`;
 }
 
-function finder(catalog: ReturnType<typeof segmentCatalog>, routeName: string, segmentName: string, routeId: string): string {
-  const segments = routeId ? catalog.segments.filter((item) => item.routeId === routeId) : catalog.segments;
-  return `<div class="finder">
-    <div class="finder-field">
-      <label for="route-find">Route</label>
-      <div class="finder-line">
-        <input id="route-find" type="search" placeholder="All routes" autocomplete="off" value="${esc(routeName)}" />
-        <button type="button" class="btn small finder-go" data-finder="route">Search</button>
-      </div>
-      <div class="finder-menu" id="route-menu" hidden>
-        <button type="button" data-route="" ${routeId ? '' : 'class="selected"'}>All routes</button>
-        ${catalog.routes
-          .map(
-            (route) => `<button type="button" data-route="${esc(route.id)}" data-name="${esc(route.name)}" ${route.id === routeId ? 'class="selected"' : ''}>
-              <span class="finder-copy"><b>${esc(route.name)}</b>${route.difficulty ? `<span class="badge ${route.difficulty}">${DIFFICULTY_LABEL[route.difficulty]}</span>` : ''}</span>
-            </button>`,
-          )
-          .join('')}
-      </div>
-    </div>
-    <div class="finder-field">
-      <label for="segment-find">Climb</label>
-      <div class="finder-line">
-        <input id="segment-find" type="search" placeholder="${routeId ? 'Climbs on this route' : 'All climbs'}" autocomplete="off" value="${esc(segmentName)}" />
-        <button type="button" class="btn small finder-go" data-finder="segment">Search</button>
-      </div>
-      <div class="finder-menu" id="segment-menu" hidden>
-        <button type="button" data-segment="all">All climbs</button>
-        ${segments
-          .map(
-            (segment) => `<button type="button" data-segment="${esc(segment.climbId)}" data-route-id="${esc(segment.routeId)}" data-name="${esc(segment.climbName)}"><span class="finder-copy"><b>${esc(segment.climbName)}</b><span>${esc(segment.routeName)}</span></span></button>`,
-          )
-          .join('')}
-      </div>
-    </div>
+/** The climb's own side profile, with its length and average gradient under it. */
+function climbPicture(spot: ProfileClimb | undefined): string {
+  if (!spot || spot.elevations.length < 2) return '';
+  const length = spot.toM - spot.fromM;
+  const gain = spot.elevations[spot.elevations.length - 1] - spot.elevations[0];
+  return `<div class="profile-block">
+    ${profileSvg(spot.elevations, length, 'ac-profile-climb')}
+    <div class="profile-axis"><span>${Math.round(spot.elevations[0])} m</span><span>${(length / 1000).toFixed(1)} km · ${gain >= 0 ? '+' : ''}${Math.round(gain)} m · ${((gain / length) * 100).toFixed(1)} % average</span><span>${Math.round(spot.elevations[spot.elevations.length - 1])} m</span></div>
   </div>`;
 }
 
@@ -890,14 +1003,7 @@ function recentItem(ride: RideSummary, tss: number): string {
 }
 
 function kindChip(kind: RideKind | 'all', label: string, count: number, current: RideKind | 'all'): string {
-  return `<button type="button" data-kind="${kind}" aria-pressed="${kind === current}">${esc(label)} <span>${count}</span></button>`;
-}
-
-function head(key: RideSortKey, label: string, state: AnalyticsState, numeric = false): string {
-  const on = state.sortKey === key;
-  const arrow = on ? (state.sortDesc ? '↓' : '↑') : '';
-  const sort = on ? (state.sortDesc ? 'descending' : 'ascending') : 'none';
-  return `<th class="${numeric ? 'num' : ''}" aria-sort="${sort}"><button type="button" class="${on ? 'on' : ''}" data-sort="${key}">${label}${arrow ? ` <span class="sort-dir">${arrow}</span>` : ''}</button></th>`;
+  return `<button type="button" data-kind="${kind}" aria-pressed="${kind === current}">${kind === 'all' ? '' : kindIcon(kind)}${esc(label)} <span>${count}</span></button>`;
 }
 
 function kindBadge(kind: RideKind): string {
@@ -932,4 +1038,3 @@ function num(value: number): number {
 
 const ARROW_PREV = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.8 5.2 8 12l6.8 6.8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const ARROW_NEXT = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 5.2 16 12l-6.8 6.8" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const CARET = `<svg class="ride-caret" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.8 4.1 6 8.2l4.2-4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

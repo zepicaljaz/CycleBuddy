@@ -482,6 +482,35 @@ Built with `node scripts/real-track/build.mjs mangart`. Same rules as Vršič, w
   below 1,556 m, 95 % below 1,658 m). Biome limestone, as Vršič. No rock tone or tree models:
   no source read names them (`sceneryNote`).
 
+## Corners: no elbows
+
+OpenStreetMap maps a village junction as two streets meeting in one node. The builders keep
+a real road's bends as mapped (`MIN_RADIUS` 0), so where a route turns from one street into the
+next, the ridden road turned through a kink of 2-4 m radius: an elbow no one rides, drawn as a
+sharp corner in the asphalt. Domen found the first on Steepbank Valley at 13.5 km (Alder Halt,
+137° in one node, 2.6 m), 2026-12-19.
+
+`src/routes/roundCorners.ts`, run by `Route` on every track route after sampling:
+
+- A corner is a run of samples whose radius (through samples 2 and 4 either side) is under
+  `ROUND_RADIUS`, 12 m: a village street corner is 8-12 m.
+- It becomes a circular arc tangent to the road 10 m before and after it, as wide as 12 m or
+  narrower where that would move the road more than `ROUND_MAX_MOVE` (3.5 m) at its middle.
+  A kink, the whole turn within 12 m, may move 8 m (`KINK_MAX_MOVE`): a 137° corner cannot open
+  at all within 3.5 m. The joins are eased with a few passes of neighbour averaging.
+- Left as mapped: hairpins and turnarounds (120° within 60 m; a kink up to 165°), and any corner
+  touching a sample of a way down that is laid onto the way up (`findRetraced` runs on the mapped
+  line first; the way down then takes the rounded way up's shape).
+- Points move sideways only. Each keeps its index, so `s`, the lap length and everything placed
+  by distance (climbs, works, towns, segments) stay. Real-town houses are placed by distance and
+  side, so they move with the road; side roads and roundabouts are world positions and keep
+  clear (`sideRoads.test.ts`).
+
+Numbers (2026-12-19): 1,340 corners rounded on 85 roads; worst move 9.7 m (a kink's join);
+Steepbank's corner 8.4 m. What is left under 5 m is S-bends and corners opened as far as the
+limit allows (3.8 m at worst), and where Mangart's summit loop meets the road again. The test
+(`roundCorners.test.ts`) fails on any corner under 3.5 m outside a hairpin.
+
 ## One road up and down
 
 The track file holds the way down as its own points, thinned at other places than the way
@@ -829,10 +858,21 @@ next road gets it without a change to the builder.
 
 The fine edge follows the slope and the coarse edge is the straight line
 between the same corners. On a steep face that crack is a hole you can see
-through. The finer cell closes it with a ribbon between those two edges
-(`stitchEdge` in the chunk builder). Do not hide the crack by dropping a wall
-below the ground. That wall is the zigzag cliff. The ribbon only spans the
-gap that is actually open.
+through, and on gentle ground it is still a dotted slit of sky along every
+refined cell. The chunk builder makes the mesh watertight in two parts:
+
+- The coarse cell carries the finer neighbour's points on its own edge
+  (`quad` / `fanTri`): a triangle on that edge becomes a fan round its centre
+  through every point, each at the coarse edge's height there, so no vertex of
+  one cell sits in the middle of the other's edge.
+- The finer cell closes the step between its edge and the coarse straight
+  line with a ribbon (`stitchEdge`) wherever the two differ, however little.
+
+Corner heights are kept at full precision (`H` is a `Float64Array`), so both
+cells compute exactly the same vertex. Do not hide the crack by dropping a
+wall below the ground. That wall is the zigzag cliff. `terrainSeams.test.ts`
+counts open edges on refined chunks of a generated world and two real roads:
+it must stay at zero.
 
 Three things that still turned up on the ridden roads, usually at the hairpins,
 and that the mesh above is there to stop. Do not undo them when the next road
@@ -1175,6 +1215,42 @@ is shaped to the road (see `build-loop.mjs`).
   near km 32 (up to 10 m). Gypsum Gulches and Curlew Moor have no timed climb.
 
 
+### Replacements of the generated Free ride loops (2026-12-18)
+
+Domen asked for real-road replacements of the generated loops still offered in Free ride, with
+the **same length and the same side profile** as the old loop (Career stages are ridden on the
+old ones, which stay defined but hidden: `RETIRED_ROUTES` in `routes/regions.ts`). The
+suggestions, with top and side views before and after, are in `docs/FREE_RIDE_REPLACEMENTS.html`;
+the research and the pipeline are in `data/loops/replacements/`. Mirror Lake stays as it is.
+Built so far (13): Alpe du Geant, Giant of Provence, Dolomite Crown, Pebble Shore, Polder Lanes,
+Cypress Ridges, Headland Run, Almond Coast, Spruce Rim, Timber Ramps, Flanders Lanes, Gritstone
+Circuit, Wall Lanes. Dune Sea is held back (see below).
+- **Design loops.** Each is a `design: true`, `allPaved: true` loop (rules above): the road height
+  is the OLD loop's profile (`before.json`, 100 m samples) stretched to the real length and laid
+  at the real ground's level (shifted by the median difference, never below 3 m), with each old
+  climb's foot and top on the line. The real ground only shapes the terrain around the road.
+- **Pipeline.** `measure.mjs` routes and measures a candidate; `picks.mjs` + `build-doc.mjs` choose
+  the start and direction that fit best (`placements.json`); `prep.mjs` routes the cleaned line again
+  with a waypoint every ~1.5 km (so the builder gets the same road, with the way tags), writes
+  `data/osm/loop-<id>.json` and `scripts/real-track/design/<id>.json`, and keeps the waypoints,
+  steep ramps and village kilometres in `prep-<id>.json`; `addconfigs.mjs` writes the config into
+  `loops.mjs` from `newloops.mjs` (names, scenery, climb and village names); then `build-loop.mjs`,
+  `npm run loop-index`, a still, `checkbuilt.mjs` (length, climbing, side-view gap, crossings, road
+  ridden twice, sharpest turn) and `gains.mjs`.
+- **Motorways.** A bike may not ride one. `car-eco` routes on them (the first Dune Sea and Headland
+  Run lines had 8 and 24 km of motorway, not counted as "main road" at first). `measure.mjs` now
+  reports `motorwayKm` and `ringloop.mjs` penalises it; Headland Run is routed with `fastbike`.
+  A waypoint that lands on a motorway beside the lane makes the router detour to the next
+  junction: `prep.mjs` drops such waypoints and routes again (it prints the detours).
+- **Short climbs lose height.** The builder smooths the 100 m plan (σ 60 m) before it lays the
+  pitches, so a 500 m wall of 43 m came out at 33 m. `gains.mjs --update` writes a factor per climb
+  into `boost.json` (built gain against the old climb's), `prep.mjs` raises the plan along the
+  climb by it and lets the extra height go again over 70 % of the way to the next climb (150 to 1500 m: a quicker release made the descent after a top steeper than the plan and Wall Lanes broke the 16 % limit). Long climbs need none.
+- **Needles (road drawn twice).** The router can ride out along a finger of lane to a waypoint and back, so two legs of the line run side by side: Dolomite Crown km 5.9 had them 7 m apart for 120 m (Domen saw two roads laid over each other, 2026-12-18). The builder cuts a finger where the legs are the same vertices (`dead end cut`) but not when they are two parallel ways. `findneedles.mjs` (legs within 16 m, under 4 m apart in height, 60 m or more) lists them and writes `spurs.json`; `addconfigs.mjs` puts them into the config as `spurs: [[lonA, latA, lonB, latB]]` and `build-loop.mjs` goes from A straight to B (`spur cut`). `loops.test.ts` "has no road running level beside itself" fails on any loop, old or new, that still has one. A hairpin is no needle (its legs are at different heights and part at once).
+- **Villages and pass restaurants.** `src/world/villages.test.ts` builds every village and wants a restaurant with its car park on a climb of each loop that has one: the climb ids go in `PASS_STOPS` (`world/alpineRestaurant.ts`), here the highest climb of each loop; the test also counts the loops with villages.
+- **Checks on the built loops** (`checkbuilt.mjs`): every length within 5 % of the old loop and
+  the side view within 9 m (mean) of it; no crossing and no road ridden twice.
+
 ### The landscape loops (built 2026-12-09)
 
 Length and climbing as the game counts them. Real places stay in `scripts/real-track/loops.mjs`.
@@ -1293,7 +1369,10 @@ on its own levelled bench, a little proud of the ground, joined to the ridden ro
 - **Data:** `node scripts/real-track/sideroads.mjs [id] [--fetch]`. One Overpass query for
   every highway within 400 m of the line (cache `data/osm/sideroads-<id>.json`, with tags and
   geometry, so a re-run needs no `--fetch`), kept within its class's reach of the route
-  (motorway to tertiary 400 m, residential 220 m, service and track 140 m). Not kept: tunnels,
+  (motorway to tertiary 400 m, residential 220 m, service and track 140 m). Only the main roads
+  are written (`MAIN`: motorway, trunk, primary, secondary and their links; Domen, 2026-12-16:
+  the lanes, streets and tracks got in the way of the countryside objects). A route whose file
+  lists no road still gets no generated spurs. Not kept: tunnels,
   bridges longer than 25 m (`SHORT_BRIDGE`; a culvert or a brook's bridge stays, so the road does
   not break there) and other layers, areas, parking aisles, drive-throughs, private service
   roads, footways, paths and cycle paths. Width: the way's `width` (or `width:carriageway`)

@@ -15,6 +15,14 @@ How the racing is meant to look, and the tuning knobs: [docs/CAREER_RACING.md](.
 ## Free ride riders
 Their number (`freeRiderCount`, game/session.ts) does not grow with the loop: they are all within `FREE_WINDOW_M` of the player, and `recycleFreeRiders` moves a group that rides out of one end to the other. It happens far beyond the draw range, so keep `FREE_WINDOW_M` well above `VISIBLE_RANGE`.
 
+## Descents, in every mode
+Background and measurements: [docs/AI_DESCENDING.md](../../docs/AI_DESCENDING.md).
+- Free ride, buddy and Hill Climb riders ease off downhill with `descentEffortShare` (`road.ts`); Career uses `descentWkg` / `paceWkgAt`.
+- Air drag depends on each rider's size (`makeBikeParams(mass, bike, heightCm)`); the player's height is optional in the profile.
+- Career speed lock: own physics on descents; `PHYSICS_SLACK` (0.15 m/s) only for riders in `closing` (catching the wheel ahead).
+- Corner braking for everyone in `brakeForBends`, from `routes/corners.ts`, before the movement loop. A Career rider braked by a bend sets `cornerUntil` and gets back up to speed on own physics. A cut under `CORNER_SLACK` (0.5 m/s) is skipped; `playerCornering` (the HUD Brake light) holds `PLAYER_CORNER_HOLD_S` (0.6 s) after the last cut, because a rider held at the limit is cut on one step and not the next.
+- A free-ride rider held by `keepClear` drops `power` to what the held speed needs; `planFreeLanes` plans from `max(power, targetPower)` so they still pass.
+
 ## The hot path: what runs every physics step
 `game/session.ts` calls `sim.step(h, ...)` in substeps of at most 0.05 s, then `meter.update(...)`. That is 20+ calls a second per ride, and many more while the tab is hidden and catching up, or in `simulateToEnd` (0.5 s steps until everyone finishes). A Career field is up to 176 riders.
 
@@ -44,6 +52,7 @@ Add a per-race lookup: put it on `RaceBrain` or in a `WeakMap` keyed by the fiel
 - Career results built on this: `npx vitest run src/career/career.test.ts`.
 
 ## Traps
+- A hill-climb grid (`placeOnGrid`) faces `raceDir()`: a reverse-side hill climb has `finishS < startS`, so the field lines up at the larger metre mark facing toward smaller metres. A race's direction comes only from `finishS` vs `startS`.
 - `teamBestCache` is keyed by the field array, but `indexFrame` passes a fresh `racers.filter(...)` array every step, so it is rebuilt once per step, not once per race (`road.ts` ~350, `peloton.ts` ~1006). `shapeRoad` also calls `teamTempoRank` uncached every step.
 - `descentSkill()` hashes a new string on every call and `shapeRoad` calls it per attacking rider per step on descents. `packKey()` builds a string per rider per step in free rides. Known cost; don't copy the pattern.
 - `brainFor` keys on the array you pass. Pass `sim.racers` (the same array every step), or each call gets a new brain and the race state resets.

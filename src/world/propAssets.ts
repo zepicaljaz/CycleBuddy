@@ -45,7 +45,7 @@ export const PROP_MODELS = {
    * stacked pillar, mushroom rock, window arch, rubble heap, and a patch of small
    * stones. Bases bedded up to 0.3 m below y = 0. `_far` versions exist for the arch,
    * hoodoo, spire and rubble; the rest are cheap enough near and far. Static, never
-   * under the wind-sway material. Not placed in any world yet.
+   * under the wind-sway material. Placed by desertRocks.ts (docs/WORLD_OBJECTS.md).
    */
   desert: [
     'desert_arch', 'desert_hoodoo', 'desert_spire', 'desert_pillar', 'desert_mushroom',
@@ -61,7 +61,7 @@ export const PROP_MODELS = {
    * Vineyard rows (scripts/blender/vineyard.py). `vine_a` / `vine_b` are one 2.4 m bay
    * along X: a post at x = -1.2, two wires to x = +1.2 and one trained vine with grapes,
    * about 2 m tall. Bays tile every 2.4 m; `vine_post` closes a row at its +X end (no far
-   * version, 10 triangles). Not placed in any world yet.
+   * version, 10 triangles). Placed by vineyards.ts (docs/WORLD_OBJECTS.md).
    */
   vineyard: ['vine_a', 'vine_b', 'vine_post'],
   /**
@@ -69,13 +69,13 @@ export const PROP_MODELS = {
    * y = 0. Wheat 1.2 m, rapeseed 1.4 m, sunflower 2.1 m (heads face -Z), maize 2.4 m.
    * Near a rider a field is filled with clumps about 0.93 m apart; far away it is a
    * crop-coloured carpet with one row of clumps round it. `hay_bale` (no far version)
-   * lies along X on meadows. Not placed in any world yet.
+   * lies along X on meadows. Placed by fields.ts (docs/WORLD_OBJECTS.md).
    */
   crops: ['crop_wheat', 'crop_maize', 'crop_rapeseed', 'crop_sunflower', 'hay_bale'],
   /**
    * Farm buildings. `hayrack`: double hayrack (kozolec), 8.9 x 4 m, 6.5 m tall, three
    * bays along X, hay on the rungs, front +Z; stone footings 0.25 m below y = 0.
-   * Static, never under the wind-sway material. Not placed in any world yet.
+   * Static, never under the wind-sway material. Placed by hayracks.ts.
    */
   farm: ['hayrack'],
   /**
@@ -83,14 +83,14 @@ export const PROP_MODELS = {
    * crossarms a side along Z, the line runs along X. Legs and footings reach 0.3 m below
    * y = 0. 872 triangles, far 384: draw a line as one batch, far model past a few
    * hundred metres. Cable points (insulator bottoms, earth wire on the apex) are in the
-   * script. Not placed in any world yet.
+   * script. Placed by powerLines.ts.
    */
   pylons: ['power_pylon'],
   /**
    * The railway (scripts/blender/railway.py): locomotive and coach bodies (origin on the
    * rail tops, long axis X, sitting 0.55 m up on their bogies), their bogies (origin at
    * the pivot on the rail tops) and a 12 m piece of track that tiles along X and bends
-   * along a curve. Placed and moved by src/world/trainMotion.ts. Not in the game yet.
+   * along a curve. Laid and run by railway.ts through trainMotion.ts.
    */
   railway: ['train_loco', 'train_coach', 'train_bogie_loco', 'train_bogie_coach', 'rail_track'],
   /**
@@ -98,8 +98,8 @@ export const PROP_MODELS = {
    * nacelle; base 0.3 m below y = 0, rotor side +Z) and `wind_turbine_rotor` (spinner
    * and three 22 m blades, origin at the hub). Put the rotor at WIND_TURBINE_HUB on the
    * tower and turn it about its own Z axis at WIND_TURBINE_SPIN, like the windmill
-   * sails in farms.ts. Static otherwise, never under the wind-sway material. Not placed
-   * in any world yet.
+   * sails in farms.ts. Static otherwise, never under the wind-sway material. Placed by
+   * windTurbines.ts.
    */
   turbines: ['wind_turbine', 'wind_turbine_rotor'],
 } as const;
@@ -203,4 +203,10 @@ export function propAsset(name: string, far = false): THREE.BufferGeometry | nul
 /** Loaded models are shared by every world; owners must not dispose them. */
 export function isPropAsset(g: THREE.BufferGeometry): boolean {
   return owned.has(g);
+}
+
+/** Tests only: hands in a model read from disk (Node has no fetch for the bundled GLBs). */
+export function registerPropAsset(name: string, g: THREE.BufferGeometry): void {
+  owned.add(g);
+  geoms.set(name, g);
 }

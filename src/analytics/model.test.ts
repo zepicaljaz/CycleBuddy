@@ -11,17 +11,23 @@ import {
   formatMoving,
   monthGrid,
   monthlyActivity,
+  rideHeadline,
   rideKind,
   rideRows,
   ridesBefore,
   ridesSince,
+  groupRowsByWeek,
   segmentCatalog,
+  segmentRoutes,
   segmentSeries,
+  segmentsByRide,
   sortRideRows,
   totals,
   weeklySeries,
 } from './model';
-import { gradeProfileSvg, powerEvery, riddenElevations, routeElevations } from './shape';
+import { getRoute } from '../routes/route';
+import { ROUTES } from '../routes/definitions';
+import { gradeProfileSvg, powerEvery, riddenElevations, routeElevations, routeProfile, thumbSvg } from './shape';
 import type { RideSample } from '../storage/types';
 
 function at(year: number, month: number, day: number, hour = 12): string {
@@ -167,6 +173,21 @@ describe('segments and goals', () => {
     expect(series.best.id).toBe('new');
     expect(series.ranked.map((attempt) => attempt.effort.id)).toEqual(['new']);
     expect(series.attempts).toHaveLength(2);
+  });
+
+  it('keeps a climb and its reverse side as two segments, listed side by side', () => {
+    const sides = [
+      effort({ id: 'n1', climbId: 'twin-cols-1', climbName: 'Col du Nord', routeId: 'twin-cols', routeName: 'Twin Cols', rideId: 'free', timeSec: 2400, lengthM: 12000 }),
+      effort({ id: 'z1', climbId: 'twin-cols-2', climbName: 'Col du Sud', routeId: 'twin-cols', routeName: 'Twin Cols', rideId: 'free', timeSec: 1500, lengthM: 7000 }),
+      effort({ id: 'r1', climbId: 'twin-cols-1-reverse', climbName: 'Col du Nord – Reverse side', routeId: 'twin-cols', routeName: 'Twin Cols', rideId: 'hill', timeSec: 1300, lengthM: 5600 }),
+    ];
+    const series = segmentSeries(sides, rides);
+    expect(series.map((item) => item.climbName)).toEqual(['Col du Nord', 'Col du Nord – Reverse side', 'Col du Sud']);
+    expect(series[1].best.timeSec).toBe(1300);
+    expect(series[0].best.timeSec).toBe(2400);
+    const catalog = segmentCatalog(sides);
+    expect(catalog.routes).toHaveLength(1);
+    expect(catalog.segments.map((item) => item.climbId)).toEqual(['twin-cols-1', 'twin-cols-1-reverse', 'twin-cols-2']);
   });
 
   it('sorts missing segment power to the end', () => {
@@ -335,7 +356,7 @@ describe('analytics pages', () => {
     expect(power).toContain('Time in zones');
 
     const table = analyticsHtml(rides, efforts, state('rides'));
-    for (const column of ['Ride', 'Date', 'Distance', 'Time', 'Climbing', 'Avg W', 'NP', 'Load']) {
+    for (const column of ['Date', 'Name', 'Distance', 'Time', 'Climbing', 'Avg W', 'NP', 'Load']) {
       expect(table).toContain(column);
     }
     expect(table).toContain('Free ride');
@@ -343,20 +364,27 @@ describe('analytics pages', () => {
     expect(table).toContain('Hill climb');
     expect(table).toContain('Career');
     expect(table).toContain('Export backup');
-    expect(table).toContain('More details');
     expect(table).toContain('Power on climbs');
     expect(table).toContain('data-sort-select');
     expect(table).toContain('What these numbers mean');
-    // Not the old History list's .ride-row, which turned table rows into a grid.
-    expect(table).toContain('<tr class="an-ride-row">');
-    expect(table).not.toContain('class="ride-row"');
+    // Weeks first, then one opening line per ride with its detail and actions beside it.
+    expect(table).toContain('class="rl-week"');
+    expect(table).toContain('class="rl-line"');
+    expect(table).toContain('data-fit="free"');
+    expect(table).toContain('data-del="free"');
+    expect(table).not.toContain('ride-table');
 
-    const segments = analyticsHtml(rides, efforts, state('segments'));
+    // Routes come first and stay closed until opened.
+    const closed = analyticsHtml(rides, efforts, state('segments'));
+    expect(closed).toContain('data-route="name:alpe"');
+    expect(closed).toContain('aria-expanded="false"');
+    expect(closed).not.toContain('Hill-climb race: Alpe');
+    const segments = analyticsHtml(rides, efforts, { ...state('segments'), routeId: 'name:alpe', segmentId: 'alpe' });
+    expect(segments).toContain('data-route=""');
+    // Even a route with one climb lists it, and the climb opens on a click.
+    expect(segments).toContain('class="ac-climb-head"');
     expect(segments).toContain('Alpe d’Huez');
-    expect(segments).toContain('id="route-find"');
-    expect(segments).toContain('id="segment-find"');
-    expect(segments).toContain('>Search</button>');
-    expect(segments).not.toContain('route-sketch');
+    expect(segments).not.toContain('id="route-find"');
     expect(segments).toContain('Speed');
     expect(segments).toContain('W/kg');
     expect(segments).toContain('Hill-climb race: Alpe');
@@ -365,5 +393,223 @@ describe('analytics pages', () => {
     expect(calendar).toContain('Free ride: Coast');
     expect(calendar).toContain('data-day="2026-11-16"');
     expect(calendar).toContain('Result');
+  });
+});
+
+describe('rides list', () => {
+  const list = [
+    ride({ id: 'a', mode: 'free', title: 'Free ride: Cypress Coast', startedAt: at(2026, 10, 16) }),
+    ride({ id: 'b', mode: 'train', title: 'Training · Base · Endurance', startedAt: at(2026, 10, 15) }),
+    ride({ id: 'c', mode: 'race', title: 'Hill-climb race: Passo dello Stelvio', startedAt: at(2026, 10, 14), race: { position: 3, field: 60, finishTimeSec: 3000, winnerTimeSec: 2900 } }),
+    ride({ id: 'd', mode: 'race', title: 'France Tour · Stage 13', startedAt: at(2026, 9, 28) }),
+  ];
+  const state: AnalyticsState = {
+    page: 'rides',
+    sortKey: 'date',
+    sortDesc: true,
+    kind: 'all',
+    year: 2026,
+    month: 10,
+    day: null,
+    segmentId: 'all',
+    routeId: '',
+    range: '3m',
+    volume: 'time',
+    now,
+  };
+
+  it('names a ride by its place or session, since the list already shows its kind', () => {
+    expect(rideHeadline(list[0])).toBe('Cypress Coast');
+    expect(rideHeadline(list[1])).toBe('Base · Endurance');
+    expect(rideHeadline(list[2])).toBe('Passo dello Stelvio');
+    expect(rideHeadline(list[3])).toBe('France Tour · Stage 13');
+    expect(rideHeadline({ mode: 'free', title: 'Free ride:' })).toBe('Free ride:');
+  });
+
+  it('groups rides by Monday-to-Sunday week with their totals, the newest week first', () => {
+    const weeks = groupRowsByWeek(sortRideRows(rideRows(list, []), 'date', true), now);
+    expect(weeks.map((week) => week.label)).toEqual(['This week', 'Last week', expect.stringMatching(/–/)]);
+    expect(weeks.map((week) => week.rows.map((row) => row.ride.id))).toEqual([['a'], ['b', 'c'], ['d']]);
+    expect(weeks[1].totals.sessions).toBe(2);
+    expect(weeks[1].totals.distanceM).toBe(40000);
+    expect(weeks[1].load).toBeCloseTo(weeks[1].rows[0].load.tss + weeks[1].rows[1].load.tss);
+  });
+
+  it('shows the page in weeks by date and flat under any other sort, and keeps the kind icon and result on each line', () => {
+    const byDate = analyticsHtml(list, [], state);
+    expect(byDate.match(/class="rl-week"/g)).toHaveLength(3);
+    expect(byDate).toContain('This week');
+    expect(byDate).toContain('P3 of 60');
+    for (const kind of ['free', 'train', 'race']) expect(byDate).toContain(`rl-icon kind-${kind}`);
+    expect(byDate).toContain('<svg class="ic"');
+    const flat = analyticsHtml(list, [], { ...state, sortKey: 'distance' });
+    expect(flat).not.toContain('class="rl-week"');
+    expect(flat.match(/class="rl-line"/g)).toHaveLength(4);
+    const some = analyticsHtml(list, [], { ...state, kind: 'train' });
+    expect(some.match(/class="rl-line"/g)).toHaveLength(1);
+    expect(analyticsHtml([list[0]], [], { ...state, kind: 'train' })).toContain('No rides in this view yet.');
+  });
+});
+
+describe('segment times on a ride', () => {
+  const list = [
+    ride({ id: 'old', mode: 'free', title: 'Free ride: Coast', startedAt: at(2026, 10, 2) }),
+    ride({ id: 'new', mode: 'free', title: 'Free ride: Coast', startedAt: at(2026, 10, 15) }),
+    ride({ id: 'flat', mode: 'free', title: 'Free ride: Flat', startedAt: at(2026, 10, 14) }),
+  ];
+  const efforts = [
+    effort({ id: 'n2', rideId: 'new', climbId: 'b', climbName: 'Second climb', createdAt: at(2026, 10, 15, 14), timeSec: 600, lengthM: 2000 }),
+    effort({ id: 'n1', rideId: 'new', climbId: 'a', climbName: 'First climb', createdAt: at(2026, 10, 15, 13), timeSec: 1100 }),
+    effort({ id: 'o1', rideId: 'old', climbId: 'a', climbName: 'First climb', createdAt: at(2026, 10, 2, 13), timeSec: 1000 }),
+    // Ridden over 3 km before the start line moved: listed, never compared.
+    effort({ id: 'o2', rideId: 'old', climbId: 'b', climbName: 'Second climb', createdAt: at(2026, 10, 2, 14), timeSec: 500, lengthM: 3000 }),
+    effort({ id: 'bad', rideId: 'old', climbId: 'c', climbName: 'Broken', createdAt: at(2026, 10, 2, 15), timeSec: 0 }),
+  ];
+
+  it('lists a ride\'s climbs in the order they were ridden, with the best marked and the gap to it', () => {
+    const map = segmentsByRide(efforts, list);
+    expect(map.get('new')?.map((item) => item.effort.id)).toEqual(['n1', 'n2']);
+    const [first, second] = map.get('new')!;
+    expect(first).toMatchObject({ best: false, offBestSec: 100 });
+    expect(second).toMatchObject({ best: true, offBestSec: null });
+    expect(map.get('old')?.[0]).toMatchObject({ best: true, offBestSec: null });
+  });
+
+  it('does not compare a time ridden over a different distance, and skips a time that is not one', () => {
+    const old = segmentsByRide(efforts, list).get('old')!;
+    expect(old.map((item) => item.effort.id)).toEqual(['o1', 'o2']);
+    expect(old[1]).toMatchObject({ best: false, offBestSec: null });
+  });
+
+  it('has no entry for a ride without timed climbs', () => {
+    expect(segmentsByRide(efforts, list).has('flat')).toBe(false);
+  });
+
+  it('shows them in the ride detail, under a More details button, or says there are none', () => {
+    const state: AnalyticsState = { page: 'rides', sortKey: 'date', sortDesc: true, kind: 'all', year: 2026, month: 10, day: null, segmentId: 'all', routeId: '', range: '3m', volume: 'time', now };
+    const html = analyticsHtml(list, efforts, state);
+    expect(html).toContain('class="rl-more-text">More details</span>');
+    expect(html).toContain('Segment times');
+    expect(html).toContain('First climb');
+    expect(html).toContain('18:20');
+    expect(html).toContain('+1:40');
+    expect(html).toContain('rl-seg-pb');
+    expect(html).toContain('No named climb was timed on this ride.');
+    expect(analyticsHtml(list, [], state).match(/No named climb was timed on this ride\./g)).toHaveLength(3);
+  });
+});
+
+describe('climbs grouped by route', () => {
+  const rides = [ride({ id: 'r1', mode: 'free', title: 'Free ride: Coast', startedAt: at(2026, 10, 10) })];
+  const efforts = [
+    effort({ id: 'a1', climbId: 'alpe', climbName: 'Alpe', rideId: 'r1', routeId: 'riviera', routeName: 'Riviera', createdAt: at(2026, 10, 1) }),
+    effort({ id: 'a2', climbId: 'alpe', climbName: 'Alpe', rideId: 'r1', routeId: 'riviera', routeName: 'Riviera', createdAt: at(2026, 10, 5) }),
+    effort({ id: 'c1', climbId: 'crest', climbName: 'Crest', rideId: 'r1', routeId: 'riviera', routeName: 'Riviera', createdAt: at(2026, 10, 3) }),
+    effort({ id: 'p1', climbId: 'pass', climbName: 'Pass', rideId: 'r1', routeId: 'alpine', routeName: 'Alpine', createdAt: at(2026, 10, 8) }),
+  ];
+  const state: AnalyticsState = {
+    page: 'segments',
+    sortKey: 'date',
+    sortDesc: true,
+    kind: 'all',
+    year: 2026,
+    month: 10,
+    day: null,
+    segmentId: 'all',
+    routeId: '',
+    range: '3m',
+    volume: 'time',
+    now,
+  };
+  // A 4 km road with two timed climbs, one metre of height per 20 m driven.
+  const source = {
+    length: 4000,
+    count: 2000,
+    y: Float32Array.from({ length: 2000 }, (_, i) => 100 + i),
+    climbs: [
+      { id: 'crest', name: 'Crest', start: 2000, end: 3000 },
+      { id: 'alpe', name: 'Alpe', start: 200, end: 1200 },
+    ],
+  };
+
+  it('puts every climb under its route, the route ridden last first', () => {
+    const groups = segmentRoutes(efforts, rides);
+    expect(groups.map((group) => group.id)).toEqual(['alpine', 'riviera']);
+    const riviera = groups[1];
+    expect(riviera.climbs.map((series) => series.climbId).sort()).toEqual(['alpe', 'crest']);
+    expect(riviera.attempts).toBe(3);
+    expect(riviera.lastAt).toBe(at(2026, 10, 5));
+  });
+
+  it('reads a route profile: the lap, and each climb with its own heights', () => {
+    const profile = routeProfile(source);
+    expect(profile.lengthM).toBe(4000);
+    expect(profile.elevations).toHaveLength(160);
+    expect(profile.elevations[0]).toBe(100);
+    expect(profile.elevations.at(-1)).toBeGreaterThan(profile.elevations[0]);
+    const alpe = profile.climbs.find((climb) => climb.id === 'alpe');
+    expect(alpe?.fromM).toBe(200);
+    expect(alpe?.elevations[0]).toBeLessThan(alpe?.elevations.at(-1) ?? 0);
+    expect(routeProfile({ ...source, count: 0 }).elevations).toEqual([]);
+  });
+
+  it('reads the profile of a built route, climbs at the metres the game times them from', () => {
+    const def = ROUTES.find((route) => route.climbs.length >= 2) ?? ROUTES[0];
+    const route = getRoute(def);
+    const profile = routeProfile(route);
+    expect(profile.lengthM).toBeCloseTo(route.length);
+    expect(profile.climbs.map((climb) => climb.id)).toEqual(route.climbs.map((climb) => climb.id));
+    const first = profile.climbs[0];
+    const climb = route.climbs[0];
+    expect(first.fromM).toBe(climb.start);
+    expect(first.elevations[0]).toBeCloseTo(climb.startElevation, 0);
+    expect(first.elevations.at(-1)).toBeCloseTo(climb.summitElevation, 0);
+  });
+
+  it('draws small profiles on one metre scale, so relief shows and a flat road stays flat', () => {
+    const ys = (svg: string) => [...svg.matchAll(/ L[\d.]+,([\d.]+) L[\d.]+,([\d.]+) L/g)].flatMap((m) => [Number(m[1]), Number(m[2])]);
+    const flat = Array.from({ length: 40 }, () => 300);
+    const steep = Array.from({ length: 40 }, (_, i) => 300 + i * 30);
+    const mild = Array.from({ length: 40 }, (_, i) => 300 + i * 3);
+    const top = (values: number[]) => Math.min(...ys(thumbSvg(values, 10000)));
+    // Higher on screen is a smaller y: steeper relief reaches higher, on the same scale.
+    expect(top(steep)).toBeLessThan(top(mild));
+    expect(top(mild)).toBeLessThan(top(flat) + 0.01);
+    expect(thumbSvg(steep, 10000)).toContain('fill="#');
+    expect(thumbSvg([1], 10000)).toBe('');
+    // Climbs are traced when given; the rest is dimmed.
+    const marked = thumbSvg(steep, 10000, [{ from: 2000, to: 4000 }]);
+    expect(marked).toContain('stroke="#ff7f2a"');
+    expect(marked).toContain('fill-opacity="0.28"');
+  });
+
+  it('lists routes closed, then opens one with its profile and its climbs in road order', () => {
+    const closed = analyticsHtml(rides, efforts, state);
+    // Known routes carry the game's own name and difficulty, not the name saved with the effort.
+    expect(closed).toContain('Riviera Coast');
+    expect(closed).toContain('Alpe du Geant');
+    expect(closed).toContain('2 climbs · 3 attempts');
+    expect(closed).not.toContain('class="ac-climb-head"');
+    const profiles = new Map([['riviera', routeProfile(source)]]);
+    const open = analyticsHtml(rides, efforts, { ...state, routeId: 'riviera' }, { ftp: 250, weightKg: 70, samples: new Map(), power: new Map(), profiles });
+    // A small profile beside the route (its profile is read) and each of its climbs; no big route profile.
+    expect(open.match(/class="ac-thumb"/g)).toHaveLength(3);
+    expect(open).not.toContain('ac-profile-route');
+    expect(open.indexOf('>Alpe<')).toBeLessThan(open.indexOf('>Crest<'));
+    // No climb is open yet: no attempts table.
+    expect(open).not.toContain('an-attempts');
+    const climb = analyticsHtml(rides, efforts, { ...state, routeId: 'riviera', segmentId: 'crest' }, { ftp: 250, weightKg: 70, samples: new Map(), power: new Map(), profiles });
+    expect(climb).toContain('class="ac-profile-climb"');
+    expect(climb).toContain('% average');
+    expect(climb).toContain('an-attempts');
+  });
+
+  it('shows no profile, and no broken numbers, for a route whose road is not known', () => {
+    const html = analyticsHtml(rides, efforts, { ...state, routeId: 'name:unknown' });
+    expect(html).not.toContain('NaN');
+    const real = [effort({ id: 'z', climbId: 'z1', climbName: 'Z', rideId: 'r1', routeId: 'real-road', routeName: 'Real road' }), effort({ id: 'y', climbId: 'z2', climbName: 'Y', rideId: 'r1', routeId: 'real-road', routeName: 'Real road' })];
+    const open = analyticsHtml(rides, real, { ...state, routeId: 'real-road' });
+    expect(open).toContain('>Z<');
+    expect(open).not.toContain('class="ac-thumb"');
   });
 });

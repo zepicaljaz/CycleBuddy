@@ -1,0 +1,145 @@
+[
+ {
+  "id": "alpe-du-geant",
+  "km": 48.9,
+  "up": 1344,
+  "maxG": 12.2,
+  "gap": 5,
+  "alike": 98,
+  "minR": 21,
+  "crossings": 0,
+  "twice": 0
+ },
+ {
+  "id": "giant-of-provence",
+  "km": 60.3,
+  "up": 1966,
+  "maxG": 13,
+  "gap": 9,
+  "alike": 97,
+  "minR": 21,
+  "crossings": 0,
+  "twice": 0
+ },
+ {
+  "id": "dolomite-crown",
+  "km": 72,
+  "up": 1485,
+  "maxG": 15.1,
+  "gap": 9,
+  "alike": 93,
+  "minR": 27,
+  "crossings": 0,
+  "twice": 0
+ },
+ {
+  "id": "pebble-shore",
+  "km": 63.1,
+  "up": 147,
+  "maxG": 5.7,
+  "gap": 0,
+  "alike": 100,
+  "minR": 28,
+  "crossings": 0,
+  "twice": 0
+ },
+ {
+  "id": "polder-lanes",
+  "km": 46.5,
+  "up": 160,
+  "maxG": 7.7,
+  "gap": 0,
+  "alike": 100,
+  "minR": 34,
+  "crossings": 0,
+  "twice": 0
+ },
+ {
+  "id": "cypress-ridges",
+  "km": 65.2,
+  "up": 546,
+  "maxG": 14.5,
+  "gap": 8,
+  "alike": 94,
+  "minR": 21,
+  "crossings": 0,
+  "twice": 0
+ },
+ {
+  "id": "headland-run",
+  "km": 67,
+  "up": 469,
+  "maxG": 11.8,
+  "gap": 2,
+  "alike": 99,
+  "minR": 26,
+  "crossings": 0,
+  "twice": 0
+ },
+ {
+  "id": "almond-coast",
+  "km": 77.9,
+  "up": 977,
+  "maxG": 14.7,
+  "gap": 4,
+  "alike": 100,
+  "minR": 22,
+  "crossings": 0,
+  "twice": 0
+ },
+ {
+  "id": "spruce-rim",
+  "km": 66.6,
+  "up": 508,
+  "maxG": 11.1,
+  "gap": 2,
+  "alike": 99,
+  "minR": 27,
+  "crossings": 0,
+  "twice": 0
+ },
+ {
+  "id": "timber-ramps",
+  "km": 49,
+  "up": 230,
+  "maxG": 9.2,
+  "gap": 3,
+  "alike": 89,
+  "minR": 23,
+  "crossings": 0,
+  "twice": 0
+ },
+ {
+  "id": "flanders-lanes",
+  "km": 51.7,
+  "up": 490,
+  "maxG": 12.4,
+  "gap": 7,
+  "alike": 86,
+  "minR": 37,
+  "crossings": 0,
+  "twice": 0
+ },
+ {
+  "id": "gritstone-circuit",
+  "km": 41.2,
+  "up": 228,
+  "maxG": 12.3,
+  "gap": 1,
+  "alike": 97,
+  "minR": 32,
+  "crossings": 0,
+  "twice": 0
+ },
+ {
+  "id": "wall-lanes",
+  "km": 60.6,
+  "up": 493,
+  "maxG": 13.7,
+  "gap": 2,
+  "alike": 99,
+  "minR": 31,
+  "crossings": 0,
+  "twice": 0
+ }
+]

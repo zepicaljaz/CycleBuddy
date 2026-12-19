@@ -30,7 +30,7 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   the loop's via points with **BRouter** (brouter.de, open-source router over OpenStreetMap
   data); the router's answer is kept in `data/osm/loop-<id>.json`. © OpenStreetMap
   contributors, ODbL, as above. Road height and terrain from the Terrain Tiles below.
-  The 28 planned loops (`design: true`, 2026-12-14) follow the same road lines and terrain data,
+  The 28 planned loops (`design: true`, 2026-12-14) and the 13 replacement loops (2026-12-18) follow the same road lines and terrain data,
   but their road height is a planned profile (`scripts/real-track/design/`); their villages,
   rivers and some lakes are made up.
 - **Real routes** (`src/routes/real/routes/*.json`, list A, built by
@@ -56,6 +56,9 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   OpenStreetMap via Overpass, ODbL, as above. Where the Mallorca roads have stone parapets and
   timber-clad rails: the Consell de Mallorca road programmes and BOIB 2014/127 (notes on each
   run in `routes.mjs`).
+- **Countryside objects beside the real roads** (`src/routes/real/objects/`, `scripts/real-track/objects.mjs`):
+  power lines and towers, railways, wind turbines, vineyards, farmland, hayracks and speed limits
+  from OpenStreetMap via Overpass. © OpenStreetMap contributors, ODbL, as above.
 - **Terrain:** Terrain Tiles on AWS Open Data (Mapzen/Tilezen). Sources include SRTM
   (NASA, public domain) and EU-DEM, produced using Copernicus data and information
   funded by the European Union.
@@ -74,6 +77,6 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   Saint-Martin-sur-la-Chambre, Montaimont and Saint-François-Longchamp. Facts only, no text
   or images copied beyond short quotes.
 
-If the app goes public, show "© OpenStreetMap contributors", the terrain credit and
-"© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)" in the
-game's credits or on the ride screen of a real road.
+The game shows these credits under Help → Credits (home menu → Credits, `src/ui/helpContent.ts`),
+and "© OpenStreetMap contributors" on the ride screen of every road built from map data. A new
+source goes into both this file and that list.

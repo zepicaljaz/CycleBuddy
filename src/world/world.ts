@@ -10,7 +10,7 @@ import { perfOverlay } from './perf';
 import { RiderRenderer, type RiderColors, type RiderPose } from './riders';
 import { buildRoad, rightVector } from './road';
 import { writingSpans, type RoadWriting } from './climbs';
-import { buildPrimeArches, buildRaceFinish, buildScenery, crowdTime, cullRaceCrowd, planTowns, raceCrowdCells, townMask, type CrowdLevel, type FenceCell, type Scenery } from './scenery';
+import { buildPrimeArches, buildRaceFinish, buildScenery, crowdTime, cullRaceCrowd, planTowns, raceCrowdCells, sharesTop, townMask, type CrowdLevel, type FenceCell, type Scenery } from './scenery';
 import { TerrainManager, type TerrainQuality } from './terrain';
 import { TerrainField, type FieldInput } from './terrainField';
 import { Traffic, type LaneUser } from './traffic';
@@ -269,7 +269,9 @@ export class World {
     this.raceFinish = buildRaceFinish(this.route, climb, this.field, crowd, painted, this.scenery.walls);
     this.raceCrowd = raceCrowdCells(this.raceFinish);
     this.routeGroup.add(this.raceFinish);
+    // A reverse side tops out under its climb's own summit arch, or its own where the road climbs on past it.
     const hide = new Set([`summit-arch:${climb.id}`, 'summit-rails']);
+    if (climb.sideOf && sharesTop(this.route, climb)) hide.add(`summit-arch:${climb.sideOf}`);
     this.routeGroup.traverse((o) => {
       if (!hide.has(o.name) || o.parent === this.raceFinish) return;
       o.visible = false;

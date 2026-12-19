@@ -9,6 +9,8 @@ import { settleEquipment } from './coins';
 export interface AccountProfile {
   name: string;
   weightKg: number;
+  /** Optional; older accounts have none. */
+  heightCm?: number | null;
   ftp: number;
   difficulty: number;
   colors: RiderColors;
@@ -32,6 +34,7 @@ function kitKey(profile: Profile): string {
   return JSON.stringify({
     name: profile.name,
     weightKg: profile.weightKg,
+    heightCm: profile.heightCm ?? null,
     ftp: profile.ftp,
     difficulty: profile.difficulty,
     colors: {
@@ -91,6 +94,7 @@ function asProfile(local: Profile, remote: AccountProfile): Profile {
     ...local,
     name: remote.name,
     weightKg: remote.weightKg,
+    heightCm: remote.heightCm ?? local.heightCm ?? null,
     ftp: remote.ftp,
     difficulty: remote.difficulty,
     colors: { ...DEFAULT_COLORS, ...remote.colors },
@@ -126,6 +130,7 @@ export function mergeAccountProfile(local: Profile, remote: AccountProfile | nul
     createdAt: local.createdAt,
     name: body.name,
     weightKg: body.weightKg,
+    heightCm: body.heightCm ?? null,
     ftp: body.ftp,
     ownedFrames: unionBrands(local.ownedFrames, account.ownedFrames),
     ownedWheels: unionBrands(local.ownedWheels, account.ownedWheels),
@@ -145,6 +150,7 @@ export function accountProfileBody(profile: Profile): AccountProfile {
   return {
     name: settled.name,
     weightKg: settled.weightKg,
+    heightCm: settled.heightCm ?? null,
     ftp: settled.ftp,
     difficulty: settled.difficulty,
     colors: { ...settled.colors, wheelBrand: settled.colors.wheelBrand ?? settled.colors.bike },

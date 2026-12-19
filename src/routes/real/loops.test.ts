@@ -77,6 +77,31 @@ describe('real loops: the road', () => {
         expect(worst).toBeLessThan(0.16);
       });
 
+      // A finger of road ridden out and back leaves its two legs side by side, 7 m apart on Dolomite Crown (km 5.9): the road drawn
+      // twice (Domen, 2026-12-18). Hairpins are fine (their legs are at different heights and part at once). Cut one with `spurs`
+      // in the loop's config (scripts/real-track/build-loop.mjs); data/loops/replacements/findneedles.mjs finds them.
+      it('has no road running level beside itself', () => {
+        const R = 16, STEP = 5, GAP = 10; // metres, samples (10 m), samples (100 m of road)
+        const n = Math.floor(route.count / STEP), cell = new Map<string, number[]>();
+        const at = (i: number) => i * STEP;
+        for (let i = 0; i < n; i++) {
+          const k = `${Math.floor(route.x[at(i)] / R)},${Math.floor(route.z[at(i)] / R)}`;
+          (cell.get(k) ?? cell.set(k, []).get(k)!).push(i);
+        }
+        let run = 0, longest = 0, where = 0;
+        for (let i = 0; i < n; i++) {
+          const gx = Math.floor(route.x[at(i)] / R), gz = Math.floor(route.z[at(i)] / R);
+          let beside = false;
+          for (let a = -1; a <= 1 && !beside; a++) for (let b = -1; b <= 1 && !beside; b++) for (const q of cell.get(`${gx + a},${gz + b}`) ?? []) {
+            if (Math.min(Math.abs(q - i), n - Math.abs(q - i)) < GAP) continue;
+            if (Math.hypot(route.x[at(q)] - route.x[at(i)], route.z[at(q)] - route.z[at(i)]) < R && Math.abs(route.y[at(q)] - route.y[at(i)]) < 4) { beside = true; break; }
+          }
+          run = beside ? run + 1 : 0;
+          if (run > longest) { longest = run; where = i; }
+        }
+        expect(longest * STEP * 2, `road beside itself for ${longest * 10} m at km ${((where * STEP * 2) / 1000).toFixed(2)}`).toBeLessThan(60);
+      });
+
       it('is not drawn as a road up and back down', () => {
         expect(def.track?.loop).toBe(true);
         expect(route.retraceOf ? [...route.retraceOf].filter((v) => v >= 0).length : 0).toBeLessThan(route.count * 0.02);
@@ -89,7 +114,7 @@ describe('real loops: the road', () => {
           expect(c.end).toBeLessThan(route.length);
           expect(c.name.length).toBeGreaterThan(2);
         }
-        expect(riddenClimbs(route, true).length).toBe(route.climbs.length);
+        expect(riddenClimbs(route, true).length).toBe(route.reverseClimbs.length);
         expect(routeStarts(route)[0].s).toBe(0);
       });
 

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { RACES, stageCourse } from '../career/calendar';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { ensureCareerRoads, RACES, stageCourse } from '../career/calendar';
 import { teamById, teamKit } from '../career/teams';
 import { RideSim } from './peloton';
 import { terrainWkg } from './road';
@@ -13,6 +13,9 @@ import { BREAK_MAX, clusterGroups, defaultStages, formatSummary, listStages, mai
  * Optional: MEASURE_SEEDS=5 (how many seeds per stage, default 3),
  *           MEASURE_STAGE=south-week:1 (one stage, as raceId:stageIndex, instead of one per terrain band).
  */
+// Stages on the real Free ride loops need their files (routes/real/loops.ts) before they build.
+beforeAll(() => ensureCareerRoads());
+
 function setting(name: string): string | undefined {
   const viaVite = (import.meta.env as Record<string, string | undefined>)[name];
   const proc = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process;
@@ -212,7 +215,7 @@ describe('a rider holding steady power at the foot of a wall', () => {
 });
 
 describe('Harbour Race, from the bunch to the last climb', () => {
-  // One whole race (21 km, a 4.6 km climb at 7% to the finish), seed 1, sliders 2.8 / 3.2 / 3.5.
+  // One whole race (20.8 km, a 9.4 km climb at 7.9% to the finish), seed 1, sliders 2.8 / 3.2 / 3.5.
   // The player rides the slider for the terrain, like a rider holding a steady effort.
   function ride() {
     const race = RACES.find((r) => r.id === 'harbour-race')!;

@@ -125,6 +125,10 @@ export class IndexedDbStorage implements StorageProvider {
     return this.use(async (db) => void (await db.put('climbEfforts', e)), (m) => m.saveClimbEffort(e));
   }
 
+  async deleteClimbEffort(id: string): Promise<void> {
+    return this.use(async (db) => void (await db.delete('climbEfforts', id)), (m) => m.deleteClimbEffort(id));
+  }
+
   async saveActiveRide(s: ActiveRideSnapshot): Promise<void> {
     return this.use(async (db) => void (await db.put('activeRide', s)), (m) => m.saveActiveRide(s));
   }

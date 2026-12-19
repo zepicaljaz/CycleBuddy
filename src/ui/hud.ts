@@ -2,6 +2,7 @@ import { ROAD_GROUP_M } from '../ai/road';
 import type { Racer, RideSim } from '../ai/peloton';
 import type { DeviceManager } from '../ble/devices';
 import type { RideSession } from '../game/session';
+import { climbsFor, lapOrigin } from '../routes/route';
 import type { RideCamera, RideMap } from '../storage/types';
 import { ftpFromTwentyMinutes } from '../training/ftp';
 import { barsHtml } from '../training/workout';
@@ -11,7 +12,7 @@ import { CAMERA_LABEL } from '../world/world';
 import { $, esc, gradeColor } from './dom';
 import { Minimap, type MapMode } from './minimap';
 import { ProfileChart, type ChartMarker } from './profileChart';
-import { climbShares, deltaText } from './climbPace';
+import { deltaText, type ClimbSplits } from './climbPace';
 import { climbAhead, climbProgress, rideBar, type BarClimb } from './rideBar';
 
 const ICON = {
@@ -27,6 +28,19 @@ const MAP_NAME: Record<RideMap, string> = {
   loop: 'Full loop',
 };
 
+/**
+ * Whether the Brake light is on. The app reports the rider's own brake every frame and the HUD reports the
+ * bike's corner braking at 10 Hz. Each keeps its own say, so a frame with no brake held does not switch off
+ * a light the bend has on (it did, and the light blinked).
+ */
+export class BrakeLight {
+  held = false;
+  corner = false;
+  get lit(): boolean {
+    return this.held || this.corner;
+  }
+}
+
 export class Hud {
   readonly root: HTMLElement;
   private chart: ProfileChart;
@@ -34,8 +48,12 @@ export class Hud {
   private lastStandings = 0;
   /** The rider's saved best on a climb, set by the app. */
   bestTime: (climbId: string) => number | undefined = () => undefined;
+  /** The rider's own brake and the bike's corner braking: the Brake light shows either (`showBrake`). */
+  private brake = new BrakeLight();
+  private brakeShown = false;
+  /** The real splits of the best ride on a climb, once read from its samples. */
+  bestSplits: (climbId: string) => ClimbSplits | null = () => null;
   /** How the best is assumed to have been spread over the climb shown now. */
-  private pace: { key: string; share: (s: number) => number } | null = null;
   private tools: { camera: () => void; time: () => void; map: () => void; reverse: () => void; brake: (held: boolean) => void; lookBack: (held: boolean) => void } | null = null;
   private onOrder: ((kind: 'pace' | 'wait' | 'wkg', value?: number) => void) | null = null;
 
@@ -49,8 +67,7 @@ export class Hud {
           <div class="metric"><span class="ico">${ICON.cadence}</span><b id="h-cad">0</b><small>rpm</small></div>
           <div class="metric"><span class="ico heart">${ICON.heart}</span><b id="h-hr">--</b><small>bpm</small></div>
           <div class="metric"><span class="ico">${ICON.speed}</span><b id="h-speed">0.0</b><small>km/h</small></div>
-          <div class="hud-brake" id="h-brake">BRAKE</div>
-          <div class="hud-draft" id="h-draft">DRAFT</div>
+          <div class="hud-flags"><div class="hud-draft" id="h-draft">DRAFT</div><div class="hud-brake" id="h-brake">BRAKE</div></div>
         </div>
         <div class="hud-map glass"><canvas id="h-map"></canvas></div>
       </div>
@@ -111,6 +128,7 @@ export class Hud {
         </div>
       </div>
       <div class="hud-hint" id="h-hint"></div>
+      <div class="hud-credit" id="h-credit" hidden>&copy; OpenStreetMap contributors</div>
       <div class="hud-countdown" id="h-countdown"></div>
       <div class="hud-status" id="h-status"></div>
     `;
@@ -190,8 +208,22 @@ export class Hud {
     this.text('#h-tool-map', MAP_NAME[map]);
   }
 
-  /** Highlights the Brake row while the bike is slowing. */
+  /**
+   * The rider's own brake (B key or the Brake row), set by the app every frame. The light shows it or the
+   * bike's corner braking: the two are kept apart so a frame that says "no brake held" does not switch
+   * off the light for a bend, which is what made it blink.
+   */
   setBrake(on: boolean): void {
+    this.brake.held = on;
+    this.showBrake();
+  }
+
+  /** Lights the Brake badge and the Brake row while the rider brakes or the bike slows itself for a bend. */
+  private showBrake(): void {
+    const on = this.brake.lit;
+    if (on === this.brakeShown) return;
+    this.brakeShown = on;
+    this.node('#h-brake').classList.toggle('on', on);
     this.root.querySelector('[data-tool="brake"]')?.classList.toggle('is-on', on);
   }
 
@@ -226,6 +258,8 @@ export class Hud {
     const route = session.route;
     const weight = session.config.profile.weightKg;
     const pw = Math.round(session.power3s);
+    // Roads built from map data credit it on screen (ODbL; the full list is under Credits).
+    this.hide('#h-credit', !route.def.track);
     this.text('#h-power', String(pw));
     const trainCue = session.config.mode === 'train' ? session.workoutCue(session.config.profile.ftp) : null;
     if (trainCue) {
@@ -240,8 +274,9 @@ export class Hud {
     const hr = devices.currentHeartRate();
     this.text('#h-hr', hr > 0 ? String(hr) : '--');
     this.text('#h-speed', (p.v * 3.6).toFixed(1));
-    this.node('#h-brake').classList.toggle('on', session.braking);
-    this.setBrake(session.braking);
+    // Lit for the rider's own brake and while the bike slows itself for a bend (corner braking).
+    this.brake.corner = session.sim.playerCornering;
+    this.showBrake();
     this.node('#h-draft').classList.toggle('on', p.draft > 0.08);
 
     this.map.draw(session);
@@ -289,8 +324,9 @@ export class Hud {
         direction: p.direction,
         name: route.def.name,
         lap: session.lap,
-        climbs: route.climbs,
+        climbs: climbsFor(route, p.direction),
         elevationAt: (at) => route.elevationAt(at),
+        origin: lapOrigin(route, p.direction),
       });
       this.text('#h-title', bar.title);
       this.style('#h-bar', 'width', `${bar.frac * 100}%`);
@@ -335,7 +371,10 @@ export class Hud {
       this.text('#h-elev-b', `${Math.round(low)} m`);
     } else {
       markers.push({ s, color: '#ff7f2a', size: 5 });
-      this.chart.draw(route, 0, route.length, markers, { wrap: true, reverse: p.direction < 0 });
+      // The lap from where it is ridden from (`lapOrigin`): backwards that can be below a climb, not the line.
+      const origin = lapOrigin(route, p.direction);
+      if (p.direction < 0) this.chart.draw(route, origin - route.length, origin, markers, { wrap: true, reverse: true });
+      else this.chart.draw(route, origin, origin + route.length, markers, { wrap: true });
       this.text('#h-gaps', '');
       this.text('#h-elev-a', `Lap ${session.lap}`);
       this.text('#h-elev-b', `${(route.length / 1000).toFixed(1)} km`);
@@ -436,22 +475,24 @@ export class Hud {
   // changed, so an unchanged board does not rebuild its DOM and dirty layout.
   /**
    * The big climb banner. A hill climb shows its own climb from start to finish; other rides
-   * show a named climb from 500 m before its foot, riding forward. It stands in for the top
-   * bar, except in a career stage, where that bar carries the stage. A workout has no banner:
-   * the coach panel fills the right side.
+   * show a named climb from 500 m before its foot: riding forward the road's climbs, turned
+   * around their reverse sides. It stands in for the top bar, except in a career stage, where
+   * that bar carries the stage. A workout has no banner: the coach panel fills the right side.
    */
   private updateClimb(session: RideSession): void {
     const { mode, career } = session.config;
     const hillClimb = mode === 'race' && !career;
-    const s = session.route.wrap(session.player.s);
+    const { route } = session;
+    const s = route.wrap(session.player.s);
     const climb = hillClimb
       ? session.config.climb!
-      : mode !== 'train' && session.player.direction > 0 ? climbAhead(session.route.climbs, s) : null;
+      : mode !== 'train' ? climbAhead(climbsFor(route, session.player.direction), s, route.length) : null;
     this.hide('#h-climb', !climb);
     this.hide('#h-top', climb != null && !career);
     if (!climb) return;
-    const along = hillClimb ? session.player.s : s;
-    const at = climbProgress(climb, along, (m) => session.route.elevationAt(m));
+    const at = hillClimb
+      ? climbProgress(climb, session.player.s, (m) => route.elevationAt(m))
+      : climbProgress(climb, s, (m) => route.elevationAt(m), route.length);
     const watts = session.climbPowerOn(climb.id);
     this.text('#h-climb-name', climb.name);
     this.text('#h-climb-starts', at.startsIn > 0 ? `Starts in ${at.startsIn} m` : '');
@@ -462,33 +503,18 @@ export class Hud {
     this.style('#h-climb-fill', 'width', pct);
     this.style('#h-climb-mark', 'left', pct);
     this.text('#h-climb-top', `Summit ${Math.round(climb.summitElevation)} m`);
-    this.updateClimbTime(session, climb, along);
+    this.updateClimbTime(session, climb, Math.max(0, climb.length - at.kmToSummit * 1000));
   }
 
-  private updateClimbTime(session: RideSession, climb: BarClimb & { id: string }, s: number): void {
+  /** The banner's clock, best and gap to the best. `along` is metres ridden up the climb. */
+  private updateClimbTime(session: RideSession, climb: BarClimb & { id: string }, along: number): void {
     const elapsed = session.climbElapsed(climb.id);
     const best = this.bestTime(climb.id);
     this.text('#h-climb-time', elapsed == null ? '--' : formatDuration(elapsed));
     this.text('#h-climb-best', best == null ? '--' : formatDuration(best));
-    let delta: number | null = null;
-    if (elapsed != null && best != null) {
-      const { route, config } = session;
-      const key = `${route.def.id}|${climb.id}|${climb.start}|${climb.end}|${config.profile.weightKg}`;
-      if (this.pace?.key !== key) {
-        this.pace = {
-          key,
-          share: climbShares({
-            start: climb.start,
-            end: climb.end,
-            massKg: config.profile.weightKg,
-            watts: config.profile.ftp,
-            gradeAt: (m) => route.gradeAt(m),
-            elevationAt: (m) => route.elevationAt(m),
-          }),
-        };
-      }
-      delta = elapsed - best * this.pace.share(s);
-    }
+    // The gap is to where you were in your best ride at this metre, read from its samples.
+    const splits = best != null ? this.bestSplits(climb.id) : null;
+    const delta = elapsed != null && splits ? elapsed - splits(along) : null;
     this.text('#h-climb-delta', delta == null ? '--' : deltaText(delta));
     this.style('#h-climb-delta', 'color', delta == null || Math.round(Math.abs(delta)) === 0 ? '' : delta < 0 ? 'var(--ok)' : 'var(--danger)');
   }

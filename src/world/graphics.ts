@@ -14,6 +14,7 @@ import {
   VignetteEffect,
 } from 'postprocessing';
 import type { AtmospherePreset } from './atmosphere';
+import { FrameBudget, LOW_SHADOW_SIZE, STEP_SHADOW_SIZE, stepLabel } from './frameBudget';
 import type { TerrainQuality } from './terrain';
 
 // HueSaturationEffect only caps colour at 1. With saturation above 0 it pushes
@@ -79,14 +80,6 @@ export const QUALITY: Record<GraphicsQuality, QualitySettings> = {
 };
 
 /**
- * What the frame budget gives up, in this order, once dynamic resolution is already at
- * its floor (1 device pixel per CSS pixel): the 4096² shadow map (to 2048²), then bloom.
- * Only steps the chosen preset has are used; nothing ever goes above it.
- */
-type Step = 'shadows' | 'bloom';
-const STEP_ORDER: readonly Step[] = ['shadows', 'bloom'];
-
-/**
  * Perf: reversed depth (float depth, 1 at the near plane) where the browser has EXT_clip_control.
  * It keeps the precision a 0.3 m to 40 km frustum needs, like the logarithmic depth buffer, but
  * without writing gl_FragDepth in every fragment shader, which turns off early depth testing
@@ -104,8 +97,6 @@ function hasClipControl(): boolean {
     return false;
   }
 }
-const STEP_SHADOW_SIZE = 2048;
-
 /** WebGL renderer + cinematic post-processing chain. */
 export class Graphics {
   readonly renderer: THREE.WebGLRenderer;
@@ -117,8 +108,8 @@ export class Graphics {
   private hueSat: HueSaturationEffect;
   private toneMapping: ToneMappingEffect;
   /** Built once each and reused. Disposing one would dispose the effects they share. */
-  private effectPassBloom: EffectPass | null = null;
-  private effectPassPlain: EffectPass | null = null;
+  /** By bloom (1) and antialiasing (2): the effect pass for each combination, built when first needed. */
+  private effectPasses: (EffectPass | null)[] = [null, null, null, null];
   private contrast: BrightnessContrastEffect;
   private clampSat: ClampEffect;
   private clampEnd: ClampEffect;
@@ -129,37 +120,13 @@ export class Graphics {
   private passesDirty = true;
   private dprQuery: MediaQueryList | null = null;
   /**
-   * Dynamic resolution, on during a ride. The render scale steps down when frames run long
-   * and back up when there is headroom, between 1 device pixel per CSS pixel and the quality's
-   * own cap. Menus draw at a fixed 30 fps on purpose, so they never adapt.
+   * Dynamic resolution and the step-down below the preset (frameBudget.ts), on during a ride.
+   * Menus draw at a fixed 30 fps on purpose, so they never adapt.
    */
   adaptive = false;
-  private scale = 1;
-  private frameMs: number[] = [];
-  /**
-   * Perf: the display's frame interval, so a 120 Hz screen aims at 120 fps (8.3 ms) and a 60 Hz one
-   * at 60. The shortest 10th-percentile frame of any 1 s window so far (frames are never shorter
-   * than the refresh), never under 6 ms (165 Hz). Starts at 60 Hz and resets with the quality.
-   */
-  private vsyncMs = 1000 / 60;
-  private lastFrameAt = 0;
-  private windowStart = 0;
-  private goodSince = 0;
-  /** After a step up that had to come straight back down, stay below it for a while. */
-  private ceiling = 1;
-  private ceilingUntil = 0;
-  private lastStepUp = 0;
-  /**
-   * Perf: auto step-down below the chosen preset (see STEP_ORDER). `level` steps are off.
-   * Down after 3 s over budget at the resolution floor; back up, one step at a time and
-   * before any resolution, after 10 s keeping up. A step back up that does not hold for 8 s
-   * blocks the next try for 2 minutes. Only while riding (`adaptive`).
-   */
-  private steps: Step[] = [];
-  private level = 0;
-  private badAtFloor = 0;
-  private lastLevelUp = 0;
-  private levelBlockUntil = 0;
+  private budget = new FrameBudget();
+  /** Frames drawn, for the shadow map every other frame (`shadowRate` step). */
+  private frameNo = 0;
   /** The light whose shadow map size the shadows step changes (the sun), set with the quality. */
   private shadowLight: THREE.DirectionalLight | null = null;
   /** Perf: a menu panel covers most of the canvas (App sets it). Bloom is left out of the chain. */
@@ -221,27 +188,34 @@ export class Graphics {
     this.resize();
   }
 
-  /** The effect pass for the current bloom setting. Bloom that is off is left out, not drawn at zero. */
+  /**
+   * The effect pass for the current bloom and antialiasing settings. An effect that is off is left
+   * out, not drawn at zero.
+   */
   private effectPass(): EffectPass {
-    if (this.useBloom()) {
-      this.effectPassBloom ??= new EffectPass(this.camera, this.bloom, this.toneMapping, this.hueSat, this.clampSat, this.contrast, this.vignette, this.clampEnd, this.smaa);
-      return this.effectPassBloom;
+    const bloom = this.useBloom();
+    const smaa = !this.budget.dropped('smaa');
+    const k = (bloom ? 1 : 0) + (smaa ? 2 : 0);
+    let pass = this.effectPasses[k];
+    if (!pass) {
+      const chain: Effect[] = [];
+      if (bloom) chain.push(this.bloom);
+      chain.push(this.toneMapping, this.hueSat, this.clampSat, this.contrast, this.vignette, this.clampEnd);
+      if (smaa) chain.push(this.smaa);
+      pass = new EffectPass(this.camera, ...chain);
+      this.effectPasses[k] = pass;
     }
-    this.effectPassPlain ??= new EffectPass(this.camera, this.toneMapping, this.hueSat, this.clampSat, this.contrast, this.vignette, this.clampEnd, this.smaa);
-    return this.effectPassPlain;
-  }
-
-  private dropped(step: Step): boolean {
-    const i = this.steps.indexOf(step);
-    return i >= 0 && i < this.level;
+    return pass;
   }
 
   private useBloom(): boolean {
-    return this.quality.bloom && !this.liteMenu && !this.dropped('bloom');
+    return this.quality.bloom && !this.liteMenu && !this.budget.dropped('bloom');
   }
 
   private shadowSize(): number {
-    return this.dropped('shadows') ? Math.min(STEP_SHADOW_SIZE, this.quality.shadowMapSize) : this.quality.shadowMapSize;
+    const q = this.quality.shadowMapSize;
+    if (this.budget.dropped('shadowsLow')) return Math.min(LOW_SHADOW_SIZE, q);
+    return this.budget.dropped('shadows') ? Math.min(STEP_SHADOW_SIZE, q) : q;
   }
 
   /** Sets the sun's shadow map size; a new size frees the old map so three allocates the new one. */
@@ -262,15 +236,9 @@ export class Graphics {
     this.effectsDirty = true;
   }
 
-  private setLevel(level: number): void {
-    this.level = level;
-    this.applyShadowSize(false);
-    this.effectsDirty = true;
-  }
-
   /** The quality actually drawn, for the `?perf` overlay: the preset and what the frame budget took off. */
   qualityLabel(): string {
-    const off: string[] = this.steps.slice(0, this.level).map((s) => (s === 'shadows' ? `shadows ${STEP_SHADOW_SIZE}` : 'bloom off'));
+    const off: string[] = this.budget.droppedSteps().map(stepLabel);
     if (this.liteMenu) off.push('menu: bloom off');
     return off.length ? `${this.quality.label} (${off.join(', ')})` : this.quality.label;
   }
@@ -303,10 +271,7 @@ export class Graphics {
    * nothing stepped down; the same preset keeps the steps the last ride needed.
    */
   setQuality(q: QualitySettings, shadowLight?: THREE.DirectionalLight): void {
-    if (q !== this.quality) {
-      this.level = 0;
-      this.levelBlockUntil = 0;
-    }
+    this.budget.setPreset(q);
     this.quality = q;
     if (shadowLight && this.reversedDepth) {
       // With reversed depth three applies the shadow bias the other way round: the sun's
@@ -314,13 +279,7 @@ export class Graphics {
       shadowLight.shadow.bias = Math.abs(shadowLight.shadow.bias);
     }
     if (shadowLight) this.shadowLight = shadowLight;
-    this.steps = STEP_ORDER.filter((s) => (s === 'bloom' ? q.bloom : q.shadowMapSize > STEP_SHADOW_SIZE));
-    this.level = Math.min(this.level, this.steps.length);
-    this.badAtFloor = 0;
     this.applyShadowSize(true);
-    this.scale = 1;
-    this.ceilingUntil = 0;
-    this.vsyncMs = 1000 / 60;
     this.applyPixelRatio();
     this.passesDirty = true;
     this.resize();
@@ -330,16 +289,8 @@ export class Graphics {
     this.renderer.setPixelRatio(this.targetRatio());
   }
 
-  /** Pixel ratio the scale asks for: the quality cap times the scale, never under 1 (or the screen's own). */
   private targetRatio(): number {
-    const top = Math.min(window.devicePixelRatio || 1, this.quality.pixelRatio);
-    const floor = Math.min(top, 1);
-    return Math.max(floor, Math.round(top * this.scale * 20) / 20);
-  }
-
-  /** The resolution cannot go lower (1 device pixel per CSS pixel, or the screen's own). */
-  private atFloor(): boolean {
-    return this.targetRatio() <= Math.min(window.devicePixelRatio || 1, this.quality.pixelRatio, 1) + 1e-9;
+    return this.budget.targetRatio(window.devicePixelRatio || 1);
   }
 
   /** Current render pixel ratio, for the perf overlay. */
@@ -347,80 +298,18 @@ export class Graphics {
     return this.renderer.getPixelRatio();
   }
 
-  /**
-   * One frame drawn. Over each 1 s window the median frame time decides, against the display's
-   * frame interval (`vsyncMs`): over 1.2 intervals (20 ms at 60 Hz, 10 ms at 120 Hz) the scale
-   * drops a step; at or under 1.05 intervals (keeping up) for 4 s it climbs a step. A climb that
-   * has to come back within 6 s caps the scale there for 60 s.
-   */
+  /** One frame drawn: the frame budget may change the resolution or give up (or take back) a step. */
   private adapt(now: number): void {
-    const dt = this.lastFrameAt ? now - this.lastFrameAt : 0;
-    this.lastFrameAt = now;
-    if (!this.adaptive || dt <= 0 || dt > 250) {
-      // Paused, hidden or not riding: start the next window fresh.
-      this.frameMs.length = 0;
-      this.windowStart = now;
-      this.goodSince = 0;
-      return;
+    const change = this.budget.frame(now, this.adaptive, window.devicePixelRatio || 1);
+    if (!change) return;
+    if (change === 'level') {
+      this.applyShadowSize(false);
+      this.effectsDirty = true;
     }
-    this.frameMs.push(dt);
-    if (now - this.windowStart < 1000) return;
-    const sorted = this.frameMs.sort((a, b) => a - b);
-    const median = sorted[sorted.length >> 1];
-    if (sorted.length >= 20) this.vsyncMs = Math.max(6, Math.min(this.vsyncMs, sorted[Math.floor(sorted.length * 0.1)]));
-    this.frameMs.length = 0;
-    this.windowStart = now;
-    const before = this.targetRatio();
-    const slow = median > this.vsyncMs * 1.2;
-    const keepingUp = median <= this.vsyncMs * 1.05;
-    if (slow && this.atFloor()) {
-      // Resolution has nothing left to give: after 3 s like this, drop the next effect.
-      this.goodSince = 0;
-      this.badAtFloor++;
-      if (this.badAtFloor >= 3 && this.level < this.steps.length) {
-        if (now - this.lastLevelUp < 8000) this.levelBlockUntil = now + 120000;
-        this.setLevel(this.level + 1);
-        this.badAtFloor = 0;
-      }
-      return;
-    }
-    this.badAtFloor = 0;
-    if (keepingUp && this.level > 0 && now >= this.levelBlockUntil) {
-      // Effects come back before resolution climbs, the last one dropped first.
-      if (!this.goodSince) this.goodSince = now;
-      if (now - this.goodSince >= 10000) {
-        this.setLevel(this.level - 1);
-        this.lastLevelUp = now;
-        this.goodSince = now;
-      }
-      return;
-    }
-    if (slow) {
-      this.goodSince = 0;
-      if (now - this.lastStepUp < 6000) {
-        this.ceiling = this.scale - 0.1;
-        this.ceilingUntil = now + 60000;
-      }
-      this.scale = Math.max(0.3, this.scale - 0.1);
-    } else if (keepingUp) {
-      if (!this.goodSince) this.goodSince = now;
-      const cap = now < this.ceilingUntil ? this.ceiling : 1;
-      if (now - this.goodSince >= 4000 && this.scale < cap - 1e-6) {
-        this.scale = Math.min(cap, this.scale + 0.1);
-        this.lastStepUp = now;
-        this.goodSince = now;
-      }
-    } else this.goodSince = 0;
-    if (this.targetRatio() !== before) {
+    if (this.renderer.getPixelRatio() !== this.targetRatio()) {
       this.applyPixelRatio();
       this.resize();
-    } else if (slow) this.scale = Math.max(this.scale, this.floorScale());
-  }
-
-  /** The scale at which the ratio reaches its floor; going lower changes nothing. */
-  private floorScale(): number {
-    const top = Math.min(window.devicePixelRatio || 1, this.quality.pixelRatio);
-    return Math.min(1, Math.min(top, 1) / top);
+    }
   }
 
   /** Moving the window to a screen with another pixel density changes devicePixelRatio. */
@@ -457,6 +346,15 @@ export class Graphics {
 
   render(dt: number): void {
     this.adapt(performance.now());
+    // Perf (`shadowRate` step): the shadow map every other frame. three keeps the light's shadow
+    // matrix from the frame it drew the map, so the lookup and the map stay in step; only moving
+    // things' shadows lag a frame.
+    const shadows = this.renderer.shadowMap;
+    if (this.budget.dropped('shadowRate')) {
+      shadows.autoUpdate = false;
+      shadows.needsUpdate = (this.frameNo & 1) === 0;
+    } else shadows.autoUpdate = true;
+    this.frameNo++;
     if (this.passesDirty) this.rebuildPasses();
     else if (this.effectsDirty) this.assemble();
     this.composer.render(dt);

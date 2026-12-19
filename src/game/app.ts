@@ -4,9 +4,11 @@ import { ROUTES, getRouteDef } from '../routes/definitions';
 import { listedRoutes, REAL_RIDE, REAL_ROUTES, RETIRED_ROUTES, RIDE_REGIONS, rideRegion } from '../routes/regions';
 import { getRoute, riddenClimbs, routeStarts, type Climb, type Route } from '../routes/route';
 import { loadRouteTerrain, prefetchTerrain } from '../routes/real/terrain';
+import { loadRealObjects } from '../routes/real/objects';
 import { preloadPropAssets } from '../world/propAssets';
 import type { Difficulty, RouteDef } from '../routes/types';
 import { deleteAccountRide, publishRide, syncAccountRides } from '../storage/accountRides';
+import { isDescentEffort, removeDescentEfforts } from './descentEfforts';
 import { clearLocalAccountData } from '../storage/localOwner';
 import { exportBackup, importBackup } from '../storage/backup';
 import { downloadBytes, rideFileName } from '../storage/download';
@@ -14,6 +16,7 @@ import { IndexedDbStorage } from '../storage/indexedDb';
 import type { AnalyticsPage, AnalyticsState, VolumeMetric } from '../analytics/view';
 import type { AnalyticsRange, PowerData } from '../analytics/metrics';
 import type { RideKind, RideSortKey } from '../analytics/model';
+import type { RouteProfile } from '../analytics/shape';
 import type { ClimbEffort, Profile, RideCamera, RideSample, RideSummary, StorageProvider } from '../storage/types';
 import { formatDuration, uuid } from '../util/math';
 import { ATMOSPHERES, type TimeOfDay } from '../world/atmosphere';
@@ -37,7 +40,7 @@ import { progressFromRides, workoutKey } from '../training/progress';
 import { barsHtml, expandBlocks, formatSession, prescribedLoad } from '../training/workout';
 import { estimateLap, estimateTime } from './estimates';
 import { RideSession, type SessionMode } from './session';
-import { formatDate, raceById, raceDays, stageWindow } from '../career/calendar';
+import { careerRoadsReady, ensureCareerRoads, formatDate, raceById, raceDays, stageRoute, stageWindow } from '../career/calendar';
 import { startMateCount } from '../career/squad';
 import { teamCode } from '../career/teams';
 import { calendarChipClass, careerHtml, seasonUpdateHtml } from '../career/panel';
@@ -48,6 +51,7 @@ import { summarizeSamples } from './recorder';
 import { sound } from '../audio/sound';
 import { REAL_CLIMB_MAP, REAL_CLIMBS } from '../routes/real/data';
 import type { RealClimb } from '../routes/real/types';
+import { bestSplits, type ClimbEnds, type ClimbSplits } from '../ui/climbPace';
 import { allTracksReady, ensureAllTracks, ensureTrack, hasRealRoad, realClimbRoute, realRoadClimbs, realRoadDifficulty, realRoadStats, trackReady } from '../routes/real/build';
 import { ensureLoop, isRealLoop, loopReady, loopStats, loopsIn, realLoopRoute, realRouteIds, routeStats } from '../routes/real/loops';
 import { drawRoadbook } from '../ui/roadbook';
@@ -61,7 +65,7 @@ import { RiderTag, tagLines, type TagMode } from '../ui/riderTag';
 import { pickRider } from '../world/riderPick';
 import '../ui/menus.css';
 
-type Screen = 'home' | 'free' | 'race' | 'pro' | 'plans' | 'plan' | 'train-route' | 'garage' | 'history' | 'settings' | 'help' | 'career';
+type Screen = 'home' | 'free' | 'race' | 'pro' | 'plans' | 'plan' | 'train-route' | 'garage' | 'history' | 'settings' | 'help' | 'credits' | 'career';
 type PlanFilter = PlanGroup | 'all';
 
 /** Most ride time one frame may catch up after a stall. */
@@ -317,6 +321,11 @@ export class App {
   private selectedClimb = '';
   private startIndex = 0;
   private segmentBests = new Map<string, number>();
+  /**
+   * Real splits of each best on the ride's climbs, for the banner's gap. A value is read from
+   * its ride's samples once (or, for a best set on this ride, once the samples reach the summit).
+   */
+  private bestSplitReaders = new Map<string, { splits: ClimbSplits | null; read: (() => ClimbSplits | null) | null }>();
   private seenEfforts = 0;
   private aiCount = 75;
   private aiTop = 4.5;
@@ -361,6 +370,9 @@ export class App {
   private analyticsDay: string | null = null;
   private analyticsSegment = 'all';
   private analyticsRouteId = '';
+  /** Side profile of each route opened on the Climbs page. Null: none to show (an unknown road). */
+  private analyticsProfiles = new Map<string, RouteProfile | null>();
+  private analyticsProfileLoading = new Set<string>();
   private analyticsRange: AnalyticsRange = '3m';
   private analyticsVolume: VolumeMetric = 'time';
   /** Best efforts and zone time per ride, keyed by ride id and the FTP they were scored with. */
@@ -395,6 +407,12 @@ export class App {
     this.overlay = $('#overlay', this.ui);
     this.hud = new Hud(this.ui);
     this.hud.bestTime = (climbId) => this.segmentBests.get(climbId);
+    this.hud.bestSplits = (climbId) => {
+      const r = this.bestSplitReaders.get(climbId);
+      if (!r) return null;
+      if (!r.splits && r.read) r.splits = r.read();
+      return r.splits;
+    };
     this.riderTag = new RiderTag(this.ui);
     const left = this.ui.querySelector<HTMLElement>('#hud .hud-left');
     this.roadAhead = new RoadAhead(left ?? this.ui);
@@ -514,7 +532,9 @@ export class App {
     this.career.load();
     await this.forgetLocalRidesOnce();
     // A sync failure (server or database down) must not stop the app from starting.
-    const syncing = syncAccountRides(this.storage).catch((err) => console.error('Ride sync failed', err));
+    const syncing = syncAccountRides(this.storage)
+      .catch((err) => console.error('Ride sync failed', err))
+      .then(() => this.dropDescentEffortsOnce());
     this.selectedRoute = 'alpine';
     this.pendingPlan = this.takePlanLink();
     requestAnimationFrame(() => this.loop());
@@ -566,7 +586,7 @@ export class App {
 
   private async mountWorld(route: Route, onProgress?: (visual: number) => void, writing?: RoadWriting): Promise<void> {
     await new Promise((r) => setTimeout(r, 30));
-    await Promise.all([loadRouteTerrain(route), preloadPropAssets()]);
+    await Promise.all([loadRouteTerrain(route), preloadPropAssets(), loadRealObjects(route)]);
     this.world?.dispose();
     this.world = new World(route, this.canvas, this.graphics, this.profile.graphics, this.profile.timeOfDay, { roadWriting: writing });
     this.graphics = this.world.graphicsRef;
@@ -902,7 +922,8 @@ export class App {
     if (this.world) this.world.cameraMode = this.screen === 'garage' ? 'garage' : 'flyover';
     const views: Record<Screen, () => string> = {
       home: () => this.viewHome(),
-      career: () => careerHtml(this.career, this.profile.name || 'You'),
+      // Perf: many stages ride real loops, fetched on demand; the screens measure every stage, so they wait (bindCareer).
+      career: () => careerRoadsReady() ? careerHtml(this.career, this.profile.name || 'You') : '<div class="panel-body"><p class="muted">Loading the stage roads…</p></div>',
       free: () => this.viewFree(),
       race: () => this.viewRace(),
       pro: () => proRaceHtml(this.proChoice, this.profile.ftp / Math.max(30, this.profile.weightKg)),
@@ -913,6 +934,8 @@ export class App {
       history: () => '<div class="panel-body"><p>Loading...</p></div>',
       settings: () => this.viewSettings(),
       help: () => this.viewHelp(),
+      // The data credits the map and terrain licences ask for: the help screen, on its Credits tab.
+      credits: () => this.viewHelp('credits'),
     };
     const careerHub = this.screen === 'career' && this.career.tab === 'hub';
     this.panel.className = `screen-${this.screen}${careerHub ? ' career-hub' : ''}`;
@@ -942,6 +965,7 @@ export class App {
       garage: () => this.bindGarage(),
       settings: () => this.bindSettings(),
       help: () => this.bindHelp(),
+      credits: () => this.bindHelp(),
       history: () => void this.renderHistory(),
     };
     binders[this.screen]?.();
@@ -1082,7 +1106,8 @@ export class App {
   private cardFigures(route: Route, reverse: boolean): { time: string; climbs: string; span: Climb | undefined } {
     const { ftp, weightKg } = this.profile;
     const span = this.cardSpan(route);
-    const seconds = span ? estimateTime(route, span.start, span.end, ftp, weightKg, 0.72) : estimateLap(route, ftp, weightKg, 0.72, reverse);
+    const height = this.profile.heightCm ?? null;
+    const seconds = span ? estimateTime(route, span.start, span.end, ftp, weightKg, 0.72, height) : estimateLap(route, ftp, weightKg, 0.72, reverse, height);
     return { time: formatDuration(seconds), climbs: this.climbRows(route, reverse && !span), span };
   }
 
@@ -1352,12 +1377,13 @@ export class App {
       box?.addEventListener('change', () => {
         if (box.checked) this.reverseRoutes.add(id);
         else this.reverseRoutes.delete(id);
+        // The other way round the starts are the feet and summits of the reverse sides.
         if (this.selectedRoute !== id) {
           this.selectedRoute = id;
-          this.startIndex = 0;
           $$('[data-route]', this.panel).forEach((x) => x.classList.toggle('selected', x.dataset.route === id));
-          this.paintStarts();
         }
+        this.startIndex = 0;
+        this.paintStarts();
         this.paintFreeCard(el, id);
       });
     });
@@ -1447,7 +1473,7 @@ export class App {
       host.innerHTML = ''; // filled by the rebuild when the track arrives
       return;
     }
-    const starts = routeStarts(getRoute(this.defById(this.selectedRoute)));
+    const starts = routeStarts(getRoute(this.defById(this.selectedRoute)), this.reverseRoutes.has(this.selectedRoute));
     if (this.startIndex >= starts.length) this.startIndex = 0;
     host.innerHTML =
       `<span class="muted">Start</span>` +
@@ -1468,6 +1494,8 @@ export class App {
       if (RETIRED_ROUTES.has(def.id)) continue;
       const r = getRoute(def);
       for (const c of r.climbs) if (c.length >= 2500) list.push({ route: r, climb: c });
+      // A reverse side is raced against the lap: its finish is unwrapped, so the race runs toward smaller metres.
+      for (const c of r.reverseClimbs) if (c.length >= 2500 && c.id !== c.sideOf) list.push({ route: r, climb: { ...c, end: c.start - c.length } });
     }
     for (const real of REAL_CLIMBS) {
       const r = getRoute(realClimbRoute(real));
@@ -1510,7 +1538,7 @@ export class App {
   }
 
   private climbCard(route: Route, climb: Climb): string {
-    const t = estimateTime(route, climb.start, climb.end, this.profile.ftp, this.profile.weightKg, 1.0);
+    const t = estimateTime(route, climb.start, climb.end, this.profile.ftp, this.profile.weightKg, 1.0, this.profile.heightCm ?? null);
     return `
         <button class="route-card ${climb.id === this.selectedClimb ? 'selected' : ''}" data-climb="${climb.id}" data-climb-name="${esc(climb.name)}" data-loop-name="${esc(route.def.name)}">
           <div class="route-card-head"><b>${esc(climb.name)}</b><span class="badge ${route.def.difficulty}">${DIFFICULTY_LABEL[route.def.difficulty]}</span></div>
@@ -1763,7 +1791,7 @@ export class App {
     const longest = Math.max(1, ...all.map((item) => item.climb.length));
     $$<HTMLCanvasElement>('canvas.climb-profile', this.panel).forEach((canvas) => {
       const found = all.find((c) => c.climb.id === canvas.dataset.climbProfile);
-      if (found) drawClimbCard(canvas, found.route, found.climb.start, found.climb.end, [], longest);
+      if (found) drawClimbCard(canvas, found.route, found.climb.start, found.climb.end, [], longest, found.climb.end < found.climb.start);
     });
     $$('[data-climb]', this.panel).forEach((el) =>
       el.addEventListener('click', () => {
@@ -2284,6 +2312,10 @@ export class App {
           <label>Weight (kg) <input id="s-weight" type="number" min="35" max="150" step="0.5" value="${p.weightKg}" /></label>
           <label>FTP (W) <input id="s-ftp" type="number" min="80" max="550" step="1" value="${p.ftp}" /></label>
         </div>
+        <div class="two">
+          <label>Height (cm) <input id="s-height" type="number" min="120" max="220" step="1" value="${p.heightCm ?? ''}" placeholder="Optional" /></label>
+        </div>
+        <p class="muted small">Height and weight set how much air you push. A bigger rider is slower on the flat and on descents at the same watts. Leave height empty to use a typical height for your weight.</p>
         <p class="muted small">The power you can hold for about an hour. The number you type here is used until you finish the 20-minute FTP test in Training Plans. That test replaces it.</p>
         <h3>Trainer difficulty: <b id="s-diff-label">${p.difficulty}%</b></h3>
         <input id="s-diff" type="range" min="0" max="100" step="5" value="${p.difficulty}" />
@@ -2327,12 +2359,19 @@ export class App {
     $('#s-save', this.panel).addEventListener('click', async () => {
       const weight = Number($<HTMLInputElement>('#s-weight', this.panel).value);
       const ftp = Number($<HTMLInputElement>('#s-ftp', this.panel).value);
+      const heightText = $<HTMLInputElement>('#s-height', this.panel).value.trim();
+      const height = heightText === '' ? null : Number(heightText);
       if (!(weight >= 35 && weight <= 150) || !(ftp >= 80 && ftp <= 550)) {
         toast('Please enter a weight between 35-150 kg and an FTP between 80-550 W.', 'error');
         return;
       }
+      if (height !== null && !(height >= 120 && height <= 220)) {
+        toast('Please enter a height between 120-220 cm, or leave it empty.', 'error');
+        return;
+      }
       this.profile.name = $<HTMLInputElement>('#s-name', this.panel).value.trim();
       this.profile.weightKg = weight;
+      this.profile.heightCm = height === null ? null : Math.round(height);
       this.profile.ftp = Math.round(ftp);
       this.profile.difficulty = Number(diff.value);
       await this.saveProfile();
@@ -2343,12 +2382,12 @@ export class App {
 
   // ---- Help
 
-  private viewHelp(): string {
+  private viewHelp(open = HELP_SECTIONS[0].id): string {
     return `
       ${this.header('Help & Setup')}
       <div class="panel-body help">
-        <div class="tabs">${HELP_SECTIONS.map((s, i) => `<button class="tab ${i === 0 ? 'active' : ''}" data-tab="${s.id}">${s.title}</button>`).join('')}</div>
-        ${HELP_SECTIONS.map((s, i) => `<article class="help-section ${i === 0 ? '' : 'hidden'}" data-section="${s.id}">${s.html}</article>`).join('')}
+        <div class="tabs">${HELP_SECTIONS.map((s) => `<button class="tab ${s.id === open ? 'active' : ''}" data-tab="${s.id}">${s.title}</button>`).join('')}</div>
+        ${HELP_SECTIONS.map((s) => `<article class="help-section ${s.id === open ? '' : 'hidden'}" data-section="${s.id}">${s.html}</article>`).join('')}
       </div>`;
   }
 
@@ -2412,12 +2451,14 @@ export class App {
           samples: this.analyticsSamples,
           power: this.ridePowerMap(),
           powerLoading: missingPower,
+          profiles: this.analyticsProfiles,
         })}
       </div>`;
     const next = this.panel.querySelector('.panel-body');
     if (next) next.scrollTop = top;
     this.bindAnalytics();
     if (missingPower) void this.loadRangePower();
+    this.loadRouteProfiles();
   }
 
   private powerKey(ride: RideSummary, ftpOf: (ride: RideSummary) => number): string {
@@ -2581,7 +2622,6 @@ export class App {
       }),
     );
     this.bindChartTip();
-    this.bindFinder();
     if (this.analyticsPage !== 'rides') return;
     const rides = this.analyticsRides;
     $$('[data-fit]', this.panel).forEach((b) =>
@@ -2608,8 +2648,8 @@ export class App {
         row.toggleAttribute('hidden', !open);
         button.setAttribute('aria-expanded', open ? 'true' : 'false');
         button.classList.toggle('is-open', open);
-        const label = button.querySelector('span');
-        if (label) label.textContent = open ? 'Hide' : 'More details';
+        const label = button.querySelector('.rl-more-text');
+        if (label) label.textContent = open ? 'Hide details' : 'More details';
         if (!open || row.dataset.ready === '1') return;
         const samples = this.analyticsSamples.get(id) ?? (await this.storage.getRideSamples(id)) ?? [];
         this.analyticsSamples.set(id, samples);
@@ -2734,91 +2774,43 @@ export class App {
     });
   }
 
-  private bindFinder(): void {
-    const routeInput = this.panel.querySelector<HTMLInputElement>('#route-find');
-    const segmentInput = this.panel.querySelector<HTMLInputElement>('#segment-find');
-    const routeMenu = this.panel.querySelector<HTMLElement>('#route-menu');
-    const segmentMenu = this.panel.querySelector<HTMLElement>('#segment-menu');
-    if (!routeInput || !segmentInput || !routeMenu || !segmentMenu) return;
-    const filter = (input: HTMLInputElement, menu: HTMLElement) => {
-      const query = input.value.trim().toLowerCase();
-      menu.querySelectorAll('button').forEach((button) => {
-        const name = (button.dataset.name || button.textContent || '').toLowerCase();
-        const always = button.dataset.route === '' || button.dataset.segment === 'all';
-        button.hidden = !always && query.length > 0 && !name.includes(query);
-      });
-    };
-    const fieldOf = (input: HTMLInputElement) => input.closest('.finder-field');
-    const openRoute = () => {
-      segmentMenu.hidden = true;
-      routeMenu.hidden = false;
-      filter(routeInput, routeMenu);
-      matchSegments();
-    };
-    const openSegment = () => {
-      routeMenu.hidden = true;
-      segmentMenu.hidden = false;
-      matchSegments();
-    };
-    routeInput.addEventListener('focus', () => {
-      routeInput.select();
-      openRoute();
-    });
-    const matchSegments = () => {
-      const visible = [...routeMenu.querySelectorAll('button')].filter((button) => !button.hidden && button.dataset.route);
-      const typed = routeInput.value.trim();
-      const only = !typed ? '' : visible.length === 1 ? visible[0].dataset.route || '' : this.analyticsRouteId;
-      const query = segmentInput.value.trim().toLowerCase();
-      segmentMenu.querySelectorAll('button').forEach((button) => {
-        if (button.dataset.segment === 'all') {
-          button.hidden = false;
-          return;
+  /**
+   * Reads the side profile of every route on the Climbs page, one at a time (a real road fetches its track
+   * first, and building a route is not free), repainting as each arrives. The open route goes first.
+   */
+  private loadRouteProfiles(): void {
+    if (this.analyticsPage !== 'segments' || this.analyticsProfileLoading.size) return;
+    const ids = an().segmentRoutes(this.analyticsEfforts, this.analyticsRides).map((group) => group.id);
+    const todo = [...ids.filter((id) => id === this.analyticsRouteId), ...ids.filter((id) => id !== this.analyticsRouteId)].filter((id) => !this.analyticsProfiles.has(id));
+    if (!todo.length) return;
+    this.analyticsProfileLoading.add('queue');
+    void (async () => {
+      for (const id of todo) {
+        let profile: RouteProfile | null = null;
+        try {
+          profile = await this.routeProfileOf(id);
+        } catch (err) {
+          console.error('Could not read the route profile', err);
         }
-        const name = (button.dataset.name || button.textContent || '').toLowerCase();
-        const onRoute = !only || button.dataset.routeId === only;
-        button.hidden = !onRoute || (query.length > 0 && !name.includes(query));
-      });
-    };
-    routeInput.addEventListener('input', () => {
-      if (!routeMenu.hidden) {
-        filter(routeInput, routeMenu);
-        matchSegments();
+        this.analyticsProfiles.set(id, profile);
+        // Let the page take input between two routes.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (this.screen !== 'history' || this.analyticsPage !== 'segments') break;
+        await this.paintAnalytics(true);
       }
-    });
-    segmentInput.addEventListener('focus', () => {
-      segmentInput.select();
-      openSegment();
-    });
-    segmentInput.addEventListener('input', () => {
-      if (!segmentMenu.hidden) matchSegments();
-    });
-    $$('[data-finder]', this.panel).forEach((button) =>
-      button.addEventListener('click', () => {
-        if (button.dataset.finder === 'segment') {
-          matchSegments();
-          const matches = [...segmentMenu.querySelectorAll('button')].filter((item) => !item.hidden && item.dataset.segment && item.dataset.segment !== 'all');
-          if (segmentInput.value.trim() && matches.length === 1) {
-            matches[0].click();
-            return;
-          }
-          openSegment();
-          return;
-        }
-        filter(routeInput, routeMenu);
-        const matches = [...routeMenu.querySelectorAll('button')].filter((item) => !item.hidden && item.dataset.route);
-        if (routeInput.value.trim() && matches.length === 1) {
-          matches[0].click();
-          return;
-        }
-        openRoute();
-      }),
-    );
-    this.panel.addEventListener('pointerdown', (event) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (!fieldOf(routeInput)?.contains(target)) routeMenu.hidden = true;
-      if (!fieldOf(segmentInput)?.contains(target)) segmentMenu.hidden = true;
-    });
+      this.analyticsProfileLoading.delete('queue');
+    })();
+  }
+
+  private async routeProfileOf(id: string): Promise<RouteProfile | null> {
+    // An effort saved without a route id carries only a name: nothing to look up.
+    if (id.startsWith('name:')) return null;
+    if (isRealLoop(id)) await ensureLoop(id);
+    else if (REAL_CLIMB_MAP.has(id) && hasRealRoad(id)) await ensureTrack(id);
+    const def = this.defById(id);
+    // `defById` falls back to the first route for an id it does not know (a stage, a removed loop).
+    if (def.id !== id) return null;
+    return an().routeProfile(getRoute(def));
   }
 
   // ---------------------------------------------------------------- onboarding & recovery
@@ -2834,6 +2826,9 @@ export class App {
             <label>Weight (kg) <input id="o-weight" type="number" min="35" max="150" step="0.5" value="${this.profile.weightKg}" /></label>
             <label>FTP (W) <input id="o-ftp" type="number" min="80" max="550" value="${this.profile.ftp}" /></label>
           </div>
+          <div class="two">
+            <label>Height (cm) <input id="o-height" type="number" min="120" max="220" step="1" value="${this.profile.heightCm ?? ''}" placeholder="Optional" /></label>
+          </div>
           <p class="muted small">FTP is the power you can hold for about an hour. Not sure? 2.5-3.0 W/kg &times; your weight is a good start. You can measure it later with the 20-minute FTP test in Training Plans.</p>
         </div>
         <div class="modal-actions"><button class="btn primary" id="o-save">Let's ride</button></div>
@@ -2841,12 +2836,19 @@ export class App {
     $('#o-save', this.overlay).addEventListener('click', async () => {
       const weight = Number($<HTMLInputElement>('#o-weight', this.overlay).value);
       const ftp = Number($<HTMLInputElement>('#o-ftp', this.overlay).value);
+      const heightText = $<HTMLInputElement>('#o-height', this.overlay).value.trim();
+      const height = heightText === '' ? null : Number(heightText);
       if (!(weight >= 35 && weight <= 150) || !(ftp >= 80 && ftp <= 550)) {
         toast('Please enter a weight between 35-150 kg and an FTP between 80-550 W.', 'error');
         return;
       }
+      if (height !== null && !(height >= 120 && height <= 220)) {
+        toast('Please enter a height between 120-220 cm, or leave it empty.', 'error');
+        return;
+      }
       this.profile.name = $<HTMLInputElement>('#o-name', this.overlay).value.trim();
       this.profile.weightKg = weight;
+      this.profile.heightCm = height === null ? null : Math.round(height);
       this.profile.ftp = Math.round(ftp);
       await this.saveProfile();
       this.overlay.innerHTML = '';
@@ -2864,6 +2866,31 @@ export class App {
     if (localStorage.getItem(key)) return;
     await this.storage.clearRideHistory();
     localStorage.setItem(key, '1');
+  }
+
+  /**
+   * Once per computer: delete the descents that reversed Career stages saved as climb times, here and
+   * in the account (each ride they came from is saved again without them). See game/descentEfforts.ts.
+   * Runs after the first sync, so the account's copies are downloaded (and skipped) first.
+   */
+  private async dropDescentEffortsOnce(): Promise<void> {
+    const key = 'cb-descent-efforts-cleared';
+    if (localStorage.getItem(key)) return;
+    try {
+      const rides = await removeDescentEfforts(this.storage);
+      let pushed = true;
+      for (const id of rides) {
+        try {
+          await publishRide(this.storage, id);
+        } catch {
+          // Signed out or offline: try again next start, the local copies are gone already.
+          pushed = false;
+        }
+      }
+      if (pushed) localStorage.setItem(key, '1');
+    } catch (err) {
+      console.error('Clearing descent times failed', err);
+    }
   }
 
   private async checkRecovery() {
@@ -3101,7 +3128,7 @@ export class App {
           }
         : undefined;
       await this.presentRideLoad(route, climb, mode === 'free' && this.reverseRoutes.has(route.def.id), writing);
-      const starts = routeStarts(route);
+      const starts = routeStarts(route, mode === 'free' && this.reverseRoutes.has(route.def.id));
       const session = new RideSession({
         mode,
         route,
@@ -3123,14 +3150,24 @@ export class App {
       this.afterRide = launch ? (this.quickRide ? 'pro' : 'career') : mode === 'train' ? 'plan' : mode === 'race' ? 'race' : 'home';
       this.pendingLaunch = null;
       this.seenEfforts = 0;
+      this.bestSplitReaders.clear();
       void this.storage.listClimbEfforts().then((list) => {
         this.segmentBests.clear();
-        const lengths = new Map(route.climbs.map((c) => [c.id, c.length]));
+        // A real climb's way back down is the same climb: its own climb's length counts.
+        const lengths = new Map([...route.reverseClimbs, ...route.climbs].map((c) => [c.id, c.length]));
+        const bests = new Map<string, ClimbEffort>();
         for (const e of list) {
           const length = lengths.get(e.climbId);
           if (length !== undefined && !sameClimbLength(e.lengthM, length)) continue;
-          const prev = this.segmentBests.get(e.climbId);
-          if (prev === undefined || e.timeSec < prev) this.segmentBests.set(e.climbId, e.timeSec);
+          const prev = bests.get(e.climbId);
+          if (prev === undefined || e.timeSec < prev.timeSec) bests.set(e.climbId, e);
+        }
+        for (const [id, e] of bests) this.segmentBests.set(id, e.timeSec);
+        // Both ways round: a reverse side has its own best. A real climb's way back down shares its id.
+        const climbs = mode === 'race' && climb && !launch ? [climb] : [...route.climbs, ...route.reverseClimbs.filter((r) => !route.climbs.some((c) => c.id === r.id))];
+        for (const c of climbs) {
+          const e = bests.get(c.id);
+          if (e) void this.loadBestSplits(session, c, e);
         }
       });
       session.onFinish = () => {
@@ -3375,6 +3412,20 @@ export class App {
       </div>`;
   }
 
+  /** A climb's length and road heights at its lines, to find it in a saved ride. */
+  private climbEnds(route: Route, c: Climb): ClimbEnds {
+    return { length: c.length, footM: route.elevationAt(c.start), summitM: route.elevationAt(c.end) };
+  }
+
+  /** Reads the real splits of a best from its ride's samples, for the banner's gap. */
+  private async loadBestSplits(session: RideSession, c: Climb, e: ClimbEffort): Promise<void> {
+    const samples = await this.storage.getRideSamples(e.rideId).catch(() => null);
+    if (this.session !== session || !samples) return;
+    // A best set on this ride since the list was read wins.
+    if (this.bestSplitReaders.has(c.id)) return;
+    this.bestSplitReaders.set(c.id, { splits: bestSplits(samples, e, this.climbEnds(session.route, c)), read: null });
+  }
+
   private announceSegments(s: RideSession): void {
     while (this.seenEfforts < s.newEfforts.length) {
       const e = s.newEfforts[this.seenEfforts];
@@ -3385,6 +3436,10 @@ export class App {
         if (best === undefined) climbToast(e, 'New best', 'success');
         else personalBestPopup(e, best);
         this.segmentBests.set(e.climbId, e.timeSec);
+        // The next lap is measured against this one, from this ride's samples.
+        const c = s.route.climbs.find((x) => x.id === e.climbId) ?? s.route.reverseClimbs.find((x) => x.id === e.climbId);
+        const ends = c ? this.climbEnds(s.route, c) : null;
+        this.bestSplitReaders.set(e.climbId, { splits: null, read: ends ? () => bestSplits(s.recorder.samples, e, ends) : null });
       } else {
         climbToast(e, e.timeSec > best + 0.5 ? `${formatDuration(e.timeSec - best)} off your best` : '', 'info');
       }
@@ -3450,7 +3505,8 @@ export class App {
           wkg: summary.avgPower / s.config.profile.weightKg,
         });
       }
-      for (const e of efforts) await this.storage.saveClimbEffort({ ...e, rideId: summary.id });
+      // A reversed Career stage times each climb from the top down: that is no climb time.
+      for (const e of efforts) if (!isDescentEffort(e)) await this.storage.saveClimbEffort({ ...e, rideId: summary.id });
       try {
         await publishRide(this.storage, summary.id);
         saved = 'account';
@@ -3656,8 +3712,9 @@ export class App {
     let crowd = 0;
     let toFinish: number | null = null;
     if (race && climb) {
-      toFinish = climb.end - p.s;
-      const t = (p.s - climb.start) / Math.max(1, climb.length);
+      const dir = climb.end >= climb.start ? 1 : -1;
+      toFinish = (climb.end - p.s) * dir;
+      const t = ((p.s - climb.start) * dir) / Math.max(1, climb.length);
       if (t > 0 && t < 1.02) crowd = Math.min(1, 0.15 + 0.85 * t * t);
       // A big field stretches the crowd over the whole climb, not just the top.
       if (s.config.career) crowd = Math.max(crowd, t > 0 && t < 1 ? 0.35 : 0);
@@ -3743,11 +3800,19 @@ export class App {
       const stage = race?.stages[Number(indexRaw)];
       if (!race || !stage) return;
       const span = stageWindow(stage);
-      drawClimbCard(canvas, getRoute(getRouteDef(span.routeId)), span.start, span.end, stagePrimes(stage, race.stages.length === 1), 0, span.reverse);
+      drawClimbCard(canvas, stageRoute(span.routeId), span.start, span.end, stagePrimes(stage, race.stages.length === 1), 0, span.reverse);
     });
   }
 
   private bindCareer(): void {
+    if (!careerRoadsReady()) {
+      void ensureCareerRoads()
+        .then(() => {
+          if (!this.session && this.screen === 'career') this.render();
+        })
+        .catch(() => toast('Could not load the stage roads. Check the connection.', 'error'));
+      return;
+    }
     requestAnimationFrame(() => this.paintCareerStages());
     const read = (key: string) => Number(this.panel.querySelector<HTMLInputElement>(`[data-career="${key}"]`)?.value);
     const riderSearch = this.panel.querySelector<HTMLInputElement>('[data-career="rider-search"]');
