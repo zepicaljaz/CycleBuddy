@@ -98,8 +98,8 @@ export function findRetraced(line: RoadLine): Float32Array {
 }
 
 /** Moves every retracing sample exactly onto the road it runs over. Returns `findRetraced`. */
-export function layOntoRoad(line: RoadLine): Float32Array {
-  const retraced = findRetraced(line);
+export function layOntoRoad(line: RoadLine, found?: Float32Array): Float32Array {
+  const retraced = found ?? findRetraced(line);
   const { count, x, y, z } = line;
   // Only samples that are road of their own are read, and they never move.
   for (let i = 0; i < count; i++) {

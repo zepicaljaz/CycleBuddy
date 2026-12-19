@@ -482,6 +482,35 @@ Built with `node scripts/real-track/build.mjs mangart`. Same rules as Vršič, w
   below 1,556 m, 95 % below 1,658 m). Biome limestone, as Vršič. No rock tone or tree models:
   no source read names them (`sceneryNote`).
 
+## Corners: no elbows
+
+OpenStreetMap maps a village junction as two streets meeting in one node. The builders keep
+a real road's bends as mapped (`MIN_RADIUS` 0), so where a route turns from one street into the
+next, the ridden road turned through a kink of 2-4 m radius: an elbow no one rides, drawn as a
+sharp corner in the asphalt. Domen found the first on Steepbank Valley at 13.5 km (Alder Halt,
+137° in one node, 2.6 m), 2026-12-19.
+
+`src/routes/roundCorners.ts`, run by `Route` on every track route after sampling:
+
+- A corner is a run of samples whose radius (through samples 2 and 4 either side) is under
+  `ROUND_RADIUS`, 12 m: a village street corner is 8-12 m.
+- It becomes a circular arc tangent to the road 10 m before and after it, as wide as 12 m or
+  narrower where that would move the road more than `ROUND_MAX_MOVE` (3.5 m) at its middle.
+  A kink, the whole turn within 12 m, may move 8 m (`KINK_MAX_MOVE`): a 137° corner cannot open
+  at all within 3.5 m. The joins are eased with a few passes of neighbour averaging.
+- Left as mapped: hairpins and turnarounds (120° within 60 m; a kink up to 165°), and any corner
+  touching a sample of a way down that is laid onto the way up (`findRetraced` runs on the mapped
+  line first; the way down then takes the rounded way up's shape).
+- Points move sideways only. Each keeps its index, so `s`, the lap length and everything placed
+  by distance (climbs, works, towns, segments) stay. Real-town houses are placed by distance and
+  side, so they move with the road; side roads and roundabouts are world positions and keep
+  clear (`sideRoads.test.ts`).
+
+Numbers (2026-12-19): 1,340 corners rounded on 85 roads; worst move 9.7 m (a kink's join);
+Steepbank's corner 8.4 m. What is left under 5 m is S-bends and corners opened as far as the
+limit allows (3.8 m at worst), and where Mangart's summit loop meets the road again. The test
+(`roundCorners.test.ts`) fails on any corner under 3.5 m outside a hairpin.
+
 ## One road up and down
 
 The track file holds the way down as its own points, thinned at other places than the way
