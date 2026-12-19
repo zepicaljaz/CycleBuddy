@@ -3,7 +3,7 @@
 `app.ts` is the whole game UI: screens, navigation, keys, the render loop, results, top bar, pause dialog. `session.ts` is one ride. No framework: screens are HTML strings set with `innerHTML`, then listeners are wired.
 
 ## What lives here
-- `app.ts` (`App`): screens (`Screen` union + the `views` record in `render()`), `go(screen)`, `/play`, `/play/career` and `/play/hill-climb` paths (`screenOnPath`, `syncPlayPath`; the My races tab has no path of its own), `loadWorld()` (fetches a real loop's file first), `startRide(mode)`, `loop()`, `advanceSession()`, pause (`showPause`), finish and results.
+- `app.ts` (`App`): screens (`Screen` union + the `views` record in `render()`), `go(screen)`, the paths under `/play` (`playPath.ts` builds and reads them; `currentPlayPath`, `syncPlayPath`, `applyPlayPath` in `app.ts`): `/play/career`, `/play/hill-climb`, `/play/free-ride[/<list>]`, `/play/training[/<plan>[/road[/<list>]]]`; the My races tab and every other screen stay on `/play`, `loadWorld()` (fetches a real loop's file first), `startRide(mode)`, `loop()`, `advanceSession()`, pause (`showPause`), finish and results.
 - The world behind the menus: `MENU_WORLD` (`lombardy-lakes`, a Green Hills real loop chosen for its mix of objects, 2026-12-19) on every app start, with the flyover at `MENU_WORLD_START` (900 m, beside the first lake; the first climb is in the woods). The boot screen stays until every chunk within `SETTLED_RADIUS` (1500 m) of that start is built at its final detail (`waitForTerrain(…, settled)`, `Terrain.progressWithin`, 15 s at most): the start is set in `mountWorld` before the wait, else the wait is for the ground round another place and the lake is still refining when the menu opens. After a ride the menus keep that ride's world. If the loop file cannot be fetched the menu opens on `MENU_WORLD_FALLBACK` (a generated world). Home's "Today's climb" card is separate and does not change the world.
 - `session.ts` (`RideSession`): state (`countdown` → `riding` ↔ `paused` → `finished`), physics steps, distance/energy/climbing, trainer commands, climb segments, workout following, FTP test.
 - `boot.ts`, `playBoot.ts`: startup (which account owns local data) and the loading screen. `main.ts` (one level up) lazy-loads the game or the site.
@@ -44,6 +44,7 @@
 ## Tests
 - `npx vitest run src/screens.test.ts` (every menu screen renders; slow, the pro race case has a 60 s timeout)
 - `npx vitest run src/game/quickRace.test.ts src/game/recorder.test.ts src/game/climbRecord.test.ts src/game/coins.test.ts src/game/accountProfile.test.ts`
+- `npx vitest run src/game/playPath.test.ts`: every path builds, reads back, and an unknown one opens home or the nearest list.
 - `npx vitest run src/game/hillClimbs.test.ts`: the Hill climb list (3 km, both sides, categories, one race per real climb).
 - `npx vitest run src/game/session.test.ts`: Free ride climb timing against the hill climb start line, and the hill climb clock.
 - `app.ts` has no direct tests, and `session.ts` only that one: start a ride and look.

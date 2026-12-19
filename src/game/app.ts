@@ -1,6 +1,7 @@
 import { brandLogo } from '../brand';
 import { bluetoothSupported, DeviceManager, type DeviceStatus } from '../ble/devices';
 import { ROUTES, getRouteDef } from '../routes/definitions';
+import { parsePlayPath, playPath, type PlayView } from './playPath';
 import { listedRoutes, REAL_RIDE, REAL_ROUTES, RETIRED_ROUTES, RIDE_REGIONS, rideRegion } from '../routes/regions';
 import { getRoute, riddenClimbs, routeStarts, type Climb, type Route } from '../routes/route';
 import { loadRouteTerrain, prefetchTerrain } from '../routes/real/terrain';
@@ -53,7 +54,7 @@ import { REAL_CLIMB_MAP, REAL_CLIMBS } from '../routes/real/data';
 import type { RealClimb } from '../routes/real/types';
 import { bestSplits, type ClimbEnds, type ClimbSplits } from '../ui/climbPace';
 import { allTracksReady, ensureAllTracks, ensureTrack, hasRealRoad, realClimbRoute, realRoadClimbs, realRoadDifficulty, realRoadStats, trackReady } from '../routes/real/build';
-import { ensureLoop, isRealLoop, loopReady, loopStats, loopsIn, realLoopRoute, realRouteIds, routeStats } from '../routes/real/loops';
+import { ensureLoop, isRealLoop, loopReady, loopStats, loopsInRegion, realLoopRoute, realRouteIds, routeStats } from '../routes/real/loops';
 import { climbKindOf, ensureHillClimbRoads, hillClimbs, hillRoadsReady, type ClimbKind, type HillClimb } from './hillClimbs';
 import { drawRoadbook } from '../ui/roadbook';
 import { sameClimbLength } from './climbRecord';
@@ -571,10 +572,9 @@ export class App {
       });
       await syncing;
       this.render();
-      const onPath = this.screenOnPath();
-      if (onPath !== 'home') {
-        this.screen = onPath;
-        if (onPath === 'race') this.enterHillClimb();
+      const onPath = parsePlayPath(location.pathname);
+      if (onPath.screen !== 'home') {
+        this.applyPlayPath(onPath);
         this.render();
       }
       menuReady = true;
@@ -876,31 +876,56 @@ export class App {
 
   // ---------------------------------------------------------------- screens
 
-  /** The screen a /play path opens: Career at /play/career, Hill climb at /play/hill-climb, else home. */
-  private screenOnPath(): Screen {
-    const path = location.pathname.replace(/\/$/, '');
-    return path === '/play/career' ? 'career' : path === '/play/hill-climb' ? 'race' : 'home';
+  /** The path of where the rider is now (`playPath.ts`): Career, Hill climb, Free ride and Training have their own. */
+  private currentPlayPath(): string {
+    return playPath({ screen: this.screen, freeRegion: this.freeRegion, plan: this.selectedPlan, trainRegion: this.trainRegion });
   }
 
-  /** Career lives at /play/career and Hill climb at /play/hill-climb. Every other game screen stays on /play. */
-  private syncPlayPath(screen: Screen): void {
-    const want = screen === 'career' ? '/play/career' : screen === 'race' ? '/play/hill-climb' : '/play';
+  /** Puts the path of the current screen in the address bar, as a new history entry unless `replace`. */
+  private syncPlayPath(replace = false): void {
+    const want = this.currentPlayPath();
     const now = location.pathname.replace(/\/$/, '') || '/';
     if (now === want) return;
-    history.pushState({ screen }, '', want);
+    if (replace) history.replaceState({ screen: this.screen }, '', want);
+    else history.pushState({ screen: this.screen }, '', want);
   }
 
   private onPlayPath(): void {
     if (this.session) {
-      this.syncPlayPath(this.screen);
+      this.syncPlayPath();
       return;
     }
-    const next = this.screenOnPath();
-    if (this.screen === next) return;
-    if (next === 'career' && this.screen === 'home') this.enterCareer();
-    if (next === 'race') this.enterHillClimb();
-    this.screen = next;
+    if ((location.pathname.replace(/\/$/, '') || '/') === this.currentPlayPath()) return;
+    this.applyPlayPath(parsePlayPath(location.pathname));
     this.render();
+  }
+
+  /**
+   * Opens the screen a path names. A path that names something the app cannot show (a plan that
+   * is not there, a road list with no workout chosen) opens the nearest screen that works, and
+   * the address bar is corrected to match.
+   */
+  private applyPlayPath(view: PlayView): void {
+    let screen: Screen = view.screen;
+    if (screen === 'plan' || screen === 'train-route') {
+      if (view.plan && planById(view.plan)) this.selectedPlan = view.plan;
+      else screen = 'plans';
+    }
+    // The road list needs the workout chosen on the plan page, which a fresh page load does not have.
+    if (screen === 'train-route' && !this.selectedTrainWorkout()) screen = 'plan';
+    if (screen === 'career' && this.screen === 'home') this.enterCareer();
+    if (screen === 'race') this.enterHillClimb();
+    if (screen === 'free') {
+      this.freeRegion = view.freeRegion;
+      if (this.freeRegion) this.pickFreeRoute();
+    }
+    if (screen === 'train-route') {
+      this.trainRegion = view.trainRegion;
+      if (this.trainRegion) this.pickTrainRoad();
+    }
+    this.screen = screen;
+    this.syncPlayPath(true);
+    if (screen === 'plans' || screen === 'plan') void this.openTraining();
   }
 
   /** Opens Hill climb on its New race tab. */
@@ -932,7 +957,7 @@ export class App {
     if (screen === 'free' && this.screen !== 'free') this.freeRegion = freeRegion ?? null;
     if (screen === 'career' && this.screen === 'home') this.enterCareer();
     this.screen = screen;
-    this.syncPlayPath(screen);
+    this.syncPlayPath();
     if (screen === 'plans' || screen === 'plan') {
       void this.openTraining();
       return;
@@ -1027,12 +1052,14 @@ export class App {
     }
     if (this.screen === 'free' && this.freeRegion) {
       this.freeRegion = null;
+      this.syncPlayPath();
       this.render();
       return;
     }
     if (this.screen === 'train-route') {
       if (this.trainRegion) {
         this.trainRegion = null;
+        this.syncPlayPath();
         this.render();
         return;
       }
@@ -1184,7 +1211,7 @@ export class App {
     } else {
       list = ROUTES.filter((def) => (allowed ? allowed.has(def.id) : !RETIRED_ROUTES.has(def.id))).map((def) => this.freeRow(def));
       // Real loops: real roads in this landscape's nature (src/routes/real/loops.ts).
-      if (region) for (const id of loopsIn(region.id)) list.push(this.loopFreeRow(id));
+      if (region) for (const id of loopsInRegion(region)) list.push(this.loopFreeRow(id));
     }
     const byName = (a: FreeRow, b: FreeRow) => a.name.localeCompare(b.name);
     const byType = (a: FreeRow, b: FreeRow) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || byName(a, b);
@@ -1205,7 +1232,7 @@ export class App {
 
   private regionCards(): string {
     return RIDE_REGIONS.map((region) => {
-      const count = listedRoutes(region).length + loopsIn(region.id).length;
+      const count = listedRoutes(region).length + loopsInRegion(region).length;
       const loops = count === 1 ? '1 loop' : `${count} loops`;
       return `
         <button class="region-card" type="button" data-region="${region.id}">
@@ -1359,6 +1386,16 @@ export class App {
       .catch(() => undefined);
   }
 
+  /** Keeps the selected road in the open Free ride list: the first road of it when the selection is elsewhere. */
+  private pickFreeRoute(): void {
+    const routes = this.sortedFreeRoutes();
+    if (routes.some((def) => def.id === this.selectedRoute)) return;
+    const first = routes[0];
+    if (!first) return;
+    this.selectedRoute = first.id;
+    this.startIndex = 0;
+  }
+
   private bindFree() {
     if (this.freeRegion) this.prefetchRide(this.selectedRoute);
     $$('[data-region]', this.panel).forEach((el) =>
@@ -1366,14 +1403,8 @@ export class App {
         const id = el.dataset.region;
         if (!id || (!this.specialRegion(id) && !rideRegion(id))) return;
         this.freeRegion = id;
-        const routes = this.sortedFreeRoutes();
-        if (!routes.some((def) => def.id === this.selectedRoute)) {
-          const first = routes[0];
-          if (first) {
-            this.selectedRoute = first.id;
-            this.startIndex = 0;
-          }
-        }
+        this.pickFreeRoute();
+        this.syncPlayPath();
         this.render();
       }),
     );
@@ -1451,7 +1482,7 @@ export class App {
       this.scrollFreeSelection = false;
       this.panel.querySelector<HTMLElement>(`[data-route="${cssEscape(this.selectedRoute)}"]`)?.scrollIntoView({ block: 'center' });
     }
-    const waiting = !this.freeRegion || this.freeRegion === REAL_RIDE.id ? [] : (this.freeRegion === REAL_ROUTES.id ? realRouteIds() : loopsIn(this.freeRegion)).filter((id) => !loopReady(id));
+    const waiting = !this.freeRegion || this.freeRegion === REAL_RIDE.id ? [] : (this.freeRegion === REAL_ROUTES.id ? realRouteIds() : loopsInRegion(rideRegion(this.freeRegion))).filter((id) => !loopReady(id));
     if (waiting.length) {
       // Perf: the landscape's real loops list from the loop index first; profiles and starts fill in when their files arrive.
       const region = this.freeRegion;
@@ -2074,23 +2105,53 @@ export class App {
     return `${plan.name} · ${focus}${time} · up to ${workoutPeakWatts(workout, this.profile.ftp)} W`;
   }
 
-  /** Flattest roads first, so a steady ERG lap is easy to find. */
-  private sortedTrainRoutes(ids: readonly string[]) {
-    const allowed = new Set(ids);
-    return ROUTES.filter((def) => allowed.has(def.id)).sort(
-      (a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || a.name.localeCompare(b.name),
-    );
+  /**
+   * The roads of a landscape for a workout: its generated loops still on offer and its real-road
+   * loops, flattest first so a steady ERG lap is easy to find. A real loop whose file has not
+   * arrived yet is listed from the loop index.
+   */
+  private trainRoads(category: string): FreeRow[] {
+    let rows: FreeRow[];
+    if (category === REAL_RIDE.id) {
+      // A real climb is ridden from its foot, up and back down the same road (the workout is not timed on it).
+      rows = realRoadClimbs().map((c) => this.realFreeRow(c));
+    } else if (category === REAL_ROUTES.id) {
+      rows = realRouteIds().map((id) => this.loopFreeRow(id));
+    } else {
+      const region = rideRegion(category);
+      if (!region) return [];
+      const listed = new Set(listedRoutes(region));
+      rows = ROUTES.filter((def) => listed.has(def.id)).map((def) => this.freeRow(def));
+      for (const id of loopsInRegion(region)) rows.push(this.loopFreeRow(id));
+    }
+    return rows.sort((a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || a.name.localeCompare(b.name));
   }
 
-  private trainRoadCard(def: (typeof ROUTES)[number]): string {
-    const route = getRoute(def);
-    const on = def.id === this.trainRoute;
+  /** Name and line of a Training list: a landscape, Real climbs or Real routes. */
+  private trainCategory(id: string | null): { id: string; name: string; line: string } | undefined {
+    if (id === REAL_RIDE.id) return REAL_RIDE;
+    if (id === REAL_ROUTES.id) return REAL_ROUTES;
+    return id ? rideRegion(id) : undefined;
+  }
+
+  /** Keeps the training road in the open landscape: the first road of it when the choice is elsewhere. */
+  private pickTrainRoad(): void {
+    if (!this.trainCategory(this.trainRegion)) return;
+    const roads = this.trainRoads(this.trainRegion!);
+    if (!roads.some((row) => row.id === this.trainRoute)) this.trainRoute = roads[0]?.id ?? this.trainRoute;
+  }
+
+  private trainRoadCard(row: FreeRow): string {
+    const on = row.id === this.trainRoute;
     return `
-      <button type="button" class="train-road${on ? ' selected' : ''}" data-train-route="${def.id}">
-        <span class="route-card-head"><b>${esc(def.name)}</b><span class="badge ${def.difficulty}">${DIFFICULTY_LABEL[def.difficulty]}</span></span>
-        <span class="stats">
-          <span><small>Distance</small>${(route.length / 1000).toFixed(1)} km</span>
-          <span><small>Climbing</small>${Math.round(route.totalAscent)} m</span>
+      <button type="button" class="train-road${on ? ' selected' : ''}" data-train-route="${row.id}">
+        <span class="route-card-head"><b>${esc(row.name)}</b><span class="badge ${row.difficulty}">${DIFFICULTY_LABEL[row.difficulty]}</span></span>
+        <span class="train-road-body">
+          <span class="stats">
+            <span><small>Distance</small>${(row.length / 1000).toFixed(1)} km</span>
+            <span><small>Climbing</small>${Math.round(row.ascent)} m</span>
+          </span>
+          <canvas class="train-profile" data-train-profile="${row.id}"></canvas>
         </span>
       </button>`;
   }
@@ -2102,50 +2163,75 @@ export class App {
     }
     const { plan, workout } = picked;
     const line = this.trainWorkoutLine(plan, workout);
-    const region = this.trainRegion ? rideRegion(this.trainRegion) : undefined;
+    const region = this.trainCategory(this.trainRegion);
     if (!region) {
       return `
         ${this.header(workout.name, line)}
         <div class="panel-body">
           <p>${esc(workout.blurb)}</p>
-          <p class="muted small">Choose a landscape, then a road. The workout stays the same on every road. A flat road keeps your speed steady.</p>
-          <div class="region-grid">${this.regionCards()}</div>
+          <p class="muted small">Choose real climbs, real routes or a landscape, then a road. The workout stays the same on every road. A flat road keeps your speed steady.</p>
+          <div class="region-grid free-worlds">${this.realClimbCard()}${this.realRoutesCard()}${this.regionCards()}</div>
         </div>`;
     }
-    const roads = this.sortedTrainRoutes(listedRoutes(region));
-    const road = getRouteDef(this.trainRoute);
+    const roads = this.trainRoads(region.id);
+    const road = roads.find((row) => row.id === this.trainRoute) ?? roads[0];
     return `
       ${this.header(workout.name, `${line} · ${region.name}`)}
       <div class="panel-body">
         <p>${esc(region.line)}</p>
         <div class="train-roads">
-          ${roads.map((def) => this.trainRoadCard(def)).join('')}
+          ${roads.map((row) => this.trainRoadCard(row)).join('')}
         </div>
       </div>
       <div class="panel-foot stack">
-        <button class="btn primary big" id="start-train" type="button">Start on ${esc(road.name)}</button>
+        <button class="btn primary big" id="start-train" type="button" ${road ? '' : 'disabled'}>${road ? `Start on ${esc(road.name)}` : 'No road here yet'}</button>
       </div>`;
+  }
+
+  /**
+   * The small side profile on each road card. A road whose file has not arrived draws when it does
+   * (the card shows its figures from the index meanwhile), and only if that list is still open.
+   */
+  private paintTrainProfiles(): void {
+    const category = this.trainRegion;
+    const climbs = category === REAL_RIDE.id;
+    $$<HTMLCanvasElement>('canvas[data-train-profile]', this.panel).forEach((canvas) => {
+      const id = canvas.dataset.trainProfile!;
+      const draw = () => {
+        if (!canvas.isConnected || this.screen !== 'train-route' || this.trainRegion !== category) return;
+        const route = getRoute(this.defById(id));
+        drawRouteCard(canvas, route, false, climbs ? route.climbs[0] : undefined);
+      };
+      if (this.roadReady(id)) draw();
+      else void Promise.all([ensureTrack(id), ensureLoop(id)]).then(draw).catch(() => undefined);
+    });
   }
 
   private bindTrainRoute() {
     $$('[data-region]', this.panel).forEach((el) =>
       el.addEventListener('click', () => {
-        const region = rideRegion(el.dataset.region ?? '');
+        const region = this.trainCategory(el.dataset.region ?? '');
         if (!region) return;
-        const roads = this.sortedTrainRoutes(listedRoutes(region));
         this.trainRegion = region.id;
-        if (!roads.some((def) => def.id === this.trainRoute)) this.trainRoute = roads[0]?.id ?? this.trainRoute;
+        this.pickTrainRoad();
+        this.syncPlayPath();
         this.render();
       }),
     );
+    // Perf: the list shows from the road index; only the chosen road's files are fetched before Start.
+    if (this.trainCategory(this.trainRegion)) {
+      this.prefetchRide(this.trainRoute);
+      this.paintTrainProfiles();
+    }
     $$('[data-train-route]', this.panel).forEach((el) =>
       el.addEventListener('click', () => {
         const id = el.dataset.trainRoute;
         if (!id) return;
         this.trainRoute = id;
+        this.prefetchRide(id);
         $$('[data-train-route]', this.panel).forEach((card) => card.classList.toggle('selected', card.dataset.trainRoute === id));
         const start = this.panel.querySelector<HTMLButtonElement>('#start-train');
-        const name = getRouteDef(id).name;
+        const name = el.querySelector('b')?.textContent ?? '';
         if (start) start.textContent = `Start on ${name}`;
       }),
     );
@@ -3120,12 +3206,13 @@ export class App {
       return;
     }
 
-    if (!launch && (mode === 'race' || mode === 'free')) {
+    if (!launch && (mode === 'race' || mode === 'free' || mode === 'train')) {
       // Perf: real-road tracks are fetched on demand (routes/real/build.ts). The menus already
       // fetched them, so this is normally instant; it guards a ride started any other way.
       this.loading = true;
       try {
-        await (mode === 'race' ? ensureHillClimbRoads() : Promise.all([ensureTrack(this.selectedRoute), ensureLoop(this.selectedRoute)]));
+        const id = mode === 'train' ? this.trainRoute : this.selectedRoute;
+        await (mode === 'race' ? ensureHillClimbRoads() : Promise.all([ensureTrack(id), ensureLoop(id)]));
       } catch {
         toast('Could not load that road. Check the connection and try again.', 'error');
         return;
@@ -3148,7 +3235,7 @@ export class App {
       const found = plan?.weeks.flatMap((week) => week.workouts).find((item) => item.id === this.selectedWorkout);
       if (!plan || !found) return;
       workout = activateWorkout(plan, found);
-      route = getRoute(getRouteDef(this.trainRoute));
+      route = getRoute(this.defById(this.trainRoute));
     } else {
       route = getRoute(this.defById(this.selectedRoute));
     }

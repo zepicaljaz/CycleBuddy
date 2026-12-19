@@ -43,7 +43,7 @@ describe('real loops: loading and index', () => {
   });
 
   it('every loop sits in a known landscape and its id is not a generated loop', () => {
-    const regions = new Set(RIDE_REGIONS.map((r) => r.id));
+    const regions = new Set(RIDE_REGIONS.flatMap((r) => r.landscapes));
     const generated = new Set(RIDE_REGIONS.flatMap((r) => r.routes));
     for (const id of IDS) {
       expect(regions.has(loopStats(id)?.landscape ?? ''), id).toBe(true);
