@@ -132,6 +132,12 @@ export function loopsIn(landscape: string): string[] {
   return realLoopIds().filter((id) => loopStats(id)?.landscape === landscape);
 }
 
+/** Real loop ids in one Free ride menu region: those of every landscape it lists (`RideRegion.landscapes`). */
+export function loopsInRegion(region: { landscapes: readonly string[] } | undefined): string[] {
+  if (!region) return [];
+  return realLoopIds().filter((id) => region.landscapes.includes(loopStats(id)?.landscape ?? ''));
+}
+
 /** Name, length and climbing from the index, before the loop is fetched. */
 export function loopStats(id: string): LoopIndexRow | undefined {
   const row = (LOOP_INDEX as Record<string, LoopIndexRow>)[id];

@@ -63,9 +63,9 @@ npm start               # production server (after a build)
 
 | Key | Mode | What it is |
 |---|---|---|
-| 1 | Free ride | Free laps on any loop, picked by landscape (six regions), plus Real climbs. Loops can be ridden in reverse |
+| 1 | Free ride | Free laps on any loop, picked by landscape (Green Hills, Limestone Hills, Sprucelands, Desert), plus Real climbs and Real routes. Loops can be ridden in reverse. Own links: `/play/free-ride`, `/play/free-ride/<list>` |
 | 2 | Hill climb race | Mass start at the foot, first to the top. Every climb of 3 km or more on every road, both sides, at `/play/hill-climb` |
-| 3 | Training plans | Training plans and workouts in ERG, FTP tests |
+| 3 | Training plans | Training plans and workouts in ERG, FTP tests, on the same lists as Free ride: Real climbs, Real routes and the four landscapes. Own links: `/play/training`, `/play/training/<plan>`, `/play/training/<plan>/road[/<list>]` |
 | 4 | Career mode | A season as a team leader: calendar, squad, team orders, classifications, contracts |
 
 Pro race (six stages modelled on real ones, at 25, 50 or 100 % of the day) is built, and off the play menu for now.
@@ -152,6 +152,7 @@ cyclebuddy/
 | `game/session.ts` | One ride: state, physics steps, energy, distance, trainer commands, workout following |
 | `game/boot.ts`, `game/playBoot.ts` | Startup: which account owns local data, the loading screen while `/play` builds |
 | `game/homeView.ts` | Home menu: modes 1–4 (Pro race hidden), climb of the day, build stamp |
+| `game/playPath.ts` | The paths under `/play`: Career, Hill climb, Free ride (and each list) and Training (plans, a plan, its road list), and how a path opens its screen |
 | `game/hillClimbs.ts` | Hill climb list: every climb of 3 km or more on every road (loops, real-road loops, Real routes, real climbs), both sides, and the two categories (CycleBuddy climbs, Real climbs) |
 | `game/raceHistory.ts` | Hill climb → My races: the list of your races and one race in full (power every 2 minutes over the road, your figures, the AI field and finishing order) |
 | `game/quickRace.ts`, `game/proRaceView.ts` | Pro race: builds a stage launch, and its setup page |
