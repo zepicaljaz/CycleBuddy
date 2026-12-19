@@ -20,7 +20,7 @@ Background and measurements: [docs/AI_DESCENDING.md](../../docs/AI_DESCENDING.md
 - Free ride, buddy and Hill Climb riders ease off downhill with `descentEffortShare` (`road.ts`); Career uses `descentWkg` / `paceWkgAt`.
 - Air drag depends on each rider's size (`makeBikeParams(mass, bike, heightCm)`); the player's height is optional in the profile.
 - Career speed lock: own physics on descents; `PHYSICS_SLACK` (0.15 m/s) only for riders in `closing` (catching the wheel ahead).
-- Corner braking for everyone in `brakeForBends`, from `routes/corners.ts`, before the movement loop. A Career rider braked by a bend sets `cornerUntil` and gets back up to speed on own physics.
+- Corner braking for everyone in `brakeForBends`, from `routes/corners.ts`, before the movement loop. A Career rider braked by a bend sets `cornerUntil` and gets back up to speed on own physics. A cut under `CORNER_SLACK` (0.5 m/s) is skipped; `playerCornering` (the HUD Brake light) holds `PLAYER_CORNER_HOLD_S` (0.6 s) after the last cut, because a rider held at the limit is cut on one step and not the next.
 - A free-ride rider held by `keepClear` drops `power` to what the held speed needs; `planFreeLanes` plans from `max(power, targetPower)` so they still pass.
 
 ## The hot path: what runs every physics step

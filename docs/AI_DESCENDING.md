@@ -299,7 +299,7 @@ Dropped, because no app does it:
 | A | The Career speed lock gives at most 0.15 m/s over a rider's own physics (`PHYSICS_SLACK`, was 0.5), and only to a rider closing up to the wheel ahead (gap of 4-16 m, `markClosing`). Everyone else rides their own physics on descents. | `ai/peloton.ts` |
 | B | Air drag by size for every rider, you included: frontal area from height and weight (Bassett et al. 1999), 0.32 at 72 kg and 178 cm. New optional **Height** in Settings and onboarding, saved with the account (`Profile.heightCm`, 120-220 cm). Without it, height is guessed from weight. Your buddy copies your bike. | `physics/cycling.ts` (`riderCda`, `riderHeightM`, `makeBikeParams`), `game/app.ts`, `server/profile.js` |
 | C2 | Free ride riders, the buddy and Hill Climb riders ease off downhill (`descentEffortShare`): Career's table on descents (100% to -1%, 60% at -3%, 30% at -5%, nothing from -10%), a gentler one on hill-climb dips (85% at -3%, 50% at -5%, nothing from -8%), and no pedalling past 62 km/h (fading from 55). Career keeps its own table. | `ai/road.ts`, `ai/peloton.ts` (`decide`, `applyBuddyPower`) |
-| D | Corner braking for everyone, you included: the speed a bend allows is sqrt(0.6 g x radius) on a line 3 m wider than the centre line, with braking at 2.8 m/s² before it. A tight hairpin is about 29 km/h, most of a road sets no limit. Off for the first and last 500 m of a race, as in Rouvy. The Brake light on the HUD lights while it brakes you. | `routes/corners.ts`, `RideSim.brakeForBends`; HUD in `ui/hud.ts` |
+| D | Corner braking for everyone, you included: the speed a bend allows is sqrt(0.6 g x radius) on a line 3 m wider than the centre line, with braking at 2.8 m/s² before it (second pass 2026-12-19: grip rises with radius, S-bends count wider, see the end of this doc). A tight hairpin is about 29 km/h, most of a road sets no limit. Off for the first and last 500 m of a race, as in Rouvy. The Brake light on the HUD lights while it brakes you. | `routes/corners.ts`, `RideSim.brakeForBends`; HUD in `ui/hud.ts` |
 | E | A free-ride rider held behind a wheel eases off to what that speed takes in the draft, so the tag shows what the legs do. They still plan to pass from the effort they want. | `RideSim.keepClear`, `planFreeLanes` |
 
 After the change, with the same scratch tests as above:
@@ -425,3 +425,30 @@ The route already stores the direction of the road every 2 m and marks hairpins 
   still feel unfair after change 1. You can sit in their draft too.
 - **Spin-out for the player** (less drive above about 67 km/h). This is realistic, but you are doing the
   work on the trainer, so we leave it out.
+
+
+## Corner braking, second pass (2026-12-19)
+
+Domen found the automatic braking right for tight hairpins but too eager on smooth bends, and the Brake
+light blinking. Changes, all in `routes/corners.ts` and `RideSim.brakeForBends`:
+
+- **Grip rises with the radius.** 0.6 g up to a 12 m radius (a hairpin stays about 29 km/h), rising in a
+  straight line to 0.9 g from 45 m (`cornerGrip`). A 25 m bend is 51 km/h (was 46), 40 m 68 (was 57),
+  60 m 85 (was 69).
+- **S-bends are ridden straighter** (`sBendFactor`). A curve of over 12 m radius with a curve the other
+  way (at least 0.15 rad over 12 m) within 40 m counts as up to 1.5 times wider, fully from 25 m. A
+  chicane or a hairpin pair at 12 m or under keeps its speed. Only the table changes: `buildTable` looks
+  for the opposite curve with a short loop per sample, once per route.
+- **A cut under 0.5 m/s (1.8 km/h) is left alone** (`CORNER_SLACK`): no brake, no light.
+- **The Brake light holds 0.6 s after the last cut** (`PLAYER_CORNER_HOLD_S`). It blinked because a rider
+  held at the limit is cut on one step and a hair under it on the next, and the HUD samples at 10 Hz.
+- **Braking ahead stays at 2.8 m/s².** A softer 2.2 was tried: the braking then starts further back and
+  the road under 60 km/h grows back by as much as the looser bends took off.
+
+Measured on Alpine, both directions (share of road with an allowed speed under 50 / 60 / 70 km/h):
+before 13.1 / 20.5 / 28.2 %, now 12.0 / 17.9 / 25.5 %; bends alone (no braking ahead) 10.2 / 13.0 / 14.4 %
+before, 9.0 / 10.4 / 12.1 % now. Mean speed shaved below 70 km/h: 5.3 km/h before, 4.7 now. The grip
+ramp is the knob for more: `CORNER_GRIP_WIDE` and `WIDE_RADIUS_M`.
+
+Tests: `routes/corners.test.ts` (grip ramp, S-bend against a single bend and a chicane, the light not
+blinking on the way into a hairpin).

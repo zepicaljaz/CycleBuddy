@@ -1,5 +1,5 @@
 import { BRAKE_DECEL, draftFromGap, makeBikeParams, powerForSpeed, steadySpeed, stepSpeed, type BikeParams } from '../physics/cycling';
-import { cornerTable, CORNER_FREE_ENDS_M } from '../routes/corners';
+import { cornerTable, CORNER_FREE_ENDS_M, CORNER_SLACK } from '../routes/corners';
 import { ROUTE_DS, type Route } from '../routes/route';
 import { clamp, mulberry32, randRange, smoothstep } from '../util/math';
 import type { RiderColors } from '../world/riders';
@@ -206,6 +206,12 @@ const MOMENTUM_M_S = 1;
  */
 const CORNER_EXIT_S = 8;
 
+/**
+ * The Brake light stays on this long (s) after the last cut for a bend. A rider held at the limit is
+ * cut on one step and a hair under it on the next, which made the light blink.
+ */
+const PLAYER_CORNER_HOLD_S = 0.6;
+
 /** Metres between the split times a hill-climb keeps for its live gaps. */
 const SPLIT_M = 20;
 
@@ -230,8 +236,10 @@ export class RideSim {
   private closing = new Set<Racer>();
   /** Allowed speed per route sample for the bends ahead, each way (routes/corners.ts). */
   private corners: { forward: Float32Array; backward: Float32Array };
-  /** True when the last step slowed the player for a bend. The HUD shows the brake. */
+  /** True while the bike slows the player for a bend, and for PLAYER_CORNER_HOLD_S after the last cut. The HUD shows the brake. */
   playerCornering = false;
+  /** Race clock until which `playerCornering` stays lit. */
+  private playerCorneringUntil = -1;
   /** Per-step lookups. Positions, lanes and directions hold still from the top of a step until riders move. */
   private lanes = new Map<1 | -1, Lane>();
   private packs = new Map<number, Racer[]>();
@@ -1047,7 +1055,6 @@ export class RideSim {
    * the first and last CORNER_FREE_ENDS_M alone, as Rouvy does. One array read per rider.
    */
   private brakeForBends(): void {
-    this.playerCornering = false;
     const raceDir = this.raceDir();
     const finite = isFinite(this.opts.finishS);
     const finishAlong = (this.opts.finishS - this.opts.startS) * raceDir;
@@ -1063,11 +1070,13 @@ export class RideSim {
       // brake curve drops by about 0.3 m/s per 2 m sample at 70 km/h.
       const i = Math.floor(this.route.wrap(r.s) / ROUTE_DS) % count;
       const limit = Math.min(list[i], list[(i + r.direction + count) % count]);
-      if (r.v <= limit) continue;
+      // A cut of under CORNER_SLACK is not worth a brake: the rider carries on, the light stays dark.
+      if (r.v <= limit + CORNER_SLACK) continue;
       r.v = limit;
       r.cornerUntil = this.time + CORNER_EXIT_S;
-      if (r.isPlayer) this.playerCornering = true;
+      if (r.isPlayer) this.playerCorneringUntil = this.time + PLAYER_CORNER_HOLD_S;
     }
+    this.playerCornering = this.time < this.playerCorneringUntil;
   }
 
   /** Road races: who is closing up to the rider ahead, from the sorted `order`. O(n), no allocation. */
