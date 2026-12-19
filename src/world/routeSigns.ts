@@ -483,6 +483,61 @@ function paintBend(ctx: CanvasRenderingContext2D, w: number, h: number): void {
 
 const usBend = usDiamond((c, cx, cy, r) => BEND_ARROW(c, cx, cy + r * 0.05, r * 0.95, BLACK));
 
+/** Where one row of a distance board goes: the town on the left, its distance on the right. */
+export interface DistanceRow {
+  /** The name, on one line or broken over two at a space or hyphen. */
+  lines: string[];
+  nameSize: number;
+  kmSize: number;
+  /** Right end of the painted name, px. */
+  nameRight: number;
+  /** Left end of the painted distance, px. */
+  kmLeft: number;
+}
+
+/**
+ * Sizes one row of a distance board so the town name and its distance never meet (2026-12-19:
+ * "Pinefold" ran under "10 km" on Steepbank Valley). `measure` gives a text's width at a font
+ * size. A row that does not fit shrinks name and distance to one letter size, as on a real board,
+ * or breaks the name over two lines (Saint-Martin- / sur-la-Chambre) where that keeps it bigger;
+ * the distance then takes what room is left, up to the row's full size.
+ */
+export function distanceRow(measure: (text: string, size: number) => number, name: string, km: string, w: number, rowH: number): DistanceRow {
+  const size = rowH * 0.8;
+  const left = w * 0.06;
+  const right = w * 0.94;
+  const room = right - left - rowH * 0.45;
+  const nameW = measure(name, size);
+  const kmW = measure(km, size);
+  let lines = [name];
+  let lineW = nameW;
+  let nameSize = size * Math.min(1, room / (nameW + kmW));
+  if (nameSize < size) {
+    let best = -1;
+    for (let i = 1; i < name.length - 1; i++) {
+      if (name[i] !== ' ' && name[i] !== '-') continue;
+      if (best < 0 || Math.abs(i - name.length / 2) < Math.abs(best - name.length / 2)) best = i;
+    }
+    if (best > 0) {
+      const two = name[best] === '-' ? [name.slice(0, best + 1), name.slice(best + 1)] : [name.slice(0, best), name.slice(best + 1)];
+      const twoW = Math.max(measure(two[0], size), measure(two[1], size));
+      // Two lines fill a row at 55 % of its size each.
+      const twoSize = size * Math.min(0.55, room / (twoW + kmW));
+      if (twoSize > nameSize) {
+        lines = two;
+        lineW = twoW;
+        nameSize = twoSize;
+      }
+    }
+  }
+  const nameRight = left + (lineW * nameSize) / size;
+  const kmSize = Math.min(size, (size * (right - rowH * 0.45 - nameRight)) / kmW);
+  return { lines, nameSize, kmSize, nameRight, kmLeft: right - (kmW * kmSize) / size };
+}
+
+/** The distance a board shows: kilometres, or whole miles on a US board. */
+export const distanceText = (km: string, us: boolean): string => (us ? `${Math.max(1, Math.round(Number(km) * 0.621))}` : `${km} km`);
+
 /**
  * A distance board: up to two towns ahead, each "Name|km", separated by ";". Black on white with
  * a black rim in Europe, white on green in the US.
@@ -497,24 +552,24 @@ function paintDistance(arg: string, us: boolean): SignPaint {
     ctx.lineWidth = h * 0.045;
     ctx.strokeRect(h * 0.06, h * 0.06, w - h * 0.12, h - h * 0.12);
     const rowH = (h * 0.8) / Math.max(rows.length, 1);
+    const font = (size: number) => `700 ${size}px system-ui, sans-serif`;
+    const measure = (text: string, size: number) => {
+      ctx.font = font(size);
+      return ctx.measureText(text).width;
+    };
     rows.forEach(([name, km], i) => {
       const y = h * 0.1 + rowH * (i + 0.5);
+      const dist = distanceText(km, us);
+      const row = distanceRow(measure, name, dist, w, rowH);
       ctx.save();
-      ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = ink;
-      let size = rowH * 0.8;
-      ctx.font = `700 ${size}px system-ui, sans-serif`;
-      const room = w * 0.62;
-      const tw = ctx.measureText(name).width;
-      if (tw > room) {
-        size *= room / tw;
-        ctx.font = `700 ${size}px system-ui, sans-serif`;
-      }
-      ctx.fillText(name, w * 0.06, y);
+      ctx.textAlign = 'left';
+      ctx.font = font(row.nameSize);
+      row.lines.forEach((line, k) => ctx.fillText(line, w * 0.06, y + (k - (row.lines.length - 1) / 2) * row.nameSize * 1.1));
       ctx.textAlign = 'right';
-      ctx.font = `700 ${rowH * 0.8}px system-ui, sans-serif`;
-      ctx.fillText(us ? `${Math.max(1, Math.round(Number(km) * 0.621))}` : `${km} km`, w * 0.94, y);
+      ctx.font = font(row.kmSize);
+      ctx.fillText(dist, w * 0.94, y);
       ctx.restore();
     });
   };
