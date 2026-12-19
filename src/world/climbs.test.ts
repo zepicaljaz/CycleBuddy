@@ -124,6 +124,14 @@ describe('road paint', () => {
     expect(planRoadPaint(0, 40, 1, 'race', true).every((paint) => paint.flip)).toBe(true);
   });
 
+  it('crowds the close names at the summit of a flipped stretch, which is its low end', () => {
+    const list = planRoadPaint(0, 1000, 3, 'race', true);
+    const near = list.filter((paint) => paint.s < 200).sort((x, y) => x.s - y.s);
+    expect(near.length).toBeGreaterThan(10);
+    for (let i = 1; i < near.length; i++) expect(near[i].s - near[i - 1].s).toBe(10);
+    expect(list.filter((paint) => paint.s >= 600).length).toBeLessThan(near.length);
+  });
+
   it('writes a free ride rarely at the foot and most often in the top fifth', () => {
     const list = planRoadPaint(0, 4000, 3, 'ride');
     const bottom = list.filter((paint) => paint.s < 1600).length;
@@ -159,6 +167,27 @@ describe('uphill runs', () => {
     expect(spans.length).toBe(1);
     expect(spans[0].flip).toBe(true);
     expect(spans[0].to).toBeGreaterThan(spans[0].from);
+  });
+});
+
+describe('writing on a reverse side', () => {
+  const route = { length: 10000 } as Route;
+
+  it('paints a reverse side from foot to summit, turned to face its riders', () => {
+    const spans = writingSpans(route, { dir: 1, side: { start: 4000, end: 2500, length: 1500 } });
+    expect(spans).toEqual([{ from: 2512, to: 3988, flip: true }]);
+  });
+
+  it('splits a side that crosses the lap start line', () => {
+    const spans = writingSpans(route, { dir: 1, side: { start: 600, end: 9500, length: 1100 } });
+    expect(spans).toEqual([
+      { from: 0, to: 588, flip: true },
+      { from: 9512, to: 10000, flip: true },
+    ]);
+  });
+
+  it('leaves a short side bare', () => {
+    expect(writingSpans(route, { dir: 1, side: { start: 4000, end: 3700, length: 300 } })).toEqual([]);
   });
 });
 
