@@ -60,7 +60,7 @@ the metres ridden up either kind of climb, across the start line too.
   lap time estimate. So the profile begins below the first climb and no climb is drawn in two
   pieces at the chart's ends. A climb joined partway up (after turning around, say) is never timed: its clock
   starts only at its foot.
-- **Hill climb:** reverse sides of 2.5 km or more are races of their own, run against the lap
+- **Hill climb:** reverse sides of 3 km or more are races of their own, run against the lap
   (`climb.end = start - length`; the start grid faces the race direction).
 - **Career:** a reversed stage times the reverse sides inside it, never a descent. Its card and
   mountain primes keep finding rises with `risesOnCourse` (scoring unchanged) and name them after
@@ -210,23 +210,14 @@ Length, gain, average and steepest 100 m. "same road": the way back up is the cl
 | Mont Ventoux | Mont Ventoux | 20.0 km, 1565 m, 7.8 %, max 12 % | same road |
 | Col du Tourmalet | Col du Tourmalet | 18.8 km, 1404 m, 7.5 %, max 10 % | same road |
 | Col du Galibier | Col du Galibier | 17.9 km, 1236 m, 6.9 %, max 11 % | same road |
-| Passo del Mortirolo | Passo del Mortirolo | 12.4 km, 1300 m, 10.4 %, max 14 % | — |
-| Monte Zoncolan | Monte Zoncolan | 10.3 km, 1211 m, 11.8 %, max 17 % | — |
 | Passo di Gavia | Passo di Gavia | 17.8 km, 1363 m, 7.7 %, max 12 % | same road |
 | Passo Giau | Passo Giau | 9.7 km, 922 m, 9.5 %, max 11 % | same road |
 | Tre Cime di Lavaredo (Rifugio Auronzo) | Tre Cime di Lavaredo (Rifugio Auronzo) | 6.7 km, 575 m, 8.5 %, max 18 % | same road |
 | Alto de l'Angliru | Alto de l'Angliru | 12.5 km, 1248 m, 9.9 %, max 18 % | same road |
-| Sa Calobra (Coll dels Reis) | Sa Calobra (Coll dels Reis) | 9.4 km, 660 m, 7.0 %, max 12 % | — |
-| Col d'Izoard | Col d'Izoard | 16.0 km, 1100 m, 6.9 %, max 10 % | — |
-| La Planche des Belles Filles | La Planche des Belles Filles | 5.6 km, 462 m, 8.2 %, max 10 % | — |
 | Vršič | Vršič | 9.1 km, 761 m, 8.3 %, max 13 % | same road |
 | Mangart Saddle road (Mangartsko sedlo) | Mangart Saddle road (Mangartsko sedlo) | 16.1 km, 1439 m, 8.9 %, max 11 % | same road |
 | Krvavec | Krvavec | 14.9 km, 1158 m, 7.8 %, max 13 % | same road |
-| Großglockner High Alpine Road (Fuscher Törl) | Großglockner High Alpine Road (Fuscher Törl) | 12.5 km, 1246 m, 10.0 %, max 12 % | — |
 | Col de la Madeleine | Col de la Madeleine | 19.3 km, 1505 m, 7.8 %, max 13 % | same road |
-| Mur de Huy (Chemin des Chapelles) | Mur de Huy (Chemin des Chapelles) | 1.4 km, 131 m, 9.6 %, max 11 % | — |
-| Lagos de Covadonga | Lagos de Covadonga | 11.1 km, 936 m, 8.4 %, max 13 % | — |
-| Puy de Dôme | Puy de Dôme | 4.1 km, 481 m, 11.8 %, max 14 % | — |
 
 ### Generated loops (Free ride landscapes)
 

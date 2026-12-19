@@ -21,7 +21,12 @@
    {
     "km": 167,
     "type": "climb",
-    "climb": "mortirolo-mazzo"
+    "climb": {
+     "name": "Passo del Mortirolo",
+     "lengthKm": 12.4,
+     "avgGrade": 10.5,
+     "kmGrades": [6.8, 8.9, 10.7, 11.8, 13.8, 12.9, 11.3, 13.1, 11.2, 9, 9, 8.4, 7.8]
+    }
    },
    {
     "km": 185.9,

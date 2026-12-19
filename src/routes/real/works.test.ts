@@ -89,13 +89,4 @@ describe('tunnels, galleries, bridges and toll booths on the real roads', () => 
     expect(piece.coveredAt((moved.from + moved.to) / 2)).toBe(WORK_TUNNEL);
     expect(nearWork(piece, Math.round(moved.from / ROUTE_DS), 4)).toBe(true);
   });
-
-  it('puts the Großglockner toll gate at the timed start of its generated road', () => {
-    const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('grossglockner-fusch')!));
-    const toll = route.works.filter((w) => w.kind === 'toll');
-    expect(toll).toHaveLength(1);
-    expect(toll[0].from).toBeCloseTo(route.climbs[0].start, 0);
-    // A toll booth is beside the road, not over it: nothing marked on the samples.
-    expect(route.work).toBeNull();
-  });
 });

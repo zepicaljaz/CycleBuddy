@@ -64,7 +64,7 @@ npm start               # production server (after a build)
 | Key | Mode | What it is |
 |---|---|---|
 | 1 | Free ride | Free laps on any loop, picked by landscape (six regions), plus Real climbs. Loops can be ridden in reverse |
-| 2 | Hill climb race | Mass start at the foot, first to the top. Includes the 22 real climbs |
+| 2 | Hill climb race | Mass start at the foot, first to the top. Every climb of 3 km or more on every road, both sides, at `/play/hill-climb` |
 | 3 | Training plans | Training plans and workouts in ERG, FTP tests |
 | 4 | Career mode | A season as a team leader: calendar, squad, team orders, classifications, contracts |
 
@@ -73,8 +73,9 @@ Pro race (six stages modelled on real ones, at 25, 50 or 100 % of the day) is bu
 Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs, calendar),
 **Bike and kit**, **Settings**, **Trainer setup** (help) and **Credits** (map, terrain and land-cover data and their licences).
 
-- **Real climbs:** `src/routes/real/climbs.json` holds 22 climbs (Stelvio, Alpe d'Huez, Ventoux,
-  Mortirolo, Vršič, Mangart, Krvavec…). Per-km gradients are rebuilt from published profiles,
+- **Real climbs:** `src/routes/real/climbs.json` holds the 13 climbs that have a real road (Stelvio, Alpe d'Huez,
+  Ventoux, Tourmalet, Vršič, Mangart, Krvavec…; Izoard, Großglockner, Mortirolo, Covadonga, Zoncolan,
+  Sa Calobra, Planche des Belles Filles, Puy de Dôme and Mur de Huy were taken out until they get one; their research stays in `data/real-climbs.research.json`). Per-km gradients are rebuilt from published profiles,
   each with its sources. The road keeps the published length, gain and hairpin count. A climb
   whose gradients don't add up to its gain is dropped (`checkClimb`). Where a profile opens
   flat, the climb is timed from further up, directly below the climbing (`timedFromKm`).
@@ -151,6 +152,7 @@ cyclebuddy/
 | `game/session.ts` | One ride: state, physics steps, energy, distance, trainer commands, workout following |
 | `game/boot.ts`, `game/playBoot.ts` | Startup: which account owns local data, the loading screen while `/play` builds |
 | `game/homeView.ts` | Home menu: modes 1–4 (Pro race hidden), climb of the day, build stamp |
+| `game/hillClimbs.ts` | Hill climb list: every climb of 3 km or more on every road (loops, real-road loops, Real routes, real climbs), both sides, and the two categories (CycleBuddy climbs, Real climbs) |
 | `game/raceHistory.ts` | Hill climb → My races: the list of your races and one race in full (power every 2 minutes over the road, your figures, the AI field and finishing order) |
 | `game/quickRace.ts`, `game/proRaceView.ts` | Pro race: builds a stage launch, and its setup page |
 | `game/recorder.ts` | One sample per second of riding, ride statistics |

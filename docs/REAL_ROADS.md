@@ -100,8 +100,6 @@ in Analytics but not counted as a best.
 | Mont Ventoux | km 1.29 | 0.6 %, a 200 m ramp, 1.4 % | 20.0 km, 1,565 m |
 | Krvavec | km 0.31 | 1.6 % | 14.9 km, 1,158 m |
 | Tre Cime di Lavaredo | km 0.39, Camping Alla Baita | -1 % past the campsite | 6.7 km, 576 m |
-| Großglockner (generated road) | km 7.19, the Ferleiten toll gate | 7.2 km from Fusch, 2 % to 10 % | 12.5 km, 1,246 m |
-| Lagos de Covadonga (generated road) | km 5 | 1 % to 2.4 % | 11.1 km, 936 m |
 
 Starts checked against (Nov 2026): [Ventoux, fr.wikipedia](https://fr.wikipedia.org/wiki/Cyclisme_au_mont_Ventoux)
 (roundabout at 309 m, 21.4 km, below the game's line on purpose); Großglockner from Ferleiten,
@@ -1163,7 +1161,7 @@ What differs from the real climbs:
   last point within 0.5 m of the low, so not onto the flat before it), the end to the first
   point of the top, and each must still average over 3 %. That is how a climb is cut to its
   steep part, split at a flat middle, or a short bump is timed (Cellar Ridge, 0.44 km; the
-  Hill climb race only lists climbs of 2.5 km or more from generated loops, and no real loops).
+  Hill climb race lists climbs of 3 km or more, since 2026-12-19 on the real loops too).
   Each climb is a section; the road between climbs is a section.
 - **Nature is the landscape's** (decision 5): the loop file carries the landscape's scenery
   values and tree set, and no land-cover grid, so forest and meadow follow the generated
