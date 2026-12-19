@@ -99,6 +99,17 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
   90 m, then lighter grey and fainter, nearly gone by 1.1 km.
 - Real roads: OSM `power=line` on `power=tower` nodes, tower by tower (low lines on poles are
   left out). Pylon size from the `voltage` tag (`towerScale`).
+- **The lowest wire keeps `CABLE_CLEAR` (7 m) times the tower's scale above the ground** all
+  along every span (2026-12-19: wires went through the hill on Steepbank Valley at 14.3 km, 20 m
+  under; Beech Plateau 106 m). `lowSpot` checks each span every 4 m, tower to tower, with a metre
+  to spare. A generated line picks a shorter span (down to 40 %) or turns 0.15 rad, so the next
+  tower stands on the rise. A mapped line gets a tower where the wire comes closest
+  (`towerNear`: 40 m from either end, up to 8 m off the line, 14 m from the road). A mapped
+  tower whose feet differ by more than 5 m (our terrain steeper than the real slope) moves up
+  to 30 m to the flattest ground (`settle`). Where no tower can stand, the line breaks there: no
+  wire on that span, and a tower with no wire either side is left out. `PowerLines.fixes` counts
+  both; `PRINT_LINES=1 npx vitest run src/world/powerLines.test.ts` prints them per road
+  (0-10 spans without wires on any road, 2026-12-19).
 
 ## Wind turbines (`world/windTurbines.ts`)
 
