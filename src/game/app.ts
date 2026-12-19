@@ -3520,10 +3520,12 @@ export class App {
     this.releaseLook();
     const st = s.sim.standings();
     const place = st.indexOf(s.player) + 1;
-    // Time trials and hill-climbs are timed from each rider's own start crossing.
+    // Time trials are timed from each rider's own start crossing. A hill climb shows your time line to
+    // line, the one it saves and the banner shows; its places and gaps count from the gun.
     const p = s.player;
     const chip = p.finishTime != null && p.startTime != null && (s.config.career?.road.timeTrial ?? false) ? p.finishTime - p.startTime : null;
-    const time = formatDuration(p.officialTime ?? chip ?? p.finishTime ?? s.rideTime);
+    const lineToLine = s.config.mode === 'race' && !s.config.career;
+    const time = formatDuration(lineToLine ? s.raceClock : p.officialTime ?? chip ?? p.finishTime ?? s.rideTime);
     this.overlay.classList.add('finish-splash');
     this.hud.show(false);
     this.overlay.innerHTML = `

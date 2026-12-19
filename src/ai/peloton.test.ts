@@ -98,7 +98,7 @@ describe('AI hill-climb race', () => {
     expect(spreadM).toBeGreaterThan(1500);
   });
 
-  it('times a hill-climb from each rider\'s own crossing of the start line', () => {
+  it('times a hill-climb from the gun, and keeps each rider\'s line-to-line clock', () => {
     const sim = new RideSim(route, {
       startS: climb.start,
       finishS: climb.start + 250,
@@ -112,12 +112,36 @@ describe('AI hill-climb race', () => {
     for (let t = 0; t < 600 && sim.racers.some((r) => r.finishTime === null); t += 0.2) sim.step(0.2, 245, 85);
     const done = sim.racers.filter((r) => r.finishTime !== null);
     expect(done.length).toBe(sim.racers.length);
-    for (const r of done) expect(r.officialTime).toBeCloseTo(r.finishTime! - r.startTime!, 6);
+    for (const r of done) {
+      expect(r.officialTime).toBeCloseTo(r.finishTime!, 6);
+      expect(sim.ownClock(r)).toBeCloseTo(r.finishTime! - r.startTime!, 6);
+    }
     // Riders further back on the grid reach the line later.
     expect(Math.max(...done.map((r) => r.startTime!))).toBeGreaterThan(0.5);
     const clock = (r: (typeof done)[number]) => r.officialTime ?? r.finishTime!;
     const st = sim.standings();
     for (let i = 1; i < st.length; i++) expect(clock(st[i])).toBeGreaterThanOrEqual(clock(st[i - 1]));
+  });
+
+  it('keeps the live gaps in the order of the road, whichever row a rider started in', () => {
+    const sim = new RideSim(route, {
+      startS: climb.start,
+      finishS: climb.end,
+      aiCount: 75,
+      topWkg: 5,
+      bottomWkg: 3,
+      seed: 4,
+      player: { name: 'Me', massKg: 72, ftp: 250, colors: DEFAULT_COLORS },
+    });
+    sim.started = true;
+    for (const at of [60, 300]) {
+      while (sim.time < at) sim.step(0.1, 230, 85);
+      const st = sim.standings();
+      const gaps = st.slice(1).map((r) => sim.splitGap(st[0], r)!);
+      // Riders from the back rows reach the line at speed. Timed from their own crossing they were up
+      // to 7 s ahead of a rider on the road ahead of them; from the gun they are not.
+      for (let i = 1; i < gaps.length; i++) expect(gaps[i]).toBeGreaterThan(gaps[i - 1] - 2);
+    }
   });
 
   it('gives live gaps from split times, which the power of the moment does not move', () => {
