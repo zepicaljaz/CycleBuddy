@@ -338,6 +338,9 @@ kbd { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2
 }
 .train-road:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .train-road .stats { display: flex; gap: 18px; font-weight: 700; font-size: 14px; }
+.train-road-body { display: flex; align-items: flex-end; gap: 14px; }
+.train-road-body .stats { flex: none; }
+.train-profile { flex: 1 1 auto; min-width: 0; width: 100%; height: 52px; display: block; background: rgba(0,0,0,0.28); border-radius: 3px; }
 .train-road .stats small { display: block; font-weight: 500; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
 .route-list { display: flex; flex-direction: column; gap: 8px; }
 .route-list .route-card {

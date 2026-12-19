@@ -2114,9 +2114,12 @@ export class App {
     return `
       <button type="button" class="train-road${on ? ' selected' : ''}" data-train-route="${row.id}">
         <span class="route-card-head"><b>${esc(row.name)}</b><span class="badge ${row.difficulty}">${DIFFICULTY_LABEL[row.difficulty]}</span></span>
-        <span class="stats">
-          <span><small>Distance</small>${(row.length / 1000).toFixed(1)} km</span>
-          <span><small>Climbing</small>${Math.round(row.ascent)} m</span>
+        <span class="train-road-body">
+          <span class="stats">
+            <span><small>Distance</small>${(row.length / 1000).toFixed(1)} km</span>
+            <span><small>Climbing</small>${Math.round(row.ascent)} m</span>
+          </span>
+          <canvas class="train-profile" data-train-profile="${row.id}"></canvas>
         </span>
       </button>`;
   }
@@ -2153,6 +2156,25 @@ export class App {
       </div>`;
   }
 
+  /**
+   * The small side profile on each road card. A road whose file has not arrived draws when it does
+   * (the card shows its figures from the index meanwhile), and only if that list is still open.
+   */
+  private paintTrainProfiles(): void {
+    const category = this.trainRegion;
+    const climbs = category === REAL_RIDE.id;
+    $$<HTMLCanvasElement>('canvas[data-train-profile]', this.panel).forEach((canvas) => {
+      const id = canvas.dataset.trainProfile!;
+      const draw = () => {
+        if (!canvas.isConnected || this.screen !== 'train-route' || this.trainRegion !== category) return;
+        const route = getRoute(this.defById(id));
+        drawRouteCard(canvas, route, false, climbs ? route.climbs[0] : undefined);
+      };
+      if (this.roadReady(id)) draw();
+      else void Promise.all([ensureTrack(id), ensureLoop(id)]).then(draw).catch(() => undefined);
+    });
+  }
+
   private bindTrainRoute() {
     $$('[data-region]', this.panel).forEach((el) =>
       el.addEventListener('click', () => {
@@ -2164,8 +2186,11 @@ export class App {
         this.render();
       }),
     );
-    // Perf: the list shows from the road index; only the chosen road's files are fetched while the rider chooses.
-    if (this.trainCategory(this.trainRegion)) this.prefetchRide(this.trainRoute);
+    // Perf: the list shows from the road index; only the chosen road's files are fetched before Start.
+    if (this.trainCategory(this.trainRegion)) {
+      this.prefetchRide(this.trainRoute);
+      this.paintTrainProfiles();
+    }
     $$('[data-train-route]', this.panel).forEach((el) =>
       el.addEventListener('click', () => {
         const id = el.dataset.trainRoute;
