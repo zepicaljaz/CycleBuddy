@@ -945,6 +945,54 @@ export function smoothStairs(loop: number[], pu: Float32Array, pv: Float32Array)
       if (a === d.a) break;
     }
   }
+  // A bite or a bump: out, along and back in, the turns cancelling within 14 m of edge (a cell
+  // column left by a low patch at water level or a post at the edge, 2026-12-19 on Polder Lanes:
+  // 3 m out for 4.5 m). Its points are laid onto the straight line between its two ends. A
+  // cut-out round a house has sides of 6 m and more (18 m and more in all): it stays.
+  // Corners as the step check counts them (`edgeJogs`): anything off straight by 12°.
+  const bends: { a: number; t: number }[] = [];
+  for (let a = 0; a < n; a++) {
+    const t = turn([U[(a + n - 1) % n], V[(a + n - 1) % n]], [U[a], V[a]], [U[(a + 1) % n], V[(a + 1) % n]]);
+    if (t === t && Math.abs(t) > 0.21) bends.push({ a, t });
+  }
+  const flats: [number, number][] = [];
+  for (let m = 0; m < bends.length; m++) {
+    const c = bends[m];
+    if (Math.abs(c.t) < 0.6) continue;
+    let sum = c.t;
+    let along = 0;
+    let prev = c.a;
+    for (let k = 1; k <= 6 && k < bends.length; k++) {
+      const d = bends[(m + k) % bends.length];
+      for (let a = prev; a !== d.a; a = (a + 1) % n) along += len(a);
+      prev = d.a;
+      if (along >= 14) break;
+      sum += d.t;
+      if (k >= 3 && Math.abs(sum) < 0.21) {
+        flats.push([c.a, d.a]);
+        break;
+      }
+    }
+  }
+  for (const [a0, a1] of flats) {
+    let total = 0;
+    for (let a = a0; a !== a1; a = (a + 1) % n) total += len(a);
+    if (!(total > 0)) continue;
+    const u0 = U[a0];
+    const v0 = V[a0];
+    const u1 = U[a1];
+    const v1 = V[a1];
+    let run = 0;
+    for (let a = a0; a !== a1; a = (a + 1) % n) {
+      const f = run / total;
+      run += len(a);
+      if (a === a0) continue;
+      U[a] = u0 + (u1 - u0) * f;
+      V[a] = v0 + (v1 - v0) * f;
+      pu[loop[a]] = U[a];
+      pv[loop[a]] = V[a];
+    }
+  }
   const u = new Float64Array(n);
   const v = new Float64Array(n);
   for (let it = 0; it < 8; it++) {

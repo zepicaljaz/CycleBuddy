@@ -1,3 +1,4 @@
+import { roundCorners } from './roundCorners';
 import { clamp, mulberry32 } from '../util/math';
 import { Noise2D } from '../util/noise';
 import type { ClimbDef, CoverGrid, DemGrid, RoadWork, RouteDef, SectionDef, SectionStyle, TrackDef } from './types';
@@ -852,8 +853,14 @@ export class Route {
       this.z.set(nz);
     }
 
-    // The way down a real road is the way up: one line, one road to draw.
-    if (trackY) this.retraceOf = layOntoRoad({ count, x: this.x, y: trackY, z: this.z });
+    // A real road's mapped kinks (two streets meeting in one node) become arcs; points move
+    // sideways only, so every distance along the road stays where it was (roundCorners.ts).
+    // The way down a real road is the way up: one line, one road to draw. Which samples retrace
+    // the road is found on the mapped line; only road of its own is rounded, and the way down is
+    // then laid onto the rounded way up, so the two stay one road.
+    const retraced = trackY ? findRetraced({ count, x: this.x, y: trackY, z: this.z }) : null;
+    if (track) roundCorners(this.x, this.z, ROUTE_DS, retraced);
+    if (trackY) this.retraceOf = layOntoRoad({ count, x: this.x, y: trackY, z: this.z }, retraced!);
 
     // Tangents
     for (let i = 0; i < count; i++) {

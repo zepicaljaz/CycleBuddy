@@ -177,6 +177,7 @@ cyclebuddy/
 | `routes/route.ts` | A route: samples a loop every 2 m, smooths the grade, finds the climbs and each climb's reverse side (the far side of the col, timed when the lap is ridden backwards; see `docs/REVERSE_SIDES.md`), reverse travel |
 | `routes/corners.ts` | Corner braking: the speed each bend allows and the braking before it, per route and direction, for every rider |
 | `routes/retrace.ts` | Real roads: lays the way down onto the way up, so the road is drawn once |
+| `routes/roundCorners.ts` | Real roads: turns the mapped elbows (two streets meeting in one node) into arcs, the road moving sideways only. See `docs/REAL_ROADS.md` → Corners |
 | `routes/definitions.ts`, `moreWorlds.ts`, `careerWorlds.ts` | Every loop's definition (sections, styles, towns) |
 | `routes/countryside.ts` | Which countryside objects each generated world and landscape loop has (fields, vineyards, hayracks, power lines, wind turbines, railway, desert rocks, sign style). See `docs/WORLD_OBJECTS.md` |
 | `routes/careerLoops.ts` | Career stages on the real Free ride loops (metre windows of one lap) |

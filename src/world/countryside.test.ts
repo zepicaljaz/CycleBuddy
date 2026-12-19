@@ -285,4 +285,34 @@ describe('field edges', () => {
     expect(pu[0]).toBe(0);
     expect(pv[nv * (nu + 1) + nu]).toBe(nv * 2.5);
   });
+
+  it('lays a one-cell bump onto the edge and keeps a cut-out round a house', () => {
+    // A 50 m square field on a 2.5 m grid, one cell column sticking out 2.5 m for 5 m on its west
+    // side (Polder Lanes, 2026-12-19) and a 7.5 m cut-out round a house on its south side.
+    const nu = 24;
+    const nv = 24;
+    const inside = new Uint8Array(nu * nv);
+    for (let j = 2; j < 22; j++) for (let i = 2; i < 22; i++) inside[j * nu + i] = 1;
+    for (const j of [10, 11]) inside[j * nu + 1] = 1;
+    for (let j = 2; j < 5; j++) for (let i = 8; i < 11; i++) inside[j * nu + i] = 0;
+    const pu = new Float32Array((nu + 1) * (nv + 1));
+    const pv = new Float32Array((nu + 1) * (nv + 1));
+    for (let j = 0; j <= nv; j++) {
+      for (let i = 0; i <= nu; i++) {
+        pu[j * (nu + 1) + i] = i * 2.5;
+        pv[j * (nu + 1) + i] = j * 2.5;
+      }
+    }
+    const loops = traceLoops(inside, nu, nv);
+    expect(loops.length).toBe(1);
+    const bump = loops[0].filter((k) => pu[k] < 4.9);
+    expect(bump.length).toBeGreaterThan(0);
+    smoothStairs(loops[0], pu, pv);
+    for (const k of bump) expect(pu[k]).toBeCloseTo(5, 3);
+    // The house's cut-out keeps its corners.
+    for (const [i, j] of [[8, 5], [11, 5], [8, 2], [11, 2]]) {
+      expect(pu[j * (nu + 1) + i]).toBe(i * 2.5);
+      expect(pv[j * (nu + 1) + i]).toBe(j * 2.5);
+    }
+  });
 });
