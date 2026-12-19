@@ -9,6 +9,7 @@ import type { OrganizerLivery } from './organizerCar';
 import { perfOverlay } from './perf';
 import { RiderRenderer, type RiderColors, type RiderPose } from './riders';
 import { buildRoad, rightVector } from './road';
+import { FLY_SPEED, FlyPath, type FlyView } from './flyPath';
 import { writingSpans, type RoadWriting } from './climbs';
 import { buildPrimeArches, buildRaceFinish, buildScenery, crowdTime, cullRaceCrowd, planTowns, raceCrowdCells, sharesTop, townMask, type CrowdLevel, type FenceCell, type Scenery } from './scenery';
 import { TerrainManager, type TerrainQuality } from './terrain';
@@ -73,6 +74,12 @@ export class World {
   private camLook = new THREE.Vector3();
   private camInit = false;
   private flyS = 0;
+  /** Distance along the flyover's camera path (`FlyPath`), and the path itself once the flyover first needs it. */
+  private flyU = 0;
+  private flyPath: FlyPath | null = null;
+  private flyView: FlyView = { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0, s: 0 };
+  /** Set when `flyS` was moved from outside: the next flyover frame puts `flyU` beside it. */
+  private flyReseat = true;
   /** When set, the flyover stays on flyS for a landscape still. */
   private previewHold = false;
   /** Still of the valley ahead, in the same alley as the homepage. */
@@ -347,12 +354,17 @@ export class World {
     if (mode === 'flyover' && this.previewHold) {
       this.framePreview();
     } else if (mode === 'flyover') {
-      this.flyS = r.wrap(this.flyS + dt * 22);
-      const ahead = r.sample(this.flyS + 260);
-      const here = r.sample(this.flyS);
-      const [rx, rz] = rightVector(r, Math.floor(this.flyS / ROUTE_DS));
-      this.desiredPos.set(here.x + rx * 90, here.y + 75, here.z + rz * 90);
-      this.desiredLook.set(ahead.x, ahead.y + 10, ahead.z);
+      // A smooth line beside the road at one speed (flyPath.ts), never the road's own pace and bends.
+      const path = (this.flyPath ??= new FlyPath(r, (x, z) => this.groundAt(x, z)));
+      if (this.flyReseat) {
+        this.flyU = path.uOfRoad(this.flyS);
+        this.flyReseat = false;
+      }
+      this.flyU = path.wrapU(this.flyU + dt * FLY_SPEED);
+      const view = path.at(this.flyU, this.flyView);
+      this.flyS = view.s;
+      this.desiredPos.set(view.x, view.y, view.z);
+      this.desiredLook.set(view.lookX, view.lookY, view.lookZ);
     } else if (mode === 'showcase') {
       // Stay in one alley. A slow sway shifts the view; it does not fly off down the route.
       this.showcaseTime += dt;
@@ -630,6 +642,7 @@ export class World {
 
   setFlyoverStart(s: number): void {
     this.flyS = s;
+    this.flyReseat = true;
     this.camInit = false;
   }
 
@@ -643,6 +656,7 @@ export class World {
     this.valleyHold = false;
     this.frameHold = false;
     this.flyS = this.route.wrap(s);
+    this.flyReseat = true;
     this.camInit = false;
   }
 
@@ -664,6 +678,7 @@ export class World {
     this.valleyHold = true;
     this.frameHold = false;
     this.flyS = this.route.wrap(s);
+    this.flyReseat = true;
     this.camInit = false;
   }
 
