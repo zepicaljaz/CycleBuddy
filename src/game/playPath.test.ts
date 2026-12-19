@@ -49,9 +49,12 @@ describe('play paths', () => {
     expect(parsePlayPath(`/play/training/${id}/road/limestone-hills`)).toMatchObject({ screen: 'train-route', plan: id, trainRegion: 'limestone' });
   });
 
-  it('has no Real climbs or Real routes road list in Training', () => {
-    expect(parsePlayPath('/play/training/x/road/real-climbs')).toMatchObject({ screen: 'train-route', trainRegion: null });
-    expect(parsePlayPath('/play/training/x/road/real-routes')).toMatchObject({ screen: 'train-route', trainRegion: null });
+  it('gives Training the same lists as Free ride, Real climbs and Real routes too', () => {
+    expect(playPath({ screen: 'train-route', plan: 'x', trainRegion: REAL_RIDE.id })).toBe('/play/training/x/road/real-climbs');
+    expect(playPath({ screen: 'train-route', plan: 'x', trainRegion: REAL_ROUTES.id })).toBe('/play/training/x/road/real-routes');
+    expect(parsePlayPath('/play/training/x/road/real-climbs')).toMatchObject({ screen: 'train-route', trainRegion: REAL_RIDE.id });
+    expect(parsePlayPath('/play/training/x/road/real-routes')).toMatchObject({ screen: 'train-route', trainRegion: REAL_ROUTES.id });
+    expect(parsePlayPath('/play/training/x/road/nowhere')).toMatchObject({ screen: 'train-route', trainRegion: null });
   });
 
   it('every plan id survives the path', () => {

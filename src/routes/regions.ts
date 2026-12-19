@@ -138,7 +138,7 @@ export const RIDE_REGIONS: readonly RideRegion[] = [
     name: 'Desert',
     line: 'Sand and bare rock, with almost no trees.',
     cover: 'canyon',
-    image: '/route-previews/red-mesa.jpg',
+    image: '/route-previews/scarlet-escarpment.jpg',
     landscapes: ['desert'],
     routes: ['canyon', 'dunes', 'badlands', 'glenmass'],
   },

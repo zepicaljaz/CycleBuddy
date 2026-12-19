@@ -2,7 +2,7 @@ import { brandLogo } from '../brand';
 import { bluetoothSupported, DeviceManager, type DeviceStatus } from '../ble/devices';
 import { ROUTES, getRouteDef } from '../routes/definitions';
 import { parsePlayPath, playPath, type PlayView } from './playPath';
-import { listedRoutes, REAL_RIDE, REAL_ROUTES, RETIRED_ROUTES, RIDE_REGIONS, rideRegion, type RideRegion } from '../routes/regions';
+import { listedRoutes, REAL_RIDE, REAL_ROUTES, RETIRED_ROUTES, RIDE_REGIONS, rideRegion } from '../routes/regions';
 import { getRoute, riddenClimbs, routeStarts, type Climb, type Route } from '../routes/route';
 import { loadRouteTerrain, prefetchTerrain } from '../routes/real/terrain';
 import { loadRealObjects } from '../routes/real/objects';
@@ -2078,18 +2078,34 @@ export class App {
    * loops, flattest first so a steady ERG lap is easy to find. A real loop whose file has not
    * arrived yet is listed from the loop index.
    */
-  private trainRoads(region: RideRegion): FreeRow[] {
-    const listed = new Set(listedRoutes(region));
-    const rows = ROUTES.filter((def) => listed.has(def.id)).map((def) => this.freeRow(def));
-    for (const id of loopsInRegion(region)) rows.push(this.loopFreeRow(id));
+  private trainRoads(category: string): FreeRow[] {
+    let rows: FreeRow[];
+    if (category === REAL_RIDE.id) {
+      // A real climb is ridden from its foot, up and back down the same road (the workout is not timed on it).
+      rows = realRoadClimbs().map((c) => this.realFreeRow(c));
+    } else if (category === REAL_ROUTES.id) {
+      rows = realRouteIds().map((id) => this.loopFreeRow(id));
+    } else {
+      const region = rideRegion(category);
+      if (!region) return [];
+      const listed = new Set(listedRoutes(region));
+      rows = ROUTES.filter((def) => listed.has(def.id)).map((def) => this.freeRow(def));
+      for (const id of loopsInRegion(region)) rows.push(this.loopFreeRow(id));
+    }
     return rows.sort((a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || a.name.localeCompare(b.name));
+  }
+
+  /** Name and line of a Training list: a landscape, Real climbs or Real routes. */
+  private trainCategory(id: string | null): { id: string; name: string; line: string } | undefined {
+    if (id === REAL_RIDE.id) return REAL_RIDE;
+    if (id === REAL_ROUTES.id) return REAL_ROUTES;
+    return id ? rideRegion(id) : undefined;
   }
 
   /** Keeps the training road in the open landscape: the first road of it when the choice is elsewhere. */
   private pickTrainRoad(): void {
-    const region = this.trainRegion ? rideRegion(this.trainRegion) : undefined;
-    if (!region) return;
-    const roads = this.trainRoads(region);
+    if (!this.trainCategory(this.trainRegion)) return;
+    const roads = this.trainRoads(this.trainRegion!);
     if (!roads.some((row) => row.id === this.trainRoute)) this.trainRoute = roads[0]?.id ?? this.trainRoute;
   }
 
@@ -2112,17 +2128,17 @@ export class App {
     }
     const { plan, workout } = picked;
     const line = this.trainWorkoutLine(plan, workout);
-    const region = this.trainRegion ? rideRegion(this.trainRegion) : undefined;
+    const region = this.trainCategory(this.trainRegion);
     if (!region) {
       return `
         ${this.header(workout.name, line)}
         <div class="panel-body">
           <p>${esc(workout.blurb)}</p>
-          <p class="muted small">Choose a landscape, then a road. The workout stays the same on every road. A flat road keeps your speed steady.</p>
-          <div class="region-grid">${this.regionCards()}</div>
+          <p class="muted small">Choose real climbs, real routes or a landscape, then a road. The workout stays the same on every road. A flat road keeps your speed steady.</p>
+          <div class="region-grid free-worlds">${this.realClimbCard()}${this.realRoutesCard()}${this.regionCards()}</div>
         </div>`;
     }
-    const roads = this.trainRoads(region);
+    const roads = this.trainRoads(region.id);
     const road = roads.find((row) => row.id === this.trainRoute) ?? roads[0];
     return `
       ${this.header(workout.name, `${line} · ${region.name}`)}
@@ -2140,7 +2156,7 @@ export class App {
   private bindTrainRoute() {
     $$('[data-region]', this.panel).forEach((el) =>
       el.addEventListener('click', () => {
-        const region = rideRegion(el.dataset.region ?? '');
+        const region = this.trainCategory(el.dataset.region ?? '');
         if (!region) return;
         this.trainRegion = region.id;
         this.pickTrainRoad();
@@ -2148,15 +2164,8 @@ export class App {
         this.render();
       }),
     );
-    const open = this.trainRegion ? rideRegion(this.trainRegion) : undefined;
-    if (open) {
-      this.prefetchRide(this.trainRoute);
-      // Perf: the landscape's real loops list from the loop index first; their files arrive while the rider chooses.
-      const waiting = loopsInRegion(open).filter((id) => !loopReady(id));
-      if (waiting.length) {
-        void Promise.all(waiting.map(ensureLoop)).catch(() => toast('Could not load the real roads. Check the connection.', 'error'));
-      }
-    }
+    // Perf: the list shows from the road index; only the chosen road's files are fetched while the rider chooses.
+    if (this.trainCategory(this.trainRegion)) this.prefetchRide(this.trainRoute);
     $$('[data-train-route]', this.panel).forEach((el) =>
       el.addEventListener('click', () => {
         const id = el.dataset.trainRoute;

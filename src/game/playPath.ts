@@ -9,11 +9,11 @@
  *   /play/training                           Training plans
  *   /play/training/<plan>                    one plan
  *   /play/training/<plan>/road               Training: the road for the chosen workout
- *   /play/training/<plan>/road/<landscape>   Training: the roads of one landscape
+ *   /play/training/<plan>/road/<list>        Training: the roads of one list (a landscape, real-climbs, real-routes)
  *
  * Pure, so `playPath.test.ts` can check it without the app. `app.ts` owns the history calls.
  */
-import { freeCategoryFromSlug, freeCategorySlug, rideRegion } from '../routes/regions';
+import { freeCategoryFromSlug, freeCategorySlug } from '../routes/regions';
 
 export type PlayScreen = 'home' | 'career' | 'race' | 'free' | 'plans' | 'plan' | 'train-route';
 
@@ -24,7 +24,7 @@ export interface PlayView {
   freeRegion: string | null;
   /** Training: the plan the path names. */
   plan: string | null;
-  /** Training: the landscape id the path names. */
+  /** Training: the list id the path names (a landscape, `real` or `real-routes`). */
   trainRegion: string | null;
 }
 
@@ -48,7 +48,7 @@ export function playPath(view: { screen: string; freeRegion?: string | null; pla
     case 'train-route': {
       if (!view.plan) return '/play/training';
       const base = `/play/training/${encodeURIComponent(view.plan)}/road`;
-      const slug = view.trainRegion ? rideRegion(view.trainRegion)?.slug : null;
+      const slug = view.trainRegion ? freeCategorySlug(view.trainRegion) : null;
       return slug ? `${base}/${slug}` : base;
     }
     default:
@@ -73,9 +73,7 @@ export function parsePlayPath(pathname: string): PlayView {
     const plan = safeDecode(a);
     if (!b) return { ...HOME, screen: 'plan', plan };
     if (b === 'road' && parts.length <= 5) {
-      // Only a landscape has a road list here: Real climbs and Real routes are Free ride only.
-      const region = c ? rideRegion(freeCategoryFromSlug(c) ?? '') : undefined;
-      return { ...HOME, screen: 'train-route', plan, trainRegion: region?.id ?? null };
+      return { ...HOME, screen: 'train-route', plan, trainRegion: c ? freeCategoryFromSlug(c) : null };
     }
     return { ...HOME, screen: 'plan', plan };
   }

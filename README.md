@@ -65,7 +65,7 @@ npm start               # production server (after a build)
 |---|---|---|
 | 1 | Free ride | Free laps on any loop, picked by landscape (Green Hills, Limestone Hills, Sprucelands, Desert), plus Real climbs and Real routes. Loops can be ridden in reverse. Own links: `/play/free-ride`, `/play/free-ride/<list>` |
 | 2 | Hill climb race | Mass start at the foot, first to the top. Every climb of 3 km or more on every road, both sides, at `/play/hill-climb` |
-| 3 | Training plans | Training plans and workouts in ERG, FTP tests, on the same four landscapes. Own links: `/play/training`, `/play/training/<plan>`, `/play/training/<plan>/road` |
+| 3 | Training plans | Training plans and workouts in ERG, FTP tests, on the same lists as Free ride: Real climbs, Real routes and the four landscapes. Own links: `/play/training`, `/play/training/<plan>`, `/play/training/<plan>/road[/<list>]` |
 | 4 | Career mode | A season as a team leader: calendar, squad, team orders, classifications, contracts |
 
 Pro race (six stages modelled on real ones, at 25, 50 or 100 % of the day) is built, and off the play menu for now.
