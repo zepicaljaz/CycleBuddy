@@ -288,3 +288,27 @@ describe('free-ride worlds', () => {
     expect(seen.size).toBe(ROUTES.length);
   });
 });
+
+describe('free-ride menu', () => {
+  it('has four landscapes, in the order of the menu, below Real climbs and Real routes', () => {
+    expect(RIDE_REGIONS.map((r) => r.name)).toEqual(['Green Hills', 'Limestone Hills', 'Sprucelands', 'Desert']);
+  });
+
+  it('keeps the landscape ids the real loops are built with, each in exactly one menu region', () => {
+    const seen = new Map<string, string>();
+    for (const region of RIDE_REGIONS) {
+      for (const landscape of region.landscapes) {
+        expect(seen.has(landscape), `${landscape} is also in ${seen.get(landscape)}`).toBe(false);
+        seen.set(landscape, region.id);
+      }
+    }
+    expect([...seen.keys()].sort()).toEqual(['desert', 'green', 'grass', 'high', 'limestone', 'spruce'].sort());
+    expect(seen.get('high')).toBe('green');
+    expect(seen.get('grass')).toBe('limestone');
+  });
+
+  it('gives every region its own sub-link', () => {
+    const slugs = RIDE_REGIONS.map((r) => r.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+  });
+});

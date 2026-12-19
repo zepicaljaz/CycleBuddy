@@ -1,6 +1,7 @@
 /**
  * Free Ride landscapes. Each loop is in one group, by how the ground looks:
- * high mountains, wooded hills, limestone, spruce, desert, or open grassland.
+ * green hills (the former High Mountains and Green Hills), limestone hills (the former
+ * Limestone Hills and Grasslands), sprucelands, or desert. Domen merged six into four, 2026-12-19.
  * Real roads are a separate category (`REAL_RIDE`); they are not generated loops.
  */
 
@@ -8,6 +9,8 @@
 export const REAL_RIDE = {
   id: 'real',
   name: 'Real climbs',
+  /** The Free ride sub-link: /play/free-ride/real-climbs. */
+  slug: 'real-climbs',
   line: 'Published climbs on their real roads. Ride up, turn at the top, and come back down the same way.',
   /** Card photo: a bend on Passo Giau, as the game draws it (camera in `src/routes/CLAUDE.md`). */
   image: '/route-previews/real-climbs.jpg',
@@ -20,6 +23,8 @@ export const REAL_RIDE = {
 export const REAL_ROUTES = {
   id: 'real-routes',
   name: 'Real routes',
+  /** The Free ride sub-link: /play/free-ride/real-routes. */
+  slug: 'real-routes',
   line: 'Famous loops on their real roads, with the real passes, villages and tunnels.',
   /** Card photo: Sella Ronda, as the game draws it. */
   image: '/route-previews/real-routes.jpg',
@@ -27,6 +32,8 @@ export const REAL_ROUTES = {
 
 export interface RideRegion {
   id: string;
+  /** The Free ride and Training sub-link: /play/free-ride/<slug>. */
+  slug: string;
   name: string;
   line: string;
   /** Route id whose still is the card photo, unless `image` is set. Always one of `routes`. */
@@ -34,6 +41,11 @@ export interface RideRegion {
   /** Card photo when the route still does not show this landscape. */
   image?: string;
   routes: readonly string[];
+  /**
+   * The landscape ids (the `landscape` of a real loop, `loopIndex.json`) listed here. A region can take
+   * several: a loop keeps the nature (trees, colours, rock) of its own landscape, and the menu groups them.
+   */
+  landscapes: readonly string[];
 }
 
 /**
@@ -54,10 +66,13 @@ export function listedRoutes(region: RideRegion): string[] {
 
 export const RIDE_REGIONS: readonly RideRegion[] = [
   {
-    id: 'high',
-    name: 'High Mountains',
-    line: 'High peaks, snow and long cols.',
-    cover: 'cielo',
+    id: 'green',
+    slug: 'green-hills',
+    name: 'Green Hills',
+    line: 'High peaks, trees, lower hills and flatter valleys.',
+    cover: 'oakwood',
+    image: '/route-previews/green-hills.jpg',
+    landscapes: ['high', 'green'],
     routes: [
       'alpine',
       'provence',
@@ -72,47 +87,60 @@ export const RIDE_REGIONS: readonly RideRegion[] = [
       'argent',
       'dolomite',
       'pyrenees',
+      'lake',
+      'riviera',
+      'lowlands',
+      'cypress',
+      'larch',
+      'mistral',
+      'oakwood',
+      'ardennes',
+      'hills',
     ],
   },
   {
-    id: 'green',
-    name: 'Green Hills',
-    line: 'Trees, lower hills and flatter valleys.',
-    cover: 'oakwood',
-    image: '/route-previews/green-hills.jpg',
-    routes: ['lake', 'riviera', 'lowlands', 'cypress', 'larch', 'mistral', 'oakwood', 'ardennes', 'hills'],
-  },
-  {
     id: 'limestone',
+    slug: 'limestone-hills',
     name: 'Limestone Hills',
-    line: 'Pale rock, pines and fewer trees.',
+    line: 'Pale rock, pines, open grass and moor, with fewer trees.',
     cover: 'calobra',
     image: '/route-previews/stone-serpent.jpg',
-    routes: ['calobra', 'tuscany', 'sicily', 'catalonia', 'andalucia', 'corsica', 'sierra', 'levante'],
+    landscapes: ['limestone', 'grass'],
+    routes: [
+      'calobra',
+      'tuscany',
+      'sicily',
+      'catalonia',
+      'andalucia',
+      'corsica',
+      'sierra',
+      'levante',
+      'condroz',
+      'galicia',
+      'limburg',
+      'brittany',
+      'highland',
+    ],
   },
   {
     id: 'spruce',
+    slug: 'sprucelands',
     name: 'Sprucelands',
     line: 'Dark forest. The trees are spruce.',
     cover: 'vosges',
     image: '/route-previews/black-spruce.jpg',
+    landscapes: ['spruce'],
     routes: ['normandy', 'vosges', 'eifel', 'flanders'],
   },
   {
     id: 'desert',
+    slug: 'desert',
     name: 'Desert',
     line: 'Sand and bare rock, with almost no trees.',
     cover: 'canyon',
     image: '/route-previews/red-mesa.jpg',
+    landscapes: ['desert'],
     routes: ['canyon', 'dunes', 'badlands', 'glenmass'],
-  },
-  {
-    id: 'grass',
-    name: 'Grasslands',
-    line: 'Open grass and moor, with fewer trees.',
-    cover: 'highland',
-    image: '/route-previews/curlew-moor.jpg',
-    routes: ['condroz', 'galicia', 'limburg', 'brittany', 'highland'],
   },
 ];
 
@@ -120,10 +148,24 @@ export function rideRegion(id: string): RideRegion | undefined {
   return RIDE_REGIONS.find((region) => region.id === id);
 }
 
-const BRICK_HAIRPIN_REGIONS = new Set(['limestone', 'desert', 'grass']);
+const BRICK_HAIRPIN_REGIONS = new Set(['limestone', 'desert']);
 
-/** Limestone, desert and grassland climbs get a stone wall on hairpins. The other landscapes get a metal rail. */
+/** Limestone (with the grassland loops in it) and desert climbs get a stone wall on hairpins. The other landscapes get a metal rail. */
 export function climbHairpinFence(routeId: string): 'metal' | 'stone' {
   const region = RIDE_REGIONS.find((item) => item.routes.includes(routeId));
   return region && BRICK_HAIRPIN_REGIONS.has(region.id) ? 'stone' : 'metal';
+}
+
+/** A Free ride category (a landscape, Real climbs or Real routes) from its sub-link slug. */
+export function freeCategoryFromSlug(slug: string): string | null {
+  if (slug === REAL_RIDE.slug) return REAL_RIDE.id;
+  if (slug === REAL_ROUTES.slug) return REAL_ROUTES.id;
+  return RIDE_REGIONS.find((region) => region.slug === slug)?.id ?? null;
+}
+
+/** The sub-link slug of a Free ride category id. */
+export function freeCategorySlug(id: string): string | null {
+  if (id === REAL_RIDE.id) return REAL_RIDE.slug;
+  if (id === REAL_ROUTES.id) return REAL_ROUTES.slug;
+  return rideRegion(id)?.slug ?? null;
 }

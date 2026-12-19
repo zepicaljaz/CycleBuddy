@@ -3,7 +3,7 @@
 `app.ts` is the whole game UI: screens, navigation, keys, the render loop, results, top bar, pause dialog. `session.ts` is one ride. No framework: screens are HTML strings set with `innerHTML`, then listeners are wired.
 
 ## What lives here
-- `app.ts` (`App`): screens (`Screen` union + the `views` record in `render()`), `go(screen)`, `/play`, `/play/career` and `/play/hill-climb` paths (`screenOnPath`, `syncPlayPath`; the My races tab has no path of its own), `loadWorld()`, `startRide(mode)`, `loop()`, `advanceSession()`, pause (`showPause`), finish and results.
+- `app.ts` (`App`): screens (`Screen` union + the `views` record in `render()`), `go(screen)`, the paths under `/play` (`playPath.ts` builds and reads them; `currentPlayPath`, `syncPlayPath`, `applyPlayPath` in `app.ts`): `/play/career`, `/play/hill-climb`, `/play/free-ride[/<list>]`, `/play/training[/<plan>[/road[/<landscape>]]]`; the My races tab and every other screen stay on `/play`, `loadWorld()`, `startRide(mode)`, `loop()`, `advanceSession()`, pause (`showPause`), finish and results.
 - `session.ts` (`RideSession`): state (`countdown` → `riding` ↔ `paused` → `finished`), physics steps, distance/energy/climbing, trainer commands, climb segments, workout following, FTP test.
 - `boot.ts`, `playBoot.ts`: startup (which account owns local data) and the loading screen. `main.ts` (one level up) lazy-loads the game or the site.
 - `hillClimbs.ts`: `hillClimbs()` is every Hill climb race: each climb of `HILL_CLIMB_MIN` (3 km) or more on the generated loops, every real-road loop, every Real route and the real climbs, original side and far side (a real climb on one road ridden both ways is one race). `climbKindOf`: real climbs and Real routes are "Real climbs", the rest "CycleBuddy climbs". `hillRoadsReady`/`ensureHillClimbRoads`: the list waits for every track and loop file. `app.ts` caches the list once they are in. `hillClimbs.test.ts` checks it.
@@ -43,6 +43,7 @@
 ## Tests
 - `npx vitest run src/screens.test.ts` (every menu screen renders; slow, the pro race case has a 60 s timeout)
 - `npx vitest run src/game/quickRace.test.ts src/game/recorder.test.ts src/game/climbRecord.test.ts src/game/coins.test.ts src/game/accountProfile.test.ts`
+- `npx vitest run src/game/playPath.test.ts`: every path builds, reads back, and an unknown one opens home or the nearest list.
 - `npx vitest run src/game/hillClimbs.test.ts`: the Hill climb list (3 km, both sides, categories, one race per real climb).
 - `npx vitest run src/game/session.test.ts`: Free ride climb timing against the hill climb start line, and the hill climb clock.
 - `app.ts` has no direct tests, and `session.ts` only that one: start a ride and look.
