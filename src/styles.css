@@ -96,12 +96,23 @@ kbd { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2
 
 /* Panels */
 #panel { position: absolute; top: 78px; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(980px, calc(100vw - 40px)); display: flex; flex-direction: column; }
-#panel.screen-free { width: min(1140px, calc(100vw - 32px)); }
+/* The four play menus (Free ride, Hill climb race, Training plans, Career mode) share one window:
+   the same width, the same gaps to the screen edge, the same head, body and foot spacing, on desktop,
+   tablet and phone. Change the numbers here, never per screen. Plans covers its three pages (list,
+   one plan, route pick). */
+#panel:is(.screen-free, .screen-race, .screen-plans, .screen-plan, .screen-train-route, .screen-career) {
+  --win-side: 16px;
+  --win-top: 78px;
+  --win-bottom: 24px;
+  --win-pad: 24px;
+  top: var(--win-top);
+  bottom: var(--win-bottom);
+  width: calc(100vw - 2 * var(--win-side));
+}
 #panel:empty { display: none; }
 #panel:not(.screen-home) { background: var(--glass-strong); backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,0.35); }
 #panel.screen-home { top: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(1320px, calc(100vw - 40px)); max-height: calc(100vh - 36px); overflow: auto; }
 #panel.screen-garage { left: 20px; right: auto; transform: none; width: min(400px, 46vw); }
-#panel.screen-plans, #panel.screen-plan, #panel.screen-train-route { width: min(1080px, calc(100vw - 32px)); }
 #panel.screen-history { width: min(1280px, calc(100vw - 24px)); }
 #panel.screen-history .panel-body { min-height: 0; padding-top: 2px; }
 .btn:disabled { opacity: 0.45; cursor: default; }
@@ -1310,10 +1321,9 @@ body:has(#hud:not(.hidden, .collapsed) #h-gaps:not(:empty)) #toasts { bottom: 20
 .rider-tools { display: flex; gap: 12px; align-items: center; }
 .rider-tools input { flex: 1; }
 /* Career screens use the whole width; each page lays itself out for the space it gets. */
-#panel.screen-career { width: calc(100vw - 32px); overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.28) transparent; }
-#panel.screen-career.career-hub { background: none; border: none; box-shadow: none; backdrop-filter: none; top: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(1320px, calc(100vw - 40px)); max-height: calc(100vh - 36px); }
-/* The season page is a solid column: it sits under the top bar like other panels and scrolls inside. */
-#panel.screen-career.career-hub { top: 78px; bottom: 24px; transform: translateX(-50%); max-height: none; width: calc(100vw - 32px); scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.28) transparent; scrollbar-gutter: stable; }
+#panel.screen-career { overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.28) transparent; }
+/* The season page has no glass of its own (its column does): same window as the other menus, scrolling inside. */
+#panel.screen-career.career-hub { background: none; border: none; box-shadow: none; backdrop-filter: none; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.28) transparent; scrollbar-gutter: stable; }
 .career, .career-home, .career-list, .career-brief, .career-record { padding: 8px 22px 28px; display: flex; flex-direction: column; gap: 12px; }
 .day-cell.done { box-shadow: inset 0 0 0 2px rgba(255,255,255,0.7); }
 /* Career season page: next race, contract meter, season strip, links */
@@ -1847,7 +1857,7 @@ html.site-reveal .site-nav-actions { opacity: 1; transition: opacity .55s ease .
 @media (max-width: 760px) {
   .hud-ride b { font-size: 16px; }
   .hud-ride small { font-size: 10px; }
-  #panel.screen-home, #panel.screen-career.career-hub { top: 68px; bottom: 12px; transform: translateX(-50%); max-height: none; }
+  #panel.screen-home { top: 68px; bottom: 12px; transform: translateX(-50%); max-height: none; }
   .month-nav .btn, .month-nav .month-slot { width: 108px; flex-basis: 108px; }
   .race-detail summary { display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: 8px; row-gap: 2px; }
   .race-fold-main { display: contents; }
@@ -2432,7 +2442,6 @@ html.site-reveal .site-nav-actions { opacity: 1; transition: opacity .55s ease .
 
 /* ---------------- Hill climb: setting up a race and looking back at them.
    Wide like Analytics. Everything under the tabs scrolls, so a small window still shows the climbs. */
-#panel.screen-race { width: min(1280px, calc(100vw - 24px)); }
 #panel.screen-race .race-tabs { flex: none; margin: 0; padding: 0 24px; background: none; }
 .race-tabs span { margin-left: 6px; opacity: 0.7; font-variant-numeric: tabular-nums; }
 #panel.screen-race .hill-body { min-height: 0; padding-top: 14px; }
@@ -2472,15 +2481,10 @@ html.site-reveal .site-nav-actions { opacity: 1; transition: opacity .55s ease .
 .race-results-table tr.me th, .race-results-table tr.me td { background: rgba(255, 127, 42, 0.18); }
 
 @media (max-width: 1000px) {
-  #panel.screen-race { width: calc(100vw - 16px); }
   .race-row { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .race-what { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
-  #panel.screen-race { top: 60px; bottom: 6px; width: calc(100vw - 10px); }
-  #panel.screen-race .panel-head { padding: 12px 14px 4px; }
-  #panel.screen-race .panel-head h2 { font-size: 22px; }
-  #panel.screen-race .panel-head p { display: none; }
   #panel.screen-race .race-tabs { padding: 0 4px; }
   #panel.screen-race .hill-body { padding: 10px 12px 18px; }
   #panel.screen-race .effort-grid { grid-template-columns: minmax(0, 1fr); }
@@ -2490,14 +2494,33 @@ html.site-reveal .site-nav-actions { opacity: 1; transition: opacity .55s ease .
   #panel.screen-race .climb-filters { width: 100%; }
   #panel.screen-race .climb-kinds { gap: 0 16px; }
   #panel.screen-race .climb-kinds button { font-size: 15px; }
-  #panel.screen-race .panel-foot { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 12px 12px; }
   .race-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .race-cell b { font-size: 20px; }
   .race-cols { height: 170px; }
   .race-road { height: 76px; }
 }
+
+/* ---------------- The four play menus: one window on every screen size. Tablet, phone, short windows.
+   Width and edge gaps come from the --win-* numbers set with #panel above. */
+@media (max-width: 1000px) {
+  #panel:is(.screen-free, .screen-race, .screen-plans, .screen-plan, .screen-train-route, .screen-career) { --win-side: 12px; --win-pad: 20px; }
+}
+@media (max-width: 760px) {
+  #panel:is(.screen-free, .screen-race, .screen-plans, .screen-plan, .screen-train-route, .screen-career) { --win-side: 6px; --win-top: 60px; --win-bottom: 6px; --win-pad: 12px; }
+}
+:is(.screen-free, .screen-race, .screen-plans, .screen-plan, .screen-train-route, .screen-career) .panel-head { padding-left: var(--win-pad); padding-right: var(--win-pad); }
+:is(.screen-free, .screen-race, .screen-plans, .screen-plan, .screen-train-route, .screen-career) .panel-body { padding-left: var(--win-pad); padding-right: var(--win-pad); }
+:is(.screen-free, .screen-race, .screen-plans, .screen-plan, .screen-train-route, .screen-career) .panel-foot { padding-left: var(--win-pad); padding-right: var(--win-pad); }
+/* Career pages wrap their head and body in .career, which has side padding of its own: the head and body carry it here, like on the other menus. */
+#panel.screen-career > .career:has(> .panel-head) { padding-left: 0; padding-right: 0; }
+@media (max-width: 760px) {
+  :is(.screen-free, .screen-race, .screen-plans, .screen-plan, .screen-train-route, .screen-career) .panel-head { padding-top: 12px; padding-bottom: 4px; }
+  :is(.screen-free, .screen-race, .screen-plans, .screen-plan, .screen-train-route, .screen-career) .panel-head h2 { font-size: 22px; }
+  :is(.screen-free, .screen-race, .screen-plans, .screen-plan, .screen-train-route, .screen-career) .panel-head p { display: none; }
+  :is(.screen-free, .screen-race, .screen-plans, .screen-plan, .screen-train-route, .screen-career) .panel-foot { flex-direction: column; align-items: stretch; gap: 8px; padding-top: 10px; padding-bottom: 12px; }
+}
 @media (max-height: 640px) {
-  #panel.screen-race .panel-head { padding-top: 10px; padding-bottom: 4px; }
-  #panel.screen-race .panel-head p { display: none; }
-  #panel.screen-race .panel-foot { padding-top: 8px; padding-bottom: 8px; }
+  :is(.screen-free, .screen-race, .screen-plans, .screen-plan, .screen-train-route, .screen-career) .panel-head { padding-top: 10px; padding-bottom: 4px; }
+  :is(.screen-free, .screen-race, .screen-plans, .screen-plan, .screen-train-route, .screen-career) .panel-head p { display: none; }
+  :is(.screen-free, .screen-race, .screen-plans, .screen-plan, .screen-train-route, .screen-career) .panel-foot { padding-top: 8px; padding-bottom: 8px; }
 }
