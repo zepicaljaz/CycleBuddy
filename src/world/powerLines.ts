@@ -26,6 +26,15 @@ const ARMS: [number, number][] = [
 const PEAK = 33.0;
 /** Pylons stand at least this far from the road's centre line. */
 export const PYLON_CLEAR = 28;
+/**
+ * The lowest wire stays this far above the ground all along a span, times the tower's scale (a
+ * real 400 kV line keeps 8-9 m, a 20 kV one 5 m). A span over a rise that would come closer gets
+ * a tower on the rise (2026-12-19: cables ran through the hill on Steepbank Valley at 14.3 km).
+ */
+export const CABLE_CLEAR = 7;
+/** Sag of a well-tensioned conductor, as a share of the span (the earth wire a little less). */
+const SAG = 0.026;
+const EARTH_SAG = 0.02;
 /** The cables of a line are drawn while a tower is within this distance. */
 const CABLE_RANGE = 3000;
 
@@ -68,6 +77,10 @@ export class PowerLines {
   readonly pylons = new LodInstances('pylons', { near: 520, far: 3300, mat: 'metal', shadows: true, nearShadowsOnly: true });
   readonly group = new THREE.Group();
   readonly lines: Line[] = [];
+  /** Lines laid (one per `add`, however many runs it breaks into). */
+  private added = 0;
+  /** Towers put on rises, and spans left without wires because no tower could stand there. */
+  readonly fixes = { towers: 0, breaks: 0 };
   private seenAt = new THREE.Vector2(Infinity, Infinity);
 
   constructor(readonly site: Site) {
@@ -76,7 +89,7 @@ export class PowerLines {
 
   /** Lines placed. */
   get count(): number {
-    return this.lines.length;
+    return this.added;
   }
 
   /** Can a pylon stand at (x, z)? */
@@ -91,9 +104,145 @@ export class PowerLines {
   /**
    * A line through these tower spots (x, z), in order. `scale` sizes the towers (a 400 kV line's
    * towers are taller than a 110 kV one's). Each tower is turned to the bisector of its spans.
+   * A span whose wires would come within CABLE_CLEAR (scaled) of the ground gets a tower where the ground
+   * comes closest; where none can stand near there, the line ends at that span and goes on past it
+   * as a line of its own.
    */
   add(points: [number, number][], scale = 1): void {
     if (points.length < 2 || !LodInstances.has('power_pylon')) return;
+    const pts = points.map(([x, z]) => this.settle(x, z, scale));
+    const runs: [number, number][][] = [];
+    let run: [number, number][] = [pts[0]];
+    for (let i = 0; i + 1 < pts.length; ) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const low = this.lowSpot(a, b, scale);
+      // A metre to spare: the drawn wire is straight pieces, and a tower at a bend turns its arms.
+      if (low.gap >= CABLE_CLEAR * scale + 1) {
+        run.push(b);
+        i++;
+        continue;
+      }
+      const spot = pts.length < points.length * 8 ? this.towerNear(a, b, low.t) : null;
+      if (spot) {
+        pts.splice(i + 1, 0, spot);
+        this.fixes.towers++;
+        continue;
+      }
+      this.fixes.breaks++;
+      runs.push(run);
+      run = [b];
+      i++;
+    }
+    runs.push(run);
+    // A tower left with no wire either side is no line: leave it out.
+    for (const r of runs) if (r.length > 1) this.addRun(r, scale);
+    this.added++;
+  }
+
+  /** How far the ground falls across a tower's feet (m). */
+  private relief(x: number, z: number, scale: number): number {
+    const f = this.site.field;
+    const r = 4.5 * scale;
+    const h = [f.heightAt(x, z), f.heightAt(x + r, z), f.heightAt(x - r, z), f.heightAt(x, z + r), f.heightAt(x, z - r)];
+    return Math.max(...h) - Math.min(...h);
+  }
+
+  /**
+   * A tower spot on ground it can stand on. A mapped tower on a mountainside can land where the
+   * terrain is steeper than the real slope (a cliff, a road cutting): standing on its lowest foot,
+   * its arms then hang inside the hill. Such a tower moves up to 30 m to the flattest ground near
+   * it, off the road and out of the water.
+   */
+  private settle(x: number, z: number, scale: number): [number, number] {
+    const most = 5 * scale;
+    let best = this.relief(x, z, scale);
+    if (best <= most) return [x, z];
+    const f = this.site.field;
+    let bx = x;
+    let bz = z;
+    for (let r = 6; r <= 30 && best > most; r += 6) {
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        const px = x + Math.cos(a) * r;
+        const pz = z + Math.sin(a) * r;
+        if (f.onLake(px, pz) || f.overWater(px, pz) || f.blocksProp(px, pz) || f.roadDistance(px, pz) < 12) continue;
+        const rel = this.relief(px, pz, scale);
+        if (rel < best) {
+          best = rel;
+          bx = px;
+          bz = pz;
+        }
+      }
+    }
+    return [bx, bz];
+  }
+
+  /** Where along a span (0-1) its lowest wire comes closest to the ground, and how close (m). */
+  lowSpot(a: [number, number], b: [number, number], scale: number): { t: number; gap: number } {
+    const f = this.site.field;
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const span = Math.hypot(dx, dz);
+    if (span < 1) return { t: 0.5, gap: Infinity };
+    // A tower at a bend faces between its spans: its lowest foot, whichever way it turns.
+    const foot = (x: number, z: number) => Math.min(this.footY(x, z, 0, scale), this.footY(x, z, Math.PI / 4, scale));
+    const ya = foot(a[0], a[1]) + ARMS[0][0] * scale;
+    const yb = foot(b[0], b[1]) + ARMS[0][0] * scale;
+    // The low wires hang either side of the tower's middle.
+    const sx = (-dz / span) * ARMS[0][1] * scale;
+    const sz = (dx / span) * ARMS[0][1] * scale;
+    const sag = span * SAG;
+    let t0 = 0.5;
+    let gap = Infinity;
+    const steps = Math.max(4, Math.ceil(span / 4));
+    // From tower to tower: on a slope the wire can leave the arm inside the hill.
+    for (let j = 0; j <= steps; j++) {
+      const t = j / steps;
+      const x = a[0] + dx * t;
+      const z = a[1] + dz * t;
+      const wire = ya + (yb - ya) * t - sag * 4 * t * (1 - t);
+      const ground = Math.max(f.heightAt(x, z), f.heightAt(x + sx, z + sz), f.heightAt(x - sx, z - sz));
+      if (wire - ground < gap) {
+        gap = wire - ground;
+        t0 = t;
+      }
+    }
+    return { t: t0, gap };
+  }
+
+  /**
+   * A tower spot near `t` along the span a-b, at least 40 m from both ends, or null. It may stand a
+   * few metres off the line (the wires then turn slightly there) and 14 m from the road, as a
+   * mapped tower can.
+   */
+  private towerNear(a: [number, number], b: [number, number], t: number): [number, number] | null {
+    const dx = b[0] - a[0];
+    const dz = b[1] - a[1];
+    const span = Math.hypot(dx, dz);
+    if (span < 90) return null;
+    const ux = dx / span;
+    const uz = dz / span;
+    for (const d of [0, 12, -12, 24, -24, 36, -36, 50, -50]) {
+      const along = Math.min(span - 40, Math.max(40, span * t + d));
+      for (const off of [0, 8, -8]) {
+        const x = a[0] + ux * along - uz * off;
+        const z = a[1] + uz * along + ux * off;
+        if (this.standable(x, z, 14)) return [x, z];
+      }
+    }
+    return null;
+  }
+
+  /** Legs bed 0.3 m into the ground: a tower stands on the lowest of its four feet. */
+  private footY(x: number, z: number, yaw: number, scale: number): number {
+    const c = Math.cos(yaw) * 4.5 * scale;
+    const s = Math.sin(yaw) * 4.5 * scale;
+    const f = this.site.field;
+    return Math.min(f.heightAt(x + c, z - s), f.heightAt(x - c, z + s), f.heightAt(x + s, z + c), f.heightAt(x - s, z - c), f.heightAt(x, z));
+  }
+
+  private addRun(points: [number, number][], scale: number): void {
     const site = this.site;
     const towers: Line['towers'] = [];
     for (let i = 0; i < points.length; i++) {
@@ -101,12 +250,8 @@ export class PowerLines {
       const a = points[Math.max(0, i - 1)];
       const b = points[Math.min(points.length - 1, i + 1)];
       // Bisector of the two spans: the line runs along the model's X.
-      const yaw = Math.atan2(-(b[1] - a[1]), b[0] - a[0]);
-      // Legs bed 0.3 m into the ground: stand on the lowest of the four feet.
-      const c = Math.cos(yaw) * 4.5 * scale;
-      const s = Math.sin(yaw) * 4.5 * scale;
-      const f = site.field;
-      const y = Math.min(f.heightAt(x + c, z - s), f.heightAt(x - c, z + s), f.heightAt(x + s, z + c), f.heightAt(x - s, z - c), f.heightAt(x, z));
+      const yaw = points.length > 1 ? Math.atan2(-(b[1] - a[1]), b[0] - a[0]) : 0;
+      const y = this.footY(x, z, yaw, scale);
       towers.push({ x, y, z, yaw, scale });
       this.pylons.block(x, z);
       this.pylons.add('power_pylon', new THREE.Matrix4().makeRotationY(yaw).scale(new THREE.Vector3(scale, scale, scale)).setPosition(x, y, z));
@@ -123,8 +268,8 @@ export class PowerLines {
     this.lines.push({ towers, cables: null });
   }
 
-  /** The cables as one set of line segments per power line: a sagging curve per wire per span. */
-  private cables(line: Line): THREE.LineSegments {
+  /** Every wire of a line as segment end points in world space (x, y, z, x, y, z, ...). */
+  cablePoints(line: Line): number[] {
     const pos: number[] = [];
     const SEG = 10;
     const ends = (t: Line['towers'][number], side: number, k: number): THREE.Vector3 => {
@@ -143,8 +288,7 @@ export class PowerLines {
         for (const side of k < 3 ? [1, -1] : [1]) {
           const p = ends(a, side, k);
           const q = ends(b, side, k);
-          // Sag of a well-tensioned conductor: about 2.5 % of the span (the earth wire a little less).
-          const sag = span * (k < 3 ? 0.026 : 0.02);
+          const sag = span * (k < 3 ? SAG : EARTH_SAG);
           let prev = p;
           for (let j = 1; j <= SEG; j++) {
             const t = j / SEG;
@@ -156,6 +300,12 @@ export class PowerLines {
         }
       }
     }
+    return pos;
+  }
+
+  /** The cables as one set of line segments per power line: a sagging curve per wire per span. */
+  private cables(line: Line): THREE.LineSegments {
+    const pos = this.cablePoints(line);
     if (!cableMat) cableMat = keepShared(cableMaterial());
     const geom = new THREE.BufferGeometry();
     // Kept relative to the first tower, for precision far from the origin.
@@ -259,17 +409,25 @@ function walkLine(lines: PowerLines, x: number, z: number, heading: number, rng:
       first = false;
       if (rng() < 0.25) h += (rng() - 0.5) * 0.28;
       let placed = false;
-      for (const shift of [0, 25, -25, 50, -50, 80]) {
-        const d = span + shift;
-        const px = cx + Math.cos(h) * d;
-        const pz = cz + Math.sin(h) * d;
-        if (lines.standable(px, pz)) {
-          out.push([px, pz]);
-          cx = px;
-          cz = pz;
-          gone += d;
-          placed = true;
-          break;
+      // Past the first tower, a span that would bring the wires down to the ground is shortened,
+      // or turns a little, so the next tower stands on the rise (as a real line's does).
+      const clears = (px: number, pz: number) => !out.length || lines.lowSpot([cx, cz], [px, pz], 1).gap >= CABLE_CLEAR + 1;
+      search: for (const k of [1, 0.75, 0.55, 0.4]) {
+        for (const turn of k === 1 ? [0] : [0, 0.15, -0.15]) {
+          for (const shift of k === 1 ? [0, 25, -25, 50, -50, 80] : [0, 15, -15]) {
+            const d = Math.max(90, span * k + shift);
+            const px = cx + Math.cos(h + turn) * d;
+            const pz = cz + Math.sin(h + turn) * d;
+            if (lines.standable(px, pz) && clears(px, pz)) {
+              out.push([px, pz]);
+              cx = px;
+              cz = pz;
+              h += turn;
+              gone += d;
+              placed = true;
+              break search;
+            }
+          }
         }
       }
       if (!placed) break;
