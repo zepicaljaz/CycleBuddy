@@ -293,6 +293,8 @@ export interface RoadWriting {
   /** Limit the paint to this stretch of the route. Omitted paints every long climb. */
   from?: number;
   to?: number;
+  /** A climb's reverse side (Hill Climb race): paint it, turned to face its riders, whatever `dir` says. */
+  side?: Pick<Climb, 'start' | 'end' | 'length'>;
 }
 
 /** Climbs shorter than this stay bare. A race paints the longer ones every 10 m. */
@@ -528,6 +530,25 @@ function overlaps(start: number, end: number, from: number, to: number): boolean
 
 /** Stretches that get race paint: the named climbs, or the rises when the stage runs backwards. */
 export function writingSpans(route: Route, writing: RoadWriting): WritingSpan[] {
+  if (writing.side) {
+    const { start, end, length } = writing.side;
+    if (length < RACE_NAME_MIN) return [];
+    // Ridden from its foot (`start`) down the metres to its summit (`end`). Across the lap's start
+    // line the foot is the smaller mark and the summit lies on the far side of the wrap.
+    const crossing = start < end;
+    const lo = crossing ? start - length : end;
+    const spans: WritingSpan[] = [];
+    const add = (from: number, to: number) => {
+      if (to > from + 20) spans.push({ from, to, flip: true });
+    };
+    if (lo < 0) {
+      add(0, start - 12);
+      add(route.length + lo + 12, route.length);
+    } else {
+      add(lo + 12, start - 12);
+    }
+    return spans;
+  }
   if (writing.dir < 0 && writing.from != null && writing.to != null) {
     return uphillRuns(route, writing.from, writing.to, -1)
       .filter((run) => run.length >= RACE_NAME_MIN)
@@ -652,7 +673,9 @@ export function planRoadPaint(from: number, to: number, seed: number, kind: 'rac
       ? (rng() < 0.68 ? CHEER_COUNT + Math.floor(rng() * names) : Math.floor(rng() * CHEER_COUNT))
       : Math.floor(rng() * ROAD_WORDS.length);
     const patch = wordPatch(rng);
-    out.push({ s, word, flip, ...patch });
+    // Planned from the summit down. A flipped stretch is ridden towards lower metres, so its
+    // summit is `from`: mirror the plan, and the close names still crowd the top.
+    out.push({ s: flip ? from + to - s : s, word, flip, ...patch });
     s -= nameGap((s - from) / span, kind, rng);
   }
   return out;

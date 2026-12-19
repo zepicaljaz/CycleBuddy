@@ -238,7 +238,7 @@ function defaultProfile(): Profile {
 function sameRoadWriting(a: RoadWriting | undefined, b: RoadWriting | undefined): boolean {
   if (!a && !b) return true;
   if (!a || !b) return false;
-  return a.dir === b.dir && a.from === b.from && a.to === b.to;
+  return a.dir === b.dir && a.from === b.from && a.to === b.to && a.side?.start === b.side?.start && a.side?.end === b.side?.end;
 }
 
 export class App {
@@ -3127,6 +3127,8 @@ export class App {
             dir: launch?.plan.dir === -1 ? -1 : 1,
             from: launch ? launch.plan.startS : climb?.start,
             to: launch ? launch.plan.finishS : climb?.end,
+            // A Hill Climb on a climb's reverse side: its names are on that side's own road.
+            side: !launch && climb?.reverse ? climb : undefined,
           }
         : undefined;
       await this.presentRideLoad(route, climb, mode === 'free' && this.reverseRoutes.has(route.def.id), writing);
