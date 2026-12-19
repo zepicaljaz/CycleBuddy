@@ -28,6 +28,19 @@ const MAP_NAME: Record<RideMap, string> = {
   loop: 'Full loop',
 };
 
+/**
+ * Whether the Brake light is on. The app reports the rider's own brake every frame and the HUD reports the
+ * bike's corner braking at 10 Hz. Each keeps its own say, so a frame with no brake held does not switch off
+ * a light the bend has on (it did, and the light blinked).
+ */
+export class BrakeLight {
+  held = false;
+  corner = false;
+  get lit(): boolean {
+    return this.held || this.corner;
+  }
+}
+
 export class Hud {
   readonly root: HTMLElement;
   private chart: ProfileChart;
@@ -35,6 +48,9 @@ export class Hud {
   private lastStandings = 0;
   /** The rider's saved best on a climb, set by the app. */
   bestTime: (climbId: string) => number | undefined = () => undefined;
+  /** The rider's own brake and the bike's corner braking: the Brake light shows either (`showBrake`). */
+  private brake = new BrakeLight();
+  private brakeShown = false;
   /** The real splits of the best ride on a climb, once read from its samples. */
   bestSplits: (climbId: string) => ClimbSplits | null = () => null;
   /** How the best is assumed to have been spread over the climb shown now. */
@@ -193,8 +209,22 @@ export class Hud {
     this.text('#h-tool-map', MAP_NAME[map]);
   }
 
-  /** Highlights the Brake row while the bike is slowing. */
+  /**
+   * The rider's own brake (B key or the Brake row), set by the app every frame. The light shows it or the
+   * bike's corner braking: the two are kept apart so a frame that says "no brake held" does not switch
+   * off the light for a bend, which is what made it blink.
+   */
   setBrake(on: boolean): void {
+    this.brake.held = on;
+    this.showBrake();
+  }
+
+  /** Lights the Brake badge and the Brake row while the rider brakes or the bike slows itself for a bend. */
+  private showBrake(): void {
+    const on = this.brake.lit;
+    if (on === this.brakeShown) return;
+    this.brakeShown = on;
+    this.node('#h-brake').classList.toggle('on', on);
     this.root.querySelector('[data-tool="brake"]')?.classList.toggle('is-on', on);
   }
 
@@ -246,9 +276,8 @@ export class Hud {
     this.text('#h-hr', hr > 0 ? String(hr) : '--');
     this.text('#h-speed', (p.v * 3.6).toFixed(1));
     // Lit for the rider's own brake and while the bike slows itself for a bend (corner braking).
-    const braking = session.braking || session.sim.playerCornering;
-    this.node('#h-brake').classList.toggle('on', braking);
-    this.setBrake(braking);
+    this.brake.corner = session.sim.playerCornering;
+    this.showBrake();
     this.node('#h-draft').classList.toggle('on', p.draft > 0.08);
 
     this.map.draw(session);

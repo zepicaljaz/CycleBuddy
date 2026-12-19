@@ -442,6 +442,9 @@ light blinking. Changes, all in `routes/corners.ts` and `RideSim.brakeForBends`:
 - **A cut under 0.5 m/s (1.8 km/h) is left alone** (`CORNER_SLACK`): no brake, no light.
 - **The Brake light holds 0.6 s after the last cut** (`PLAYER_CORNER_HOLD_S`). It blinked because a rider
   held at the limit is cut on one step and a hair under it on the next, and the HUD samples at 10 Hz.
+  The main cause was in the HUD: the app set the Brake row off every frame (no brake key held) and the
+  10 Hz HUD update set it on again. `BrakeLight` (`ui/hud.ts`) now keeps the rider's brake and the bend's
+  brake apart; the light is on if either is.
 - **Braking ahead stays at 2.8 m/s².** A softer 2.2 was tried: the braking then starts further back and
   the road under 60 km/h grows back by as much as the looser bends took off.
 
