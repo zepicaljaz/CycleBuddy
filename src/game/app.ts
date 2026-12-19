@@ -78,6 +78,23 @@ const FRAME_CATCH_UP_SEC = 5;
  */
 const BACKGROUND_CATCH_UP_SEC = 75;
 
+/**
+ * The world behind the menus when the app opens (a real-road Green Hills loop picked for its mix of
+ * objects: fields, vineyards, a railway and its train, pylons, two lakes, six towns, with mountains
+ * behind; Domen, 2026-12-19). Once a ride has been ridden the menus show that ride's world instead.
+ */
+const MENU_WORLD = 'lombardy-lakes';
+/**
+ * Where the menu flyover starts on `MENU_WORLD` (metres along the road). Not the first climb, which
+ * is in the woods: here the road runs beside the first lake, then Riva Quieta (3.3 km) and the second
+ * lake (4.5-7.1 km) come up within five minutes of flying.
+ */
+const MENU_WORLD_START = 900;
+/** The menu does not open until the ground within this many metres of the flyover's start is built at its final detail. */
+const SETTLED_RADIUS = 1500;
+/** A generated world (no file to fetch) for when `MENU_WORLD`'s loop file cannot be fetched. */
+const MENU_WORLD_FALLBACK = 'lake';
+
 const DIFFICULTY_LABEL: Record<Difficulty, string> = { flat: 'Flat', hilly: 'Hilly', medium: 'Medium mountain', mountain: 'Mountain', epic: 'Epic' };
 
 function cssEscape(value: string): string {
@@ -288,7 +305,7 @@ export class App {
   private dragY = 0;
   private dragYaw = 0;
   private dragPitch = 0;
-  private selectedRoute = 'alpine';
+  private selectedRoute = MENU_WORLD;
   private planFilter: PlanFilter = 'all';
   private selectedPlan = 'ftp-builder';
   private selectedWorkout = '';
@@ -537,7 +554,7 @@ export class App {
     const syncing = syncAccountRides(this.storage)
       .catch((err) => console.error('Ride sync failed', err))
       .then(() => this.dropDescentEffortsOnce());
-    this.selectedRoute = 'alpine';
+    this.selectedRoute = MENU_WORLD;
     this.pendingPlan = this.takePlanLink();
     requestAnimationFrame(() => this.loop());
     // Frames stop in a background tab. Keep the ride clock, the ride file and the
@@ -547,7 +564,12 @@ export class App {
     }, 1000);
     let menuReady = false;
     try {
-      await this.loadWorld(this.selectedRoute);
+      // The world behind the menus. If the loop's file cannot be fetched, the menu still opens on a generated world.
+      await this.loadWorld(this.selectedRoute, this.selectedRoute === MENU_WORLD ? MENU_WORLD_START : undefined).catch(async (err) => {
+        console.error('Menu world failed to load', err);
+        this.selectedRoute = MENU_WORLD_FALLBACK;
+        await this.loadWorld(this.selectedRoute, 0);
+      });
       await syncing;
       this.render();
       const onPath = parsePlayPath(location.pathname);
@@ -582,32 +604,42 @@ export class App {
 
   // ---------------------------------------------------------------- world & loop
 
-  private async loadWorld(routeId: string): Promise<void> {
+  /** `menuStart`: the flyover's first metre; the menu then waits for the ground round it to be final, not only most of it. */
+  private async loadWorld(routeId: string, menuStart?: number): Promise<void> {
     if (this.world?.route.def.id === routeId && !this.world.roadWriting) return;
-    await this.mountWorld(getRoute(getRouteDef(routeId)));
+    // A real loop's file is its own chunk: fetch it before the route is built.
+    if (isRealLoop(routeId)) await ensureLoop(routeId);
+    await this.mountWorld(getRoute(this.defById(routeId)), undefined, undefined, menuStart);
   }
 
-  private async mountWorld(route: Route, onProgress?: (visual: number) => void, writing?: RoadWriting): Promise<void> {
+  private async mountWorld(route: Route, onProgress?: (visual: number) => void, writing?: RoadWriting, menuStart?: number): Promise<void> {
     await new Promise((r) => setTimeout(r, 30));
     await Promise.all([loadRouteTerrain(route), preloadPropAssets(), loadRealObjects(route)]);
     this.world?.dispose();
     this.world = new World(route, this.canvas, this.graphics, this.profile.graphics, this.profile.timeOfDay, { roadWriting: writing });
     this.graphics = this.world.graphicsRef;
     this.world.setRiderColors([this.profile.colors]);
-    this.world.setFlyoverStart(route.climbs[0]?.start ?? 0);
+    // Set before the wait, so the terrain that is waited for is the terrain round the first frame.
+    this.world.setFlyoverStart(menuStart ?? route.climbs[0]?.start ?? 0);
     this.world.resize();
-    await this.waitForTerrain(onProgress);
+    await this.waitForTerrain(onProgress, menuStart !== undefined);
   }
 
-  /** Terrain streams in after the world exists. 0.7 is far enough along to ride. */
-  private waitForTerrain(onProgress?: (visual: number) => void): Promise<void> {
+  /**
+   * Terrain streams in after the world exists. 0.7 of it is far enough along to ride. The menu
+   * (`settled`) also waits for every chunk within `SETTLED_RADIUS` of the camera, at its final
+   * detail: the near ground is built coarse first and refined, and a lake or a road edge changes
+   * shape while that happens.
+   */
+  private waitForTerrain(onProgress?: (visual: number) => void, settled = false): Promise<void> {
     const started = performance.now();
     return new Promise((resolve) => {
       const check = () => {
         const loaded = this.world?.loadProgress ?? 0;
         onProgress?.(Math.min(1, loaded / 0.7));
         const elapsed = performance.now() - started;
-        if ((loaded > 0.7 && elapsed > 800) || elapsed > 20000) {
+        const near = !settled || (this.world?.loadProgressWithin(SETTLED_RADIUS) ?? 0) >= 1;
+        if ((loaded > 0.7 && near && elapsed > 800) || elapsed > (settled ? 15000 : 20000)) {
           onProgress?.(1);
           resolve();
         } else {
