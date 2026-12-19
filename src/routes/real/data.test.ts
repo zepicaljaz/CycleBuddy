@@ -61,14 +61,6 @@ describe('real climb data', () => {
     }
   });
 
-  it('times Grossglockner from the Ferleiten toll gate', () => {
-    // The toll gate is at 1,115-1,145 m, about 12.5 km below Fuscher Törl.
-    const glockner = getRoute(realClimbRoute(REAL_CLIMBS.find((c) => c.id === 'grossglockner-fusch')!)).climbs[0];
-    expect(glockner.startElevation).toBeGreaterThan(1100);
-    expect(glockner.startElevation).toBeLessThan(1180);
-    expect(Math.abs(glockner.length - 12_450)).toBeLessThan(150);
-  });
-
   it('builds every stage with its finish inside the loop', () => {
     for (const s of REAL_STAGES) {
       const sr = realStageRoute(s, REAL_CLIMB_MAP);

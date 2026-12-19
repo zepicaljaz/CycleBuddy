@@ -54,6 +54,7 @@ import type { RealClimb } from '../routes/real/types';
 import { bestSplits, type ClimbEnds, type ClimbSplits } from '../ui/climbPace';
 import { allTracksReady, ensureAllTracks, ensureTrack, hasRealRoad, realClimbRoute, realRoadClimbs, realRoadDifficulty, realRoadStats, trackReady } from '../routes/real/build';
 import { ensureLoop, isRealLoop, loopReady, loopStats, loopsIn, realLoopRoute, realRouteIds, routeStats } from '../routes/real/loops';
+import { climbKindOf, ensureHillClimbRoads, hillClimbs, hillRoadsReady, type ClimbKind, type HillClimb } from './hillClimbs';
 import { drawRoadbook } from '../ui/roadbook';
 import { sameClimbLength } from './climbRecord';
 import { HOME_KEYS, homeHtml, paintTodayFacts } from './homeView';
@@ -95,12 +96,10 @@ const FREE_SORTS: { id: FreeSort; label: string }[] = [
 
 type ClimbSort = 'length' | 'grade' | 'elevation' | 'route';
 /** Hill climb setup lists real mountain roads apart from the climbs on our generated loops. */
-type ClimbKind = 'ours' | 'real';
 const CLIMB_KINDS: { id: ClimbKind; label: string }[] = [
   { id: 'ours', label: 'CycleBuddy climbs' },
   { id: 'real', label: 'Real climbs' },
 ];
-const climbKindOf = (route: Route): ClimbKind => (REAL_CLIMB_MAP.has(route.def.id) ? 'real' : 'ours');
 const CLIMB_SORTS: { id: ClimbSort; label: string }[] = [
   { id: 'length', label: 'Length' },
   { id: 'grade', label: 'Avg. grade' },
@@ -313,6 +312,8 @@ export class App {
   /** Biggest first for length, grade and elevation. A to Z for route. */
   private climbSortDesc = true;
   private climbRoute = '';
+  /** The Hill climb races, built once every road is fetched (`allClimbs`). */
+  private climbList: HillClimb[] | null = null;
   /** Which of the two climb lists is open; null until the screen first shows one. */
   private climbKind: ClimbKind | null = null;
   /** The climb last picked in each list, so switching back and forth keeps it. */
@@ -548,8 +549,10 @@ export class App {
       await this.loadWorld(this.selectedRoute);
       await syncing;
       this.render();
-      if (this.onCareerPath()) {
-        this.screen = 'career';
+      const onPath = this.screenOnPath();
+      if (onPath !== 'home') {
+        this.screen = onPath;
+        if (onPath === 'race') this.enterHillClimb();
         this.render();
       }
       menuReady = true;
@@ -841,13 +844,15 @@ export class App {
 
   // ---------------------------------------------------------------- screens
 
-  private onCareerPath(): boolean {
-    return location.pathname.replace(/\/$/, '') === '/play/career';
+  /** The screen a /play path opens: Career at /play/career, Hill climb at /play/hill-climb, else home. */
+  private screenOnPath(): Screen {
+    const path = location.pathname.replace(/\/$/, '');
+    return path === '/play/career' ? 'career' : path === '/play/hill-climb' ? 'race' : 'home';
   }
 
-  /** Career lives at /play/career. Every other game screen stays on /play. */
+  /** Career lives at /play/career and Hill climb at /play/hill-climb. Every other game screen stays on /play. */
   private syncPlayPath(screen: Screen): void {
-    const want = screen === 'career' ? '/play/career' : '/play';
+    const want = screen === 'career' ? '/play/career' : screen === 'race' ? '/play/hill-climb' : '/play';
     const now = location.pathname.replace(/\/$/, '') || '/';
     if (now === want) return;
     history.pushState({ screen }, '', want);
@@ -858,11 +863,20 @@ export class App {
       this.syncPlayPath(this.screen);
       return;
     }
-    const next: Screen = this.onCareerPath() ? 'career' : 'home';
+    const next = this.screenOnPath();
     if (this.screen === next) return;
     if (next === 'career' && this.screen === 'home') this.enterCareer();
+    if (next === 'race') this.enterHillClimb();
     this.screen = next;
     this.render();
+  }
+
+  /** Opens Hill climb on its New race tab. */
+  private enterHillClimb(): void {
+    this.raceTab = 'new';
+    this.raceOpen = null;
+    this.raceRides = null;
+    this.raceSamples.clear();
   }
 
   /** The play menu opens the season menu. A prepared race stays on the Continue card. */
@@ -882,12 +896,7 @@ export class App {
       this.analyticsMonthIndex = today.getMonth();
       this.analyticsDay = null;
     }
-    if (screen === 'race' && this.screen === 'home') {
-      this.raceTab = 'new';
-      this.raceOpen = null;
-      this.raceRides = null;
-      this.raceSamples.clear();
-    }
+    if (screen === 'race' && this.screen === 'home') this.enterHillClimb();
     if (screen === 'free' && this.screen !== 'free') this.freeRegion = freeRegion ?? null;
     if (screen === 'career' && this.screen === 'home') this.enterCareer();
     this.screen = screen;
@@ -1488,27 +1497,21 @@ export class App {
 
   // ---- Race
 
-  private allClimbs(): { route: Route; climb: Climb }[] {
-    const list: { route: Route; climb: Climb }[] = [];
-    for (const def of ROUTES) {
-      if (RETIRED_ROUTES.has(def.id)) continue;
-      const r = getRoute(def);
-      for (const c of r.climbs) if (c.length >= 2500) list.push({ route: r, climb: c });
-      // A reverse side is raced against the lap: its finish is unwrapped, so the race runs toward smaller metres.
-      for (const c of r.reverseClimbs) if (c.length >= 2500 && c.id !== c.sideOf) list.push({ route: r, climb: { ...c, end: c.start - c.length } });
-    }
-    for (const real of REAL_CLIMBS) {
-      const r = getRoute(realClimbRoute(real));
-      const c = r.climbs.find((x) => x.id === real.id) ?? r.climbs[0];
-      if (c) list.push({ route: r, climb: c });
-    }
+  /** Every Hill climb race (`hillClimbs`), built once every road is fetched; `getRoute` caches the routes, this caches the list. */
+  private allClimbs(): HillClimb[] {
+    if (this.climbList) return this.climbList;
+    const list = hillClimbs();
+    if (hillRoadsReady()) this.climbList = list;
     return list;
   }
 
+  /** The loops (ours) or routes (real) that hold climbs of the picked kind, for the filter. */
   private climbLoops(): { id: string; name: string; count: number }[] {
+    const kind = this.climbKind ?? 'ours';
     const counts = new Map<string, { name: string; count: number }>();
     for (const { route } of this.allClimbs()) {
-      if (climbKindOf(route) !== 'ours') continue;
+      // A famous real climb is its own road: only roads that hold several climbs are filtered.
+      if (climbKindOf(route) !== kind || REAL_CLIMB_MAP.has(route.def.id)) continue;
       const row = counts.get(route.def.id) ?? { name: route.def.name, count: 0 };
       row.count += 1;
       counts.set(route.def.id, row);
@@ -1522,8 +1525,7 @@ export class App {
   private raceClimbs(): { route: Route; climb: Climb }[] {
     if (this.climbRoute && !this.climbLoops().some((loop) => loop.id === this.climbRoute)) this.climbRoute = '';
     const kind = this.climbKind ?? 'ours';
-    // The loop filter belongs to our climbs: a real climb is its own road.
-    const loop = kind === 'ours' ? this.climbRoute : '';
+    const loop = this.climbRoute;
     const list = this.allClimbs().filter((item) => climbKindOf(item.route) === kind && (!loop || item.route.def.id === loop));
     const byName = (a: { route: Route; climb: Climb }, b: { route: Route; climb: Climb }) =>
       a.route.def.name.localeCompare(b.route.def.name) || a.climb.start - b.climb.start || a.climb.name.localeCompare(b.climb.name);
@@ -1542,7 +1544,7 @@ export class App {
     return `
         <button class="route-card ${climb.id === this.selectedClimb ? 'selected' : ''}" data-climb="${climb.id}" data-climb-name="${esc(climb.name)}" data-loop-name="${esc(route.def.name)}">
           <div class="route-card-head"><b>${esc(climb.name)}</b><span class="badge ${route.def.difficulty}">${DIFFICULTY_LABEL[route.def.difficulty]}</span></div>
-          ${climbKindOf(route) === 'ours' ? `<p class="climb-where"><span>Loop</span> ${esc(route.def.name)}</p>` : ''}
+          ${REAL_CLIMB_MAP.has(route.def.id) ? '' : `<p class="climb-where"><span>${climbKindOf(route) === 'ours' ? 'Loop' : 'Route'}</span> ${esc(route.def.name)}</p>`}
           <p class="muted climb-note">${esc(climb.inspiredBy)}</p>
           <canvas class="route-profile climb-profile" data-climb-profile="${climb.id}"></canvas>
           <div class="stats">
@@ -1653,11 +1655,11 @@ export class App {
 
   private viewRace(): string {
     // Perf: real-road tracks are fetched on demand; this list measures every climb, so it waits for them (bindRace).
-    if (!allTracksReady()) return `${this.header('Hill-Climb Race')}<div class="panel-body"><p class="muted">Loading the real roads…</p></div>`;
+    if (!hillRoadsReady()) return `${this.header('Hill-Climb Race')}<div class="panel-body"><p class="muted">Loading the roads…</p></div>`;
     if (this.raceTab === 'history') return this.viewRaceHistory();
     const all = this.allClimbs();
     if (!this.selectedClimb || !all.some((item) => item.climb.id === this.selectedClimb)) {
-      this.selectedClimb = all.find((item) => item.climb.id === 'alpine-geant')?.climb.id ?? all[0]?.climb.id ?? '';
+      this.selectedClimb = all.find((item) => item.climb.id === 'alpe-du-geant-1')?.climb.id ?? all[0]?.climb.id ?? '';
     }
     const picked = all.find((item) => item.climb.id === this.selectedClimb);
     const kind = (this.climbKind ??= picked ? climbKindOf(picked.route) : 'ours');
@@ -1668,7 +1670,7 @@ export class App {
     const parts: string[] = [];
     let lastLoop = '';
     for (const { route, climb } of climbs) {
-      if (kind === 'ours' && this.climbSort === 'route' && route.def.id !== lastLoop) {
+      if (this.climbSort === 'route' && !REAL_CLIMB_MAP.has(route.def.id) && route.def.id !== lastLoop) {
         lastLoop = route.def.id;
         const count = climbs.filter((item) => item.route.def.id === route.def.id).length;
         parts.push(`<h3 class="climb-group">${esc(route.def.name)} <span>${count === 1 ? '1 climb' : `${count} climbs`}</span></h3>`);
@@ -1714,9 +1716,9 @@ export class App {
             ${sorts}
             <div class="climb-filters">
               <input id="climb-find" type="search" placeholder="Find a climb" value="${esc(this.climbQuery)}" />
-              ${kind === 'ours' ? `<label class="climb-loop">Loop
+              ${loops.length ? `<label class="climb-loop">${kind === 'ours' ? 'Loop' : 'Route'}
                 <select id="climb-route">
-                  <option value=""${this.climbRoute === '' ? ' selected' : ''}>All loops (${total})</option>
+                  <option value=""${this.climbRoute === '' ? ' selected' : ''}>${kind === 'ours' ? 'All loops' : 'All routes'} (${total})</option>
                   ${loopOptions}
                 </select>
               </label>` : ''}
@@ -1773,8 +1775,8 @@ export class App {
   }
 
   private bindRace() {
-    if (!allTracksReady()) {
-      void ensureAllTracks()
+    if (!hillRoadsReady()) {
+      void ensureHillClimbRoads()
         .then(() => {
           if (!this.session && this.screen === 'race') this.render();
         })
@@ -3091,7 +3093,7 @@ export class App {
       // fetched them, so this is normally instant; it guards a ride started any other way.
       this.loading = true;
       try {
-        await (mode === 'race' ? ensureAllTracks() : Promise.all([ensureTrack(this.selectedRoute), ensureLoop(this.selectedRoute)]));
+        await (mode === 'race' ? ensureHillClimbRoads() : Promise.all([ensureTrack(this.selectedRoute), ensureLoop(this.selectedRoute)]));
       } catch {
         toast('Could not load that road. Check the connection and try again.', 'error');
         return;

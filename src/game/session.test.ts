@@ -93,8 +93,8 @@ describe('climbing power', () => {
 
 describe('hill climb race clock', () => {
   it('runs from the start line to the finish line, not from GO', () => {
-    // Mur de Huy: 1.3 km, so the whole race fits in a test.
-    const route = real('mur-de-huy');
+    // Mesa Rim: a 3 km climb, the shortest a hill climb race offers, so the whole race fits in a test.
+    const route = getRoute(getRouteDef('dunes'));
     const climb = route.climbs[0];
     const race = new RideSession({ mode: 'race', route, climb, profile, aiCount: 10, seed: 1 });
     const player = race.player;

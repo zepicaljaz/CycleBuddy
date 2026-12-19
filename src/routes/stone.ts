@@ -28,7 +28,6 @@ const ROADS: Record<string, readonly WallStone[]> = {
   'tre-cime-misurina': ['limestone', 'cream'], // dolomite (Dolomia Principale)
   'angliru-la-vega': ['limestone', 'mossy', 'grey'],
   'krvavec-cerklje': ['limestone', 'mossy', 'grey'],
-  'sa-calobra': ['cream', 'limestone', 'ochre'],
   // Generated worlds.
   riviera: ['cream', 'ochre'],
   cypress: ['ochre', 'cream', 'brown'],
