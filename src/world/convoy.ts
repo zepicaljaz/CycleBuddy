@@ -12,6 +12,11 @@ const _m = new THREE.Matrix4();
 const _wheels = Array.from({ length: 4 }, () => new THREE.Matrix4());
 const TAIL_GAP = 14;
 
+/** Which way the race runs along the road: 1 towards higher metres, -1 on a reverse side or a stage ridden back. */
+export function convoyDir(riders: LaneUser[], ramp?: { s: number; dir: 1 | -1 }): 1 | -1 {
+  return ramp?.dir ?? riders[0]?.dir ?? 1;
+}
+
 /** Where the tail bike sits. In a time trial it waits at the ramp until the last rider leaves, then follows that rider. */
 export function tailAnchor(riders: LaneUser[], ramp?: { s: number; dir: 1 | -1 }): number | null {
   if (ramp) {
@@ -21,9 +26,11 @@ export function tailAnchor(riders: LaneUser[], ramp?: { s: number; dir: 1 | -1 }
     return anchor - dir * TAIL_GAP;
   }
   if (!riders.length) return null;
+  // The back of the field is the lowest metre going up the road, the highest going the other way.
+  const dir = convoyDir(riders);
   let last = riders[0].s;
-  for (const rider of riders) if (rider.s < last) last = rider.s;
-  return last - TAIL_GAP;
+  for (const rider of riders) if (rider.s * dir < last * dir) last = rider.s;
+  return last - dir * TAIL_GAP;
 }
 
 /** Race vehicles: director's car, a camera bike on the nose, another on the tail. */
@@ -66,15 +73,18 @@ export class RaceConvoy {
       if (this.org.count) this.hide();
       return;
     }
+    // Everything is laid out along the way the race runs: in front of the leaders is higher metres
+    // going up the road and lower metres on a reverse side.
+    const dir = convoyDir(riders, ramp);
     let lead = riders[0].s;
     let last = riders[0].s;
     for (const r of riders) {
-      if (r.s > lead) lead = r.s;
-      if (r.s < last) last = r.s;
+      if (r.s * dir > lead * dir) lead = r.s;
+      if (r.s * dir < last * dir) last = r.s;
     }
-    const wantOrg = lead + 48;
-    const wantNose = lead + 18;
-    const wantTail = tailAnchor(riders, ramp) ?? last - TAIL_GAP;
+    const wantOrg = lead + dir * 48;
+    const wantNose = lead + dir * 18;
+    const wantTail = tailAnchor(riders, ramp) ?? last - dir * TAIL_GAP;
     if (!this.init) {
       this.orgS = wantOrg;
       this.noseS = wantNose;
@@ -90,23 +100,23 @@ export class RaceConvoy {
     this.orgS = chase(this.orgS, wantOrg, 18);
     this.noseS = chase(this.noseS, wantNose, 20);
     this.tailS = chase(this.tailS, wantTail, 18);
-    this.spin += (this.orgS - orgWas) / ESTATE_SPEC.wheelR;
-    this.place(this.org, route, field, this.orgS, 1.55, 0);
+    this.spin += ((this.orgS - orgWas) * dir) / ESTATE_SPEC.wheelR;
+    this.place(this.org, route, field, this.orgS, 1.55 * dir, dir);
     wheelMatrices(ESTATE_SPEC, _m, this.spin, _wheels);
     for (let i = 0; i < 4; i++) this.orgWheels.setMatrix(i, _wheels[i]);
     this.orgWheels.count = 4;
     this.orgWheels.commit();
-    this.place(this.nose, route, field, this.noseS, -1.35, 0);
-    this.place(this.tail, route, field, this.tailS, -1.35, 0);
+    this.place(this.nose, route, field, this.noseS, -1.35 * dir, dir);
+    this.place(this.tail, route, field, this.tailS, -1.35 * dir, dir);
   }
 
-  /** Leaves the placed matrix in `_m`. */
-  private place(model: InstancedModel, route: Route, field: TerrainField, s: number, lat: number, pitchExtra: number): void {
+  /** Leaves the placed matrix in `_m`. `dir` is the way the vehicle faces along the road (-1: against the metres). */
+  private place(model: InstancedModel, route: Route, field: TerrainField, s: number, lat: number, dir: 1 | -1): void {
     const p = route.place(s, lat);
     // Under a tunnel's roof the ground is the mountain over the bore: ride on the road.
     const roofed = route.work ? field.roofedRoad(p.x, p.z) : NaN;
     const y = roofed === roofed ? p.y : Math.max(p.y, field.heightAt(p.x, p.z));
-    placement(p.x, y, p.z, Math.atan2(-p.tz, p.tx), 1, Math.atan(p.grade) + pitchExtra, 0, _m);
+    placement(p.x, y, p.z, Math.atan2(-p.tz, p.tx) + (dir < 0 ? Math.PI : 0), 1, Math.atan(p.grade) * dir, 0, _m);
     model.count = 1;
     model.setMatrix(0, _m);
     model.commit();
