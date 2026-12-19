@@ -349,6 +349,18 @@ export class TerrainManager {
     return have / this.desired.size;
   }
 
+  /** Fraction of the desired chunks within `radius` metres of the focus that are displayed. 1 when none are wanted. */
+  progressWithin(radius: number): number {
+    let want = 0;
+    let have = 0;
+    for (const [key, spec] of this.desired) {
+      if (spec.dist > radius) continue;
+      want++;
+      if (this.live.has(key)) have++;
+    }
+    return want ? have / want : 0;
+  }
+
   private onMessage(worker: number, msg: { type: string; res?: ChunkResult }) {
     if (msg.type === 'ready') {
       this.readyWorkers++;

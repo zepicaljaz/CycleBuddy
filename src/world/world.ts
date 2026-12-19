@@ -190,6 +190,11 @@ export class World {
     return this.terrain.progress;
   }
 
+  /** The same, for the chunks within `radius` metres of the camera: what the rider sees first. */
+  loadProgressWithin(radius: number): number {
+    return this.terrain.progressWithin(radius);
+  }
+
   setQuality(q: GraphicsQuality): void {
     const settings = QUALITY[q];
     // Graphics sets the sun's shadow map size: its auto step-down may lower it while riding.

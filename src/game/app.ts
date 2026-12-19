@@ -89,6 +89,8 @@ const MENU_WORLD = 'lombardy-lakes';
  * lake (4.5-7.1 km) come up within five minutes of flying.
  */
 const MENU_WORLD_START = 900;
+/** The menu does not open until the ground within this many metres of the flyover's start is built at its final detail. */
+const SETTLED_RADIUS = 1500;
 /** A generated world (no file to fetch) for when `MENU_WORLD`'s loop file cannot be fetched. */
 const MENU_WORLD_FALLBACK = 'lake';
 
@@ -562,12 +564,11 @@ export class App {
     let menuReady = false;
     try {
       // The world behind the menus. If the loop's file cannot be fetched, the menu still opens on a generated world.
-      await this.loadWorld(this.selectedRoute).catch(async (err) => {
+      await this.loadWorld(this.selectedRoute, this.selectedRoute === MENU_WORLD ? MENU_WORLD_START : undefined).catch(async (err) => {
         console.error('Menu world failed to load', err);
         this.selectedRoute = MENU_WORLD_FALLBACK;
-        await this.loadWorld(this.selectedRoute);
+        await this.loadWorld(this.selectedRoute, 0);
       });
-      if (this.selectedRoute === MENU_WORLD) this.world?.setFlyoverStart(MENU_WORLD_START);
       await syncing;
       this.render();
       const onPath = this.screenOnPath();
@@ -603,34 +604,42 @@ export class App {
 
   // ---------------------------------------------------------------- world & loop
 
-  private async loadWorld(routeId: string): Promise<void> {
+  /** `menuStart`: the flyover's first metre; the menu then waits for the ground round it to be final, not only most of it. */
+  private async loadWorld(routeId: string, menuStart?: number): Promise<void> {
     if (this.world?.route.def.id === routeId && !this.world.roadWriting) return;
     // A real loop's file is its own chunk: fetch it before the route is built.
     if (isRealLoop(routeId)) await ensureLoop(routeId);
-    await this.mountWorld(getRoute(this.defById(routeId)));
+    await this.mountWorld(getRoute(this.defById(routeId)), undefined, undefined, menuStart);
   }
 
-  private async mountWorld(route: Route, onProgress?: (visual: number) => void, writing?: RoadWriting): Promise<void> {
+  private async mountWorld(route: Route, onProgress?: (visual: number) => void, writing?: RoadWriting, menuStart?: number): Promise<void> {
     await new Promise((r) => setTimeout(r, 30));
     await Promise.all([loadRouteTerrain(route), preloadPropAssets(), loadRealObjects(route)]);
     this.world?.dispose();
     this.world = new World(route, this.canvas, this.graphics, this.profile.graphics, this.profile.timeOfDay, { roadWriting: writing });
     this.graphics = this.world.graphicsRef;
     this.world.setRiderColors([this.profile.colors]);
-    this.world.setFlyoverStart(route.climbs[0]?.start ?? 0);
+    // Set before the wait, so the terrain that is waited for is the terrain round the first frame.
+    this.world.setFlyoverStart(menuStart ?? route.climbs[0]?.start ?? 0);
     this.world.resize();
-    await this.waitForTerrain(onProgress);
+    await this.waitForTerrain(onProgress, menuStart !== undefined);
   }
 
-  /** Terrain streams in after the world exists. 0.7 is far enough along to ride. */
-  private waitForTerrain(onProgress?: (visual: number) => void): Promise<void> {
+  /**
+   * Terrain streams in after the world exists. 0.7 of it is far enough along to ride. The menu
+   * (`settled`) also waits for every chunk within `SETTLED_RADIUS` of the camera, at its final
+   * detail: the near ground is built coarse first and refined, and a lake or a road edge changes
+   * shape while that happens.
+   */
+  private waitForTerrain(onProgress?: (visual: number) => void, settled = false): Promise<void> {
     const started = performance.now();
     return new Promise((resolve) => {
       const check = () => {
         const loaded = this.world?.loadProgress ?? 0;
         onProgress?.(Math.min(1, loaded / 0.7));
         const elapsed = performance.now() - started;
-        if ((loaded > 0.7 && elapsed > 800) || elapsed > 20000) {
+        const near = !settled || (this.world?.loadProgressWithin(SETTLED_RADIUS) ?? 0) >= 1;
+        if ((loaded > 0.7 && near && elapsed > 800) || elapsed > (settled ? 15000 : 20000)) {
           onProgress?.(1);
           resolve();
         } else {
