@@ -205,6 +205,10 @@ the same road) get signs for the way up only.
   `sideRoads.ts` with `JunctionSigns.stop` / `giveWay`.
 - **Distance boards** 70 m past each town: the next one or two towns along the route and how far,
   only names the route already has (white with a black rim in Europe, green in the US with miles).
+  `distanceRow` lays out each row: a row that does not fit shrinks name and distance to one
+  letter size, or breaks a long name over two lines at the space or hyphen nearest the middle
+  where that keeps it bigger (2026-12-19: "Pinefold" ran under "10 km"). Every town name of every
+  road is checked in `routeSigns.test.ts`, letters at least 12 cm.
   Two posts, 1.2 times life size.
 - The faces are painted on one canvas atlas, posts merged per 600 m cell, drawn within 1.5 km.
   Signs are drawn 1.45 times life size (`GROW`) so they can be read from the saddle; their backs

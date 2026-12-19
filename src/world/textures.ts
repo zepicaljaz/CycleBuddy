@@ -15,6 +15,9 @@ export function textTexture(lines: { text: string; size: number; color: string; 
   for (const l of lines) {
     ctx.fillStyle = l.color;
     ctx.font = `${l.weight ?? '800'} ${l.size}px Poppins, sans-serif`;
+    // A long name shrinks to fit the canvas instead of running off its edges.
+    const tw = ctx.measureText(l.text).width;
+    if (tw > w * 0.92) ctx.font = `${l.weight ?? '800'} ${(l.size * w * 0.92) / tw}px Poppins, sans-serif`;
     ctx.fillText(l.text, w / 2, y);
     y += l.size * 1.15;
   }

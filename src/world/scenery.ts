@@ -511,7 +511,7 @@ export interface TownSpan {
   village?: boolean;
 }
 
-const TOWN_NAMES = ['Aldeno', 'Brenta', 'Colle Verde', 'Lago', 'Monteluce', 'Osteria', 'Rivamonte', 'San Pietro', 'Valdora', 'Ponte'];
+export const TOWN_NAMES = ['Aldeno', 'Brenta', 'Colle Verde', 'Lago', 'Monteluce', 'Osteria', 'Rivamonte', 'San Pietro', 'Valdora', 'Ponte'];
 
 function coversTown(towns: TownSpan[], s: number, pad = 0): boolean {
   return towns.some((t) => s >= t.s0 - pad && s <= t.s1 + pad);
