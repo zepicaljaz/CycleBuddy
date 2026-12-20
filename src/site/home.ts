@@ -1,16 +1,13 @@
 import { brandLogo } from '../brand';
-import wahooLogo from '../../logo/brands/wahoo.png';
-import eliteLogo from '../../logo/brands/elite.svg';
-import sarisLogo from '../../logo/brands/saris.svg';
-import garminLogo from '../../logo/brands/garmin.svg';
-import tacxLogo from '../../logo/brands/tacx.png';
-import stravaLogo from '../../logo/brands/strava.svg';
-import { ROUTES, getRouteDef } from '../routes/definitions';
-import { FEATURED_IDS, PLANS, TRAINING_METHOD, planById, planStats } from '../training/plans';
 import { mulberry32 } from '../util/math';
 import type { RiderColors, RiderPose } from '../world/riders';
 import { authConfig, currentUser, signIn, signInWithGoogle, signOut, signUp, type AccountUser, type AuthConfig } from './auth';
+import { climbDetail, homeMain, HERO_CLIMB, routeDetail, seasonStripHtml } from './homePage';
+import { LEGAL_PAGES, legalMain, type LegalPage } from './legal';
+import { BUSINESS } from './offer';
+import { siteClimbs, siteRoutes } from './roadsView';
 import { bindTrainingCatalog, trainingMain } from './trainingPage';
+import './site.css';
 
 interface GoogleIdentity {
   accounts: {
@@ -21,33 +18,27 @@ interface GoogleIdentity {
   };
 }
 
-export async function startSite(kind: 'home' | 'training' = 'home'): Promise<void> {
+export type SiteKind = 'home' | 'training' | 'legal';
+
+export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Promise<void> {
   if (kind === 'training') {
-    document.title = 'Training plans — CycleBuddy';
-    document.querySelector('meta[name="description"]')?.setAttribute(
-      'content',
-      'CycleBuddy training plans for every kind of rider. Weeks of workouts for FTP, sweet spot, climbing, sprinting, fondos, triathlon and masters.',
-    );
+    document.title = 'Training plans · CycleBuddy';
+    setDescription('CycleBuddy training plans for every kind of rider. Weeks of workouts for FTP, sweet spot, climbing, sprinting, fondos, triathlon and masters.');
+  } else if (kind === 'legal' && legal) {
+    document.title = `${legal.title} · CycleBuddy`;
+    setDescription(legal.summary);
+  } else {
+    document.title = 'CycleBuddy: ride the real climbs on your smart trainer';
+    setDescription('Indoor cycling in your browser. Ride Alpe d’Huez, the Stelvio, Mont Ventoux, Vršič and more on their real roads, race AI riders, train with plans, and race a season as a team leader. Free plan.');
   }
-  document.documentElement.classList.add('site', 'site-booting');
+  document.documentElement.classList.add('site');
+  if (kind !== 'home') document.documentElement.classList.add('site-plain');
   if (kind === 'training') document.documentElement.classList.add('site-plans');
   const root = document.getElementById('app') as HTMLElement;
   const canvas = document.getElementById('scene') as HTMLCanvasElement;
-  root.innerHTML = pageHtml(kind);
+  root.innerHTML = pageHtml(kind, legal);
   bindTrainingCatalog(root);
-  if (kind === 'training') {
-    bootPhase = 'done';
-    document.getElementById('site-loading')?.classList.add('hidden');
-    document.documentElement.classList.remove('site-booting');
-  } else {
-    placeBootLogo(false);
-    window.addEventListener('resize', () => {
-      if (bootPhase === 'center') placeBootLogo(false);
-    });
-    void document.fonts?.ready.then(() => {
-      if (bootPhase === 'center') placeBootLogo(false);
-    });
-  }
+  if (kind === 'home') bindHome(root);
 
   let user: AccountUser | null = null;
   let config: AuthConfig = { ready: false, googleClientId: '', message: '' };
@@ -66,36 +57,28 @@ export async function startSite(kind: 'home' | 'training' = 'home'): Promise<voi
     }
   };
 
-  // The API listens only after MongoDB connects, so the first page load can miss it.
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const status = await loadAccount();
-    if (status !== 'down') break;
-    await new Promise((resolve) => setTimeout(resolve, 400));
-  }
-
   const auth = document.getElementById('auth') as HTMLElement;
   const form = document.getElementById('auth-form') as HTMLFormElement;
-  let mode: 'signin' | 'signup' = 'signin';
+  let mode: 'signin' | 'signup' = 'signup';
 
   const paint = () => {
     const nav = document.getElementById('nav-actions') as HTMLElement;
-    const hero = document.getElementById('hero-actions');
-    const cta = document.getElementById('cta-actions') as HTMLElement;
-    const hello = document.getElementById('hero-hello');
+    const actions = [...document.querySelectorAll<HTMLElement>('#hero-actions, #cta-actions')];
     if (user) {
-      if (hello) hello.textContent = `Signed in as ${user.name}`;
-      const riding = `<a class="btn primary big" href="/play">Enter the game</a><button class="btn ghost big" type="button" data-signout>Sign out</button>`;
+      const riding = `<a class="btn primary big" href="/play">Ride now</a>`;
       nav.innerHTML = `<span class="site-user">${escapeHtml(user.name)}</span><a class="btn primary" href="/play">Ride</a><button class="btn ghost" type="button" data-signout>Sign out</button>`;
-      if (hero) hero.innerHTML = riding;
-      cta.innerHTML = riding;
+      for (const el of actions) el.innerHTML = riding;
     } else {
-      if (hello) hello.textContent = 'yourcyclebuddy.com';
-      const guest = `<button class="btn primary big" type="button" data-auth="signup">Create an account</button><button class="btn ghost big" type="button" data-auth="signin">Sign in</button>`;
-      nav.innerHTML = `<button class="btn ghost" type="button" data-auth="signin">Sign in</button><button class="btn primary" type="button" data-auth="signup">Create an account</button>`;
-      if (hero) hero.innerHTML = guest;
-      cta.innerHTML = guest;
+      nav.innerHTML = `<button class="btn ghost" type="button" data-auth="signin">Sign in</button><button class="btn primary" type="button" data-auth="signup">Start free</button>`;
+      for (const el of actions) {
+        el.innerHTML = el.id === 'hero-actions'
+          ? `<button class="btn primary big" type="button" data-auth="signup">Start free</button><a class="btn ghost big" href="#climbs">See the climbs</a>`
+          : `<button class="btn primary big" type="button" data-auth="signup">Start free</button>`;
+      }
     }
   };
+  // Paint the guest buttons at once; the account check below repaints if someone is signed in.
+  paint();
 
   const setMode = (next: 'signin' | 'signup') => {
     mode = next;
@@ -103,20 +86,20 @@ export async function startSite(kind: 'home' | 'training' = 'home'): Promise<voi
     const title = document.getElementById('auth-title') as HTMLElement;
     const submit = document.getElementById('auth-submit') as HTMLButtonElement;
     const switcher = document.getElementById('auth-switch') as HTMLButtonElement;
-    title.textContent = next === 'signup' ? 'Create your account' : 'Sign in';
-    submit.textContent = next === 'signup' ? 'Create an account' : 'Sign in';
-    switcher.textContent = next === 'signup' ? 'Already riding? Sign in' : 'New here? Create an account';
+    title.textContent = next === 'signup' ? 'Create your free account' : 'Sign in';
+    submit.textContent = next === 'signup' ? 'Create account' : 'Sign in';
+    switcher.textContent = next === 'signup' ? 'Already riding? Sign in' : 'New here? Create a free account';
     const password = form.elements.namedItem('password') as HTMLInputElement;
     password.autocomplete = next === 'signup' ? 'new-password' : 'current-password';
     clearError();
   };
 
   const showAccountStatus = () => {
-    const setup = document.getElementById('auth-setup') as HTMLElement;
+    const setupNote = document.getElementById('auth-setup') as HTMLElement;
     if (!config.ready && config.message) {
-      setup.textContent = config.message;
-      setup.classList.remove('hidden');
-    } else setup.classList.add('hidden');
+      setupNote.textContent = config.message;
+      setupNote.classList.remove('hidden');
+    } else setupNote.classList.add('hidden');
   };
 
   const openAuth = async (next: 'signin' | 'signup') => {
@@ -196,31 +179,49 @@ export async function startSite(kind: 'home' | 'training' = 'home'): Promise<voi
     })();
   });
 
-  paint();
-  if (config.googleClientId) void mountGoogle(config.googleClientId, showError);
   const params = new URLSearchParams(location.search);
   const asked = params.get('auth');
   if (asked === 'signin' || asked === 'signup') {
-    openAuth(asked);
-    history.replaceState(null, '', '/');
-  }
-
-  // The 3D hero (three.js, the world, the route builder) is about 1 MB of script.
-  // Fetch it after the page has painted so the page and the loader show first.
-  if (kind === 'home') {
-    afterFirstPaint(() => {
-      loadWorld(canvas).catch((err: unknown) => {
-        console.error('The hero world could not load', err);
-        finishBoot();
-      });
-    });
+    void openAuth(asked);
+    history.replaceState(null, '', location.pathname);
   }
   watchReveal(root);
+
+  // The API listens only after MongoDB connects, so the first page load can miss it.
+  void (async () => {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const status = await loadAccount();
+      if (status !== 'down') break;
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+    paint();
+    if (config.googleClientId) void mountGoogle(config.googleClientId, showError);
+  })();
+
+  // The live hero (three.js, the world, a real climb's road and terrain) is a few MB. The page
+  // shows a still from the game at once and fades the live world in once it is ready. Phones and
+  // reduced motion keep the still.
+  if (kind === 'home' && wantsLiveHero()) {
+    afterFirstPaint(() => {
+      loadWorld(canvas).catch((err: unknown) => console.error('The live hero could not load', err));
+    });
+  }
+}
+
+function setDescription(text: string): void {
+  document.querySelector('meta[name="description"]')?.setAttribute('content', text);
+}
+
+function wantsLiveHero(): boolean {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (window.innerWidth < 900) return false;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  return !connection?.saveData;
 }
 
 function watchReveal(root: ParentNode): void {
   const nodes = [...root.querySelectorAll<HTMLElement>('.reveal')];
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || typeof IntersectionObserver === 'undefined') {
     for (const node of nodes) node.classList.add('in');
     return;
   }
@@ -232,270 +233,182 @@ function watchReveal(root: ParentNode): void {
         observer.unobserve(entry.target);
       }
     },
-    { threshold: 0.2 },
+    { threshold: 0.12 },
   );
   for (const node of nodes) observer.observe(node);
 }
 
-function icon(id: string): string {
-  const body: Record<string, string> = {
-    loop: '<path d="M16 6a10 10 0 1 1-7 3"/><path d="M6 4v6h6"/>',
-    peak: '<path d="M4 24 L12 8 L16 16 L20 10 L28 24Z"/>',
-    season: '<rect x="6" y="7" width="20" height="18" rx="2"/><path d="M6 12h20M11 5v4M21 5v4"/>',
-    flag: '<path d="M8 5v22"/><path d="M8 6h12l-2.5 4L20 14H8"/>',
-    heart: '<path d="M16 26s-9-5.5-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12z"/>',
-    radio: '<path d="M8 14a12 12 0 0 1 16 0"/><path d="M11 17a7 7 0 0 1 10 0"/><circle cx="16" cy="22" r="1.7" fill="currentColor" stroke="none"/>',
-    camera: '<rect x="5" y="9" width="22" height="15" rx="2"/><circle cx="16" cy="16.5" r="4"/><path d="M12 9l1.5-3h5L20 9"/>',
-    chart: '<path d="M6 26V6M6 26h20"/><path d="M10 20v6M16 14v12M22 9v17"/>',
-    arch: '<path d="M6 26V14a10 10 0 0 1 20 0v12"/><path d="M6 18h20"/>',
-    riders: '<circle cx="11" cy="9" r="2.2"/><circle cx="21" cy="11" r="2.2"/><path d="M7 26l3-8h3l2 8M17 26l2-7h4l3 7"/>',
-    file: '<path d="M9 4h9l6 6v18H9z"/><path d="M18 4v6h6M12 16h8M12 21h8"/>',
-    bike: '<circle cx="9" cy="22" r="4"/><circle cx="23" cy="22" r="4"/><path d="M9 22l5-9h6l3 9M14 13l4 9"/>',
-    sun: '<circle cx="16" cy="16" r="4"/><path d="M16 5v3M16 24v3M5 16h3M24 16h3M8 8l2 2M22 22l2 2M24 8l-2 2M10 22l-2 2"/>',
-    map: '<path d="M5 8l7-3 8 3 7-3v19l-7 3-8-3-7 3z"/><path d="M12 5v19M20 8v19"/>',
-    check: '<path d="M7 17l6 6L25 9"/>',
-    jersey: '<path d="M11 6l5 3 5-3 6 4-3 4v14H8V14L5 10z"/>',
+/** The climb and route pickers, the profile readout and rider, the billing switch, the season strip. */
+function bindHome(root: HTMLElement): void {
+  const climbs = siteClimbs();
+  const routes = siteRoutes();
+  const climbPanel = root.querySelector<HTMLElement>('#climb-detail');
+  const routePanel = root.querySelector<HTMLElement>('#route-detail');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const tabs = (list: Element | null, attr: string, show: (id: string) => void) => {
+    if (!list) return;
+    const buttons = () => [...list.querySelectorAll<HTMLButtonElement>(`[${attr}]`)];
+    const select = (button: HTMLButtonElement, focus: boolean) => {
+      for (const b of buttons()) {
+        b.setAttribute('aria-selected', String(b === button));
+        b.tabIndex = b === button ? 0 : -1;
+      }
+      if (focus) button.focus();
+      show(button.getAttribute(attr) ?? '');
+    };
+    for (const b of buttons()) b.tabIndex = b.getAttribute('aria-selected') === 'true' ? 0 : -1;
+    list.addEventListener('click', (event) => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>(`[${attr}]`) : null;
+      if (button) select(button, false);
+    });
+    list.addEventListener('keydown', (event) => {
+      const e = event as KeyboardEvent;
+      const all = buttons();
+      const at = all.indexOf(document.activeElement as HTMLButtonElement);
+      if (at < 0) return;
+      const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+      if (!step) return;
+      e.preventDefault();
+      select(all[(at + step + all.length) % all.length], true);
+    });
   };
-  return `<svg class="ico" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${body[id] ?? ''}</svg>`;
+
+  let stopRider: (() => void) | null = null;
+  const showClimb = (id: string) => {
+    const c = climbs.find((item) => item.id === id);
+    if (!c || !climbPanel) return;
+    stopRider?.();
+    climbPanel.innerHTML = climbDetail(c);
+    climbPanel.setAttribute('aria-labelledby', `climb-tab-${id}`);
+    climbPanel.classList.remove('swap');
+    void climbPanel.offsetWidth;
+    climbPanel.classList.add('swap');
+    stopRider = bindProfile(climbPanel, c.kmGrades, c.lastKmLength, reduce);
+  };
+  tabs(root.querySelector('.climb-list'), 'data-climb', showClimb);
+  if (climbPanel && climbs[0]) stopRider = bindProfile(climbPanel, climbs[0].kmGrades, climbs[0].lastKmLength, reduce);
+
+  tabs(root.querySelector('.route-tabs'), 'data-route', (id) => {
+    const r = routes.find((item) => item.id === id);
+    if (!r || !routePanel) return;
+    routePanel.innerHTML = routeDetail(r);
+    routePanel.setAttribute('aria-labelledby', `route-tab-${id}`);
+    routePanel.classList.remove('swap');
+    void routePanel.offsetWidth;
+    routePanel.classList.add('swap');
+  });
+
+  root.querySelector('.billing')?.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-billing]') : null;
+    if (!button) return;
+    const which = button.dataset.billing;
+    for (const b of root.querySelectorAll<HTMLButtonElement>('[data-billing]')) b.setAttribute('aria-pressed', String(b === button));
+    for (const el of root.querySelectorAll<HTMLElement>('[data-show]')) el.hidden = el.dataset.show !== which;
+  });
+
+  // The season strip needs the career calendar, which pulls in the route builder: load it after the page is up.
+  afterFirstPaint(() => {
+    void import('../career/calendar').then(({ RACES }) => {
+      const strip = root.querySelector('#season-strip');
+      const byMonth = new Map<number, { name: string; level: string }[]>();
+      for (const race of RACES) {
+        const list = byMonth.get(race.month) ?? [];
+        list.push({ name: race.name, level: race.level });
+        byMonth.set(race.month, list);
+      }
+      const perMonth = [...byMonth].sort((a, b) => a[0] - b[0]).map(([month, races]) => ({ month, races }));
+      if (strip) strip.innerHTML = seasonStripHtml(perMonth);
+      for (const el of root.querySelectorAll('[data-count="races"]')) el.textContent = String(RACES.length);
+    });
+  });
 }
 
-function pageHtml(kind: 'home' | 'training'): string {
+/**
+ * The climb profile: a rider dot rides up the line while it is on screen, and pointing at the
+ * profile shows that kilometre's gradient. Returns a stop function for when the climb changes.
+ */
+function bindProfile(panel: HTMLElement, grades: number[], lastKm: number, reduce: boolean): () => void {
+  const svg = panel.querySelector<SVGSVGElement>('.climb-profile');
+  const line = panel.querySelector<SVGPathElement>('.climb-profile .pline');
+  const rider = panel.querySelector<SVGGElement>('.climb-profile .prider');
+  const kmLabel = panel.querySelector<HTMLElement>('[data-readout-km]');
+  const gradeLabel = panel.querySelector<HTMLElement>('[data-readout-grade]');
+  const pieces = [...panel.querySelectorAll<SVGPathElement>('.climb-profile [data-km]')];
+  if (!svg || !line || !rider) return () => {};
+  const total = grades.length - 1 + lastKm;
+  const length = line.getTotalLength();
+  const show = (fraction: number) => {
+    const p = line.getPointAtLength(Math.max(0, Math.min(1, fraction)) * length);
+    rider.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
+    const km = fraction * total;
+    const i = Math.min(grades.length - 1, Math.floor(km));
+    if (kmLabel) kmLabel.textContent = `km ${km.toFixed(1)}`;
+    if (gradeLabel) gradeLabel.textContent = `${grades[i].toFixed(1)} %`;
+    pieces.forEach((piece, k) => piece.classList.toggle('on', k === i));
+  };
+  let pointer: number | null = null;
+  let fraction = 0;
+  let visible = false;
+  let raf = 0;
+  let last = performance.now();
+  const box = () => svg.getBoundingClientRect();
+  const left = 56 / 960;
+  const right = 16 / 960;
+  svg.addEventListener('pointermove', (event) => {
+    const b = box();
+    pointer = Math.max(0, Math.min(1, ((event.clientX - b.left) / b.width - left) / (1 - left - right)));
+    show(pointer);
+  });
+  svg.addEventListener('pointerleave', () => {
+    if (pointer !== null) fraction = pointer;
+    pointer = null;
+  });
+  show(0);
+  if (reduce) return () => {};
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry?.isIntersecting ?? false;
+  });
+  observer.observe(svg);
+  // About 12 seconds from foot to summit, then a short pause at the top.
+  const tick = (now: number) => {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (visible && pointer === null) {
+      fraction += dt / 12;
+      if (fraction > 1.12) fraction = 0;
+      show(Math.min(1, fraction));
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  return () => {
+    cancelAnimationFrame(raf);
+    observer.disconnect();
+  };
+}
+
+function pageHtml(kind: SiteKind, legal?: LegalPage): string {
+  const here = (path: string) => (kind === 'training' && path === '/training-plans' ? ' aria-current="page"' : '');
+  const anchor = (hash: string) => (kind === 'home' ? hash : `/${hash}`);
+  const main = kind === 'training' ? trainingMain() : kind === 'legal' && legal ? legalMain(legal) : homeMain();
   return `
+    <a class="skip-link" href="#main">Skip to the content</a>
     <div class="site-page">
       <header class="site-nav">
-        <a class="brand" href="/">${brandLogo()}</a>
-        <nav class="site-links" aria-label="On this page">
-          <a href="/#modes">Modes</a>
-          <a href="/training-plans"${kind === 'training' ? ' aria-current="page"' : ''}>Training</a>
-          <a href="/#worlds">Worlds</a>
-          <a href="/#ride">The ride</a>
-          <a href="/#trainers">Trainers</a>
-          <a href="/#strava">Strava</a>
-          <a href="/#faq">FAQ</a>
+        <a class="brand" href="/" aria-label="CycleBuddy home">${brandLogo()}</a>
+        <nav class="site-links" aria-label="Main">
+          <a href="${anchor('#climbs')}">Real climbs</a>
+          <a href="${anchor('#routes')}">Real routes</a>
+          <a href="${anchor('#career')}">Career</a>
+          <a href="/training-plans"${here('/training-plans')}>Training</a>
+          <a href="${anchor('#pricing')}">Pricing</a>
+          <a href="${anchor('#faq')}">FAQ</a>
         </nav>
         <div class="site-nav-actions" id="nav-actions"></div>
       </header>
-      ${kind === 'training' ? trainingMain() : `
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow" id="hero-hello">yourcyclebuddy.com</p>
-          <h1 class="hero-logo">${brandLogo()}</h1>
-          <p class="lede">Indoor cycling in your browser. Free rides, hill-climb races, a full season as a team leader, and training plans. Your smart trainer makes the hills harder. Free account. No subscription.</p>
-          <div class="hero-actions" id="hero-actions"></div>
-        </div>
-        <a class="scroll-cue" href="#modes">Scroll</a>
-      </section>
-      <section class="stat-band">
-        <div class="stat-strip" aria-label="At a glance">
-          <div><b>${ROUTES.length}</b><span>roads to ride</span></div>
-          <div><b>AI riders</b><span>race them uphill</span></div>
-          <div><b>No fee</b><span>nothing monthly</span></div>
-          <div><b>${PLANS.length}</b><span>training plans</span></div>
-        </div>
-      </section>
-      <section class="site-section mode-intro" id="modes">
-        <div class="site-wrap">
-          <div class="mode-grid">
-            <a class="mode-card reveal" href="#free-ride">
-              ${icon('loop')}
-              <p class="mode-kicker">Play now</p>
-              <h3>Free ride</h3>
-              <p>Pick a road and ride for as long as you want. There is no start line and nobody to beat.</p>
-            </a>
-            <a class="mode-card reveal" href="#race">
-              ${icon('flag')}
-              <p class="mode-kicker">Play now</p>
-              <h3>Hill-climb race</h3>
-              <p>One race, up one hill, against AI riders. The first rider to the top wins.</p>
-            </a>
-            <a class="mode-card reveal" href="#training">
-              ${icon('chart')}
-              <p class="mode-kicker">Play now</p>
-              <h3>Training plans</h3>
-              <p>Choose a full plan and follow the workouts. There is one for every kind of rider.</p>
-            </a>
-            <a class="mode-card reveal" href="#career">
-              ${icon('season')}
-              <p class="mode-kicker">Play now</p>
-              <h3>Career</h3>
-              <p>Lead a Continental team, then try to climb into the World Tour. Your results stay with you.</p>
-            </a>
-          </div>
-        </div>
-      </section>
-      <section class="site-section" id="free-ride">
-        <div class="site-wrap modes-split reveal">
-          <div>
-            <p class="eyebrow">Free ride</p>
-            <h2>Ride at your own pace</h2>
-          </div>
-          <div>
-            <p class="section-lead">Free ride is a normal training day. Pick a road, connect your trainer, and pedal at your own pace. Stop after twenty minutes, or keep going. There is no start line and nobody to beat.</p>
-            <ul class="plain-list">
-              <li>Your power, cadence and heart rate come straight from the trainer</li>
-              <li>Choose between 5 different camera angles</li>
-              <li>Choose your starting point and enjoy scenery from your favorite part of the route</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-      <section class="site-section site-section-alt" id="race">
-        <div class="site-wrap">
-          <p class="eyebrow reveal">Hill-climb race</p>
-          <h2 class="reveal">Race other riders to the top of a hill</h2>
-          <p class="section-lead reveal">A hill-climb is one race, up one hill. You ride against AI riders. The first rider to the top wins.</p>
-          <div class="race-points">
-            <article class="reveal"><b>You pick who you race</b><span>Choose how many AI riders join you, from the best Career climbers down. The strongest W/kg is the best climber. The others sit just under that and spread down to the slowest. Riders who are close can still pass each other.</span></article>
-            <article class="reveal"><b>You all start together</b><span>A short countdown gives you time to clip in. Then everyone pedals up the same hill. A small flag shows when one kilometre is left.</span></article>
-            <article class="reveal"><b>You see your place</b><span>At the top, the screen shows where you finished, your time, and how hard you rode. You can save the ride as a file.</span></article>
-          </div>
-        </div>
-      </section>
-      <section class="site-section" id="training">
-        <div class="site-wrap">
-          <p class="eyebrow reveal">Training plans</p>
-          <h2 class="reveal">Weeks of work, with a target on every interval</h2>
-          <p class="section-lead reveal">Pick a plan and ride it in the game. Each workout is a percent of your FTP, and the trainer holds the watts. The plans follow the same weeks, zones and progression Zwift and Rouvy use.</p>
-          <div class="method-grid">
-            ${TRAINING_METHOD.map((item) => `<article class="reveal"><b>${escapeHtml(item.title)}</b><span>${escapeHtml(item.text)}</span></article>`).join('')}
-          </div>
-          <div class="name-row">
-            ${FEATURED_IDS.map((id) => {
-              const plan = planById(id)!;
-              const stats = planStats(plan);
-              return `<article class="reveal"><span class="badge ${plan.level === 'Beginner' ? 'flat' : plan.level === 'Advanced' ? 'mountain' : 'hilly'}">${plan.level}</span><h3>${escapeHtml(plan.name)}</h3><p>${escapeHtml(plan.who)} ${stats.weeks} weeks, ${escapeHtml(stats.hoursLabel.toLowerCase())}.</p><a href="/training-plans#${plan.id}">See the weeks</a></article>`;
-            }).join('')}
-          </div>
-          <p class="more-roads reveal"><a class="btn primary" href="/training-plans">See all ${PLANS.length} training plans</a></p>
-        </div>
-      </section>
-      <section class="site-section" id="worlds">
-        <div class="site-wrap">
-          <p class="eyebrow reveal">The roads</p>
-          <h2 class="reveal">Pick how hard you want today to be</h2>
-          <p class="section-lead reveal">Every road has a difficulty. Some days you want an easy spin. Some days you want a long climb. You choose before you start.</p>
-          <div class="name-row">
-            <article class="reveal"><span class="badge flat">Flat</span><h3>Easy spinning</h3><p>Almost no climbing. Hold a steady pace for as long as you like.</p></article>
-            <article class="reveal"><span class="badge hilly">Hilly</span><h3>Short climbs</h3><p>The road goes up and down. Hard work, then a chance to recover.</p></article>
-            <article class="reveal"><span class="badge mountain">Mountain</span><h3>Long climbs</h3><p>Big hills that take a while. Your trainer gets heavy on the way up.</p></article>
-            <article class="reveal"><span class="badge epic">Epic</span><h3>The hardest</h3><p>The longest climbs in the game, for a day when you want the biggest challenge.</p></article>
-          </div>
-          <p class="more-roads reveal">${ROUTES.length} roads in all: coasts, lakes, hills and high mountains, plus the valleys career races are ridden on. Pick the difficulty, then you ride.</p>
-        </div>
-      </section>
-      <section class="site-section site-section-alt" id="ride">
-        <div class="site-wrap">
-          <p class="eyebrow reveal">While you ride</p>
-          <h2 class="reveal">If the road goes up, pedaling gets harder</h2>
-          <div class="spec">
-            <article class="reveal">${icon('peak')}<div><b>Your trainer follows the road</b><span>Uphill gets heavy. Downhill gets light. You can make the hills feel easier. Your time still uses the slope of the road, so an easier feel does not change the result.</span></div></article>
-            <article class="reveal">${icon('arch')}<div><b>You can see each climb</b><span>A green arch means a climb is starting. A red arch means you reached the top. You always know where you are on the hill.</span></div></article>
-            <article class="reveal">${icon('jersey')}<div><b>Make the rider yours</b><span>Pick the colours of your jersey, bike, helmet and shoes. That is the rider you see on the road, and it stays on your account.</span></div></article>
-            <article class="reveal">${icon('file')}<div><b>The ride is saved</b><span>When you finish, you get time, distance, climbing and power. Download a FIT file if you want the ride on Strava or Garmin.</span></div></article>
-          </div>
-        </div>
-      </section>
-      <section class="career-band" id="career">
-        <div class="site-wrap">
-          <p class="eyebrow reveal">Career</p>
-          <h2 class="reveal">Lead the team. The trainer is your engine.</h2>
-          <p class="section-lead reveal">Pick a Continental team and a season of one-day races and stage races. You choose the start list. Teammates ride for you. The bunch stays together until the last climb, then the best riders open a gap. France Tour, Italy Tour and Spanish Tour use yellow, pink and red. Points, mountains and the young rider each have a jersey. At the end of the year, the offers depend on your CYB points.</p>
-          <ol class="career-steps">
-            <li class="reveal"><span>01</span> Choose a team and how hard the bunch rides</li>
-            <li class="reveal"><span>02</span> Tick the races you will start</li>
-            <li class="reveal"><span>03</span> Tell your teammates the pace</li>
-            <li class="reveal"><span>04</span> Sign a contract for next year</li>
-          </ol>
-        </div>
-      </section>
-      <section class="site-section" id="trainers">
-        <div class="site-wrap trainer-plain reveal">
-          <div>
-            <p class="eyebrow">The setup</p>
-            <h2>You already have what you need</h2>
-            <p class="section-lead">A smart trainer, Chrome or Edge on a Mac or Windows computer, and a free account. Wake the trainer, close other apps that use it, and connect it from the top bar. Sign up with email or Google. There is no app to install and nothing to pay each month.</p>
-            <div class="logo-row">
-              <span class="logo-plate"><img src="${wahooLogo}" alt="Wahoo" /></span>
-              <span class="logo-plate"><img src="${eliteLogo}" alt="Elite" /></span>
-              <span class="logo-plate"><img src="${sarisLogo}" alt="Saris" /></span>
-              <span class="logo-plate"><img src="${garminLogo}" alt="Garmin" /></span>
-              <span class="logo-plate"><img src="${tacxLogo}" alt="Tacx" /></span>
-            </div>
-            <p class="fine">These connect over Bluetooth FTMS. Older Tacx trainers that only speak FE-C connect too. An ANT+-only trainer will not appear. iPhone and iPad cannot pair from the browser.</p>
-          </div>
-        </div>
-      </section>
-      <section class="site-section site-section-alt" id="strava">
-        <div class="site-wrap strava-block">
-          <div>
-            <p class="eyebrow reveal">After the ride</p>
-            <h2 class="reveal">Take the ride to Strava</h2>
-            <p class="section-lead reveal">Finish a ride and download a .FIT file. Upload that file on Strava. The ride shows up there with your time, distance and power.</p>
-            <ol class="strava-steps">
-              <li class="reveal"><span>01</span><div><b>Finish the ride</b><span>The result stays on your account.</span></div></li>
-              <li class="reveal"><span>02</span><div><b>Download .FIT</b><span>On the result screen, or later in Analytics.</span></div></li>
-              <li class="reveal"><span>03</span><div><b>Upload it on Strava</b><span>You pick the file on Strava. The same file works on Garmin Connect.</span></div></li>
-            </ol>
-          </div>
-          <div class="strava-mark reveal">
-            <img src="${stravaLogo}" alt="Strava" />
-          </div>
-        </div>
-      </section>
-      <section class="site-section" id="faq">
-        <div class="site-wrap">
-          <p class="eyebrow reveal">FAQ</p>
-          <h2 class="reveal">Questions before you ride</h2>
-          <div class="faq">
-            <details class="reveal">
-              <summary>Is CycleBuddy free?</summary>
-              <p>Yes. Create an account and ride. There is no subscription and nothing to pay each month.</p>
-            </details>
-            <details class="reveal">
-              <summary>What do I need to start?</summary>
-              <p>A smart trainer, and Chrome or Edge on a Mac or Windows computer. Sign up with email or Google. There is no app to install.</p>
-            </details>
-            <details class="reveal">
-              <summary>Which trainers work?</summary>
-              <p>Trainers that speak Bluetooth FTMS, including Wahoo, Elite, Saris, Garmin and Tacx. Older Tacx trainers that use FE-C connect too. An ANT+-only trainer will not appear. iPhone and iPad cannot pair from the browser.</p>
-            </details>
-            <details class="reveal">
-              <summary>Can I try it without a trainer?</summary>
-              <p>Yes. Choose Virtual trainer in the top bar and change your power with the arrow keys.</p>
-            </details>
-            <details class="reveal">
-              <summary>Are the climbs real places?</summary>
-              <p>No. The roads are made for the game. You pick how hard the day is: flat, hilly, mountain or epic.</p>
-            </details>
-            <details class="reveal">
-              <summary>What is the difference between the modes?</summary>
-              <p>Free ride is your own pace, for as long as you want. A hill-climb is one race up one hill against AI riders. Training plans are weeks of workouts at a percent of your FTP. Career is a season: you lead a team, pick the races, and the results stay on this computer.</p>
-            </details>
-            <details class="reveal">
-              <summary>Can I save the ride?</summary>
-              <p>Yes. Finished rides stay on your account. You can also download a FIT file for Strava or Garmin.</p>
-            </details>
-          </div>
-        </div>
-      </section>
-      <section class="cta-band">
-        <div class="site-wrap cta-inner">
-          <div>
-            <p class="eyebrow">yourcyclebuddy.com</p>
-            <h2>Create a free account and ride</h2>
-            <p class="section-lead">Connect the trainer you already own, pick an easy road or a hard climb, and start.</p>
-          </div>
-          <div class="hero-actions" id="cta-actions"></div>
-        </div>
-      </section>
-      `}
-      <footer class="site-footer">
-        <div class="site-wrap footer-row">
-          ${brandLogo()}
-          <span>yourcyclebuddy.com</span>
-          <span>Browser indoor cycling. No subscription.</span>
-        </div>
-      </footer>
+      <main id="main">${main}</main>
+      ${footerHtml()}
     </div>
     <div id="auth" class="auth-layer hidden">
       <div class="auth-card glass" role="dialog" aria-modal="true" aria-labelledby="auth-title">
@@ -515,16 +428,37 @@ function pageHtml(kind: 'home' | 'training'): string {
           <p id="auth-error" class="auth-error"></p>
           <button class="btn primary" id="auth-submit" type="submit">Sign in</button>
         </form>
-        <button class="auth-switch" id="auth-switch" type="button">New here? Create an account</button>
-      </div>
-    </div>
-    <div id="site-loading" role="status" aria-label="page is loading... it can take up to 10 seconds">
-      <div class="brand boot-logo" id="boot-logo">${brandLogo()}</div>
-      <div class="boot-status" id="boot-status">
-        <p>page is loading... it can take up to 10 seconds</p>
-        <div class="load-line" aria-hidden="true"><span></span></div>
+        <p class="auth-terms">By creating an account you agree to the <a href="/terms">Terms</a> and the <a href="/privacy">Privacy Policy</a>.</p>
+        <button class="auth-switch" id="auth-switch" type="button">New here? Create a free account</button>
       </div>
     </div>`;
+}
+
+function footerHtml(): string {
+  const legal = LEGAL_PAGES.map((p) => `<li><a href="/${p.slug}">${p.title}</a></li>`).join('');
+  return `
+    <footer class="site-footer">
+      <div class="site-wrap footer-grid">
+        <div class="footer-brand">
+          ${brandLogo()}
+          <p>Ride the real climbs on your smart trainer, in your browser.</p>
+        </div>
+        <nav aria-label="The game"><p>The game</p><ul>
+          <li><a href="/#climbs">Real climbs</a></li><li><a href="/#routes">Real routes</a></li><li><a href="/#career">Career</a></li>
+          <li><a href="/training-plans">Training plans</a></li><li><a href="/#pricing">Pricing</a></li><li><a href="/#faq">FAQ</a></li>
+        </ul></nav>
+        <nav aria-label="Legal"><p>Legal</p><ul>${legal}</ul></nav>
+        <div><p>Contact</p><ul><li><a href="mailto:${BUSINESS.email}">${BUSINESS.email}</a></li></ul></div>
+      </div>
+      <div class="site-wrap footer-business">
+        <span>${escapeHtml(BUSINESS.name)}</span>
+        <span>${escapeHtml(BUSINESS.address)}</span>
+        <span>Registration no. ${escapeHtml(BUSINESS.registrationNo)}</span>
+        <span>Tax no. ${escapeHtml(BUSINESS.taxNo)}</span>
+        <span>${escapeHtml(BUSINESS.vat)}</span>
+        <span>Map data &copy; OpenStreetMap contributors</span>
+      </div>
+    </footer>`;
 }
 
 async function mountGoogle(clientId: string, showError: (message: string) => void): Promise<void> {
@@ -589,97 +523,56 @@ function loadScript(src: string): Promise<void> {
   });
 }
 
-type BootPhase = 'center' | 'flying' | 'done';
-let bootPhase: BootPhase = 'center';
-
-function placeBootLogo(fly: boolean): void {
-  const boot = document.getElementById('boot-logo');
-  const brand = document.querySelector('.site-nav .brand');
-  const status = document.getElementById('boot-status');
-  if (!(boot instanceof HTMLElement) || !(brand instanceof HTMLElement)) return;
-  const box = brand.getBoundingClientRect();
-  if (box.width < 1) return;
-  const fitted = Math.min(2.8, (window.innerWidth - 40) / box.width);
-  const scale = fly ? 1 : Math.max(1.35, fitted);
-  const x = fly ? box.left : (window.innerWidth - box.width * scale) / 2;
-  const y = fly ? box.top : (window.innerHeight - box.height * scale) / 2;
-  boot.style.transition = fly ? 'transform .85s cubic-bezier(.22,.7,.2,1)' : 'none';
-  boot.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
-  if (!(status instanceof HTMLElement)) return;
-  if (fly) {
-    status.classList.add('leave');
-    return;
-  }
-  const bottom = y + box.height * scale;
-  const height = status.offsetHeight || 64;
-  const top = Math.min(window.innerHeight - height - 16, bottom + 28);
-  status.style.top = `${Math.max(16, top)}px`;
-}
-
-function finishBoot(): void {
-  if (bootPhase !== 'center') return;
-  const loading = document.getElementById('site-loading');
-  const boot = document.getElementById('boot-logo');
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reduce || !(boot instanceof HTMLElement)) {
-    bootPhase = 'done';
-    loading?.classList.add('hidden');
-    document.documentElement.classList.remove('site-booting');
-    return;
-  }
-  bootPhase = 'flying';
-  document.documentElement.classList.add('site-reveal');
-  loading?.classList.add('leave');
-  placeBootLogo(true);
-  let settled = false;
-  const settle = () => {
-    if (settled) return;
-    settled = true;
-    bootPhase = 'done';
-    loading?.classList.add('hidden');
-    document.documentElement.classList.remove('site-booting');
-  };
-  boot.addEventListener('transitionend', (event) => {
-    if (event.propertyName === 'transform') settle();
-  });
-  window.setTimeout(settle, 1100);
-}
-
 function afterFirstPaint(run: () => void): void {
   requestAnimationFrame(() => {
-    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 500 });
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 800 });
     else window.setTimeout(run, 50);
   });
 }
 
+/** Where the hero camera sits on the hero climb: the bend of the Free ride "Real climbs" picture. */
+const HERO_KM = 5.55;
+/** Where it looks: up the bends above. */
+const HERO_LOOK_KM = 6.1;
+
 async function loadWorld(canvas: HTMLCanvasElement): Promise<void> {
-  const [{ World }, { excerptRoute, getRoute }, { TEAMS, teamColors }, { BRAND_IDS }] = await Promise.all([
+  const [{ World }, { getRoute }, { ensureTrack, realClimbRoute }, { REAL_CLIMB_MAP }, { loadRouteTerrain }, { loadRealObjects }, { preloadPropAssets }, { TEAMS, teamColors }, { BRAND_IDS }] = await Promise.all([
     import('../world/world'),
     import('../routes/route'),
+    import('../routes/real/build'),
+    import('../routes/real/data'),
+    import('../routes/real/terrain'),
+    import('../routes/real/objects'),
+    import('../world/propAssets'),
     import('../ai/names'),
     import('../world/bikes'),
   ]);
-  const loading = document.getElementById('site-loading') as HTMLElement;
-  const full = getRoute(getRouteDef('cielo'));
-  // The camera looks straight down this alley. Keep that road, leave out the loop
-  // behind the camera, and stop the horizon at 11 km.
-  const anchorFull = (full.climbs[0]?.start ?? 1000) - 1000;
-  const cut = excerptRoute(full, anchorFull - 700, anchorFull + 15000);
-  const route = cut.route;
-  const anchor = anchorFull - cut.from;
-  const world = new World(route, canvas, null, 'high', 'golden', {
-    riderCapacity: 16,
-    corridor: true,
-    terrain: { viewDistance: 11000, splitDistance: 1500, lod0Distance: 600, treeDensity: 0.75, treeDistance: 1500 },
-  });
-  world.setShowcase(anchor);
+  const climb = REAL_CLIMB_MAP.get(HERO_CLIMB);
+  if (!climb) return;
+  await ensureTrack(climb.id);
+  const route = getRoute(realClimbRoute(climb));
+  await Promise.all([loadRouteTerrain(route), preloadPropAssets(), loadRealObjects(route)]);
+  const anchor = route.wrap(HERO_KM * 1000);
+  const world = new World(route, canvas, null, 'high', 'golden', { riderCapacity: 16 });
+  // The frame of the Free ride "Real climbs" picture (src/routes/CLAUDE.md): 30 m back down the road,
+  // 23 m above it, looking up the bends at km 6.1. It drifts a few metres so the picture breathes.
+  world.holdPreview(anchor);
   world.setTrafficEnabled(false);
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const eye = route.place(route.wrap(anchor - 30), 0);
+  const aim = route.place(route.wrap(HERO_LOOK_KM * 1000), 0);
+  const rightX = -eye.tz;
+  const rightZ = eye.tx;
+  const frame = (t: number) => {
+    const side = Math.sin(t * 0.09) * 5;
+    const lift = Math.sin(t * 0.07 + 0.6) * 2;
+    world.holdFrame(eye.x + rightX * side, eye.y + 23 + lift, eye.z + rightZ * side, aim.x, aim.y - 18, aim.z);
+  };
+  frame(0);
   const rng = mulberry32(5505);
   const pool = 12;
-  // Camera sits about 28–36 m behind the anchor. Riders are born just behind it, and dropped once they are a speck.
-  const bornAt = anchor - 50;
-  const hideAt = anchor + 145;
+  // Riders are born just below the frame and dropped above the bends it looks at.
+  const bornAt = anchor - 45;
+  const hideAt = route.wrap(HERO_LOOK_KM * 1000 + 260);
   const dress = (): RiderColors => {
     const team = TEAMS[Math.floor(rng() * TEAMS.length)];
     const colors = teamColors(team, rng);
@@ -690,37 +583,39 @@ async function loadWorld(canvas: HTMLCanvasElement): Promise<void> {
   world.setRiderColors(kits);
   world.resize();
   const poses: RiderPose[] = kits.map(() => ({ ...blankPose() }));
-  const slots = kits.map(() => ({ s: bornAt, speed: 7, lat: 0.4, alive: false, phase: 0 }));
+  const slots = kits.map(() => ({ s: bornAt, speed: 4.5, lat: 0.4, alive: false, phase: 0 }));
 
   const spawnGroup = (lead: number) => {
     const free = slots.map((slot, i) => (slot.alive ? -1 : i)).filter((i) => i >= 0);
     if (!free.length) return;
-    const count = Math.min(free.length, rng() < 0.48 ? 1 : rng() < 0.8 ? 2 : 3);
-    const speed = 6.2 + rng() * 2.2;
-    const lane = (rng() - 0.5) * 1.4;
+    const count = Math.min(free.length, rng() < 0.45 ? 1 : rng() < 0.8 ? 2 : 3);
+    // Climbing speed on a 9 % road.
+    const speed = 4 + rng() * 1.4;
+    const lane = (rng() - 0.5) * 1.2;
     for (let k = 0; k < count; k++) {
       const i = free[k];
       const slot = slots[i];
       slot.alive = true;
-      slot.speed = speed + (rng() - 0.5) * 0.4;
-      slot.lat = lane + (k - (count - 1) / 2) * (0.75 + rng() * 0.3);
-      slot.s = lead - k * (3.4 + rng() * 2.2);
+      slot.speed = speed + (rng() - 0.5) * 0.3;
+      slot.lat = lane + (k - (count - 1) / 2) * (0.7 + rng() * 0.3);
+      slot.s = lead - k * (2.6 + rng() * 1.6);
       slot.phase = rng() * Math.PI * 2;
       world.riders.setRiderColors(i, dress());
     }
   };
-  // Two riders are already in the alley, far enough apart that the road is not empty.
   const open = (i: number, s: number, lat: number) => {
     const slot = slots[i];
     slot.alive = true;
     slot.s = s;
-    slot.speed = 6.6 + rng() * 1.2;
+    slot.speed = 4.2 + rng() * 1;
     slot.lat = lat;
     slot.phase = rng() * Math.PI * 2;
   };
-  open(0, anchor + 12, 0.4);
-  open(1, anchor + 46, -0.25);
-  let spawnIn = 3;
+  open(0, anchor + 60, 0.35);
+  open(1, anchor + 210, -0.2);
+  open(2, anchor + 214, 0.5);
+  open(3, anchor + 420, 0.1);
+  let spawnIn = 4;
   let crank = 0;
 
   const hero = document.querySelector('.hero');
@@ -733,42 +628,45 @@ async function loadWorld(canvas: HTMLCanvasElement): Promise<void> {
   window.addEventListener('resize', () => world.resize());
 
   const started = performance.now();
+  let shown = false;
   let last = started;
   const loop = (now: number) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    const showingLoader = !loading.classList.contains('hidden');
-    if (!reduce) {
-      crank += dt * 9.2;
+    if (heroOn) {
+      crank += dt * 6.4;
       spawnIn -= dt;
-      const covered = slots.some((slot) => slot.alive && slot.s > anchor - 70);
+      const covered = slots.some((slot) => slot.alive && slot.s < anchor + 120);
       if (spawnIn <= 0 || !covered) {
         spawnGroup(bornAt);
-        spawnIn = 4.5 + rng() * 3.5;
+        spawnIn = 6 + rng() * 5;
       }
-    }
-    poses.forEach((pose, i) => {
-      const slot = slots[i];
-      if (!slot.alive) {
-        pose.visible = false;
-        return;
+      poses.forEach((pose, i) => {
+        const slot = slots[i];
+        if (!slot.alive) {
+          pose.visible = false;
+          return;
+        }
+        slot.s += slot.speed * dt;
+        if (slot.s > hideAt) {
+          slot.alive = false;
+          pose.visible = false;
+          return;
+        }
+        world.poseAt(slot.s, slot.lat, pose);
+        pose.crank = crank + slot.phase;
+        pose.wheel = (slot.s / 0.34) % (Math.PI * 2);
+        pose.effort = 0.55;
+        pose.visible = true;
+      });
+      frame((now - started) / 1000);
+      world.update(dt, anchor, 0, poses);
+      if (!shown && ((world.loadProgress > 0.85 && now - started > 1200) || now - started > 25000)) {
+        shown = true;
+        document.documentElement.classList.add('hero-live-on');
+        const caption = document.getElementById('hero-live');
+        if (caption) caption.hidden = false;
       }
-      if (!reduce) slot.s += slot.speed * dt;
-      if (slot.s > hideAt) {
-        slot.alive = false;
-        pose.visible = false;
-        return;
-      }
-      world.poseAt(slot.s, slot.lat, pose);
-      pose.crank = crank + slot.phase;
-      pose.wheel = (slot.s / 0.34) % (Math.PI * 2);
-      pose.effort = 0.12;
-      pose.visible = true;
-    });
-    if (heroOn || showingLoader) world.update(dt, anchor, 0, poses);
-    if (showingLoader) {
-      const progress = world.loadProgress;
-      if ((progress > 0.7 && now - started > 800) || now - started > 20000) finishBoot();
     }
     requestAnimationFrame(loop);
   };

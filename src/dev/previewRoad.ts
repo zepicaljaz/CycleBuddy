@@ -7,7 +7,10 @@ import { loadRouteTerrain } from '../routes/real/terrain';
 import { loadRealObjects } from '../routes/real/objects';
 import type { TimeOfDay } from '../world/atmosphere';
 import { QUALITY } from '../world/graphics';
+import { TEAMS, teamColors } from '../ai/names';
+import { mulberry32 } from '../util/math';
 import { preloadPropAssets } from '../world/propAssets';
+import type { RiderPose } from '../world/riders';
 import { World } from '../world/world';
 
 /**
@@ -16,6 +19,10 @@ import { World } from '../world/world';
  *   /preview.html?scene=road&id=<trackId or loop id>&km=<km>&look=<ahead|back|left|right|up-slope|down-slope>
  *     &h=<camera height above the road, m, default 1.7>&off=<m right of the centre line, default 0>
  *     &pitch=<deg, added to the look's own tilt>&t=<morning|noon|golden|overcast, default noon>
+ *     &riders=<km,km,…> riders standing on the road at those distances (the homepage pictures, scripts/site-shots.json)
+ *     &back=<m>&aim=<km>&drop=<m> an elevated camera: `back` metres down the road from km, `h` above it, looking at the
+ *       road at km `aim`, `drop` metres below it (the Free ride "Real climbs" picture is back=30 h=23 aim=6.1 drop=18 on Giau km 5.55)
+ *     &save=<url> once ready, POST the frame as a JPEG to that url (scripts/site-shots.mjs receives it)
  *
  * Builds the world the way the ride does (app.ts mountWorld: realClimbRoute → loadRouteTerrain → World),
  * without trainer, session or HUD. Always the High preset at pixel ratio 1 with no traffic, so two shots
@@ -61,19 +68,37 @@ const route = getRoute(def);
 await Promise.all([loadRouteTerrain(route), preloadPropAssets(), loadRealObjects(route)]);
 
 const time = (params.get('t') as TimeOfDay) || 'noon';
-const world = new World(route, canvas, null, 'high', time);
+const riderKm = (params.get('riders') ?? '').split(',').map(Number).filter((v) => Number.isFinite(v) && v > 0);
+const world = new World(route, canvas, null, 'high', time, { riderCapacity: Math.max(1, riderKm.length) });
 // Fixed pixel ratio 1 (the High preset caps at 1.5 on a retina screen), so every shot has the same pixels.
 world.graphicsRef.setQuality({ ...QUALITY.high, pixelRatio: 1 });
 world.setTrafficEnabled(false);
 world.resize();
 const buildMs = performance.now() - t0;
 
+// Riders on the road for the homepage pictures, in team kits, mid pedal stroke.
+const riderPoses: RiderPose[] = [];
+if (riderKm.length) {
+  const rng = mulberry32(2026);
+  world.setRiderColors(riderKm.map(() => teamColors(TEAMS[Math.floor(rng() * TEAMS.length)], rng)));
+  riderKm.forEach((rk, i) => {
+    const pose: RiderPose = { x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0, crank: 0, wheel: 0, effort: 0.6, visible: true };
+    world.poseAt(route.wrap(rk * 1000), i % 2 ? -0.5 : 0.45, pose);
+    pose.crank = rng() * Math.PI * 2;
+    pose.wheel = rng() * Math.PI * 2;
+    pose.effort = 0.6;
+    pose.visible = true;
+    riderPoses.push(pose);
+  });
+}
+
 let look = (params.get('look') as Look) || 'ahead';
 const km = Number(params.get('km') ?? 1);
 const h = Number(params.get('h') ?? 1.7);
 const lat = Number(params.get('off') ?? 0);
 const s = route.wrap(km * 1000);
-const here = route.place(s, lat);
+const back = Number(params.get('back') ?? 0);
+const here = route.place(route.wrap(s - back), lat);
 const ground = lat === 0 ? here.y : Math.max(here.y, world.field.heightAt(here.x, here.z));
 const pos = new THREE.Vector3(here.x, ground + h, here.z);
 
@@ -104,6 +129,13 @@ function lookDirection(): { dx: number; dz: number; tilt: number } {
 }
 const target = new THREE.Vector3();
 function aim(): void {
+  if (params.has('aim')) {
+    const at = route.place(route.wrap(Number(params.get('aim')) * 1000), 0);
+    target.set(at.x, at.y - Number(params.get('drop') ?? 0), at.z);
+    world.holdPreview(s);
+    world.holdFrame(pos.x, pos.y, pos.z, target.x, target.y, target.z);
+    return;
+  }
   const dir = lookDirection();
   const tilt = dir.tilt + THREE.MathUtils.degToRad(Number(params.get('pitch') ?? 0));
   target.set(pos.x + dir.dx * 100 * Math.cos(tilt), pos.y + 100 * Math.sin(tilt), pos.z + dir.dz * 100 * Math.cos(tilt));
@@ -147,7 +179,7 @@ let last = performance.now();
 function frame(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  world.update(dt, s, lat, []);
+  world.update(dt, s, lat, riderPoses);
   const elapsed = now - t0;
   const done = terrain.ready && terrain.progress >= 1 && terrain.inflight.size === 0;
   stable = done ? stable + 1 : 0;
@@ -164,6 +196,9 @@ function frame(now: number) {
       timedOut: stable < STABLE_FRAMES,
     };
     win.__viewReady = true;
+    const save = params.get('save');
+    // The frame is drawn in this same animation frame, so the canvas still holds it.
+    if (save) canvas.toBlob((blob) => { if (blob) void fetch(save, { method: 'POST', body: blob }).then(() => (hud.textContent = 'saved')); }, 'image/jpeg', 0.84);
   }
   if (params.has('hud')) hud.textContent = `${id} km ${km} ${look}  chunks ${terrain.live.size} ${(terrain.progress * 100).toFixed(0)}%${win.__viewReady ? '  ready' : ''}`;
   requestAnimationFrame(frame);

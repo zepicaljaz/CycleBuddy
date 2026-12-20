@@ -94,7 +94,7 @@ For consumers, **VAT inside** is the normal, clearer choice.
 > Renews every month. Cancel any time in your account; you keep Premium until the end of the
 > period you paid for. 14 days free first.
 >
-> Works in Chrome and Edge on Windows, macOS, Linux and Android. Not on iPhone or iPad yet.
+> Works in Chrome and Edge on a Mac or Windows computer with Bluetooth. Not on iPhone or iPad yet.
 
 ## Pricing page layout
 

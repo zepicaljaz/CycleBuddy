@@ -1,0 +1,29 @@
+{
+  "_about": "Homepage pictures (node scripts/site-shots.mjs), rendered by the game's road preview. Climbs (public/site/climbs): km = route distance where the camera's road point is; back = metres down the road from there; h = metres above the road; aim = the km it looks at, drop = metres below the road there. Routes (public/site/routes): the route card view, h metres above the road at km, looking ahead, tilted by pitch degrees. riders = km where riders stand; t = time of day (default golden).",
+  "climbs": [
+    { "id": "alpe-dhuez-bourg-doisans", "km": 12.05, "back": 18, "h": 7, "aim": 12.15, "drop": 1, "riders": [ 12.08, 12.09, 12.105, 12.125, 12.17 ] },
+    { "id": "ventoux-bedoin", "km": 20.5, "back": 18, "h": 7, "aim": 20.6, "drop": 1, "riders": [ 20.506, 20.514, 20.526, 20.542, 20.575 ] },
+    { "id": "tourmalet-luz", "km": 17.2, "back": 18, "h": 7, "aim": 17.3, "drop": 1, "riders": [ 17.206, 17.214, 17.226, 17.242, 17.275 ] },
+    { "id": "galibier-valloire", "km": 16.8, "back": 18, "h": 7, "aim": 16.9, "drop": 1, "riders": [ 16.806, 16.814, 16.826, 16.842, 16.875 ] },
+    { "id": "madeleine-la-chambre", "km": 12.33, "back": 18, "h": 7, "aim": 12.43, "drop": 1, "riders": [ 12.36, 12.37, 12.385, 12.405, 12.45 ] },
+    { "id": "stelvio-prato", "km": 17.49, "back": 18, "h": 7, "aim": 17.59, "drop": 1, "riders": [ 17.496, 17.504, 17.516, 17.532, 17.565 ] },
+    { "id": "giau-selva", "km": 8.6, "back": 18, "h": 7, "aim": 8.7, "drop": 1, "riders": [ 8.606, 8.614, 8.626, 8.642, 8.675 ] },
+    { "id": "gavia-ponte-di-legno", "km": 16.44, "back": 34, "h": 15, "aim": 16.5, "drop": 4, "riders": [ 16.41, 16.42, 16.435, 16.455, 16.49 ] },
+    { "id": "tre-cime-misurina", "km": 6.0, "back": 18, "h": 7, "aim": 6.1, "drop": 1, "riders": [ 6.006, 6.014, 6.026, 6.042, 6.075 ] },
+    { "id": "angliru-la-vega", "km": 10.56, "back": 18, "h": 7, "aim": 10.66, "drop": 1, "riders": [ 10.566, 10.574, 10.586, 10.602, 10.635 ] },
+    { "id": "vrsic-kranjska-gora", "km": 4.5, "back": 18, "h": 7, "aim": 4.6, "drop": 1, "riders": [ 4.506, 4.514, 4.526, 4.542, 4.575 ] },
+    { "id": "mangart-log-pod-mangartom", "km": 14.0, "back": 18, "h": 7, "aim": 14.1, "drop": 1, "riders": [ 14.006, 14.014, 14.026, 14.042, 14.075 ] },
+    { "id": "krvavec-cerklje", "km": 4.49, "back": 18, "h": 7, "aim": 4.59, "drop": 1, "riders": [ 4.496, 4.504, 4.516, 4.532, 4.565 ] }
+  ],
+  "routes": [
+    { "id": "cheddar-levels", "km": 0.6, "h": 45, "pitch": -14, "riders": [ 0.75, 0.76, 0.775, 0.79, 0.82 ] },
+    { "id": "col-de-vence", "km": 10.85, "h": 30, "pitch": -10, "riders": [ 11.0, 11.01, 11.025, 11.04, 11.07 ] },
+    { "id": "els-angels", "km": 28.9, "h": 60, "pitch": -14, "riders": [ 29.1, 29.11, 29.125, 29.14, 29.17 ] },
+    { "id": "ghisallo", "km": 11.94, "h": 30, "pitch": -10, "riders": [ 12.09, 12.1, 12.115, 12.13, 12.16 ] },
+    { "id": "lake-annecy", "km": 11.26, "h": 30, "pitch": -10, "riders": [ 11.41, 11.42, 11.435, 11.45, 11.48 ] },
+    { "id": "old-la-honda", "km": 8.08, "h": 30, "pitch": -10, "riders": [ 8.23, 8.24, 8.255, 8.27, 8.3 ] },
+    { "id": "sella-ronda", "km": 31.95, "h": 30, "pitch": -10, "riders": [ 32.1, 32.11, 32.125, 32.14, 32.17 ] },
+    { "id": "soller-valldemossa", "km": 16.14, "h": 30, "pitch": -10, "riders": [ 16.29, 16.3, 16.315, 16.33, 16.36 ] },
+    { "id": "vaals-three-countries", "km": 21.4, "h": 60, "pitch": -14, "riders": [ 21.6, 21.61, 21.625, 21.64, 21.67 ] }
+  ]
+}

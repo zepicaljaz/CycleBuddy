@@ -64,8 +64,8 @@ licence is ([`ATTRIBUTION.md`](../../ATTRIBUTION.md)).
 ## Help / FAQ page
 
 1. Which trainers work (FTMS and FE-C over Bluetooth), heart-rate straps.
-2. **Browsers: Chrome and Edge** on Windows, macOS, Linux, Android. Not Safari, not iPhone or
-   iPad. Say this first.
+2. **Browsers: Chrome and Edge** on a Mac or Windows computer with Bluetooth (what the game
+   supports). Not Safari, Firefox, iPhone or iPad. Say this first.
 3. What's free, what's Premium.
 4. How to cancel; refunds; what happens to my rides.
 5. Getting rides onto Strava or Garmin (FIT export).
