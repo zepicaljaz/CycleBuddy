@@ -171,12 +171,11 @@ const f1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
  * A climb's profile as race roadbooks draw it: each km filled in its gradient's colour, its % on
  * the km, height on the left. `data-km` on each piece lets the page point at it; the rider dot
  * (`.prider`) is moved along `.pline` by the page (src/site/home.ts, bindRide). `W` is the drawing's
- * width: the page draws it narrower on smaller screens, so the same text is bigger and the
- * profile taller (homePage.ts, profileWidth).
+ * width: the page draws it at the width it is shown (home.ts), so its text keeps its size; a
+ * narrow drawing is relatively taller, so the climb still reads as a climb.
  */
-export function climbProfileSvg(c: SiteClimb, W = 960): string {
-  // A phone's drawing (400 wide) is relatively taller, so the climb still reads as a climb.
-  const H = W > 400 ? 240 : 290;
+export function climbProfileSvg(c: SiteClimb, W = 720): string {
+  const H = Math.round(Math.max(170, Math.min(210, W * 0.27)));
   const left = 56;
   const right = 16;
   const top = 34;
@@ -246,8 +245,8 @@ export function outlineSvg(outline: number[], cls = 'road-outline', label = ''):
  * tops. `W` as for the climbs; drawn narrower than 800, a route with more than two climbs names
  * them without "Passo", "Col de" and the like, so the names fit side by side.
  */
-export function routeProfileSvg(r: SiteRoute, W = 960): string {
-  const H = 220;
+export function routeProfileSvg(r: SiteRoute, W = 720): string {
+  const H = Math.round(Math.max(160, Math.min(190, W * 0.24)));
   const left = 52;
   const right = 8;
   const top = 46;

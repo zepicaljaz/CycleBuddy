@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { REAL_CLIMBS } from '../src/routes/real/data';
 import { realRouteIds } from '../src/routes/real/loops';
-import { FREE_CLIMBS } from '../src/site/offer';
+import { FREE_CLIMBS, PLAN_FEATURES, PRICE_NOTES } from '../src/site/offer';
+import { pricingMain } from '../src/site/pricingPage';
 import { siteClimbs, siteRoutes } from '../src/site/roadsView';
 
 // The homepage's real climbs and routes (src/site): data in step with the game.
@@ -44,5 +45,17 @@ describe('homepage roads', () => {
   it('names no race or rider in its own copy', () => {
     const lines = siteClimbs().map((c) => c.line).join(' ');
     for (const word of ['Tour de France', 'Giro', 'Vuelta', 'Pantani', 'Coppi', 'Merckx', 'Zwift', 'Rouvy']) expect(lines).not.toContain(word);
+  });
+});
+
+describe('pricing page', () => {
+  it('compares every feature and says how paying works', () => {
+    const html = pricingMain();
+    const rows = PLAN_FEATURES.flatMap((group) => group.rows);
+    expect((html.match(/<th scope="row">/g) ?? []).length).toBe(rows.length);
+    for (const row of rows) expect(html).toContain(row.what.replace(/&/g, '&amp;'));
+    for (const note of PRICE_NOTES) expect(html).toContain(note.title);
+    // A feature in Free is in Premium too.
+    for (const row of rows) if (row.free) expect(row.premium, row.what).toBeTruthy();
   });
 });

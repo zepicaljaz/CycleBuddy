@@ -2,9 +2,10 @@ import { brandLogo } from '../brand';
 import { mulberry32 } from '../util/math';
 import type { RiderColors, RiderPose } from '../world/riders';
 import { authConfig, currentUser, signIn, signInWithGoogle, signOut, signUp, type AccountUser, type AuthConfig } from './auth';
-import { climbDetail, homeMain, HERO_CLIMB, PROFILE_BREAKS, routeDetail, seasonStripHtml } from './homePage';
+import { climbDetail, homeMain, HERO_CLIMB, routeDetail, seasonStripHtml } from './homePage';
 import { LEGAL_PAGES, legalMain, type LegalPage } from './legal';
 import { BUSINESS } from './offer';
+import { pricingMain } from './pricingPage';
 import { fmtInt, siteClimbs, siteRoutes, type SiteClimb, type SiteRoute } from './roadsView';
 import { bindTrainingCatalog, trainingMain } from './trainingPage';
 import './site.css';
@@ -18,12 +19,15 @@ interface GoogleIdentity {
   };
 }
 
-export type SiteKind = 'home' | 'training' | 'legal';
+export type SiteKind = 'home' | 'training' | 'pricing' | 'legal';
 
 export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Promise<void> {
   if (kind === 'training') {
     document.title = 'Training plans · CycleBuddy';
     setDescription('CycleBuddy training plans for every kind of rider. Weeks of workouts for FTP, sweet spot, climbing, sprinting, fondos, triathlon and masters.');
+  } else if (kind === 'pricing') {
+    document.title = 'Pricing · CycleBuddy';
+    setDescription(`CycleBuddy pricing. A free plan that stays free, and Premium for every real climb and route, every landscape, the whole Career season and every training plan.`);
   } else if (kind === 'legal' && legal) {
     document.title = `${legal.title} · CycleBuddy`;
     setDescription(legal.summary);
@@ -39,6 +43,7 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   root.innerHTML = pageHtml(kind, legal);
   bindTrainingCatalog(root);
   if (kind === 'home') bindHome(root);
+  if (kind === 'home' || kind === 'pricing') bindBilling(root);
 
   let user: AccountUser | null = null;
   let config: AuthConfig = { ready: false, googleClientId: '', message: '' };
@@ -238,7 +243,18 @@ function watchReveal(root: ParentNode): void {
   for (const node of nodes) observer.observe(node);
 }
 
-/** The climb and route pickers, the profile readout and rider, the billing switch, the season strip. */
+/** Premium's monthly/yearly switch (homePage.ts, pricePlans). */
+function bindBilling(root: HTMLElement): void {
+  root.querySelector('.billing')?.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-billing]') : null;
+    if (!button) return;
+    const which = button.dataset.billing;
+    for (const b of root.querySelectorAll<HTMLButtonElement>('[data-billing]')) b.setAttribute('aria-pressed', String(b === button));
+    for (const el of root.querySelectorAll<HTMLElement>('[data-show]')) el.hidden = el.dataset.show !== which;
+  });
+}
+
+/** The climb and route pickers, the profile readout and rider, the season strip. */
 function bindHome(root: HTMLElement): void {
   const climbs = siteClimbs();
   const routes = siteRoutes();
@@ -295,52 +311,47 @@ function bindHome(root: HTMLElement): void {
       return [`km ${(f * r.lengthKm).toFixed(1)}`, `${fmtInt(h)} m`];
     });
 
-  let stopClimb: (() => void) | null = null;
-  let climbId = climbs[0]?.id ?? '';
-  const showClimb = (id: string) => {
-    const c = climbs.find((item) => item.id === id);
-    if (!c || !climbPanel) return;
-    climbId = id;
-    stopClimb?.();
-    climbPanel.innerHTML = climbDetail(c);
-    climbPanel.setAttribute('aria-labelledby', `climb-tab-${id}`);
-    replay(climbPanel);
-    stopClimb = rideClimb(climbPanel, c);
+  // One panel (climbs or routes): draws the chosen road, its profile at the width it is shown at,
+  // and draws it again when that width changes by more than a little (a window resized, a phone turned).
+  const panel = <T extends { id: string }>(el: HTMLElement | null, list: T[], tabPrefix: string, html: (item: T, w: number) => string, ride: (el: HTMLElement, item: T) => () => void) => {
+    if (!el || !list[0]) return (_id: string) => {};
+    let current = list[0];
+    let width = 720;
+    let stop: (() => void) | null = null;
+    const shownWidth = () => Math.round(Math.max(300, Math.min(1000, el.querySelector('.road-profile')?.clientWidth || 720)));
+    const draw = (item: T, animate: boolean) => {
+      current = item;
+      stop?.();
+      width = shownWidth();
+      el.innerHTML = html(item, width);
+      // The profile's box can change once the new panel is laid out (the first draw): measure again.
+      if (Math.abs(shownWidth() - width) > 4) {
+        width = shownWidth();
+        el.innerHTML = html(item, width);
+      }
+      el.setAttribute('aria-labelledby', `${tabPrefix}${item.id}`);
+      if (animate) replay(el);
+      stop = ride(el, item);
+    };
+    draw(current, false);
+    let timer = 0;
+    new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (Math.abs(shownWidth() - width) / width > 0.06) draw(current, false);
+      }, 150);
+    }).observe(el);
+    return (id: string) => {
+      const item = list.find((entry) => entry.id === id);
+      if (item) draw(item, true);
+    };
   };
+  const showClimb = panel(climbPanel, climbs, 'climb-tab-', climbDetail, rideClimb);
   tabs(root.querySelector('#climbs .picker-strip'), 'data-climb', showClimb);
-  if (climbPanel && climbs[0]) stopClimb = rideClimb(climbPanel, climbs[0]);
-
-  let stopRoute: (() => void) | null = null;
-  let routeId = routes[0]?.id ?? '';
-  const showRoute = (id: string) => {
-    const r = routes.find((item) => item.id === id);
-    if (!r || !routePanel) return;
-    routeId = id;
-    stopRoute?.();
-    routePanel.innerHTML = routeDetail(r);
-    routePanel.setAttribute('aria-labelledby', `route-tab-${id}`);
-    replay(routePanel);
-    stopRoute = rideRoute(routePanel, r);
-  };
+  const showRoute = panel(routePanel, routes, 'route-tab-', routeDetail, rideRoute);
   tabs(root.querySelector('#routes .picker-strip'), 'data-route', showRoute);
-  if (routePanel && routes[0]) stopRoute = rideRoute(routePanel, routes[0]);
-  // The screen crossed a width the profiles are drawn for (a phone turned on its side): draw them again.
-  for (const max of PROFILE_BREAKS) {
-    window.matchMedia(`(max-width: ${max}px)`).addEventListener('change', () => {
-      showClimb(climbId);
-      showRoute(routeId);
-    });
-  }
 
   for (const el of root.querySelectorAll<HTMLElement>('.picker')) bindPicker(el, reduce);
-
-  root.querySelector('.billing')?.addEventListener('click', (event) => {
-    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-billing]') : null;
-    if (!button) return;
-    const which = button.dataset.billing;
-    for (const b of root.querySelectorAll<HTMLButtonElement>('[data-billing]')) b.setAttribute('aria-pressed', String(b === button));
-    for (const el of root.querySelectorAll<HTMLElement>('[data-show]')) el.hidden = el.dataset.show !== which;
-  });
 
   // The season strip needs the career calendar, which pulls in the route builder: load it after the page is up.
   afterFirstPaint(() => {
@@ -505,9 +516,9 @@ function bindRide(panel: HTMLElement, outline: number[], seconds: number, reduce
 }
 
 function pageHtml(kind: SiteKind, legal?: LegalPage): string {
-  const here = (path: string) => (kind === 'training' && path === '/training-plans' ? ' aria-current="page"' : '');
+  const here = (path: string) => ((kind === 'training' && path === '/training-plans') || (kind === 'pricing' && path === '/pricing') ? ' aria-current="page"' : '');
   const anchor = (hash: string) => (kind === 'home' ? hash : `/${hash}`);
-  const main = kind === 'training' ? trainingMain() : kind === 'legal' && legal ? legalMain(legal) : homeMain();
+  const main = kind === 'training' ? trainingMain() : kind === 'pricing' ? pricingMain() : kind === 'legal' && legal ? legalMain(legal) : homeMain();
   return `
     <a class="skip-link" href="#main">Skip to the content</a>
     <div class="site-page">
@@ -518,7 +529,7 @@ function pageHtml(kind: SiteKind, legal?: LegalPage): string {
           <a href="${anchor('#routes')}">Real routes</a>
           <a href="${anchor('#career')}">Career</a>
           <a href="/training-plans"${here('/training-plans')}>Training</a>
-          <a href="${anchor('#pricing')}">Pricing</a>
+          <a href="${kind === 'home' ? '#pricing' : '/pricing'}"${here('/pricing')}>Pricing</a>
           <a href="${anchor('#faq')}">FAQ</a>
         </nav>
         <div class="site-nav-actions" id="nav-actions"></div>
@@ -561,7 +572,7 @@ function footerHtml(): string {
         </div>
         <nav aria-label="The game"><p>The game</p><ul>
           <li><a href="/#climbs">Real climbs</a></li><li><a href="/#routes">Real routes</a></li><li><a href="/#career">Career</a></li>
-          <li><a href="/training-plans">Training plans</a></li><li><a href="/#pricing">Pricing</a></li><li><a href="/#faq">FAQ</a></li>
+          <li><a href="/training-plans">Training plans</a></li><li><a href="/pricing">Pricing</a></li><li><a href="/#faq">FAQ</a></li>
         </ul></nav>
         <nav aria-label="Legal"><p>Legal</p><ul>${legal}</ul></nav>
         <div><p>Contact</p><ul><li><a href="mailto:${BUSINESS.email}">${BUSINESS.email}</a></li></ul></div>

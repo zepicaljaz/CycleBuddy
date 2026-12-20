@@ -147,7 +147,7 @@ cyclebuddy/
 
 | File | What it does |
 |---|---|
-| `main.ts` | Entry point: the public site, or the game at `/play` |
+| `main.ts` | Entry point: the public site (homepage, `/pricing`, `/training-plans`, legal pages), or the game at `/play` |
 | `brand.ts` | The CycleBuddy logo markup |
 | `styles.css` | All game styles. The "Broadcast skin" section at the end styles the HUD, top bar, pause dialog and race brief |
 | `game/app.ts` | **The game.** Every screen (HTML strings), navigation, keys, the ride loop, results, Analytics wiring, top bar, pause dialog |
@@ -250,7 +250,7 @@ cyclebuddy/
 | `training/` | Plans, workouts, FTP test, progress ticks |
 | `analytics/` | The Analytics page, loaded only when opened: `metrics.ts` (load, fitness/fatigue/form, power curve, zones), `model.ts` (ride lists and totals), `view.ts` (the six pages), `charts.ts` (responsive charts), `shape.ts` (ride profile and power bars), `icons.ts` (line icons: ride kinds, units, actions). See `docs/ANALYTICS.md` |
 | `storage/` | IndexedDB with a memory fallback, account ride sync, FIT import/export, backups |
-| `site/` | The public pages, without the game: `home.ts` (starts every page: header, footer, sign-in dialog, the homepage's live 3D hero and its pickers), `homePage.ts` (the homepage sections), `roadsView.ts` (real climbs and routes: profiles in the gradient colours, outlines, their lines), `siteRoads.json` (outlines and route profiles, `scripts/site-roads.mjs`), `offer.ts` (prices, Free vs Premium, business details: one place for every page), `legal.ts` (Terms, Privacy, Cookies, Refunds, Health and safety, Credits), `trainingPage.ts`, `auth.ts`, `site.css`. Plan and decisions: `docs/launch/MARKETING_PAGE.md` |
+| `site/` | The public pages, without the game: `home.ts` (starts every page: header, footer, sign-in dialog, the homepage's live 3D hero and its pickers), `homePage.ts` (the homepage sections), `roadsView.ts` (real climbs and routes: profiles in the gradient colours, outlines, their lines), `siteRoads.json` (outlines and route profiles, `scripts/site-roads.mjs`), `offer.ts` (prices, Free vs Premium, business details: one place for every page), `pricingPage.ts` (`/pricing`: the whole Free vs Premium comparison), `legal.ts` (Terms, Privacy, Cookies, Refunds, Health and safety, Credits), `trainingPage.ts`, `auth.ts`, `site.css`. Plan and decisions: `docs/launch/MARKETING_PAGE.md` |
 | `audio/sound.ts` | Wind, freewheel, crowds, music (from `assets/audio/`) |
 | `assets/` | Music, real-road terrain grids, tree, rock, landmark, desert rock, vine, crop, farm-building, pylon and wind turbine models (`models/`, built by `scripts/blender/`) |
 | `dev/` | The `preview.html` model and world viewer (`entry.ts` picks the scene; `preview.ts` models, `previewWorld.ts` a world with riders, `previewRoad.ts` a fixed camera on a real road for screenshots, with riders and a save-to-file option for the homepage pictures). Dev only: not in the game build |

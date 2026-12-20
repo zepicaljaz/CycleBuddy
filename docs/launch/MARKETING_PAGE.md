@@ -65,18 +65,25 @@ climb profile on the page, so the colour means what it means in the game.
 | 4 | **Real climbs** (the main section) | A climb explorer: the climbs in one row that scrolls sideways (arrows at the right, grouped by country), so more can be added without the section growing; the chosen one, full width under the row, shows its length, climbing, average and steepest gradient, hairpins and summit height, one line about the road, the road from above (foot to summit), its kilometre-by-kilometre profile in the gradient colours, and **where the profile comes from** (the sources, named). A rider dot rides up the profile and along the road from above at the same time; pointing at either shows that kilometre |
 | 5 | **Real routes** | The famous loops in the same sideways row, shown the same way: country, length, climbing, the road from above, its profile with the passes marked, and the dot riding round both |
 | 6 | **How real is real** | Four steps: the road line from OpenStreetMap; gradients rebuilt from published profiles; terrain from open elevation data; hairpins, tunnels, galleries, bridges built in. Your trainer feels every percent. Link to Credits |
-| 7 | **Ways to ride** | Free ride, Hill climb race, Career, Training as a plain list with a picture each (no card grid) |
+| 7 | **Ways to ride** | Free ride, Hill climb race, Career, Training in four columns divided by thin rules (no card grid), each with a small line drawing: a road over hills, riders racing to a summit, the season's months, a workout's intervals |
 | 8 | **Career** | A season as team leader. The calendar February to October as a strip, races per month, the free months marked. Team orders, jerseys, contracts |
 | 9 | **Training** | Short: plans in ERG, FTP test, one workout drawn as power bars. Link to the full plans page |
 | 10 | **Your setup** | What you need: smart trainer (Bluetooth FTMS, or FE-C), Chrome or Edge on Mac or Windows. Trainer brands. Try without a trainer (virtual trainer). Rides to Strava or Garmin as FIT files |
-| 11 | **Pricing** | Free vs Premium table. Launch price with the regular price and its date. Monthly / yearly. Trial, cancel any time, 60-day refund, renews automatically |
-| 12 | **FAQ** | 10 questions, true for the game as it is |
+| 11 | **Pricing** | The two plans only: launch price with the regular price and its date, monthly / yearly, four ticked lines each. A link to **/pricing** for the rest |
+| 12 | **FAQ** | 10 questions, true for the game as it is, in one centred column, each question centred in its row; a line to write to us under them |
 | 13 | **Final call** | Start free |
 | 14 | **Footer** | Business details, Terms, Privacy, Cookies, Refunds, Health and safety, Credits, contact |
 
 **Left out:** the "While you ride" spec list (arches, jersey colours), the Strava block with its
 logo, the difficulty badges section, and the hill-climb rule details. They are true but small,
 and they pushed the real roads down the page.
+
+## The pricing page
+
+`/pricing` (`src/site/pricingPage.ts`): the same two plans, then Free and Premium side by side
+in groups (Ride, Race, Train, Analytics, Trainer and data) with ticks and dashes, then "How
+paying works": trial, launch price kept, cancel any time, refund, nothing lost, VAT and Stripe.
+Every line comes from `src/site/offer.ts` (`PLAN_FEATURES`, `PLAN_HIGHLIGHTS`, `PRICE_NOTES`).
 
 ## Legal pages
 
@@ -110,8 +117,10 @@ The outlines and route profiles are `src/site/siteRoads.json` (`node scripts/sit
 `tests/site.test.js` fails when it is out of step with the real roads). A climb's outline runs
 from its foot to its summit, a route's the whole way round, with evenly spaced points, so the
 rider dot can sit at the same fraction of the way on the map and on the profile
-(`bindRide` in `src/site/home.ts`). The profiles are drawn narrower on tablets and phones
-(`profileWidth` in `src/site/homePage.ts`), so their text stays readable.
+(`bindRide` in `src/site/home.ts`). Each panel puts the facts and the profile on the left and the road
+from above on the right. The profile is drawn at the width it is shown (`panel` in
+`src/site/home.ts`, drawn again when that width changes), so its text keeps its size on every
+screen and it stays low: about a quarter as tall as it is wide.
 
 ## Before publishing
 

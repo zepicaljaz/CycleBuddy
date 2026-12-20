@@ -12,7 +12,7 @@ import { listedRoutes, RIDE_REGIONS } from '../routes/regions';
 import { loopsInRegion } from '../routes/real/loops';
 import { PLANS, planById } from '../training/plans';
 import { barsHtml, expandBlocks, formatSession } from '../training/workout';
-import { FREE_CAREER_MONTHS, FREE_CLIMBS, PLAN_ROWS, PRICE, money } from './offer';
+import { BUSINESS, FREE_CAREER_MONTHS, FREE_CLIMBS, PLAN_HIGHLIGHTS, PRICE, money } from './offer';
 import {
   GRADE_KEY, climbProfileSvg, escapeHtml as esc, fmtInt, fmtOne, outlineSvg, routeProfileSvg, siteClimbs, siteRoutes,
   type SiteClimb, type SiteRoute,
@@ -91,18 +91,10 @@ function chevron(dir: -1 | 1): string {
 }
 
 /**
- * How wide the profiles are drawn (roadsView.ts), by screen width: narrower on smaller screens, so
- * their text stays readable and they stay tall enough. home.ts draws the open profiles again when
- * the screen crosses one of these widths.
+ * A climb's panel. `profileW`: the width its profile is drawn at; home.ts passes the width it is
+ * shown at, so the profile's text keeps its size on every screen.
  */
-const PROFILE_WIDTHS: [number, number][] = [[560, 400], [860, 640]];
-export const PROFILE_BREAKS = PROFILE_WIDTHS.map(([max]) => max);
-function profileWidth(): number {
-  if (typeof matchMedia !== 'function') return 960;
-  return PROFILE_WIDTHS.find(([max]) => matchMedia(`(max-width: ${max}px)`).matches)?.[1] ?? 960;
-}
-
-export function climbDetail(c: SiteClimb): string {
+export function climbDetail(c: SiteClimb, profileW = 720): string {
   const figures: [string, string][] = [
     ['Length', `${fmtOne(c.lengthKm)}<small> km</small>`],
     ['Climbing', `${fmtInt(c.gain)}<small> m</small>`],
@@ -112,19 +104,19 @@ export function climbDetail(c: SiteClimb): string {
     ['Summit', `${fmtInt(c.summitElevation)}<small> m</small>`],
   ];
   return `
-    <div class="cd-top">
-      <div class="cd-info">
+    <div class="road-panel">
+      <div class="rp-info">
         <h3>${esc(c.name)}</h3>
         <p class="cd-where">${esc([c.region, c.country].filter(Boolean).join(', '))}${FREE.has(c.id) ? ' · <b class="cd-free">In the free plan</b>' : ''}</p>
         <dl class="cd-figures">${figures.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
         <p class="cd-line">${esc(c.line)}</p>
       </div>
       ${roadMap(c.outline, `${c.name} from above, foot to summit`, 'Foot to summit, north up')}
-    </div>
-    <div class="road-profile">
-      <p class="readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-value></span></p>
-      ${climbProfileSvg(c, profileWidth())}
-      ${gradeKey()}
+      <div class="road-profile">
+        <p class="readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-value></span></p>
+        ${climbProfileSvg(c, profileW)}
+        ${gradeKey()}
+      </div>
     </div>
     <p class="cd-sources"><b>Profile rebuilt from</b> ${c.sources.map(esc).join(', ')}</p>`;
 }
@@ -159,12 +151,13 @@ function climbsSection(): string {
     </section>`;
 }
 
-export function routeDetail(r: SiteRoute): string {
+/** A route's panel; `profileW` as for the climbs. */
+export function routeDetail(r: SiteRoute, profileW = 720): string {
   const passes = r.climbs.map((c) => c.name);
   const loop = Math.hypot(r.outline[0] - r.outline[r.outline.length - 2], r.outline[1] - r.outline[r.outline.length - 1]) < 30;
   return `
-    <div class="rd-top">
-      <div class="rd-copy">
+    <div class="road-panel">
+      <div class="rp-info rd-copy">
         <p class="rd-where">${esc([r.region, r.country].filter(Boolean).join(', '))}</p>
         <h3>${esc(r.name)}</h3>
         <dl class="rd-figures">
@@ -175,11 +168,11 @@ export function routeDetail(r: SiteRoute): string {
         <p>${esc(r.description)}</p>
       </div>
       ${roadMap(r.outline, `${r.name} from above`, loop ? 'The whole loop, north up' : 'Start to finish, north up')}
-    </div>
-    <div class="road-profile">
-      <p class="readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-value></span></p>
-      ${routeProfileSvg(r, profileWidth())}
-      ${gradeKey()}
+      <div class="road-profile">
+        <p class="readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-value></span></p>
+        ${routeProfileSvg(r, profileW)}
+        ${gradeKey()}
+      </div>
     </div>`;
 }
 
@@ -218,20 +211,33 @@ function howReal(): string {
     </section>`;
 }
 
+/**
+ * The four ways to ride, side by side, each with a small line drawing of what it is: a road over
+ * hills, riders racing to a summit, a season of races, a workout's intervals. Drawn in SVG, in the
+ * page's colours; no pictures, no icons font.
+ */
 function modes(): string {
-  const rows: [string, string, string, string, string][] = [
-    ['Free ride', 'Ride any road at your own pace', `The real climbs, the real routes, and ${LANDSCAPE_LOOPS} loops through green hills, limestone, spruce forest and desert. Start at the foot of a climb or anywhere along the road.`, '#climbs', 'See the climbs'],
-    ['Hill climb race', 'First to the top wins', 'A mass start at the foot of a climb against AI riders you pick, with live gaps on the way up. Every climb of 3 km or more, on every road, both sides.', '/play/hill-climb', 'Race a climb'],
-    ['Career', 'A season as team leader', 'Pick a team, choose your races, tell your teammates when to ride, and earn a contract for next year.', '#career', 'See the season'],
-    ['Training', 'Plans that hold the watts', 'Weeks of workouts in ERG, an FTP test, and every interval set from your own FTP.', '#training', 'See the plans'],
+  const glyph = (body: string) => `<svg class="mode-glyph" viewBox="0 0 120 48" aria-hidden="true">${body}</svg>`;
+  const freeRide = glyph('<path class="mg-fill" d="M2 40 L18 30 L30 34 L46 18 L58 24 L74 10 L90 22 L104 16 L118 26 L118 46 L2 46Z"/><path class="mg-line" d="M2 40 L18 30 L30 34 L46 18 L58 24 L74 10 L90 22 L104 16 L118 26"/><circle class="mg-dot" cx="46" cy="18" r="4"/>');
+  const hillClimb = glyph('<path class="mg-fill" d="M2 44 L96 10 L118 10 L118 46 L2 46Z"/><path class="mg-line" d="M2 44 L96 10 L118 10"/><path class="mg-flag" d="M104 10 V0 H114 L111 3.5 L114 7 H104"/><circle class="mg-dot" cx="84" cy="14.4" r="4"/><circle class="mg-rival" cx="70" cy="19.5" r="3.4"/><circle class="mg-rival" cx="60" cy="23.1" r="3.4"/>');
+  const heights = [14, 22, 18, 30, 26, 34, 22, 28, 40];
+  const career = glyph(heights.map((h, i) => `<rect class="${i < FREE_CAREER_MONTHS ? 'mg-on' : 'mg-off'}" x="${2 + i * 13}" y="${46 - h}" width="11" height="${h}"/>`).join(''));
+  const blocks: [number, number, string][] = [[0, 16, 'z1'], [16, 12, 'z4'], [28, 6, 'z1'], [34, 12, 'z4'], [46, 6, 'z1'], [52, 12, 'z4'], [64, 6, 'z1'], [70, 12, 'z5'], [82, 8, 'z1'], [90, 28, 'z2']];
+  const zoneH: Record<string, number> = { z1: 12, z2: 20, z4: 34, z5: 44 };
+  const training = glyph(blocks.map(([x, w, z]) => `<rect class="mg-${z}" x="${x + 2}" y="${46 - zoneH[z]}" width="${w - 1}" height="${zoneH[z]}"/>`).join(''));
+  const rows: [string, string, string, string, string, string][] = [
+    [freeRide, 'Free ride', 'Any road, your pace', `The real climbs, the real routes and ${LANDSCAPE_LOOPS} landscape loops. Start at the foot or anywhere along the road.`, '#climbs', 'See the climbs'],
+    [hillClimb, 'Hill climb race', 'First to the top wins', 'A mass start against AI riders you pick, with live gaps on the way up. Every climb of 3 km or more, both sides.', '/play/hill-climb', 'Race a climb'],
+    [career, 'Career', 'A season as team leader', 'Pick a team, choose your races, tell your teammates when to ride, and earn a contract.', '#career', 'See the season'],
+    [training, 'Training', 'Plans that hold the watts', 'Weeks of workouts in ERG and an FTP test, every interval set from your own FTP.', '#training', 'See the plans'],
   ];
   return `
     <section class="site-section site-section-alt" id="modes">
       <div class="site-wrap">
         <p class="eyebrow reveal">Four ways to ride</p>
         <h2 class="reveal">Pick what today needs</h2>
-        <ul class="mode-rows">
-          ${rows.map(([kicker, title, text, href, go]) => `<li class="reveal"><p class="mode-kicker">${kicker}</p><div><h3>${title}</h3><p>${text}</p></div><a class="text-link" href="${href}">${go}</a></li>`).join('')}
+        <ul class="mode-cols">
+          ${rows.map(([art, kicker, title, text, href, go]) => `<li class="reveal">${art}<p class="mode-kicker">${kicker}</p><h3>${title}</h3><p>${text}</p><a class="text-link" href="${href}">${go}</a></li>`).join('')}
         </ul>
       </div>
     </section>`;
@@ -251,7 +257,7 @@ function career(): string {
           <li class="reveal"><span>01</span><div><b>Pick a team</b><p>Three divisions, each team with its own riders and strengths.</p></div></li>
           <li class="reveal"><span>02</span><div><b>Choose your races</b><p>Classics, hilly days, sprints and week-long tours, with points, mountains and young rider jerseys.</p></div></li>
           <li class="reveal"><span>03</span><div><b>Race them</b><p>The bunch stays together until the climbs, then the strongest go. Your teammates pull when you tell them.</p></div></li>
-          <li class="reveal"><span>04</span><div><b>Sign for next year</b><p>Your results decide the offers. Move up, or stay and lead.</p></div></li>
+          <li class="reveal"><span>04</span><div><b>Beat the best riders</b><p>Results bring offers from bigger teams. Move up to the top tier and race the strongest riders there are.</p></div></li>
         </ol>
       </div>
     </section>`;
@@ -315,49 +321,56 @@ function setup(): string {
     </section>`;
 }
 
-function pricing(): string {
+/** A tick, drawn (no icon font, no emoji). */
+export const TICK = '<svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.8 3.8L15.8 6"/></svg>';
+
+/**
+ * The two price blocks, with the launch price and a short list of what each plan holds. The
+ * homepage and /pricing both show them; home.ts binds the monthly/yearly switch.
+ */
+export function pricePlans(): string {
   const perMonth = (yearly: number) => money(Math.round((yearly / 12) * 100) / 100);
+  const list = (items: string[]) => `<ul class="plan-ticks">${items.map((item) => `<li>${TICK}<span>${esc(item)}</span></li>`).join('')}</ul>`;
+  return `
+    <div class="price-plans reveal">
+      <div class="price-plan">
+        <p class="mode-kicker">Free</p>
+        <p class="price-big">${money(0)}</p>
+        <p class="price-sub">For as long as you like. No card needed.</p>
+        ${list(PLAN_HIGHLIGHTS.free)}
+        <button class="btn ghost big" type="button" data-auth="signup">Start free</button>
+      </div>
+      <div class="price-plan premium">
+        <div class="price-top">
+          <p class="mode-kicker">Premium</p>
+          <div class="billing" role="group" aria-label="Billing">
+            <button type="button" data-billing="monthly" aria-pressed="true">Monthly</button>
+            <button type="button" data-billing="yearly" aria-pressed="false">Yearly</button>
+          </div>
+        </div>
+        <div data-show="monthly">
+          <p class="price-big">${money(PRICE.launchMonthly)}<small> / month</small></p>
+          <p class="price-sub"><b>Launch season price.</b> Regular price ${money(PRICE.regularMonthly)} a month from ${PRICE.regularFrom}. Subscribe before then and keep this price for as long as you stay subscribed.</p>
+        </div>
+        <div data-show="yearly" hidden>
+          <p class="price-big">${money(PRICE.launchYearly)}<small> / year</small></p>
+          <p class="price-sub"><b>Launch season price</b>, ${perMonth(PRICE.launchYearly)} a month, billed once a year. Regular price ${money(PRICE.regularYearly)} a year from ${PRICE.regularFrom}. Subscribe before then and keep this price for as long as you stay subscribed.</p>
+        </div>
+        <p class="plan-ticks-head">Everything in Free, and</p>
+        ${list(PLAN_HIGHLIGHTS.premium)}
+        <button class="btn primary big" type="button" data-auth="signup">Try Premium free for ${PRICE.trialDays} days</button>
+      </div>
+    </div>`;
+}
+
+function pricing(): string {
   return `
     <section class="site-section" id="pricing">
       <div class="site-wrap">
         <p class="eyebrow reveal">Pricing</p>
         <h2 class="reveal">Start free. Go Premium for the whole game.</h2>
-        <div class="price-plans reveal">
-          <div class="price-plan">
-            <p class="mode-kicker">Free</p>
-            <p class="price-big">${money(0)}</p>
-            <p class="price-sub">For as long as you like. No card needed.</p>
-            <button class="btn ghost big" type="button" data-auth="signup">Start free</button>
-          </div>
-          <div class="price-plan premium">
-            <div class="price-top">
-              <p class="mode-kicker">Premium</p>
-              <div class="billing" role="group" aria-label="Billing">
-                <button type="button" data-billing="monthly" aria-pressed="true">Monthly</button>
-                <button type="button" data-billing="yearly" aria-pressed="false">Yearly</button>
-              </div>
-            </div>
-            <div data-show="monthly">
-              <p class="price-big">${money(PRICE.launchMonthly)}<small> / month</small></p>
-              <p class="price-sub"><b>Launch season price.</b> Regular price ${money(PRICE.regularMonthly)} a month from ${PRICE.regularFrom}. Subscribe before then and keep this price for as long as you stay subscribed.</p>
-            </div>
-            <div data-show="yearly" hidden>
-              <p class="price-big">${money(PRICE.launchYearly)}<small> / year</small></p>
-              <p class="price-sub"><b>Launch season price</b>, ${perMonth(PRICE.launchYearly)} a month, billed once a year. Regular price ${money(PRICE.regularYearly)} a year from ${PRICE.regularFrom}. Subscribe before then and keep this price for as long as you stay subscribed.</p>
-            </div>
-            <button class="btn primary big" type="button" data-auth="signup">Try Premium free for ${PRICE.trialDays} days</button>
-          </div>
-        </div>
-        <table class="plan-table reveal">
-          <thead><tr><th scope="col"><span class="sr-only">What</span></th><th scope="col">Free</th><th scope="col">Premium</th></tr></thead>
-          <tbody>${PLAN_ROWS.map((row) => `<tr><th scope="row">${esc(row.what)}</th><td>${row.free ? esc(row.free) : '<span class="no">–</span>'}</td><td>${esc(row.premium)}</td></tr>`).join('')}</tbody>
-        </table>
-        <ul class="price-fine reveal">
-          <li>Renews automatically until you cancel. Cancel any time in your account; Premium stays until the end of the period you paid for.</li>
-          <li>Changed your mind? Write to us within ${PRICE.refundDays} days of a payment for a full refund.</li>
-          <li>Prices include VAT. Payments are handled by Stripe.</li>
-          <li>Stop paying and nothing is lost: your rides and analytics stay on your account, and your Career season waits where you left it.</li>
-        </ul>
+        ${pricePlans()}
+        <p class="price-more reveal"><a class="text-link" href="/pricing">Compare Free and Premium in full</a></p>
       </div>
     </section>`;
 }
@@ -377,17 +390,16 @@ function faq(): string {
   ];
   return `
     <section class="site-section site-section-alt" id="faq">
-      <div class="site-wrap faq-wrap">
-        <div>
-          <p class="eyebrow reveal">FAQ</p>
-          <h2 class="reveal">Questions before you ride</h2>
-        </div>
-        <div class="faq">${items.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
+      <div class="site-wrap faq-center">
+        <p class="eyebrow reveal">FAQ</p>
+        <h2 class="reveal">Questions before you ride</h2>
+        <div class="faq reveal">${items.map(([q, a]) => `<details><summary><span>${esc(q)}</span><i aria-hidden="true"></i></summary><p>${esc(a)}</p></details>`).join('')}</div>
+        <p class="faq-more reveal">Something else? Write to <a href="mailto:${BUSINESS.email}">${BUSINESS.email}</a></p>
       </div>
     </section>`;
 }
 
-function finalCall(): string {
+export function finalCall(): string {
   return `
     <section class="cta-band">
       <div class="site-wrap cta-inner">

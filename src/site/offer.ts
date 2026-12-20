@@ -49,14 +49,64 @@ export const FREE_LANDSCAPE = 'green';
 /** Career: the first in-game months of a season are free. The season opens in February. */
 export const FREE_CAREER_MONTHS = 2;
 
-/** The Free vs Premium table. `free` is what Free includes; `premium` what Premium adds or includes. */
-export const PLAN_ROWS: { what: string; free: string; premium: string }[] = [
-  { what: 'Real climbs', free: 'Vršič and Alpe d’Huez', premium: 'All of them' },
-  { what: 'Real routes', free: '', premium: 'All of them' },
-  { what: 'Landscape loops', free: 'Green Hills', premium: 'All four landscapes, both directions' },
-  { what: 'Hill climb races', free: 'On the free climbs', premium: 'Every climb' },
-  { what: 'Career', free: 'February and March of a season', premium: 'The whole season, and the next' },
-  { what: 'Training', free: 'FTP test and single workouts', premium: 'Every training plan' },
-  { what: 'Analytics', free: 'Rides, overview, climb times', premium: 'Fitness, power curve, calendar' },
-  { what: 'Trainer, ERG, heart rate, FIT export', free: 'Included', premium: 'Included' },
+/** What a plan includes: true (a tick), false (not in it), or words when it is only a part. */
+export type Included = boolean | string;
+
+/** The Free vs Premium comparison on /pricing, in groups. */
+export const PLAN_FEATURES: { group: string; rows: { what: string; free: Included; premium: Included }[] }[] = [
+  {
+    group: 'Ride',
+    rows: [
+      { what: 'Real climbs', free: 'Vršič and Alpe d’Huez', premium: 'Every climb' },
+      { what: 'Real routes', free: false, premium: 'Every route' },
+      { what: 'Landscape loops', free: 'Green Hills', premium: 'All four landscapes, both directions' },
+    ],
+  },
+  {
+    group: 'Race',
+    rows: [
+      { what: 'Hill climb races against AI riders', free: 'On the free climbs', premium: 'On every climb' },
+      { what: 'Career', free: 'February and March of a season', premium: 'The whole season, and the next' },
+    ],
+  },
+  {
+    group: 'Train',
+    rows: [
+      { what: 'FTP test', free: true, premium: true },
+      { what: 'Single workouts', free: true, premium: true },
+      { what: 'Training plans', free: false, premium: 'Every plan' },
+    ],
+  },
+  {
+    group: 'Analytics',
+    rows: [
+      { what: 'Rides, overview and climb times', free: true, premium: true },
+      { what: 'Fitness, power curve and calendar', free: false, premium: true },
+    ],
+  },
+  {
+    group: 'Trainer and data',
+    rows: [
+      { what: 'Smart trainers over Bluetooth (FTMS and FE-C)', free: true, premium: true },
+      { what: 'ERG mode', free: true, premium: true },
+      { what: 'Heart rate', free: true, premium: true },
+      { what: 'FIT export for Strava and Garmin Connect', free: true, premium: true },
+    ],
+  },
+];
+
+/** The short lists in the two price blocks (homepage and /pricing). Premium's starts "Everything in Free, and". */
+export const PLAN_HIGHLIGHTS = {
+  free: ['Vršič and Alpe d’Huez', 'The Green Hills loops', 'February and March of a Career season', 'The FTP test and single workouts'],
+  premium: ['Every real climb and real route', 'All four landscapes, both directions', 'The whole Career season, and the next', 'Every training plan and all of Analytics'],
+};
+
+/** How paying works, on /pricing under the comparison. */
+export const PRICE_NOTES: { title: string; text: string }[] = [
+  { title: `${PRICE.trialDays} days of Premium, free`, text: `Ride all of Premium for ${PRICE.trialDays} days before your first payment.` },
+  { title: 'The launch price stays yours', text: `Subscribe before ${PRICE.regularFrom} and keep the launch price for as long as you stay subscribed.` },
+  { title: 'Cancel any time', text: 'In your account, whenever you like. Premium stays until the end of the period you paid for; until then it renews automatically.' },
+  { title: `${PRICE.refundDays} days to change your mind`, text: `Write to us within ${PRICE.refundDays} days of a payment and we refund it in full.` },
+  { title: 'Nothing is lost', text: 'Stop paying and your rides and analytics stay on your account. Your Career season waits where you left it.' },
+  { title: 'VAT included, paid through Stripe', text: 'The price you see is the price you pay. Stripe handles the payment; we never see your card.' },
 ];
