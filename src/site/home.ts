@@ -2,10 +2,10 @@ import { brandLogo } from '../brand';
 import { mulberry32 } from '../util/math';
 import type { RiderColors, RiderPose } from '../world/riders';
 import { authConfig, currentUser, signIn, signInWithGoogle, signOut, signUp, type AccountUser, type AuthConfig } from './auth';
-import { climbDetail, homeMain, HERO_CLIMB, routeDetail, seasonStripHtml } from './homePage';
+import { climbDetail, homeMain, HERO_CLIMB, PROFILE_BREAKS, routeDetail, seasonStripHtml } from './homePage';
 import { LEGAL_PAGES, legalMain, type LegalPage } from './legal';
 import { BUSINESS } from './offer';
-import { siteClimbs, siteRoutes } from './roadsView';
+import { fmtInt, siteClimbs, siteRoutes, type SiteClimb, type SiteRoute } from './roadsView';
 import { bindTrainingCatalog, trainingMain } from './trainingPage';
 import './site.css';
 
@@ -274,30 +274,62 @@ function bindHome(root: HTMLElement): void {
     });
   };
 
-  let stopRider: (() => void) | null = null;
+  // A climb's rider takes about 12 s from foot to summit; a route's about 24 s round the loop.
+  const rideClimb = (panel: HTMLElement, c: SiteClimb) => {
+    const total = c.kmGrades.length - 1 + c.lastKmLength;
+    const pieces = [...panel.querySelectorAll<SVGPathElement>('.climb-profile [data-km]')];
+    return bindRide(panel, c.outline, 12, reduce, (f) => {
+      const km = f * total;
+      const i = Math.min(c.kmGrades.length - 1, Math.floor(km));
+      pieces.forEach((piece, k) => piece.classList.toggle('on', k === i));
+      return [`km ${km.toFixed(1)}`, `${c.kmGrades[i].toFixed(1)} %`];
+    });
+  };
+  const rideRoute = (panel: HTMLElement, r: SiteRoute) =>
+    bindRide(panel, r.outline, 24, reduce, (f) => {
+      const p = r.profile;
+      const at = f * (p.length - 1);
+      const i = Math.min(p.length - 2, Math.floor(at));
+      const h = p[i] + (p[i + 1] - p[i]) * (at - i);
+      return [`km ${(f * r.lengthKm).toFixed(1)}`, `${fmtInt(h)} m`];
+    });
+
+  let stopClimb: (() => void) | null = null;
+  let climbId = climbs[0]?.id ?? '';
   const showClimb = (id: string) => {
     const c = climbs.find((item) => item.id === id);
     if (!c || !climbPanel) return;
-    stopRider?.();
+    climbId = id;
+    stopClimb?.();
     climbPanel.innerHTML = climbDetail(c);
     climbPanel.setAttribute('aria-labelledby', `climb-tab-${id}`);
-    climbPanel.classList.remove('swap');
-    void climbPanel.offsetWidth;
-    climbPanel.classList.add('swap');
-    stopRider = bindProfile(climbPanel, c.kmGrades, c.lastKmLength, reduce);
+    replay(climbPanel);
+    stopClimb = rideClimb(climbPanel, c);
   };
   tabs(root.querySelector('.climb-list'), 'data-climb', showClimb);
-  if (climbPanel && climbs[0]) stopRider = bindProfile(climbPanel, climbs[0].kmGrades, climbs[0].lastKmLength, reduce);
+  if (climbPanel && climbs[0]) stopClimb = rideClimb(climbPanel, climbs[0]);
 
-  tabs(root.querySelector('.route-tabs'), 'data-route', (id) => {
+  let stopRoute: (() => void) | null = null;
+  let routeId = routes[0]?.id ?? '';
+  const showRoute = (id: string) => {
     const r = routes.find((item) => item.id === id);
     if (!r || !routePanel) return;
+    routeId = id;
+    stopRoute?.();
     routePanel.innerHTML = routeDetail(r);
     routePanel.setAttribute('aria-labelledby', `route-tab-${id}`);
-    routePanel.classList.remove('swap');
-    void routePanel.offsetWidth;
-    routePanel.classList.add('swap');
-  });
+    replay(routePanel);
+    stopRoute = rideRoute(routePanel, r);
+  };
+  tabs(root.querySelector('.route-tabs'), 'data-route', showRoute);
+  if (routePanel && routes[0]) stopRoute = rideRoute(routePanel, routes[0]);
+  // The screen crossed a width the profiles are drawn for (a phone turned on its side): draw them again.
+  for (const max of PROFILE_BREAKS) {
+    window.matchMedia(`(max-width: ${max}px)`).addEventListener('change', () => {
+      showClimb(climbId);
+      showRoute(routeId);
+    });
+  }
 
   root.querySelector('.billing')?.addEventListener('click', (event) => {
     const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-billing]') : null;
@@ -324,58 +356,111 @@ function bindHome(root: HTMLElement): void {
   });
 }
 
+/** Plays the panel's swap animation again (the new road draws itself). */
+function replay(panel: HTMLElement): void {
+  panel.classList.remove('swap');
+  void panel.offsetWidth;
+  panel.classList.add('swap');
+}
+
 /**
- * The climb profile: a rider dot rides up the line while it is on screen, and pointing at the
- * profile shows that kilometre's gradient. Returns a stop function for when the climb changes.
+ * A road's profile and its outline from above, tied together: a rider dot rides both while the
+ * panel is on screen, and pointing at the profile or the map moves it there. The profile's x is
+ * distance (read off its `.pline`), and the outline's points are evenly spaced along the road, so
+ * one fraction of the way places the dot on both. `read` fills the readout for a fraction and
+ * lights what goes with it. Returns a stop function for when the road changes.
  */
-function bindProfile(panel: HTMLElement, grades: number[], lastKm: number, reduce: boolean): () => void {
-  const svg = panel.querySelector<SVGSVGElement>('.climb-profile');
-  const line = panel.querySelector<SVGPathElement>('.climb-profile .pline');
-  const rider = panel.querySelector<SVGGElement>('.climb-profile .prider');
+function bindRide(panel: HTMLElement, outline: number[], seconds: number, reduce: boolean, read: (f: number) => [string, string]): () => void {
+  const svg = panel.querySelector<SVGSVGElement>('.climb-profile, .route-profile');
+  const line = svg?.querySelector<SVGPathElement>('.pline');
+  const rider = svg?.querySelector<SVGGElement>('.prider');
+  const map = panel.querySelector<SVGSVGElement>('.road-outline');
+  const mapRider = map?.querySelector<SVGGElement>('.o-rider');
   const kmLabel = panel.querySelector<HTMLElement>('[data-readout-km]');
-  const gradeLabel = panel.querySelector<HTMLElement>('[data-readout-grade]');
-  const pieces = [...panel.querySelectorAll<SVGPathElement>('.climb-profile [data-km]')];
+  const valueLabel = panel.querySelector<HTMLElement>('[data-readout-value]');
   if (!svg || !line || !rider) return () => {};
-  const total = grades.length - 1 + lastKm;
-  const length = line.getTotalLength();
+  const nums = (line.getAttribute('d')?.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+  const xs = nums.filter((_, i) => i % 2 === 0);
+  const ys = nums.filter((_, i) => i % 2 === 1);
+  const x0 = xs[0];
+  const span = xs[xs.length - 1] - x0;
+  const lineY = (x: number) => {
+    let i = 1;
+    while (i < xs.length - 1 && xs[i] < x) i++;
+    const t = xs[i] === xs[i - 1] ? 0 : (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
+    return ys[i - 1] + (ys[i] - ys[i - 1]) * Math.max(0, Math.min(1, t));
+  };
+  const n = outline.length / 2 - 1;
   const show = (fraction: number) => {
-    const p = line.getPointAtLength(Math.max(0, Math.min(1, fraction)) * length);
-    rider.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`);
-    const km = fraction * total;
-    const i = Math.min(grades.length - 1, Math.floor(km));
-    if (kmLabel) kmLabel.textContent = `km ${km.toFixed(1)}`;
-    if (gradeLabel) gradeLabel.textContent = `${grades[i].toFixed(1)} %`;
-    pieces.forEach((piece, k) => piece.classList.toggle('on', k === i));
+    const f = Math.max(0, Math.min(1, fraction));
+    const x = x0 + f * span;
+    rider.setAttribute('transform', `translate(${x.toFixed(1)} ${lineY(x).toFixed(1)})`);
+    if (mapRider && n > 0) {
+      const at = f * n;
+      const i = Math.min(n - 1, Math.floor(at));
+      const t = at - i;
+      const mx = outline[2 * i] + (outline[2 * i + 2] - outline[2 * i]) * t;
+      const my = outline[2 * i + 1] + (outline[2 * i + 3] - outline[2 * i + 1]) * t;
+      mapRider.setAttribute('transform', `translate(${mx.toFixed(1)} ${my.toFixed(1)})`);
+    }
+    const [km, value] = read(f);
+    if (kmLabel) kmLabel.textContent = km;
+    if (valueLabel) valueLabel.textContent = value;
   };
   let pointer: number | null = null;
   let fraction = 0;
-  let visible = false;
-  let raf = 0;
-  let last = performance.now();
-  const box = () => svg.getBoundingClientRect();
-  const left = 56 / 960;
-  const right = 16 / 960;
-  svg.addEventListener('pointermove', (event) => {
-    const b = box();
-    pointer = Math.max(0, Math.min(1, ((event.clientX - b.left) / b.width - left) / (1 - left - right)));
-    show(pointer);
-  });
-  svg.addEventListener('pointerleave', () => {
+  const point = (f: number) => {
+    pointer = f;
+    show(f);
+  };
+  const leave = () => {
     if (pointer !== null) fraction = pointer;
     pointer = null;
-  });
+  };
+  const onProfile = (event: PointerEvent) => {
+    const b = svg.getBoundingClientRect();
+    const x = ((event.clientX - b.left) / b.width) * svg.viewBox.baseVal.width;
+    point(Math.max(0, Math.min(1, (x - x0) / span)));
+  };
+  svg.addEventListener('pointermove', onProfile);
+  svg.addEventListener('pointerdown', onProfile);
+  svg.addEventListener('pointerleave', leave);
+  if (map && n > 0) {
+    // On the map: the nearest point of the road to the pointer.
+    const onMap = (event: PointerEvent) => {
+      const m = map.getScreenCTM();
+      if (!m) return;
+      const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(m.inverse());
+      let best = 0;
+      let bestD = Infinity;
+      for (let i = 0; i <= n; i++) {
+        const d = (outline[2 * i] - p.x) ** 2 + (outline[2 * i + 1] - p.y) ** 2;
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      }
+      point(best / n);
+    };
+    map.addEventListener('pointermove', onMap);
+    map.addEventListener('pointerdown', onMap);
+    map.addEventListener('pointerleave', leave);
+  }
   show(0);
   if (reduce) return () => {};
+  let visible = false;
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry?.isIntersecting ?? false;
   });
-  observer.observe(svg);
-  // About 12 seconds from foot to summit, then a short pause at the top.
+  observer.observe(panel);
+  let raf = 0;
+  let last = performance.now();
+  // Then a short pause at the finish before it starts again.
   const tick = (now: number) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (visible && pointer === null) {
-      fraction += dt / 12;
+      fraction += dt / seconds;
       if (fraction > 1.12) fraction = 0;
       show(Math.min(1, fraction));
     }

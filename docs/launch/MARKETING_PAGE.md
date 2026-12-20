@@ -39,8 +39,8 @@ that no longer exists:
    interactive.
 2. **Every number on the page comes from the game's own data** (climb lengths, gradients, counts
    of routes and races), so the page can't drift from the game again.
-3. **Show the game, not stock photos:** the live 3D world, screenshots rendered by the game,
-   the game's own gradient colours.
+3. **Show the game, not stock photos:** the live 3D world, the roads' real profiles and shapes
+   from above, the game's own gradient colours.
 4. **One clear action:** "Start free". Pricing is one table, Free vs Premium.
 5. **House rules** (root `CLAUDE.md`): no card grids, no pills, no emoji; big type, tabular
    figures; the low-poly look.
@@ -62,8 +62,8 @@ climb profile on the page, so the colour means what it means in the game.
 | 1 | **Nav** | Logo · Real climbs · Real routes · Career · Training · Pricing · FAQ · Sign in · **Start free** |
 | 2 | **Hero** | "Ride the real climbs." One line: the real roads, in the browser, with your smart trainer. **Start free** / See the climbs. Nothing else: the hero is short (title at most 80 px) so the numbers strip below shows on the first screen, on a laptop and on a phone. Behind it a still from the game at once, then the live 3D world of a real climb with riders, captioned with the road's real name ("Live in your browser: Passo Giau") |
 | 3 | **Numbers strip** | Real climbs, real routes, landscape loops, Career races, training plans: counted from the game's data |
-| 4 | **Real climbs** (the main section) | A climb explorer: the 13 climbs in a list; the chosen one shows its kilometre-by-kilometre profile in the gradient colours, length, climbing, average and steepest gradient, hairpins, start and summit height, a picture from the game, and **where the profile comes from** (the sources, named). A marker rides up the profile |
-| 5 | **Real routes** | The 9 famous loops: picture from the game, the road's outline from above, its profile with the passes marked, length and climbing, country |
+| 4 | **Real climbs** (the main section) | A climb explorer: the 13 climbs in a list; the chosen one shows its length, climbing, average and steepest gradient, hairpins and summit height, one line about the road, the road from above (foot to summit), its kilometre-by-kilometre profile in the gradient colours, and **where the profile comes from** (the sources, named). A rider dot rides up the profile and along the road from above at the same time; pointing at either shows that kilometre |
+| 5 | **Real routes** | The 9 famous loops, the same way: country, length, climbing, the road from above, its profile with the passes marked, and the dot riding round both |
 | 6 | **How real is real** | Four steps: the road line from OpenStreetMap; gradients rebuilt from published profiles; terrain from open elevation data; hairpins, tunnels, galleries, bridges built in. Your trainer feels every percent. Link to Credits |
 | 7 | **Ways to ride** | Free ride, Hill climb race, Career, Training as a plain list with a picture each (no card grid) |
 | 8 | **Career** | A season as team leader. The calendar February to October as a strip, races per month, the free months marked. Team orders, jerseys, contracts |
@@ -99,16 +99,19 @@ than paying monthly, and "the first 200 riders" is a promise only a server-side 
 If the founder offer comes back, it needs that count on the page (PRICING.md, Pricing page layout). Free: Vršič and Alpe d'Huez, the Green Hills loops, the first two
 months of a Career season (February and March), the FTP test and single workouts.
 
-## Pictures
+## Climbs and routes: shape and profile, no pictures
 
-Rendered by the game through `/preview.html?scene=road` (the same camera the Free ride
-pictures use), 1280 × 720, with a small group of riders: `public/site/climbs/<id>.jpg` (a low
-camera behind the riders, at a hairpin where the road has one) and `public/site/routes/<id>.jpg`
-(the route card view, high above the road). Every camera spot is in `scripts/site-shots.json`;
-`node scripts/site-shots.mjs` prints the addresses and saves what the open pages send back.
-`tests/site.test.js` fails when a climb or route has no picture. The road outlines and route
-profiles are `src/site/siteRoads.json` (`node scripts/site-roads.mjs`; the same test fails when
-it is out of step with the real roads).
+Each climb and route is shown by its shape from above and its side profile, not by a picture.
+Pictures rendered by the game were tried (2026-12-20) and dropped: low-poly mountain roads look
+much alike in a still, while the shape of the road and its profile tell one climb from another
+at a glance. The live hero is the one place the 3D world is shown.
+
+The outlines and route profiles are `src/site/siteRoads.json` (`node scripts/site-roads.mjs`;
+`tests/site.test.js` fails when it is out of step with the real roads). A climb's outline runs
+from its foot to its summit, a route's the whole way round, with evenly spaced points, so the
+rider dot can sit at the same fraction of the way on the map and on the profile
+(`bindRide` in `src/site/home.ts`). The profiles are drawn narrower on tablets and phones
+(`profileWidth` in `src/site/homePage.ts`), so their text stays readable.
 
 ## Before publishing
 

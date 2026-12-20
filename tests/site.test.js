@@ -1,5 +1,4 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -8,9 +7,8 @@ import { realRouteIds } from '../src/routes/real/loops';
 import { FREE_CLIMBS } from '../src/site/offer';
 import { siteClimbs, siteRoutes } from '../src/site/roadsView';
 
-// The homepage's real climbs and routes (src/site): data in step with the game, a picture for each.
+// The homepage's real climbs and routes (src/site): data in step with the game.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const shots = JSON.parse(readFileSync(path.join(root, 'scripts/site-shots.json'), 'utf8'));
 
 describe('homepage roads', () => {
   it('siteRoads.json is in step with the real roads', () => {
@@ -18,22 +16,25 @@ describe('homepage roads', () => {
     execFileSync(process.execPath, [path.join(root, 'scripts/site-roads.mjs'), '--check'], { stdio: 'pipe' });
   });
 
-  it('shows every real climb, each with its own line and picture', () => {
+  it('shows every real climb, each with its own line and its road from foot to summit', () => {
     const shown = siteClimbs().map((c) => c.id);
     expect([...shown].sort()).toEqual(REAL_CLIMBS.map((c) => c.id).sort());
     for (const c of siteClimbs()) {
       expect(c.line.length, c.id).toBeGreaterThan(40);
       expect(c.outline.length, c.id).toBeGreaterThan(100);
-      expect(existsSync(path.join(root, 'public/site/climbs', `${c.id}.jpg`)), `public/site/climbs/${c.id}.jpg`).toBe(true);
+      // Not the track's way up and back down: the rider dot on the map follows the profile, foot to summit.
+      const o = c.outline;
+      expect(Math.hypot(o[0] - o[o.length - 2], o[1] - o[o.length - 1]), c.id).toBeGreaterThan(200);
     }
-    expect(shots.climbs.map((s) => s.id).sort()).toEqual([...shown].sort());
   });
 
-  it('shows every real route, each with its picture', () => {
-    const shown = siteRoutes().map((r) => r.id);
-    expect([...shown].sort()).toEqual(realRouteIds().sort());
-    for (const id of shown) expect(existsSync(path.join(root, 'public/site/routes', `${id}.jpg`)), `public/site/routes/${id}.jpg`).toBe(true);
-    expect(shots.routes.map((s) => s.id).sort()).toEqual([...shown].sort());
+  it('shows every real route with its road and profile', () => {
+    const shown = siteRoutes();
+    expect(shown.map((r) => r.id).sort()).toEqual(realRouteIds().sort());
+    for (const r of shown) {
+      expect(r.outline.length, r.id).toBeGreaterThan(100);
+      expect(r.profile.length, r.id).toBeGreaterThan(100);
+    }
   });
 
   it('the free climbs are real climbs', () => {

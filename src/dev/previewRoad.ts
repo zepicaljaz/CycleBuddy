@@ -19,10 +19,10 @@ import { World } from '../world/world';
  *   /preview.html?scene=road&id=<trackId or loop id>&km=<km>&look=<ahead|back|left|right|up-slope|down-slope>
  *     &h=<camera height above the road, m, default 1.7>&off=<m right of the centre line, default 0>
  *     &pitch=<deg, added to the look's own tilt>&t=<morning|noon|golden|overcast, default noon>
- *     &riders=<km,km,…> riders standing on the road at those distances (the homepage pictures, scripts/site-shots.json)
+ *     &riders=<km,km,…> riders standing on the road at those distances
  *     &back=<m>&aim=<km>&drop=<m> an elevated camera: `back` metres down the road from km, `h` above it, looking at the
  *       road at km `aim`, `drop` metres below it (the Free ride "Real climbs" picture is back=30 h=23 aim=6.1 drop=18 on Giau km 5.55)
- *     &save=<url> once ready, POST the frame as a JPEG to that url (scripts/site-shots.mjs receives it)
+ *     &save=<url> once ready, POST the frame as a JPEG to that url (a small local server writes it to disk)
  *
  * Builds the world the way the ride does (app.ts mountWorld: realClimbRoute → loadRouteTerrain → World),
  * without trainer, session or HUD. Always the High preset at pixel ratio 1 with no traffic, so two shots

@@ -69,6 +69,22 @@ function climbListItem(c: SiteClimb, i: number): string {
     </button></li>`;
 }
 
+/**
+ * How wide the profiles are drawn (roadsView.ts), by screen width: narrower on smaller screens, so
+ * their text stays readable and they stay tall enough. The climb panel sits beside the climb list
+ * down to 860 px, so it is drawn narrower than the route panel there. home.ts draws the open
+ * profiles again when the screen crosses one of these widths.
+ */
+const PROFILE_WIDTHS: Record<'climb' | 'route', [number, number][]> = {
+  climb: [[560, 400], [1100, 640]],
+  route: [[560, 400], [860, 640]],
+};
+export const PROFILE_BREAKS = [560, 860, 1100];
+function profileWidth(kind: 'climb' | 'route'): number {
+  if (typeof matchMedia !== 'function') return 960;
+  return PROFILE_WIDTHS[kind].find(([max]) => matchMedia(`(max-width: ${max}px)`).matches)?.[1] ?? 960;
+}
+
 export function climbDetail(c: SiteClimb): string {
   const figures: [string, string][] = [
     ['Length', `${fmtOne(c.lengthKm)}<small> km</small>`],
@@ -79,23 +95,31 @@ export function climbDetail(c: SiteClimb): string {
     ['Summit', `${fmtInt(c.summitElevation)}<small> m</small>`],
   ];
   return `
-    <div class="cd-head">
-      <div>
+    <div class="cd-top">
+      <div class="cd-info">
         <h3>${esc(c.name)}</h3>
         <p class="cd-where">${esc([c.region, c.country].filter(Boolean).join(', '))}${FREE.has(c.id) ? ' · <b class="cd-free">In the free plan</b>' : ''}</p>
+        <dl class="cd-figures">${figures.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+        <p class="cd-line">${esc(c.line)}</p>
       </div>
+      ${roadMap(c.outline, `${c.name} from above, foot to summit`, 'Foot to summit, north up')}
     </div>
-    <dl class="cd-figures">${figures.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-    <div class="cd-profile">
-      ${climbProfileSvg(c)}
-      <p class="cd-readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-grade></span></p>
+    <div class="road-profile">
+      <p class="readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-value></span></p>
+      ${climbProfileSvg(c, profileWidth('climb'))}
+      ${gradeKey()}
     </div>
-    <div class="cd-lower">
-      <figure class="cd-shot"><img src="/site/climbs/${c.id}.jpg" alt="${esc(c.name)} as the game draws it" loading="lazy" decoding="async" width="1280" height="720" /><figcaption>In the game</figcaption></figure>
-      <figure class="cd-map">${outlineSvg(c.outline, 'road-outline', `${c.name} from above`)}<figcaption>The road from above</figcaption></figure>
-    </div>
-    <p class="cd-line">${esc(c.line)}</p>
     <p class="cd-sources"><b>Profile rebuilt from</b> ${c.sources.map(esc).join(', ')}</p>`;
+}
+
+/** What the profile colours mean: the game's roadbook scale. */
+function gradeKey(): string {
+  return `<ul class="grade-key" aria-label="Gradient colours">${GRADE_KEY.map((k) => `<li><span style="background:${k.colour}"></span>${k.label}</li>`).join('')}</ul>`;
+}
+
+/** The road from above, with the rider dot that follows the profile. */
+function roadMap(outline: number[], label: string, caption: string): string {
+  return `<figure class="road-map">${outlineSvg(outline, 'road-outline', label)}<figcaption>${caption}</figcaption></figure>`;
 }
 
 function climbsSection(): string {
@@ -118,16 +142,15 @@ function climbsSection(): string {
           </div>
           <div class="climb-detail" id="climb-detail" role="tabpanel" aria-labelledby="climb-tab-${first.id}">${climbDetail(first)}</div>
         </div>
-        <ul class="grade-key reveal" aria-label="Gradient colours">${GRADE_KEY.map((k) => `<li><span style="background:${k.colour}"></span>${k.label}</li>`).join('')}</ul>
       </div>
     </section>`;
 }
 
 export function routeDetail(r: SiteRoute): string {
   const passes = r.climbs.map((c) => c.name);
+  const loop = Math.hypot(r.outline[0] - r.outline[r.outline.length - 2], r.outline[1] - r.outline[r.outline.length - 1]) < 30;
   return `
     <div class="rd-top">
-      <figure class="rd-shot"><img src="/site/routes/${r.id}.jpg" width="1280" height="720" alt="${esc(r.name)} as the game draws it" loading="lazy" decoding="async" /></figure>
       <div class="rd-copy">
         <p class="rd-where">${esc([r.region, r.country].filter(Boolean).join(', '))}</p>
         <h3>${esc(r.name)}</h3>
@@ -138,9 +161,13 @@ export function routeDetail(r: SiteRoute): string {
         </dl>
         <p>${esc(r.description)}</p>
       </div>
-      <figure class="rd-map">${outlineSvg(r.outline, 'road-outline', `${r.name} from above`)}</figure>
+      ${roadMap(r.outline, `${r.name} from above`, loop ? 'The whole loop, north up' : 'Start to finish, north up')}
     </div>
-    <div class="rd-profile">${routeProfileSvg(r)}</div>`;
+    <div class="road-profile">
+      <p class="readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-value></span></p>
+      ${routeProfileSvg(r, profileWidth('route'))}
+      ${gradeKey()}
+    </div>`;
 }
 
 function routesSection(): string {

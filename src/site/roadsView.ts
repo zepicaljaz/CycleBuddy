@@ -169,11 +169,14 @@ const f1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
 
 /**
  * A climb's profile as race roadbooks draw it: each km filled in its gradient's colour, its % on
- * the km, height on the left. `data-km` on each piece lets the page point at it.
+ * the km, height on the left. `data-km` on each piece lets the page point at it; the rider dot
+ * (`.prider`) is moved along `.pline` by the page (src/site/home.ts, bindRide). `W` is the drawing's
+ * width: the page draws it narrower on smaller screens, so the same text is bigger and the
+ * profile taller (homePage.ts, profileWidth).
  */
-export function climbProfileSvg(c: SiteClimb): string {
-  const W = 960;
-  const H = 400;
+export function climbProfileSvg(c: SiteClimb, W = 960): string {
+  // A tablet's drawing (640 wide) shows nearly at full size, so it is drawn a little shorter.
+  const H = W > 400 && W < 960 ? 240 : 290;
   const left = 56;
   const right = 16;
   const top = 34;
@@ -203,8 +206,8 @@ export function climbProfileSvg(c: SiteClimb): string {
   }
   const kmTicks: string[] = [];
   const every = total > 18 ? 5 : total > 9 ? 2 : 1;
-  // A tick too close to the end label would print over it.
-  for (let k = 0; k <= total - every * 0.6; k += every) kmTicks.push(`<text x="${x(k).toFixed(1)}" y="${H - 16}" class="paxis" text-anchor="middle">${k}</text>`);
+  // A tick too close to the end label ("14.6 km", about 60 wide) would print over it.
+  for (let k = 0; x(k) < W - right - 74; k += every) kmTicks.push(`<text x="${x(k).toFixed(1)}" y="${H - 16}" class="paxis" text-anchor="middle">${k}</text>`);
   kmTicks.push(`<text x="${W - right}" y="${H - 16}" class="paxis" text-anchor="end">${f1(total)} km</text>`);
   return `<svg class="climb-profile" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeAttr(`${c.name}: ${f1(c.lengthKm)} km at ${f1(c.avgGrade)} % average, ${f0(c.gain)} m of climbing`)}">
     ${grid.join('')}
@@ -219,7 +222,10 @@ export function climbProfileSvg(c: SiteClimb): string {
   </svg>`;
 }
 
-/** The road from above. North is up. */
+/**
+ * The road from above. North is up. The points are evenly spaced along the road, so a point a
+ * fraction f of the way along is at f of the list: the page moves the rider dot (`.o-rider`) with it.
+ */
 export function outlineSvg(outline: number[], cls = 'road-outline', label = ''): string {
   let d = '';
   for (let i = 0; i < outline.length; i += 2) d += `${i ? 'L' : 'M'}${outline[i]} ${outline[i + 1]}`;
@@ -230,14 +236,18 @@ export function outlineSvg(outline: number[], cls = 'road-outline', label = ''):
   const loop = Math.hypot(ex - sx, ey - sy) < 30;
   return `<svg class="${cls}" viewBox="-40 -40 1080 1080"${label ? ` role="img" aria-label="${escapeAttr(label)}"` : ' aria-hidden="true"'}>
     <path d="${d}" class="o-under"/><path d="${d}" class="o-road" pathLength="1"/>
-    <circle cx="${sx}" cy="${sy}" r="20" class="o-start"/>${loop ? '' : `<circle cx="${ex}" cy="${ey}" r="20" class="o-end"/>`}
+    <circle cx="${sx}" cy="${sy}" r="20" class="o-start"/>${loop ? '' : `<circle cx="${ex}" cy="${ey}" r="18" class="o-end"/>`}
+    <g class="o-rider" transform="translate(${sx} ${sy})"><circle r="24"/></g>
   </svg>`;
 }
 
-/** A route's height profile, coloured by the local gradient, its named climbs labelled at their tops. */
-export function routeProfileSvg(r: SiteRoute): string {
-  const W = 960;
-  const H = 260;
+/**
+ * A route's height profile, coloured by the local gradient, its named climbs labelled at their
+ * tops. `W` as for the climbs; drawn narrower than 800, a route with more than two climbs names
+ * them without "Passo", "Col de" and the like, so the names fit side by side.
+ */
+export function routeProfileSvg(r: SiteRoute, W = 960): string {
+  const H = 220;
   const left = 52;
   const right = 8;
   const top = 46;
@@ -274,11 +284,13 @@ export function routeProfileSvg(r: SiteRoute): string {
     const tx = x(best);
     const anchor = tx < 120 ? 'start' : tx > W - 120 ? 'end' : 'middle';
     const ty = y(p[best]) - 12 - (k % 2) * 16;
-    return `<line x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="${(ty + 4).toFixed(1)}" y2="${y(p[best]).toFixed(1)}" class="ptick"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" class="pname" text-anchor="${anchor}">${escapeHtml(cl.name)}</text>`;
+    const name = W < 800 && r.climbs.length > 2 ? cl.name.replace(/^(Passo|Col de|Coll de|Côte de)\s+/, '') : cl.name;
+    return `<line x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="${(ty + 4).toFixed(1)}" y2="${y(p[best]).toFixed(1)}" class="ptick"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" class="pname" text-anchor="${anchor}">${escapeHtml(name)}</text>`;
   });
   return `<svg class="route-profile" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeAttr(`${r.name} height profile`)}">
     ${grid.join('')}<g>${pieces.join('')}</g><path d="${line}" class="pline"/>${tags.join('')}
     <text x="${left}" y="${H - 8}" class="paxis">0 km</text><text x="${W - right}" y="${H - 8}" class="paxis" text-anchor="end">${f1(r.lengthKm)} km</text>
+    <g class="prider"><circle r="7"/></g>
   </svg>`;
 }
 

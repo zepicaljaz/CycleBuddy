@@ -4,10 +4,11 @@
 //   node scripts/site-roads.mjs --check   exit 1 if the file is out of step (tests/site.test.js)
 //
 // Reads src/routes/real/climbs.json, tracks/<id>.json and routes/<id>.json, and writes
-// src/site/siteRoads.json: per road a top-down outline (about 140 points, fitted in a 1000 × 1000
-// box, north up) and, for the real routes, a height profile (about 220 points) with the named
-// climbs marked. The climbs' gradients on the page come from their published per-km grades in
-// climbs.json, never from these heights. Run it again after a real road is added or rebuilt;
+// src/site/siteRoads.json: per road a top-down outline (evenly spaced points fitted in a
+// 1000 × 1000 box, north up; a climb's from its foot to its summit, a route's the whole way round)
+// and, for the real routes, a height profile (about 220 points) with the named climbs marked.
+// The climbs' gradients on the page come from their published per-km grades in climbs.json,
+// never from these heights. Run it again after a real road is added or rebuilt;
 // tests/site.test.js fails when the file is out of step with the data.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -36,13 +37,17 @@ function indexAt(d, s) {
   return lo;
 }
 
-/** The road from above, resampled evenly and fitted in a 1000 × 1000 box (x east, y south, as on a map). */
-function outline(x, z, count) {
+/**
+ * The road from above between two distances (default the whole track), resampled evenly, so the
+ * page can put a point k of count at k / count of the way, and fitted in a 1000 × 1000 box
+ * (x east, y south, as on a map).
+ */
+function outline(x, z, count, from = 0, to = Infinity) {
   const d = distances(x, z);
-  const total = d[d.length - 1];
+  const end = Math.min(to, d[d.length - 1]);
   const pts = [];
   for (let k = 0; k <= count; k++) {
-    const i = indexAt(d, (total * k) / count);
+    const i = indexAt(d, from + ((end - from) * k) / count);
     pts.push([x[i], z[i]]);
   }
   const xs = pts.map((p) => p[0]);
@@ -62,7 +67,10 @@ const out = { climbs: {}, routes: {} };
 for (const c of climbs) {
   if (!trackIndex[c.id]) continue;
   const t = real(`tracks/${c.id}.json`);
-  out.climbs[c.id] = { outline: outline(t.x, t.z, 140) };
+  // A climb's track is a run-in, the climb, and the way back down: draw the climb alone, foot to
+  // summit, a point every 60 m or so, so its hairpins show.
+  const [runIn, climb] = t.sections;
+  out.climbs[c.id] = { outline: outline(t.x, t.z, Math.max(140, Math.round(climb / 60)), runIn, runIn + climb) };
 }
 
 const routeIndex = real('routeIndex.json');

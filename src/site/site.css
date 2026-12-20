@@ -55,27 +55,27 @@ html.hero-live-on .hero-still { opacity: 0; }
 /* ---------------- Climb explorer */
 .climb-explorer { display: grid; grid-template-columns: 290px 1fr; gap: 28px; align-items: start; }
 .climb-list { position: sticky; top: 84px; }
-.cl-country { margin: 16px 0 6px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; }
+.cl-country { margin: 14px 0 4px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; }
 .cl-country:first-child { margin-top: 0; }
 .climb-list ol { margin: 0; padding: 0; list-style: none; }
-.climb-list button { position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 10px; width: 100%; padding: 9px 12px 9px 14px; border: 0; border-left: 3px solid transparent; background: transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.climb-list button { position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 10px; width: 100%; padding: 7px 12px 7px 14px; border: 0; border-left: 3px solid transparent; background: transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
 .climb-list button:hover { background: rgba(255,255,255,0.05); }
 .climb-list button[aria-selected='true'] { background: var(--plate); border-left-color: var(--accent); }
 .cl-name { font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.15; }
 .cl-meta { grid-column: 1; color: var(--muted); font-size: 13px; }
 .cl-free { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
 .climb-detail { min-width: 0; padding: 26px 28px 24px; background: #101820; border-top: 3px solid var(--accent); }
-.cd-head h3 { margin: 0; font-size: clamp(32px, 3.4vw, 46px); line-height: 0.95; }
+.cd-top { display: grid; grid-template-columns: minmax(0, 1fr) clamp(230px, 36%, 320px); gap: 28px; align-items: start; }
+.cd-info h3, .rd-copy h3 { margin: 0; font-size: clamp(32px, 3.4vw, 46px); line-height: 0.95; }
 .cd-where { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
 .cd-free { color: var(--accent); font-weight: 700; }
-.cd-figures { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin: 22px 0 18px; }
-.cd-figures div { padding-top: 10px; border-top: 1px solid var(--rule); }
-.cd-figures dt { color: var(--label); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
-.cd-figures dd { margin: 4px 0 0; font-family: var(--display); font-weight: 800; font-size: clamp(24px, 2.4vw, 34px); line-height: 1; }
+.cd-figures, .rd-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 18px; margin: 20px 0 0; }
+.cd-figures div, .rd-figures div { padding-top: 10px; border-top: 1px solid var(--rule); }
+.cd-figures dt, .rd-figures dt { color: var(--label); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+.cd-figures dd, .rd-figures dd { margin: 4px 0 0; font-family: var(--display); font-weight: 800; font-size: clamp(24px, 2.4vw, 34px); line-height: 1; }
 .cd-figures small, .rd-figures small, .price-big small { font-size: 0.5em; font-weight: 700; color: var(--muted); }
-.cd-profile { position: relative; }
-.climb-profile, .route-profile { display: block; width: 100%; height: auto; overflow: visible; }
-.climb-profile { cursor: crosshair; touch-action: pan-y; }
+.road-profile { margin-top: 20px; }
+.climb-profile, .route-profile { display: block; width: 100%; height: auto; overflow: visible; cursor: crosshair; touch-action: pan-y; }
 .pgrid { stroke: rgba(255,255,255,0.08); stroke-width: 1; }
 .paxis { fill: var(--label); font-size: 14px; font-family: var(--font); }
 .pg { fill: #fff; font-size: 15px; font-weight: 700; text-anchor: middle; font-family: var(--font); paint-order: stroke; stroke: rgba(0,0,0,0.45); stroke-width: 3px; }
@@ -84,26 +84,24 @@ html.hero-live-on .hero-still { opacity: 0; }
 .pline { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linejoin: round; }
 .pend { fill: #fff; font-size: 15px; font-weight: 700; font-family: var(--font); }
 .prider circle { fill: #fff; stroke: var(--accent); stroke-width: 4; }
-.cd-readout { position: absolute; left: 70px; top: 6px; display: flex; gap: 14px; margin: 0; font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(243,245,247,0.8); }
-.cd-readout [data-readout-grade] { color: #fff; }
-.cd-lower { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; margin-top: 18px; }
-.cd-lower figure { position: relative; margin: 0; background: #0c1218; overflow: hidden; }
-.cd-shot img { display: block; width: 100%; height: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
-.cd-lower figcaption { position: absolute; left: 10px; bottom: 10px; padding: 4px 8px; background: var(--plate); color: rgba(243,245,247,0.8); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--display); font-weight: 600; }
-.cd-map { display: grid; place-items: center; min-height: 180px; }
-.road-outline { display: block; width: 100%; height: 100%; max-height: 100%; }
-.cd-map .road-outline { width: auto; height: 92%; }
+.readout { display: flex; gap: 14px; margin: 0 0 2px; font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(243,245,247,0.7); font-variant-numeric: tabular-nums; }
+.readout [data-readout-value] { color: #fff; }
+/* The road from above: a square, its caption under it (inside, it would cover the road's start). */
+.road-map { margin: 0; }
+.road-map .road-outline { display: block; width: 100%; height: auto; aspect-ratio: 1; padding: 6%; box-sizing: border-box; background: #0c1218; border: 1px solid var(--rule); cursor: crosshair; touch-action: pan-y; }
+.road-map figcaption { margin-top: 8px; color: var(--label); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--display); font-weight: 600; }
 .o-under { fill: none; stroke: rgba(0,0,0,0.55); stroke-width: 30; stroke-linejoin: round; stroke-linecap: round; }
 .o-road { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
 .swap .o-road, .reveal.in .o-road { animation: draw-road 1.8s ease-out; }
 @keyframes draw-road { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .swap .o-road, .reveal.in .o-road { animation: none; } }
 .o-start { fill: var(--ok); stroke: #0c1218; stroke-width: 6; }
-.o-end { fill: #fff; stroke: #0c1218; stroke-width: 6; }
-.cd-line { margin: 18px 0 8px; max-width: 70ch; font-size: 17px; line-height: 1.5; color: rgba(243,245,247,0.88); }
-.cd-sources { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.o-end { fill: #0c1218; stroke: #fff; stroke-width: 8; }
+.o-rider circle { fill: #fff; stroke: var(--accent); stroke-width: 12; }
+.cd-line { margin: 18px 0 0; max-width: 62ch; font-size: 17px; line-height: 1.5; color: rgba(243,245,247,0.88); }
+.cd-sources { margin: 10px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
 .cd-sources b { color: rgba(243,245,247,0.8); font-weight: 600; margin-right: 4px; }
-.grade-key { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 18px 0 0 318px; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
+.grade-key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
 .grade-key li { display: flex; align-items: center; gap: 8px; }
 .grade-key span { display: block; width: 22px; height: 10px; }
 
@@ -115,17 +113,11 @@ html.hero-live-on .hero-still { opacity: 0; }
 .route-tabs b { font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
 .route-tabs span { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
 .route-detail { padding: 24px 26px 18px; background: #0c1218; }
-.rd-top { display: grid; grid-template-columns: 1.25fr 1fr 0.55fr; gap: 24px; align-items: start; }
-.rd-shot { margin: 0; background: #101820; }
-.rd-shot img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.rd-top { display: grid; grid-template-columns: minmax(0, 1fr) clamp(200px, 24%, 250px); gap: 28px; align-items: start; }
 .rd-where { margin: 0 0 6px; color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; }
-.rd-copy h3 { margin: 0 0 14px; font-size: clamp(26px, 2.6vw, 36px); line-height: 0.95; }
-.rd-copy > p:last-child { margin: 12px 0 0; line-height: 1.5; color: rgba(243,245,247,0.82); }
-.rd-figures { display: flex; gap: 22px; margin: 0; }
-.rd-figures dt { color: var(--label); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
-.rd-figures dd { margin: 3px 0 0; font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1; }
-.rd-map { margin: 0; aspect-ratio: 1; }
-.rd-profile { margin-top: 18px; }
+.rd-copy > p:last-child { max-width: 62ch; margin: 18px 0 0; font-size: 17px; line-height: 1.5; color: rgba(243,245,247,0.86); }
+.rd-figures { max-width: 560px; }
+.route-detail .road-outline { background: #101820; }
 .ptick { stroke: rgba(255,255,255,0.5); stroke-width: 1; }
 .pname { fill: #fff; font-size: 14px; font-weight: 700; font-family: var(--display); letter-spacing: 0.04em; text-transform: uppercase; paint-order: stroke; stroke: #0c1218; stroke-width: 4px; }
 
@@ -251,10 +243,6 @@ html.site-plain #scene { display: none; }
   .site-links { gap: 18px; }
   .site-links a { font-size: 12px; }
   .climb-explorer { grid-template-columns: 240px 1fr; }
-  .grade-key { margin-left: 268px; }
-  .cd-figures { grid-template-columns: repeat(3, 1fr); }
-  .rd-top { grid-template-columns: 1.2fr 1fr; }
-  .rd-map { display: none; }
 }
 @media (max-width: 980px) {
   .site-links { display: none; }
@@ -272,12 +260,10 @@ html.site-plain #scene { display: none; }
   .climb-list button { flex: 0 0 auto; width: auto; min-width: 150px; border-left: 0; border-bottom: 3px solid transparent; background: rgba(255,255,255,0.035); }
   .cl-name, .cl-meta { white-space: nowrap; }
   .climb-list button[aria-selected='true'] { border-bottom-color: var(--accent); }
-  .grade-key { margin-left: 0; }
   .climb-detail, .route-detail { padding: 20px 16px; }
-  .cd-lower, .rd-top, .how-real, .split-copy, .faq-wrap, .price-plans { grid-template-columns: 1fr; gap: 24px; }
-  .cd-lower { gap: 12px; }
+  .how-real, .split-copy, .faq-wrap, .price-plans { grid-template-columns: 1fr; gap: 24px; }
+  .cd-top, .rd-top { grid-template-columns: minmax(0, 1fr) 210px; gap: 20px; }
   .route-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
-  .cd-map { aspect-ratio: 2 / 1; }
   .mode-rows li { grid-template-columns: 1fr; gap: 8px; }
   .season-strip { grid-template-columns: repeat(9, minmax(52px, 1fr)); overflow-x: auto; }
   .career-band .career-steps, .setup-steps { grid-template-columns: 1fr 1fr; }
@@ -286,10 +272,11 @@ html.site-plain #scene { display: none; }
   .cta-inner { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 560px) {
-  /* The profile shrinks to a third: drop the per-km numbers (the readout above shows them on touch) and grow the axes. */
-  .climb-profile .pg { display: none; }
-  .climb-profile .paxis, .climb-profile .pend { font-size: 26px; }
-  .cd-readout { left: 16px; font-size: 14px; }
+  /* The profiles are drawn narrow here (profileWidth in homePage.ts), so their text keeps its size. */
+  .readout { font-size: 14px; }
+  .cd-top, .rd-top { grid-template-columns: 1fr; gap: 18px; }
+  /* The map spans the width here: a strip as tall as a phone can spare, the road fitted inside. */
+  .road-map .road-outline { aspect-ratio: auto; height: 210px; padding: 14px; }
   .site-nav { padding: 10px 14px; gap: 10px; }
   .site-nav .brand .brand-logo { height: 24px; }
   .site-nav-actions .btn.ghost { display: none; }
@@ -297,7 +284,8 @@ html.site-plain #scene { display: none; }
   .hero { padding: 0 20px 48px; }
   .numbers { padding: 0 20px; }
   .numbers-row { grid-template-columns: 1fr 1fr; }
-  .cd-figures { grid-template-columns: 1fr 1fr; }
+  .cd-figures, .rd-figures { gap: 12px; }
+  .cd-figures dd, .rd-figures dd { font-size: 22px; }
   .career-band .career-steps, .setup-steps { grid-template-columns: 1fr; }
   .plan-table { font-size: 14px; }
   .plan-table th, .plan-table td { padding: 10px 6px; }

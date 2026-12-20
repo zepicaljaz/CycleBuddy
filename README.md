@@ -113,12 +113,10 @@ cyclebuddy/
 ├── scripts/viewpoints.mjs     Dev: before/after screenshots of the spots in scripts/viewpoints.json
 ├── scripts/viewpoints.json    Dev: 4 camera spots per real road (start, hairpin, steepest ground, summit)
 ├── scripts/site-roads.mjs     Homepage: writes src/site/siteRoads.json (road outlines from above, route height profiles); `--check` fails when it is out of step
-├── scripts/site-shots.mjs     Homepage: the game-rendered pictures of every real climb and route (camera spots in scripts/site-shots.json) into public/site/
-├── tests/                     House-rule tests (versions, README map, no secrets, no alert()); site.test.js: the homepage's roads and pictures are in step with the game
+├── tests/                     House-rule tests (versions, README map, no secrets, no alert()); site.test.js: the homepage's climbs and routes are in step with the game
 ├── .github/workflows/test.yml Checks every pull request: types, tests, build, smoke
 ├── data/                      Climb research data and OSM extracts; DEM cache (not in git)
 ├── public/route-previews/     Free ride picker pictures: one still per loop, `real-climbs.jpg` for Real climbs and `real-routes.jpg` for Real routes
-├── public/site/               Homepage pictures, 1280×720, rendered by the game: climbs/<id>.jpg and routes/<id>.jpg (scripts/site-shots.mjs)
 ├── logo/                      Logo source files
 ├── docs/REAL_ROADS.md         How real roads are built
 ├── docs/WORLD_OBJECTS.md      Fields, vineyards, hayracks, power lines, wind turbines, railways, desert rocks, road signs: rules and which world gets what
