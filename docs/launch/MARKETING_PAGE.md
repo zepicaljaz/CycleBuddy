@@ -60,7 +60,7 @@ climb profile on the page, so the colour means what it means in the game.
 | # | Section | What it does |
 |---|---|---|
 | 1 | **Nav** | Logo · Real climbs · Real routes · Career · Training · Pricing · FAQ · Sign in · **Start free** |
-| 2 | **Hero** | "Ride the real climbs." One line: the real roads, in the browser, with your smart trainer. **Start free** / See the climbs. Under it, three true facts: free plan, the launch price, what you need. Behind it a still from the game at once, then the live 3D world of a real climb with riders, captioned with the road's real name ("Live in your browser: Passo Giau") |
+| 2 | **Hero** | "Ride the real climbs." One line: the real roads, in the browser, with your smart trainer. **Start free** / See the climbs. Nothing else: the hero is short (title at most 80 px) so the numbers strip below shows on the first screen, on a laptop and on a phone. Behind it a still from the game at once, then the live 3D world of a real climb with riders, captioned with the road's real name ("Live in your browser: Passo Giau") |
 | 3 | **Numbers strip** | Real climbs, real routes, landscape loops, Career races, training plans: counted from the game's data |
 | 4 | **Real climbs** (the main section) | A climb explorer: the 13 climbs in a list; the chosen one shows its kilometre-by-kilometre profile in the gradient colours, length, climbing, average and steepest gradient, hairpins, start and summit height, a picture from the game, and **where the profile comes from** (the sources, named). A marker rides up the profile |
 | 5 | **Real routes** | The 9 famous loops: picture from the game, the road's outline from above, its profile with the passes marked, length and climbing, country |

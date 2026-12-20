@@ -40,11 +40,6 @@ function hero(): string {
         <h1 class="hero-title">Ride the<br />real climbs</h1>
         <p class="lede">Alpe d’Huez, the Stelvio, Mont Ventoux, Vršič and more, rebuilt on their real roads from published profiles. Your smart trainer feels every percent.</p>
         <div class="hero-actions" id="hero-actions"></div>
-        <ul class="hero-facts">
-          <li>Free plan, no card needed</li>
-          <li>Premium ${money(PRICE.launchMonthly)} a month at launch</li>
-          <li>Chrome or Edge and a smart trainer</li>
-        </ul>
       </div>
       <p class="hero-live" id="hero-live" hidden><span class="live-dot" aria-hidden="true"></span><span>Live in your browser: <b>${esc(giau?.name ?? 'Passo Giau')}</b>, ${esc(giau?.country ?? 'Italy')}</span></p>
     </section>`;
