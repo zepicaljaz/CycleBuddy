@@ -1,0 +1,110 @@
+# Pricing: Free and Premium
+
+What is free, what is paid, what it costs and how to say it on the pricing page.
+Decisions are marked **Decided**; proposals still to confirm are marked **Proposed**.
+
+## Principles
+
+- **The free tier is the advertising.** It must feel like a complete small game, never a
+  broken one. A rider who only ever uses the free tier should still recommend it.
+- **Never lock the hardware.** Trainer connection, ERG, heart rate strap, FTP test and
+  saving rides always work for free. A trainer that feels limited makes people leave.
+- **Never take away what a player made.** Rides, analytics history and the Career save stay
+  when Premium ends; only Premium content locks ([PLAYER_DATA.md](PLAYER_DATA.md)).
+- **Every number on the pricing page is true.** See "Wording rules" below.
+
+## Free vs Premium
+
+| Area | Free (forever) | Premium |
+|---|---|---|
+| Free ride: landscape loops | **Proposed:** one landscape (Green Hills) | All four landscapes, reverse direction |
+| Free ride: real climbs (1:1 roads) | **Proposed:** 2 climbs, one of them a headline climb (Vršič and Alpe d'Huez) | All 13 real climbs |
+| Free ride: real routes | **Proposed:** none, or one | All |
+| Hill climb race | **Proposed:** on the free climbs only | Every climb |
+| Career mode | **Decided:** the first **2 in-game months** of a season | The whole season, future seasons |
+| Training | **Proposed:** FTP test and a handful of single workouts | All training plans and workouts |
+| Analytics | **Proposed:** rides list, overview, climb times | Fitness, power curve, calendar, full history views |
+| Bike and kit | Free | (Premium-only kit later, if ever) |
+| Trainer, ERG, HR strap, FIT export, account sync | Free | Free |
+| Climb splits vs your best ride | **Proposed:** on the free climbs | Everywhere |
+
+### Career paywall moment
+
+The free part ends at the end of in-game month 2. It should land just before something the
+player wants: the first big stage race, or the team's goal race. The screen at that moment:
+
+- says plainly what happened ("Your season continues in March: the first stage race").
+- shows the player's standing so far.
+- offers Premium (launch price) and the trial.
+- says the season is **saved and frozen**, not lost, if they don't pay now.
+
+### Open decisions
+
+1. Exactly which loops, climbs and routes are free.
+2. Which workouts are free; whether any training plan is free (a short 2-week plan could be a good taster).
+3. Which Analytics views are Premium.
+4. Whether Hill climb race on the free climbs counts as free.
+
+## Prices
+
+| Plan | Price | Status |
+|---|---|---|
+| Monthly, regular | **€9.99** | Proposed |
+| Yearly, regular | **€69 – €79** (about 2 months free; push this in autumn) | Proposed |
+| Monthly, launch season | **€4.99** until the regular price starts | Proposed |
+| Founder | **€49 for the first year**, then a locked-in low price for as long as they stay subscribed. Limited to the first **200–300** riders | Proposed |
+| Trial | **14 days** of full Premium, on top of the free tier | Proposed |
+
+- **Regular price date:** proposed **1 May 2027**. Whatever date is printed, the price
+  **must really change** then.
+- **Founding riders keep their price** for as long as the subscription runs without a gap.
+- **No lifetime deal.** Server and content costs keep running.
+- **Summer pause** (later, not at launch): pause instead of cancel from April to September,
+  keeping the account and the price.
+
+Competitors for reference (check before publishing anything that names them):
+Zwift about $20/month, Rouvy about €15/month, TrainerRoad about $22/month,
+MyWhoosh free.
+
+### Prices include VAT
+
+Under Managed Payments Stripe adds or includes VAT per country ([PAYMENTS.md](PAYMENTS.md)).
+Prices shown to EU consumers must **include VAT**. Decide in Stripe whether €4.99 is the final
+price (VAT inside, our share varies by country) or VAT is added on top (the final price varies).
+For consumers, **VAT inside** is the normal, clearer choice.
+
+## Wording rules (EU)
+
+- **No "50 % OFF" against a price nobody ever paid.** The EU Price Indication Directive says a
+  price reduction must be shown against the **lowest price charged in the previous 30 days**.
+  An invented "was" price is misleading pricing.
+- **Allowed and recommended:** an introductory price with a stated future price.
+- No invented user counts, reviews, testimonials or "trusted by" logos. Quotes only from real
+  reviewers and riders, with permission.
+- Say clearly that the subscription **renews automatically** and how to cancel, next to the
+  buy button.
+- Say clearly **which browsers work** (Chrome and Edge; not Safari, not iPad) before payment.
+
+### Draft copy for the pricing page
+
+> **Launch season price: €4.99 / month**
+> Regular price €9.99 / month from 1 May 2027.
+> Founding riders keep this price for as long as they stay subscribed.
+>
+> Renews every month. Cancel any time in your account; you keep Premium until the end of the
+> period you paid for. 14 days free first.
+>
+> Works in Chrome and Edge on Windows, macOS, Linux and Android. Not on iPhone or iPad yet.
+
+## Pricing page layout
+
+Follow the UI rules in the root `CLAUDE.md`: no card grids, no pills, no emoji, big type,
+tabular figures. A suggested layout:
+
+1. One headline line and the launch price, big.
+2. A two-column comparison table (Free / Premium) with the rows from the table above, in plain
+   words.
+3. The founder offer, with how many places are left (a real count from the server).
+4. Short FAQ: cancel, refund (60 days, see [LEGAL.md](LEGAL.md)), browsers, trainers, what
+   happens to my rides if I stop paying.
+5. Footer: business details, Terms, Privacy, Cookies, Refunds, Credits.
