@@ -255,6 +255,7 @@ function bindHome(root: HTMLElement): void {
         b.tabIndex = b === button ? 0 : -1;
       }
       if (focus) button.focus();
+      button.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
       show(button.getAttribute(attr) ?? '');
     };
     for (const b of buttons()) b.tabIndex = b.getAttribute('aria-selected') === 'true' ? 0 : -1;
@@ -306,7 +307,7 @@ function bindHome(root: HTMLElement): void {
     replay(climbPanel);
     stopClimb = rideClimb(climbPanel, c);
   };
-  tabs(root.querySelector('.climb-list'), 'data-climb', showClimb);
+  tabs(root.querySelector('#climbs .picker-strip'), 'data-climb', showClimb);
   if (climbPanel && climbs[0]) stopClimb = rideClimb(climbPanel, climbs[0]);
 
   let stopRoute: (() => void) | null = null;
@@ -321,7 +322,7 @@ function bindHome(root: HTMLElement): void {
     replay(routePanel);
     stopRoute = rideRoute(routePanel, r);
   };
-  tabs(root.querySelector('.route-tabs'), 'data-route', showRoute);
+  tabs(root.querySelector('#routes .picker-strip'), 'data-route', showRoute);
   if (routePanel && routes[0]) stopRoute = rideRoute(routePanel, routes[0]);
   // The screen crossed a width the profiles are drawn for (a phone turned on its side): draw them again.
   for (const max of PROFILE_BREAKS) {
@@ -330,6 +331,8 @@ function bindHome(root: HTMLElement): void {
       showRoute(routeId);
     });
   }
+
+  for (const el of root.querySelectorAll<HTMLElement>('.picker')) bindPicker(el, reduce);
 
   root.querySelector('.billing')?.addEventListener('click', (event) => {
     const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-billing]') : null;
@@ -354,6 +357,34 @@ function bindHome(root: HTMLElement): void {
       for (const el of root.querySelectorAll('[data-count="races"]')) el.textContent = String(RACES.length);
     });
   });
+}
+
+/**
+ * A sideways picker (homePage.ts, picker): the arrows scroll it most of a width at a time and
+ * switch off at either end, and the strip fades at an edge with more beyond it.
+ */
+function bindPicker(el: HTMLElement, reduce: boolean): void {
+  const strip = el.querySelector<HTMLElement>('.picker-strip');
+  const back = el.querySelector<HTMLButtonElement>('[data-step="-1"]');
+  const on = el.querySelector<HTMLButtonElement>('[data-step="1"]');
+  if (!strip) return;
+  const update = () => {
+    const atStart = strip.scrollLeft <= 2;
+    const atEnd = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 2;
+    if (back) back.disabled = atStart;
+    if (on) on.disabled = atEnd;
+    strip.classList.toggle('more-before', !atStart);
+    strip.classList.toggle('more-after', !atEnd);
+    el.classList.toggle('fits', atStart && atEnd);
+  };
+  el.addEventListener('click', (event) => {
+    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>('[data-step]') : null;
+    if (!button) return;
+    strip.scrollBy({ left: Number(button.dataset.step) * strip.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' });
+  });
+  strip.addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(update).observe(strip);
+  update();
 }
 
 /** Plays the panel's swap animation again (the new road draws itself). */

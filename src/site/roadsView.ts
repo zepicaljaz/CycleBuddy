@@ -175,8 +175,8 @@ const f1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
  * profile taller (homePage.ts, profileWidth).
  */
 export function climbProfileSvg(c: SiteClimb, W = 960): string {
-  // A tablet's drawing (640 wide) shows nearly at full size, so it is drawn a little shorter.
-  const H = W > 400 && W < 960 ? 240 : 290;
+  // A phone's drawing (400 wide) is relatively taller, so the climb still reads as a climb.
+  const H = W > 400 ? 240 : 290;
   const left = 56;
   const right = 16;
   const top = 34;

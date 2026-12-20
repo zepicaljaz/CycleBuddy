@@ -41,6 +41,7 @@ function hero(): string {
         <p class="lede">Alpe d’Huez, the Stelvio, Mont Ventoux, Vršič and more, rebuilt on their real roads from published profiles. Your smart trainer feels every percent.</p>
         <div class="hero-actions" id="hero-actions"></div>
       </div>
+      <a class="scroll-cue" href="#climbs">Scroll</a>
       <p class="hero-live" id="hero-live" hidden><span class="live-dot" aria-hidden="true"></span><span>Live in your browser: <b>${esc(giau?.name ?? 'Passo Giau')}</b>, ${esc(giau?.country ?? 'Italy')}</span></p>
     </section>`;
 }
@@ -61,28 +62,44 @@ function numbers(): string {
     </section>`;
 }
 
-function climbListItem(c: SiteClimb, i: number): string {
-  return `<li><button type="button" role="tab" id="climb-tab-${c.id}" aria-controls="climb-detail" aria-selected="${i === 0}" data-climb="${c.id}">
-      <span class="cl-name">${esc(c.name)}</span>
-      <span class="cl-meta">${fmtOne(c.lengthKm)} km · ${fmtOne(c.avgGrade)} %</span>
-      ${FREE.has(c.id) ? '<span class="cl-free">Free</span>' : ''}
-    </button></li>`;
+function climbTab(c: SiteClimb, i: number): string {
+  return `<button type="button" role="tab" id="climb-tab-${c.id}" aria-controls="climb-detail" aria-selected="${i === 0}" data-climb="${c.id}">
+      <b>${esc(c.name)}</b><span>${fmtOne(c.lengthKm)} km · ${fmtOne(c.avgGrade)} %${FREE.has(c.id) ? ' · <em>Free</em>' : ''}</span>
+    </button>`;
+}
+
+/**
+ * A row of tabs that scrolls sideways, with arrows to step through it: room for as many climbs
+ * and routes as get added. `body` is the tabs, grouped or not. home.ts binds the arrows.
+ */
+function picker(label: string, count: string, body: string): string {
+  return `
+    <div class="picker reveal">
+      <div class="picker-head">
+        <p class="picker-count">${count}</p>
+        <div class="picker-arrows">
+          <button type="button" data-step="-1" aria-label="Scroll the ${label} back" disabled>${chevron(-1)}</button>
+          <button type="button" data-step="1" aria-label="Scroll the ${label} on">${chevron(1)}</button>
+        </div>
+      </div>
+      <div class="picker-strip" role="tablist" aria-label="${label}">${body}</div>
+    </div>`;
+}
+
+function chevron(dir: -1 | 1): string {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dir < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
 }
 
 /**
  * How wide the profiles are drawn (roadsView.ts), by screen width: narrower on smaller screens, so
- * their text stays readable and they stay tall enough. The climb panel sits beside the climb list
- * down to 860 px, so it is drawn narrower than the route panel there. home.ts draws the open
- * profiles again when the screen crosses one of these widths.
+ * their text stays readable and they stay tall enough. home.ts draws the open profiles again when
+ * the screen crosses one of these widths.
  */
-const PROFILE_WIDTHS: Record<'climb' | 'route', [number, number][]> = {
-  climb: [[560, 400], [1100, 640]],
-  route: [[560, 400], [860, 640]],
-};
-export const PROFILE_BREAKS = [560, 860, 1100];
-function profileWidth(kind: 'climb' | 'route'): number {
+const PROFILE_WIDTHS: [number, number][] = [[560, 400], [860, 640]];
+export const PROFILE_BREAKS = PROFILE_WIDTHS.map(([max]) => max);
+function profileWidth(): number {
   if (typeof matchMedia !== 'function') return 960;
-  return PROFILE_WIDTHS[kind].find(([max]) => matchMedia(`(max-width: ${max}px)`).matches)?.[1] ?? 960;
+  return PROFILE_WIDTHS.find(([max]) => matchMedia(`(max-width: ${max}px)`).matches)?.[1] ?? 960;
 }
 
 export function climbDetail(c: SiteClimb): string {
@@ -106,7 +123,7 @@ export function climbDetail(c: SiteClimb): string {
     </div>
     <div class="road-profile">
       <p class="readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-value></span></p>
-      ${climbProfileSvg(c, profileWidth('climb'))}
+      ${climbProfileSvg(c, profileWidth())}
       ${gradeKey()}
     </div>
     <p class="cd-sources"><b>Profile rebuilt from</b> ${c.sources.map(esc).join(', ')}</p>`;
@@ -136,12 +153,8 @@ function climbsSection(): string {
         <p class="eyebrow reveal">Real climbs</p>
         <h2 class="reveal">The climbs you know, kilometre by kilometre</h2>
         <p class="section-lead reveal">Each climb is ridden on its real road. The gradient of every kilometre comes from the climb’s published profile, and we name the sources. When the road kicks up, so does the resistance.</p>
-        <div class="climb-explorer reveal">
-          <div class="climb-list" role="tablist" aria-label="Real climbs">
-            ${[...groups].map(([country, list]) => `<p class="cl-country">${esc(country)}</p><ol>${list.map(({ c, i }) => climbListItem(c, i)).join('')}</ol>`).join('')}
-          </div>
-          <div class="climb-detail" id="climb-detail" role="tabpanel" aria-labelledby="climb-tab-${first.id}">${climbDetail(first)}</div>
-        </div>
+        ${picker('real climbs', `${CLIMBS.length} climbs`, [...groups].map(([country, list]) => `<div class="pk-group"><p class="pk-country">${esc(country)}</p><div class="pk-row">${list.map(({ c, i }) => climbTab(c, i)).join('')}</div></div>`).join(''))}
+        <div class="climb-detail reveal" id="climb-detail" role="tabpanel" aria-labelledby="climb-tab-${first.id}">${climbDetail(first)}</div>
       </div>
     </section>`;
 }
@@ -165,7 +178,7 @@ export function routeDetail(r: SiteRoute): string {
     </div>
     <div class="road-profile">
       <p class="readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-value></span></p>
-      ${routeProfileSvg(r, profileWidth('route'))}
+      ${routeProfileSvg(r, profileWidth())}
       ${gradeKey()}
     </div>`;
 }
@@ -178,9 +191,7 @@ function routesSection(): string {
         <p class="eyebrow reveal">Real routes</p>
         <h2 class="reveal">Famous loops, on their real roads</h2>
         <p class="section-lead reveal">Whole rides with the real passes, villages, tunnels and bridges on the way. Ride the four Dolomite passes of the Sella Ronda, the cliffs of Mallorca, or the shore of Lake Annecy.</p>
-        <div class="route-tabs reveal" role="tablist" aria-label="Real routes">
-          ${ROUTES.map((r, i) => `<button type="button" role="tab" id="route-tab-${r.id}" aria-controls="route-detail" aria-selected="${i === 0}" data-route="${r.id}"><b>${esc(r.name)}</b><span>${esc(r.country)} · ${fmtOne(r.lengthKm)} km</span></button>`).join('')}
-        </div>
+        ${picker('real routes', `${ROUTES.length} routes`, `<div class="pk-row">${ROUTES.map((r, i) => `<button type="button" role="tab" id="route-tab-${r.id}" aria-controls="route-detail" aria-selected="${i === 0}" data-route="${r.id}"><b>${esc(r.name)}</b><span>${esc(r.country)} · ${fmtOne(r.lengthKm)} km</span></button>`).join('')}</div>`)}
         <div class="route-detail reveal" id="route-detail" role="tabpanel" aria-labelledby="route-tab-${first.id}">${routeDetail(first)}</div>
       </div>
     </section>`;
