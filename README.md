@@ -129,6 +129,7 @@ cyclebuddy/
 ├── docs/CAREER_UI.md          Career screens: what they do, decisions, what is open
 ├── docs/CAREER_UI_PLAN.md     Career screens: the original audit and redesign plan
 ├── docs/PERFORMANCE.md        Budgets, how to measure, rules for hot paths, log of every perf change
+├── docs/launch/              Going paid: pricing, Stripe payments, legal pages, admin backend, player data, marketing, hosting (start at its README.md)
 ├── README.md                  This file: what is where
 ├── ARCHITECTURE.md            How the parts fit together
 ├── CONTRIBUTING.md            How we work: branches, pull requests, versions (read this first)
@@ -396,5 +397,6 @@ look of a spot a few seconds. Screenshots are never committed.
 | `docs/ANALYTICS.md` | The Analytics page: metrics, formulas, sources |
 | `docs/CAREER_UI.md` | Career screens: what they do, the decisions behind them, what is still open |
 | `docs/CAREER_UI_PLAN.md` | The original audit and plan for the career screens |
+| `docs/launch/` | Launch and money: decisions, pricing, Stripe, legal pages, admin, marketing, hosting. Read before any of that work |
 | `ATTRIBUTION.md` | Credits for map, elevation and other data |
 | `data/real-climbs.research.json` | Raw climb research: source segments, notes, references |
