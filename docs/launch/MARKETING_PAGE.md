@@ -61,20 +61,21 @@ climb profile on the page, so the colour means what it means in the game.
 |---|---|---|
 | 1 | **Nav** | Logo · Real climbs · Real routes · Career · Training · Pricing · FAQ · Sign in · **Start free** |
 | 2 | **Hero** | "Ride the real climbs." One line: the real roads, in the browser, with your smart trainer. **Start free** / See the climbs, and a "Scroll" cue with a line at the bottom right on a desktop. Nothing else: the hero is short (title at most 80 px) so the numbers strip below shows on the first screen, on a laptop and on a phone. Behind it a still from the game at once, then the live 3D world of a real climb with riders, captioned with the road's real name ("Live in your browser: Passo Giau") |
-| 3 | **Numbers strip** | Real climbs, real routes, landscape loops, Career races, training plans: counted from the game's data |
+| 3 | **Numbers strip** | Real climbs, real routes and landscape loops as big numbers (counted from the game's data); beside them the four ways to ride, two by two, each a link with one fact (Career's race count, the number of plans) |
 | 4 | **Real climbs** (the main section) | A climb explorer: the climbs in one row that scrolls sideways (arrows at the right, grouped by country), so more can be added without the section growing; the chosen one, full width under the row, shows its length, climbing, average and steepest gradient, hairpins and summit height, one line about the road, the road from above (foot to summit), its kilometre-by-kilometre profile in the gradient colours, and **where the profile comes from** (the sources, named). A rider dot rides up the profile and along the road from above at the same time; pointing at either shows that kilometre |
 | 5 | **Real routes** | The famous loops in the same sideways row, shown the same way: country, length, climbing, the road from above, its profile with the passes marked, and the dot riding round both |
-| 6 | **How real is real** | Four steps: the road line from OpenStreetMap; gradients rebuilt from published profiles; terrain from open elevation data; hairpins, tunnels, galleries, bridges built in. Your trainer feels every percent. Link to Credits |
-| 7 | **Ways to ride** | Free ride, Hill climb race, Career, Training in four columns divided by thin rules (no card grid), each with a small line drawing: a road over hills, riders racing to a summit, the season's months, a workout's intervals |
-| 8 | **Career** | A season as team leader. The calendar February to October as a strip, races per month, the free months marked. Team orders, jerseys, contracts |
-| 9 | **Training** | Short: plans in ERG, FTP test, one workout drawn as power bars. Link to the full plans page |
-| 10 | **Your setup** | What you need: smart trainer (Bluetooth FTMS, or FE-C), Chrome or Edge on Mac or Windows. Trainer brands. Try without a trainer (virtual trainer). Rides to Strava or Garmin as FIT files |
-| 11 | **Pricing** | The two plans only: launch price with the regular price and its date, monthly / yearly, four ticked lines each. A link to **/pricing** for the rest |
-| 12 | **FAQ** | 10 questions, true for the game as it is, in one centred column, each question centred in its row; a line to write to us under them |
-| 13 | **Final call** | Start free |
-| 14 | **Footer** | Business details, Terms, Privacy, Cookies, Refunds, Health and safety, Credits, contact |
+| 6 | **Ways to ride** | "Game modes: Four ways to ride", one plain line, then Free ride, Hill climb race, Career, Training in four columns divided by thin rules (no card grid), each with a small line drawing: a road over hills, riders racing to a summit, the season's months, a workout's intervals |
+| 7 | **Career** | "Lead a team through a full season". The calendar February to October as a strip, races per month, the free months marked. Team orders, jerseys, contracts |
+| 8 | **Training** | "18 training plans, built on your FTP", saying plainly what ERG does (the trainer sets each interval's power). Short: plans in ERG, FTP test, one workout drawn as power bars. Link to the full plans page |
+| 9 | **Your setup** | What you need: smart trainer (Bluetooth FTMS, or FE-C), Chrome or Edge on Mac or Windows. Trainer brands. Try without a trainer (virtual trainer). Rides to Strava or Garmin as FIT files |
+| 10 | **Pricing** | The two plans only: launch price with the regular price and its date, monthly / yearly, four ticked lines each. A link to **/pricing** for the rest |
+| 11 | **FAQ** | 10 questions, true for the game as it is, in one centred column, each question centred in its row, rows divided by thin rules (no boxes); a line to write to us under them |
+| 12 | **Final call** | Start free |
+| 13 | **Footer** | Business details, Terms, Privacy, Cookies, Refunds, Health and safety, Credits, contact |
 
-**Left out:** the "While you ride" spec list (arches, jersey colours), the Strava block with its
+**Left out:** "How real is real" (how the roads are built, in four steps): the climbs section
+already says the gradients come from published profiles, and the footer says where the roads,
+gradients and terrain come from, with a link to Credits. Also left out: the "While you ride" spec list (arches, jersey colours), the Strava block with its
 logo, the difficulty badges section, and the hill-climb rule details. They are true but small,
 and they pushed the real roads down the page.
 
@@ -117,10 +118,13 @@ The outlines and route profiles are `src/site/siteRoads.json` (`node scripts/sit
 `tests/site.test.js` fails when it is out of step with the real roads). A climb's outline runs
 from its foot to its summit, a route's the whole way round, with evenly spaced points, so the
 rider dot can sit at the same fraction of the way on the map and on the profile
-(`bindRide` in `src/site/home.ts`). Each panel puts the facts and the profile on the left and the road
-from above on the right. The profile is drawn at the width it is shown (`panel` in
-`src/site/home.ts`, drawn again when that width changes), so its text keeps its size on every
-screen and it stays low: about a quarter as tall as it is wide.
+(`bindRide` in `src/site/home.ts`). Climbs and routes share one panel (`roadPanel` in `src/site/homePage.ts`): a head with the name
+on the left and the figures in one slim row on the right, one line about the road, then the
+profile and the road from above side by side in two frames of the same height, each with a
+caption bar (the profile's carries the readout), and the colour key and sources along the
+bottom. The profile is drawn at the size its frame is shown (`panel` in `src/site/home.ts`,
+drawn again when that size changes), so its text keeps its size on every screen. On a phone the
+two frames stack.
 
 ## Before publishing
 

@@ -170,12 +170,10 @@ const f1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1);
 /**
  * A climb's profile as race roadbooks draw it: each km filled in its gradient's colour, its % on
  * the km, height on the left. `data-km` on each piece lets the page point at it; the rider dot
- * (`.prider`) is moved along `.pline` by the page (src/site/home.ts, bindRide). `W` is the drawing's
- * width: the page draws it at the width it is shown (home.ts), so its text keeps its size; a
- * narrow drawing is relatively taller, so the climb still reads as a climb.
+ * (`.prider`) is moved along `.pline` by the page (src/site/home.ts, bindRide). `W` and `H` are the
+ * drawing's size: the page draws it at the size it is shown (home.ts), so its text keeps its size.
  */
-export function climbProfileSvg(c: SiteClimb, W = 720): string {
-  const H = Math.round(Math.max(170, Math.min(210, W * 0.27)));
+export function climbProfileSvg(c: SiteClimb, W = 720, H = Math.round(Math.max(170, Math.min(210, W * 0.27)))): string {
   const left = 56;
   const right = 16;
   const top = 34;
@@ -195,7 +193,9 @@ export function climbProfileSvg(c: SiteClimb, W = 720): string {
     const g = c.kmGrades[i];
     pieces.push(`<path data-km="${i}" d="M${x(a.km).toFixed(1)} ${base} L${x(a.km).toFixed(1)} ${y(a.y).toFixed(1)} L${x(b.km).toFixed(1)} ${y(b.y).toFixed(1)} L${x(b.km).toFixed(1)} ${base}Z" fill="${gradeColour(g)}"/>`);
     const wide = x(b.km) - x(a.km);
-    if (wide > 30) labels.push(`<text x="${((x(a.km) + x(b.km)) / 2).toFixed(1)}" y="${(base - 12).toFixed(1)}" class="pg">${f1(g)}</text>`);
+    // Only where the column can hold the number: not on a low first kilometre, under the start height.
+    const tall = base - Math.max(y(a.y), y(b.y));
+    if (wide > 30 && tall > (i === 0 ? 52 : 30)) labels.push(`<text x="${((x(a.km) + x(b.km)) / 2).toFixed(1)}" y="${(base - 12).toFixed(1)}" class="pg">${f1(g)}</text>`);
   }
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.km).toFixed(1)} ${y(p.y).toFixed(1)}`).join(' ');
   const grid: string[] = [];
@@ -245,8 +245,7 @@ export function outlineSvg(outline: number[], cls = 'road-outline', label = ''):
  * tops. `W` as for the climbs; drawn narrower than 800, a route with more than two climbs names
  * them without "Passo", "Col de" and the like, so the names fit side by side.
  */
-export function routeProfileSvg(r: SiteRoute, W = 720): string {
-  const H = Math.round(Math.max(160, Math.min(190, W * 0.24)));
+export function routeProfileSvg(r: SiteRoute, W = 720, H = Math.round(Math.max(160, Math.min(190, W * 0.24)))): string {
   const left = 52;
   const right = 8;
   const top = 46;

@@ -313,21 +313,27 @@ function bindHome(root: HTMLElement): void {
 
   // One panel (climbs or routes): draws the chosen road, its profile at the width it is shown at,
   // and draws it again when that width changes by more than a little (a window resized, a phone turned).
-  const panel = <T extends { id: string }>(el: HTMLElement | null, list: T[], tabPrefix: string, html: (item: T, w: number) => string, ride: (el: HTMLElement, item: T) => () => void) => {
+  const panel = <T extends { id: string }>(el: HTMLElement | null, list: T[], tabPrefix: string, html: (item: T, w: number, h: number) => string, ride: (el: HTMLElement, item: T) => () => void) => {
     if (!el || !list[0]) return (_id: string) => {};
     let current = list[0];
     let width = 720;
+    let height = 240;
     let stop: (() => void) | null = null;
-    const shownWidth = () => Math.round(Math.max(300, Math.min(1000, el.querySelector('.road-profile')?.clientWidth || 720)));
+    // The profile's frame: its size comes from the page's layout, not from the drawing in it.
+    const frame = () => el.querySelector<HTMLElement>('.rp-profile .rp-body');
+    const shownWidth = () => Math.round(Math.max(280, Math.min(1100, frame()?.clientWidth || 720)));
+    const shownHeight = () => Math.round(Math.max(150, Math.min(400, frame()?.clientHeight || 240)));
     const draw = (item: T, animate: boolean) => {
       current = item;
       stop?.();
       width = shownWidth();
-      el.innerHTML = html(item, width);
-      // The profile's box can change once the new panel is laid out (the first draw): measure again.
-      if (Math.abs(shownWidth() - width) > 4) {
+      height = shownHeight();
+      el.innerHTML = html(item, width, height);
+      // The frame can change once the new panel is laid out (the first draw): measure again.
+      if (Math.abs(shownWidth() - width) > 4 || Math.abs(shownHeight() - height) > 4) {
         width = shownWidth();
-        el.innerHTML = html(item, width);
+        height = shownHeight();
+        el.innerHTML = html(item, width, height);
       }
       el.setAttribute('aria-labelledby', `${tabPrefix}${item.id}`);
       if (animate) replay(el);
@@ -338,7 +344,7 @@ function bindHome(root: HTMLElement): void {
     new ResizeObserver(() => {
       clearTimeout(timer);
       timer = window.setTimeout(() => {
-        if (Math.abs(shownWidth() - width) / width > 0.06) draw(current, false);
+        if (Math.abs(shownWidth() - width) / width > 0.04 || Math.abs(shownHeight() - height) > 6) draw(current, false);
       }, 150);
     }).observe(el);
     return (id: string) => {
@@ -569,6 +575,7 @@ function footerHtml(): string {
         <div class="footer-brand">
           ${brandLogo()}
           <p>Ride the real climbs on your smart trainer, in your browser.</p>
+          <p class="footer-real">Roads from OpenStreetMap, gradients from published profiles, terrain from open elevation data. <a href="/credits">Sources and licences</a></p>
         </div>
         <nav aria-label="The game"><p>The game</p><ul>
           <li><a href="/#climbs">Real climbs</a></li><li><a href="/#routes">Real routes</a></li><li><a href="/#career">Career</a></li>

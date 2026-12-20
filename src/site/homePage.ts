@@ -27,7 +27,7 @@ const FREE = new Set<string>(FREE_CLIMBS);
 export const HERO_CLIMB = 'giau-selva';
 
 export function homeMain(): string {
-  return [hero(), numbers(), climbsSection(), routesSection(), howReal(), modes(), career(), training(), setup(), pricing(), faq(), finalCall()].join('');
+  return [hero(), numbers(), climbsSection(), routesSection(), modes(), career(), training(), setup(), pricing(), faq(), finalCall()].join('');
 }
 
 function hero(): string {
@@ -46,19 +46,31 @@ function hero(): string {
     </section>`;
 }
 
+/**
+ * Under the hero: how many roads there are (the big numbers), and the four ways to ride them,
+ * each a link to its section with one fact. The Career count is filled in from the calendar.
+ */
 function numbers(): string {
-  const items: [string, string][] = [
-    [String(CLIMBS.length), 'real climbs'],
-    [String(ROUTES.length), 'real routes'],
-    [String(LANDSCAPE_LOOPS), 'landscape loops'],
-    ['<span data-count="races">54</span>', 'career races a season'],
-    [String(PLANS.length), 'training plans'],
+  const roads: [number, string][] = [
+    [CLIMBS.length, 'real climbs'],
+    [ROUTES.length, 'real routes'],
+    [LANDSCAPE_LOOPS, 'landscape loops'],
+  ];
+  const ways: [string, string, string][] = [
+    ['#modes', 'Free ride', 'Any road, at your own pace'],
+    ['#modes', 'Hill climb races', 'Against AI riders'],
+    ['#career', 'Career', '<span data-count="races">54</span> races a season'],
+    ['#training', 'Training', `${PLANS.length} plans and an FTP test`],
   ];
   return `
     <section class="numbers" aria-label="What is in the game">
-      <dl class="site-wrap numbers-row">
-        ${items.map(([n, label]) => `<div><dt>${n}</dt><dd>${label}</dd></div>`).join('')}
-      </dl>
+      <div class="site-wrap numbers-row">
+        <dl class="numbers-roads">${roads.map(([n, label]) => `<div><dt>${n}</dt><dd>${label}</dd></div>`).join('')}</dl>
+        <nav class="numbers-ways" aria-label="Ways to ride">
+          <p>Ways to ride</p>
+          <ul>${ways.map(([href, name, fact]) => `<li><a href="${href}"><b>${name}</b><span>${fact}</span></a></li>`).join('')}</ul>
+        </nav>
+      </div>
     </section>`;
 }
 
@@ -91,44 +103,58 @@ function chevron(dir: -1 | 1): string {
 }
 
 /**
- * A climb's panel. `profileW`: the width its profile is drawn at; home.ts passes the width it is
- * shown at, so the profile's text keeps its size on every screen.
+ * A climb's or a route's panel, laid out the same way: a head with the name on the left and the
+ * figures in one slim row on the right, one line about the road, then the profile and the road
+ * from above side by side in two frames of the same height, each with its caption bar, and the
+ * colour key (and the sources) along the bottom. `w` and `h`: the size the profile is drawn at;
+ * home.ts passes the size its frame is shown at, so the profile's text keeps its size.
  */
-export function climbDetail(c: SiteClimb, profileW = 720): string {
-  const figures: [string, string][] = [
-    ['Length', `${fmtOne(c.lengthKm)}<small> km</small>`],
-    ['Climbing', `${fmtInt(c.gain)}<small> m</small>`],
-    ['Average', `${fmtOne(c.avgGrade)}<small> %</small>`],
-    ['Steepest', `${fmtOne(c.maxGrade)}<small> %</small>`],
-    ['Hairpins', c.hairpins ? String(c.hairpins) : '–'],
-    ['Summit', `${fmtInt(c.summitElevation)}<small> m</small>`],
-  ];
+function roadPanel(o: { where: string; name: string; figures: [string, string][]; line: string; profile: string; outline: number[]; mapLabel: string; mapCaption: string; foot: string }): string {
   return `
     <div class="road-panel">
-      <div class="rp-info">
-        <h3>${esc(c.name)}</h3>
-        <p class="cd-where">${esc([c.region, c.country].filter(Boolean).join(', '))}${FREE.has(c.id) ? ' · <b class="cd-free">In the free plan</b>' : ''}</p>
-        <dl class="cd-figures">${figures.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-        <p class="cd-line">${esc(c.line)}</p>
+      <div class="rp-head">
+        <div class="rp-title"><p class="rp-where">${o.where}</p><h3>${esc(o.name)}</h3></div>
+        <dl class="rp-figures">${o.figures.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       </div>
-      ${roadMap(c.outline, `${c.name} from above, foot to summit`, 'Foot to summit, north up')}
-      <div class="road-profile">
-        <p class="readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-value></span></p>
-        ${climbProfileSvg(c, profileW)}
-        ${gradeKey()}
+      <p class="rp-line">${esc(o.line)}</p>
+      <div class="rp-views">
+        <figure class="rp-frame rp-profile">
+          <figcaption><span>Profile</span><span class="readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-value></span></span></figcaption>
+          <div class="rp-body">${o.profile}</div>
+        </figure>
+        <figure class="rp-frame rp-map">
+          <figcaption><span>From above</span><span>${o.mapCaption}</span></figcaption>
+          <div class="rp-body">${outlineSvg(o.outline, 'road-outline', o.mapLabel)}</div>
+        </figure>
       </div>
-    </div>
-    <p class="cd-sources"><b>Profile rebuilt from</b> ${c.sources.map(esc).join(', ')}</p>`;
+      <div class="rp-foot">${gradeKey()}${o.foot}</div>
+    </div>`;
+}
+
+export function climbDetail(c: SiteClimb, w = 720, h?: number): string {
+  return roadPanel({
+    where: `${esc([c.region, c.country].filter(Boolean).join(', '))}${FREE.has(c.id) ? ' <b>· In the free plan</b>' : ''}`,
+    name: c.name,
+    figures: [
+      ['Length', `${fmtOne(c.lengthKm)}<small> km</small>`],
+      ['Climbing', `${fmtInt(c.gain)}<small> m</small>`],
+      ['Average', `${fmtOne(c.avgGrade)}<small> %</small>`],
+      ['Steepest', `${fmtOne(c.maxGrade)}<small> %</small>`],
+      ['Hairpins', c.hairpins ? String(c.hairpins) : '–'],
+      ['Summit', `${fmtInt(c.summitElevation)}<small> m</small>`],
+    ],
+    line: c.line,
+    profile: climbProfileSvg(c, w, h),
+    outline: c.outline,
+    mapLabel: `${c.name} from above, foot to summit`,
+    mapCaption: 'Foot to summit',
+    foot: `<p class="cd-sources"><b>Profile rebuilt from</b> ${c.sources.map(esc).join(', ')}</p>`,
+  });
 }
 
 /** What the profile colours mean: the game's roadbook scale. */
 function gradeKey(): string {
   return `<ul class="grade-key" aria-label="Gradient colours">${GRADE_KEY.map((k) => `<li><span style="background:${k.colour}"></span>${k.label}</li>`).join('')}</ul>`;
-}
-
-/** The road from above, with the rider dot that follows the profile. */
-function roadMap(outline: number[], label: string, caption: string): string {
-  return `<figure class="road-map">${outlineSvg(outline, 'road-outline', label)}<figcaption>${caption}</figcaption></figure>`;
 }
 
 function climbsSection(): string {
@@ -151,29 +177,24 @@ function climbsSection(): string {
     </section>`;
 }
 
-/** A route's panel; `profileW` as for the climbs. */
-export function routeDetail(r: SiteRoute, profileW = 720): string {
-  const passes = r.climbs.map((c) => c.name);
+/** A route's panel, laid out as a climb's. */
+export function routeDetail(r: SiteRoute, w = 720, h?: number): string {
   const loop = Math.hypot(r.outline[0] - r.outline[r.outline.length - 2], r.outline[1] - r.outline[r.outline.length - 1]) < 30;
-  return `
-    <div class="road-panel">
-      <div class="rp-info rd-copy">
-        <p class="rd-where">${esc([r.region, r.country].filter(Boolean).join(', '))}</p>
-        <h3>${esc(r.name)}</h3>
-        <dl class="rd-figures">
-          <div><dt>Length</dt><dd>${fmtOne(r.lengthKm)}<small> km</small></dd></div>
-          <div><dt>Climbing</dt><dd>${fmtInt(r.ascent)}<small> m</small></dd></div>
-          <div><dt>Climbs</dt><dd>${passes.length || '–'}</dd></div>
-        </dl>
-        <p>${esc(r.description)}</p>
-      </div>
-      ${roadMap(r.outline, `${r.name} from above`, loop ? 'The whole loop, north up' : 'Start to finish, north up')}
-      <div class="road-profile">
-        <p class="readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-value></span></p>
-        ${routeProfileSvg(r, profileW)}
-        ${gradeKey()}
-      </div>
-    </div>`;
+  return roadPanel({
+    where: esc([r.region, r.country].filter(Boolean).join(', ')),
+    name: r.name,
+    figures: [
+      ['Length', `${fmtOne(r.lengthKm)}<small> km</small>`],
+      ['Climbing', `${fmtInt(r.ascent)}<small> m</small>`],
+      ['Climbs', String(r.climbs.length || '–')],
+    ],
+    line: r.description,
+    profile: routeProfileSvg(r, w, h),
+    outline: r.outline,
+    mapLabel: `${r.name} from above`,
+    mapCaption: loop ? 'The whole loop' : 'Start to finish',
+    foot: '',
+  });
 }
 
 function routesSection(): string {
@@ -186,27 +207,6 @@ function routesSection(): string {
         <p class="section-lead reveal">Whole rides with the real passes, villages, tunnels and bridges on the way. Ride the four Dolomite passes of the Sella Ronda, the cliffs of Mallorca, or the shore of Lake Annecy.</p>
         ${picker('real routes', `${ROUTES.length} routes`, `<div class="pk-row">${ROUTES.map((r, i) => `<button type="button" role="tab" id="route-tab-${r.id}" aria-controls="route-detail" aria-selected="${i === 0}" data-route="${r.id}"><b>${esc(r.name)}</b><span>${esc(r.country)} · ${fmtOne(r.lengthKm)} km</span></button>`).join('')}</div>`)}
         <div class="route-detail reveal" id="route-detail" role="tabpanel" aria-labelledby="route-tab-${first.id}">${routeDetail(first)}</div>
-      </div>
-    </section>`;
-}
-
-function howReal(): string {
-  const steps: [string, string][] = [
-    ['The real road', 'The line of the road comes from OpenStreetMap: every bend, hairpin and junction where it really is.'],
-    ['The published gradient', 'Each climb’s kilometres are rebuilt from its published profile, and a climb whose gradients don’t add up to its known height gain is left out.'],
-    ['The real mountain', 'The ground around the road comes from open elevation data, with the forests, lakes, villages and pastures that are really there.'],
-    ['What you meet on the way', 'Numbered hairpins with their walls, tunnels, avalanche galleries, bridges and toll booths, built where the map has them.'],
-  ];
-  return `
-    <section class="site-section" id="how">
-      <div class="site-wrap how-real">
-        <div>
-          <p class="eyebrow reveal">How real is real</p>
-          <h2 class="reveal">Built from the map, not made up</h2>
-          <p class="section-lead reveal">The world is drawn low-poly on purpose, so it runs smoothly on an ordinary laptop. The road under your wheels is the real one.</p>
-          <p class="reveal"><a class="text-link" href="/credits">See every data source and licence</a></p>
-        </div>
-        <ol class="how-steps">${steps.map(([t, s], i) => `<li class="reveal"><span class="how-n">0${i + 1}</span><div><b>${t}</b><p>${s}</p></div></li>`).join('')}</ol>
       </div>
     </section>`;
 }
@@ -226,16 +226,17 @@ function modes(): string {
   const zoneH: Record<string, number> = { z1: 12, z2: 20, z4: 34, z5: 44 };
   const training = glyph(blocks.map(([x, w, z]) => `<rect class="mg-${z}" x="${x + 2}" y="${46 - zoneH[z]}" width="${w - 1}" height="${zoneH[z]}"/>`).join(''));
   const rows: [string, string, string, string, string, string][] = [
-    [freeRide, 'Free ride', 'Any road, your pace', `The real climbs, the real routes and ${LANDSCAPE_LOOPS} landscape loops. Start at the foot or anywhere along the road.`, '#climbs', 'See the climbs'],
+    [freeRide, 'Free ride', 'Any road, at your own pace', `The real climbs, the real routes and ${LANDSCAPE_LOOPS} landscape loops. Start at the foot or anywhere along the road.`, '#climbs', 'See the climbs'],
     [hillClimb, 'Hill climb race', 'First to the top wins', 'A mass start against AI riders you pick, with live gaps on the way up. Every climb of 3 km or more, both sides.', '/play/hill-climb', 'Race a climb'],
     [career, 'Career', 'A season as team leader', 'Pick a team, choose your races, tell your teammates when to ride, and earn a contract.', '#career', 'See the season'],
-    [training, 'Training', 'Plans that hold the watts', 'Weeks of workouts in ERG and an FTP test, every interval set from your own FTP.', '#training', 'See the plans'],
+    [training, 'Training', 'Workouts set from your FTP', 'Training plans, single workouts and an FTP test. In ERG mode your trainer sets the power of every interval.', '#training', 'See the plans'],
   ];
   return `
     <section class="site-section site-section-alt" id="modes">
       <div class="site-wrap">
-        <p class="eyebrow reveal">Four ways to ride</p>
-        <h2 class="reveal">Pick what today needs</h2>
+        <p class="eyebrow reveal">Game modes</p>
+        <h2 class="reveal">Four ways to ride</h2>
+        <p class="section-lead reveal">Ride at your own pace, race other riders to the top of a climb, race a season with a team, or follow a training plan.</p>
         <ul class="mode-cols">
           ${rows.map(([art, kicker, title, text, href, go]) => `<li class="reveal">${art}<p class="mode-kicker">${kicker}</p><h3>${title}</h3><p>${text}</p><a class="text-link" href="${href}">${go}</a></li>`).join('')}
         </ul>
@@ -248,7 +249,7 @@ function career(): string {
     <section class="career-band" id="career">
       <div class="site-wrap">
         <p class="eyebrow reveal">Career</p>
-        <h2 class="reveal">Lead the team. Your legs are the engine.</h2>
+        <h2 class="reveal">Lead a team through a full season</h2>
         <p class="section-lead reveal">Start with a Continental team and race a full season of one-day races and stage races, February to October. Win points, wear the leader’s jersey, and earn an offer from a bigger team.</p>
         <div class="season-strip reveal" id="season-strip" aria-label="The season, races per month"></div>
         <ul class="season-key reveal" aria-label="Race levels"><li><i class="lvl-continental"></i>Continental</li><li><i class="lvl-pro"></i>Pro</li><li><i class="lvl-world"></i>Top tier</li><li><i class="lvl-champ"></i>Championships</li></ul>
@@ -285,8 +286,8 @@ function training(): string {
       <div class="site-wrap split-copy">
         <div>
           <p class="eyebrow reveal">Training</p>
-          <h2 class="reveal">${PLANS.length} plans, and the trainer holds the watts</h2>
-          <p class="section-lead reveal">From a first spin to a race week: plans for climbers, time trialists, masters, fondos and more. Every interval is a percent of your FTP, so the plan fits you. Ride the FTP test when you want a measured number.</p>
+          <h2 class="reveal">${PLANS.length} training plans, built on your FTP</h2>
+          <p class="section-lead reveal">From a first spin to a race week: plans for climbers, time trialists, masters, fondos and more. Every interval is a percentage of your FTP, and in ERG mode your smart trainer sets that power for you, so you only have to pedal. Ride the FTP test when you want a measured number.</p>
           <p class="reveal"><a class="btn primary" href="/training-plans">See all ${PLANS.length} plans</a></p>
         </div>
         ${workout ? `<figure class="workout-figure reveal">

@@ -42,10 +42,21 @@ html.hero-live-on .hero-still { opacity: 0; }
 
 /* ---------------- Numbers strip */
 .numbers { position: relative; z-index: 2; padding: 0 7vw; background: #0c1218; border-bottom: 1px solid rgba(255,255,255,0.06); }
-.numbers-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 18px; margin: 0 auto; padding: 34px 0 36px; }
-.numbers-row div { padding: 2px 8px 2px 16px; border-left: 3px solid var(--accent); }
-.numbers-row dt { font-family: var(--display); font-weight: 800; font-size: clamp(34px, 3.6vw, 52px); line-height: 0.95; }
-.numbers-row dd { margin: 6px 0 0; color: var(--muted); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+/* The roads as big numbers on the left; the ways to ride, two by two, on the right. */
+.numbers-row { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; margin: 0 auto; padding: 34px 0 36px; }
+.numbers-roads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 0; }
+.numbers-roads div { padding: 2px 8px 2px 16px; border-left: 3px solid var(--accent); }
+.numbers-roads dt { font-family: var(--display); font-weight: 800; font-size: clamp(36px, 3.8vw, 54px); line-height: 0.95; font-variant-numeric: tabular-nums; }
+.numbers-roads dd { margin: 6px 0 0; color: var(--muted); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+.numbers-ways { padding-left: 40px; border-left: 1px solid rgba(255,255,255,0.12); }
+.numbers-ways p { margin: 0 0 12px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
+.numbers-ways ul { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; margin: 0; padding: 0; list-style: none; }
+.numbers-ways a { display: flex; flex-direction: column; gap: 3px; color: inherit; text-decoration: none; }
+.numbers-ways b { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.05em; text-transform: uppercase; }
+.numbers-ways b::after { content: ' \2192'; color: var(--accent); opacity: 0; transition: opacity .2s; }
+.numbers-ways a:hover b { color: var(--accent); }
+.numbers-ways a:hover b::after { opacity: 1; }
+.numbers-ways span { color: var(--muted); font-size: 13.5px; }
 
 /* ---------------- Sections */
 .site-wrap { width: min(1180px, 100%); }
@@ -89,38 +100,46 @@ html.hero-live-on .hero-still { opacity: 0; }
 #climbs .pk-row button[aria-selected='true'] { background: #101820; border-bottom-color: var(--accent); }
 #routes .pk-row button[aria-selected='true'] { background: #0c1218; border-bottom-color: var(--accent); }
 
-/* ---------------- Climb panel */
-.climb-detail { min-width: 0; margin-top: 2px; padding: 26px 30px 22px; background: #101820; }
-/* A climb's or a route's panel: the facts, the profile under them, the road from above beside both. */
-.road-panel { display: grid; grid-template-columns: minmax(0, 1fr) clamp(220px, 26%, 290px); grid-template-areas: 'info map' 'profile map'; gap: 22px 36px; align-items: start; }
-.rp-info { grid-area: info; }
-.road-panel > .road-map { grid-area: map; }
-.road-panel > .road-profile { grid-area: profile; }
-.rp-info h3 { margin: 0; font-size: clamp(26px, 2.6vw, 36px); line-height: 0.95; }
-.cd-where { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
-.cd-free { color: var(--accent); font-weight: 700; }
-/* One row where there is room (a climb's six figures across a desktop panel), wrapping where there is not. */
-.cd-figures, .rd-figures { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 14px 18px; margin: 18px 0 0; }
-.cd-figures div, .rd-figures div { padding-top: 10px; border-top: 1px solid var(--rule); }
-.cd-figures dt, .rd-figures dt { color: var(--label); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
-.cd-figures dd, .rd-figures dd { margin: 4px 0 0; font-family: var(--display); font-weight: 800; font-size: clamp(22px, 2vw, 28px); line-height: 1; }
-.cd-figures small, .rd-figures small, .price-big small { font-size: 0.5em; font-weight: 700; color: var(--muted); }
-.road-profile { min-width: 0; }
-.climb-profile, .route-profile { display: block; width: 100%; height: auto; overflow: visible; cursor: crosshair; touch-action: pan-y; }
+/* ---------------- Climb and route panels (homePage.ts, roadPanel) */
+.climb-detail, .route-detail { min-width: 0; margin-top: 2px; padding: 28px 32px 24px; }
+.climb-detail { background: #101820; }
+.route-detail { background: #0c1218; }
+/* --map: the frames' height, and the width of the square map. */
+.road-panel { --map: clamp(220px, 19vw, 264px); }
+.rp-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px 48px; }
+.rp-where { margin: 0 0 8px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.rp-where b { color: var(--accent); font-weight: 700; }
+.rp-title h3 { margin: 0; font-size: clamp(26px, 2.4vw, 34px); line-height: 0.95; }
+.rp-figures { display: flex; margin: 0; }
+.rp-figures div { padding: 0 18px 0 14px; border-left: 1px solid var(--rule); }
+.rp-figures div:last-child { padding-right: 0; }
+.rp-figures dt { color: var(--label); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+.rp-figures dd { margin: 6px 0 0; font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rp-figures small, .price-big small { font-size: 0.55em; font-weight: 700; color: var(--muted); }
+.rp-line { max-width: 80ch; margin: 18px 0 0; font-size: 15px; line-height: 1.55; color: rgba(243,245,247,0.8); }
+/* The profile and the road from above: two frames of one height, each with its caption bar. */
+.rp-views { display: grid; grid-template-columns: minmax(0, 1fr) var(--map); gap: 14px; margin-top: 22px; }
+.rp-frame { min-width: 0; margin: 0; border: 1px solid var(--rule); }
+.climb-detail .rp-frame { background: #0c1218; }
+.route-detail .rp-frame { background: #101820; }
+.rp-frame figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 36px; padding: 0 14px; border-bottom: 1px solid var(--rule); color: var(--label); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+.rp-body { height: var(--map); }
+.rp-body > svg { display: block; width: 100%; height: 100%; }
+.climb-profile, .route-profile { overflow: visible; cursor: crosshair; touch-action: pan-y; }
+.rp-map .road-outline { padding: 9%; box-sizing: border-box; cursor: crosshair; touch-action: pan-y; }
+.readout { display: flex; gap: 12px; margin: 0; font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(243,245,247,0.6); font-variant-numeric: tabular-nums; }
+.readout [data-readout-value] { color: #fff; }
+.rp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 28px; margin-top: 14px; }
 .pgrid { stroke: rgba(255,255,255,0.08); stroke-width: 1; }
-.paxis { fill: var(--label); font-size: 14px; font-family: var(--font); }
-.pg { fill: #fff; font-size: 15px; font-weight: 700; text-anchor: middle; font-family: var(--font); paint-order: stroke; stroke: rgba(0,0,0,0.45); stroke-width: 3px; }
+.paxis { fill: var(--label); font-size: 13px; font-family: var(--font); }
+.pg { fill: #fff; font-size: 14px; font-weight: 700; text-anchor: middle; font-family: var(--font); paint-order: stroke; stroke: rgba(0,0,0,0.45); stroke-width: 3px; }
 .pkm path { transition: filter .2s, opacity .2s; }
 .pkm path.on { filter: brightness(1.22) saturate(1.1); }
-.pline { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linejoin: round; }
-.pend { fill: #fff; font-size: 15px; font-weight: 700; font-family: var(--font); }
+.pline { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; }
+.pend { fill: #fff; font-size: 14px; font-weight: 700; font-family: var(--font); }
 .prider circle { fill: #fff; stroke: var(--accent); stroke-width: 4; }
-.readout { display: flex; gap: 14px; margin: 0 0 2px; font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(243,245,247,0.7); font-variant-numeric: tabular-nums; }
-.readout [data-readout-value] { color: #fff; }
-/* The road from above: a square, its caption under it (inside, it would cover the road's start). */
-.road-map { margin: 0; }
-.road-map .road-outline { display: block; width: 100%; height: auto; aspect-ratio: 1; padding: 6%; box-sizing: border-box; background: #0c1218; border: 1px solid var(--rule); cursor: crosshair; touch-action: pan-y; }
-.road-map figcaption { margin-top: 8px; color: var(--label); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--display); font-weight: 600; }
+.ptick { stroke: rgba(255,255,255,0.5); stroke-width: 1; }
+.pname { fill: #fff; font-size: 13px; font-weight: 700; font-family: var(--display); letter-spacing: 0.04em; text-transform: uppercase; paint-order: stroke; stroke: #0c1218; stroke-width: 4px; }
 .o-under { fill: none; stroke: rgba(0,0,0,0.55); stroke-width: 30; stroke-linejoin: round; stroke-linecap: round; }
 .o-road { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
 .swap .o-road, .reveal.in .o-road { animation: draw-road 1.8s ease-out; }
@@ -129,29 +148,11 @@ html.hero-live-on .hero-still { opacity: 0; }
 .o-start { fill: var(--ok); stroke: #0c1218; stroke-width: 6; }
 .o-end { fill: #0c1218; stroke: #fff; stroke-width: 8; }
 .o-rider circle { fill: #fff; stroke: var(--accent); stroke-width: 12; }
-.cd-line { margin: 16px 0 0; max-width: 62ch; font-size: 16px; line-height: 1.5; color: rgba(243,245,247,0.88); }
-.cd-sources { margin: 10px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
-.cd-sources b { color: rgba(243,245,247,0.8); font-weight: 600; margin-right: 4px; }
-.grade-key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
-.grade-key li { display: flex; align-items: center; gap: 8px; }
-.grade-key span { display: block; width: 22px; height: 10px; }
-
-/* ---------------- Real routes */
-.route-detail { margin-top: 2px; padding: 26px 30px 22px; background: #0c1218; }
-.rd-where { margin: 0 0 6px; color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; }
-.rd-copy > p:last-child { max-width: 62ch; margin: 16px 0 0; font-size: 16px; line-height: 1.5; color: rgba(243,245,247,0.86); }
-.route-detail .road-outline { background: #101820; }
-.ptick { stroke: rgba(255,255,255,0.5); stroke-width: 1; }
-.pname { fill: #fff; font-size: 14px; font-weight: 700; font-family: var(--display); letter-spacing: 0.04em; text-transform: uppercase; paint-order: stroke; stroke: #0c1218; stroke-width: 4px; }
-
-/* ---------------- How real */
-.how-real { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 56px; align-items: start; }
-.how-steps { margin: 0; padding: 0; list-style: none; }
-.how-steps li { display: grid; grid-template-columns: 64px 1fr; gap: 16px; padding: 20px 0; border-top: 1px solid rgba(255,255,255,0.1); }
-.how-steps li:last-child { border-bottom: 1px solid rgba(255,255,255,0.1); }
-.how-n { font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1; color: var(--accent); }
-.how-steps b { display: block; margin-bottom: 6px; font-family: var(--display); font-size: 18px; letter-spacing: 0.03em; text-transform: uppercase; }
-.how-steps p { margin: 0; line-height: 1.5; color: rgba(243,245,247,0.8); }
+.cd-sources { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.cd-sources b { color: rgba(243,245,247,0.75); font-weight: 600; margin-right: 4px; }
+.grade-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 12.5px; }
+.grade-key li { display: flex; align-items: center; gap: 7px; }
+.grade-key span { display: block; width: 18px; height: 9px; }
 
 /* ---------------- Modes */
 /* Four columns, divided by thin rules, each with its line drawing (homePage.ts, modes). */
@@ -270,20 +271,20 @@ html.hero-live-on .hero-still { opacity: 0; }
 /* One centred column: the heading, the questions centred in their rows, a line to write to us. */
 .faq-center { max-width: 880px; text-align: center; }
 .faq-center h2 { margin-left: auto; margin-right: auto; }
-.faq-center .faq { max-width: none; display: grid; gap: 8px; text-align: center; }
-.faq-center .faq details { border: 0; background: rgba(255,255,255,0.035); border-top: 2px solid transparent; transition: background .2s, border-color .2s; }
-.faq-center .faq details:last-child { border-bottom: 0; }
-.faq-center .faq details:hover { background: rgba(255,255,255,0.06); }
-.faq-center .faq details[open] { background: #0c1218; border-top-color: var(--accent); }
-.faq-center .faq summary { position: relative; justify-content: center; padding: 22px 64px; font-size: 16.5px; }
+.faq-center .faq { max-width: none; text-align: center; border-top: 1px solid rgba(255,255,255,0.12); }
+/* Rows divided by thin rules, no boxes. */
+.faq-center .faq details { border: 0; border-bottom: 1px solid rgba(255,255,255,0.12); }
+.faq-center .faq details:last-child { border-bottom: 1px solid rgba(255,255,255,0.12); }
+.faq-center .faq summary:hover { color: var(--accent); }
+.faq-center .faq summary { position: relative; justify-content: center; padding: 22px 56px; font-size: 16.5px; transition: color .2s; }
 .faq-center .faq summary::after, .faq-center .faq details[open] summary::after { content: none; }
 .faq-center .faq details[open] summary { color: var(--accent); }
 /* The plus in a ring, turning into a cross when open. */
-.faq-center .faq summary i { position: absolute; right: 20px; top: 50%; width: 28px; height: 28px; margin-top: -14px; border: 1px solid rgba(255,255,255,0.25); border-radius: 50%; transition: transform .25s ease, border-color .2s, background .2s; }
+.faq-center .faq summary i { position: absolute; right: 4px; top: 50%; width: 28px; height: 28px; margin-top: -14px; border: 1px solid rgba(255,255,255,0.25); border-radius: 50%; transition: transform .25s ease, border-color .2s, background .2s; }
 .faq-center .faq summary i::before, .faq-center .faq summary i::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 2px; margin: -1px 0 0 -6px; background: var(--accent); }
 .faq-center .faq summary i::after { transform: rotate(90deg); }
 .faq-center .faq details[open] summary i { transform: rotate(45deg); border-color: var(--accent); background: rgba(255,127,42,0.12); }
-.faq-center .faq details p { max-width: 60ch; margin: -4px auto 0; padding: 0 28px 24px; font-size: 15.5px; }
+.faq-center .faq details p { max-width: 60ch; margin: -6px auto 0; padding: 0 28px 26px; font-size: 15.5px; }
 .faq-center .faq details[open] p { animation: swap-in .35s ease; }
 .faq-more { margin: 32px 0 0; color: var(--muted); }
 .faq-more a { color: var(--accent); text-decoration: none; font-weight: 600; }
@@ -294,7 +295,10 @@ html.hero-live-on .hero-still { opacity: 0; }
 .site-footer { padding: 52px 7vw 30px; border-top: 1px solid rgba(255,255,255,0.08); }
 .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 32px; }
 .footer-grid .brand-logo { height: 28px; width: auto; }
-.footer-brand p { margin: 12px 0 0; max-width: 32ch; color: var(--muted); line-height: 1.5; }
+.footer-grid .footer-brand p { margin: 12px 0 0; max-width: 32ch; color: var(--muted); font-family: var(--font); font-weight: 400; font-size: 14.5px; letter-spacing: 0; text-transform: none; line-height: 1.5; }
+.footer-grid .footer-brand .footer-real { max-width: 40ch; margin-top: 14px; font-size: 13px; color: var(--label); }
+.footer-real a { color: rgba(243,245,247,0.82); }
+.footer-real a:hover { color: var(--accent); }
 .footer-grid p { margin: 0 0 10px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
 .footer-grid ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .footer-grid a { color: rgba(243,245,247,0.82); text-decoration: none; }
@@ -331,10 +335,13 @@ html.site-plain #scene { display: none; }
   /* The copy spans the whole width here, so the shade does too. */
   .hero::before { background: linear-gradient(180deg, rgba(12,18,24,0.3) 0%, rgba(12,18,24,0.6) 38%, rgba(12,18,24,0.82) 100%); }
   .hero-live, .scroll-cue { display: none; }
-  .numbers-row { grid-template-columns: repeat(3, 1fr); row-gap: 22px; }
+  .numbers-row { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .numbers-ways { padding: 22px 0 0; border-left: 0; border-top: 1px solid rgba(255,255,255,0.12); }
   .climb-detail, .route-detail { padding: 20px 16px; }
-  .how-real, .split-copy, .price-plans { grid-template-columns: 1fr; gap: 24px; }
-  .road-panel { grid-template-columns: minmax(0, 1fr) 190px; grid-template-areas: 'info map' 'profile profile'; gap: 20px; }
+  .split-copy, .price-plans { grid-template-columns: 1fr; gap: 24px; }
+  .road-panel { --map: 200px; }
+  /* The square map is narrow here: its caption keeps only "From above". */
+  .rp-map figcaption span + span { display: none; }
   .mode-cols { grid-template-columns: 1fr 1fr; row-gap: 40px; }
   .mode-cols li:nth-child(3) { padding-left: 0; border-left: 0; }
   .season-strip { grid-template-columns: repeat(9, minmax(52px, 1fr)); overflow-x: auto; }
@@ -344,10 +351,16 @@ html.site-plain #scene { display: none; }
   .cta-inner { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 560px) {
-  .readout { font-size: 14px; }
-  .road-panel { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'info' 'map' 'profile'; gap: 18px; }
-  /* The map spans the width here: a strip as tall as a phone can spare, the road fitted inside. */
-  .road-map .road-outline { aspect-ratio: auto; height: 210px; padding: 14px; }
+  /* A phone: the profile, then the road from above as a strip the width of the screen. */
+  .rp-views { grid-template-columns: minmax(0, 1fr); }
+  .rp-profile .rp-body { height: 200px; }
+  .rp-map .rp-body { height: 210px; }
+  .rp-map figcaption span + span { display: inline; }
+  .rp-map .road-outline { padding: 14px; }
+  .rp-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; width: 100%; }
+  .rp-figures div { padding-right: 8px; }
+  .rp-figures dd { font-size: 20px; }
+  .rp-foot { flex-direction: column; align-items: flex-start; }
   .site-nav { padding: 10px 14px; gap: 10px; }
   .site-nav .brand .brand-logo { height: 24px; }
   .site-nav-actions .btn.ghost { display: none; }
@@ -357,9 +370,12 @@ html.site-plain #scene { display: none; }
   .picker-strip { margin: 0 -20px; padding: 0 20px; scroll-padding: 0 20px; }
   .hero { padding: 0 20px 48px; }
   .numbers { padding: 0 20px; }
-  .numbers-row { grid-template-columns: 1fr 1fr; }
-  .cd-figures, .rd-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  .cd-figures dd, .rd-figures dd { font-size: 22px; }
+  .numbers-roads { gap: 10px; }
+  .numbers-roads div { padding-left: 10px; }
+  .numbers-roads dd { font-size: 11px; letter-spacing: 0.06em; }
+  .numbers-ways ul { gap: 14px 16px; }
+  .numbers-ways b { font-size: 13.5px; }
+  .numbers-ways span { font-size: 12.5px; }
   .career-band .career-steps, .setup-steps { grid-template-columns: 1fr; }
   /* A phone: the drawing beside the words, one way to ride under the other. */
   .mode-cols { grid-template-columns: 1fr; row-gap: 0; }
@@ -369,9 +385,9 @@ html.site-plain #scene { display: none; }
   .mode-cols .mode-glyph { grid-column: 1; grid-row: 1 / span 4; width: 84px; height: 34px; margin-top: 4px; }
   .mode-cols .mode-kicker { margin-top: 0; }
   .price-notes { grid-template-columns: 1fr; gap: 24px; }
-  .faq-center .faq summary { padding: 18px 52px 18px 20px; font-size: 15px; }
-  .faq-center .faq summary i { right: 14px; width: 26px; height: 26px; margin-top: -13px; }
-  .faq-center .faq details p { padding: 0 20px 20px; }
+  .faq-center .faq summary { padding: 18px 44px; font-size: 15px; }
+  .faq-center .faq summary i { right: 0; width: 26px; height: 26px; margin-top: -13px; }
+  .faq-center .faq details p { padding: 0 8px 20px; }
   .compare-table { font-size: 14px; }
   .compare-table th, .compare-table td { padding: 11px 6px; }
   .compare-table thead th { font-size: 14px; }
