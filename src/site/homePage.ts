@@ -47,29 +47,20 @@ function hero(): string {
 }
 
 /**
- * Under the hero: how many roads there are (the big numbers), and the four ways to ride them,
- * each a link to its section with one fact. The Career count is filled in from the calendar.
+ * Under the hero: the game in numbers, each with its orange rule, grouped under the way to ride
+ * it belongs to (a small label with a line over its numbers, a link to that section). The Career
+ * count is filled in from the calendar.
  */
 function numbers(): string {
-  const roads: [number, string][] = [
-    [CLIMBS.length, 'real climbs'],
-    [ROUTES.length, 'real routes'],
-    [LANDSCAPE_LOOPS, 'landscape loops'],
-  ];
-  const ways: [string, string, string][] = [
-    ['#modes', 'Free ride', 'Any road, at your own pace'],
-    ['#modes', 'Hill climb races', 'Against AI riders'],
-    ['#career', 'Career', '<span data-count="races">54</span> races a season'],
-    ['#training', 'Training', `${PLANS.length} plans and an FTP test`],
+  const groups: [string, string, [string, string][]][] = [
+    ['#modes', 'Free ride and hill climb races', [[String(CLIMBS.length), 'real climbs'], [String(ROUTES.length), 'real routes'], [String(LANDSCAPE_LOOPS), 'landscape loops']]],
+    ['#career', 'Career', [['<span data-count="races">54</span>', 'races a season']]],
+    ['#training', 'Training', [[String(PLANS.length), 'training plans']]],
   ];
   return `
     <section class="numbers" aria-label="What is in the game">
       <div class="site-wrap numbers-row">
-        <dl class="numbers-roads">${roads.map(([n, label]) => `<div><dt>${n}</dt><dd>${label}</dd></div>`).join('')}</dl>
-        <nav class="numbers-ways" aria-label="Ways to ride">
-          <p>Ways to ride</p>
-          <ul>${ways.map(([href, name, fact]) => `<li><a href="${href}"><b>${name}</b><span>${fact}</span></a></li>`).join('')}</ul>
-        </nav>
+        ${groups.map(([href, mode, items]) => `<div class="ng" style="--n:${items.length}"><a class="ng-mode" href="${href}">${mode}</a><dl>${items.map(([n, label]) => `<div><dt>${n}</dt><dd>${label}</dd></div>`).join('')}</dl></div>`).join('')}
       </div>
     </section>`;
 }
@@ -90,6 +81,7 @@ function picker(label: string, count: string, body: string): string {
       <div class="picker-head">
         <p class="picker-count">${count}</p>
         <div class="picker-arrows">
+          <span class="picker-hint" aria-hidden="true">Scroll</span>
           <button type="button" data-step="-1" aria-label="Scroll the ${label} back" disabled>${chevron(-1)}</button>
           <button type="button" data-step="1" aria-label="Scroll the ${label} on">${chevron(1)}</button>
         </div>
@@ -109,11 +101,11 @@ function chevron(dir: -1 | 1): string {
  * colour key (and the sources) along the bottom. `w` and `h`: the size the profile is drawn at;
  * home.ts passes the size its frame is shown at, so the profile's text keeps its size.
  */
-function roadPanel(o: { where: string; name: string; figures: [string, string][]; line: string; profile: string; outline: number[]; mapLabel: string; mapCaption: string; foot: string }): string {
+function roadPanel(o: { where: string; name: string; free?: boolean; figures: [string, string][]; line: string; profile: string; outline: number[]; mapLabel: string; mapCaption: string; foot: string }): string {
   return `
     <div class="road-panel">
       <div class="rp-head">
-        <div class="rp-title"><p class="rp-where">${o.where}</p><h3>${esc(o.name)}</h3></div>
+        <div class="rp-title"><p class="rp-where">${o.where}</p><h3>${esc(o.name)}${o.free ? '<em class="rp-free">In the free plan</em>' : ''}</h3></div>
         <dl class="rp-figures">${o.figures.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       </div>
       <p class="rp-line">${esc(o.line)}</p>
@@ -133,8 +125,9 @@ function roadPanel(o: { where: string; name: string; figures: [string, string][]
 
 export function climbDetail(c: SiteClimb, w = 720, h?: number): string {
   return roadPanel({
-    where: `${esc([c.region, c.country].filter(Boolean).join(', '))}${FREE.has(c.id) ? ' <b>· In the free plan</b>' : ''}`,
+    where: esc([c.region, c.country].filter(Boolean).join(', ')),
     name: c.name,
+    free: FREE.has(c.id),
     figures: [
       ['Length', `${fmtOne(c.lengthKm)}<small> km</small>`],
       ['Climbing', `${fmtInt(c.gain)}<small> m</small>`],
@@ -317,7 +310,6 @@ function setup(): string {
           <li class="reveal"><span>02</span><div><b>Chrome or Edge</b><p>On a Mac or Windows computer with Bluetooth. Nothing to install. iPhone, iPad, Safari and Firefox can’t pair a trainer from the browser.</p></div></li>
           <li class="reveal"><span>03</span><div><b>An account</b><p>Sign up with email or Google, pair the trainer from the top bar, and pick a climb. Your rides are saved to your account, and you can download each one as a FIT file for Strava or Garmin Connect.</p></div></li>
         </ol>
-        <p class="fine reveal">No trainer yet? Pick the virtual trainer in the top bar and set your power with the arrow keys.</p>
       </div>
     </section>`;
 }
@@ -384,7 +376,6 @@ function faq(): string {
     ['What do I need?', 'A smart trainer, and Chrome or Edge on a Mac or Windows computer with Bluetooth. There is nothing to install.'],
     ['Which trainers work?', 'Trainers that speak Bluetooth FTMS, which most smart trainers from the last few years do, including Wahoo, Elite, Saris, Garmin and Tacx. Older Tacx trainers that use FE-C over Bluetooth connect too. A trainer that only speaks ANT+ will not appear.'],
     ['Does it work on a phone or tablet?', 'Not yet. CycleBuddy is made for Chrome or Edge on a Mac or Windows computer. iPhone and iPad browsers can’t connect to a trainer over Bluetooth.'],
-    ['Can I try it without a trainer?', 'Yes. Choose the virtual trainer in the top bar and change your power with the arrow keys.'],
     ['How do I cancel, and what happens to my rides?', 'Cancel any time in your account. Premium stays until the end of the period you paid for. Your rides and analytics stay on your account and your Career season waits where you left it; only the Premium roads and modes lock until you come back.'],
     ['Can I get a refund?', `Yes. Write to us within ${PRICE.refundDays} days of a payment and we refund it in full.`],
     ['Can I put my rides on Strava or Garmin?', 'Yes. Download any ride as a FIT file under Analytics, Rides, then upload it on Strava or Garmin Connect.'],

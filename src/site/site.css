@@ -42,21 +42,17 @@ html.hero-live-on .hero-still { opacity: 0; }
 
 /* ---------------- Numbers strip */
 .numbers { position: relative; z-index: 2; padding: 0 7vw; background: #0c1218; border-bottom: 1px solid rgba(255,255,255,0.06); }
-/* The roads as big numbers on the left; the ways to ride, two by two, on the right. */
-.numbers-row { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; margin: 0 auto; padding: 34px 0 36px; }
-.numbers-roads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 0; }
-.numbers-roads div { padding: 2px 8px 2px 16px; border-left: 3px solid var(--accent); }
-.numbers-roads dt { font-family: var(--display); font-weight: 800; font-size: clamp(36px, 3.8vw, 54px); line-height: 0.95; font-variant-numeric: tabular-nums; }
-.numbers-roads dd { margin: 6px 0 0; color: var(--muted); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
-.numbers-ways { padding-left: 40px; border-left: 1px solid rgba(255,255,255,0.12); }
-.numbers-ways p { margin: 0 0 12px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
-.numbers-ways ul { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 28px; margin: 0; padding: 0; list-style: none; }
-.numbers-ways a { display: flex; flex-direction: column; gap: 3px; color: inherit; text-decoration: none; }
-.numbers-ways b { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.05em; text-transform: uppercase; }
-.numbers-ways b::after { content: ' \2192'; color: var(--accent); opacity: 0; transition: opacity .2s; }
-.numbers-ways a:hover b { color: var(--accent); }
-.numbers-ways a:hover b::after { opacity: 1; }
-.numbers-ways span { color: var(--muted); font-size: 13.5px; }
+/* Five numbers with orange rules, grouped under the way to ride each belongs to: a small label
+   and a thin line over the group, like a bracket. */
+.numbers-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 22px 18px; margin: 0 auto; padding: 26px 0 34px; }
+.ng { min-width: 0; }
+.ng-mode { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; white-space: nowrap; transition: color .2s; }
+.ng-mode::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.16); }
+.ng-mode:hover { color: var(--accent); }
+.ng dl { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 18px; margin: 0; }
+.ng dl div { padding: 2px 8px 2px 16px; border-left: 3px solid var(--accent); }
+.ng dt { font-family: var(--display); font-weight: 800; font-size: clamp(36px, 3.8vw, 54px); line-height: 0.95; font-variant-numeric: tabular-nums; }
+.ng dd { margin: 6px 0 0; color: var(--muted); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
 
 /* ---------------- Sections */
 .site-wrap { width: min(1180px, 100%); }
@@ -77,11 +73,14 @@ html.hero-live-on .hero-still { opacity: 0; }
 /* ---------------- Pickers: the climbs and the routes in a row that scrolls sideways (homePage.ts, picker) */
 .picker-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 12px; }
 .picker-count { margin: 0; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; }
-.picker-arrows { display: flex; gap: 6px; }
-.picker-arrows button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: #fff; cursor: pointer; }
-.picker-arrows button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
-.picker-arrows button:disabled { opacity: 0.28; cursor: default; }
-.picker-arrows svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; }
+/* "Scroll" and a short line, as in the hero, then two small chevrons. */
+.picker-arrows { display: flex; align-items: center; gap: 2px; }
+.picker-hint { display: flex; align-items: center; gap: 10px; margin-right: 8px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; }
+.picker-hint::after { content: ''; width: 34px; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0.5), rgba(255,255,255,0)); }
+.picker-arrows button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: rgba(243,245,247,0.8); cursor: pointer; transition: color .2s; }
+.picker-arrows button:hover:not(:disabled) { color: var(--accent); }
+.picker-arrows button:disabled { opacity: 0.25; cursor: default; }
+.picker-arrows svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .picker.fits .picker-arrows { visibility: hidden; }
 .picker-strip { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
 .picker-strip::-webkit-scrollbar { display: none; }
@@ -106,9 +105,10 @@ html.hero-live-on .hero-still { opacity: 0; }
 .route-detail { background: #0c1218; }
 /* --map: the frames' height, and the width of the square map. */
 .road-panel { --map: clamp(220px, 19vw, 264px); }
-.rp-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px 48px; }
+/* Two columns, so a long region (Vršič's) wraps beside the figures instead of pushing them under the name. */
+.rp-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 18px 48px; }
 .rp-where { margin: 0 0 8px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
-.rp-where b { color: var(--accent); font-weight: 700; }
+.rp-free { margin-left: 14px; color: var(--accent); font-family: var(--display); font-style: normal; font-weight: 700; font-size: 11px; letter-spacing: 0.14em; vertical-align: 0.5em; white-space: nowrap; }
 .rp-title h3 { margin: 0; font-size: clamp(26px, 2.4vw, 34px); line-height: 0.95; }
 .rp-figures { display: flex; margin: 0; }
 .rp-figures div { padding: 0 18px 0 14px; border-left: 1px solid var(--rule); }
@@ -215,7 +215,6 @@ html.hero-live-on .hero-still { opacity: 0; }
 .setup-steps p { margin: 0; line-height: 1.5; color: rgba(243,245,247,0.8); }
 .setup-steps .logo-row { margin: 16px 0 0; gap: 12px 22px; }
 .setup-steps .logo-plate img { height: 20px; max-width: 96px; }
-#setup .fine { margin: 28px 0 0; }
 
 /* ---------------- Pricing */
 .price-plans { display: grid; grid-template-columns: 1fr 1.35fr; gap: 16px; margin-bottom: 16px; }
@@ -323,6 +322,10 @@ html.site-plain #scene { display: none; }
 .auth-terms a { color: rgba(243,245,247,0.9); }
 
 /* ---------------- Narrower screens */
+@media (max-width: 1280px) {
+  /* The name over the figures: beside them it would be squeezed. */
+  .rp-head { grid-template-columns: minmax(0, 1fr); }
+}
 @media (max-width: 1100px) {
   .site-links { gap: 18px; }
   .site-links a { font-size: 12px; }
@@ -335,8 +338,9 @@ html.site-plain #scene { display: none; }
   /* The copy spans the whole width here, so the shade does too. */
   .hero::before { background: linear-gradient(180deg, rgba(12,18,24,0.3) 0%, rgba(12,18,24,0.6) 38%, rgba(12,18,24,0.82) 100%); }
   .hero-live, .scroll-cue { display: none; }
-  .numbers-row { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-  .numbers-ways { padding: 22px 0 0; border-left: 0; border-top: 1px solid rgba(255,255,255,0.12); }
+  /* The rides group on its own row, Career and Training under it. */
+  .numbers-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ng:first-child { grid-column: 1 / -1; }
   .climb-detail, .route-detail { padding: 20px 16px; }
   .split-copy, .price-plans { grid-template-columns: 1fr; gap: 24px; }
   .road-panel { --map: 200px; }
@@ -370,12 +374,11 @@ html.site-plain #scene { display: none; }
   .picker-strip { margin: 0 -20px; padding: 0 20px; scroll-padding: 0 20px; }
   .hero { padding: 0 20px 48px; }
   .numbers { padding: 0 20px; }
-  .numbers-roads { gap: 10px; }
-  .numbers-roads div { padding-left: 10px; }
-  .numbers-roads dd { font-size: 11px; letter-spacing: 0.06em; }
-  .numbers-ways ul { gap: 14px 16px; }
-  .numbers-ways b { font-size: 13.5px; }
-  .numbers-ways span { font-size: 12.5px; }
+  .numbers-row { column-gap: 10px; }
+  .ng dl { gap: 10px; }
+  .ng dl div { padding-left: 10px; }
+  .ng dd { font-size: 11px; letter-spacing: 0.06em; }
+  .ng-mode { white-space: normal; }
   .career-band .career-steps, .setup-steps { grid-template-columns: 1fr; }
   /* A phone: the drawing beside the words, one way to ride under the other. */
   .mode-cols { grid-template-columns: 1fr; row-gap: 0; }
