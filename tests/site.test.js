@@ -131,16 +131,17 @@ describe('the way in', () => {
 
   it('moves only transform and opacity as you scroll, so the compositor can run it, but for the zoom', () => {
     const css = readFileSync(path.join(root, 'src/site/site.css'), 'utf8');
-    const names = ['intro-fade', 'intro-rise', 'intro-nav', 'intro-cue-out', 'reveal-in', 'bars-rise'];
+    const names = ['intro-near', 'intro-out', 'intro-fade', 'intro-rise', 'intro-nav', 'intro-cue-out', 'reveal-in', 'bars-rise'];
     for (const name of names) {
       const props = animated(css, name);
       expect(props.length, name).toBeGreaterThan(0);
       for (const prop of props) expect(['transform', 'opacity'], `${name}: ${prop}`).toContain(prop);
     }
-    // The zoom moves one number that sizes the logo's box (redrawn sharp each frame); the logo's
-    // colours fade and then stop being drawn.
+    // Past 6 times the zoom moves one number that sizes the logo's box (redrawn sharp each frame),
+    // and the two layers hand over by visibility.
     expect(animated(css, 'intro-zoom')).toEqual(['--zoom']);
-    expect(animated(css, 'intro-mark-out').sort()).toEqual(['opacity', 'visibility']);
+    expect(animated(css, 'intro-hide')).toEqual(['visibility']);
+    expect(animated(css, 'intro-show')).toEqual(['visibility']);
   });
 
   it('cuts the letters out of the dark from the logo file itself', () => {
@@ -148,7 +149,8 @@ describe('the way in', () => {
     expect(LOGO_OUTLINE.match(/(^| )M /g)).toHaveLength(10);
     expect(logoOutline('<path d="m 1,2 3,4 z" /><path d="m 5,6 c 1,1 2,2 3,3 z" />')).toBe('M 1,2 l 3,4 z M 5,6 c 1,1 2,2 3,3 z');
     const html = homeMain();
-    expect(html).toContain(`<path d="M-1000-1000H1210V1030H-1000Z ${LOGO_OUTLINE}"/>`);
+    expect(html).toContain(`<path id="intro-cut" d="M-1000-1000H1210V1030H-1000Z ${LOGO_OUTLINE}"/>`);
+    expect(html).toContain('<use href="#intro-cut"/>');
   });
 });
 

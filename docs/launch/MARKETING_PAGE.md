@@ -122,12 +122,17 @@ the first impression.
   2560 px wide about 100, a phone about 50): `bindIntro` (`setZoomDepth`) works it out with 6 %
   to spare and sets the steps `--z1` to `--z15`, each the full depth to the power (its place)^1.7,
   slow at first, then faster and faster. Then the hero's words, the numbers and the nav come in.
-- **Why the zoom is not a transform:** a zooming layer is drawn once and then stretched, so at 40
-  times its size the stem's edge blurred over 40 pixels (with the logo file as a CSS mask it
-  blurred even standing still: the file is drawn at a capped size). The zoom animates one
-  number, `--zoom`, that sizes the logo's box; the box is redrawn from the outlines at its true
-  size every frame, sharp at any depth. The veil is its own layer (`contain: strict`) so the
-  redraw touches nothing else, and the logo's colours stop being drawn once faded.
+- **Two layers, handed over at 6 times:** a zooming layer is drawn once and then stretched, so at
+  40 times its size the stem's edge blurred over 40 pixels (with the logo file as a CSS mask it
+  blurred even standing still: the file is drawn at a capped size). So the deep part animates
+  one number, `--zoom`, that sizes the logo's box (`.intro-zoom`), redrawn from the outlines at
+  its true size every frame, sharp at any depth. That redraw needs the page's main thread, which
+  the world's build holds for about 2 s: the first part, 1 to 6 times (about the first screen
+  of scrolling), is a transform on its own layer (`.intro-near`, with the logo's colours), run by
+  the compositor, so it moves at once even while the world is being built; its edges soften a
+  little by 6 times. `bindIntro` sets where in the run 6 times falls (`--hand`); both layers
+  switch there by visibility, in the same frame. The veil is its own layer (`contain: strict`) so
+  the redraw touches nothing else.
 - **Why it stays smooth:** every other step animates only `transform` and `opacity` (a test
   checks the keyframes), so Chrome and Edge, and Safari from 26, run them on the compositor
   beside the scrolling. The zoom's redraw needs the page's main thread, and building the 3D

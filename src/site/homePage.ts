@@ -50,9 +50,12 @@ function intro(firstScreen: string): string {
       <div class="intro-pin">
         ${firstScreen}
         <div class="intro-veil">
-          <div class="intro-zoom" aria-hidden="true">
-            <svg class="intro-dark" viewBox="0 0 210 30" preserveAspectRatio="none" focusable="false"><path d="M-1000-1000H1210V1030H-1000Z ${LOGO_OUTLINE}"/></svg>
+          <div class="intro-near" aria-hidden="true"><div class="intro-box">
+            <svg class="intro-dark" viewBox="0 0 210 30" preserveAspectRatio="none" focusable="false"><path id="intro-cut" d="M-1000-1000H1210V1030H-1000Z ${LOGO_OUTLINE}"/></svg>
             <i class="intro-mark"></i>
+          </div></div>
+          <div class="intro-zoom" aria-hidden="true">
+            <svg class="intro-dark" viewBox="0 0 210 30" preserveAspectRatio="none" focusable="false"><use href="#intro-cut"/></svg>
           </div>
           <i class="intro-cover" aria-hidden="true"></i>
           <button class="intro-cue" type="button" data-intro-skip><span>Scroll</span><i aria-hidden="true"></i></button>

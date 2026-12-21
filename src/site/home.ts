@@ -263,10 +263,9 @@ function bindIntro(root: HTMLElement): Promise<void> {
   // The scroll the first screen is held for: the spacer under it.
   let run = 0;
   const veil = intro.querySelector<HTMLElement>('.intro-veil');
-  const zoom = intro.querySelector<HTMLElement>('.intro-zoom');
   const measure = () => {
     run = Math.max(0, intro.offsetHeight - pin.offsetHeight);
-    if (veil && zoom) setZoomDepth(veil, zoom);
+    if (veil) setZoomDepth(veil);
   };
   measure();
   window.addEventListener('resize', measure);
@@ -314,6 +313,10 @@ function bindIntro(root: HTMLElement): Promise<void> {
 // y 3.2 down to about 19.5. The zoom aims at its middle (site.css, .intro-zoom transform-origin).
 const STEM = { left: 96.95, right: 102.7, top: 3.2, bottom: 19.5, x: 99.83, y: 11.6 };
 // Where the zoom steps sit in the zoom (site.css, @keyframes intro-zoom, --z1 to --z15).
+// The zoom takes the first ZOOM_END of the run (site.css, .intro-zoom --b); the transform layer
+// hands over to the sharp one at HANDOVER times (site.css, @keyframes intro-near).
+const ZOOM_END = 0.646;
+const HANDOVER = 6;
 const ZOOM_STEPS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1];
 
 /**
@@ -322,7 +325,7 @@ const ZOOM_STEPS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.
  * about 65, 2560 px wide about 100). Each step is that depth to the power (its place)^1.7: slow
  * at first, then faster and faster.
  */
-function setZoomDepth(veil: HTMLElement, zoom: HTMLElement): void {
+function setZoomDepth(veil: HTMLElement): void {
   const w = veil.clientWidth;
   const h = veil.clientHeight;
   if (!w || !h) return;
@@ -338,7 +341,10 @@ function setZoomDepth(veil: HTMLElement, zoom: HTMLElement): void {
     oy / ((STEM.y - STEM.top) * unit),
     (h - oy) / ((STEM.bottom - STEM.y) * unit),
   );
-  ZOOM_STEPS.forEach((place, i) => zoom.style.setProperty(`--z${i + 1}`, (depth ** (place ** 1.7)).toFixed(3)));
+  ZOOM_STEPS.forEach((place, i) => veil.style.setProperty(`--z${i + 1}`, (depth ** (place ** 1.7)).toFixed(3)));
+  // Where in the run the zoom reaches HANDOVER times: depth^(place^1.7) = HANDOVER.
+  const place = (Math.log(HANDOVER) / Math.log(depth)) ** (1 / 1.7);
+  veil.style.setProperty('--hand', (place * ZOOM_END).toFixed(4));
 }
 
 function watchReveal(root: ParentNode): void {

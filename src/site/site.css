@@ -67,20 +67,27 @@ html.site body { overflow: visible; }
 @media (prefers-reduced-motion: no-preference) {
   .intro::after { content: ''; display: block; height: var(--intro-run); }
   /* Its own layer (contain), so the zoom's redraw each frame touches nothing else. */
-  .intro-veil { display: block; position: absolute; left: 0; top: 0; z-index: 6; width: 100%; height: 100vh; height: 100svh; overflow: hidden; contain: strict; will-change: transform; --logo-w: clamp(250px, 60vw, 980px); }
+  .intro-veil { display: block; position: absolute; left: 0; top: 0; z-index: 6; width: 100%; height: 100vh; height: 100svh; overflow: hidden; contain: strict; will-change: transform; --logo-w: clamp(250px, 60vw, 980px); --hand: 0.393;
+    --z1: 1.09; --z2: 1.31; --z3: 1.71; --z4: 2.4; --z5: 3.6; --z6: 4.51; --z7: 5.73; --z8: 7.39; --z9: 9.66; --z10: 12.81; --z11: 17.22; --z12: 23.45; --z13: 32.36; --z14: 45.22; --z15: 64; }
   @media (max-width: 560px) { .intro-veil { --logo-w: 80vw; } }
   /* The logo's box, --zoom times its size, grown around the middle of the b's stem (x 99.83 of 210,
      y 11.6 of 30; the stem is solid from x 96.95 to 102.7 and y 3.2 to about 19.5), which stays where
      it is on the screen. The zoom ends when the stem covers the whole screen. How deep that is
-     depends on the screen: home.ts (bindIntro) works it out and sets the steps --z1 to --z15; the
-     values here are for a laptop.
-     Why a box that grows and not a transform: a zooming layer is drawn once and then stretched, and
-     at 40 times its size its edges blur over 40 pixels. Changing the box's size redraws the letters
-     from their outlines at their true size every frame, sharp at any depth. */
+     depends on the screen: home.ts (bindIntro) works it out and sets the steps --z1 to --z15 on the
+     veil; the values there are for a laptop.
+     Two layers, handed over at 6 times (--hand, where in the run that is: home.ts sets it):
+     .intro-near zooms from 1 to 6 times with a transform, on the compositor, so it moves at once
+     even while the 3D world is being built (that holds the main thread for about 2 s). A zooming
+     layer is drawn once and then stretched, so its edges soften a little by 6 times.
+     .intro-zoom takes over from 6 times on: a box that grows, redrawn from the letters' outlines
+     at its true size every frame, sharp at any depth (stretched to 40 times, edges blurred over
+     40 pixels). It needs the main thread; the world is built behind the logo, before most
+     visitors get that far (home.ts, startSite). */
+  .intro-near { position: absolute; inset: 0; transform-origin: calc(50% - var(--logo-w) * 0.02462) calc(50% - var(--logo-w) * 0.01619); }
+  .intro-box { position: absolute; width: var(--logo-w); height: calc(var(--logo-w) / 7); left: calc(50% - var(--logo-w) / 2); top: calc(50% - var(--logo-w) / 14); }
   .intro-zoom { position: absolute; width: calc(var(--logo-w) * var(--zoom)); height: calc(var(--logo-w) / 7 * var(--zoom));
     left: calc(50% - var(--logo-w) * 0.02462 - var(--logo-w) * 0.47538 * var(--zoom));
-    top: calc(50% - var(--logo-w) * 0.01619 - var(--logo-w) * 0.05524 * var(--zoom));
-    --z1: 1.09; --z2: 1.31; --z3: 1.71; --z4: 2.4; --z5: 3.6; --z6: 4.51; --z7: 5.73; --z8: 7.39; --z9: 9.66; --z10: 12.81; --z11: 17.22; --z12: 23.45; --z13: 32.36; --z14: 45.22; --z15: 64; }
+    top: calc(50% - var(--logo-w) * 0.01619 - var(--logo-w) * 0.05524 * var(--zoom)); }
   /* The dark with the letters cut out (homePage.ts: a rectangle far bigger than any screen, then the
      letters, with holes inside letters filled again by even-odd), and the logo in its colours over
      the cut: both drawn from the same file in the same box, so the windows and the colours line up. */
@@ -100,14 +107,16 @@ html.site body { overflow: visible; }
   html.intro-done .intro-veil { visibility: hidden; }
   html.site:not(.site-plain):not(.intro-done) .site-nav, html.site:not(.site-plain):not(.intro-done) .site-nav > * { pointer-events: none; }
 
-  .intro-zoom, .intro-mark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
+  .intro-near, .intro-zoom, .intro-mark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
     animation-duration: 1s; animation-timing-function: linear; animation-fill-mode: both; animation-play-state: paused;
     animation-delay: calc(-1s * clamp(0, (var(--intro-p, 0) - var(--a)) / (var(--b) - var(--a)), 1));
   }
-  .intro-zoom { --a: 0; --b: 0.646; animation-name: intro-zoom; }
+  /* Here (no scroll timelines: all of it runs on the main thread anyway) the handover is by opacity. */
+  .intro-near { --a: 0; --b: 0.646; animation-name: intro-near; opacity: clamp(0, (var(--hand) - var(--intro-p, 0)) * 100000, 1); }
+  .intro-zoom { --a: 0; --b: 0.646; animation-name: intro-zoom; opacity: clamp(0, (var(--intro-p, 0) - var(--hand)) * 100000 + 1, 1); }
   /* Once faded the logo's colours stop being drawn: they would be redrawn ever bigger for nothing.
      The dark never fades: the zoom pushes it past the screen's edges, and .intro-done hides it. */
-  .intro-mark { --a: 0.012; --b: 0.162; animation-name: intro-mark-out; }
+  .intro-mark { --a: 0.012; --b: 0.162; animation-name: intro-out; }
   .intro-cue { --a: 0; --b: 0.048; animation-name: intro-cue-out; }
   .hero::before { --a: 0.5; --b: 0.76; animation-name: intro-fade; }
   .hero-copy > * { --a: 0.63; --b: 0.84; animation-name: intro-rise; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
@@ -120,11 +129,17 @@ html.site body { overflow: visible; }
   .numbers .ng:nth-child(3) { --a: 0.8; --b: 0.99; }
   html.site:not(.site-plain) .site-nav { --a: 0.8; --b: 0.97; animation-name: intro-nav; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
   @supports (animation-timeline: scroll()) {
-    .intro-zoom, .intro-mark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
+    .intro-near, .intro-zoom, .intro-mark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
       animation-play-state: running; animation-delay: 0s; animation-duration: auto;
       animation-timeline: scroll(root block);
       animation-range: calc(var(--intro-run) * var(--a)) calc(var(--intro-run) * var(--b));
     }
+    /* The handover, both sides on the main thread so they change in the same frame (never a frame
+       with neither: the page would show through). */
+    .intro-near { opacity: 1; animation-name: intro-near, intro-hide;
+      animation-range: 0 calc(var(--intro-run) * 0.646), calc(var(--intro-run) * var(--hand)) calc(var(--intro-run) * (var(--hand) + 0.001)); }
+    .intro-zoom { opacity: 1; animation-name: intro-zoom, intro-show;
+      animation-range: 0 calc(var(--intro-run) * 0.646), calc(var(--intro-run) * (var(--hand) - 0.001)) calc(var(--intro-run) * var(--hand)); }
   }
 }
 /* Growing faster and faster, as if you ride up to it: step n is the full depth to the power (its place)^1.7. */
@@ -133,7 +148,16 @@ html.site body { overflow: visible; }
   50% { --zoom: var(--z5); } 55% { --zoom: var(--z6); } 60% { --zoom: var(--z7); } 65% { --zoom: var(--z8); } 70% { --zoom: var(--z9); }
   75% { --zoom: var(--z10); } 80% { --zoom: var(--z11); } 85% { --zoom: var(--z12); } 90% { --zoom: var(--z13); } 95% { --zoom: var(--z14); } 100% { --zoom: var(--z15); }
 }
-@keyframes intro-mark-out { to { opacity: 0; visibility: hidden; } }
+@keyframes intro-out { to { opacity: 0; } }
+@keyframes intro-hide { to { visibility: hidden; } }
+@keyframes intro-show { from { visibility: hidden; } }
+/* The same zoom as a transform, up to the handover at 6 times. */
+@keyframes intro-near {
+  0% { transform: scale(1); } 10% { transform: scale(min(var(--z1), 6)); } 20% { transform: scale(min(var(--z2), 6)); } 30% { transform: scale(min(var(--z3), 6)); }
+  40% { transform: scale(min(var(--z4), 6)); } 50% { transform: scale(min(var(--z5), 6)); } 55% { transform: scale(min(var(--z6), 6)); } 60% { transform: scale(min(var(--z7), 6)); }
+  65% { transform: scale(min(var(--z8), 6)); } 70% { transform: scale(min(var(--z9), 6)); } 75% { transform: scale(min(var(--z10), 6)); } 80% { transform: scale(min(var(--z11), 6)); }
+  85% { transform: scale(min(var(--z12), 6)); } 90% { transform: scale(min(var(--z13), 6)); } 95% { transform: scale(min(var(--z14), 6)); } 100% { transform: scale(min(var(--z15), 6)); }
+}
 @keyframes intro-fade { from { opacity: 0; } }
 @keyframes intro-rise { from { opacity: 0; transform: translateY(56px); } }
 @keyframes intro-nav { from { opacity: 0; transform: translateY(-100%); } }
