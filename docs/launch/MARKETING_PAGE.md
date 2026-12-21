@@ -67,13 +67,13 @@ price, and the climb and route profiles and the workout bars grow taller.
 
 | # | Section | What it does |
 |---|---|---|
-| 1 | **Nav** | Logo · Real climbs · Real routes · Career · Training · Pricing · FAQ · Sign in · **Start free** |
-| 2 | **Hero** | "Ride the real climbs." One line: the real roads, in the browser, with your smart trainer. **Start free** / See the climbs, and a "Scroll" cue with a line at the bottom right on a desktop. Nothing else: the hero is short (title at most 80 px) so the numbers strip below shows on the first screen, on a laptop and on a phone. Behind it a still from the game at once, then the live 3D world of a real climb with riders, captioned with the road's real name ("Live in your browser: Passo Giau") |
+| 1 | **Nav** | Logo · Real climbs · Real routes · Career (the `/career` page) · Training · Pricing · FAQ · Sign in · **Start free** |
+| 2 | **Hero** | "Ride the real climbs." One line: the real roads, in the browser, with your smart trainer. **Start free** / See the climbs, and a "Scroll" cue with a line at the bottom right on a desktop. Nothing else: the hero is short (title at most 80 px) so the numbers strip below shows on the first screen, on a laptop and on a phone. Behind it a still at once, then the live 3D world of a real climb with riders, captioned with the road's real name ("Live in your browser: Passo Giau"). The still is the live world's first frame, from the same camera with the riders where they start, rendered at 3780 × 1400 and laid out exactly like the world's canvas, so the fade from one to the other can't be seen. The world waits for its whole ground before the fade and holds still until the fade is over. Remake it with `scripts/hero-still.mjs` when the look or the camera changes |
 | 3 | **Numbers strip** | Five numbers from the game's data, each with an orange rule, grouped under the way to ride they belong to (a small label with a line over the group, a link to its section): real climbs, real routes and landscape loops under "Free ride and hill climb races", races a season under "Career", training plans under "Training" |
-| 4 | **Real climbs** (the main section) | A climb explorer: the climbs in one row that scrolls sideways ("Scroll" with a short line and two small arrows at the right, grouped by country), so more can be added without the section growing; above it a line, "New climbs and routes every week", with a green dot and a link to the weekly email; the chosen one, full width under the row, shows its length, climbing, average and steepest gradient, hairpins and summit height, one line about the road, the road from above (foot to summit), its kilometre-by-kilometre profile in the gradient colours, and **where the profile comes from** (the sources, named). A rider dot rides up the profile and along the road from above at the same time; pointing at either shows that kilometre |
+| 4 | **Real climbs** (the main section) | A climb explorer: the climbs in one row that scrolls sideways ("Scroll" with a short line and two small arrows at the right, grouped by country), so more can be added without the section growing; above it a line, "New climbs and routes every week", with a green dot and a link to the weekly email; the chosen one, full width under the row, shows its length, climbing, average and steepest gradient, hairpins and summit height, one line about the road, the road from above (foot to summit), its kilometre-by-kilometre profile in the gradient colours, and **where the profile comes from** (the sources, named). No Free marks on the climbs: this section shows them all alike, and what is free is on the pricing. A rider dot rides up the profile and along the road from above at the same time; pointing at either shows that kilometre |
 | 5 | **Real routes** | The famous loops in the same sideways row, shown the same way: country, length, climbing, the road from above, its profile with the passes marked, and the dot riding round both. The same "New climbs and routes every week" line |
 | 6 | **Ways to ride** | "Game modes: Four ways to ride", one plain line, then Free ride, Hill climb race, Career, Training in four columns divided by thin rules (no card grid), each with a small line drawing: a road over hills, riders racing to a summit, the season's months, a workout's intervals |
-| 7 | **Career** | "Lead a team through a full season". The calendar February to October as a strip, races per month, the free months marked. Team orders, jerseys, contracts |
+| 7 | **Career** | "Lead a team through a full season". The calendar February to October as a strip, races per month, the free months marked. Team orders, jerseys, contracts. **How Career works** opens `/career` |
 | 8 | **Training** | "18 training plans, built on your FTP", saying plainly what ERG does (the trainer sets each interval's power). Short: plans in ERG, FTP test, one workout drawn as power bars. Link to the full plans page |
 | 9 | **Your setup** | What you need: smart trainer (Bluetooth FTMS, or FE-C), Chrome or Edge on Mac or Windows. Trainer brands. No virtual trainer: it is switched off for players at launch. Rides to Strava or Garmin as FIT files |
 | 10 | **Pricing** | The two plans only: launch price with the regular price and its date, monthly / yearly, four ticked lines each. A link to **/pricing** for the rest |
@@ -145,3 +145,31 @@ two frames stack.
       sends every visitor's IP address to Google; EU courts have fined that) or Google Fonts named
       in the Privacy Policy. Self-hosting is the cleaner fix.
 - [ ] The link preview picture (`og:image` in `index.html`) points at the final domain.
+
+## The Career page (/career)
+
+How a season works, in four steps, each one something to try. Every number comes from the game
+(`src/site/careerPage.ts` reads `src/career/`), so the page changes with it.
+
+1. **Pick a team.** The three divisions as a ladder (Continental at the bottom). Picking one shows
+   its teams, riders a team, the races it can start, what it takes to get there, and every team's
+   kit. No team names on the page.
+2. **Choose your races.** The season by month, each race a mark in its level's colour; pick a
+   month to see its races (date, level, one day or stages, profile, distance, the grand tours'
+   leader's jersey). The division switch greys out the races that division can't start; it and
+   step 1 are the same choice. The free months are marked.
+3. **Race them.** Bunch pace: the three sliders from the race brief, in W/kg, turned into watts for
+   the weight you type. Team orders: the three orders, each drawn on a sketch of a stage (where the
+   teammates work). The sketch is a drawing, not a real road.
+4. **Move up.** A contract sum: add results (Continental and Pro wins, stage race wins, World Tour
+   results, a grand tour stage, the world title) and see the points offers look at, CYB plus 75 % of
+   Continental, against the Pro, World Tour and second World Tour marks.
+
+Then the free months and **Start free**.
+
+## The training plans page: Try it
+
+Above the plans, **Your FTP, your watts**: type an FTP and the eight zones show their watts. Beside
+it a workout explorer: any plan, any week, any workout, drawn in zone colours with FTP dashed.
+Moving along the chart (or tapping it, or the arrow keys) shows the minute, the target in watts,
+the zone, the cadence and the step's words. It opens on the main set of the plan's first hard day.

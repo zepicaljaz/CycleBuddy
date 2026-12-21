@@ -113,10 +113,12 @@ cyclebuddy/
 ├── scripts/viewpoints.mjs     Dev: before/after screenshots of the spots in scripts/viewpoints.json
 ├── scripts/viewpoints.json    Dev: 4 camera spots per real road (start, hairpin, steepest ground, summit)
 ├── scripts/site-roads.mjs     Homepage: writes src/site/siteRoads.json (road outlines from above, route height profiles); `--check` fails when it is out of step
+├── scripts/hero-still.mjs     Dev: remakes the homepage hero still in public/site from the live hero's first frame (how: in the file)
 ├── tests/                     House-rule tests (versions, README map, no secrets, no alert()); site.test.js: the homepage's climbs and routes are in step with the game
 ├── .github/workflows/test.yml Checks every pull request: types, tests, build, smoke
 ├── data/                      Climb research data and OSM extracts; DEM cache (not in git)
 ├── public/route-previews/     Free ride picker pictures: one still per loop, `real-climbs.jpg` for Real climbs and `real-routes.jpg` for Real routes
+├── public/site/               Homepage pictures: the hero still at three widths (`hero-giau-<width>.webp`, scripts/hero-still.mjs)
 ├── logo/                      Logo source files
 ├── docs/REAL_ROADS.md         How real roads are built
 ├── docs/WORLD_OBJECTS.md      Fields, vineyards, hayracks, power lines, wind turbines, railways, desert rocks, road signs: rules and which world gets what
@@ -250,7 +252,7 @@ cyclebuddy/
 | `training/` | Plans, workouts, FTP test, progress ticks |
 | `analytics/` | The Analytics page, loaded only when opened: `metrics.ts` (load, fitness/fatigue/form, power curve, zones), `model.ts` (ride lists and totals), `view.ts` (the six pages), `charts.ts` (responsive charts), `shape.ts` (ride profile and power bars), `icons.ts` (line icons: ride kinds, units, actions). See `docs/ANALYTICS.md` |
 | `storage/` | IndexedDB with a memory fallback, account ride sync, FIT import/export, backups |
-| `site/` | The public pages, without the game: `home.ts` (starts every page: header, footer, sign-in dialog, the homepage's live 3D hero and its pickers), `homePage.ts` (the homepage sections), `roadsView.ts` (real climbs and routes: profiles in the gradient colours, outlines, their lines), `siteRoads.json` (outlines and route profiles, `scripts/site-roads.mjs`), `offer.ts` (prices, Free vs Premium, business details: one place for every page), `pricingPage.ts` (`/pricing`: the whole Free vs Premium comparison), `legal.ts` (Terms, Privacy, Cookies, Refunds, Health and safety, Credits), `trainingPage.ts`, `auth.ts`, `site.css`. Plan and decisions: `docs/launch/MARKETING_PAGE.md` |
+| `site/` | The public pages, without the game: `home.ts` (starts every page: header, footer, sign-in dialog, the homepage's live 3D hero and its pickers), `homePage.ts` (the homepage sections), `roadsView.ts` (real climbs and routes: profiles in the gradient colours, outlines, their lines), `siteRoads.json` (outlines and route profiles, `scripts/site-roads.mjs`), `offer.ts` (prices, Free vs Premium, business details: one place for every page), `pricingPage.ts` (`/pricing`: the whole Free vs Premium comparison), `careerPage.ts` (`/career`: how a season works, with the divisions, the calendar, bunch pace, team orders and a contract sum to try; loaded only there), `legal.ts` (Terms, Privacy, Cookies, Refunds, Health and safety, Credits), `trainingPage.ts` (`/training-plans`: your zones in watts, a workout to look through minute by minute, every plan), `auth.ts`, `site.css`. Plan and decisions: `docs/launch/MARKETING_PAGE.md` |
 | `audio/sound.ts` | Wind, freewheel, crowds, music (from `assets/audio/`) |
 | `assets/` | Music, real-road terrain grids, tree, rock, landmark, desert rock, vine, crop, farm-building, pylon and wind turbine models (`models/`, built by `scripts/blender/`) |
 | `dev/` | The `preview.html` model and world viewer (`entry.ts` picks the scene; `preview.ts` models, `previewWorld.ts` a world with riders, `previewRoad.ts` a fixed camera on a real road for screenshots, with riders and a save-to-file option for the homepage pictures). Dev only: not in the game build |

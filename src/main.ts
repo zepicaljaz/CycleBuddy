@@ -5,6 +5,7 @@ const path = location.pathname.replace(/\/+$/, '') || '/';
 const play = path === '/play' || path.startsWith('/play/');
 const training = path === '/training-plans' || path.startsWith('/training-plans/');
 const pricing = path === '/pricing';
+const career = path === '/career';
 /** The legal pages (src/site/legal.ts): /terms, /privacy, /cookies, /refunds, /safety, /credits. */
 const LEGAL = ['/terms', '/privacy', '/cookies', '/refunds', '/safety', '/credits'];
 
@@ -18,5 +19,5 @@ if (play) {
   await startSite('legal', legalPage(path.slice(1)));
 } else {
   const { startSite } = await import('./site/home');
-  await startSite(training ? 'training' : pricing ? 'pricing' : 'home');
+  await startSite(training ? 'training' : pricing ? 'pricing' : career ? 'career' : 'home');
 }

@@ -13,6 +13,9 @@ The season: calendar, teams, riders, entries, results, classifications, jerseys,
 - `progress.ts`: read-only numbers for the screens (contract meter, season strip, standings). Never changes state.
 - `jerseys.ts`: kit colours, leader's jerseys, national champion kits.
 - `panel.ts`: every Career screen as an HTML string (`careerHtml`, `seasonUpdateHtml`).
+- `teamOrders.ts`: the three team orders and what the teammates do. The race brief and the site's `/career` page both show them.
+
+The public `/career` page (`src/site/careerPage.ts`) reads `RACES`, `TEAMS`, `cybPoints`/`offerPoints` and the offer marks straight from here, so it changes with the game. It shows kits, never team names.
 
 Docs: [docs/CAREER_UI.md](../../docs/CAREER_UI.md) (screens and decisions), [docs/CAREER_RACING.md](../../docs/CAREER_RACING.md) (how a stage is raced).
 

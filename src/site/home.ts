@@ -2,7 +2,7 @@ import { brandLogo } from '../brand';
 import { mulberry32 } from '../util/math';
 import type { RiderColors, RiderPose } from '../world/riders';
 import { authConfig, currentUser, joinNewsletter, signIn, signInWithGoogle, signOut, signUp, type AccountUser, type AuthConfig } from './auth';
-import { climbDetail, homeMain, HERO_CLIMB, routeDetail, seasonStripHtml, TICK } from './homePage';
+import { climbDetail, homeMain, HERO_CLIMB, HERO_STILL_WIDTHS, routeDetail, seasonStripHtml, TICK } from './homePage';
 import { LEGAL_PAGES, legalMain, type LegalPage } from './legal';
 import { BUSINESS } from './offer';
 import { pricingMain } from './pricingPage';
@@ -19,7 +19,7 @@ interface GoogleIdentity {
   };
 }
 
-export type SiteKind = 'home' | 'training' | 'pricing' | 'legal';
+export type SiteKind = 'home' | 'training' | 'pricing' | 'career' | 'legal';
 
 export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Promise<void> {
   if (kind === 'training') {
@@ -28,6 +28,9 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   } else if (kind === 'pricing') {
     document.title = 'Pricing · CycleBuddy';
     setDescription(`CycleBuddy pricing. A free plan that stays free, and Premium for every real climb and route, every landscape, the whole Career season and every training plan.`);
+  } else if (kind === 'career') {
+    document.title = 'Career · CycleBuddy';
+    setDescription('Race a CycleBuddy Career season as team leader: three divisions, a calendar of one-day races, stage races and grand tours, team orders, and contract offers from bigger teams.');
   } else if (kind === 'legal' && legal) {
     document.title = `${legal.title} · CycleBuddy`;
     setDescription(legal.summary);
@@ -40,8 +43,11 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   if (kind === 'training') document.documentElement.classList.add('site-plans');
   const root = document.getElementById('app') as HTMLElement;
   const canvas = document.getElementById('scene') as HTMLCanvasElement;
-  root.innerHTML = pageHtml(kind, legal);
+  // The Career page needs the career calendar, which pulls in the route builder: only /career loads it.
+  const careerPage = kind === 'career' ? await import('./careerPage') : null;
+  root.innerHTML = pageHtml(kind, legal, careerPage?.careerMain());
   bindTrainingCatalog(root);
+  careerPage?.bindCareerPage(root);
   if (kind === 'home') bindHome(root);
   if (kind === 'home') bindNewsletter(root);
   if (kind === 'home' || kind === 'pricing') bindBilling(root);
@@ -207,9 +213,12 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   // The live hero (three.js, the world, a real climb's road and terrain) is a few MB. The page
   // shows a still from the game at once and fades the live world in once it is ready. Phones and
   // reduced motion keep the still.
-  if (kind === 'home' && wantsLiveHero()) {
+  // Development only: `/?hero-still=<receiver url>` renders the hero's first frame and posts it
+  // there as WebP, to make public/site/hero-giau-*.webp (docs/launch/MARKETING_PAGE.md → Hero still).
+  const stillTo = import.meta.env.DEV ? new URLSearchParams(location.search).get('hero-still') : null;
+  if (kind === 'home' && (wantsLiveHero() || stillTo)) {
     afterFirstPaint(() => {
-      loadWorld(canvas).catch((err: unknown) => console.error('The live hero could not load', err));
+      loadWorld(canvas, stillTo).catch((err: unknown) => console.error('The live hero could not load', err));
     });
   }
 }
@@ -550,10 +559,10 @@ function bindRide(panel: HTMLElement, outline: number[], seconds: number, reduce
   };
 }
 
-function pageHtml(kind: SiteKind, legal?: LegalPage): string {
-  const here = (path: string) => ((kind === 'training' && path === '/training-plans') || (kind === 'pricing' && path === '/pricing') ? ' aria-current="page"' : '');
+function pageHtml(kind: SiteKind, legal?: LegalPage, careerHtml?: string): string {
+  const here = (path: string) => ((kind === 'training' && path === '/training-plans') || (kind === 'pricing' && path === '/pricing') || (kind === 'career' && path === '/career') ? ' aria-current="page"' : '');
   const anchor = (hash: string) => (kind === 'home' ? hash : `/${hash}`);
-  const main = kind === 'training' ? trainingMain() : kind === 'pricing' ? pricingMain() : kind === 'legal' && legal ? legalMain(legal) : homeMain();
+  const main = kind === 'training' ? trainingMain() : kind === 'pricing' ? pricingMain() : kind === 'career' && careerHtml ? careerHtml : kind === 'legal' && legal ? legalMain(legal) : homeMain();
   return `
     <a class="skip-link" href="#main">Skip to the content</a>
     <div class="site-page">
@@ -562,7 +571,7 @@ function pageHtml(kind: SiteKind, legal?: LegalPage): string {
         <nav class="site-links" aria-label="Main">
           <a href="${anchor('#climbs')}">Real climbs</a>
           <a href="${anchor('#routes')}">Real routes</a>
-          <a href="${anchor('#career')}">Career</a>
+          <a href="/career"${here('/career')}>Career</a>
           <a href="/training-plans"${here('/training-plans')}>Training</a>
           <a href="${kind === 'home' ? '#pricing' : '/pricing'}"${here('/pricing')}>Pricing</a>
           <a href="${anchor('#faq')}">FAQ</a>
@@ -607,7 +616,7 @@ function footerHtml(): string {
           <p class="footer-real">Roads from OpenStreetMap, gradients from published profiles, terrain from open elevation data. <a href="/credits">Sources and licences</a></p>
         </div>
         <nav aria-label="The game"><p>The game</p><ul>
-          <li><a href="/#climbs">Real climbs</a></li><li><a href="/#routes">Real routes</a></li><li><a href="/#career">Career</a></li>
+          <li><a href="/#climbs">Real climbs</a></li><li><a href="/#routes">Real routes</a></li><li><a href="/career">Career</a></li>
           <li><a href="/training-plans">Training plans</a></li><li><a href="/pricing">Pricing</a></li><li><a href="/#faq">FAQ</a></li>
         </ul></nav>
         <nav aria-label="Legal"><p>Legal</p><ul>${legal}</ul></nav>
@@ -698,7 +707,18 @@ const HERO_KM = 5.55;
 /** Where it looks: up the bends above. */
 const HERO_LOOK_KM = 6.1;
 
-async function loadWorld(canvas: HTMLCanvasElement): Promise<void> {
+/** The crossfade from the still to the live world (site.css, .hero-still), in seconds. */
+const HERO_FADE_S = 1.6;
+
+/**
+ * The live hero: the hero climb with riders, behind the page. It opens on exactly the picture of
+ * the still (public/site/hero-giau-*.webp): the same camera, the same riders where they start,
+ * the whole ground loaded. Camera and riders hold still until the fade from the still is over,
+ * then the riders climb and the camera drifts. With `stillTo` (development, `/?hero-still=`) it
+ * renders that first frame and posts it there instead: scripts/hero-still.mjs takes it. Remake the
+ * still whenever the world's look or the hero's camera changes.
+ */
+async function loadWorld(canvas: HTMLCanvasElement, stillTo: string | null = null): Promise<void> {
   const [{ World }, { getRoute }, { ensureTrack, realClimbRoute }, { REAL_CLIMB_MAP }, { loadRouteTerrain }, { loadRealObjects }, { preloadPropAssets }, { TEAMS, teamColors }, { BRAND_IDS }] = await Promise.all([
     import('../world/world'),
     import('../routes/route'),
@@ -792,10 +812,16 @@ async function loadWorld(canvas: HTMLCanvasElement): Promise<void> {
 
   const started = performance.now();
   let shown = false;
+  let shownAt = 0;
   let last = started;
+  let readyFrames = 0;
+  let grabbed = false;
   const loop = (now: number) => {
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const raw = Math.min(0.1, (now - last) / 1000);
     last = now;
+    // Seconds of motion: none until the still has faded out.
+    const moving = shown && !stillTo ? (now - shownAt) / 1000 - HERO_FADE_S : -1;
+    const dt = moving > 0 ? raw : 0;
     if (heroOn) {
       crank += dt * 6.4;
       spawnIn -= dt;
@@ -822,10 +848,17 @@ async function loadWorld(canvas: HTMLCanvasElement): Promise<void> {
         pose.effort = 0.55;
         pose.visible = true;
       });
-      frame((now - started) / 1000);
-      world.update(dt, anchor, 0, poses);
-      if (!shown && ((world.loadProgress > 0.85 && now - started > 1200) || now - started > 25000)) {
+      frame(Math.max(0, moving));
+      world.update(raw, anchor, 0, poses);
+      // The whole ground in, so the live picture is the still's (at most 25 s).
+      const loaded = world.loadProgress >= 0.99 ? ++readyFrames : (readyFrames = 0);
+      if (stillTo && !grabbed && loaded > 90) {
+        grabbed = true;
+        void saveStill(canvas, stillTo);
+      }
+      if (!stillTo && !shown && ((loaded > 10 && now - started > 1200) || now - started > 25000)) {
         shown = true;
+        shownAt = now;
         document.documentElement.classList.add('hero-live-on');
         const caption = document.getElementById('hero-live');
         if (caption) caption.hidden = false;
@@ -834,6 +867,26 @@ async function loadWorld(canvas: HTMLCanvasElement): Promise<void> {
     requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
+}
+
+/** Development: the frame just drawn, at each still width, posted to `to` as WebP. */
+async function saveStill(canvas: HTMLCanvasElement, to: string): Promise<void> {
+  const full = document.createElement('canvas');
+  full.width = canvas.width;
+  full.height = canvas.height;
+  full.getContext('2d')?.drawImage(canvas, 0, 0);
+  for (const width of HERO_STILL_WIDTHS) {
+    const out = document.createElement('canvas');
+    out.width = width;
+    out.height = Math.round((width * full.height) / full.width);
+    const ctx = out.getContext('2d');
+    if (!ctx) continue;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(full, 0, 0, out.width, out.height);
+    const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, 'image/webp', 0.86));
+    if (blob) await fetch(`${to.replace(/\/$/, '')}/hero-giau-${width}.webp`, { method: 'POST', body: blob });
+  }
+  console.log(`hero still: ${full.width}×${full.height} saved`);
 }
 
 function blankPose(): RiderPose {

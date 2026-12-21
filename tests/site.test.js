@@ -1,14 +1,20 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { REAL_CLIMBS } from '../src/routes/real/data';
 import { realRouteIds } from '../src/routes/real/loops';
-import { homeMain } from '../src/site/homePage';
+import { RACES } from '../src/career/calendar';
+import { TEAMS } from '../src/career/teams';
+import { careerMain } from '../src/site/careerPage';
+import { HERO_STILL_WIDTHS, homeMain } from '../src/site/homePage';
 import { LEGAL_PAGES } from '../src/site/legal';
 import { FREE_CLIMBS, PLAN_FEATURES, PRICE_NOTES } from '../src/site/offer';
 import { pricingMain } from '../src/site/pricingPage';
 import { siteClimbs, siteRoutes } from '../src/site/roadsView';
+import { trainingMain } from '../src/site/trainingPage';
+import { PLANS } from '../src/training/plans';
 
 // The homepage's real climbs and routes (src/site): data in step with the game.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -77,5 +83,40 @@ describe('weekly email', () => {
     expect(html).toMatch(/<form class="news-form[^"]*" id="news-form">[^]*type="email"[^]*required[^]*href="\/privacy"/);
     const privacy = LEGAL_PAGES.find((p) => p.slug === 'privacy');
     expect(privacy?.body()).toMatch(/weekly email/);
+  });
+});
+
+describe('hero still', () => {
+  it('every width the homepage asks for is in public/site', () => {
+    const html = homeMain();
+    for (const w of HERO_STILL_WIDTHS) {
+      expect(existsSync(path.join(root, `public/site/hero-giau-${w}.webp`)), String(w)).toBe(true);
+      expect(html).toContain(`/site/hero-giau-${w}.webp ${w}w`);
+    }
+  });
+
+  it('the climbs list shows every climb the same way, with no Free tag', () => {
+    const html = homeMain();
+    const section = html.slice(html.indexOf('id="climbs"'), html.indexOf('</section>', html.indexOf('id="climbs"')));
+    expect(section).not.toMatch(/>Free</);
+  });
+});
+
+describe('career page', () => {
+  it('lists every race of the season once, and every team by its kit, without team names', () => {
+    const html = careerMain();
+    expect((html.match(/<li class="cr-race /g) ?? []).length).toBe(RACES.length);
+    for (const race of RACES) expect(html, race.id).toContain(race.name);
+    expect((html.match(/class="cr-kit"/g) ?? []).length).toBe(TEAMS.length);
+    for (const team of TEAMS) expect(html, team.id).not.toContain(`>${team.name}<`);
+  });
+});
+
+describe('training page', () => {
+  it('the workout explorer offers every plan and the zones list every zone', () => {
+    const html = trainingMain();
+    expect(html).toContain('id="try"');
+    for (const plan of PLANS) expect(html, plan.id).toContain(`<option value="${plan.id}"`);
+    expect((html.match(/data-zone="/g) ?? []).length).toBe(8);
   });
 });

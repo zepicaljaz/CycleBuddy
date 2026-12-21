@@ -12,7 +12,7 @@ import { listedRoutes, RIDE_REGIONS } from '../routes/regions';
 import { loopsInRegion } from '../routes/real/loops';
 import { PLANS, planById } from '../training/plans';
 import { barsHtml, expandBlocks, formatSession } from '../training/workout';
-import { BUSINESS, FREE_CAREER_MONTHS, FREE_CLIMBS, PLAN_HIGHLIGHTS, PRICE, money } from './offer';
+import { BUSINESS, FREE_CAREER_MONTHS, PLAN_HIGHLIGHTS, PRICE, money } from './offer';
 import {
   GRADE_KEY, climbProfileSvg, escapeHtml as esc, fmtInt, fmtOne, outlineSvg, routeProfileSvg, siteClimbs, siteRoutes,
   type SiteClimb, type SiteRoute,
@@ -21,10 +21,14 @@ import {
 const CLIMBS = siteClimbs();
 const ROUTES = siteRoutes();
 const LANDSCAPE_LOOPS = RIDE_REGIONS.reduce((n, region) => n + listedRoutes(region).length + loopsInRegion(region).length, 0);
-const FREE = new Set<string>(FREE_CLIMBS);
 
 /** The live hero road: Passo Giau, the bend the Free ride "Real climbs" picture shows. */
 export const HERO_CLIMB = 'giau-selva';
+/**
+ * The hero still's widths (public/site/hero-giau-<width>.webp): the live hero's first frame,
+ * 2.7 times as wide as it is high, made with `/?hero-still=` (home.ts, loadWorld).
+ */
+export const HERO_STILL_WIDTHS = [1900, 2800, 3780];
 
 export function homeMain(): string {
   return [hero(), numbers(), climbsSection(), routesSection(), modes(), career(), training(), setup(), pricing(), faq(), finalCall(), newsletter()].join('');
@@ -39,7 +43,7 @@ function hero(): string {
   const giau = CLIMBS.find((c) => c.id === HERO_CLIMB);
   return `
     <section class="hero" id="top">
-      <img class="hero-still" id="hero-still" src="/route-previews/real-climbs.jpg" alt="" fetchpriority="high" />
+      <img class="hero-still" id="hero-still" src="/site/hero-giau-${HERO_STILL_WIDTHS[0]}.webp" srcset="${HERO_STILL_WIDTHS.map((w) => `/site/hero-giau-${w}.webp ${w}w`).join(', ')}" sizes="max(270vh, 100vw)" alt="" fetchpriority="high" />
       <div class="hero-copy">
         <p class="eyebrow">Indoor cycling in your browser</p>
         <h1 class="hero-title">Ride the<br />real climbs</h1>
@@ -72,7 +76,7 @@ function numbers(): string {
 
 function climbTab(c: SiteClimb, i: number): string {
   return `<button type="button" role="tab" id="climb-tab-${c.id}" aria-controls="climb-detail" aria-selected="${i === 0}" data-climb="${c.id}">
-      <b>${esc(c.name)}</b><span>${fmtOne(c.lengthKm)} km · ${fmtOne(c.avgGrade)} %${FREE.has(c.id) ? ' · <em>Free</em>' : ''}</span>
+      <b>${esc(c.name)}</b><span>${fmtOne(c.lengthKm)} km · ${fmtOne(c.avgGrade)} %</span>
     </button>`;
 }
 
@@ -106,11 +110,11 @@ function chevron(dir: -1 | 1): string {
  * colour key (and the sources) along the bottom. `w` and `h`: the size the profile is drawn at;
  * home.ts passes the size its frame is shown at, so the profile's text keeps its size.
  */
-function roadPanel(o: { where: string; name: string; free?: boolean; figures: [string, string][]; line: string; profile: string; outline: number[]; mapLabel: string; mapCaption: string; foot: string }): string {
+function roadPanel(o: { where: string; name: string; figures: [string, string][]; line: string; profile: string; outline: number[]; mapLabel: string; mapCaption: string; foot: string }): string {
   return `
     <div class="road-panel">
       <div class="rp-head">
-        <div class="rp-title"><p class="rp-where">${o.where}</p><h3>${esc(o.name)}${o.free ? '<em class="rp-free">In the free plan</em>' : ''}</h3></div>
+        <div class="rp-title"><p class="rp-where">${o.where}</p><h3>${esc(o.name)}</h3></div>
         <dl class="rp-figures">${o.figures.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       </div>
       <p class="rp-line">${esc(o.line)}</p>
@@ -132,7 +136,6 @@ export function climbDetail(c: SiteClimb, w = 720, h?: number): string {
   return roadPanel({
     where: esc([c.region, c.country].filter(Boolean).join(', ')),
     name: c.name,
-    free: FREE.has(c.id),
     figures: [
       ['Length', `${fmtOne(c.lengthKm)}<small> km</small>`],
       ['Climbing', `${fmtInt(c.gain)}<small> m</small>`],
@@ -260,6 +263,7 @@ function career(): string {
           <li class="reveal"><span>03</span><div><b>Race them</b><p>The bunch stays together until the climbs, then the strongest go. Your teammates pull when you tell them.</p></div></li>
           <li class="reveal"><span>04</span><div><b>Beat the best riders</b><p>Results bring offers from bigger teams. Move up to the top tier and race the strongest riders there are.</p></div></li>
         </ol>
+        <p class="career-more reveal"><a class="btn primary" href="/career">How Career works</a></p>
       </div>
     </section>`;
 }

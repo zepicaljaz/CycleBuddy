@@ -1,4 +1,5 @@
 import { canEnter, formatDate, MONTHS, monthsFor, raceDays, RACES, stageWindow, terrainBadge, terrainBand, terrainLabel, type RaceDef } from './calendar';
+import { TEAM_ORDERS } from './teamOrders';
 import { RIDERS, riderById, riderName, riderTrait, ridersOf, teamBest, teamLeader, teamStars, type Rider } from './roster';
 import { careerTotals, contractProgress, racePayout, rankTop, seasonProgress, standingIn, type ContractProgress, type RankRow, type SeasonProgress, type SeasonRaceStatus, type SeasonUpdate } from './progress';
 import { teammatesFor, teamRanking, type Career } from './season';
@@ -852,11 +853,7 @@ function briefHtml(career: Career, playerName = 'You'): string {
   const results = active.stageIndex > 0
     ? `<h4 class="brief-results-title">Current results · after stage ${active.stageIndex} of ${race.stages.length}</h4><div class="brief-results rank-grid">${standing('Overall', active.gc, 'time')}${standing('Sprint', active.sprint, 'pts')}${standing('Mountains', active.kom, 'pts')}</div>`
     : '';
-  const TACTIC: Record<CareerState['tactic'], [string, string]> = {
-    control: ['Control the race', 'They ride on the front at the bunch pace until the last 800 m.'],
-    sprint: ['Lead out the sprint', 'They share the wind as the pace lifts from several kilometres out.'],
-    climb: ['Pace the last climb', 'They set the tempo from the foot of the last climb.'],
-  };
+  const TACTIC = TEAM_ORDERS;
   const tactics = (Object.keys(TACTIC) as CareerState['tactic'][]).map((tactic) => `<label class="seg${state.tactic === tactic ? ' on' : ''}"><input type="radio" name="tactic" data-career="tactic" data-tactic="${tactic}" ${state.tactic === tactic ? 'checked' : ''}/><b>${TACTIC[tactic][0]}</b><span>${TACTIC[tactic][1]}</span></label>`).join('');
   const stageLine = [stage.name !== race.name ? esc(stage.name) : '', window.reverse ? 'Ridden the other way' : ''].filter(Boolean).join(' · ');
   const stat = (label: string, value: string, unit = '') => `<div><dt>${label}</dt><dd>${value}${unit ? `<small>${unit}</small>` : ''}</dd></div>`;
