@@ -67,7 +67,8 @@ html.hero-live-on .hero-still { opacity: 0; }
 /* The intro of /pricing and /training-plans: in line with the hero and the page's column. */
 .page-intro { padding-left: max(7vw, calc((100% - 2200px) / 2)); padding-right: max(7vw, calc((100% - 2200px) / 2)); }
 .site-page .eyebrow { font-size: 13px; }
-.site-section h2, .career-band h2 { font-size: clamp(30px, 3.3vw, 46px); line-height: 0.95; max-width: 18em; margin: 0 0 36px; }
+/* Section headlines: 54 px at most, well under the hero's 80, with lines of even length (no word left alone). */
+.site-section h2, .career-band h2 { font-size: clamp(34px, 3.7vw, 54px); line-height: 0.95; text-wrap: balance; max-width: 18em; margin: 0 0 36px; }
 .section-lead { margin: -16px 0 44px; max-width: 640px; font-size: 16.5px; }
 /* Body text in the sections; :where() keeps it from outweighing any class that sets its own size. */
 :where(.site-section, .career-band) p { font-size: 15.5px; }
@@ -308,7 +309,7 @@ html.hero-live-on .hero-still { opacity: 0; }
 .faq-more a:hover { text-decoration: underline; }
 
 /* ---------------- Final call and footer */
-.cta-band h2 { font-size: clamp(30px, 3.3vw, 44px); line-height: 0.95; }
+.cta-band h2 { font-size: clamp(34px, 3.7vw, 52px); line-height: 0.95; text-wrap: balance; }
 .site-footer { padding: 52px 7vw 30px; border-top: 1px solid rgba(255,255,255,0.08); }
 .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 32px; }
 .footer-grid .brand-logo { height: 28px; width: auto; }
