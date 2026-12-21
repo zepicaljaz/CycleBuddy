@@ -74,7 +74,7 @@ price, and the climb and route profiles and the workout bars grow taller.
 | 4 | **Ways to ride** | "Game modes: Four ways to ride", one plain line, then Free ride, Hill climb race, Career, Training in four columns divided by thin rules (no card grid), each with a small line drawing: a road over hills, riders racing to a summit, the season's months, a workout's intervals |
 | 5 | **Real climbs** (the main section) | A climb explorer: the climbs in one row that scrolls sideways ("Scroll" with a short line and two small arrows at the right, grouped by country), so more can be added without the section growing; above it a line, "New climbs and routes every week", with a green dot and a link to the weekly email; the chosen one, full width under the row, shows its length, climbing, average and steepest gradient, hairpins and summit height, one line about the road, the road from above (foot to summit), its kilometre-by-kilometre profile in the gradient colours, and **where the profile comes from** (the sources, named). No Free marks on the climbs: this section shows them all alike, and what is free is on the pricing. A rider dot rides up the profile and along the road from above at the same time; pointing at either shows that kilometre |
 | 6 | **Real routes** | The famous loops in the same sideways row, shown the same way: country, length, climbing, the road from above, its profile with the passes marked, and the dot riding round both. The same "New climbs and routes every week" line |
-| 7 | **Career** | "Lead a team through a full season". The calendar February to October as a strip, races per month, the free months marked. Team orders, jerseys, contracts. **How Career works** opens `/career` |
+| 7 | **Career** | "Career mode: Your single-player pro career", saying at once it is you against an AI peloton, no other players needed. The calendar February to October as a strip, races per month, the free months marked. Team orders, jerseys, contracts. **How Career works** opens `/career` |
 | 8 | **Training** | "18 training plans, built on your FTP", saying plainly what ERG does (the trainer sets each interval's power). Short: plans in ERG, FTP test, one workout drawn as power bars. Link to the full plans page |
 | 9 | **Your setup** | What you need: smart trainer (Bluetooth FTMS, or FE-C), Chrome or Edge on Mac or Windows. Trainer brands. No virtual trainer: it is switched off for players at launch. Rides to Strava or Garmin as FIT files |
 | 10 | **Pricing** | The two plans only: launch price with the regular price and its date, monthly / yearly, four ticked lines each. A link to **/pricing** for the rest |
@@ -131,16 +131,21 @@ the first impression.
 - **Why it stays smooth:** every other step animates only `transform` and `opacity` (a test
   checks the keyframes), so Chrome and Edge, and Safari from 26, run them on the compositor
   beside the scrolling. The zoom's redraw needs the page's main thread, and building the 3D
-  world holds that thread for a few seconds: so the world starts loading only once the visitor
-  is past the way in (`html.intro-done`), and until then the letters show the still (the
-  world's own first frame). Nothing listens to the wheel or to touch, so scrolling never waits
+  world (`new World`) holds that thread for about two seconds in one piece (measured 2026-12-21
+  on the dev server: scenery 1.2 s, terrain field 0.24 s, the rest about 0.6 s; downloading and
+  preparing its data only about 0.2 s). So the world's code and data load at once, and it is
+  built as soon as the logo is on screen and the page has not been scrolled for 0.3 s, or once
+  the visitor is past the way in, whichever comes first (`home.ts`, `startSite`). Most visitors
+  look at the logo for a moment, so it is usually built behind the logo's fade-in, which runs on
+  the compositor meanwhile; someone already scrolling is never frozen mid-zoom. Until it is
+  built the letters show the still (the world's own first frame). Nothing listens to the wheel or to touch, so scrolling never waits
   for the page.
 - **Browsers without scroll timelines** (Firefox today): the same animations, paused, moved by
   `--intro-p` that `bindIntro` sets from the scroll once a frame; the sections come in once as they
   scroll into view, played over 1.8 s.
 - **Reduced motion:** no way in and no motion; the page opens on the hero, as before.
 - **Done:** past 66 % of the run (the stem covers the screen at 65 %) `html.intro-done` is set: the
-  veil is hidden, the nav takes clicks, and the world starts loading. A keyboard user tabbing into the first screen or the nav jumps past it.
+  veil is hidden and the nav takes clicks. A keyboard user tabbing into the first screen or the nav jumps past it.
 - The page must scroll on the viewport: `body` is not a scroll box on the site (`overflow:
   visible`), and the page clips sideways with `overflow-x: clip` on `.site-page`, or neither sticky
   nor the scroll timelines would work.

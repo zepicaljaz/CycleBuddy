@@ -279,9 +279,9 @@ function career(): string {
   return `
     <section class="career-band" id="career">
       <div class="site-wrap">
-        <p class="eyebrow reveal">Career</p>
-        <h2 class="reveal">Lead a team through a full season</h2>
-        <p class="section-lead reveal">Start with a Continental team and race a full season of one-day races and stage races, February to October. Win points, wear the leader’s jersey, and earn an offer from a bigger team.</p>
+        <p class="eyebrow reveal">Career mode</p>
+        <h2 class="reveal">Your single-player pro career</h2>
+        <p class="section-lead reveal">Just you against an AI peloton: no other players needed. Start with a Continental team and race a full season of one-day races and stage races, February to October. Win points, wear the leader’s jersey, and earn an offer from a bigger team.</p>
         <div class="season-strip reveal" id="season-strip" aria-label="The season, races per month"></div>
         <ul class="season-key reveal" aria-label="Race levels"><li><i class="lvl-continental"></i>Continental</li><li><i class="lvl-pro"></i>Pro</li><li><i class="lvl-world"></i>Top tier</li><li><i class="lvl-champ"></i>Championships</li></ul>
         <p class="season-note reveal">The first ${FREE_CAREER_MONTHS === 2 ? 'two months' : `${FREE_CAREER_MONTHS} months`} of every season are in the free plan.</p>

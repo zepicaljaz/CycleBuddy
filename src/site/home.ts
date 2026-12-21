@@ -219,12 +219,13 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   // there as WebP, to make public/site/hero-giau-*.webp (docs/launch/MARKETING_PAGE.md → Hero still).
   const stillTo = import.meta.env.DEV ? new URLSearchParams(location.search).get('hero-still') : null;
   if (kind === 'home' && (wantsLiveHero() || stillTo)) {
-    // Built only past the way in: building holds the page's main thread for a few seconds, and the
-    // way in's zoom is redrawn on it every frame. Until then the letters show the still.
+    // Its code and data load at once. Building it (new World) then holds the page's main thread for
+    // about two seconds in one piece, and the way in's zoom is redrawn on that thread every frame:
+    // so it is built once the logo is on screen (its fade-in runs on beside the build) and the
+    // page is not being scrolled, or once the visitor is past the way in, whichever comes first.
+    const buildWhen = firstScreenShown().then(() => Promise.race([scrollPause(300), introPassed]));
     afterFirstPaint(() => {
-      Promise.all([firstScreenShown(), introPassed])
-        .then(() => loadWorld(canvas, stillTo))
-        .catch((err: unknown) => console.error('The live hero could not load', err));
+      loadWorld(canvas, stillTo, buildWhen).catch((err: unknown) => console.error('The live hero could not load', err));
     });
   }
 }
@@ -802,21 +803,36 @@ function loadScript(src: string): Promise<void> {
 }
 
 /**
- * The way in shown: its logo and the hero still decoded and drawn, and the logo and "Scroll" faded
- * in (about 1.6 s, at most 3.5 s). Building the world holds the page for a few seconds, and what
- * isn't drawn or started by then waits until it is done: the visitor would look at a dark screen.
+ * The way in drawn: its logo and the hero still decoded and on screen (at most 3.5 s). Building the
+ * world holds the page for a few seconds, and what isn't drawn by then waits until it is done: the
+ * visitor would look at a dark screen. The logo's and "Scroll"'s fade-ins need not be over: they
+ * run on the compositor, beside the build.
  */
 async function firstScreenShown(): Promise<void> {
   const logo = new Image();
   logo.src = BRAND_LOGO_URL;
   const still = document.getElementById('hero-still');
   const decoded = [logo, still].map((img) => (img instanceof HTMLImageElement ? img.decode().catch(() => undefined) : undefined));
-  const fadedIn = [...document.querySelectorAll('.intro-cover, .intro-cue > *')]
-    .flatMap((el) => el.getAnimations())
-    .map((animation) => animation.finished.catch(() => undefined));
-  await Promise.race([Promise.all([...decoded, ...fadedIn]), new Promise((resolve) => window.setTimeout(resolve, 3500))]);
+  await Promise.race([Promise.all(decoded), new Promise((resolve) => window.setTimeout(resolve, 3500))]);
   // The frame that draws them, and the one after it.
   await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+}
+
+/** Settles once the page has not been scrolled for `ms` (at once counted from now). */
+function scrollPause(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    let timer = 0;
+    const done = () => {
+      window.removeEventListener('scroll', wait);
+      resolve();
+    };
+    const wait = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(done, ms);
+    };
+    window.addEventListener('scroll', wait, { passive: true });
+    wait();
+  });
 }
 
 function afterFirstPaint(run: () => void): void {
@@ -842,7 +858,7 @@ const HERO_FADE_S = 1.6;
  * renders that first frame and posts it there instead: scripts/hero-still.mjs takes it. Remake the
  * still whenever the world's look or the hero's camera changes.
  */
-async function loadWorld(canvas: HTMLCanvasElement, stillTo: string | null = null): Promise<void> {
+async function loadWorld(canvas: HTMLCanvasElement, stillTo: string | null = null, buildWhen: Promise<unknown> = Promise.resolve()): Promise<void> {
   const [{ World }, { getRoute }, { ensureTrack, realClimbRoute }, { REAL_CLIMB_MAP }, { loadRouteTerrain }, { loadRealObjects }, { preloadPropAssets }, { TEAMS, teamColors }, { BRAND_IDS }] = await Promise.all([
     import('../world/world'),
     import('../routes/route'),
@@ -859,6 +875,8 @@ async function loadWorld(canvas: HTMLCanvasElement, stillTo: string | null = nul
   await ensureTrack(climb.id);
   const route = getRoute(realClimbRoute(climb));
   await Promise.all([loadRouteTerrain(route), preloadPropAssets(), loadRealObjects(route)]);
+  // Everything is loaded; building it holds the page (see startSite).
+  await buildWhen;
   const anchor = route.wrap(HERO_KM * 1000);
   const world = new World(route, canvas, null, 'high', 'golden', { riderCapacity: 16 });
   // The frame of the Free ride "Real climbs" picture (src/routes/CLAUDE.md): 30 m back down the road,
