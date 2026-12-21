@@ -9,6 +9,7 @@ import { RACES } from '../src/career/calendar';
 import { TEAMS } from '../src/career/teams';
 import { careerMain } from '../src/site/careerPage';
 import { HERO_STILL_WIDTHS, homeMain } from '../src/site/homePage';
+import { logoOutline, LOGO_OUTLINE } from '../src/site/logoOutline';
 import { LEGAL_PAGES } from '../src/site/legal';
 import { FREE_CLIMBS, PLAN_FEATURES, PRICE_NOTES } from '../src/site/offer';
 import { pricingMain } from '../src/site/pricingPage';
@@ -114,22 +115,40 @@ describe('the way in', () => {
     expect(html).toMatch(/class="intro" id="intro" style="--logo: url\('[^']+'\)"/);
   });
 
-  it('moves only transform and opacity as you scroll, so the compositor can run it', () => {
+  // The properties one @keyframes block animates.
+  const animated = (css, name) => {
+    const at = css.indexOf(`@keyframes ${name} `);
+    expect(at, name).toBeGreaterThan(-1);
+    let depth = 0;
+    let end = css.indexOf('{', at);
+    for (; end < css.length; end++) {
+      if (css[end] === '{') depth++;
+      if (css[end] === '}' && --depth === 0) break;
+    }
+    const inner = css.slice(css.indexOf('{', at) + 1, end);
+    return [...new Set([...inner.matchAll(/((?:--)?[a-z][a-z0-9-]*)\s*:/g)].map((m) => m[1]))];
+  };
+
+  it('moves only transform and opacity as you scroll, so the compositor can run it, but for the zoom', () => {
     const css = readFileSync(path.join(root, 'src/site/site.css'), 'utf8');
-    const names = ['intro-zoom', 'intro-out', 'intro-fade', 'intro-rise', 'intro-nav', 'intro-cue-out', 'reveal-in', 'bars-rise'];
+    const names = ['intro-fade', 'intro-rise', 'intro-nav', 'intro-cue-out', 'reveal-in', 'bars-rise'];
     for (const name of names) {
-      const at = css.indexOf(`@keyframes ${name} `);
-      expect(at, name).toBeGreaterThan(-1);
-      let depth = 0;
-      let end = css.indexOf('{', at);
-      for (; end < css.length; end++) {
-        if (css[end] === '{') depth++;
-        if (css[end] === '}' && --depth === 0) break;
-      }
-      const props = [...css.slice(at, end).matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
+      const props = animated(css, name);
       expect(props.length, name).toBeGreaterThan(0);
       for (const prop of props) expect(['transform', 'opacity'], `${name}: ${prop}`).toContain(prop);
     }
+    // The zoom moves one number that sizes the logo's box (redrawn sharp each frame); the logo's
+    // colours fade and then stop being drawn.
+    expect(animated(css, 'intro-zoom')).toEqual(['--zoom']);
+    expect(animated(css, 'intro-mark-out').sort()).toEqual(['opacity', 'visibility']);
+  });
+
+  it('cuts the letters out of the dark from the logo file itself', () => {
+    // Ten letters, each opened with an absolute move so they can follow one another.
+    expect(LOGO_OUTLINE.match(/(^| )M /g)).toHaveLength(10);
+    expect(logoOutline('<path d="m 1,2 3,4 z" /><path d="m 5,6 c 1,1 2,2 3,3 z" />')).toBe('M 1,2 l 3,4 z M 5,6 c 1,1 2,2 3,3 z');
+    const html = homeMain();
+    expect(html).toContain(`<path d="M-1000-1000H1210V1030H-1000Z ${LOGO_OUTLINE}"/>`);
   });
 });
 

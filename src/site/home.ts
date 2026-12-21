@@ -48,7 +48,8 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   root.innerHTML = pageHtml(kind, legal, careerPage?.careerMain());
   bindTrainingCatalog(root);
   careerPage?.bindCareerPage(root);
-  if (kind === 'home') bindIntro(root);
+  // Settles once the visitor is past the way in (at once without it).
+  const introPassed = kind === 'home' ? bindIntro(root) : Promise.resolve();
   if (kind === 'home') bindHome(root);
   if (kind === 'home') bindNewsletter(root);
   if (kind === 'home' || kind === 'pricing') bindBilling(root);
@@ -218,8 +219,10 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   // there as WebP, to make public/site/hero-giau-*.webp (docs/launch/MARKETING_PAGE.md → Hero still).
   const stillTo = import.meta.env.DEV ? new URLSearchParams(location.search).get('hero-still') : null;
   if (kind === 'home' && (wantsLiveHero() || stillTo)) {
+    // Built only past the way in: building holds the page's main thread for a few seconds, and the
+    // way in's zoom is redrawn on it every frame. Until then the letters show the still.
     afterFirstPaint(() => {
-      firstScreenShown()
+      Promise.all([firstScreenShown(), introPassed])
         .then(() => loadWorld(canvas, stillTo))
         .catch((err: unknown) => console.error('The live hero could not load', err));
     });
@@ -243,25 +246,35 @@ function wantsLiveHero(): boolean {
  * (the veil stops catching clicks, the nav takes them), a jump past it when the keyboard moves into
  * the hidden first screen, and, in browsers without scroll timelines, --intro-p from the scroll.
  */
-function bindIntro(root: HTMLElement): void {
+function bindIntro(root: HTMLElement): Promise<void> {
   const intro = root.querySelector<HTMLElement>('#intro');
   const pin = intro?.querySelector<HTMLElement>('.intro-pin');
   const end = intro?.querySelector<HTMLElement>('.intro-end');
   const html = document.documentElement;
   if (!intro || !pin || !end || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     html.classList.add('intro-done');
-    return;
+    return Promise.resolve();
   }
+  let passed: () => void = () => undefined;
+  const introPassed = new Promise<void>((resolve) => {
+    passed = resolve;
+  });
   // The scroll the first screen is held for: the spacer under it.
   let run = 0;
+  const veil = intro.querySelector<HTMLElement>('.intro-veil');
+  const zoom = intro.querySelector<HTMLElement>('.intro-zoom');
   const measure = () => {
     run = Math.max(0, intro.offsetHeight - pin.offsetHeight);
+    if (veil && zoom) setZoomDepth(veil, zoom);
   };
   measure();
   window.addEventListener('resize', measure);
   const done = () => html.classList.contains('intro-done');
   new IntersectionObserver(([entry]) => {
-    if (entry) html.classList.toggle('intro-done', !entry.isIntersecting && entry.boundingClientRect.bottom <= 0);
+    if (!entry) return;
+    const isDone = !entry.isIntersecting && entry.boundingClientRect.bottom <= 0;
+    html.classList.toggle('intro-done', isDone);
+    if (isDone) passed();
   }).observe(end);
   intro.querySelector('[data-intro-skip]')?.addEventListener('click', () => {
     window.scrollTo({ top: run, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -271,7 +284,7 @@ function bindIntro(root: HTMLElement): void {
     if (!target || done() || target.closest('.intro-cue')) return;
     if (pin.contains(target) || target.closest('.site-nav')) window.scrollTo({ top: run, behavior: 'auto' });
   });
-  if (typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()')) return;
+  if (typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()')) return introPassed;
   // No scroll timelines: the same animations, paused, moved by the scroll once a frame.
   const nav = document.querySelector<HTMLElement>('.site-nav');
   let queued = false;
@@ -293,6 +306,38 @@ function bindIntro(root: HTMLElement): void {
   window.addEventListener('scroll', queue, { passive: true });
   window.addEventListener('resize', queue);
   paint();
+  return introPassed;
+}
+
+// The b's stem in the logo's own units (viewBox 210 x 30): solid from x 96.95 to 102.7 and from
+// y 3.2 down to about 19.5. The zoom aims at its middle (site.css, .intro-zoom transform-origin).
+const STEM = { left: 96.95, right: 102.7, top: 3.2, bottom: 19.5, x: 99.83, y: 11.6 };
+// Where the zoom steps sit in the zoom (site.css, @keyframes intro-zoom, --z1 to --z15).
+const ZOOM_STEPS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1];
+
+/**
+ * How deep the way in zooms: far enough that the b's stem covers the whole screen, with a little
+ * to spare, so the dark goes past the edges instead of fading. Wider screens need more (a laptop
+ * about 65, 2560 px wide about 100). Each step is that depth to the power (its place)^1.7: slow
+ * at first, then faster and faster.
+ */
+function setZoomDepth(veil: HTMLElement, zoom: HTMLElement): void {
+  const w = veil.clientWidth;
+  const h = veil.clientHeight;
+  if (!w || !h) return;
+  // --logo-w is registered as a length (site.css), so it reads back in pixels; the same sum as a fallback.
+  let logoW = parseFloat(getComputedStyle(veil).getPropertyValue('--logo-w'));
+  if (!(logoW > 0)) logoW = window.innerWidth <= 560 ? window.innerWidth * 0.8 : Math.min(980, Math.max(250, window.innerWidth * 0.6));
+  const unit = logoW / 210;
+  const ox = w / 2 + (STEM.x - 105) * unit;
+  const oy = h / 2 + (STEM.y - 15) * unit;
+  const depth = 1.06 * Math.max(
+    (w - ox) / ((STEM.right - STEM.x) * unit),
+    ox / ((STEM.x - STEM.left) * unit),
+    oy / ((STEM.y - STEM.top) * unit),
+    (h - oy) / ((STEM.bottom - STEM.y) * unit),
+  );
+  ZOOM_STEPS.forEach((place, i) => zoom.style.setProperty(`--z${i + 1}`, (depth ** (place ** 1.7)).toFixed(3)));
 }
 
 function watchReveal(root: ParentNode): void {

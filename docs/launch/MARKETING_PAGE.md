@@ -67,13 +67,13 @@ price, and the climb and route profiles and the workout bars grow taller.
 
 | # | Section | What it does |
 |---|---|---|
-| 0 | **The way in** | The page opens dark with the CycleBuddy logo in the middle and "Scroll" under it (a thin line with light running down it). Scrolling holds the first screen in place for one and a half screens of scrolling while the logo comes at you: it grows, its colours fade so the letters become windows onto the climb behind, it flies on into the "b" while the dark lifts, and the hero's words, the numbers and the nav come in. Clicking "Scroll" rides through it. See "The way in" below |
+| 0 | **The way in** | The page opens dark with the CycleBuddy logo in the middle and "Scroll" under it (a thin line with light running down it). Scrolling holds the first screen in place for about two screens of scrolling while the logo comes at you: it grows, its colours fade so the letters become windows onto the climb behind, and it flies on into the stem of the "b" until the letter fills the screen (the dark never fades), then the hero's words, the numbers and the nav come in. Clicking "Scroll" rides through it. See "The way in" below |
 | 1 | **Nav** | Logo · Real climbs · Real routes · Career (the `/career` page) · Training · Pricing · FAQ · Sign in · **Start free** |
 | 2 | **Hero** | "Ride the real climbs." One line: the real roads, in the browser, with your smart trainer. **Start free** / See the climbs, and a "Scroll" cue with a line at the bottom right on a desktop. Nothing else: the hero is short (title at most 80 px) so the numbers strip below shows on the first screen, on a laptop and on a phone. Behind it a still at once, then the live 3D world of a real climb with riders, captioned with the road's real name ("Live in your browser: Passo Giau"). The still is the live world's first frame, from the same camera with the riders where they start, rendered at 3780 × 1400 and laid out exactly like the world's canvas, so the fade from one to the other can't be seen. The world waits for its whole ground before the fade and holds still until the fade is over. Remake it with `scripts/hero-still.mjs` when the look or the camera changes |
 | 3 | **Numbers strip** | Five numbers from the game's data, each with an orange rule, grouped under the way to ride they belong to (a small label with a line over the group, a link to its section): real climbs, real routes and landscape loops under "Free ride and hill climb races", races a season under "Career", training plans under "Training" |
-| 4 | **Real climbs** (the main section) | A climb explorer: the climbs in one row that scrolls sideways ("Scroll" with a short line and two small arrows at the right, grouped by country), so more can be added without the section growing; above it a line, "New climbs and routes every week", with a green dot and a link to the weekly email; the chosen one, full width under the row, shows its length, climbing, average and steepest gradient, hairpins and summit height, one line about the road, the road from above (foot to summit), its kilometre-by-kilometre profile in the gradient colours, and **where the profile comes from** (the sources, named). No Free marks on the climbs: this section shows them all alike, and what is free is on the pricing. A rider dot rides up the profile and along the road from above at the same time; pointing at either shows that kilometre |
-| 5 | **Real routes** | The famous loops in the same sideways row, shown the same way: country, length, climbing, the road from above, its profile with the passes marked, and the dot riding round both. The same "New climbs and routes every week" line |
-| 6 | **Ways to ride** | "Game modes: Four ways to ride", one plain line, then Free ride, Hill climb race, Career, Training in four columns divided by thin rules (no card grid), each with a small line drawing: a road over hills, riders racing to a summit, the season's months, a workout's intervals |
+| 4 | **Ways to ride** | "Game modes: Four ways to ride", one plain line, then Free ride, Hill climb race, Career, Training in four columns divided by thin rules (no card grid), each with a small line drawing: a road over hills, riders racing to a summit, the season's months, a workout's intervals |
+| 5 | **Real climbs** (the main section) | A climb explorer: the climbs in one row that scrolls sideways ("Scroll" with a short line and two small arrows at the right, grouped by country), so more can be added without the section growing; above it a line, "New climbs and routes every week", with a green dot and a link to the weekly email; the chosen one, full width under the row, shows its length, climbing, average and steepest gradient, hairpins and summit height, one line about the road, the road from above (foot to summit), its kilometre-by-kilometre profile in the gradient colours, and **where the profile comes from** (the sources, named). No Free marks on the climbs: this section shows them all alike, and what is free is on the pricing. A rider dot rides up the profile and along the road from above at the same time; pointing at either shows that kilometre |
+| 6 | **Real routes** | The famous loops in the same sideways row, shown the same way: country, length, climbing, the road from above, its profile with the passes marked, and the dot riding round both. The same "New climbs and routes every week" line |
 | 7 | **Career** | "Lead a team through a full season". The calendar February to October as a strip, races per month, the free months marked. Team orders, jerseys, contracts. **How Career works** opens `/career` |
 | 8 | **Training** | "18 training plans, built on your FTP", saying plainly what ERG does (the trainer sets each interval's power). Short: plans in ERG, FTP test, one workout drawn as power bars. Link to the full plans page |
 | 9 | **Your setup** | What you need: smart trainer (Bluetooth FTMS, or FE-C), Chrome or Edge on Mac or Windows. Trainer brands. No virtual trainer: it is switched off for players at launch. Rides to Strava or Garmin as FIT files |
@@ -83,9 +83,11 @@ price, and the climb and route profiles and the workout bars grow taller.
 | 13 | **Weekly email** | "What's new, every week": the new climbs and routes, what changed, what is coming. An email field and **Sign me up**, a line under it (one email a week, one-click unsubscribe, never shared, Privacy Policy). Saved by `POST /api/newsletter`; sending is not built yet ([OPERATIONS.md](OPERATIONS.md) → Email) |
 | 14 | **Footer** | Business details, Terms, Privacy, Cookies, Refunds, Health and safety, Credits, contact |
 
-**Motion as you scroll.** The sections come in as they scroll into view, tied to the scroll itself,
-each settling about halfway up the screen (slower near the bottom of the page would never finish,
-so the final call and the email take a shorter way):
+**Motion as you scroll.** The sections come in as they scroll into view, tied to the scroll itself
+and slow enough to watch: each moves over 60 % of the screen's height of scrolling (or, for a
+tall block, 48 % of its way across the screen), so a line settles a little above the middle
+(near the bottom of the page that would never finish, so the final call and the email take a
+shorter way):
 eyebrows and headlines slide in from the left, the lines under them follow a step behind, the
 climb and route pickers come from the right and their panels grow into place, the four ways to
 ride rise one after another with their drawings rolling in from the left, the Career months come
@@ -107,23 +109,38 @@ first shows through the letters, so neither the wait nor the fade from still to 
 the first impression.
 
 - **How it works** (`homePage.ts`, `intro`; `site.css`, "The way in"; `home.ts`, `bindIntro`): the
-  hero and the numbers strip sit in a sticky box with a spacer of 150vh under it (`--intro-run`).
-  Over them, a dark layer with the logo cut out of it (a CSS mask of the logo file) and the logo
-  in its colours on top, drawn from the same file at the same place. Each step is a CSS
-  animation tied to the page's scroll, with `--a` and `--b` saying where in the run it starts
-  and ends.
-- **Why it stays smooth:** the steps animate only `transform` and `opacity` (a test checks the
-  keyframes), so Chrome and Edge, and Safari from 26, run them on the compositor beside the
-  scrolling, even while building the world holds the page. Nothing listens to the wheel or to
-  touch, so scrolling never waits for the page. The world starts loading only after the logo and
-  "Scroll" have faded in and the still is decoded (`firstScreenShown`), or the visitor would
-  look at a dark screen while it builds.
+  hero and the numbers strip sit in a sticky box with a spacer of 210vh under it (`--intro-run`).
+  Over them, the dark with the logo's letters cut out of it (an inline SVG: a rectangle far
+  bigger than any screen, then the letters' outlines from the logo file, `logoOutline.ts`, holes
+  inside letters filled again by even-odd) and the logo in its colours on top, in the same box.
+  Each step is a CSS animation tied to the page's scroll, with `--a` and `--b` saying where in
+  the run it starts and ends.
+- **Into the b** (decided 2026-12-21): the dark stays to the end. The zoom grows the logo's box
+  around the middle of the b's stem (x 99.83, y 11.6 of the 210 by 30 logo; the stem is solid
+  from x 96.95 to 102.7 and y 3.2 to about 19.5) until the stem covers the whole screen, over
+  the first 80 % of the run. How deep that is depends on the screen (a laptop about 65 times,
+  2560 px wide about 100, a phone about 50): `bindIntro` (`setZoomDepth`) works it out with 6 %
+  to spare and sets the steps `--z1` to `--z15`, each the full depth to the power (its place)^1.7,
+  slow at first, then faster and faster. Then the hero's words, the numbers and the nav come in.
+- **Why the zoom is not a transform:** a zooming layer is drawn once and then stretched, so at 40
+  times its size the stem's edge blurred over 40 pixels (with the logo file as a CSS mask it
+  blurred even standing still: the file is drawn at a capped size). The zoom animates one
+  number, `--zoom`, that sizes the logo's box; the box is redrawn from the outlines at its true
+  size every frame, sharp at any depth. The veil is its own layer (`contain: strict`) so the
+  redraw touches nothing else, and the logo's colours stop being drawn once faded.
+- **Why it stays smooth:** every other step animates only `transform` and `opacity` (a test
+  checks the keyframes), so Chrome and Edge, and Safari from 26, run them on the compositor
+  beside the scrolling. The zoom's redraw needs the page's main thread, and building the 3D
+  world holds that thread for a few seconds: so the world starts loading only once the visitor
+  is past the way in (`html.intro-done`), and until then the letters show the still (the
+  world's own first frame). Nothing listens to the wheel or to touch, so scrolling never waits
+  for the page.
 - **Browsers without scroll timelines** (Firefox today): the same animations, paused, moved by
   `--intro-p` that `bindIntro` sets from the scroll once a frame; the sections come in once as they
-  scroll into view, played over 0.8 s.
+  scroll into view, played over 1.8 s.
 - **Reduced motion:** no way in and no motion; the page opens on the hero, as before.
-- **Done:** past 86 % of the run `html.intro-done` is set: the dark layer stops catching clicks and
-  the nav takes them. A keyboard user tabbing into the first screen or the nav jumps past it.
+- **Done:** past 82 % of the run (the stem covers the screen at 80 %) `html.intro-done` is set: the
+  veil is hidden, the nav takes clicks, and the world starts loading. A keyboard user tabbing into the first screen or the nav jumps past it.
 - The page must scroll on the viewport: `body` is not a scroll box on the site (`overflow:
   visible`), and the page clips sideways with `overflow-x: clip` on `.site-page`, or neither sticky
   nor the scroll timelines would work.

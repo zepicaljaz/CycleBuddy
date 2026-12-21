@@ -44,13 +44,20 @@ html.hero-live-on .hero-still { opacity: 0; }
 /* ---------------- The way in (homePage.ts, intro; home.ts, bindIntro) */
 /* The first screen (hero and numbers strip) is held for --intro-run of scrolling (a spacer under it
    in the same box: sticky can't move into padding) while the logo comes at you: dark with the logo and "Scroll", then the logo grows, its colour
-   fades so the letters turn into windows onto the climb, the dark lifts, and the hero's words, the
-   numbers and the nav come in. Each step is an animation of transform or opacity only, tied to the
-   scroll, so the browser's compositor runs it beside the scrolling: smooth while the 3D world is
-   still loading. --a and --b: where in the run a step starts and ends (0 to 1). Browsers without
+   fades so the letters turn into windows onto the climb, and the screen flies into the stem of the
+   "b" until the letter fills it (the dark never fades: it is pushed out past the edges). Then the
+   hero's words, the numbers and the nav come in. Each step is an animation tied to the scroll.
+   All but the zoom move only transform or opacity, so the browser's compositor runs them beside
+   the scrolling. The zoom is redrawn at its true size every frame (see .intro-zoom), which needs
+   the page's main thread: home.ts builds the 3D world (which holds the main thread for a few
+   seconds) only once the way in is passed. --a and --b: where in the run a step starts and ends (0 to 1). Browsers without
    scroll timelines get the same animations paused and moved by home.ts through --intro-p.
    The page has to scroll on the viewport, not on body, or neither sticky nor scroll timelines work. */
-html.site { --intro-run: 150vh; }
+html.site { --intro-run: 210vh; }
+/* Registered so home.ts can read the logo's width in pixels and work out how deep the zoom goes. */
+@property --logo-w { syntax: '<length>'; inherits: true; initial-value: 0px; }
+/* How many times the logo's size the zoom is at: animated (@keyframes intro-zoom), so registered as a number. */
+@property --zoom { syntax: '<number>'; inherits: true; initial-value: 1; }
 html.site body { overflow: visible; }
 .site-page { overflow-x: clip; }
 .intro { position: relative; }
@@ -59,22 +66,28 @@ html.site body { overflow: visible; }
 .intro-veil, .intro-end { display: none; }
 @media (prefers-reduced-motion: no-preference) {
   .intro::after { content: ''; display: block; height: var(--intro-run); }
-  .intro-veil { display: block; position: absolute; left: 0; top: 0; z-index: 6; width: 100%; height: 100vh; height: 100svh; overflow: hidden; --logo-w: clamp(250px, 60vw, 980px); }
+  /* Its own layer (contain), so the zoom's redraw each frame touches nothing else. */
+  .intro-veil { display: block; position: absolute; left: 0; top: 0; z-index: 6; width: 100%; height: 100vh; height: 100svh; overflow: hidden; contain: strict; will-change: transform; --logo-w: clamp(250px, 60vw, 980px); }
   @media (max-width: 560px) { .intro-veil { --logo-w: 80vw; } }
-  /* The zoom aims at the stem of the "b", just left of the logo's middle (x 100 of 210, y 12.5 of 30),
-     so the screen flies into a letter. */
-  .intro-zoom { position: absolute; inset: 0; transform-origin: calc(50% - var(--logo-w) * 0.0226) calc(50% - var(--logo-w) * 0.0119); }
-  .intro-dark, .intro-mark, .intro-cover { position: absolute; inset: 0; }
-  /* The dark with the logo cut out of it, and the logo in its colours over the cut: both drawn from the
-     same file at the same place, so the windows and the colours line up to the pixel. */
-  .intro-dark {
-    background: #0c1218;
-    -webkit-mask: var(--logo) center / var(--logo-w) auto no-repeat, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: var(--logo) center / var(--logo-w) auto no-repeat, linear-gradient(#000 0 0);
-    mask-composite: exclude;
-  }
-  .intro-mark { background: var(--logo) center / var(--logo-w) auto no-repeat; }
+  /* The logo's box, --zoom times its size, grown around the middle of the b's stem (x 99.83 of 210,
+     y 11.6 of 30; the stem is solid from x 96.95 to 102.7 and y 3.2 to about 19.5), which stays where
+     it is on the screen. The zoom ends when the stem covers the whole screen. How deep that is
+     depends on the screen: home.ts (bindIntro) works it out and sets the steps --z1 to --z15; the
+     values here are for a laptop.
+     Why a box that grows and not a transform: a zooming layer is drawn once and then stretched, and
+     at 40 times its size its edges blur over 40 pixels. Changing the box's size redraws the letters
+     from their outlines at their true size every frame, sharp at any depth. */
+  .intro-zoom { position: absolute; width: calc(var(--logo-w) * var(--zoom)); height: calc(var(--logo-w) / 7 * var(--zoom));
+    left: calc(50% - var(--logo-w) * 0.02462 - var(--logo-w) * 0.47538 * var(--zoom));
+    top: calc(50% - var(--logo-w) * 0.01619 - var(--logo-w) * 0.05524 * var(--zoom));
+    --z1: 1.09; --z2: 1.31; --z3: 1.71; --z4: 2.4; --z5: 3.6; --z6: 4.51; --z7: 5.73; --z8: 7.39; --z9: 9.66; --z10: 12.81; --z11: 17.22; --z12: 23.45; --z13: 32.36; --z14: 45.22; --z15: 64; }
+  /* The dark with the letters cut out (homePage.ts: a rectangle far bigger than any screen, then the
+     letters, with holes inside letters filled again by even-odd), and the logo in its colours over
+     the cut: both drawn from the same file in the same box, so the windows and the colours line up. */
+  .intro-dark, .intro-mark { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .intro-dark { overflow: visible; fill: #0c1218; fill-rule: evenodd; }
+  .intro-mark { background: var(--logo) 0 0 / 100% 100% no-repeat; }
+  .intro-cover { position: absolute; inset: 0; }
   /* On load the logo comes up out of the dark. */
   .intro-cover { background: #0c1218; pointer-events: none; animation: intro-cover 1.1s ease .15s both; }
   .intro-cue { display: flex; flex-direction: column; align-items: center; gap: 16px; position: absolute; z-index: 2; left: 0; right: 0; width: max-content; margin: 0 auto; top: calc(50% + var(--logo-w) / 14 + 40px); padding: 10px 18px; border: 0; background: none; color: rgba(243,245,247,0.8); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.34em; text-indent: 0.34em; text-transform: uppercase; cursor: pointer; }
@@ -82,40 +95,45 @@ html.site body { overflow: visible; }
   .intro-cue > * { animation: intro-cue-in .9s ease .7s both; }
   .intro-cue i { position: relative; display: block; width: 1px; height: 56px; overflow: hidden; background: rgba(255,255,255,0.16); }
   .intro-cue i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(255,255,255,0), #fff); animation: intro-drop 1.9s cubic-bezier(.55,0,.35,1) infinite; }
-  .intro-end { display: block; position: absolute; left: 0; top: 0; width: 1px; height: calc(var(--intro-run) * 0.86); visibility: hidden; pointer-events: none; }
-  /* Past the dark (home.ts sets .intro-done): the veil stops catching clicks, the nav takes them. */
+  .intro-end { display: block; position: absolute; left: 0; top: 0; width: 1px; height: calc(var(--intro-run) * 0.82); visibility: hidden; pointer-events: none; }
+  /* Inside the b (home.ts sets .intro-done): the veil stops catching clicks, the nav takes them. */
   html.intro-done .intro-veil { visibility: hidden; }
   html.site:not(.site-plain):not(.intro-done) .site-nav, html.site:not(.site-plain):not(.intro-done) .site-nav > * { pointer-events: none; }
 
-  .intro-zoom, .intro-mark, .intro-dark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
+  .intro-zoom, .intro-mark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
     animation-duration: 1s; animation-timing-function: linear; animation-fill-mode: both; animation-play-state: paused;
     animation-delay: calc(-1s * clamp(0, (var(--intro-p, 0) - var(--a)) / (var(--b) - var(--a)), 1));
   }
-  .intro-zoom { --a: 0; --b: 1; animation-name: intro-zoom; }
-  .intro-mark { --a: 0.02; --b: 0.3; animation-name: intro-out; }
-  .intro-dark { --a: 0.44; --b: 0.8; animation-name: intro-out; }
-  .intro-cue { --a: 0; --b: 0.08; animation-name: intro-cue-out; }
-  .hero::before { --a: 0.46; --b: 0.82; animation-name: intro-fade; }
-  .hero-copy > * { --a: 0.6; --b: 0.84; animation-name: intro-rise; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
-  .hero-copy > :nth-child(2) { --a: 0.63; --b: 0.87; }
-  .hero-copy > :nth-child(3) { --a: 0.66; --b: 0.9; }
-  .hero-copy > :nth-child(4) { --a: 0.69; --b: 0.93; }
-  .hero-live, .hero .scroll-cue { --a: 0.8; --b: 0.96; animation-name: intro-fade; }
-  .numbers .ng { --a: 0.7; --b: 0.9; animation-name: intro-rise; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
-  .numbers .ng:nth-child(2) { --a: 0.73; --b: 0.93; }
-  .numbers .ng:nth-child(3) { --a: 0.76; --b: 0.96; }
-  html.site:not(.site-plain) .site-nav { --a: 0.76; --b: 0.94; animation-name: intro-nav; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+  .intro-zoom { --a: 0; --b: 0.8; animation-name: intro-zoom; }
+  /* Once faded the logo's colours stop being drawn: they would be redrawn ever bigger for nothing.
+     The dark never fades: the zoom pushes it past the screen's edges, and .intro-done hides it. */
+  .intro-mark { --a: 0.015; --b: 0.2; animation-name: intro-mark-out; }
+  .intro-cue { --a: 0; --b: 0.06; animation-name: intro-cue-out; }
+  .hero::before { --a: 0.6; --b: 0.84; animation-name: intro-fade; }
+  .hero-copy > * { --a: 0.78; --b: 0.92; animation-name: intro-rise; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+  .hero-copy > :nth-child(2) { --a: 0.8; --b: 0.94; }
+  .hero-copy > :nth-child(3) { --a: 0.82; --b: 0.96; }
+  .hero-copy > :nth-child(4) { --a: 0.84; --b: 0.98; }
+  .hero-live, .hero .scroll-cue { --a: 0.88; --b: 0.99; animation-name: intro-fade; }
+  .numbers .ng { --a: 0.82; --b: 0.95; animation-name: intro-rise; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+  .numbers .ng:nth-child(2) { --a: 0.84; --b: 0.97; }
+  .numbers .ng:nth-child(3) { --a: 0.86; --b: 0.99; }
+  html.site:not(.site-plain) .site-nav { --a: 0.86; --b: 0.98; animation-name: intro-nav; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
   @supports (animation-timeline: scroll()) {
-    .intro-zoom, .intro-mark, .intro-dark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
+    .intro-zoom, .intro-mark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
       animation-play-state: running; animation-delay: 0s; animation-duration: auto;
       animation-timeline: scroll(root block);
       animation-range: calc(var(--intro-run) * var(--a)) calc(var(--intro-run) * var(--b));
     }
   }
 }
-/* Growing faster and faster, as if you ride up to it. */
-@keyframes intro-zoom { 0% { transform: scale(1); } 25% { transform: scale(1.45); } 50% { transform: scale(2.7); } 75% { transform: scale(6.2); } 100% { transform: scale(16); } }
-@keyframes intro-out { to { opacity: 0; } }
+/* Growing faster and faster, as if you ride up to it: step n is the full depth to the power (its place)^1.7. */
+@keyframes intro-zoom {
+  0% { --zoom: 1; } 10% { --zoom: var(--z1); } 20% { --zoom: var(--z2); } 30% { --zoom: var(--z3); } 40% { --zoom: var(--z4); }
+  50% { --zoom: var(--z5); } 55% { --zoom: var(--z6); } 60% { --zoom: var(--z7); } 65% { --zoom: var(--z8); } 70% { --zoom: var(--z9); }
+  75% { --zoom: var(--z10); } 80% { --zoom: var(--z11); } 85% { --zoom: var(--z12); } 90% { --zoom: var(--z13); } 95% { --zoom: var(--z14); } 100% { --zoom: var(--z15); }
+}
+@keyframes intro-mark-out { to { opacity: 0; visibility: hidden; } }
 @keyframes intro-fade { from { opacity: 0; } }
 @keyframes intro-rise { from { opacity: 0; transform: translateY(56px); } }
 @keyframes intro-nav { from { opacity: 0; transform: translateY(-100%); } }
@@ -169,7 +187,8 @@ html.site body { overflow: visible; }
    a step behind the one before it, for rows. Where the browser has scroll timelines the motion
    follows the scroll itself and runs on the compositor; elsewhere it plays once as the element
    comes into view (home.ts, watchReveal adds .in). Only transform and opacity move. --span: how
-   much of the element's way across the screen the motion takes (44 %: it settles about halfway up). */
+   much scroll the motion takes: 60 % of the screen's height, so a line of text settles a little
+   above the middle, or for a tall block 48 % of its way across the screen, whichever is more. */
 .reveal { --from: translateY(64px); }
 .reveal.from-left, .eyebrow.reveal, h2.reveal { --from: translateX(-140px); }
 .reveal.from-right { --from: translateX(140px); }
@@ -177,20 +196,20 @@ html.site body { overflow: visible; }
 h2.reveal { --i: 1; }
 .section-lead.reveal { --i: 2; }
 /* The last two bands sit near the bottom of the page, where there is less scroll left to finish in. */
-.cta-band .reveal, .news-band .reveal { --span: 26%; }
+.cta-band .reveal, .news-band .reveal { --span: 28%; }
 @media (prefers-reduced-motion: no-preference) {
-  .reveal { opacity: 0; transform: var(--from); transition: opacity 1.2s ease, transform 1.3s cubic-bezier(.25,.55,.25,1); transition-delay: calc(var(--i, 0) * 140ms); }
+  .reveal { opacity: 0; transform: var(--from); transition: opacity 1.6s ease, transform 1.8s cubic-bezier(.33,.4,.3,1); transition-delay: calc(var(--i, 0) * 180ms); }
   .reveal.in { opacity: 1; transform: none; }
   @supports (animation-timeline: view()) {
-    .reveal, .reveal.in { opacity: 1; transform: none; transition: none; animation: reveal-in both cubic-bezier(.25,.55,.25,1); animation-timeline: view(); animation-range: cover calc(var(--i, 0) * 4%) cover calc(var(--span, 44%) + var(--i, 0) * 4%); }
+    .reveal, .reveal.in { opacity: 1; transform: none; transition: none; animation: reveal-in both cubic-bezier(.33,.4,.3,1); animation-timeline: view(); animation-range: cover calc(var(--i, 0) * 4%) cover calc(var(--span, max(60vh, 48%)) + var(--i, 0) * 4%); }
     /* Inside the blocks: the months of the season come in from the right one after another, the
        workout's bars rise, and each way to ride's drawing rolls in from the left. */
     /* Timed by the strip's place on the page: on a phone the strip scrolls sideways, and the months'
        own view() would be measured in it. */
     .season-strip { view-timeline: --season block; }
-    .season-strip .sm { animation: reveal-in both cubic-bezier(.25,.55,.25,1); animation-timeline: --season; animation-range: cover calc(var(--i, 0) * 2.4%) cover calc(32% + var(--i, 0) * 2.4%); --from: translateX(96px); }
-    .workout-figure .power-bar { transform-origin: 50% 100%; animation: bars-rise both cubic-bezier(.25,.55,.25,1); animation-timeline: view(); animation-range: cover 8% cover 52%; }
-    .mode-glyph { animation: reveal-in both cubic-bezier(.25,.55,.25,1); animation-timeline: view(); animation-range: cover calc(var(--i, 0) * 4%) cover calc(48% + var(--i, 0) * 4%); --from: translateX(-90px); }
+    .season-strip .sm { animation: reveal-in both cubic-bezier(.33,.4,.3,1); animation-timeline: --season; animation-range: cover calc(var(--i, 0) * 2.4%) cover calc(40% + var(--i, 0) * 2.4%); --from: translateX(96px); }
+    .workout-figure .power-bar { transform-origin: 50% 100%; animation: bars-rise both cubic-bezier(.33,.4,.3,1); animation-timeline: view(); animation-range: cover 10% cover 60%; }
+    .mode-glyph { animation: reveal-in both cubic-bezier(.33,.4,.3,1); animation-timeline: view(); animation-range: cover calc(var(--i, 0) * 4%) cover calc(58% + var(--i, 0) * 4%); --from: translateX(-90px); }
   }
 }
 @keyframes reveal-in { from { opacity: 0; transform: var(--from); } }

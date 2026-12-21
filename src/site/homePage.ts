@@ -9,6 +9,7 @@ import sarisLogo from '../../logo/brands/saris.svg';
 import garminLogo from '../../logo/brands/garmin.svg';
 import tacxLogo from '../../logo/brands/tacx.png';
 import { BRAND_LOGO_URL } from '../brand';
+import { LOGO_OUTLINE } from './logoOutline';
 import { listedRoutes, RIDE_REGIONS } from '../routes/regions';
 import { loopsInRegion } from '../routes/real/loops';
 import { PLANS, planById } from '../training/plans';
@@ -32,14 +33,14 @@ export const HERO_CLIMB = 'giau-selva';
 export const HERO_STILL_WIDTHS = [1900, 2800, 3780];
 
 export function homeMain(): string {
-  return [intro(hero() + numbers()), climbsSection(), routesSection(), modes(), career(), training(), setup(), pricing(), faq(), finalCall(), newsletter()].join('');
+  return [intro(hero() + numbers()), modes(), climbsSection(), routesSection(), career(), training(), setup(), pricing(), faq(), finalCall(), newsletter()].join('');
 }
 
 /**
  * The way in: the first screen (the hero and the numbers strip) held in place while the logo
  * comes at you. It opens dark with the logo and "Scroll"; scrolling brings the logo closer, its
- * colour fades and the letters turn into windows onto the climb, then the dark lifts and the
- * hero's words, the numbers and the nav come in. All of it is tied to the scroll (site.css,
+ * colour fades and the letters turn into windows onto the climb, then the screen flies into the
+ * stem of the "b" until the letter fills it, and the hero's words, the numbers and the nav come in. All of it is tied to the scroll (site.css,
  * "The way in"); home.ts (bindIntro) adds the click on "Scroll" and the fallback for browsers
  * without scroll timelines. Reduced motion: no way in, the page opens on the hero.
  */
@@ -49,7 +50,10 @@ function intro(firstScreen: string): string {
       <div class="intro-pin">
         ${firstScreen}
         <div class="intro-veil">
-          <div class="intro-zoom" aria-hidden="true"><i class="intro-dark"></i><i class="intro-mark"></i></div>
+          <div class="intro-zoom" aria-hidden="true">
+            <svg class="intro-dark" viewBox="0 0 210 30" preserveAspectRatio="none" focusable="false"><path d="M-1000-1000H1210V1030H-1000Z ${LOGO_OUTLINE}"/></svg>
+            <i class="intro-mark"></i>
+          </div>
           <i class="intro-cover" aria-hidden="true"></i>
           <button class="intro-cue" type="button" data-intro-skip><span>Scroll</span><i aria-hidden="true"></i></button>
         </div>
@@ -74,7 +78,7 @@ function hero(): string {
         <p class="lede">Alpe d’Huez, the Stelvio, Mont Ventoux, Vršič and more, rebuilt on their real roads from published profiles. Your smart trainer feels every percent.</p>
         <div class="hero-actions" id="hero-actions"></div>
       </div>
-      <a class="scroll-cue" href="#climbs">Scroll</a>
+      <a class="scroll-cue" href="#modes">Scroll</a>
       <p class="hero-live" id="hero-live" hidden><span class="live-dot" aria-hidden="true"></span><span>Live in your browser: <b>${esc(giau?.name ?? 'Passo Giau')}</b>, ${esc(giau?.country ?? 'Italy')}</span></p>
     </section>`;
 }
