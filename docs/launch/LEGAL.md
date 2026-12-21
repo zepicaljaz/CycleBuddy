@@ -91,6 +91,7 @@ Sections:
 | IP address, browser, device, error reports | Security, rate limits, fixing bugs | Legitimate interest |
 | Usage events (visits, sign-ups, rides, paywall views) | Improving the game, the funnel | Legitimate interest; cookie-free, not sold, not used for ads |
 | Support emails, survey answers | Answering the player | Contract / legitimate interest |
+| Email address for the weekly email, sign-up date (no account needed) | The weekly email about what is new | Consent, given on sign-up; withdrawn by the unsubscribe link or by email. Kept until unsubscribed, then deleted |
 
 3. **Who processes it for us:** Vercel (hosting, USA), MongoDB Atlas (database; give the
    region), Stripe / Link, LLC (payments, as an independent controller for the sale), Google

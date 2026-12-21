@@ -68,7 +68,7 @@ export const LEGAL_PAGES: LegalPage[] = [
     slug: 'privacy',
     title: 'Privacy Policy',
     summary: 'What CycleBuddy collects, why, who processes it, and your rights.',
-    updated: '20 December 2026',
+    updated: '21 December 2026',
     body: () => `
       <h2>Who is responsible</h2>
       ${who()}
@@ -84,15 +84,16 @@ export const LEGAL_PAGES: LegalPage[] = [
           <tr><td>IP address, browser, device, error reports</td><td>Security, rate limits, fixing bugs</td><td>Legitimate interest</td></tr>
           <tr><td>Usage events (visits, sign-ups, rides, upgrade screens seen)</td><td>Improving the game</td><td>Legitimate interest. Counted on our own server, without cookies or trackers, never sold or used for ads</td></tr>
           <tr><td>Support emails</td><td>Answering you</td><td>Contract or legitimate interest</td></tr>
+          <tr><td>Your email address for the weekly email, and when you signed up (you don’t need an account)</td><td>Sending you what is new in the game, once a week</td><td>Your consent, given when you sign up. Withdraw it with the unsubscribe link in any email, or write to us</td></tr>
         </tbody>
       </table>
       <h2>Who processes it for us</h2>
       <p>Vercel (hosting), MongoDB Atlas (database), Stripe and Link, LLC (payments; for the sale itself Stripe acts as an independent controller), Google (only when you use Google sign-in) and our email service. Some are in the United States; transfers there are covered by the EU–US Data Privacy Framework or standard contractual clauses.</p>
       <p>We never sell your data, and there are no ads.</p>
       <h2>How long we keep it</h2>
-      <p>For as long as your account exists. If you don’t sign in for 3 years we email you, and delete the account 30 days later unless you sign in. Payment records are kept as long as tax law requires.</p>
+      <p>For as long as your account exists. If you don’t sign in for 3 years we email you, and delete the account 30 days later unless you sign in. Payment records are kept as long as tax law requires. The weekly email address is kept until you unsubscribe, then deleted.</p>
       <h2>Your rights</h2>
-      <p>You can see, correct, export and delete your data, object to how we use it, and withdraw consent for heart rate at any time. Most of this is in the game (Settings and Analytics); for anything else write to ${mail}. We answer within one month.</p>
+      <p>You can see, correct, export and delete your data, object to how we use it, and withdraw consent for heart rate or the weekly email at any time. Most of this is in the game (Settings and Analytics); for anything else write to ${mail}. We answer within one month.</p>
       <p>You can also complain to the Slovenian Information Commissioner (<a href="https://www.ip-rs.si" rel="noopener">Informacijski pooblaščenec</a>).</p>
       <h2>Children</h2>
       <p>Riders under 15 need a parent’s consent.</p>

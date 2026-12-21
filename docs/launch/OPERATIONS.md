@@ -53,6 +53,14 @@ licence is ([`ATTRIBUTION.md`](../../ATTRIBUTION.md)).
 - **Support mailbox:** support@<domain> (Hostinger email works here), on the site footer and
   in the game.
 - Secrets (API keys) go into the Vercel environment, never the repo.
+- **The weekly email** (the homepage's sign-up, `#newsletter`). Built: the form, and
+  `POST /api/newsletter` keeps the address in the `newsletter` collection (address, when it was
+  given, which wording it agreed to, `confirmed: false`, an unsubscribe token; no IP, no name).
+  Still to build with the sending service, before the first weekly email: a confirmation email
+  for each new address (double opt-in; only `confirmed` addresses get the weekly email), a
+  one-click unsubscribe link in every email (it deletes the address, as the Privacy Policy
+  says), and the sending itself. The service needs to send bulk mail with an unsubscribe header
+  (e.g. Brevo, Resend, Buttondown); an EU one keeps the addresses in the EU.
 
 ## Support
 

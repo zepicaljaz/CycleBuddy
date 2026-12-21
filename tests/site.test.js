@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { REAL_CLIMBS } from '../src/routes/real/data';
 import { realRouteIds } from '../src/routes/real/loops';
+import { homeMain } from '../src/site/homePage';
+import { LEGAL_PAGES } from '../src/site/legal';
 import { FREE_CLIMBS, PLAN_FEATURES, PRICE_NOTES } from '../src/site/offer';
 import { pricingMain } from '../src/site/pricingPage';
 import { siteClimbs, siteRoutes } from '../src/site/roadsView';
@@ -57,5 +59,23 @@ describe('pricing page', () => {
     for (const note of PRICE_NOTES) expect(html).toContain(note.title);
     // A feature in Free is in Premium too.
     for (const row of rows) if (row.free) expect(row.premium, row.what).toBeTruthy();
+  });
+});
+
+describe('weekly email', () => {
+  it('the climbs and the routes say new ones come every week, and point to the sign-up', () => {
+    const html = homeMain();
+    for (const id of ['climbs', 'routes']) {
+      const section = html.slice(html.indexOf(`id="${id}"`), html.indexOf('</section>', html.indexOf(`id="${id}"`)));
+      expect(section, id).toMatch(/class="weekly-new[^"]*"[^]*every week[^]*href="#newsletter"/);
+    }
+  });
+
+  it('the homepage ends with the sign-up form, and the Privacy Policy covers it', () => {
+    const html = homeMain();
+    expect(html).toContain('id="newsletter"');
+    expect(html).toMatch(/<form class="news-form[^"]*" id="news-form">[^]*type="email"[^]*required[^]*href="\/privacy"/);
+    const privacy = LEGAL_PAGES.find((p) => p.slug === 'privacy');
+    expect(privacy?.body()).toMatch(/weekly email/);
   });
 });

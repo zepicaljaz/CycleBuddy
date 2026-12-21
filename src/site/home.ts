@@ -1,8 +1,8 @@
 import { brandLogo } from '../brand';
 import { mulberry32 } from '../util/math';
 import type { RiderColors, RiderPose } from '../world/riders';
-import { authConfig, currentUser, signIn, signInWithGoogle, signOut, signUp, type AccountUser, type AuthConfig } from './auth';
-import { climbDetail, homeMain, HERO_CLIMB, routeDetail, seasonStripHtml } from './homePage';
+import { authConfig, currentUser, joinNewsletter, signIn, signInWithGoogle, signOut, signUp, type AccountUser, type AuthConfig } from './auth';
+import { climbDetail, homeMain, HERO_CLIMB, routeDetail, seasonStripHtml, TICK } from './homePage';
 import { LEGAL_PAGES, legalMain, type LegalPage } from './legal';
 import { BUSINESS } from './offer';
 import { pricingMain } from './pricingPage';
@@ -43,6 +43,7 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   root.innerHTML = pageHtml(kind, legal);
   bindTrainingCatalog(root);
   if (kind === 'home') bindHome(root);
+  if (kind === 'home') bindNewsletter(root);
   if (kind === 'home' || kind === 'pricing') bindBilling(root);
 
   let user: AccountUser | null = null;
@@ -251,6 +252,33 @@ function bindBilling(root: HTMLElement): void {
     const which = button.dataset.billing;
     for (const b of root.querySelectorAll<HTMLButtonElement>('[data-billing]')) b.setAttribute('aria-pressed', String(b === button));
     for (const el of root.querySelectorAll<HTMLElement>('[data-show]')) el.hidden = el.dataset.show !== which;
+  });
+}
+
+/** The weekly email form: sends the address, then says where the email will go, or what went wrong. */
+function bindNewsletter(root: HTMLElement): void {
+  const form = root.querySelector<HTMLFormElement>('#news-form');
+  const input = form?.querySelector<HTMLInputElement>('input[name="email"]');
+  const note = form?.querySelector<HTMLElement>('#news-note');
+  const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  if (!form || !input || !note || !button) return;
+  const plain = note.innerHTML;
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const email = input.value.trim();
+    if (!email) return;
+    button.disabled = true;
+    note.classList.remove('error');
+    note.innerHTML = plain;
+    try {
+      await joinNewsletter(email);
+      form.innerHTML = `<p class="news-done" role="status" tabindex="-1">${TICK}<span>You’re on the list. The weekly email will come to <b>${escapeHtml(email)}</b>.</span></p>`;
+      form.querySelector<HTMLElement>('.news-done')?.focus();
+    } catch (err) {
+      note.classList.add('error');
+      note.textContent = err instanceof Error && err.message ? err.message : 'Could not sign you up. Please try again.';
+      button.disabled = false;
+    }
   });
 }
 

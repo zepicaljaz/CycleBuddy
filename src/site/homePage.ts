@@ -27,7 +27,12 @@ const FREE = new Set<string>(FREE_CLIMBS);
 export const HERO_CLIMB = 'giau-selva';
 
 export function homeMain(): string {
-  return [hero(), numbers(), climbsSection(), routesSection(), modes(), career(), training(), setup(), pricing(), faq(), finalCall()].join('');
+  return [hero(), numbers(), climbsSection(), routesSection(), modes(), career(), training(), setup(), pricing(), faq(), finalCall(), newsletter()].join('');
+}
+
+/** Under the climbs' and the routes' lead: new ones come every week, and the weekly email brings them. */
+function weeklyNote(): string {
+  return `<p class="weekly-new reveal"><i class="live-dot" aria-hidden="true"></i><span>New climbs and routes every week</span><a class="text-link" href="#newsletter">Get the weekly email</a></p>`;
 }
 
 function hero(): string {
@@ -164,6 +169,7 @@ function climbsSection(): string {
         <p class="eyebrow reveal">Real climbs</p>
         <h2 class="reveal">The climbs you know, kilometre by kilometre</h2>
         <p class="section-lead reveal">Each climb is ridden on its real road. The gradient of every kilometre comes from the climb’s published profile, and we name the sources. When the road kicks up, so does the resistance.</p>
+        ${weeklyNote()}
         ${picker('real climbs', `${CLIMBS.length} climbs`, [...groups].map(([country, list]) => `<div class="pk-group"><p class="pk-country">${esc(country)}</p><div class="pk-row">${list.map(({ c, i }) => climbTab(c, i)).join('')}</div></div>`).join(''))}
         <div class="climb-detail reveal" id="climb-detail" role="tabpanel" aria-labelledby="climb-tab-${first.id}">${climbDetail(first)}</div>
       </div>
@@ -198,6 +204,7 @@ function routesSection(): string {
         <p class="eyebrow reveal">Real routes</p>
         <h2 class="reveal">Famous loops, on their real roads</h2>
         <p class="section-lead reveal">Whole rides with the real passes, villages, tunnels and bridges on the way. Ride the four Dolomite passes of the Sella Ronda, the cliffs of Mallorca, or the shore of Lake Annecy.</p>
+        ${weeklyNote()}
         ${picker('real routes', `${ROUTES.length} routes`, `<div class="pk-row">${ROUTES.map((r, i) => `<button type="button" role="tab" id="route-tab-${r.id}" aria-controls="route-detail" aria-selected="${i === 0}" data-route="${r.id}"><b>${esc(r.name)}</b><span>${esc(r.country)} · ${fmtOne(r.lengthKm)} km</span></button>`).join('')}</div>`)}
         <div class="route-detail reveal" id="route-detail" role="tabpanel" aria-labelledby="route-tab-${first.id}">${routeDetail(first)}</div>
       </div>
@@ -395,6 +402,31 @@ function faq(): string {
         <h2 class="reveal">Questions before you ride</h2>
         <div class="faq reveal">${items.map(([q, a]) => `<details><summary><span>${esc(q)}</span><i aria-hidden="true"></i></summary><p>${esc(a)}</p></details>`).join('')}</div>
         <p class="faq-more reveal">Something else? Write to <a href="mailto:${BUSINESS.email}">${BUSINESS.email}</a></p>
+      </div>
+    </section>`;
+}
+
+/**
+ * The weekly email, at the bottom of the homepage: an address and a button. home.ts sends it to
+ * /api/newsletter (server/index.js), which keeps the address and when it was given.
+ */
+function newsletter(): string {
+  return `
+    <section class="site-section site-section-alt news-band" id="newsletter">
+      <div class="site-wrap news-inner">
+        <div class="news-copy">
+          <p class="eyebrow reveal">Weekly email</p>
+          <h2 class="reveal">What’s new, every week</h2>
+          <p class="section-lead reveal">The new climbs and routes, what changed in the game, and what is coming next. One short email a week.</p>
+        </div>
+        <form class="news-form reveal" id="news-form">
+          <label class="sr-only" for="news-email">Your email</label>
+          <div class="news-row">
+            <input id="news-email" name="email" type="email" autocomplete="email" placeholder="Your email" maxlength="120" required />
+            <button class="btn primary big" type="submit">Sign me up</button>
+          </div>
+          <p class="news-note" id="news-note" aria-live="polite">One email a week and nothing else. Unsubscribe in one click from any email. We never share your address (<a href="/privacy">Privacy Policy</a>).</p>
+        </form>
       </div>
     </section>`;
 }

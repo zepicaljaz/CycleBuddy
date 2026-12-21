@@ -1,12 +1,13 @@
 // The account server runs end to end: it starts against a throwaway in-memory MongoDB and
 // goes through sign-up, the session, the rider profile, saving and reading a ride, two
-// accounts kept apart, sign-out, and Google sign-in and account linking (against a local
-// stand-in for Google's token check). Nothing touches .localdb/, a real database or Google.
+// accounts kept apart, sign-out, Google sign-in and account linking (against a local
+// stand-in for Google's token check), and the weekly email sign-up. Nothing touches .localdb/, a real database or Google.
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MongoClient } from 'mongodb';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DEFAULT_COLORS } from '../src/world/riders';
@@ -255,5 +256,35 @@ describe('Google sign-in', { timeout: 30_000 }, () => {
     expect((await c('POST', '/api/auth/google', { credential: 'not-a-token' })).status).toBe(401);
     expect((await c('POST', '/api/auth/google', {})).status).toBe(400);
     expect((await c('GET', '/api/auth/me')).body.user).toBeNull();
+  });
+});
+
+describe('weekly email sign-up', { timeout: 30_000 }, () => {
+  it('keeps one address once, with only what it needs, and says the same for a known address', async () => {
+    const c = client();
+    expect((await c('POST', '/api/newsletter', { email: ' News@Example.test ' })).body).toEqual({ ok: true });
+    // The same address again (another case): the same answer, still one entry.
+    expect((await c('POST', '/api/newsletter', { email: 'news@example.test' })).body).toEqual({ ok: true });
+    const mongoClient = await MongoClient.connect(mongo.getUri());
+    try {
+      const rows = await mongoClient.db('cyclebuddy-test').collection('newsletter').find({}).toArray();
+      expect(rows).toHaveLength(1);
+      const row = rows[0];
+      expect(row.email).toBe('news@example.test');
+      expect(row.status).toBe('subscribed');
+      expect(row.confirmed).toBe(false);
+      expect(row.unsubscribeToken).toMatch(/^[0-9a-f]{48}$/);
+      expect(typeof row.consent).toBe('string');
+      // Nothing about who sent it.
+      expect(Object.keys(row).sort()).toEqual(['_id', 'confirmed', 'consent', 'createdAt', 'email', 'status', 'subscribedAt', 'unsubscribeToken']);
+    } finally {
+      await mongoClient.close();
+    }
+  });
+
+  it('turns away an address that is not one', async () => {
+    const c = client();
+    expect((await c('POST', '/api/newsletter', { email: 'not-an-address' })).status).toBe(400);
+    expect((await c('POST', '/api/newsletter', {})).status).toBe(400);
   });
 });

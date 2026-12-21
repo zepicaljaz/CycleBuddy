@@ -76,6 +76,11 @@ html.hero-live-on .hero-still { opacity: 0; }
 @keyframes swap-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .swap { animation: none; } }
 
+/* ---------------- New every week: under the climbs' and the routes' lead (homePage.ts, weeklyNote) */
+.weekly-new { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: -20px 0 40px; color: rgba(243,245,247,0.92); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; }
+.weekly-new .live-dot { flex: none; }
+.weekly-new .text-link { font-size: 13px; }
+
 /* ---------------- Climb explorer */
 /* ---------------- Pickers: the climbs and the routes in a row that scrolls sideways (homePage.ts, picker) */
 .picker-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 12px; }
@@ -308,6 +313,24 @@ html.hero-live-on .hero-still { opacity: 0; }
 .faq-more a { color: var(--accent); text-decoration: none; font-weight: 600; }
 .faq-more a:hover { text-decoration: underline; }
 
+/* ---------------- Weekly email (homePage.ts, newsletter; home.ts, bindNewsletter) */
+/* The words on the left, the address and the button on the right, level with the lead. */
+.news-band { padding-top: 104px; padding-bottom: 104px; }
+.news-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 64px; align-items: end; }
+.news-copy h2 { margin-bottom: 20px; }
+.news-copy .section-lead { margin: 0; }
+.news-form { justify-self: end; width: 100%; max-width: 620px; margin: 0; }
+.news-row { display: flex; gap: 10px; }
+.news-row input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border: 1px solid rgba(255,255,255,0.24); border-radius: 3px; background: #0c1218; color: var(--text); font: inherit; font-size: 16px; transition: border-color .2s; }
+.news-row input::placeholder { color: var(--label); }
+.news-row input:focus { border-color: var(--accent); }
+.news-row .btn { flex: none; }
+.news-note { margin: 12px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.news-note a { color: rgba(243,245,247,0.9); }
+.news-note.error { color: #ff9a55; }
+.news-done { display: flex; align-items: center; gap: 14px; margin: 0; color: #fff; font-size: 17px; line-height: 1.45; outline: none; animation: swap-in .35s ease; }
+.news-done .tick { width: 22px; height: 22px; padding: 4px; box-sizing: content-box; color: #1c1208; background: var(--accent); border-radius: 50%; }
+
 /* ---------------- Final call and footer */
 .cta-band h2 { font-size: clamp(34px, 3.7vw, 52px); line-height: 0.95; text-wrap: balance; }
 .site-footer { padding: 52px 7vw 30px; border-top: 1px solid rgba(255,255,255,0.08); }
@@ -372,6 +395,8 @@ html.site-plain #scene { display: none; }
   .price-notes { grid-template-columns: 1fr 1fr; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
   .cta-inner { flex-direction: column; align-items: flex-start; }
+  .news-inner { grid-template-columns: minmax(0, 1fr); }
+  .news-form { justify-self: start; }
 }
 @media (max-width: 560px) {
   /* A phone: the profile, then the road from above as a strip the width of the screen. */
@@ -410,6 +435,10 @@ html.site-plain #scene { display: none; }
   .faq-center .faq summary { padding: 18px 44px; font-size: 15px; }
   .faq-center .faq summary i { right: 0; width: 26px; height: 26px; margin-top: -13px; }
   .faq-center .faq details p { padding: 0 8px 20px; }
+  .news-band { padding-top: 72px; padding-bottom: 72px; }
+  /* The address over the button, each the full width (flex: none, or the column squeezes the field). */
+  .news-row { flex-direction: column; }
+  .news-row input { flex: none; }
   .compare-table { font-size: 14px; }
   .compare-table th, .compare-table td { padding: 11px 6px; }
   .compare-table thead th { font-size: 14px; }
