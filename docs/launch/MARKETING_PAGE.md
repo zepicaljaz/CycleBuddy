@@ -83,7 +83,9 @@ price, and the climb and route profiles and the workout bars grow taller.
 | 13 | **Weekly email** | "What's new, every week": the new climbs and routes, what changed, what is coming. An email field and **Sign me up**, a line under it (one email a week, one-click unsubscribe, never shared, Privacy Policy). Saved by `POST /api/newsletter`; sending is not built yet ([OPERATIONS.md](OPERATIONS.md) → Email) |
 | 14 | **Footer** | Business details, Terms, Privacy, Cookies, Refunds, Health and safety, Credits, contact |
 
-**Motion as you scroll.** The sections come in as they scroll into view, tied to the scroll itself:
+**Motion as you scroll.** The sections come in as they scroll into view, tied to the scroll itself,
+each settling about halfway up the screen (slower near the bottom of the page would never finish,
+so the final call and the email take a shorter way):
 eyebrows and headlines slide in from the left, the lines under them follow a step behind, the
 climb and route pickers come from the right and their panels grow into place, the four ways to
 ride rise one after another with their drawings rolling in from the left, the Career months come
