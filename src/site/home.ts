@@ -319,9 +319,10 @@ function bindHome(root: HTMLElement): void {
     let width = 720;
     let height = 240;
     let stop: (() => void) | null = null;
-    // The profile's frame: its size comes from the page's layout, not from the drawing in it.
+    // The profile's frame: its size comes from the page's layout, not from the drawing in it
+    // (up to 2000 px wide: the page's column is 2200 px on the widest screens).
     const frame = () => el.querySelector<HTMLElement>('.rp-profile .rp-body');
-    const shownWidth = () => Math.round(Math.max(280, Math.min(1100, frame()?.clientWidth || 720)));
+    const shownWidth = () => Math.round(Math.max(280, Math.min(2000, frame()?.clientWidth || 720)));
     const shownHeight = () => Math.round(Math.max(150, Math.min(400, frame()?.clientHeight || 240)));
     const draw = (item: T, animate: boolean) => {
       current = item;

@@ -57,6 +57,14 @@ climb profile on the page, so the colour means what it means in the game.
 
 ## Page structure
 
+**One column for the whole page.** Every section, the numbers strip and the footer use the hero's
+width: 7 % of the screen in from each side, so on any screen (a 2560 px monitor too) they line up
+with the hero's words on the left and its "Scroll" cue on the right. Past 2200 px of content the
+column stays 2200 px and sits in the middle, the hero's words with it. Text inside keeps a
+readable length (headings, leads, the setup steps); the FAQ stays a centred column and the legal
+pages a narrow one. On a wide screen (1800 px and up) each price plan puts its list beside the
+price, and the climb and route profiles and the workout bars grow taller.
+
 | # | Section | What it does |
 |---|---|---|
 | 1 | **Nav** | Logo · Real climbs · Real routes · Career · Training · Pricing · FAQ · Sign in · **Start free** |

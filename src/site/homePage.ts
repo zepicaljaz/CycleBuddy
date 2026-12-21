@@ -319,7 +319,9 @@ export const TICK = '<svg class="tick" viewBox="0 0 20 20" aria-hidden="true"><p
 
 /**
  * The two price blocks, with the launch price and a short list of what each plan holds. The
- * homepage and /pricing both show them; home.ts binds the monthly/yearly switch.
+ * homepage and /pricing both show them; home.ts binds the monthly/yearly switch. Each block is the
+ * price (.plan-price), the list (.plan-what) and the button: on a wide screen the list goes beside
+ * the price (site.css).
  */
 export function pricePlans(): string {
   const perMonth = (yearly: number) => money(Math.round((yearly / 12) * 100) / 100);
@@ -327,30 +329,36 @@ export function pricePlans(): string {
   return `
     <div class="price-plans reveal">
       <div class="price-plan">
-        <p class="mode-kicker">Free</p>
-        <p class="price-big">${money(0)}</p>
-        <p class="price-sub">For as long as you like. No card needed.</p>
-        ${list(PLAN_HIGHLIGHTS.free)}
+        <div class="plan-price">
+          <p class="mode-kicker">Free</p>
+          <p class="price-big">${money(0)}</p>
+          <p class="price-sub">For as long as you like. No card needed.</p>
+        </div>
+        <div class="plan-what">${list(PLAN_HIGHLIGHTS.free)}</div>
         <button class="btn ghost big" type="button" data-auth="signup">Start free</button>
       </div>
       <div class="price-plan premium">
-        <div class="price-top">
-          <p class="mode-kicker">Premium</p>
-          <div class="billing" role="group" aria-label="Billing">
-            <button type="button" data-billing="monthly" aria-pressed="true">Monthly</button>
-            <button type="button" data-billing="yearly" aria-pressed="false">Yearly</button>
+        <div class="plan-price">
+          <div class="price-top">
+            <p class="mode-kicker">Premium</p>
+            <div class="billing" role="group" aria-label="Billing">
+              <button type="button" data-billing="monthly" aria-pressed="true">Monthly</button>
+              <button type="button" data-billing="yearly" aria-pressed="false">Yearly</button>
+            </div>
+          </div>
+          <div data-show="monthly">
+            <p class="price-big">${money(PRICE.launchMonthly)}<small> / month</small></p>
+            <p class="price-sub"><b>Launch season price.</b> Regular price ${money(PRICE.regularMonthly)} a month from ${PRICE.regularFrom}. Subscribe before then and keep this price for as long as you stay subscribed.</p>
+          </div>
+          <div data-show="yearly" hidden>
+            <p class="price-big">${money(PRICE.launchYearly)}<small> / year</small></p>
+            <p class="price-sub"><b>Launch season price</b>, ${perMonth(PRICE.launchYearly)} a month, billed once a year. Regular price ${money(PRICE.regularYearly)} a year from ${PRICE.regularFrom}. Subscribe before then and keep this price for as long as you stay subscribed.</p>
           </div>
         </div>
-        <div data-show="monthly">
-          <p class="price-big">${money(PRICE.launchMonthly)}<small> / month</small></p>
-          <p class="price-sub"><b>Launch season price.</b> Regular price ${money(PRICE.regularMonthly)} a month from ${PRICE.regularFrom}. Subscribe before then and keep this price for as long as you stay subscribed.</p>
+        <div class="plan-what">
+          <p class="plan-ticks-head">Everything in Free, and</p>
+          ${list(PLAN_HIGHLIGHTS.premium)}
         </div>
-        <div data-show="yearly" hidden>
-          <p class="price-big">${money(PRICE.launchYearly)}<small> / year</small></p>
-          <p class="price-sub"><b>Launch season price</b>, ${perMonth(PRICE.launchYearly)} a month, billed once a year. Regular price ${money(PRICE.regularYearly)} a year from ${PRICE.regularFrom}. Subscribe before then and keep this price for as long as you stay subscribed.</p>
-        </div>
-        <p class="plan-ticks-head">Everything in Free, and</p>
-        ${list(PLAN_HIGHLIGHTS.premium)}
         <button class="btn primary big" type="button" data-auth="signup">Try Premium free for ${PRICE.trialDays} days</button>
       </div>
     </div>`;
