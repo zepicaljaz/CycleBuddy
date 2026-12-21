@@ -53,7 +53,7 @@ html.hero-live-on .hero-still { opacity: 0; }
    seconds) only once the way in is passed. --a and --b: where in the run a step starts and ends (0 to 1). Browsers without
    scroll timelines get the same animations paused and moved by home.ts through --intro-p.
    The page has to scroll on the viewport, not on body, or neither sticky nor scroll timelines work. */
-html.site { --intro-run: 210vh; }
+html.site { --intro-run: 260vh; }
 /* Registered so home.ts can read the logo's width in pixels and work out how deep the zoom goes. */
 @property --logo-w { syntax: '<length>'; inherits: true; initial-value: 0px; }
 /* How many times the logo's size the zoom is at: animated (@keyframes intro-zoom), so registered as a number. */
@@ -95,7 +95,7 @@ html.site body { overflow: visible; }
   .intro-cue > * { animation: intro-cue-in .9s ease .7s both; }
   .intro-cue i { position: relative; display: block; width: 1px; height: 56px; overflow: hidden; background: rgba(255,255,255,0.16); }
   .intro-cue i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(255,255,255,0), #fff); animation: intro-drop 1.9s cubic-bezier(.55,0,.35,1) infinite; }
-  .intro-end { display: block; position: absolute; left: 0; top: 0; width: 1px; height: calc(var(--intro-run) * 0.82); visibility: hidden; pointer-events: none; }
+  .intro-end { display: block; position: absolute; left: 0; top: 0; width: 1px; height: calc(var(--intro-run) * 0.66); visibility: hidden; pointer-events: none; }
   /* Inside the b (home.ts sets .intro-done): the veil stops catching clicks, the nav takes them. */
   html.intro-done .intro-veil { visibility: hidden; }
   html.site:not(.site-plain):not(.intro-done) .site-nav, html.site:not(.site-plain):not(.intro-done) .site-nav > * { pointer-events: none; }
@@ -104,21 +104,21 @@ html.site body { overflow: visible; }
     animation-duration: 1s; animation-timing-function: linear; animation-fill-mode: both; animation-play-state: paused;
     animation-delay: calc(-1s * clamp(0, (var(--intro-p, 0) - var(--a)) / (var(--b) - var(--a)), 1));
   }
-  .intro-zoom { --a: 0; --b: 0.8; animation-name: intro-zoom; }
+  .intro-zoom { --a: 0; --b: 0.646; animation-name: intro-zoom; }
   /* Once faded the logo's colours stop being drawn: they would be redrawn ever bigger for nothing.
      The dark never fades: the zoom pushes it past the screen's edges, and .intro-done hides it. */
-  .intro-mark { --a: 0.015; --b: 0.2; animation-name: intro-mark-out; }
-  .intro-cue { --a: 0; --b: 0.06; animation-name: intro-cue-out; }
-  .hero::before { --a: 0.6; --b: 0.84; animation-name: intro-fade; }
-  .hero-copy > * { --a: 0.78; --b: 0.92; animation-name: intro-rise; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
-  .hero-copy > :nth-child(2) { --a: 0.8; --b: 0.94; }
-  .hero-copy > :nth-child(3) { --a: 0.82; --b: 0.96; }
-  .hero-copy > :nth-child(4) { --a: 0.84; --b: 0.98; }
-  .hero-live, .hero .scroll-cue { --a: 0.88; --b: 0.99; animation-name: intro-fade; }
-  .numbers .ng { --a: 0.82; --b: 0.95; animation-name: intro-rise; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
-  .numbers .ng:nth-child(2) { --a: 0.84; --b: 0.97; }
-  .numbers .ng:nth-child(3) { --a: 0.86; --b: 0.99; }
-  html.site:not(.site-plain) .site-nav { --a: 0.86; --b: 0.98; animation-name: intro-nav; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+  .intro-mark { --a: 0.012; --b: 0.162; animation-name: intro-mark-out; }
+  .intro-cue { --a: 0; --b: 0.048; animation-name: intro-cue-out; }
+  .hero::before { --a: 0.5; --b: 0.76; animation-name: intro-fade; }
+  .hero-copy > * { --a: 0.63; --b: 0.84; animation-name: intro-rise; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+  .hero-copy > :nth-child(2) { --a: 0.66; --b: 0.87; }
+  .hero-copy > :nth-child(3) { --a: 0.69; --b: 0.9; }
+  .hero-copy > :nth-child(4) { --a: 0.72; --b: 0.93; }
+  .hero-live, .hero .scroll-cue { --a: 0.82; --b: 0.98; animation-name: intro-fade; }
+  .numbers .ng { --a: 0.74; --b: 0.93; animation-name: intro-rise; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+  .numbers .ng:nth-child(2) { --a: 0.77; --b: 0.96; }
+  .numbers .ng:nth-child(3) { --a: 0.8; --b: 0.99; }
+  html.site:not(.site-plain) .site-nav { --a: 0.8; --b: 0.97; animation-name: intro-nav; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
   @supports (animation-timeline: scroll()) {
     .intro-zoom, .intro-mark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
       animation-play-state: running; animation-delay: 0s; animation-duration: auto;

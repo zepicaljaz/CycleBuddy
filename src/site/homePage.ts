@@ -195,7 +195,7 @@ function climbsSection(): string {
   });
   const first = CLIMBS[0];
   return `
-    <section class="site-section" id="climbs">
+    <section class="site-section site-section-alt" id="climbs">
       <div class="site-wrap">
         <p class="eyebrow reveal">Real climbs</p>
         <h2 class="reveal">The climbs you know, kilometre by kilometre</h2>
@@ -230,7 +230,7 @@ export function routeDetail(r: SiteRoute, w = 720, h?: number): string {
 function routesSection(): string {
   const first = ROUTES[0];
   return `
-    <section class="site-section site-section-alt" id="routes">
+    <section class="site-section" id="routes">
       <div class="site-wrap">
         <p class="eyebrow reveal">Real routes</p>
         <h2 class="reveal">Famous loops, on their real roads</h2>
@@ -263,7 +263,7 @@ function modes(): string {
     [training, 'Training', 'Workouts set from your FTP', 'Training plans, single workouts and an FTP test. In ERG mode your trainer sets the power of every interval.', '#training', 'See the plans'],
   ];
   return `
-    <section class="site-section site-section-alt" id="modes">
+    <section class="site-section" id="modes">
       <div class="site-wrap">
         <p class="eyebrow reveal">Game modes</p>
         <h2 class="reveal">Four ways to ride</h2>
