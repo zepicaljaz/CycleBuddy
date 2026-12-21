@@ -1,4 +1,4 @@
-import { brandLogo } from '../brand';
+import { BRAND_LOGO_URL, brandLogo } from '../brand';
 import { mulberry32 } from '../util/math';
 import type { RiderColors, RiderPose } from '../world/riders';
 import { authConfig, currentUser, joinNewsletter, signIn, signInWithGoogle, signOut, signUp, type AccountUser, type AuthConfig } from './auth';
@@ -48,6 +48,7 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   root.innerHTML = pageHtml(kind, legal, careerPage?.careerMain());
   bindTrainingCatalog(root);
   careerPage?.bindCareerPage(root);
+  if (kind === 'home') bindIntro(root);
   if (kind === 'home') bindHome(root);
   if (kind === 'home') bindNewsletter(root);
   if (kind === 'home' || kind === 'pricing') bindBilling(root);
@@ -218,7 +219,9 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   const stillTo = import.meta.env.DEV ? new URLSearchParams(location.search).get('hero-still') : null;
   if (kind === 'home' && (wantsLiveHero() || stillTo)) {
     afterFirstPaint(() => {
-      loadWorld(canvas, stillTo).catch((err: unknown) => console.error('The live hero could not load', err));
+      firstScreenShown()
+        .then(() => loadWorld(canvas, stillTo))
+        .catch((err: unknown) => console.error('The live hero could not load', err));
     });
   }
 }
@@ -232,6 +235,64 @@ function wantsLiveHero(): boolean {
   if (window.innerWidth < 900) return false;
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   return !connection?.saveData;
+}
+
+/**
+ * The way in (homePage.ts, intro). The motion itself is CSS tied to the scroll (site.css, "The way
+ * in"); this adds what CSS can't: "Scroll" rides through it, `.intro-done` once the dark has lifted
+ * (the veil stops catching clicks, the nav takes them), a jump past it when the keyboard moves into
+ * the hidden first screen, and, in browsers without scroll timelines, --intro-p from the scroll.
+ */
+function bindIntro(root: HTMLElement): void {
+  const intro = root.querySelector<HTMLElement>('#intro');
+  const pin = intro?.querySelector<HTMLElement>('.intro-pin');
+  const end = intro?.querySelector<HTMLElement>('.intro-end');
+  const html = document.documentElement;
+  if (!intro || !pin || !end || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    html.classList.add('intro-done');
+    return;
+  }
+  // The scroll the first screen is held for: the spacer under it.
+  let run = 0;
+  const measure = () => {
+    run = Math.max(0, intro.offsetHeight - pin.offsetHeight);
+  };
+  measure();
+  window.addEventListener('resize', measure);
+  const done = () => html.classList.contains('intro-done');
+  new IntersectionObserver(([entry]) => {
+    if (entry) html.classList.toggle('intro-done', !entry.isIntersecting && entry.boundingClientRect.bottom <= 0);
+  }).observe(end);
+  intro.querySelector('[data-intro-skip]')?.addEventListener('click', () => {
+    window.scrollTo({ top: run, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  document.addEventListener('focusin', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target || done() || target.closest('.intro-cue')) return;
+    if (pin.contains(target) || target.closest('.site-nav')) window.scrollTo({ top: run, behavior: 'auto' });
+  });
+  if (typeof CSS !== 'undefined' && CSS.supports('animation-timeline: scroll()')) return;
+  // No scroll timelines: the same animations, paused, moved by the scroll once a frame.
+  const nav = document.querySelector<HTMLElement>('.site-nav');
+  let queued = false;
+  let last = '';
+  const paint = () => {
+    queued = false;
+    const p = run > 0 ? Math.min(1, Math.max(0, window.scrollY / run)) : 1;
+    const value = p.toFixed(4);
+    if (value === last) return;
+    last = value;
+    intro.style.setProperty('--intro-p', value);
+    nav?.style.setProperty('--intro-p', value);
+  };
+  const queue = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(paint);
+  };
+  window.addEventListener('scroll', queue, { passive: true });
+  window.addEventListener('resize', queue);
+  paint();
 }
 
 function watchReveal(root: ParentNode): void {
@@ -693,6 +754,24 @@ function loadScript(src: string): Promise<void> {
     script.onerror = () => reject(new Error('Could not load Google sign-in.'));
     document.head.appendChild(script);
   });
+}
+
+/**
+ * The way in shown: its logo and the hero still decoded and drawn, and the logo and "Scroll" faded
+ * in (about 1.6 s, at most 3.5 s). Building the world holds the page for a few seconds, and what
+ * isn't drawn or started by then waits until it is done: the visitor would look at a dark screen.
+ */
+async function firstScreenShown(): Promise<void> {
+  const logo = new Image();
+  logo.src = BRAND_LOGO_URL;
+  const still = document.getElementById('hero-still');
+  const decoded = [logo, still].map((img) => (img instanceof HTMLImageElement ? img.decode().catch(() => undefined) : undefined));
+  const fadedIn = [...document.querySelectorAll('.intro-cover, .intro-cue > *')]
+    .flatMap((el) => el.getAnimations())
+    .map((animation) => animation.finished.catch(() => undefined));
+  await Promise.race([Promise.all([...decoded, ...fadedIn]), new Promise((resolve) => window.setTimeout(resolve, 3500))]);
+  // The frame that draws them, and the one after it.
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 }
 
 function afterFirstPaint(run: () => void): void {

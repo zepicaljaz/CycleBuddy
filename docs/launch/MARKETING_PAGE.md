@@ -67,6 +67,7 @@ price, and the climb and route profiles and the workout bars grow taller.
 
 | # | Section | What it does |
 |---|---|---|
+| 0 | **The way in** | The page opens dark with the CycleBuddy logo in the middle and "Scroll" under it (a thin line with light running down it). Scrolling holds the first screen in place for one and a half screens of scrolling while the logo comes at you: it grows, its colours fade so the letters become windows onto the climb behind, it flies on into the "b" while the dark lifts, and the hero's words, the numbers and the nav come in. Clicking "Scroll" rides through it. See "The way in" below |
 | 1 | **Nav** | Logo · Real climbs · Real routes · Career (the `/career` page) · Training · Pricing · FAQ · Sign in · **Start free** |
 | 2 | **Hero** | "Ride the real climbs." One line: the real roads, in the browser, with your smart trainer. **Start free** / See the climbs, and a "Scroll" cue with a line at the bottom right on a desktop. Nothing else: the hero is short (title at most 80 px) so the numbers strip below shows on the first screen, on a laptop and on a phone. Behind it a still at once, then the live 3D world of a real climb with riders, captioned with the road's real name ("Live in your browser: Passo Giau"). The still is the live world's first frame, from the same camera with the riders where they start, rendered at 3780 × 1400 and laid out exactly like the world's canvas, so the fade from one to the other can't be seen. The world waits for its whole ground before the fade and holds still until the fade is over. Remake it with `scripts/hero-still.mjs` when the look or the camera changes |
 | 3 | **Numbers strip** | Five numbers from the game's data, each with an orange rule, grouped under the way to ride they belong to (a small label with a line over the group, a link to its section): real climbs, real routes and landscape loops under "Free ride and hill climb races", races a season under "Career", training plans under "Training" |
@@ -82,11 +83,48 @@ price, and the climb and route profiles and the workout bars grow taller.
 | 13 | **Weekly email** | "What's new, every week": the new climbs and routes, what changed, what is coming. An email field and **Sign me up**, a line under it (one email a week, one-click unsubscribe, never shared, Privacy Policy). Saved by `POST /api/newsletter`; sending is not built yet ([OPERATIONS.md](OPERATIONS.md) → Email) |
 | 14 | **Footer** | Business details, Terms, Privacy, Cookies, Refunds, Health and safety, Credits, contact |
 
+**Motion as you scroll.** The sections come in as they scroll into view, tied to the scroll itself:
+eyebrows and headlines slide in from the left, the lines under them follow a step behind, the
+climb and route pickers come from the right and their panels grow into place, the four ways to
+ride rise one after another with their drawings rolling in from the left, the Career months come
+in from the right and the four steps ride in from the left one by one, the workout's bars rise,
+the setup steps come from the left, the Free plan from the left and Premium from the right, the
+questions rise one by one, and the final call and the email form meet from both sides.
+
 **Left out:** "How real is real" (how the roads are built, in four steps): the climbs section
 already says the gradients come from published profiles, and the footer says where the roads,
 gradients and terrain come from, with a link to Credits. Also left out: the "While you ride" spec list (arches, jersey colours), the Strava block with its
 logo, the difficulty badges section, and the hill-climb rule details. They are true but small,
 and they pushed the real roads down the page.
+
+## The way in
+
+Decided 2026-12-21: the live 3D hero takes a few seconds to load, and the still before it was too
+noticeable as the first thing on the page. The page now opens on the logo instead, and the climb
+first shows through the letters, so neither the wait nor the fade from still to live world is
+the first impression.
+
+- **How it works** (`homePage.ts`, `intro`; `site.css`, "The way in"; `home.ts`, `bindIntro`): the
+  hero and the numbers strip sit in a sticky box with a spacer of 150vh under it (`--intro-run`).
+  Over them, a dark layer with the logo cut out of it (a CSS mask of the logo file) and the logo
+  in its colours on top, drawn from the same file at the same place. Each step is a CSS
+  animation tied to the page's scroll, with `--a` and `--b` saying where in the run it starts
+  and ends.
+- **Why it stays smooth:** the steps animate only `transform` and `opacity` (a test checks the
+  keyframes), so Chrome and Edge, and Safari from 26, run them on the compositor beside the
+  scrolling, even while building the world holds the page. Nothing listens to the wheel or to
+  touch, so scrolling never waits for the page. The world starts loading only after the logo and
+  "Scroll" have faded in and the still is decoded (`firstScreenShown`), or the visitor would
+  look at a dark screen while it builds.
+- **Browsers without scroll timelines** (Firefox today): the same animations, paused, moved by
+  `--intro-p` that `bindIntro` sets from the scroll once a frame; the sections come in once as they
+  scroll into view, played over 0.8 s.
+- **Reduced motion:** no way in and no motion; the page opens on the hero, as before.
+- **Done:** past 86 % of the run `html.intro-done` is set: the dark layer stops catching clicks and
+  the nav takes them. A keyboard user tabbing into the first screen or the nav jumps past it.
+- The page must scroll on the viewport: `body` is not a scroll box on the site (`overflow:
+  visible`), and the page clips sideways with `overflow-x: clip` on `.site-page`, or neither sticky
+  nor the scroll timelines would work.
 
 ## The pricing page
 

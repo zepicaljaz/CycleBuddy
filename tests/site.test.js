@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -99,6 +99,37 @@ describe('hero still', () => {
     const html = homeMain();
     const section = html.slice(html.indexOf('id="climbs"'), html.indexOf('</section>', html.indexOf('id="climbs"')));
     expect(section).not.toMatch(/>Free</);
+  });
+});
+
+describe('the way in', () => {
+  it('holds the hero and the numbers strip under the logo, with a Scroll button', () => {
+    const html = homeMain();
+    const pin = html.slice(html.indexOf('class="intro-pin"'), html.indexOf('class="intro-end"'));
+    expect(pin).toContain('class="hero"');
+    expect(pin).toContain('class="numbers"');
+    expect(pin).toContain('class="intro-dark"');
+    expect(pin).toContain('class="intro-mark"');
+    expect(pin).toMatch(/<button class="intro-cue" type="button" data-intro-skip>/);
+    expect(html).toMatch(/class="intro" id="intro" style="--logo: url\('[^']+'\)"/);
+  });
+
+  it('moves only transform and opacity as you scroll, so the compositor can run it', () => {
+    const css = readFileSync(path.join(root, 'src/site/site.css'), 'utf8');
+    const names = ['intro-zoom', 'intro-out', 'intro-fade', 'intro-rise', 'intro-nav', 'intro-cue-out', 'reveal-in', 'bars-rise'];
+    for (const name of names) {
+      const at = css.indexOf(`@keyframes ${name} `);
+      expect(at, name).toBeGreaterThan(-1);
+      let depth = 0;
+      let end = css.indexOf('{', at);
+      for (; end < css.length; end++) {
+        if (css[end] === '{') depth++;
+        if (css[end] === '}' && --depth === 0) break;
+      }
+      const props = [...css.slice(at, end).matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
+      expect(props.length, name).toBeGreaterThan(0);
+      for (const prop of props) expect(['transform', 'opacity'], `${name}: ${prop}`).toContain(prop);
+    }
   });
 });
 

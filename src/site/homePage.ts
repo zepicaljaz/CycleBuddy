@@ -8,6 +8,7 @@ import eliteLogo from '../../logo/brands/elite.svg';
 import sarisLogo from '../../logo/brands/saris.svg';
 import garminLogo from '../../logo/brands/garmin.svg';
 import tacxLogo from '../../logo/brands/tacx.png';
+import { BRAND_LOGO_URL } from '../brand';
 import { listedRoutes, RIDE_REGIONS } from '../routes/regions';
 import { loopsInRegion } from '../routes/real/loops';
 import { PLANS, planById } from '../training/plans';
@@ -31,7 +32,30 @@ export const HERO_CLIMB = 'giau-selva';
 export const HERO_STILL_WIDTHS = [1900, 2800, 3780];
 
 export function homeMain(): string {
-  return [hero(), numbers(), climbsSection(), routesSection(), modes(), career(), training(), setup(), pricing(), faq(), finalCall(), newsletter()].join('');
+  return [intro(hero() + numbers()), climbsSection(), routesSection(), modes(), career(), training(), setup(), pricing(), faq(), finalCall(), newsletter()].join('');
+}
+
+/**
+ * The way in: the first screen (the hero and the numbers strip) held in place while the logo
+ * comes at you. It opens dark with the logo and "Scroll"; scrolling brings the logo closer, its
+ * colour fades and the letters turn into windows onto the climb, then the dark lifts and the
+ * hero's words, the numbers and the nav come in. All of it is tied to the scroll (site.css,
+ * "The way in"); home.ts (bindIntro) adds the click on "Scroll" and the fallback for browsers
+ * without scroll timelines. Reduced motion: no way in, the page opens on the hero.
+ */
+function intro(firstScreen: string): string {
+  return `
+    <div class="intro" id="intro" style="--logo: url('${BRAND_LOGO_URL}')">
+      <div class="intro-pin">
+        ${firstScreen}
+        <div class="intro-veil">
+          <div class="intro-zoom" aria-hidden="true"><i class="intro-dark"></i><i class="intro-mark"></i></div>
+          <i class="intro-cover" aria-hidden="true"></i>
+          <button class="intro-cue" type="button" data-intro-skip><span>Scroll</span><i aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <i class="intro-end" aria-hidden="true"></i>
+    </div>`;
 }
 
 /** Under the climbs' and the routes' lead: new ones come every week, and the weekly email brings them. */
@@ -86,7 +110,7 @@ function climbTab(c: SiteClimb, i: number): string {
  */
 function picker(label: string, count: string, body: string): string {
   return `
-    <div class="picker reveal">
+    <div class="picker reveal from-right">
       <div class="picker-head">
         <p class="picker-count">${count}</p>
         <div class="picker-arrows">
@@ -174,7 +198,7 @@ function climbsSection(): string {
         <p class="section-lead reveal">Each climb is ridden on its real road. The gradient of every kilometre comes from the climb’s published profile, and we name the sources. When the road kicks up, so does the resistance.</p>
         ${weeklyNote()}
         ${picker('real climbs', `${CLIMBS.length} climbs`, [...groups].map(([country, list]) => `<div class="pk-group"><p class="pk-country">${esc(country)}</p><div class="pk-row">${list.map(({ c, i }) => climbTab(c, i)).join('')}</div></div>`).join(''))}
-        <div class="climb-detail reveal" id="climb-detail" role="tabpanel" aria-labelledby="climb-tab-${first.id}">${climbDetail(first)}</div>
+        <div class="climb-detail reveal grow" id="climb-detail" role="tabpanel" aria-labelledby="climb-tab-${first.id}">${climbDetail(first)}</div>
       </div>
     </section>`;
 }
@@ -209,7 +233,7 @@ function routesSection(): string {
         <p class="section-lead reveal">Whole rides with the real passes, villages, tunnels and bridges on the way. Ride the four Dolomite passes of the Sella Ronda, the cliffs of Mallorca, or the shore of Lake Annecy.</p>
         ${weeklyNote()}
         ${picker('real routes', `${ROUTES.length} routes`, `<div class="pk-row">${ROUTES.map((r, i) => `<button type="button" role="tab" id="route-tab-${r.id}" aria-controls="route-detail" aria-selected="${i === 0}" data-route="${r.id}"><b>${esc(r.name)}</b><span>${esc(r.country)} · ${fmtOne(r.lengthKm)} km</span></button>`).join('')}</div>`)}
-        <div class="route-detail reveal" id="route-detail" role="tabpanel" aria-labelledby="route-tab-${first.id}">${routeDetail(first)}</div>
+        <div class="route-detail reveal grow" id="route-detail" role="tabpanel" aria-labelledby="route-tab-${first.id}">${routeDetail(first)}</div>
       </div>
     </section>`;
 }
@@ -241,7 +265,7 @@ function modes(): string {
         <h2 class="reveal">Four ways to ride</h2>
         <p class="section-lead reveal">Ride at your own pace, race other riders to the top of a climb, race a season with a team, or follow a training plan.</p>
         <ul class="mode-cols">
-          ${rows.map(([art, kicker, title, text, href, go]) => `<li class="reveal">${art}<p class="mode-kicker">${kicker}</p><h3>${title}</h3><p>${text}</p><a class="text-link" href="${href}">${go}</a></li>`).join('')}
+          ${rows.map(([art, kicker, title, text, href, go], i) => `<li class="reveal" style="--i:${i}">${art}<p class="mode-kicker">${kicker}</p><h3>${title}</h3><p>${text}</p><a class="text-link" href="${href}">${go}</a></li>`).join('')}
         </ul>
       </div>
     </section>`;
@@ -258,10 +282,10 @@ function career(): string {
         <ul class="season-key reveal" aria-label="Race levels"><li><i class="lvl-continental"></i>Continental</li><li><i class="lvl-pro"></i>Pro</li><li><i class="lvl-world"></i>Top tier</li><li><i class="lvl-champ"></i>Championships</li></ul>
         <p class="season-note reveal">The first ${FREE_CAREER_MONTHS === 2 ? 'two months' : `${FREE_CAREER_MONTHS} months`} of every season are in the free plan.</p>
         <ol class="career-steps">
-          <li class="reveal"><span>01</span><div><b>Pick a team</b><p>Three divisions, each team with its own riders and strengths.</p></div></li>
-          <li class="reveal"><span>02</span><div><b>Choose your races</b><p>Classics, hilly days, sprints and week-long tours, with points, mountains and young rider jerseys.</p></div></li>
-          <li class="reveal"><span>03</span><div><b>Race them</b><p>The bunch stays together until the climbs, then the strongest go. Your teammates pull when you tell them.</p></div></li>
-          <li class="reveal"><span>04</span><div><b>Beat the best riders</b><p>Results bring offers from bigger teams. Move up to the top tier and race the strongest riders there are.</p></div></li>
+          <li class="reveal from-left" style="--i:0"><span>01</span><div><b>Pick a team</b><p>Three divisions, each team with its own riders and strengths.</p></div></li>
+          <li class="reveal from-left" style="--i:1"><span>02</span><div><b>Choose your races</b><p>Classics, hilly days, sprints and week-long tours, with points, mountains and young rider jerseys.</p></div></li>
+          <li class="reveal from-left" style="--i:2"><span>03</span><div><b>Race them</b><p>The bunch stays together until the climbs, then the strongest go. Your teammates pull when you tell them.</p></div></li>
+          <li class="reveal from-left" style="--i:3"><span>04</span><div><b>Beat the best riders</b><p>Results bring offers from bigger teams. Move up to the top tier and race the strongest riders there are.</p></div></li>
         </ol>
         <p class="career-more reveal"><a class="btn primary" href="/career">How Career works</a></p>
       </div>
@@ -273,10 +297,10 @@ export function seasonStripHtml(perMonth: { month: number; races: { name: string
   const names = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const first = Math.min(...perMonth.map((m) => m.month));
   return perMonth
-    .map((m) => {
+    .map((m, i) => {
       const free = m.month < first + FREE_CAREER_MONTHS;
       const marks = m.races.map((r) => `<i class="lvl-${esc(r.level)}" title="${esc(r.name)}"></i>`).join('');
-      return `<div class="sm${free ? ' free' : ''}"><div class="sm-marks">${marks}</div><b>${names[m.month]}</b><span>${m.races.length} ${m.races.length === 1 ? 'race' : 'races'}</span></div>`;
+      return `<div class="sm${free ? ' free' : ''}" style="--i:${i}"><div class="sm-marks">${marks}</div><b>${names[m.month]}</b><span>${m.races.length} ${m.races.length === 1 ? 'race' : 'races'}</span></div>`;
     })
     .join('');
 }
@@ -294,7 +318,7 @@ function training(): string {
           <p class="section-lead reveal">From a first spin to a race week: plans for climbers, time trialists, masters, fondos and more. Every interval is a percentage of your FTP, and in ERG mode your smart trainer sets that power for you, so you only have to pedal. Ride the FTP test when you want a measured number.</p>
           <p class="reveal"><a class="btn primary" href="/training-plans">See all ${PLANS.length} plans</a></p>
         </div>
-        ${workout ? `<figure class="workout-figure reveal">
+        ${workout ? `<figure class="workout-figure reveal from-right">
           <figcaption><span class="mode-kicker">${esc(plan?.name ?? '')}, week 1</span><b>${esc(workout.name)}</b><span>${esc(workout.focus)} · ${formatSession(steps.at(-1)?.end ?? 0)}</span></figcaption>
           ${barsHtml(steps, undefined, 64)}
           <p>${esc(workout.blurb)}</p>
@@ -310,7 +334,7 @@ function setup(): string {
         <p class="eyebrow reveal">Your setup</p>
         <h2 class="reveal">You already have what you need</h2>
         <ol class="setup-steps">
-          <li class="reveal"><span>01</span><div><b>A smart trainer</b><p>Any trainer that speaks Bluetooth FTMS, and older Tacx trainers with FE-C. A heart rate strap if you have one.</p>
+          <li class="reveal from-left" style="--i:0"><span>01</span><div><b>A smart trainer</b><p>Any trainer that speaks Bluetooth FTMS, and older Tacx trainers with FE-C. A heart rate strap if you have one.</p>
             <div class="logo-row">
               <span class="logo-plate"><img src="${wahooLogo}" alt="Wahoo" /></span>
               <span class="logo-plate"><img src="${eliteLogo}" alt="Elite" /></span>
@@ -318,8 +342,8 @@ function setup(): string {
               <span class="logo-plate"><img src="${garminLogo}" alt="Garmin" /></span>
               <span class="logo-plate"><img src="${tacxLogo}" alt="Tacx" /></span>
             </div></div></li>
-          <li class="reveal"><span>02</span><div><b>Chrome or Edge</b><p>On a Mac or Windows computer with Bluetooth. Nothing to install. iPhone, iPad, Safari and Firefox can’t pair a trainer from the browser.</p></div></li>
-          <li class="reveal"><span>03</span><div><b>An account</b><p>Sign up with email or Google, pair the trainer from the top bar, and pick a climb. Your rides are saved to your account, and you can download each one as a FIT file for Strava or Garmin Connect.</p></div></li>
+          <li class="reveal from-left" style="--i:1"><span>02</span><div><b>Chrome or Edge</b><p>On a Mac or Windows computer with Bluetooth. Nothing to install. iPhone, iPad, Safari and Firefox can’t pair a trainer from the browser.</p></div></li>
+          <li class="reveal from-left" style="--i:2"><span>03</span><div><b>An account</b><p>Sign up with email or Google, pair the trainer from the top bar, and pick a climb. Your rides are saved to your account, and you can download each one as a FIT file for Strava or Garmin Connect.</p></div></li>
         </ol>
       </div>
     </section>`;
@@ -338,8 +362,8 @@ export function pricePlans(): string {
   const perMonth = (yearly: number) => money(Math.round((yearly / 12) * 100) / 100);
   const list = (items: string[]) => `<ul class="plan-ticks">${items.map((item) => `<li>${TICK}<span>${esc(item)}</span></li>`).join('')}</ul>`;
   return `
-    <div class="price-plans reveal">
-      <div class="price-plan">
+    <div class="price-plans">
+      <div class="price-plan reveal from-left">
         <div class="plan-price">
           <p class="mode-kicker">Free</p>
           <p class="price-big">${money(0)}</p>
@@ -348,7 +372,7 @@ export function pricePlans(): string {
         <div class="plan-what">${list(PLAN_HIGHLIGHTS.free)}</div>
         <button class="btn ghost big" type="button" data-auth="signup">Start free</button>
       </div>
-      <div class="price-plan premium">
+      <div class="price-plan premium reveal from-right">
         <div class="plan-price">
           <div class="price-top">
             <p class="mode-kicker">Premium</p>
@@ -404,7 +428,7 @@ function faq(): string {
       <div class="site-wrap faq-center">
         <p class="eyebrow reveal">FAQ</p>
         <h2 class="reveal">Questions before you ride</h2>
-        <div class="faq reveal">${items.map(([q, a]) => `<details><summary><span>${esc(q)}</span><i aria-hidden="true"></i></summary><p>${esc(a)}</p></details>`).join('')}</div>
+        <div class="faq">${items.map(([q, a]) => `<details class="reveal"><summary><span>${esc(q)}</span><i aria-hidden="true"></i></summary><p>${esc(a)}</p></details>`).join('')}</div>
         <p class="faq-more reveal">Something else? Write to <a href="mailto:${BUSINESS.email}">${BUSINESS.email}</a></p>
       </div>
     </section>`;
@@ -423,7 +447,7 @@ function newsletter(): string {
           <h2 class="reveal">What’s new, every week</h2>
           <p class="section-lead reveal">The new climbs and routes, what changed in the game, and what is coming next. One short email a week.</p>
         </div>
-        <form class="news-form reveal" id="news-form">
+        <form class="news-form reveal from-right" id="news-form">
           <label class="sr-only" for="news-email">Your email</label>
           <div class="news-row">
             <input id="news-email" name="email" type="email" autocomplete="email" placeholder="Your email" maxlength="120" required />
@@ -439,11 +463,11 @@ export function finalCall(): string {
   return `
     <section class="cta-band">
       <div class="site-wrap cta-inner">
-        <div>
+        <div class="reveal from-left">
           <h2>Your first climb is free</h2>
           <p class="section-lead">Create an account, pair your trainer, and ride Vršič or Alpe d’Huez tonight.</p>
         </div>
-        <div class="hero-actions" id="cta-actions"></div>
+        <div class="hero-actions reveal from-right" id="cta-actions"></div>
       </div>
     </section>`;
 }
