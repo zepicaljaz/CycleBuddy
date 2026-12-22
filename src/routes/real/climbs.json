@@ -631,5 +631,54 @@
    "https://profils.cols-cyclisme.com/50.svg"
   ],
   "maxGradeNote": "cols-cyclisme published max (short ramp near l'Epalud)"
+ },
+ {
+  "id": "gamoniteiro-pola-de-lena",
+  "name": "Alto del Gamoniteiro",
+  "sceneryNote": "Scenery hints, not measured: the Sierra del Aramo is a limestone mid-mountain whose top is a karst platform above about 1,300 m, grazed pasture, with beech woods on the slopes. Beato Bergua, El paisaje vegetal de la Sierra del Aramo https://digibuo.uniovi.es/dspace/handle/10651/30560 . Tree models: every tree is broadleaf (beech stands for the others too; no spruce or larch). Rock tone: weathered grey limestone. Land cover, where a road has it, wins over these.",
+  "biome": "limestone",
+  "rockTone": "limestone",
+  "treeline": 1300,
+  "broadleaf": true,
+  "trees": {"broadleaves": ["beech"]},
+  "side": "Pola de Lena",
+  "country": "Spain",
+  "region": "Asturias",
+  "lengthKm": 15.11,
+  "startElevation": 307,
+  "summitElevation": 1772,
+  "gain": 1465,
+  "avgGrade": 9.7,
+  "maxGrade": 17,
+  "hairpins": 5,
+  "hairpinsKnown": false,
+  "kmGrades": [
+   5.1,
+   8.7,
+   10.1,
+   12.1,
+   11.0,
+   11.8,
+   10.9,
+   8.9,
+   6.0,
+   7.1,
+   10.6,
+   8.8,
+   10.2,
+   10.4,
+   13.3,
+   13.6
+  ],
+  "lastKmLength": 0.11,
+  "description": "From Pola de Lena the road climbs past Palaciós and Piedracea toward La Cobertoria, turns right at 8.7 km onto a narrow road over open karst, and ramps up to 17 % to the masts under El Gamoniteiru.",
+  "famousFor": "Vuelta 2021 summit finish, won by Miguel Ángel López",
+  "sources": [
+   "http://www.altimetrias.net/aspbk/verPuerto.asp?id=468",
+   "https://www.altimetrias.net/Asturias/Gamoniteiro.gif",
+   "https://www.cyclingcols.com/col/Gamoniteiro",
+   "https://www.altigraphs.com/en/climb-profile/07173e/alto-del-gamoniteiro-from-pola-de-lena",
+   "https://en.wikipedia.org/wiki/El_Gamoniteiru"
+  ]
  }
 ]

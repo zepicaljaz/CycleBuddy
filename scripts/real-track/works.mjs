@@ -26,6 +26,7 @@ const ROADS = {
   'alpe-dhuez-bourg-doisans': ['data/osm/alpe-dhuez-d211.json'],
   'stelvio-prato': ['data/osm/stelvio-ss38.json'],
   'angliru-la-vega': ['data/osm/angliru-la-vega.json'],
+  'gamoniteiro-pola-de-lena': ['data/osm/gamoniteiro-road.json'],
   'tourmalet-luz': ['data/osm/tourmalet-d918.json'],
   'ventoux-bedoin': ['data/osm/ventoux-bedoin.json'],
   'galibier-valloire': ['data/osm/galibier-d902.json'],
@@ -59,7 +60,10 @@ const BRIDGE_FACTS = new Map([[39858272, { height: 60, span: 85 }]]);
  * south of Bordils passes 12 m under the railway (Girona-Portbou): a railway bridge over the
  * road, not a bore through a hill (Domen, Dec 2026).
  */
-const NOT_TUNNELS = new Map([[210883369, 'GIV-6701 under the railway bridge at Bordils']]);
+const NOT_TUNNELS = new Map([
+  [210883369, 'GIV-6701 under the railway bridge at Bordils'],
+  [988885694, 'AS-230 under the Venta de Baños-Gijón railway in Pola de Lena'],
+]);
 
 /**
  * Short tunnels under a ski piste (or a road) laid over the road, not bored through a mountain:

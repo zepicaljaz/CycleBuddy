@@ -206,6 +206,8 @@ export interface TrackPlaces {
   lots: MapPolygon[];
   /** Made-up rivers beside a planned loop: a line with the water's height at each point, `w` wide. */
   rivers?: River[];
+  /** Radio masts where the map has them (the Gamoniteiro's summit). */
+  masts?: { x: number; z: number }[];
   /** Present when this road uses mapped ground cover instead of a forest everywhere. */
   cover?: TrackCover;
 }

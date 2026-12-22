@@ -40,6 +40,7 @@ describe('timed start lines on the real roads', () => {
     ['gavia-ponte-di-legno', 0],
     ['madeleine-la-chambre', 0],
     ['tre-cime-misurina', 381],
+    ['gamoniteiro-pola-de-lena', 0],
     ['mangart-log-pod-mangartom', 0],
   ] as const) {
     it(`${id} is timed from ${past} m up its profile`, () => {
@@ -1741,5 +1742,41 @@ describe('Mangart Saddle from Log pod Mangartom on its real road', () => {
     }
     expect(worst).toBeLessThan(2.5);
     expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.16);
+  });
+});
+
+describe('Alto del Gamoniteiro from Pola de Lena on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('gamoniteiro-pola-de-lena')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published length, start, summit and gain', () => {
+    expect(Math.abs(climb.length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.01);
+    expect(climb.startElevation).toBeCloseTo(307, 0);
+    expect(climb.summitElevation).toBeCloseTo(1772, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(8);
+  });
+
+  it('keeps every published kilometre, with the 5 m LiDAR shape inside it', () => {
+    let steepest = 0;
+    c.kmGrades.forEach((pct, k) => {
+      const a = climb.start + k * 1000;
+      const b = Math.min(climb.end, a + 1000);
+      if (b - a < 900) return;
+      expect(Math.abs(((route.elevationAt(b) - route.elevationAt(a)) / (b - a)) * 100 - pct)).toBeLessThan(0.6);
+    });
+    for (let s = climb.start; s + 100 < climb.end; s += 20) steepest = Math.max(steepest, (route.elevationAt(s + 100) - route.elevationAt(s)) / 100);
+    expect(steepest).toBeGreaterThan(0.14);
+    expect(steepest).toBeLessThan(0.175);
+  });
+
+  it('has the two summit masts off the road, the streams and one bridge', () => {
+    const places = def.track!.places!;
+    expect(places.masts).toHaveLength(2);
+    expect(places.rivers!.length).toBeGreaterThan(0);
+    for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+    expect(def.works?.filter((w) => w.kind === 'bridge')).toHaveLength(1);
+    expect(def.works?.filter((w) => w.kind === 'tunnel')).toHaveLength(0);
   });
 });

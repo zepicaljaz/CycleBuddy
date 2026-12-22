@@ -10,6 +10,7 @@ import { placeLakeIsland } from './island';
 import { placeAlpineHotel } from './alpineHotel';
 import { placeModernHotel } from './modernHotel';
 import { ventouxAntennaGroup } from './ventouxAntenna';
+import { summitMastGroup } from './summitMasts';
 import { placeAlpineRestaurants } from './alpineRestaurant';
 import { placeMappedLandmarks } from './landmarks';
 import { buildFarms, placeMotorhomes } from './farms';
@@ -228,6 +229,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   group.add(buildMappedPlaces(route, field, site));
   const antenna = ventouxAntennaGroup(route, field);
   if (antenna) group.add(antenna);
+  const masts = summitMastGroup(route, field);
+  if (masts) group.add(masts);
   group.add(props.build(), country.group);
   const countryUpdate = country.update;
   return {

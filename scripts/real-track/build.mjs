@@ -20,10 +20,41 @@ import { fileURLToPath } from 'node:url';
 import { demSampler } from './dem.mjs';
 import { rad, projection } from './geo.mjs';
 import { buildCover } from './cover.mjs';
+import { roadHeights } from './roadheight.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 const CONFIGS = {
+  gamoniteiro: {
+    id: 'gamoniteiro-pola-de-lena',
+    climbId: 'gamoniteiro-pola-de-lena',
+    // AS-230 from the centre of Pola de Lena toward La Cobertoria, then the narrow road
+    // that turns right at 8.7 km and ends at the masts under El Gamoniteiru. Fetched from
+    // the OpenStreetMap API, 22 Dec 2026.
+    osm: 'data/osm/gamoniteiro-road.json',
+    places: 'data/osm/gamoniteiro-places.json',
+    from: { lat: 43.1575036, lon: -5.8287808 },
+    to: { lat: 43.1878216, lon: -5.9236439 },
+    climbStart: { lat: 43.1575036, lon: -5.8287808 },
+    summit: { lat: 43.1878216, lon: -5.9236439 },
+    startElevation: 307,
+    summitElevation: 1772,
+    // Road height inside each published kilometre from Spain's 5 m LiDAR model (approved by
+    // Domen's brother, 22 Dec 2026). The published height at every kilometre stays; a slope
+    // is at most `dev` points from its kilometre's average and never over `max`, the
+    // steepest ramp the altimetrias chart prints.
+    lidar: { source: 'ign-es', dev: 4, max: 17 },
+    // The mountains from the same model: a 10 m grid within 2 km of the road.
+    fine: { km: 2, cell: 10, lidar: 'ign-es' },
+    minRadius: 0,
+    balloonAtEnd: true,
+    hairpins: 'up',
+    towns: [
+      { name: 'Pola de Lena', fromM: 0, toM: 700 },
+      { name: 'Palaciós', fromM: 1350, toM: 1700 },
+      { name: 'Piedracea', fromM: 1850, toM: 2250 },
+    ],
+  },
   vrsic: {
     id: 'vrsic-kranjska-gora',
     climbId: 'vrsic-kranjska-gora',
@@ -656,6 +687,73 @@ for (let i = i0 + 1; i < line.length; i++) {
   elev += g * (cum[i] - cum[i - 1]);
   yAt[i] = elev;
 }
+// `lidar`: inside each published piece the road takes the shape the national terrain model
+// gives it; the heights at both ends of the piece stay as published.
+if (cfg.lidar) {
+  const STEP = 5;
+  const idx = [];
+  for (let i = i0; i <= i1; i += STEP) idx.push(i);
+  if (idx.at(-1) !== i1) idx.push(i1);
+  const raw = await roadHeights(cfg.lidar.source, idx.map((i) => { const p = toLL(line[i].x, line[i].z); return [p.lon, p.lat]; }), cache);
+  if (raw.some((v) => !Number.isFinite(v))) throw new Error('the LiDAR model has holes along the road');
+  const dense = new Float64Array(line.length);
+  for (let k = 1; k < idx.length; k++) {
+    for (let i = idx[k - 1]; i <= idx[k]; i++) dense[i] = raw[k - 1] + ((raw[k] - raw[k - 1]) * (i - idx[k - 1])) / (idx[k] - idx[k - 1]);
+  }
+  // A bare-earth model has the river under a bridge, not the deck: carry bridges straight.
+  for (const way of chain) {
+    if (!way.w.tags?.bridge) continue;
+    const ends = [way.g[0], way.g.at(-1)].map((ll2) => {
+      const q = toXZ(ll2);
+      let bi = 0, bd = Infinity;
+      line.forEach((p, i) => { const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < bd) { bd = d; bi = i; } });
+      return bi;
+    }).sort((a, b) => a - b);
+    const a = Math.max(i0, ends[0] - 10), b = Math.min(i1, ends[1] + 10);
+    for (let i = a + 1; i < b; i++) dense[i] = dense[a] + ((dense[b] - dense[a]) * (i - a)) / (b - a);
+  }
+  const part = dense.slice(i0, i1 + 1);
+  const soft = part.map((_, i) => {
+    let s = 0, w = 0;
+    for (let k = -36; k <= 36; k++) {
+      const j = i + k;
+      if (j < 0 || j >= part.length) continue;
+      const g = Math.exp(-(k * k) / (2 * 12 * 12));
+      s += part[j] * g; w += g;
+    }
+    return s / w;
+  });
+  const published = yAt.slice();
+  const bounds = segs.map(([, to]) => {
+    let i = i0;
+    while (i < i1 && (cum[i] - s0) / scale / 1000 < to - 1e-9) i++;
+    return i;
+  });
+  let a = i0, clipped = 0, worst = 0;
+  segs.forEach(([, , pct], n) => {
+    const b = n === segs.length - 1 ? i1 : bounds[n];
+    const avg = (published[b] - published[a]) / (cum[b] - cum[a]);
+    const lo = avg - cfg.lidar.dev / 100, hi = Math.min(avg + cfg.lidar.dev / 100, Math.max(avg, cfg.lidar.max / 100));
+    const lidarAvg = (soft[b - i0] - soft[a - i0]) / (cum[b] - cum[a]);
+    const g = [];
+    for (let i = a + 1; i <= b; i++) g.push(avg + (soft[i - i0] - soft[i - 1 - i0]) / (cum[i] - cum[i - 1]) - lidarAvg);
+    clipped += g.filter((v) => v < lo || v > hi).length;
+    const target = published[b] - published[a];
+    for (let pass = 0; pass < 60; pass++) {
+      let rise = 0;
+      for (let k = 0; k < g.length; k++) { g[k] = Math.max(lo, Math.min(hi, g[k])); rise += g[k] * (cum[a + k + 1] - cum[a + k]); }
+      const err = target - rise;
+      if (Math.abs(err) < 0.01) break;
+      const free = g.map((v, k) => (err > 0 ? v < hi - 1e-9 : v > lo + 1e-9) ? k : -1).filter((k) => k >= 0);
+      const room = free.reduce((s, k) => s + cum[a + k + 1] - cum[a + k], 0);
+      for (const k of free) g[k] += err / room;
+    }
+    for (let k = 0; k < g.length; k++) { yAt[a + k + 1] = yAt[a + k] + g[k] * (cum[a + k + 1] - cum[a + k]); worst = Math.max(worst, g[k]); }
+    a = b;
+  });
+  for (let i = i1 + 1; i < line.length; i++) yAt[i] = yAt[i1];
+  console.log(`lidar road shape: ${((clipped / (i1 - i0)) * 100).toFixed(1)} % of metres held to the limits, steepest ${(worst * 100).toFixed(1)} %`);
+}
 // Soften the steps between segments over ~30 m, keeping the overall rise.
 const grades = [];
 for (let i = 1; i < line.length; i++) grades.push((yAt[i] - yAt[i - 1]) / (cum[i] - cum[i - 1] || 1));
@@ -748,7 +846,7 @@ let pins = 0;
 console.log(`hairpins found on the climb: ${pins} (published ${climb.hairpins})`);
 
 // ---------------------------------------------------------------- height grids, pulled onto the road
-function grid(dem, km, cell) {
+async function grid(dem, km, cell, lidar) {
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const p of line) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); }
   const m = km * 1000;
@@ -756,15 +854,32 @@ function grid(dem, km, cell) {
   const w = Math.ceil((maxX + m - x0) / cell) + 1, h = Math.ceil((maxZ + m - z0) / cell) + 1;
   const data = new Float32Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) data[j * w + i] = demAtXZ(x0 + i * cell, z0 + j * cell, dem);
+  if (lidar) {
+    // The national model where it answers; the 30 m tiles fill any gap.
+    let got = 0;
+    for (let j = 0; j < h; j++) {
+      const pts = [];
+      for (let i = 0; i < w; i++) { const p = toLL(x0 + i * cell, z0 + j * cell); pts.push([p.lon, p.lat]); }
+      const z = await roadHeights(lidar, pts, cache);
+      for (let i = 0; i < w; i++) if (Number.isFinite(z[i])) { data[j * w + i] = z[i]; got++; }
+    }
+    console.log(`grid ${cell} m: ${((got / (w * h)) * 100).toFixed(1)} % from ${lidar}`);
+  }
   return { x0, z0, cell, w, h, data };
 }
-const fine = grid(demFine, FINE_KM, 25);
-const coarse = grid(demCoarse, COARSE_KM, 100);
+const fine = await grid(demFine, cfg.fine?.km ?? FINE_KM, cfg.fine?.cell ?? 25, cfg.fine?.lidar);
+const coarse = await grid(demCoarse, COARSE_KM, 100);
 // Near the road, move the terrain onto the road's elevation (the DEM is 30 m data
 // and can't hold a road bench). Fades out by 600 m.
 {
   const samples = [];
-  for (let i = 0; i < line.length; i += 8) samples.push({ x: line[i].x, z: line[i].z, r: y[i] - demRoad[i] });
+  const onGrid = (x, z) => {
+    const fx = Math.max(0, Math.min(fine.w - 1.001, (x - fine.x0) / fine.cell)), fz = Math.max(0, Math.min(fine.h - 1.001, (z - fine.z0) / fine.cell));
+    const i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j, v = fine.data, k = j * fine.w + i;
+    return (v[k] * (1 - a) + v[k + 1] * a) * (1 - b) + (v[k + fine.w] * (1 - a) + v[k + fine.w + 1] * a) * b;
+  };
+  const under = cfg.fine?.lidar ? line.map((p) => onGrid(p.x, p.z)) : demRoad;
+  for (let i = 0; i < line.length; i += 8) samples.push({ x: line[i].x, z: line[i].z, r: y[i] - under[i] });
   for (let k = 0; back && k < back.pts.length; k += 8) samples.push({ x: back.pts[k].x, z: back.pts[k].z, r: back.y[k] - demAtXZ(back.pts[k].x, back.pts[k].z) });
   const H = 100;
   const hash = new Map();
@@ -919,6 +1034,39 @@ if (cfg.places) {
     lots.push({ name: lot.name, ...ring });
   }
   places = { lakes, lots };
+  // Mapped rivers and streams near the road, a point every 20 m, the water on the ground
+  // and never running uphill. Only the stretches within 200 m of the road are kept.
+  const rivers = [];
+  for (const r of src.rivers ?? []) {
+    let pts = resample(r.line.map(([lat, lon]) => toXZ({ lat, lon })), 20);
+    const ground = (p) => demAtXZ(p.x, p.z);
+    if (ground(pts[0]) < ground(pts.at(-1))) pts = pts.reverse();
+    const near = pts.map((p) => line.some((q, i) => i % 10 === 0 && Math.hypot(q.x - p.x, q.z - p.z) < 200));
+    let run = [];
+    const flush = () => {
+      if (run.length > 2) {
+        let level = Infinity;
+        const w = r.kind === 'river' ? 11 : 2.5;
+        rivers.push({ x: [], z: [], y: [], w: [] });
+        for (const p of run) {
+          level = Math.min(level, ground(p) - 0.4);
+          let bi = 0, bd = Infinity;
+          for (let i = 0; i < line.length; i += 4) { const d = Math.hypot(line[i].x - p.x, line[i].z - p.z); if (d < bd) { bd = d; bi = i; } }
+          const yw = bd < 40 ? Math.min(level, y[bi] - 1) : level;
+          const last = rivers.at(-1);
+          last.x.push(Math.round(p.x * 10) / 10); last.z.push(Math.round(p.z * 10) / 10);
+          last.y.push(Math.round(yw * 10) / 10); last.w.push(w);
+          level = Math.min(level, yw);
+        }
+        console.log(`water ${r.name || r.kind}: ${(run.length * 20 / 1000).toFixed(2)} km, ${rivers.at(-1).y[0]} to ${rivers.at(-1).y.at(-1)} m`);
+      }
+      run = [];
+    };
+    pts.forEach((p, i) => (near[i] ? run.push(p) : flush()));
+    flush();
+  }
+  if (rivers.length) places.rivers = rivers;
+  if (src.masts) places.masts = src.masts.map((m) => { const p = toXZ(m); return { x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10 }; });
 }
 
 const OPEN_COVER = new Set(['meadow', 'grass', 'grassland', 'farmland', 'scrub']);
@@ -955,6 +1103,7 @@ if (cfg.cover) {
 function creditLine(places) {
   const bits = ['Road line'];
   if (places?.lakes?.length) bits.push('lake');
+  if (places?.rivers?.length) bits.push('water');
   if (places?.cover && (places.cover.open.length || places.cover.wood.length)) bits.push('land cover');
   if (places?.lots?.length) bits.push('parking');
   const what = bits.length === 1 ? bits[0] : `${bits.slice(0, -1).join(', ')} and ${bits.at(-1)}`;
@@ -969,7 +1118,9 @@ const track = {
   id: cfg.id,
   source:
     creditLine(places) +
-    'Terrain: Terrain Tiles (SRTM, Copernicus EU-DEM). Road profile: ' +
+    'Terrain: Terrain Tiles (SRTM, Copernicus EU-DEM). ' +
+    (cfg.lidar ? 'Road shape and near ground: MDT05 5 m, © Instituto Geográfico Nacional de España (CC BY 4.0). ' : '') +
+    'Road profile: ' +
     climb.sources[0],
   origin: { lat: +lat0.toFixed(7), lon: +lon0.toFixed(7) },
   ...(places ? { places } : {}),

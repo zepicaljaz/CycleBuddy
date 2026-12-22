@@ -201,6 +201,38 @@ Built with `node scripts/real-track/build.mjs angliru`. Same rules as Vršič, w
 - La Vega is the opening half kilometre. The summit parking is the OpenStreetMap polygon, paved flat beside the road.
 - The treeline is 1,500 m, so the summit parking stays open. The one open stretch below that is the flat kilometre at Viapará, from 5 km to 6 km: Street View there is pasture, and the trees stay off the verge for 80 m either side. Above 6 km the woods are the usual forest again. OpenStreetMap's hand-mapped cover is in `data/osm/angliru-landcover.json`. It does not draw that shelf as meadow. The forest polygons tagged EU CORINE land cover 2006 are a coarse class and are not used.
 
+## Alto del Gamoniteiro from Pola de Lena
+
+Built with `node scripts/real-track/build.mjs gamoniteiro`. Same rules as Vršič, with these choices:
+
+- The line is the AS-230 from the centre of Pola de Lena toward La Cobertoria, then the narrow
+  road that turns right at 8.7 km and ends below the masts of El Gamoniteiru: 15.04 km on the
+  map against the published 15.11 km. It follows the town's one-way streets. The way ids are in
+  `data/osm/gamoniteiro-road.json`, fetched from the OpenStreetMap API.
+- The profile is the altimetrias chart (height at every kilometre, 307 m to 1,772 m). Altigraphs
+  agrees within 0.5 points on every kilometre.
+- **Road shape inside each kilometre from LiDAR** (approved exception, 22 Dec 2026): Spain's
+  MDT05 5 m model, IGN. The published height at every kilometre stays; a slope is at most
+  4 points from its kilometre's average and never over 17 %, the steepest ramp the chart
+  prints. About 13 % of the metres are held to those limits. The chart's heights and the LiDAR
+  heights differ by at most 4 m at each kilometre. Bridges are carried straight
+  (`cfg.lidar` in `build.mjs`).
+- **Mountains:** a 10 m grid within 2 km of the road from the same model (`cfg.fine`), Terrain
+  Tiles at 100 m beyond.
+- The summit is a dead end, so the ride turns there in the usual balloon and comes back down;
+  the same at Pola de Lena.
+- **Water:** OpenStreetMap's Río Naredo and El Reguerón, the stretches within 200 m of the road
+  (`places.rivers`, built from `rivers` in the places file). The water sits on the ground and
+  never runs uphill.
+- **Masts:** the two `man_made=tower` nodes on the summit (`places.masts`,
+  `world/summitMasts.ts`). Their height in the game is its own; OpenStreetMap gives none.
+- **No tunnels.** OSM's one `tunnel=yes` way at 0.25 km is the railway crossing over the road
+  (`NOT_TUNNELS`). One bridge at 5.15 km.
+- No landmarks (huts, shrines) are mapped beside the road, so it is not in `landmarks.mjs`.
+- Towns from OpenStreetMap's buildings: Pola de Lena, Palaciós, Piedracea.
+- Scenery: beech woods and grazed limestone karst above about 1,300 m (`sceneryNote`). The road
+  is drawn 7.6 m wide like every road; the real upper road is narrower.
+
 ## Col du Galibier from Valloire
 
 Built with `node scripts/real-track/build.mjs galibier`. Same rules as Vršič, with these choices:

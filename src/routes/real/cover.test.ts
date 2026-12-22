@@ -28,6 +28,7 @@ const ROADS = [
   'gavia-ponte-di-legno',
   'madeleine-la-chambre',
   'tre-cime-misurina',
+  'gamoniteiro-pola-de-lena',
   'mangart-log-pod-mangartom',
 ];
 
