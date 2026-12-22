@@ -1219,7 +1219,10 @@ if (cfg.places) {
     const near = pts.map((p) => line.some((q, i) => i % 10 === 0 && Math.hypot(q.x - p.x, q.z - p.z) < 200));
     let run = [];
     const flush = () => {
-      if (run.length > 2) {
+      // A stream falling faster than 1 in 4 is a wooded gully from the road: drawn, it stood as a
+      // blue wall like a waterfall (Gamoniteiro km 5.7, Domen's brother, 2026-12-22).
+      const steep = run.length > 2 && Math.abs(ground(run[0]) - ground(run.at(-1))) > (run.length - 1) * 20 * 0.25;
+      if (run.length > 2 && !steep) {
         let level = Infinity;
         const w = r.kind === 'river' ? 11 : 2.5;
         rivers.push({ x: [], z: [], y: [], w: [] });

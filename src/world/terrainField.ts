@@ -1674,6 +1674,17 @@ export class TerrainField {
     return out;
   }
 
+  /** The widest grid's height at the nearest point it covers. */
+  private demEdgeAt(x: number, z: number): number {
+    const g = this.dem![this.dem!.length - 1];
+    const fx = Math.max(0, Math.min(g.w - 1.001, (x - g.x0) / g.cell));
+    const fz = Math.max(0, Math.min(g.h - 1.001, (z - g.z0) / g.cell));
+    const i = Math.floor(fz) * g.w + Math.floor(fx);
+    const tx = fx % 1;
+    const d = g.data;
+    return lerp(lerp(d[i], d[i + 1], tx), lerp(d[i + g.w], d[i + g.w + 1], tx), fz % 1) * (g.scale ?? 1);
+  }
+
   /** True when this road has real ground heights. */
   get hasDem(): boolean {
     return this.dem !== null;
@@ -1834,6 +1845,10 @@ export class TerrainField {
       // Real ground. Near the road it gives way to the road's own elevation so the
       // asphalt sits on a bench; low-poly facets come from a little noise.
       const real = this.demAt(x, z);
+      // Far out, where the real ground runs out (`demAt` fades at the grids' edge), the map goes on
+      // at the edge's own height. The made-up mountains stood there as a ring of sharp peaks, higher
+      // than anything real, on a climb with a big rise (Gamoniteiro, 2026-12-22).
+      if (real.w < 1) natural = lerp(natural, this.demEdgeAt(x, z) + hills + bumps, smoothstep(600, 2800, d));
       if (real.w > 0) {
         const far = smoothstep(40, 220, d);
         let ground = lerp(local, real.h, far);

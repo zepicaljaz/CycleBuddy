@@ -233,6 +233,8 @@ Built with `node scripts/real-track/build.mjs gamoniteiro`. Same rules as Vrši�
 - Scenery: beech woods and grazed limestone karst above about 1,300 m (`sceneryNote`). The road
   is drawn 7.6 m wide like every road; the real upper road is narrower.
 
+**Changes after the first ride (2026-12-22):** tracks side by side share one height (`levelBeside`) and one set of barriers outside them all; the crossing test compares both sides against one road sample (on a road ridden up and down it used to mix the two ways and lose a crossing). Palaciós and Piedracea have 6 and 5 houses OpenStreetMap does not map (`ADDED` in `buildings.mjs`). A stream falling faster than 1 in 4 is not drawn (it stood as a blue wall at km 5.7). Past the elevation data the ground goes on at the edge's height, on every real road: the generated mountains showed there as sharp peaks. The summit masts follow a photo (heights read off it).
+
 ## Monte Zoncolan from Ovaro
 
 Built with `node scripts/real-track/build.mjs zoncolan`. Same rules as Vršič, with these choices:

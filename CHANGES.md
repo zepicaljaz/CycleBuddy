@@ -6,6 +6,7 @@ releases.
 
 ## Unreleased
 
+- **Gamoniteiro after the first ride.** Level crossing tracks on one height with barriers outside them, more houses at Palaciós and Piedracea, no blue cascade at km 5.7, summit masts after a photo. On every road: the climb panel keeps one height, and real roads no longer show made-up peaks past the edge of their elevation data.
 - **Lagos de Covadonga on its real road** (`scripts/real-track/build.mjs`, `scripts/real-track/rivers.mjs`, `world/covadonga.ts`, `routes/real/climbs.json`). Soto de Cangas to Lago de la Ercina, 18.9 km from OpenStreetMap and back down the same road. Timed climb 11 km, 933 m, from the published profile. Both lakes, the rivers, the tunnel and two bridges, village houses, power lines, the basilica and the Santa Cueva chapel.
 - **Monte Zoncolan from Ovaro** on its real road (`scripts/real-track/build.mjs`, `routes/real/tracks/zoncolan-ovaro.json`): 9.87 km, 525 to 1,730 m, on the cols-cyclisme profile (about 21 % at the steepest), with the three tunnels below the summit, Ovaro, Lenzone and Liariis, the Degano and the side streams, and the road goes back down from a turnaround at the top. See `docs/REAL_ROADS.md`.
 - **Ski lifts** (`scripts/blender/skilift.py`, `world/skiLifts.ts`): chairlifts, cable cars and drag lifts where OpenStreetMap maps them beside a real road, tower by tower, with stations, sagging ropes and moving chairs and cabins. Zoncolan has eight.
