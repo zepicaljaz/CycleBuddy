@@ -48,7 +48,25 @@ export interface TreeHints {
   broadleaves?: string[];
 }
 
+/** Rock faces beside the road (world/crags.ts). */
+export interface CragSpec {
+  /** A face wherever the real ground rises steeply beside the road. */
+  auto?: boolean;
+  /** Set places with rock on both sides: metres along the route, face height, gap from the asphalt, overhang. */
+  gates?: { from: number; to: number; height: number; gap: number; overhang?: number; taper?: boolean; note?: string }[];
+}
+
 export interface SceneryDef {
+  /** The ground falls away from just past the verge as the real ground does, not from a wide flat shelf. */
+  tightVerge?: boolean;
+  /** Rock faces at the road's edge. */
+  crags?: CragSpec;
+  /** False: no generic cliff models or scree patches (the road has its own rock faces). */
+  cliffProps?: boolean;
+  /** Stretches (metres along the route) where most trees give way to low bushes. */
+  scrubSpans?: [number, number][];
+  /** A road passing under its own bridge goes through a masonry arch. */
+  underpassArch?: boolean;
   /** Height of procedural mountains around the road, metres. */
   mountainHeight: number;
   /** Multiplies tree and bush colours (r, g, b): Mallorca's dusty olive-grey pines, oaks and olives. */

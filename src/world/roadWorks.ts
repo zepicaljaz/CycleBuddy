@@ -598,6 +598,11 @@ function buildAbutments(route: Route, field: TerrainField, w: RoadWork, out: THR
     if (d < near) [under, near] = [i, d];
   }
   if (under < 0) return;
+  // With a masonry arch its faces and vault are the whole structure: no separate abutments.
+  if (field.scenery.underpassArch) {
+    buildKnotArch(route, field, w, under, out);
+    return;
+  }
   const s0 = under * ROUTE_DS;
   const soffit = mid[1] - DECK;
   const face = ROAD_HALF_WIDTH + 1.4;
@@ -639,6 +644,117 @@ function buildAbutments(route: Route, field: TerrainField, w: RoadWork, out: THR
       m.quad(at(route, s0 + a, side * face, ha), at(route, s0 + a, side * back, ha), at(route, s0 + b, side * back, hb), at(route, s0 + b, side * face, hb), [0, 1, 0], cap);
       m.quad(at(route, s0 + a, side * back, -0.8), at(route, s0 + a, side * back, ha), at(route, s0 + b, side * back, hb), at(route, s0 + b, side * back, -0.8), [-toward[0], 0, -toward[2]], stone[1]);
     }
+  }
+  if (!m.empty) out.push(m.mesh(material('rough')));
+}
+
+/**
+ * The masonry arch of a knot (SceneryDef.underpassArch, the Nus de sa Corbata): a rubble wall
+ * along each edge of the upper road with a round opening over the lower one, a dressed stone
+ * ring and frame round it, a coping on top and the barrel vault between the two faces.
+ */
+function buildKnotArch(route: Route, field: TerrainField, w: RoadWork, under: number, out: THREE.Object3D[]): void {
+  const sUp = (w.from + w.to) / 2;
+  const top = at(route, sUp, 0, 0);
+  const low = at(route, under * ROUTE_DS, 0, 0);
+  const tx = route.tx[under], tz = route.tz[under];
+  // Sideways from the lower road.
+  const across = (p: V) => -tz * (p[0] - low[0]) + tx * (p[2] - low[2]);
+  const R = ROAD_HALF_WIDTH + 1.4;
+  const spring = Math.max(1.2, top[1] - low[1] - DECK - 0.7 - R);
+  const arch = (q: number) => low[1] + spring + Math.sqrt(Math.max(0, R * R - q * q));
+  const rubble = [0xb09c78, 0x9c8a68, 0xbdaa85, 0x8b7a5c, 0xa6936f].map((c) => new THREE.Color(c));
+  const dressed = [0xcdb88f, 0xbfa97e].map((c) => new THREE.Color(c));
+  const coping = new THREE.Color(0xd3c7ab);
+  const m = new Mesher(top[0], top[2]);
+  const WING = 22;
+  const faces: V[][] = [];
+  for (const side of [-1, 1]) {
+    // A hand's width proud of the deck's own side, so the two never flicker through each other.
+    const p = (t: number, y: number, proud = 0.07): V => {
+      const q = at(route, sUp + t, side * (DECK_HALF + proud), 0);
+      return [q[0], y, q[2]];
+    };
+    const outward = (t: number): V => {
+      const a = p(t, 0), c = at(route, sUp + t, 0, 0);
+      return [a[0] - c[0], 0, a[2] - c[2]];
+    };
+    // Where the lower road's centre line passes under this face.
+    let mid = 0;
+    for (let t = -WING; t <= WING; t += 0.25) if (Math.abs(across(p(t, 0))) < Math.abs(across(p(mid, 0)))) mid = t;
+    /** The point along this face at `q` metres sideways of the lower road. */
+    const tAt = (q: number) => {
+      let best = mid;
+      for (let t = mid - 14; t <= mid + 14; t += 0.1) if (Math.abs(across(p(t, 0)) - q) < Math.abs(across(p(best, 0)) - q)) best = t;
+      return best;
+    };
+    const st = stations(mid - WING, mid + WING, 0.6);
+    const crest = (t: number) => at(route, sUp + t, 0, 0)[1] + PARAPET_H - 0.25 * smoothstep(8, WING, Math.abs(t - mid));
+    for (let i = 1; i < st.length; i++) {
+      const a = st[i - 1], b = st[i];
+      const foot = (t: number) => {
+        const q = across(p(t, 0));
+        if (Math.abs(q) < R) return arch(q);
+        const g = p(t, 0);
+        return Math.min(crest(t) - 0.6, field.heightAt(g[0], g[2]) - 1.2, low[1] - 0.8);
+      };
+      const fa = foot(a), fb = foot(b);
+      const courses = Math.max(1, Math.round(Math.max(crest(a) - fa, crest(b) - fb) / 0.55));
+      for (let k = 0; k < courses; k++) {
+        const color = rubble[Math.floor(hash(i * 11 + k, side + 3) * rubble.length)];
+        const y = (t: number, f: number, n: number) => f + ((crest(t) - f) * n) / courses;
+        m.quad(p(a, y(a, fa, k)), p(a, y(a, fa, k + 1)), p(b, y(b, fb, k + 1)), p(b, y(b, fb, k)), outward(a), color);
+      }
+      // The coping along the top.
+      m.quad(p(a, crest(a), 0.18), p(a, crest(a) + 0.22, 0.18), p(b, crest(b) + 0.22, 0.18), p(b, crest(b), 0.18), outward(a), coping);
+      m.quad(p(a, crest(a) + 0.22, 0.18), p(a, crest(a) + 0.22, -PARAPET_T), p(b, crest(b) + 0.22, -PARAPET_T), p(b, crest(b) + 0.22, 0.18), [0, 1, 0], coping);
+    }
+    // The dressed frame: a pilaster each side of the opening.
+    for (const q of [-(R + 1.1), R + 1.1]) {
+      const t = tAt(q), a = t - 0.45, b = t + 0.45;
+      const y0 = low[1] - 0.8, y1 = crest(t) + 0.5;
+      for (let y = y0, k = 0; y < y1; y += 0.6, k++) {
+        const h = Math.min(y + 0.56, y1);
+        m.quad(p(a, y, 0.22), p(a, h, 0.22), p(b, h, 0.22), p(b, y, 0.22), outward(t), dressed[k % 2]);
+      }
+      for (const [edge, dir] of [[a, -1], [b, 1]] as const) {
+        const d = p(edge + dir, 0), c = p(edge, 0);
+        m.quad(p(edge, y0, 0.22), p(edge, y1, 0.22), p(edge, y1), p(edge, y0), [d[0] - c[0], 0, d[2] - c[2]], dressed[1]);
+      }
+      m.quad(p(a, y1, 0.22), p(b, y1, 0.22), p(b, y1), p(a, y1), [0, 1, 0], coping);
+    }
+    // The ring of voussoirs, with a taller keystone.
+    const STONES = 19;
+    for (let k = 0; k < STONES; k++) {
+      const a = (k / STONES) * Math.PI + 0.012, b = ((k + 1) / STONES) * Math.PI - 0.012;
+      const v = (th: number, r: number) => p(tAt(-Math.cos(th) * r), low[1] + spring + Math.sin(th) * r, 0.16);
+      const r1 = R + (k === (STONES - 1) / 2 ? 1.1 : 0.75);
+      m.quad(v(a, R), v(a, r1), v(b, r1), v(b, R), outward(mid), dressed[k % 2]);
+    }
+    // Jambs below the ring.
+    for (const q of [-R, R]) {
+      const t = tAt(q), t2 = tAt(q + Math.sign(q) * 0.75);
+      m.quad(p(t, low[1] - 0.8, 0.16), p(t, low[1] + spring, 0.16), p(t2, low[1] + spring, 0.16), p(t2, low[1] - 0.8, 0.16), outward(mid), dressed[1]);
+    }
+    // The opening's outline, for the vault.
+    const ring: V[] = [p(tAt(-R), low[1] - 0.8)];
+    for (let k = 0; k <= STONES; k++) {
+      const q = -Math.cos((k / STONES) * Math.PI) * R;
+      ring.push(p(tAt(q), arch(q)));
+    }
+    ring.push(p(tAt(R), low[1] - 0.8));
+    faces.push(ring);
+  }
+  // The vault: each face's opening joined to the other's, matched by side of the lower road.
+  const [a, b] = faces;
+  const other = across(a[0]) * across(b[0]) > 0 ? b : [...b].reverse();
+  for (let k = 1; k < a.length; k++) {
+    const mx = (a[k][0] + a[k - 1][0] + other[k][0] + other[k - 1][0]) / 4;
+    const my = (a[k][1] + a[k - 1][1]) / 2;
+    const mz = (a[k][2] + a[k - 1][2] + other[k][2] + other[k - 1][2]) / 4;
+    const along = tx * (mx - low[0]) + tz * (mz - low[2]);
+    const inward: V = [low[0] + tx * along - mx, low[1] + spring - my, low[2] + tz * along - mz];
+    m.quad(a[k - 1], a[k], other[k], other[k - 1], inward, rubble[k % rubble.length]);
   }
   if (!m.empty) out.push(m.mesh(material('rough')));
 }

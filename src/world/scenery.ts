@@ -34,6 +34,7 @@ import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 import { textTexture } from './textures';
 import { countrysideOf, realSignStyle } from '../routes/countryside';
 import { hasRealObjects, realObjectsOf } from '../routes/real/objects';
+import { buildCrags, planCrags } from './crags';
 import { DesertRocks, planDesertRocks } from './desertRocks';
 import { Fields, planFields } from './fields';
 import { Hayracks, planHayracks } from './hayracks';
@@ -198,6 +199,12 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   for (let i = 0; i < wallCircles.length; i += 3) props.clearing(wallCircles[i], wallCircles[i + 1], wallCircles[i + 2]);
   const views = portalViews(route, field);
   for (let i = 0; i < views.length; i += 3) props.clearing(views[i], views[i + 1], views[i + 2]);
+  // Rock faces at the road's edge: nothing grows in them and they need no rail.
+  const spec = route.def.scenery.crags;
+  const crags = spec && !corridor ? planCrags(route, field, spec, (s) => coversTown(towns, s, 25)) : null;
+  if (crags) {
+    for (let i = 0; i < crags.clearings.length; i += 3) props.clearing(crags.clearings[i], crags.clearings[i + 1], crags.clearings[i + 2]);
+  }
   const stones = wallStones(route.def);
   const tint = new ChunkBuilder(field, route.def.seed);
   const stonework = buildRetainingWalls(walls, (x, y, z) => tint.faceColor(x, y, z, 1, 1, 0.5), (bend) => stoneOf(stones, bend, route.def.seed));
@@ -222,6 +229,10 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   if (furniture) {
     for (const si of [0, 1]) for (let i = 0; i < route.count; i++) if (furniture.walls[si][i]) roadside[si][i] = 0;
   }
+  if (crags) {
+    for (const si of [0, 1]) for (let i = 0; i < route.count; i++) if (crags.covered[si][i]) roadside[si][i] = 0;
+    group.add(buildCrags(route, field, crags));
+  }
   const fences = buildFences(route, field, junctions, towns, roadside);
   const roadsideFences = buildRoadsideFences(route, field, junctions, towns, roadside, site?.openings);
   group.add(fences, roadsideFences);
@@ -229,7 +240,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   if (furniture) {
     group.add(furniture.group);
     group.add(buildArches(route, field));
-    group.add(buildCrowds(route, junctions));
+    // No crowd barriers where the summit is a narrow rock cutting.
+    if (!crags) group.add(buildCrowds(route, junctions));
   }
   group.add(buildMappedPlaces(route, field, site));
   const antenna = ventouxAntennaGroup(route, field);

@@ -153,7 +153,8 @@ const BRICK_HAIRPIN_REGIONS = new Set(['limestone', 'desert']);
 /** Limestone (with the grassland loops in it) and desert climbs get a stone wall on hairpins. The other landscapes get a metal rail. */
 export function climbHairpinFence(routeId: string): 'metal' | 'stone' {
   const region = RIDE_REGIONS.find((item) => item.routes.includes(routeId));
-  return region && BRICK_HAIRPIN_REGIONS.has(region.id) ? 'stone' : 'metal';
+  // Sa Calobra's bends have stone walls, not metal rails.
+  return routeId === 'sa-calobra' || (region && BRICK_HAIRPIN_REGIONS.has(region.id)) ? 'stone' : 'metal';
 }
 
 /** A Free ride category (a landscape, Real climbs or Real routes) from its sub-link slug. */

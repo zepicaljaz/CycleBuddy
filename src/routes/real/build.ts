@@ -310,6 +310,11 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
       openAlong: c.openAlong,
       rockTone: c.rockTone,
       foliageTint: c.foliageTint,
+      crags: c.crags,
+      tightVerge: c.tightVerge,
+      cliffProps: c.cliffProps,
+      scrubSpans: c.scrubSpans,
+      underpassArch: c.underpassArch,
       trees: c.trees,
     },
     towns: places.map((place) => {
@@ -320,6 +325,7 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
     }),
     track: t,
     works: REAL_WORKS.get(c.id)?.works,
+    roadside: c.roadside,
   };
 }
 

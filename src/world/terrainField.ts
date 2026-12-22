@@ -155,6 +155,8 @@ interface Underpass {
   cx: number;
   cz: number;
   pts: Float32Array;
+  /** Road samples (x, z) higher up: the deck and the road it carries. */
+  high: Float32Array;
 }
 
 /** The road under a bridge must be this far below the deck to count as passing under it. */
@@ -1863,6 +1865,8 @@ export class TerrainField {
 
   private rawHeightAt(x: number, z: number): number {
     const sc = this.scenery;
+    // Not round a tunnel: its mountain is shaped with the wide shelf and rock cut.
+    const tight = !!sc.tightVerge && !(this.masses.length && this.nearMass(x, z));
     const f = this.fine(x, z);
     let d = this.blendDistance(f.d, x, z);
     let roadElev = f.elev;
@@ -1915,7 +1919,10 @@ export class TerrainField {
         // Not in a town: its houses stand on the bench. The town's share of the nearby road
         // (any leg of it) turns both off smoothly.
         const rel = (real.h - f.under) * (1 - Math.min(1, f.town * 4));
-        if (rel < 0) ground += rel * smoothstep(ROAD_HALF_WIDTH + 8, 60, d) * (1 - far);
+        if (rel < 0) {
+          const fall = tight ? smoothstep(ROAD_HALF_WIDTH + 1.5, ROAD_HALF_WIDTH + 18, d) : smoothstep(ROAD_HALF_WIDTH + 8, 60, d);
+          ground += rel * fall * (1 - far);
+        }
         else if (rel > 0) ground += rel * smoothstep(ROAD_HALF_WIDTH + 4, 45, d) * (1 - far);
         const facets = noise.fbm(x / 160, z / 160, 2) * 4 * smoothstep(20, 140, d);
         natural = lerp(natural, ground + facets + bumps, real.w);
@@ -1933,7 +1940,8 @@ export class TerrainField {
     let shaped = natural;
     // The cut blended across the carriageways in range, faded out by the exact distance
     // (roadCut's 2 m cache would turn a fade into stairs).
-    const cutNear = roadI >= 0 ? this.roadCut(x, z) : 0;
+    // A tight verge has no wide rock bench: its rock stands at the road (world/crags.ts).
+    const cutNear = roadI >= 0 && !tight ? this.roadCut(x, z) : 0;
     const cutFade = 1 - smoothstep(CUT_FADE, CUT_FADE_END, d);
     const cut = cutNear * cutFade;
     // The near terrain grid is 8 m. The bank has to start far enough out that a
@@ -1968,7 +1976,7 @@ export class TerrainField {
       }
     }
 
-    const shoulder = cut > 0.05 ? clear + 4 : ROAD_HALF_WIDTH + 24;
+    const shoulder = cut > 0.05 ? clear + 4 : ROAD_HALF_WIDTH + (tight ? 9 : 24);
     const blendStart = cut > 0.05 ? clear : ROAD_HALF_WIDTH + 1.2;
     const w = smoothstep(blendStart, shoulder, d);
     let h = lerp(roadElev - 0.3, shaped, w);
@@ -2440,7 +2448,11 @@ export class TerrainField {
       for (let i = 0; i < this.n; i++) {
         if (under(i) && Math.hypot(this.rx[i] - g.cx, this.rz[i] - g.cz) < UNDER_REACH) pts.push(this.rx[i], this.ry[i], this.rz[i]);
       }
-      out.push({ cx: g.cx, cz: g.cz, pts: Float32Array.from(pts) });
+      const high: number[] = [];
+      for (let i = 0; i < this.n; i++) {
+        if (!under(i) && Math.hypot(this.rx[i] - g.cx, this.rz[i] - g.cz) < UNDER_REACH + 8) high.push(this.rx[i], this.rz[i]);
+      }
+      out.push({ cx: g.cx, cz: g.cz, pts: Float32Array.from(pts), high: Float32Array.from(high) });
     }
     return out;
   }
@@ -2450,6 +2462,12 @@ export class TerrainField {
    * often the deck as the road below it, so the ground there is set by the road below: flat
    * under its width, no pit beside it, and free to rise to the abutments further out.
    */
+  /** The road's point at sample `i` (clamped to the route). */
+  roadPoint(i: number): { x: number; z: number } {
+    const k = Math.max(0, Math.min(this.n - 1, i));
+    return { x: this.rx[k], z: this.rz[k] };
+  }
+
   private underOwnBridge(x: number, z: number, h: number): number {
     for (const u of this.underpasses) {
       if (Math.abs(x - u.cx) > UNDER_REACH || Math.abs(z - u.cz) > UNDER_REACH) continue;
@@ -2465,7 +2483,17 @@ export class TerrainField {
       // Fades back to the ground as it was toward the edge of the reach.
       const w = 1 - smoothstep(UNDER_REACH * 0.6, UNDER_REACH, Math.hypot(x - u.cx, z - u.cz));
       if (w <= 0 || near > 14) continue;
-      if (near <= ROAD_HALF_WIDTH + 1.4) return lerp(h, floor, w);
+      // Flat out past the walls (ROAD_HALF_WIDTH + 1.4), so no ground triangle leans into the arch.
+      if (near <= ROAD_HALF_WIDTH + 3) return lerp(h, floor, w);
+      // An arch's long wings stand along the upper road's edges: no earth bank in front of them.
+      if (this.scenery.underpassArch) {
+        let up = Infinity;
+        for (let k = 0; k < u.high.length; k += 2) up = Math.min(up, Math.hypot(x - u.high[k], z - u.high[k + 1]));
+        // Under the deck's own width the walls hide the ground, so it may already fall there.
+        const clear = smoothstep(1, 2.5, up);
+        const cap = floor + 0.8 + Math.max(0, near - 10) * 0.9;
+        if (h > cap) h = lerp(h, cap, clear * w);
+      }
       const lowest = floor - Math.max(0, near - 8) * 0.9;
       if (h < lowest) h = lerp(h, lowest, w);
     }

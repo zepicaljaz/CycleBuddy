@@ -579,6 +579,11 @@ const CONFIGS = {
     lotMaxDistance: 25,
     // The lots inside the knot and in the tight bends below sit between two levels of road.
     lotMaxSpread: 8,
+    // No car park at the pass: the road goes through its rock cutting there.
+    noLotAtSummit: 200,
+    // The mountains near the road from Spain's 5 m model, on a 10 m grid: the 30 m tiles
+    // flattened the gorge and the rock faces beside the road.
+    fine: { km: 1.5, cell: 10, lidar: 'ign-es' },
     // The sea at the port, from the OpenStreetMap coastline.
     sea: 'Mediterranean',
     towns: [{ name: 'Sa Calobra', fromM: 0, toM: 600 }],
@@ -1234,6 +1239,13 @@ if (cfg.places) {
     }
     // A lot between two levels of road (inside a loop or a hairpin) is paved at one of them and
     // tears the ground at the other: with `lotMaxSpread` it is left out.
+    if (cfg.noLotAtSummit != null) {
+      const top = toXZ(cfg.summit);
+      if (ringDistance(top.x, top.z, ring) < cfg.noLotAtSummit) {
+        console.log(`lot ${lot.name}: at the summit, left out`);
+        continue;
+      }
+    }
     if (cfg.lotMaxSpread != null) {
       const near = [];
       for (let i = 0; i < line.length; i += 2) if (ringDistance(line[i].x, line[i].z, ring) < 20) near.push(y[i]);

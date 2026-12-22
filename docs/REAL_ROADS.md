@@ -605,13 +605,20 @@ Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, w
 - **The knot (Nus de sa Corbata).** The road turns round and passes under its own 13 m bridge,
   about 540 m below the pass; the two are 10 m apart in height. The nearest road in plan is as
   often the deck as the road below, so `TerrainField.underOwnBridge` sets the ground there by
-  the road below, and `buildAbutments` (`roadWorks.ts`) walls it in stone. Both apply to any
-  road that passes under one of its own bridges. Test: the Sa Calobra block in `track.test.ts`.
-- Car parks between two road levels more than 8 m apart are left out (`lotMaxSpread`): the two
-  inside the knot and Sa Volta Llarga tore the ground.
+  the road below. With `underpassArch`, `buildKnotArch` (`roadWorks.ts`) draws the masonry
+  arch and its long wing walls, and no earth bank is left in front of them.
+- The near terrain is MDT05 on a 10 m grid within 1.5 km (`fine`). The road's gradient is
+  still the published profile.
+- Car parks between two road levels more than 8 m apart are left out (`lotMaxSpread`), and any
+  at the pass (`noLotAtSummit`).
+- **Rock at the road** (`crags`, `world/crags.ts`): a face wherever the survey rises steeply
+  beside the road, and two set gates: sa Bretxa (OpenStreetMap node, 2.67 km) and the cutting
+  at the Coll dels Reis. `tightVerge` lets the ground fall from just past the verge, not from
+  a 28 m shelf. `cliffProps: false` drops the generic cliff models and scree patches.
+- Also: timber rail on the drops (`roadside`), stone rather than metal on the bends, bushes
+  instead of most trees from 4.9 to 6.1 km (`scrubSpans`), no summit crowd barriers.
 - Ground: `mediterranean` with `limestone` rock, as on the Sóller and Valldemossa real route.
 - Land cover: OpenStreetMap and ESA WorldCover.
-
 
 ## Corners: no elbows
 

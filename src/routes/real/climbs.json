@@ -834,6 +834,20 @@
       ]
     },
     "sceneryNote": "Scenery hints, not measured: bare limestone with rosemary and juniper up high; \"As you get further down, the vegetation grows denser, with centuries-old olive trees giving way to Aleppo pines and carob trees\". https://www.en-vols.com/en/getaways/travel/mallorca-sa-calobra-spain/ . Tree models: Aleppo pine; holm oak stands in for the dark evergreen olive, carob and holm oak of the Tramuntana. Ground and rock as on the Sóller and Valldemossa real route: dry Mediterranean ground, grey limestone (Govern de les Illes Balears, geology of Mallorca), no snowline in play.",
+    "cliffProps": false,
+    "tightVerge": true,
+    "crags": {
+      "auto": true,
+      "gates": [
+        {"from": 2654, "to": 2694, "height": 17, "gap": 0.9, "overhang": 1.4, "note": "Sa Bretxa, OpenStreetMap"},
+        {"from": 9986, "to": 10050, "height": 5.5, "gap": 1.5, "taper": true, "note": "the cutting at the Coll dels Reis"}
+      ]
+    },
+    "scrubSpans": [[4900, 6100]],
+    "underpassArch": true,
+    "roadside": [
+      {"from": 0, "to": 10200, "kind": "wood", "side": 0, "valley": true, "note": "timber rail along the drops"}
+    ],
     "biome": "mediterranean",
     "rockTone": "limestone",
     "treeline": 1800,

@@ -1,4 +1,4 @@
-import type { Biome, RockTone, TreeHints } from '../types';
+import type { Biome, RockTone, TreeHints, CragSpec, RoadsideRun } from '../types';
 
 /**
  * A real, named climb. The profile is the published average gradient of each
@@ -62,6 +62,13 @@ export interface RealClimb {
   rockTone?: RockTone;
   /** Multiplies tree and bush colours (Mallorca's dusty greens). */
   foliageTint?: [number, number, number];
+  /** Rock faces, cliff models, bushy stretches, the arch under a knot, and barriers: see SceneryDef and RoadsideRun. */
+  crags?: CragSpec;
+  tightVerge?: boolean;
+  cliffProps?: boolean;
+  scrubSpans?: [number, number][];
+  underpassArch?: boolean;
+  roadside?: RoadsideRun[];
   /** Tree models for this road (conifers: slot 0, broadleaves: slot 1). Source the species in sceneryNote. */
   trees?: TreeHints;
   /** Metres from the start of the road where the verge is open ground. */
