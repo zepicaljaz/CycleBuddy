@@ -50,8 +50,12 @@ export interface TreeHints {
 
 /** Rock faces beside the road (world/crags.ts). */
 export interface CragSpec {
-  /** A face wherever the real ground rises steeply beside the road. */
-  auto?: boolean;
+  /**
+   * Faces where the survey and the map say rock stands (scripts/real-track/crags.mjs, routes/real/crags.json):
+   * from `from` metres along the route, on `side` (-1 left of travel, 1 right), a height every `step` metres.
+   */
+  faces?: { from: number; side: number; h: number[] }[];
+  step?: number;
   /** Set places with rock on both sides: metres along the route, face height, gap from the asphalt, overhang. */
   gates?: { from: number; to: number; height: number; gap: number; overhang?: number; taper?: boolean; note?: string }[];
 }

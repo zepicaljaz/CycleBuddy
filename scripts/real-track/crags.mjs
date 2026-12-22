@@ -1,0 +1,125 @@
+// Where rock really stands beside a real road, for world/crags.ts: the slope beside it from the
+// national 5 m survey (MDT05) and the cliffs OpenStreetMap maps. Every 5 m of the climb and each
+// side: a face only where the ground rises steeply from the verge, as high as that rise, none on
+// the inside of a hairpin, smoothed along the road and tapered out at both ends.
+//   node scripts/real-track/crags.mjs sa-calobra
+// Out: src/routes/real/crags.json. Data: data/osm/<id>-walls.json (cliffs and walls, Overpass).
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { projection } from './geo.mjs';
+import { roadHeights } from './roadheight.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+/** The climb's length on the road, metres, and the survey to read. */
+const CONFIGS = { 'sa-calobra': { climb: 10030, lidar: 'ign-es' } };
+const id = process.argv[2];
+const cfg = CONFIGS[id];
+if (!cfg) throw new Error(`unknown road ${id}; one of ${Object.keys(CONFIGS)}`);
+const read = (p) => JSON.parse(fs.readFileSync(path.join(ROOT, p), 'utf8'));
+const t = read(`src/routes/real/tracks/${id}.json`);
+const { toXZ, toLL } = projection(t.origin.lat, t.origin.lon);
+const d = [0];
+for (let i = 1; i < t.x.length; i++) d.push(d[i - 1] + Math.hypot(t.x[i] - t.x[i - 1], t.z[i] - t.z[i - 1]));
+const at = (s) => { let i = 1; while (i < d.length - 1 && d[i] < s) i++; const f = (s - d[i - 1]) / (d[i] - d[i - 1] || 1); return { x: t.x[i - 1] + (t.x[i] - t.x[i - 1]) * f, z: t.z[i - 1] + (t.z[i] - t.z[i - 1]) * f }; };
+const STEP = 5, END = cfg.climb, LATS = [0, 6, 8, 11, 16];
+const st = [], pts = [];
+for (let s = 0; s <= END; s += STEP) {
+  const p = at(s), a = at(Math.max(0, s - 6)), b = at(s + 6);
+  const l = Math.hypot(b.x - a.x, b.z - a.z) || 1, tx = (b.x - a.x) / l, tz = (b.z - a.z) / l;
+  st.push({ s, ...p, tx, tz });
+  for (const side of [-1, 1]) for (const lat of LATS) { const ll = toLL(p.x - tz * side * lat, p.z + tx * side * lat); pts.push([ll.lon, ll.lat]); }
+}
+const h = await roadHeights(cfg.lidar, pts, path.join(ROOT, 'data/dem-cache'));
+const osm = read(`data/osm/${id}-walls.json`).elements;
+const segs = [];
+for (const e of osm) {
+  const k = e.tags?.natural === 'cliff' ? 'cliff' : e.tags?.barrier === 'retaining_wall' ? 'wall' : null;
+  if (!k || !e.geometry) continue;
+  const g = e.geometry.map(toXZ);
+  for (let i = 1; i < g.length; i++) segs.push({ k, a: g[i - 1], b: g[i] });
+}
+/** Distance along the ray from p (unit n) to the segment, or Infinity. */
+const ray = (p, nx, nz, { a, b }) => {
+  const ex = b.x - a.x, ez = b.z - a.z, den = nx * ez - nz * ex;
+  if (Math.abs(den) < 1e-6) return Infinity;
+  const r = ((a.x - p.x) * ez - (a.z - p.z) * ex) / den, u = ((a.x - p.x) * nz - (a.z - p.z) * nx) / den;
+  return r > 0 && u >= 0 && u <= 1 ? r : Infinity;
+};
+let k = 0;
+const out = st.map((p) => {
+  const row = { s: p.s };
+  for (const side of [-1, 1]) {
+    const v = LATS.map(() => h[k++]);
+    const rise = v.map((z) => +(z - v[0]).toFixed(1));
+    const near = { cliff: Infinity, wall: Infinity };
+    for (const q of segs) near[q.k] = Math.min(near[q.k], ray(p, -p.tz * side, p.tx * side, q));
+    row[side < 0 ? 'L' : 'R'] = { rise: rise.slice(1), cliff: near.cliff < 20 ? +near.cliff.toFixed(1) : null, wall: near.wall < 14 ? +near.wall.toFixed(1) : null };
+  }
+  return row;
+});
+
+// ---------------------------------------------------------------- hairpins
+/** Heading change from 25 m before to 25 m after, radians, signed (positive turns toward side +1). */
+const turn = out.map((_, i) => {
+  const a = st[Math.max(0, i - 5)], b = st[Math.min(st.length - 1, i + 5)];
+  return Math.atan2(a.tx * b.tz - a.tz * b.tx, a.tx * b.tx + a.tz * b.tz);
+});
+const HAIRPIN = (100 * Math.PI) / 180;
+/** Inside a hairpin, and 10 m either side of it. */
+const inside = (i, side) => {
+  for (let k = -4; k <= 4; k++) if ((turn[i + k] ?? 0) * side > HAIRPIN) return true;
+  return false;
+};
+
+// ---------------------------------------------------------------- faces
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const smooth = (a, n) => a.map((_, i) => {
+  let sum = 0, w = 0;
+  for (let k = -n; k <= n; k++) {
+    if (a[i + k] === undefined) continue;
+    const g = n + 1 - Math.abs(k);
+    sum += a[i + k] * g;
+    w += g;
+  }
+  return sum / w;
+});
+const faces = [];
+let covered = 0;
+for (const side of [-1, 1]) {
+  let h = out.map((r, i) => {
+    const o = side < 0 ? r.L : r.R;
+    const [, r8, r11, r16] = o.rise;
+    const mapped = o.cliff !== null && o.cliff < 12;
+    if (inside(i, side) || r8 < (mapped ? 2.5 : 4.6)) return 0;
+    return mapped ? clamp(Math.max(r11, r16 * 0.75) * 0.9, 2.5, 15) : clamp(r11 * 0.8, 2, 9);
+  });
+  // A short break in a face is bridged; then the line is eased along the road.
+  h = h.map((v, i) => {
+    if (v || inside(i, side)) return v;
+    const before = [1, 2, 3].map((k) => h[i - k]).find((x) => x), after = [1, 2, 3].map((k) => h[i + k]).find((x) => x);
+    return before && after ? (before + after) / 2 : 0;
+  });
+  const on = h.map((v) => v > 0);
+  const eased = smooth(h, 3);
+  h = eased.map((v, i) => (on[i] ? v : 0));
+  // Stubs shorter than 25 m are dropped; each end runs down over 30 m.
+  for (let i = 0; i < h.length; ) {
+    if (!h[i]) { i++; continue; }
+    let j = i;
+    while (j < h.length && h[j]) j++;
+    if (j - i >= 5) {
+      const run = h.slice(i, j).map((v, k) => v * ([0.15, 0.3, 0.45, 0.6, 0.75, 0.9][Math.min(k, j - i - 1 - k)] ?? 1));
+      faces.push({ from: st[i].s, side, h: run.map((v) => +v.toFixed(1)) });
+      covered += (j - i) * STEP;
+    }
+    i = j;
+  }
+}
+faces.sort((a, b) => a.from - b.from || a.side - b.side);
+const file = 'src/routes/real/crags.json';
+const all = fs.existsSync(path.join(ROOT, file)) ? read(file) : {};
+all[id] = { source: 'MDT05 © Instituto Geográfico Nacional (CC BY 4.0); cliffs © OpenStreetMap contributors (ODbL).', step: STEP, faces };
+fs.writeFileSync(path.join(ROOT, file), JSON.stringify(all) + '\n');
+const tall = faces.flatMap((f) => f.h).sort((a, b) => a - b);
+console.log(`${id}: ${faces.length} faces, ${(covered / 1000).toFixed(2)} km of side faced (of ${((2 * cfg.climb) / 1000).toFixed(1)} km), height median ${tall[tall.length >> 1]}, 90 % ${tall[(tall.length * 0.9) | 0]}, max ${tall[tall.length - 1]}`);

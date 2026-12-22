@@ -618,10 +618,17 @@ Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, w
   still the published profile.
 - Car parks between two road levels more than 8 m apart are left out (`lotMaxSpread`), and any
   at the pass (`noLotAtSummit`).
-- **Rock at the road** (`crags`, `world/crags.ts`): a face wherever the survey rises steeply
-  beside the road (the ground rises behind each, so it is the hillside's own edge, never a slab standing alone), and two set gates: sa Bretxa (OpenStreetMap node, 2.67 km) and the cutting
-  at the Coll dels Reis. Signs move in front of the rock; walls, fences, props and buildings
-  are left out where it stands (`TerrainField.inCrag`). `tightVerge` lets the ground fall from just past the verge, not from
+- **Rock at the road** (`crags`, `world/crags.ts`): placed from measurements, not by a rule in
+  the game. `node scripts/real-track/crags.mjs sa-calobra` reads MDT05 beside the road every
+  5 m on each side, and the cliffs OpenStreetMap maps (`data/osm/sa-calobra-walls.json`). A face
+  stands only where the ground rises 4.6 m or more 4 m from the edge (2.5 m beside a mapped
+  cliff), as high as the slope behind it, never inside a hairpin (or within 20 m of one),
+  smoothed along the road and tapered over 30 m at each end: about 2.8 km of roadside, median
+  5.5 m, at most 15 m (`routes/real/crags.json`). Two set gates stand as well: sa Bretxa
+  (OpenStreetMap node, 2.67 km) and the cutting at the Coll dels Reis. The ground rises behind
+  each face, so it is the hillside's own edge. Signs move in front of the rock; walls, fences,
+  props and buildings are left out where it stands (`TerrainField.inCrag`).
+  `tightVerge` lets the ground fall from just past the verge, not from
   a 28 m shelf. `cliffProps: false` drops the generic cliff models and scree patches.
 - Also: timber rail on the drops (`roadside`), stone rather than metal on the bends, bushes
   instead of most trees from 4.9 to 6.1 km (`scrubSpans`), no summit crowd barriers.

@@ -5,6 +5,8 @@ import { REAL_CLIMBS } from './data';
 import type { RealClimb, RealStage, StagePoint } from './types';
 import TRACK_INDEX from './trackIndex.json';
 import { kmPieces, piecesGain, piecesToGrades, type GradePiece } from '../grades';
+import measuredCrags from './crags.json';
+import type { CragSpec } from '../types';
 
 export { kmPieces, piecesGain, piecesToGrades, type GradePiece };
 
@@ -232,6 +234,9 @@ export function realRoadClimbs(): RealClimb[] {
   return REAL_CLIMBS.filter((c) => TRACK_LOADERS.has(c.id)).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Rock faces measured off the survey, by climb (scripts/real-track/crags.mjs). */
+const MEASURED_CRAGS: Record<string, Pick<CragSpec, 'faces' | 'step'>> = measuredCrags;
+
 /** Difficulty of a climb on its real road, without its track (the list shows it before tracks arrive). */
 export function realRoadDifficulty(c: RealClimb): Difficulty {
   return difficultyFor(c.summitElevation - c.startElevation);
@@ -310,7 +315,7 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
       openAlong: c.openAlong,
       rockTone: c.rockTone,
       foliageTint: c.foliageTint,
-      crags: c.crags,
+      crags: c.crags && { ...c.crags, ...MEASURED_CRAGS[c.id] },
       tightVerge: c.tightVerge,
       cliffProps: c.cliffProps,
       scrubSpans: c.scrubSpans,

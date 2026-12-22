@@ -837,7 +837,6 @@
     "cliffProps": false,
     "tightVerge": true,
     "crags": {
-      "auto": true,
       "gates": [
         {"from": 2654, "to": 2694, "height": 17, "gap": 0.9, "overhang": 1.4, "note": "Sa Bretxa, OpenStreetMap"},
         {"from": 9986, "to": 10050, "height": 5.5, "gap": 1.5, "taper": true, "note": "the cutting at the Coll dels Reis"}

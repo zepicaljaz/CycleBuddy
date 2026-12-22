@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ROUTE_DS, type Route } from '../routes/route';
-import { LandCover, type CragSpec } from '../routes/types';
+import { type CragSpec } from '../routes/types';
 import { smoothstep } from '../util/math';
 import { keepShared } from './materials';
 import { skyLit } from './skyLight';
@@ -10,8 +10,8 @@ import { CRAG_STRIDE, ROAD_HALF_WIDTH, type TerrainField } from './terrainField'
 /**
  * Rock faces standing right beside the road (SceneryDef.crags). Each is a jagged face of its own
  * mesh, like the retaining walls, and the hillside belongs to it: the ground rises behind the
- * face (TerrainField.setCrags) and the face's top is draped onto it in the ground's colours. `auto`
- * puts one wherever the real ground (the near DEM) rises steeply beside the road; a `gate` is a
+ * face (TerrainField.setCrags) and the face's top is draped onto it in the ground's colours. `faces`
+ * come from the survey and the map (scripts/real-track/crags.mjs); a `gate` is a
  * set place where rock stands on both sides (Sa Calobra's sa Bretxa and the cutting at the pass).
  * A face never stands on another stretch of road, a bridge, a tunnel or in a town.
  */
@@ -20,13 +20,12 @@ import { CRAG_STRIDE, ROAD_HALF_WIDTH, type TerrainField } from './terrainField'
 const STEP = 1;
 /** Heights of the face's points, as shares of its height (the foot is below the road). */
 const LEVELS = [0.1, 0.22, 0.36, 0.5, 0.64, 0.76, 0.88];
-/** Where an automatic face stands, outward of the asphalt. */
-const AUTO_GAP = 1.5;
-/** The DEM is read this far out for the rise beside the road. */
+/** Where a measured face stands, outward of the asphalt. */
+const FACE_GAP = 1.5;
+/** Lower than this a face is just a bank: the terrain alone. */
+const MIN_FACE = 1.2;
+/** A gate reads the ground this far out to tell its uphill side. */
 const LOOK = 16;
-const MIN_RISE = 6.5;
-/** Lower where the map has rock or a cliff there. */
-const MIN_RISE_ROCK = 4;
 const DEPTHS = [11, 8, 5.5, 3.5];
 
 /** How far behind the brow the lip reaches into the ground: the top seen from there on is the terrain's own. */
@@ -106,6 +105,18 @@ export function planCrags(route: Route, field: TerrainField, spec: CragSpec, ski
     const d = field.demAt(x, z);
     return d.w > 0.5 ? d.h : NaN;
   };
+  /** The measured height at metre `m` on `side`, 0 where there is no face. */
+  const measured = (m: number, side: number) => {
+    const step = spec.step ?? 5;
+    for (const f of spec.faces ?? []) {
+      if (f.side !== side) continue;
+      const k = (m - f.from) / step;
+      if (k < 0 || k > f.h.length - 1) continue;
+      const a = Math.floor(k);
+      return f.h[a] + (f.h[Math.min(f.h.length - 1, a + 1)] - f.h[a]) * (k - a);
+    }
+    return 0;
+  };
 
   for (const side of [-1, 1] as const) {
     const all: (Station | null)[] = [];
@@ -114,19 +125,15 @@ export function planCrags(route: Route, field: TerrainField, spec: CragSpec, ski
       const gate = spec.gates?.find((g) => s >= g.from && s <= g.to);
       let st: Station | null = null;
       if (!retraced(i) && !structure(i) && (gate || !skip(s))) {
-        const base = dem(route.x[i], route.z[i]);
-        const far = at(i, side * (ROAD_HALF_WIDTH + LOOK));
-        const mid = at(i, side * (ROAD_HALF_WIDTH + LOOK / 2));
-        // The rise a little out as well, so a face at the verge is not missed.
-        const rise = Math.max(dem(far.x, far.z) - base, (dem(mid.x, mid.z) - base) * 1.6);
         if (gate) {
+          const out = at(i, side * (ROAD_HALF_WIDTH + LOOK));
+          const rise = dem(out.x, out.z) - dem(route.x[i], route.z[i]);
           // The uphill side stands a little taller, and both are highest in the middle.
           const swell = 0.82 + 0.3 * Math.sin((Math.PI * (s - gate.from)) / (gate.to - gate.from));
           st = { i, h: gate.height * (rise > 3 ? 1.2 : 0.95) * swell, gap: gate.gap, over: gate.overhang ?? 0, depth: 0, gate: !gate.taper };
-        } else if (spec.auto) {
-          const c = field.coverAt(mid.x, mid.z);
-          const rocky = c === LandCover.rock || c === LandCover.cliff || c === LandCover.scree;
-          if (rise > (rocky ? MIN_RISE_ROCK : MIN_RISE)) st = { i, h: Math.min(14, Math.max(3.5, rise * 0.95)), gap: AUTO_GAP, over: 0, depth: 0 };
+        } else {
+          const h = measured(s, side);
+          if (h >= MIN_FACE) st = { i, h, gap: FACE_GAP, over: 0, depth: 0 };
         }
       }
       if (st) {
@@ -263,12 +270,14 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
         return [route.tx[i] * v, 0, route.tz[i] * v];
       };
       const add = (a: P, b: P): P => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+      // A low face is smoother and leans less than a tall one.
+      const rough = Math.min(1, s.h / 7);
       // Buttresses and gullies down the face, a few metres wide, the same at every height.
-      const rib = wave(k / 4.3) * 1.5 + wave(k / 1.9 + 31) * 0.6;
+      const rib = (wave(k / 4.3) * 1.5 + wave(k / 1.9 + 31) * 0.6) * rough;
       const top = topOf(s, k);
       // Foot, then the face (never nearer the road than the foot but for a set overhang).
       const face = LEVELS.map((f, q) => {
-        const lat = Math.max(-0.3, f * 1.3 + rib * f + (wave(k / 2.2 + q * 13) - 0.5) * 1.4 + j(q, 0.7)) - s.over * f * f * 1.3;
+        const lat = Math.max(-0.3, f * 1.3 * rough + rib * f + ((wave(k / 2.2 + q * 13) - 0.5) * 1.4 + j(q, 0.7)) * rough) - s.over * f * f * 1.3;
         return add(p(s.gap + lat, top * (f + j(q + 20, 0.07))), along(q + 40, 0.9));
       });
       const brow = p(s.gap + 2 + rib * 0.4, top);
