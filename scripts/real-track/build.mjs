@@ -558,6 +558,8 @@ const CONFIGS = {
     minRadius: 0,
     hairpins: 'up',
     lotMaxDistance: 25,
+    // The lots inside the knot and in the tight bends below sit between two levels of road.
+    lotMaxSpread: 8,
     // The sea at the port, from the OpenStreetMap coastline.
     sea: 'Mediterranean',
     towns: [{ name: 'Sa Calobra', fromM: 0, toM: 600 }],
@@ -1180,6 +1182,17 @@ if (cfg.places) {
     if (cfg.lotMaxDistance != null && shore > cfg.lotMaxDistance) {
       console.log(`lot ${lot.name}: road ${shore.toFixed(1)} m, too far, left out`);
       continue;
+    }
+    // A lot between two levels of road (inside a loop or a hairpin) is paved at one of them and
+    // tears the ground at the other: with `lotMaxSpread` it is left out.
+    if (cfg.lotMaxSpread != null) {
+      const near = [];
+      for (let i = 0; i < line.length; i += 2) if (ringDistance(line[i].x, line[i].z, ring) < 20) near.push(y[i]);
+      const spread = near.length ? Math.max(...near) - Math.min(...near) : 0;
+      if (spread > cfg.lotMaxSpread) {
+        console.log(`lot ${lot.name}: between road levels ${spread.toFixed(0)} m apart, left out`);
+        continue;
+      }
     }
     if (lot.viewpoint) {
       const p = toXZ(lot.viewpoint);

@@ -597,6 +597,8 @@ Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, w
   often the deck as the road below, so `TerrainField.underOwnBridge` sets the ground there by
   the road below, and `buildAbutments` (`roadWorks.ts`) walls it in stone. Both apply to any
   road that passes under one of its own bridges. Test: the Sa Calobra block in `track.test.ts`.
+- Car parks between two road levels more than 8 m apart are left out (`lotMaxSpread`): the two
+  inside the knot and Sa Volta Llarga tore the ground.
 - Ground: `mediterranean` with `limestone` rock, as on the Sóller and Valldemossa real route.
 - Land cover: OpenStreetMap and ESA WorldCover.
 
