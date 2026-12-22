@@ -775,5 +775,45 @@
    "https://www.openstreetmap.org/way/334816477"
   ],
   "maxGradeNote": "steepest 500 m section in the source profile; peak ramps of ~18 % are widely quoted (official Giro text: \"gradients of up to 18%\")"
+ },
+ {
+  "id": "zoncolan-ovaro",
+  "name": "Monte Zoncolan",
+  "treeline": 1800,
+  "snowline": 3000,
+  "biome": "alpine",
+  "rockTone": "limestone",
+  "sceneryNote": "Treeline measured, not published: in the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 4 km of the road) forest covers about 90 % of the ground at 1,300 m and about 40 % from 1,600 m up, between the ski pastures, with a few cells to 1,940 m: 1,800 m. Rock: no source found for Monte Zoncolan itself; the Southern Alps, the Carnic Alps among them, are sedimentary, \"calcari, dolomie, conglomerati, arenarie, peliti\" https://development.isprambiente.gov.it/files/notizie-ispra/notizia-2014/giro-italia/alpi%20meridionali.pdf : grey limestone. Trees: the alpine set (spruce and larch over beech). Snowline 3,000 m: the snow line given for the Alps in https://en.wikipedia.org/wiki/Snow_line , so nothing here reaches it. Land cover, where a road has it, wins over these.",
+  "side": "Ovaro",
+  "country": "Italy",
+  "region": "Friuli-Venezia Giulia (Carnia, Udine)",
+  "lengthKm": 10.2,
+  "startElevation": 525,
+  "summitElevation": 1730,
+  "gain": 1205,
+  "avgGrade": 11.8,
+  "maxGrade": 20.3,
+  "hairpins": 11,
+  "hairpinsKnown": false,
+  "kmGrades": [
+   9.3,
+   5.5,
+   12.0,
+   14.8,
+   16.3,
+   15.3,
+   15.6,
+   13.1,
+   8.2,
+   8.7
+  ],
+  "lastKmLength": 1.2,
+  "description": "From Ovaro the road rises gently through Liariis, then turns into a relentless wall averaging 13-16 % for 6 km through the forest, finishing through three short tunnels on the open summit at 1,730 m. The Giro has used it as one of its most brutal summit finishes, with huge crowds packed into the steep final kilometres.",
+  "famousFor": "The Giro's most brutal summit finish",
+  "sources": [
+   "https://www.cols-cyclisme.com/alpes-carniques/italie/monte-zoncolan-depuis-ovaro-c422.htm",
+   "https://profils.cols-cyclisme.com/422.gif"
+  ],
+  "maxGradeNote": "steepest profile segment (400 m); short pitches above 20 % are commonly quoted"
  }
 ]

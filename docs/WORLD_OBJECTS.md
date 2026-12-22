@@ -1,4 +1,4 @@
-# World objects: fields, vineyards, hayracks, power lines, wind turbines, railways, desert rocks, road signs
+# World objects: fields, vineyards, hayracks, power lines, wind turbines, ski lifts, railways, desert rocks, road signs
 
 The Blender models made in December 2026 (`scripts/blender/`) placed in the worlds. The point
 (Domen, 2026-12-16): the objects make worlds **differ from each other**. No world has everything;
@@ -110,6 +110,23 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
   wire on that span, and a tower with no wire either side is left out. `PowerLines.fixes` counts
   both; `PRINT_LINES=1 npx vitest run src/world/powerLines.test.ts` prints them per road
   (0-10 spans without wires on any road, 2026-12-19).
+
+## Ski lifts (`world/skiLifts.ts`)
+
+- Real roads only, where OSM maps them (`aerialway`): cable cars, gondolas, chairlifts and drag
+  lifts (platter, T-bar, rope tow) within 2.2 km. Magic carpets, goods ropeways and zip lines
+  are left out. So far only Zoncolan's file has them; another road gets its lifts when its
+  objects are re-fetched (`objects.mjs <id> --fetch`).
+- A tower on every mapped `aerialway=pylon`, a station at each end (drag lifts: a short tower),
+  a station building under the rope where a line has a middle station.
+- The ropes stay off the ground: the 25 m terrain is coarser than the real slope, so towers
+  either side of a low span are made taller (chairs at most 1.8 times), then one is added.
+  A tower mapped within 8 m of the road moves along its line; over the road the rope is at
+  least 11 m up.
+- A corridor is cut through any wood under the line.
+- Chairs and drag hangers circulate, a cable car's two cabins shuttle and wait at the ends;
+  drawn within 2.5 km, ropes within 3.5 km. A chair's width follows `aerialway:occupancy`.
+- Test: `npx vitest run src/world/skiLifts.test.ts`.
 
 ## Wind turbines (`world/windTurbines.ts`)
 

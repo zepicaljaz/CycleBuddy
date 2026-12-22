@@ -68,6 +68,7 @@ describe('real road climbs', () => {
       'tre-cime-misurina',
       'ventoux-bedoin',
       'vrsic-kranjska-gora',
+      'zoncolan-ovaro',
     ]);
     expect(roads.map((c) => c.name)).toEqual([...roads.map((c) => c.name)].sort((a, b) => a.localeCompare(b)));
     for (const climb of roads) expect(hasRealRoad(climb.id)).toBe(true);

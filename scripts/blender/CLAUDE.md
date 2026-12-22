@@ -21,6 +21,7 @@ blender -b --factory-startup --python scripts/blender/hayrack.py -- [--preview D
 blender -b --factory-startup --python scripts/blender/pylon.py -- [--preview DIR]
 blender -b --factory-startup --python scripts/blender/railway.py -- [--preview DIR]
 blender -b --factory-startup --python scripts/blender/turbine.py -- [--preview DIR]
+blender -b --factory-startup --python scripts/blender/skilift.py -- [--preview DIR]
 ```
 
 - No names = every model in that script. Each run prints triangles, KB and size per model.
@@ -47,6 +48,7 @@ blender -b --factory-startup --python scripts/blender/turbine.py -- [--preview D
 | `railway.py` | Locomotive and coach bodies (livery painted on convex cells: `painted_side`, `hull_body`), their bogies on their own, and a 12 m track piece cut every 2 m. `--preview` renders only: `rail_loco.png`, `rail_coach.png`, `rail_side.png`, `rail_track.png`, `rail_train.png`, and a train going into a 190 m curve with the game's placing rules (`Arc`): `rail_curve.png`, `rail_curve_top.png`, `rail_curve_in.png` |
 | `turbine.py` | Wind turbine tower and its separate rotor, near and far. `--preview` renders only: `turbine_3q.png`, `turbine_side.png`, `turbine_far.png` (near and far), `turbine_farm.png` (three on a ridge from the road) and `_spin_NN.png` frames of the rotor turning at the game's speed (a third of a turn, which loops); Blender's Python has no PIL, so join them into a GIF with the system `python3` and Pillow |
 | `landmarks.py` | Russian Chapel, two mountain huts, wayside shrine and cross: boxes, gable/hip prisms, lathed onion domes. Preview `landmarks.png` (front) and `landmarks_turned.png` (back, from above) |
+| `skilift.py` | Ski lifts, near and far: chairlift tower (476 triangles), four-seat chair (128) and station (440); cable car tower (204), cabin (292) and station (344); drag lift tower (128) and platter hanger (48). The line runs along X; chairs, cabin and hanger have their origin on the rope. Rope heights and gauges are repeated in `src/world/skiLifts.ts`. `--preview` renders only: `skilift_near.png`, `skilift_far.png` |
 
 ## Models
 

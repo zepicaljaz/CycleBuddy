@@ -39,8 +39,8 @@ export function buildRivers(elements, { toXZ, grid, road, reach = REACH }) {
       const near = nearRoad(p);
       if (near.d > reach) { flush(); continue; }
       // Under or beside the road the water stays well below the deck.
-      const y = near.d < 14 ? Math.min(level, near.y - 2) : level;
-      run.push({ x: p.x, z: p.z, y, w: width });
+      if (near.d < 14) level = Math.min(level, near.y - 2);
+      run.push({ x: p.x, z: p.z, y: level, w: width });
     }
     flush();
   }

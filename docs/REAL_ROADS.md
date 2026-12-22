@@ -233,6 +233,34 @@ Built with `node scripts/real-track/build.mjs gamoniteiro`. Same rules as Vrši�
 - Scenery: beech woods and grazed limestone karst above about 1,300 m (`sceneryNote`). The road
   is drawn 7.6 m wide like every road; the real upper road is narrower.
 
+## Monte Zoncolan from Ovaro
+
+Built with `node scripts/real-track/build.mjs zoncolan`. Same rules as Vršič, with these choices:
+
+- The line is from the SR355 junction in Ovaro through Lenzone and Liariis, up the Strada
+  Liariis-Monte Zoncolan to the summit parking: 9.87 km on the map against the chart's 10.2 km
+  (Italian sources quote 10.1). The way ids are in `data/osm/zoncolan-road.json`.
+- The profile is the cols-cyclisme chart (525 m to 1,730 m), its printed piece gradients. The
+  chart's landmarks at km 2.2 (start of the Strada Liariis) and km 9.58 (the third tunnel) pin
+  the profile to the map (`anchors`). Because the mapped road is 3 % shorter, the pieces are
+  squeezed and ride a little steeper: the 20.3 % piece is about 21 %.
+- The summit is a dead end for the game: the ride turns in the usual balloon and comes back
+  down the same road; the same in Ovaro.
+- **Tunnels:** the three near the summit (147, 68 and 113 m) and the short bridge between the
+  second and third, from OSM.
+- **Streams:** every OSM waterway within 200 m of the road and the Torrente Degano
+  (`data/osm/zoncolan-streams.json`, `streams` in the config, drawn by `rivers.mjs`,
+  `streamReach` 900 m), culverts left out. Water on the ground, never running uphill, passing
+  under the road. OSM gives no widths: the 16 m for the Degano and 2.5 m for a stream in that
+  file are the game's.
+- **Ski lifts:** the chairlifts, the Funifor cable car and the Arvenis drag lift, tower by
+  tower (`objects/zoncolan-ovaro.json`, `docs/WORLD_OBJECTS.md` → "Ski lifts").
+- Towns from OpenStreetMap's buildings: Ovaro, Lenzone, Liariis. Six car parks, three wayside
+  shrines and one power line.
+- Not built: OSM's information boards along the climb, which carry the names of real riders.
+- Scenery: forest to about 1,800 m, ski pastures, grey limestone (`sceneryNote`). The road is
+  drawn 7.6 m wide like every road; the real one is much narrower.
+
 ## Col du Galibier from Valloire
 
 Built with `node scripts/real-track/build.mjs galibier`. Same rules as Vršič, with these choices:
@@ -630,7 +658,7 @@ in `data/osm/works-tolls.json`). Re-run it after a track is rebuilt. Kinds:
   `tunnel=avalanche_protector`: a gallery. `bridge=*`: a bridge (`bridge:structure` kept).
   Pieces of one structure mapped as two ways less than 4 m apart are one.
 - On the roads now: Mangart 5 tunnels and the Predel viaduct; Stelvio 25 m and 348 m; Gavia
-  534 m; Alpe d'Huez 49 m. Galleries: Madeleine 23 m, and Giau 41, 40 and 179 m. OSM tags
+  534 m; Alpe d'Huez 49 m; Zoncolan 147, 68 and 113 m. Galleries: Madeleine 23 m, and Giau 41, 40 and 179 m. OSM tags
   Giau's as `tunnel=yes`, but every description calls them avalanche galleries, so `works.mjs`
   overrides those three ways (`GALLERIES`, sources in the script). A way OSM gets wrong like
   that goes in `GALLERIES` with its source. A bridge's height over the valley floor and its

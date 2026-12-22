@@ -73,8 +73,8 @@ Pro race (six stages modelled on real ones, at 25, 50 or 100 % of the day) is bu
 Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs, calendar),
 **Bike and kit**, **Settings**, **Trainer setup** (help) and **Credits** (map, terrain and land-cover data and their licences).
 
-- **Real climbs:** `src/routes/real/climbs.json` holds the 15 climbs that have a real road (Stelvio, Alpe d'Huez,
-  Ventoux, Tourmalet, Vršič, Mangart, Krvavec…; Izoard, Großglockner, Mortirolo, Zoncolan,
+- **Real climbs:** `src/routes/real/climbs.json` holds the 17 climbs that have a real road (Stelvio, Alpe d'Huez,
+  Ventoux, Tourmalet, Vršič, Mangart, Krvavec…; Izoard, Großglockner,
   Sa Calobra, Planche des Belles Filles, Puy de Dôme and Mur de Huy were taken out until they get one; their research stays in `data/real-climbs.research.json`). Per-km gradients are rebuilt from published profiles,
   each with its sources. The road keeps the published length, gain and hairpin count. A climb
   whose gradients don't add up to its gain is dropped (`checkClimb`). Where a profile opens
@@ -83,7 +83,8 @@ Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs,
   Bédoin, Col du Tourmalet from Luz-Saint-Sauveur, Alto de l'Angliru from La Vega, Alto del Gamoniteiro from Pola de Lena, Col du
   Galibier from Valloire, Passo Giau from Selva di Cadore, Passo di Gavia from Ponte di Legno,
   Col de la Madeleine from La Chambre, Tre Cime di Lavaredo from Misurina, Mangart Saddle from
-  Log pod Mangartom and Krvavec from Grad to Plaža
+  Log pod Mangartom, Krvavec from Grad to Plaža, Lagos de Covadonga from Soto de Cangas, Passo del
+  Mortirolo from Mazzo and Monte Zoncolan from Ovaro
   run on their real roads (OpenStreetMap line, published profile, real terrain). Free ride lists
   them under **Real climbs**. Their mapped tunnels, avalanche galleries, bridges and toll booths
   are built too: in a tunnel the camera goes to first person and the bike's lamp lights the
@@ -106,7 +107,7 @@ cyclebuddy/
 ├── api/index.js                Vercel: every /api/... request runs the same API handler
 ├── vercel.json                Vercel: build, page routes, asset caching
 ├── scripts/real-track/        Offline builder for real roads (OSM + elevation) and their mapped landmarks (landmarks.mjs), town houses (buildings.mjs), tunnels, bridges and toll booths (works.mjs); real loops: build-loop.mjs + loops.mjs (planned height profiles in design/); real routes (list A): routes.mjs configs, roadheight.mjs (national 1-10 m terrain models), sea.mjs (coastline to sea), check-loop.mjs (turn-by-turn check), sideroads.mjs (the OSM roads beside a route, look only), objects.mjs (power lines, railways, wind turbines, vineyards, farmland, hayracks and speed limits beside every real road), route-meta.mjs (region, towns, barrier runs and scenery from the config into a built route without routing it again)
-├── scripts/blender/           Blender scripts that build the low-poly tree, rock, landmark, desert rock, vineyard, field crop, farm-building, pylon, railway and wind turbine models (GLB)
+├── scripts/blender/           Blender scripts that build the low-poly tree, rock, landmark, desert rock, vineyard, field crop, farm-building, pylon, railway, wind turbine and ski lift models (GLB)
 ├── scripts/smoke.mjs          After a build: checks the production server serves the game
 ├── scripts/track-index.mjs    `npm run track-index`: regenerates the real-road length/climbing index
 ├── scripts/loop-index.mjs     `npm run loop-index`: regenerates the real loops' index (name, landscape, length, climbing)
@@ -209,7 +210,7 @@ cyclebuddy/
 | `junctionSigns.ts` | Junction signs, low poly: give-way, roundabout warning, island chevrons, keep-right bollards, direction boards |
 | `roadSigns.ts` | European / Italian alpine traffic signs (canvas faces on posts): stop, yield, speed, steep %, S-curve, rocks, bike, pass boards, fingerposts; preview at `/preview.html?scene=signs` |
 | `routeSigns.ts` | Road signs placed on every route by the road rules: speed limits at towns (or from OSM on real roads), winding road, steep hill, falling rocks, give way; European, British or American style |
-| `fields.ts`, `vineyards.ts`, `hayracks.ts`, `powerLines.ts`, `windTurbines.ts`, `desertRocks.ts`, `lodInstances.ts` | Countryside objects: crop fields, vineyards, hayracks, power lines, wind turbines (turning), desert rocks and the road arch; instanced near/far levels. Which world gets what: `routes/countryside.ts`, rules in `docs/WORLD_OBJECTS.md` |
+| `fields.ts`, `vineyards.ts`, `hayracks.ts`, `powerLines.ts`, `windTurbines.ts`, `skiLifts.ts`, `desertRocks.ts`, `lodInstances.ts` | Countryside objects: crop fields, vineyards, hayracks, power lines, wind turbines (turning), ski lifts, desert rocks and the road arch; instanced near/far levels. Which world gets what: `routes/countryside.ts`, rules in `docs/WORLD_OBJECTS.md` |
 | `railway.ts` | Railways on the valley floor (bridges, cuttings, tunnel portals, ground levelled under the track) and a train now and then |
 | `realObjects.ts` | Puts what OpenStreetMap maps beside a real road (power lines, railways, turbines, vineyards, farmland, hayracks) in its world |
 | `roadMarks.ts` | Per-sample bits for how the ridden road's own lines are painted at junctions and roundabouts; `RoadOpening` (a stretch of the ridden road's edge with no shoulder, where a junction mouth joins it) |
@@ -219,7 +220,7 @@ cyclebuddy/
 | `traffic.ts`, `cars.ts`, `convoy.ts`, `organizerCar.ts`, `motorcycle.ts`, `motorhome.ts`, `tractor.ts`, `boats.ts`, `birds.ts` | Things that move: traffic, the race convoy and broom car, the organiser's estate (red in career, blue in Hill Climb races), boats (also on the mapped lakes of real routes), birds |
 | `props.ts`, `batch.ts`, `models.ts`, `geometry.ts`, `materials.ts`, `textures.ts` | Shared model building, merging and instancing |
 | `isosurface.ts` | Meshes a blended distance field (surface nets) for organic shapes a loft cannot make in one piece |
-| `propAssets.ts` | Loads the Blender tree, rock, landmark, desert rock, vine, crop, farm-building, pylon and wind turbine models (`assets/models/`) on ride start; terrain falls back to the code-built ones in `models.ts` |
+| `propAssets.ts` | Loads the Blender tree, rock, landmark, desert rock, vine, crop, farm-building, pylon, wind turbine and ski lift models (`assets/models/`) on ride start; terrain falls back to the code-built ones in `models.ts` |
 | `roadWorks.ts` | Tunnels (rock bore, portal walls), avalanche galleries, bridges (parapets, deck, piers, the arch viaduct) and toll booths from `Route.works`, the bike's lamp for tunnels (`withLamp`, `setLamp`) and the tree-free views out of each portal (`portalViews`) |
 | `trainMotion.ts` | How a train follows its track (used by `railway.ts`): a smoothed `TrackLine`, cant ramped in over 60 m, bogies on the rails and each body on the chord between them (`placeTrain`), track pieces bent along the line (`bendTrackPiece`) |
 | `landmarks.ts` | OpenStreetMap landmarks on the real roads (Russian Chapel, mountain huts, wayside shrines and crosses), from `routes/real/landmarks.json` |
@@ -251,7 +252,7 @@ cyclebuddy/
 | `storage/` | IndexedDB with a memory fallback, account ride sync, FIT import/export, backups |
 | `site/` | Public homepage, sign-in, training-plans page |
 | `audio/sound.ts` | Wind, freewheel, crowds, music (from `assets/audio/`) |
-| `assets/` | Music, real-road terrain grids, tree, rock, landmark, desert rock, vine, crop, farm-building, pylon and wind turbine models (`models/`, built by `scripts/blender/`) |
+| `assets/` | Music, real-road terrain grids, tree, rock, landmark, desert rock, vine, crop, farm-building, pylon, wind turbine and ski lift models (`models/`, built by `scripts/blender/`) |
 | `dev/` | The `preview.html` model and world viewer (`entry.ts` picks the scene; `preview.ts` models, `previewWorld.ts` a world with riders, `previewRoad.ts` a fixed camera on a real road for screenshots). Dev only: not in the game build |
 | `util/` | Seeded random numbers, noise, rolling windows |
 | `types/` | Type declarations: the build stamp |

@@ -41,6 +41,7 @@ describe('timed start lines on the real roads', () => {
     ['madeleine-la-chambre', 0],
     ['tre-cime-misurina', 381],
     ['gamoniteiro-pola-de-lena', 0],
+    ['zoncolan-ovaro', 0],
     ['mangart-log-pod-mangartom', 0],
     ['covadonga-cangas', 5000],
     ['mortirolo-mazzo', 0],
@@ -1836,5 +1837,40 @@ describe('Passo del Mortirolo from Mazzo on its real road', () => {
     // The water only falls along each stretch.
     for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1]);
     expect(places.monument?.plate).toBe('PANTANI');
+  });
+});
+
+describe('Monte Zoncolan from Ovaro on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('zoncolan-ovaro')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published start, summit and gain, on the mapped road (3 % shorter than the chart)', () => {
+    // OpenStreetMap's line is 9.87 km from the SR355 junction to the summit; the chart says 10.2
+    // (Italian sources quote 10.1), so the chart's pieces are squeezed by that much.
+    expect(Math.abs(climb.length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.035);
+    expect(climb.startElevation).toBeCloseTo(525, 0);
+    expect(climb.summitElevation).toBeCloseTo(1730, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(8);
+  });
+
+  it('keeps the steep wall through the forest, under the trainer limit', () => {
+    let steepest = 0;
+    for (let s = climb.start; s + 100 < climb.end; s += 20) steepest = Math.max(steepest, (route.elevationAt(s + 100) - route.elevationAt(s)) / 100);
+    expect(steepest).toBeGreaterThan(0.155);
+    // The chart's steepest piece is 20.3 %; on the 3 % shorter mapped road it is about 21 %.
+    expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.215);
+    // Km 2.5 to 8.5 average well over 12 %.
+    expect((route.elevationAt(climb.start + 8500) - route.elevationAt(climb.start + 2500)) / 6000).toBeGreaterThan(0.13);
+  });
+
+  it('has Ovaro, Lenzone and Liariis, the three tunnels, the bridge and the streams running downhill', () => {
+    expect(def.towns?.map((t) => t.name)).toEqual(['Ovaro', 'Lenzone', 'Liariis']);
+    expect(def.works?.filter((w) => w.kind === 'tunnel')).toHaveLength(3);
+    expect(def.works?.filter((w) => w.kind === 'bridge')).toHaveLength(1);
+    const places = def.track!.places!;
+    expect(places.rivers!.length).toBeGreaterThan(5);
+    for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
   });
 });

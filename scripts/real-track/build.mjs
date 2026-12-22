@@ -13,6 +13,7 @@
 //   node scripts/real-track/build.mjs trecime
 //   node scripts/real-track/build.mjs covadonga
 //   node scripts/real-track/build.mjs mortirolo
+//   node scripts/real-track/build.mjs zoncolan
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -491,6 +492,43 @@ const CONFIGS = {
     // Marco Pantani's monument (OSM historic=memorial), at his hairpin 11 to 8 above the road.
     monument: { lat: 46.2559731, lon: 10.2856994, plate: 'PANTANI' },
     towns: [{ name: 'Mazzo di Valtellina', fromM: 0, toM: 900 }],
+  },
+  zoncolan: {
+    id: 'zoncolan-ovaro',
+    climbId: 'zoncolan-ovaro',
+    // From the SR355 junction in Ovaro (the chart's "bivio SS 355") through Lenzone and
+    // Liariis, then Strada Liariis - Monte Zoncolan through its three tunnels to the pass.
+    // The road on to Sutrio (SP 123) is not part of the ride. Fetched from Overpass, 22 Dec 2026.
+    osm: 'data/osm/zoncolan-road.json',
+    places: 'data/osm/zoncolan-places.json',
+    // Real stream lines beside and under the road, and the Degano in the valley.
+    streams: 'data/osm/zoncolan-streams.json',
+    // The Degano runs up to 900 m from the road.
+    streamReach: 900,
+    from: { lat: 46.4843779, lon: 12.8651301 },
+    // OSM node 153440518, Sella del Monte Zoncolan (ele 1733). The road stops here.
+    to: { lat: 46.5018302, lon: 12.9268442 },
+    climbStart: { lat: 46.4843779, lon: 12.8651301 },
+    summit: { lat: 46.5018302, lon: 12.9268442 },
+    startElevation: 525,
+    summitElevation: 1730,
+    // Marks printed on the cols-cyclisme chart, pinned where they are on the map. The map is
+    // 2-4 % shorter than the chart below both marks and agrees with it above the upper one.
+    anchors: [
+      { name: 'Strada Liariis - Monte Zoncolan (675 m)', km: 2.2, at: { lat: 46.4890313, lon: 12.8796417 } },
+      { name: 'third tunnel, lower portal (1,664 m)', km: 9.58, at: { lat: 46.5013469, lon: 12.9248791 } },
+    ],
+    lotMaxDistance: 25,
+    minRadius: 0,
+    balloonAtEnd: true,
+    // No published numbered series. Signs count up from the foot, on the sharp bends only.
+    hairpins: 'up',
+    // Lenzone's church stands where the chart marks it (km 0.55), Liariis at km 1.7.
+    towns: [
+      { name: 'Ovaro', fromM: 0, toM: 350 },
+      { name: 'Lenzone', fromM: 450, toM: 750 },
+      { name: 'Liariis', fromM: 1350, toM: 1950 },
+    ],
   },
 };
 

@@ -43,6 +43,7 @@ import { placeRealObjects } from './realObjects';
 import { buildRouteSigns, planRouteSigns, signRules, type RouteSigns } from './routeSigns';
 import { planVineyards, Vineyards } from './vineyards';
 import { planWindFarm, WindTurbines } from './windTurbines';
+import { SkiLifts } from './skiLifts';
 
 function placeOnRoute(route: Route, idx: number, lateral: number) {
   const [rx, rz] = rightVector(route, idx);
@@ -161,10 +162,11 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     // The countryside: pylons and turbines first (tall, few), then what covers ground.
     const lines = new PowerLines(site);
     const turbines = new WindTurbines(site);
+    const lifts = new SkiLifts(site);
     const racks = new Hayracks(site);
     const vines = new Vineyards(site);
     const rocks = new DesertRocks(site);
-    if (real) placeRealObjects(real, { fields, vines, racks, lines, turbines });
+    if (real) placeRealObjects(real, { fields, vines, racks, lines, turbines, lifts });
     else if (!realRoad) {
       planPowerLines(site, lines, towns, cs);
       planWindFarm(site, turbines, cs);
@@ -173,9 +175,10 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
       planHayracks(site, racks, towns, cs);
       planFields(site, fields, towns, junctions, cs);
     }
-    country.group.add(lines.build(), turbines.build(), racks.build(), vines.build(), rocks.build(), fields.build());
+    country.group.add(lines.build(), lifts.build(), turbines.build(), racks.build(), vines.build(), rocks.build(), fields.build());
     country.update.push((dt, eye) => {
       lines.update(eye);
+      lifts.update(dt, eye);
       turbines.update(dt, eye);
       racks.update(eye);
       vines.update(eye);

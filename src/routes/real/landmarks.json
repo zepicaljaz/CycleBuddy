@@ -347,5 +347,37 @@
    "z": 689.8,
    "road": 56.9
   }
+ ],
+ "zoncolan-ovaro": [
+  {
+   "kind": "shrine",
+   "name": "Wayside shrine",
+   "osm": "node/9028454176",
+   "lat": 46.4848549,
+   "lon": 12.8698898,
+   "x": -2096.9,
+   "z": 1200.1,
+   "road": 6.7
+  },
+  {
+   "kind": "shrine",
+   "name": "Wayside shrine",
+   "osm": "node/9014378849",
+   "lat": 46.4913178,
+   "lon": 12.8755382,
+   "x": -1664.6,
+   "z": 481.5,
+   "road": 7.8
+  },
+  {
+   "kind": "shrine",
+   "name": "Wayside shrine",
+   "osm": "node/2853609158",
+   "lat": 46.4831257,
+   "lon": 12.8675058,
+   "x": -2279.4,
+   "z": 1392.4,
+   "road": 4.7
+  }
  ]
 }

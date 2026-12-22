@@ -34,6 +34,10 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   The 28 planned loops (`design: true`, 2026-12-14) and the 13 replacement loops (2026-12-18) follow the same road lines and terrain data,
   but their road height is a planned profile (`scripts/real-track/design/`); their villages,
   rivers and some lakes are made up.
+- **Monte Zoncolan** (`tracks/zoncolan-ovaro.json`, `objects/zoncolan-ovaro.json`): the road,
+  streams, car parks, towns, shrines, tunnels, ski lifts and power line from Ovaro,
+  © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*zoncolan*`). Profile read from the
+  cols-cyclisme chart.
 - **Alto del Gamoniteiro** (`tracks/gamoniteiro-pola-de-lena.json`, its `.bin`): the road's
   shape within each published kilometre and the ground within 2 km of the road from MDT05 5 m,
   © Instituto Geográfico Nacional de España (CNIG), CC BY 4.0. Profile read from the

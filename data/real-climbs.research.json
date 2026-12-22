@@ -1216,11 +1216,11 @@
    "km_grades": [
     9.3,
     5.5,
-    12.1,
-    14.9,
+    12.0,
+    14.8,
     16.3,
-    15.2,
-    15.5,
+    15.3,
+    15.6,
     13.1,
     8.2,
     8.7
@@ -1240,101 +1240,101 @@
     ],
     [
      0.55,
-     1.09,
-     11.5
+     1.1,
+     11.3
     ],
     [
-     1.09,
-     1.69,
-     6.9
+     1.1,
+     1.7,
+     6.8
     ],
     [
-     1.69,
+     1.7,
      2.2,
-     1
+     1.0
     ],
     [
      2.2,
-     2.69,
-     15.8
+     2.7,
+     15.6
     ],
     [
-     2.69,
+     2.7,
      3.2,
-     13.2
+     13.4
     ],
     [
      3.2,
-     3.79,
+     3.8,
+     13.8
+    ],
+    [
+     3.8,
+     4.2,
+     19.3
+    ],
+    [
+     4.2,
+     4.55,
+     19.7
+    ],
+    [
+     4.55,
+     4.8,
+     8.4
+    ],
+    [
+     4.8,
+     5.4,
+     17.3
+    ],
+    [
+     5.4,
+     6.3,
      13.9
     ],
     [
-     3.79,
-     4.19,
-     19.4
+     6.3,
+     6.7,
+     20.3
     ],
     [
-     4.19,
-     4.54,
-     19.8
-    ],
-    [
-     4.54,
-     4.79,
-     8.2
-    ],
-    [
-     4.79,
-     5.39,
-     17.4
-    ],
-    [
-     5.39,
-     6.29,
-     13.9
-    ],
-    [
-     6.29,
-     6.69,
-     20.4
-    ],
-    [
-     6.69,
+     6.7,
      7.2,
-     10.9
+     11.0
     ],
     [
      7.2,
      7.8,
-     13.9
+     14.0
     ],
     [
      7.8,
      8.2,
-     12.6
+     12.5
     ],
     [
      8.2,
-     8.59,
-     7.6
+     8.6,
+     7.5
     ],
     [
-     8.59,
+     8.6,
      9.2,
-     6.6
+     6.7
     ],
     [
      9.2,
      9.4,
-     10
+     10.0
     ],
     [
      9.4,
-     9.57,
-     2.9
+     9.58,
+     2.8
     ],
     [
-     9.57,
+     9.58,
      10.2,
      10.6
     ]
@@ -1345,7 +1345,7 @@
     "https://www.cols-cyclisme.com/alpes-carniques/italie/monte-zoncolan-depuis-ovaro-c422.htm",
     "https://profils.cols-cyclisme.com/422.gif"
    ],
-   "notes": "Read from the profile image; segment lengths derived from printed grades and checked against pixel positions. One short segment (km 9.2-9.4, before the second tunnel) has no printed grade; length taken from pixel position. Source header lists 10.5 km / 1,210 m to 1,735 m; the profile itself ends at 1,730 m after ~10.2 km."
+   "notes": "Read from the profile image: the grades and heights printed on it agree at round break points (0.55, 1.1, 1.7 km and on), and these are used (checked 2026-12-22). The one segment with no printed grade (km 9.2-9.4, before the second tunnel) follows from the printed heights 1,639 and 1,659 m. Source header lists 10.5 km / 1,210 m to 1,735 m; the profile itself ends at 1,730 m after 10.2 km."
   },
   {
    "id": "gavia-ponte-di-legno",
