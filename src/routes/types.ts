@@ -208,6 +208,12 @@ export interface TrackPlaces {
   rivers?: River[];
   /** Radio masts where the map has them (the Gamoniteiro's summit). */
   masts?: { x: number; z: number }[];
+  /**
+   * Steep ground beside the road that the terrain grid is too coarse to show: a line along the
+   * road with its height at each point, rising on `side` (1 the rider's left going up, -1 the
+   * right) to `height` metres over it.
+   */
+  banks?: { x: number[]; z: number[]; y: number[]; side: 1 | -1; height: number }[];
   /** A roadside monument to a rider, at its mapped place. */
   monument?: { x: number; z: number; plate: string };
   /** Present when this road uses mapped ground cover instead of a forest everywhere. */

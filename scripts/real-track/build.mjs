@@ -520,6 +520,23 @@ const CONFIGS = {
       { name: 'Strada Liariis - Monte Zoncolan (675 m)', km: 2.2, at: { lat: 46.4890313, lon: 12.8796417 } },
       { name: 'third tunnel, lower portal (1,664 m)', km: 9.58, at: { lat: 46.5013469, lon: 12.9248791 } },
     ],
+    // The steep rock and grass bank on the left before the first tunnel. The 25 m terrain grid
+    // has no trace of it; Street View does (checked 22 Dec 2026).
+    banks: [{ fromKm: 8.25, toKm: 8.95, side: 'left', height: 28 }],
+    // The last hairpin but one is pinched in the mapped line (under 4 m radius): redrawn round.
+    reshape: [{
+      from: { lat: 46.5020242, lon: 12.9248824 },
+      via: [
+        { lat: 46.5020459, lon: 12.9247099 },
+        { lat: 46.5020650, lon: 12.9245703 },
+        { lat: 46.5020962, lon: 12.9244609 },
+        { lat: 46.5021715, lon: 12.9244156 },
+        { lat: 46.5022468, lon: 12.9244609 },
+        { lat: 46.5022780, lon: 12.9245703 },
+        { lat: 46.5022865, lon: 12.9246875 },
+      ],
+      to: { lat: 46.5022317, lon: 12.9250259 },
+    }],
     lotMaxDistance: 25,
     minRadius: 0,
     balloonAtEnd: true,
@@ -674,6 +691,36 @@ for (let pass = 0; pass < 40 && MIN_RADIUS > 0; pass++) {
   }
   if (!any) break;
   line = blur(line, 2, tight);
+}
+// `reshape`: a bend redrawn through given points where the mapped line is pinched. A centripetal
+// Catmull-Rom from `from` through `via` to `to`, tangent to the road on both sides.
+for (const r of cfg.reshape ?? []) {
+  line = resample(line, 1);
+  const nearest = (at) => {
+    const p = toXZ(at);
+    let bi = 0, bd = Infinity;
+    line.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; bi = i; } });
+    if (bd > 12) throw new Error(`reshape point is ${bd.toFixed(0)} m off the road`);
+    return bi;
+  };
+  const i = nearest(r.from), j = nearest(r.to);
+  if (!(j > i)) throw new Error('reshape runs from `from` to `to` in riding order');
+  const c = [line[i - 10], line[i], ...r.via.map(toXZ), line[j], line[j + 10]];
+  const mix = (a, b, ta, tb, t) => ({ x: a.x + ((b.x - a.x) * (t - ta)) / (tb - ta), z: a.z + ((b.z - a.z) * (t - ta)) / (tb - ta) });
+  const piece = [];
+  for (let k = 1; k + 2 < c.length; k++) {
+    const [p0, p1, p2, p3] = c.slice(k - 1, k + 3);
+    const knot = (a, b) => Math.sqrt(Math.hypot(b.x - a.x, b.z - a.z));
+    const t1 = knot(p0, p1), t2 = t1 + knot(p1, p2), t3 = t2 + knot(p2, p3);
+    const n = Math.ceil(Math.hypot(p2.x - p1.x, p2.z - p1.z));
+    for (let s = 0; s < n; s++) {
+      const t = t1 + ((t2 - t1) * s) / n;
+      const a1 = mix(p0, p1, 0, t1, t), a2 = mix(p1, p2, t1, t2, t), a3 = mix(p2, p3, t2, t3, t);
+      const b1 = mix(a1, a2, 0, t2, t), b2 = mix(a2, a3, t1, t3, t);
+      piece.push(mix(b1, b2, t1, t2, t));
+    }
+  }
+  line = [...line.slice(0, i), ...piece, ...line.slice(j)];
 }
 line = resample(line, 1);
 const cum = [0];
@@ -1252,6 +1299,22 @@ if (cfg.streams) {
   if (!places) places = { lakes: [], lots: [] };
   places.rivers = buildRivers(src.elements, { toXZ, grid: fine, reach: cfg.streamReach, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0) });
   console.log(`rivers: ${places.rivers.length} stretches, ${places.rivers.reduce((a, r) => a + r.x.length, 0)} points`);
+}
+
+// `banks`: steep ground beside the road that the terrain grid is too coarse to show, as a line
+// along the road (kilometres of the ride), the side it rises on and how high.
+if (cfg.banks) {
+  if (!places) places = { lakes: [], lots: [] };
+  places.banks = cfg.banks.map((b) => {
+    const at = [];
+    for (let i = 0, next = b.fromKm * 1000; i < line.length; i++) {
+      if (cum[i] < next || cum[i] > b.toKm * 1000) continue;
+      at.push(i);
+      next = cum[i] + 8;
+    }
+    const r1 = (v) => Math.round(v * 10) / 10;
+    return { x: at.map((i) => r1(line[i].x)), z: at.map((i) => r1(line[i].z)), y: at.map((i) => r1(y[i])), side: b.side === 'left' ? 1 : -1, height: b.height };
+  });
 }
 
 // Numbered hairpin signs at their mapped places. A number missing between two mapped signs

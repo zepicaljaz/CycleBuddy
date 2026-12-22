@@ -250,15 +250,22 @@ Built with `node scripts/real-track/build.mjs zoncolan`. Same rules as Vršič, 
   down the same road; the same in Ovaro.
 - **Tunnels:** the three near the summit (147, 68 and 113 m) and the short bridge between the
   second and third, from OSM.
-- **Streams:** every OSM waterway within 200 m of the road and the Torrente Degano
-  (`data/osm/zoncolan-streams.json`, `streams` in the config, drawn by `rivers.mjs`,
-  `streamReach` 900 m), culverts left out. Water on the ground, never running uphill, passing
-  under the road. OSM gives no widths: the 16 m for the Degano and 2.5 m for a stream in that
-  file are the game's.
+- **Water:** only the Torrente Degano (`data/osm/zoncolan-streams.json`, drawn by
+  `rivers.mjs`, `streamReach` 900 m; OSM gives no width, 16 m is the game's). OpenStreetMap also
+  maps small mountain streams along the road (Rio Strighi, Rio Muss); the player found no water
+  there (at about 1, 1.6 and 8.7 km), so they are left out.
+- **Bank before the tunnels** (`banks`): from 8.25 to 8.95 km a steep rock and grass wall stands
+  on the left. The 25 m terrain grid shows level or falling ground there; Street View shows the
+  wall (checked 22 Dec 2026). Up to 28 m at 0.9 per metre from the verge; its height is the
+  game's.
+- **Hairpin at 9.6 km** (`reshape`): the mapped line turns on under 4 m there. Redrawn through
+  seven guide points to about 11 m, the road's length kept within a metre.
 - **Ski lifts:** the chairlifts, the Funifor cable car and the Arvenis drag lift, tower by
   tower (`objects/zoncolan-ovaro.json`, `docs/WORLD_OBJECTS.md` → "Ski lifts").
 - Towns from OpenStreetMap's buildings: Ovaro, Lenzone, Liariis. Six car parks, three wayside
   shrines and one power line.
+  Liariis's village square (`Piazza Pantò`, mapped as parking) is left out: it slopes, and a
+  parked car hung in the air on it.
 - Not built: OSM's information boards along the climb, which carry the names of real riders.
 - Scenery: forest to about 1,800 m, ski pastures, grey limestone (`sceneryNote`). The road is
   drawn 7.6 m wide like every road; the real one is much narrower.

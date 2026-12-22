@@ -50,6 +50,14 @@ export interface FieldInput {
   workLow?: Uint8Array | null;
 }
 
+/** A marked bank (TrackPlaces.banks) rises this much per metre out from the verge, */
+const BANK_PITCH = 0.9;
+/** holds to this far from the road, and has eased back to the real ground by BANK_END. */
+const BANK_HOLD = 45;
+const BANK_END = 80;
+/** Metres over which a bank grows from nothing at its first and last point. */
+const BANK_TAPER = 30;
+
 /** Half the width of a tunnel bore: the game's carriageway and a gutter. */
 export const BORE_HALF = ROAD_HALF_WIDTH + 0.9;
 /** Height of the bore's crown over the road. */
@@ -541,6 +549,7 @@ export class TerrainField {
     if (input.sideRoads) this.setSideRoads(input.sideRoads);
     for (const lake of input.places?.lakes ?? []) this.lakes.push(compileArea(lake));
     this.addRivers(input.places?.rivers ?? []);
+    this.addBanks(input.places?.banks ?? []);
     for (const lot of input.places?.lots ?? []) this.lots.push(compileArea(lot));
     for (const wood of input.places?.cover?.wood ?? []) this.woods.push(compileArea(wood));
     if (input.clear) this.setClearings(input.clear);
@@ -1018,6 +1027,43 @@ export class TerrainField {
   private riverSegs: number[] = [];
   private riverCells = new Map<number, number[]>();
   private readonly riverHit = { d: 0, y: 0, half: 0 };
+
+  /** TrackPlaces.banks with each point's distance along it and the box it can reach. */
+  private readonly banks: { x: number[]; z: number[]; y: number[]; s: number[]; side: number; height: number; x0: number; x1: number; z0: number; z1: number }[] = [];
+
+  private addBanks(banks: NonNullable<TrackPlaces['banks']>): void {
+    for (const b of banks) {
+      const s = [0];
+      for (let i = 1; i < b.x.length; i++) s.push(s[i - 1] + Math.hypot(b.x[i] - b.x[i - 1], b.z[i] - b.z[i - 1]));
+      this.banks.push({ ...b, s, x0: Math.min(...b.x) - BANK_END, x1: Math.max(...b.x) + BANK_END, z0: Math.min(...b.z) - BANK_END, z1: Math.max(...b.z) + BANK_END });
+    }
+  }
+
+  /** The ground raised where a marked bank stands. Never lowers it. */
+  private steepBank(x: number, z: number, h: number): number {
+    for (const b of this.banks) {
+      if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
+      let best = BANK_END, lat = 0, along = 0, road = 0;
+      for (let i = 1; i < b.x.length; i++) {
+        const ax = b.x[i - 1], az = b.z[i - 1], dx = b.x[i] - ax, dz = b.z[i] - az;
+        const len2 = dx * dx + dz * dz || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / len2));
+        const d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+        if (d >= best) continue;
+        best = d;
+        lat = (((x - ax) * dz - (z - az) * dx) / Math.sqrt(len2)) * b.side;
+        along = b.s[i - 1] + (b.s[i] - b.s[i - 1]) * t;
+        road = b.y[i - 1] + (b.y[i] - b.y[i - 1]) * t;
+      }
+      const verge = ROAD_HALF_WIDTH + 1.6;
+      if (best >= BANK_END || best < verge || lat <= verge) continue;
+      const top = road - 0.3 + Math.min((lat - verge) * BANK_PITCH, b.height);
+      if (top <= h) continue;
+      const taper = smoothstep(0, BANK_TAPER, along) * smoothstep(0, BANK_TAPER, b.s[b.s.length - 1] - along);
+      h += (top - h) * taper * (1 - smoothstep(BANK_HOLD, BANK_END, best));
+    }
+    return h;
+  }
 
   private addRivers(rivers: { x: number[]; z: number[]; y: number[]; w: number[] }[]): void {
     for (const r of rivers) {
@@ -2021,6 +2067,7 @@ export class TerrainField {
     }
     if (this.walls && roadI >= 0) h = this.underWall(x, z, h);
     if (this.work && roadI >= 0 && this.work[roadI]) h = this.overWork(x, z, h, d, roadI, roadElev);
+    if (this.banks.length) h = this.steepBank(x, z, h);
     if (this.masses.length) h = this.overStructure(x, z, h, mountain);
     if (this.gorges.length) h = this.underBridge(x, z, h, d, roadI);
     if (this.underpasses.length) h = this.underOwnBridge(x, z, h);

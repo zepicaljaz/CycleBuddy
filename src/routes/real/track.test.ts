@@ -1866,13 +1866,29 @@ describe('Monte Zoncolan from Ovaro on its real road', () => {
     expect((route.elevationAt(climb.start + 8500) - route.elevationAt(climb.start + 2500)) / 6000).toBeGreaterThan(0.13);
   });
 
-  it('has Ovaro, Lenzone and Liariis, the three tunnels, the bridge and the streams running downhill', () => {
+  it('has Ovaro, Lenzone and Liariis, the three tunnels, the bridge and only the Degano', () => {
     expect(def.towns?.map((t) => t.name)).toEqual(['Ovaro', 'Lenzone', 'Liariis']);
     expect(def.works?.filter((w) => w.kind === 'tunnel')).toHaveLength(3);
     expect(def.works?.filter((w) => w.kind === 'bridge')).toHaveLength(1);
     const places = def.track!.places!;
-    expect(places.rivers!.length).toBeGreaterThan(5);
+    // The small streams are left out (no water is visible from the road); the river runs downhill.
+    expect(places.rivers).toHaveLength(1);
     for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+    // Liariis's sloping village square is not paved as a car park.
+    expect(places.lots.map((l) => l.name)).not.toContain('Piazza Pantò di Liariis');
+    expect(places.banks?.map((bank) => bank.side)).toEqual([1]);
+  });
+
+  it('keeps the last hairpin but one round', () => {
+    // Redrawn (`reshape`): the mapped line turns there on under 6 m. Radius through points 16 m apart.
+    let tightest = Infinity;
+    for (let s = climb.start + 9590; s < climb.start + 9650; s += 4) {
+      const [a, b, c] = [s - 8, s, s + 8].map((m) => route.sample(m));
+      const cross = Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x));
+      if (cross < 1e-6) continue;
+      tightest = Math.min(tightest, (Math.hypot(b.x - a.x, b.z - a.z) * Math.hypot(c.x - b.x, c.z - b.z) * Math.hypot(a.x - c.x, a.z - c.z)) / (2 * cross));
+    }
+    expect(tightest).toBeGreaterThan(8);
   });
 });
 
