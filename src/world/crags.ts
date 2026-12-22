@@ -66,6 +66,9 @@ const wave = (v: number) => {
   return hash(a, 5) + (hash(a + 1, 5) - hash(a, 5)) * f * f * (3 - 2 * f);
 };
 
+/** How high a face stands at one cross-section (`k` also tells the side). */
+const topOf = (s: Station, k: number) => s.h * (1 + (wave(k / 5.1 + 7) - 0.5) * 0.14 + (hash(k, 8) - 0.5) * 0.06);
+
 export function planCrags(route: Route, field: TerrainField, spec: CragSpec, skip: (s: number) => boolean = () => false): CragPlan {
   const n = route.count;
   const ground: number[] = [];
@@ -164,7 +167,7 @@ export function planCrags(route: Route, field: TerrainField, spec: CragSpec, ski
           const brow = at(s.i, side * (ROAD_HALF_WIDTH + s.gap + 2));
           plan.clearings.push(brow.x, brow.z, 3);
           const foot = at(s.i, side * (ROAD_HALF_WIDTH + s.gap));
-          ground.push(foot.x, foot.z, -route.tz[s.i] * side, route.tx[s.i] * side, route.y[s.i], route.y[s.i] + s.h);
+          ground.push(foot.x, foot.z, -route.tz[s.i] * side, route.tx[s.i] * side, route.y[s.i], route.y[s.i] + topOf(s, s.i + (side > 0 ? 100000 : 0)), NaN, NaN);
         }
       }
       run = [];
@@ -243,7 +246,7 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
       const add = (a: P, b: P): P => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
       // Buttresses and gullies down the face, a few metres wide, the same at every height.
       const rib = wave(k / 4.3) * 1.5 + wave(k / 1.9 + 31) * 0.6;
-      const top = s.h * (1 + (wave(k / 5.1 + 7) - 0.5) * 0.14 + j(8, 0.06));
+      const top = topOf(s, k);
       // Foot, then the face (never nearer the road than the foot but for a set overhang).
       const face = LEVELS.map((f, q) => {
         const lat = Math.max(-0.3, f * 1.3 + rib * f + (wave(k / 2.2 + q * 13) - 0.5) * 1.4 + j(q, 0.7)) - s.over * f * f * 1.3;
@@ -256,7 +259,8 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
       const back = rows.map((lat, q) => {
         const v = p(s.gap + lat, 0);
         const g = groundAt(v[0], v[2]);
-        v[1] = q === rows.length - 1 ? g - 0.4 : Math.max(g + 0.2, route.y[i] + top - 0.2 - q * 0.4);
+        // Level with the brow at first, then lying on the slope that runs up from it.
+        v[1] = q === rows.length - 1 ? g - 0.4 : Math.max(g + 0.2, q === 0 ? route.y[i] + top : -Infinity);
         return v;
       });
       while (back.length < TOP_ROWS.length) back.push(back[back.length - 1]);

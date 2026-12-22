@@ -180,10 +180,17 @@ const W_GALLERY = 2;
 const W_BRIDGE = 3;
 
 const CLEAR_CELL = 64;
-/** Floats per station in FieldInput.crags: the face's foot (x, z), outward (x, z), foot and crest height. */
-export const CRAG_STRIDE = 6;
+/**
+ * Floats per station in FieldInput.crags: the face's foot (x, z), outward (x, z), foot and crest
+ * height, then the rise per metre of the slope behind it and where that slope meets the ground
+ * (NaN until setCrags has read them off the mountain).
+ */
+export const CRAG_STRIDE = 8;
 /** How far behind a rock face its ground reaches, and the hash cell for that. */
-const CRAG_REACH = 32;
+const CRAG_REACH = 60;
+/** Where the slope behind a face starts (metres behind its foot), and where the mountain is read. */
+const CRAG_BROW = 4;
+const CRAG_LOOK = [10, 14, 20, 28, 38, 48];
 const CRAG_CELL = 32;
 
 /** Floats per segment in FieldInput.walls. */
@@ -565,7 +572,6 @@ export class TerrainField {
     this.cover = input.cover?.length ? input.cover : null;
     this.pads = input.pads ?? null;
     if (input.walls) this.setWalls(input.walls);
-    if (input.crags) this.setCrags(input.crags);
     if (input.sideRoads) this.setSideRoads(input.sideRoads);
     for (const lake of input.places?.lakes ?? []) this.lakes.push(compileArea(lake));
     this.addRivers(input.places?.rivers ?? []);
@@ -786,6 +792,8 @@ export class TerrainField {
     }
     this.placeIsland();
     this.masses = this.findMasses();
+    // Last: it may read heights.
+    if (input.crags) this.setCrags(input.crags);
   }
 
   /** DEM minus road at each sample (see the fine tiles); NaN on bridges and off the grids. */
@@ -1473,6 +1481,23 @@ export class TerrainField {
 
   /** Raise the ground behind these rock faces. Pass the same array on FieldInput for the workers. */
   setCrags(data: Float32Array): void {
+    // Read the mountain as it is without them: the slope from each brow that just clears it, so
+    // it runs from the top of the rock into the hillside with no hollow between. Done once, on
+    // the main thread; the workers get the same array with the answers in it.
+    this.crags = null;
+    for (let i = 0; i + CRAG_STRIDE <= data.length; i += CRAG_STRIDE) {
+      if (!Number.isNaN(data[i + 6])) continue;
+      let slope = -0.75, join = CRAG_BROW + 6;
+      for (const lat of CRAG_LOOK) {
+        const rise = (this.heightAt(data[i] + data[i + 2] * lat, data[i + 1] + data[i + 3] * lat) - data[i + 5]) / (lat - CRAG_BROW);
+        if (rise > slope) {
+          slope = rise;
+          join = lat;
+        }
+      }
+      data[i + 6] = Math.min(1.1, slope);
+      data[i + 7] = join;
+    }
     this.crags = data.length ? data : null;
     this.cragHash.clear();
     this.bankCache.clear();
@@ -1490,8 +1515,9 @@ export class TerrainField {
 
   /**
    * The hillside a rock face belongs to: behind it the ground climbs to the crest (under the
-   * face's own draped top), runs on there for a few metres and then falls gently until it meets
-   * the ground as it was. It only raises, never in front of a face, and never onto a road.
+   * face's own draped top) and runs on in one straight slope up to where it meets the mountain
+   * (cragSlope), or gently down where the mountain falls away. It only raises, never in front of
+   * a face, and never onto a road.
    */
   private raiseCrag(x: number, z: number, h: number): number {
     const list = this.cragHash.get(key(Math.floor(x / CRAG_CELL), Math.floor(z / CRAG_CELL)));
@@ -1505,15 +1531,17 @@ export class TerrainField {
       // Past a face's end (or round a bend) the shoulder slopes away.
       const past = Math.max(0, Math.abs(dx * c[i + 3] - dz * c[i + 2]) - 1.5);
       const foot = c[i + 4], crest = c[i + 5];
-      const up = foot + (crest - 0.5 - foot) * smoothstep(0.8, 5, lat);
-      // Behind the brow the hill is knobbly, not a smooth dome: hollows and knolls a few metres across.
-      const rough = smoothstep(5, 11, lat) * (this.noise.noise(x / 11, z / 11) * 1.6 + this.noise.noise(x / 4.5, z / 4.5) * 0.7);
-      const t = up + rough - Math.max(0, lat - 8) * 0.75 - past * 0.9;
+      const slope = c[i + 6], join = c[i + 7];
+      let t = lat < CRAG_BROW ? foot + (crest - foot) * smoothstep(0.8, CRAG_BROW, lat) : crest + slope * (lat - CRAG_BROW);
+      t -= past * 0.9;
+      // Beyond the meeting point the mountain is its own again.
+      if (t > h) t = h + (t - h) * (1 - smoothstep(join, join + 12, lat));
       if (t > best) best = t;
     }
     if (best <= h) return h;
     const near = this.nearestRoad(x, z);
-    if (near && near.elev < best) best = Math.min(best, near.elev - 0.3 + Math.max(0, near.d - (ROAD_HALF_WIDTH + 1.3)) * 2.2);
+    // Steep, as the face in front is: anything gentler holds the ground down behind the brow.
+    if (near && near.elev < best) best = Math.min(best, near.elev - 0.3 + Math.max(0, near.d - (ROAD_HALF_WIDTH + 1.3)) * 5);
     return Math.max(h, best);
   }
 
