@@ -42,6 +42,7 @@ describe('timed start lines on the real roads', () => {
     ['tre-cime-misurina', 381],
     ['gamoniteiro-pola-de-lena', 0],
     ['mangart-log-pod-mangartom', 0],
+    ['covadonga-cangas', 5000],
   ] as const) {
     it(`${id} is timed from ${past} m up its profile`, () => {
       const climb = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).climbs[0];
@@ -1778,5 +1779,33 @@ describe('Alto del Gamoniteiro from Pola de Lena on its real road', () => {
     for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
     expect(def.works?.filter((w) => w.kind === 'bridge')).toHaveLength(1);
     expect(def.works?.filter((w) => w.kind === 'tunnel')).toHaveLength(0);
+  });
+});
+
+describe('Lagos de Covadonga on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('covadonga-cangas')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('uses the OpenStreetMap line with both lakes and the rivers', () => {
+    expect(def.track?.places?.lakes.map((l) => l.name)).toEqual(['Lago Enol', 'Lago de la Ercina']);
+    expect(def.track?.places?.rivers?.length).toBeGreaterThan(0);
+  });
+
+  it('keeps the published profile from 78 m to 1,092 m', () => {
+    expect(Math.abs(route.def.sections[1].length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.02);
+    expect(climb.summitElevation).toBeCloseTo(1092, -1);
+    expect(route.y[route.section.findIndex((s) => s === 1)]).toBeCloseTo(78, -1);
+  });
+
+  it('goes on past the profile to Ercina and comes down the same road', () => {
+    expect(Math.max(...route.y)).toBeGreaterThan(1100);
+    expect(route.length).toBeGreaterThan(37000);
+    expect(route.length).toBeLessThan(39000);
+  });
+
+  it('has its tunnel and bridges', () => {
+    expect(new Set(route.works.map((w) => w.kind))).toEqual(new Set(['tunnel', 'bridge']));
   });
 });

@@ -36,6 +36,7 @@ const ROADS = {
   'madeleine-la-chambre': ['data/osm/madeleine-d213.json'],
   'tre-cime-misurina': ['data/osm/tre-cime-road.json'],
   'mangart-log-pod-mangartom': ['data/osm/mangart-road.json'],
+  'covadonga-cangas': ['data/osm/covadonga-road.json'],
 };
 
 /**

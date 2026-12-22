@@ -106,7 +106,7 @@ Starts checked against (Nov 2026): [Ventoux, fr.wikipedia](https://fr.wikipedia.
 [a 2017 report of the hill climb's short course](https://team-bikeworks.at/glocknerkoenig-classic-und-glocknerkoenig-light/)
 (1,115 m, 12.5 km to Fuscher Törl); Vršič, the cols-cyclisme profile from the bridge (the
 amateur race times 11 km from Kranjska Gora, below where our road begins). Lagos de
-Covadonga is not settled: La Vuelta's figure is quoted as 12.5 km with no start named.
+Covadonga is timed from km 5 of the cols-cyclisme profile (see its section below).
 
 ## Alpe d'Huez
 
@@ -511,6 +511,20 @@ Built with `node scripts/real-track/build.mjs mangart`. Same rules as Vršič, w
   cliffs 1 %. Treeline 1,600 m, measured from that grid (90 % of the forest cells within 4 km
   below 1,556 m, 95 % below 1,658 m). Biome limestone, as Vršič. No rock tone or tree models:
   no source read names them (`sceneryNote`).
+
+## Lagos de Covadonga from Soto de Cangas
+
+Built with `node scripts/real-track/build.mjs covadonga`. Same rules as Vršič, with these choices:
+
+- The line is the AS-262 from the junction in Soto de Cangas to Covadonga (6.2 km), then the CO-4 to the end of the paved road past Lago de la Ercina (18.9 km in all). The road file was cut from the OpenStreetMap API on 22 Dec 2026 (Overpass was down), ways sliced to the ridden part; lakes, parking, rivers, buildings, landmarks, objects and ground types came from the same API.
+- The published profile is the cols-cyclisme chart (16 km, 78 m to 1,092 m) and names no start point on a map. Lined up against IGN's 5 m heights it fits best 0.4-0.7 km past the junction (rms about 10 m), so it is pinned from road km 0.6 to km 16.6. The road measures 15.96 km there against 16.00 published. It is timed from km 5 of the profile, about 600 m below the basilica: 11 km, 933 m.
+- **Past the profile the height is surveyed, not published** (`lidarTail`): the last 2.3 km (the dip to Lago Enol and the rise to Ercina) follow IGN MDT05 (5 m), smoothed over 80 m. It is not timed.
+- The near terrain grid (25 m, within 4 km) is MDT05 too (`lidar: 'ign-es'`); the far grid is Terrain Tiles.
+- **Rivers** (`streams`, `rivers.mjs`): OpenStreetMap rivers and streams within 220 m, as `track.places.rivers`. Water heights are sampled from the road's own near grid and only fall downstream. Widths are the way's `width` tag, else 9 m for a river and 3 m for a stream.
+- One 27 m tunnel at 2.5 km and two short bridges on the AS-262. The CO-4 has none.
+- The bends stay as mapped (`minRadius: 0`). The balloon turns at both ends mean the ride comes back down this road.
+- The basilica and the Santa Cueva chapel with its waterfall (`world/covadonga.ts`) stand at their OpenStreetMap positions. The models are low-poly likenesses, not surveys; the end of the nave the towers stand on was not checked against photos.
+- No boats on Lago Enol or Lago de la Ercina (`boats.ts`): they are in the national park.
 
 ## Corners: no elbows
 

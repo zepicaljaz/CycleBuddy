@@ -37,6 +37,7 @@ describe('tunnels, galleries, bridges and toll booths on the real roads', () => 
     expect(byId.get('giau-selva')!.works.filter((w) => w.kind === 'gallery').map((w) => w.length)).toEqual([41, 40, 179]);
     expect(tunnels('gavia-ponte-di-legno')).toEqual([534]);
     expect(tunnels('alpe-dhuez-bourg-doisans')).toEqual([49]);
+    expect(tunnels('covadonga-cangas')).toEqual([27]);
     expect(byId.get('madeleine-la-chambre')!.works.filter((w) => w.kind === 'gallery')).toHaveLength(1);
     expect(byId.get('vrsic-kranjska-gora')!.works.filter((w) => w.kind === 'tunnel')).toHaveLength(0);
     // Real routes: only road tunnels, never a footway, cycle path or car park beside the road.

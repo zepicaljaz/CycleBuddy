@@ -219,6 +219,8 @@ export interface TrackPlaces {
  * the bottom, so it is a closed lap like every other route.
  */
 export interface TrackDef {
+  /** Latitude and longitude of the local origin (x east, z south, metres). */
+  origin?: { lat: number; lon: number };
   x: number[];
   z: number[];
   y: number[];

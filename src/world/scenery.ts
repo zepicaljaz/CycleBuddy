@@ -12,6 +12,7 @@ import { placeModernHotel } from './modernHotel';
 import { ventouxAntennaGroup } from './ventouxAntenna';
 import { summitMastGroup } from './summitMasts';
 import { placeAlpineRestaurants } from './alpineRestaurant';
+import { placeCovadonga } from './covadonga';
 import { placeMappedLandmarks } from './landmarks';
 import { buildFarms, placeMotorhomes } from './farms';
 import { fencePost, fenceSpan, guardrailBeam, guardrailPost, postLeg, stoneFooting, stoneWall, timberRailBeam, timberRailPost, woodPost, woodRails } from './fences';
@@ -153,6 +154,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     placeLakeIsland(site);
     placeAlpineHotel(site);
     placeModernHotel(site);
+    placeCovadonga(site);
     placeAlpineRestaurants(site);
     // After everything hand-placed, so a mapped hut never lands on a pass restaurant or hotel.
     placeMappedLandmarks(site);

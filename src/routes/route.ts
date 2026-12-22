@@ -1169,7 +1169,8 @@ export class Route {
     const back = this.retraceOf;
     if (back) {
       // Past the turn at the top, does the road come back down over the climb?
-      for (let k = 10; k * ROUTE_DS <= 1500; k += 10) {
+      // The road may go on past the summit before it turns (Covadonga: 2.3 km to Lago de la Ercina).
+      for (let k = 10; k * ROUTE_DS <= 6000; k += 10) {
         const on = back[(top + k) % n];
         if (on >= 0 && on * ROUTE_DS >= c.start - 40 && on * ROUTE_DS <= c.end + 40) return this.retracedSide(c, back);
       }

@@ -11,6 +11,7 @@
 //   node scripts/real-track/build.mjs gavia
 //   node scripts/real-track/build.mjs madeleine
 //   node scripts/real-track/build.mjs trecime
+//   node scripts/real-track/build.mjs covadonga
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -21,6 +22,7 @@ import { demSampler } from './dem.mjs';
 import { rad, projection } from './geo.mjs';
 import { buildCover } from './cover.mjs';
 import { roadHeights } from './roadheight.mjs';
+import { buildRivers } from './rivers.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -395,6 +397,36 @@ const CONFIGS = {
     // The campsite at Alla Baita, 1.5 km in, is not part of it.
     towns: [{ name: 'Misurina', fromM: 0, toM: 1150 }],
   },
+  covadonga: {
+    id: 'covadonga-cangas',
+    climbId: 'covadonga-cangas',
+    // AS-262 from Soto de Cangas to Covadonga, then CO-4 to the end of the paved road past
+    // Lago de la Ercina. Read from the OpenStreetMap API (22 Dec 2026), ways sliced to the ride.
+    osm: 'data/osm/covadonga-road.json',
+    places: 'data/osm/covadonga-places.json',
+    streams: 'data/osm/covadonga-streams.json',
+    from: { lat: 43.3466101, lon: -5.085913 },
+    to: { lat: 43.2721962, lon: -4.9826683 },
+    // The 16 km cols-cyclisme profile, lined up on the road against IGN's 5 m heights: it
+    // starts 0.6 km from the junction (best fit 0.4-0.7) and ends 16.6 km from it.
+    climbStart: { lat: 43.341729, lon: -5.0842206 },
+    summit: { lat: 43.2755815, lon: -4.999655 },
+    startElevation: 78,
+    summitElevation: 1092,
+    // Past the profile (the dip to Lago Enol and the rise to Ercina) no profile is published:
+    // that stretch and the mountains near the road use IGN's MDT05 (5 m).
+    lidarTail: 'ign-es',
+    fine: { km: 4, cell: 25, lidar: 'ign-es' },
+    balloonAtEnd: true,
+    minRadius: 0,
+    lotMaxDistance: 25,
+    hairpins: 'up',
+    towns: [
+      { name: 'Soto de Cangas', fromM: 0, toM: 500 },
+      { name: 'La Riera', fromM: 2500, toM: 3000 },
+      { name: 'Covadonga', fromM: 5900, toM: 6500 },
+    ],
+  },
   mangart: {
     id: 'mangart-log-pod-mangartom',
     climbId: 'mangart-log-pod-mangartom',
@@ -652,6 +684,11 @@ const smooth = (arr, half) => arr.map((_, i) => {
   for (let k = Math.max(0, i - half); k <= Math.min(arr.length - 1, i + half); k++) { s += arr[k]; n++; }
   return s / n;
 });
+// `lidarTail`: the national terrain model's heights under the road (the tail and the run-in).
+if (cfg.lidarTail) {
+  const h = await roadHeights(cfg.lidarTail, line.map((p) => { const g = toLL(p.x, p.z); return [g.lon, g.lat]; }), cache);
+  h.forEach((v, i) => { if (Number.isFinite(v)) demRoad[i] = v; });
+}
 const demSmooth = smooth(demRoad, 150);
 const i0 = cum.findIndex((c) => c >= s0);
 const i1 = cum.findIndex((c) => c >= s1 - 0.5);
@@ -763,6 +800,14 @@ for (let i = 1; i < line.length; i++) y.push(y[i - 1] + gs[i - 1] * (cum[i] - cu
 const drift = cfg.summitElevation - y[i1];
 for (let i = i0; i < line.length; i++) y[i] += drift * Math.min(1, (cum[i] - s0) / climbLen);
 console.log(`road elevation: start ${y[i0].toFixed(0)} m, summit ${y[i1].toFixed(0)} m, DEM along the climb off by ${(Math.sqrt(line.slice(i0, i1).reduce((a, p, k) => a + (y[i0 + k] - demRoad[i0 + k]) ** 2, 0) / (i1 - i0))).toFixed(1)} m (rms)`);
+// `lidarTail`: the road goes on past the published profile; its height there is the terrain
+// model's, eased from the profile's last point.
+if (cfg.lidarTail) {
+  const h = smooth(demRoad, 40);
+  for (let i = i1 + 1; i < line.length; i++) y[i] = y[i1] + h[i] - h[i1];
+  const tail = y.slice(i1);
+  console.log(`tail past the profile: ${((cum.at(-1) - s1) / 1000).toFixed(2)} km, ${Math.min(...tail).toFixed(0)}-${Math.max(...tail).toFixed(0)} m, ends ${y.at(-1).toFixed(0)} m`);
+}
 // The loop back has no published profile: it runs evenly from the summit down to where it
 // rejoins the road. It is not part of the timed climb.
 if (back) {
@@ -1069,6 +1114,13 @@ if (cfg.places) {
   if (src.masts) places.masts = src.masts.map((m) => { const p = toXZ(m); return { x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10 }; });
 }
 
+if (cfg.streams) {
+  const src = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.streams), 'utf8'));
+  if (!places) places = { lakes: [], lots: [] };
+  places.rivers = buildRivers(src.elements, { toXZ, grid: fine, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0) });
+  console.log(`rivers: ${places.rivers.length} stretches, ${places.rivers.reduce((a, r) => a + r.x.length, 0)} points`);
+}
+
 const OPEN_COVER = new Set(['meadow', 'grass', 'grassland', 'farmland', 'scrub']);
 if (cfg.cover) {
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.cover), 'utf8'));
@@ -1120,6 +1172,7 @@ const track = {
     creditLine(places) +
     'Terrain: Terrain Tiles (SRTM, Copernicus EU-DEM). ' +
     (cfg.lidar ? 'Road shape and near ground: MDT05 5 m, © Instituto Geográfico Nacional de España (CC BY 4.0). ' : '') +
+    (cfg.lidarTail ? 'Near ground and the road past the profile: MDT05 5 m, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
     'Road profile: ' +
     climb.sources[0],
   origin: { lat: +lat0.toFixed(7), lon: +lon0.toFixed(7) },
