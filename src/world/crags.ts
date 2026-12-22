@@ -1,12 +1,16 @@
 import * as THREE from 'three';
 import { ROUTE_DS, type Route } from '../routes/route';
 import { LandCover, type CragSpec } from '../routes/types';
-import { material } from './materials';
-import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
+import { smoothstep } from '../util/math';
+import { keepShared } from './materials';
+import { skyLit } from './skyLight';
+import { ChunkBuilder, paletteFor } from './terrainChunk';
+import { CRAG_STRIDE, ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 
 /**
- * Rock faces standing right beside the road (SceneryDef.crags). The terrain keeps its flat verge
- * and gentle slopes; these are a separate mesh in front of it, like the retaining walls. `auto`
+ * Rock faces standing right beside the road (SceneryDef.crags). Each is a jagged face of its own
+ * mesh, like the retaining walls, and the hillside belongs to it: the ground rises behind the
+ * face (TerrainField.setCrags) and the face's top is draped onto it in the ground's colours. `auto`
  * puts one wherever the real ground (the near DEM) rises steeply beside the road; a `gate` is a
  * set place where rock stands on both sides (Sa Calobra's sa Bretxa and the cutting at the pass).
  * A face never stands on another stretch of road, a bridge, a tunnel or in a town.
@@ -25,9 +29,10 @@ const MIN_RISE = 6.5;
 const MIN_RISE_ROCK = 4;
 const DEPTHS = [11, 8, 5.5, 3.5];
 
-const ROCK = [0xc6bca6, 0xb2a892, 0xd6ccb4, 0x9d9584, 0xc2b296, 0x878073].map((c) => new THREE.Color(c));
-const OCHRE = [0xb98a58, 0xa06f45, 0xc6a070].map((c) => new THREE.Color(c));
-const TUFT = [0x6f7f4c, 0x8a8c52, 0xb3a266, 0x5f7046].map((c) => new THREE.Color(c));
+/** How far back the draped top reaches (metres behind the face's foot). */
+const TOP_ROWS = [3.5, 5, 7, 9.5, 12];
+const OCHRE = new THREE.Color(0xb08c62);
+const TUFT = [0x6f7f4c, 0x8a8c52, 0xa89a66, 0x5f7046].map((c) => new THREE.Color(c));
 
 interface Station {
   i: number;
@@ -42,6 +47,8 @@ interface Station {
 export interface CragPlan {
   /** Runs of cross-sections, each on one side (-1 left of travel, +1 right). */
   runs: { side: -1 | 1; st: Station[] }[];
+  /** The faces for the ground to rise behind, CRAG_STRIDE floats per station. */
+  ground: Float32Array;
   /** x, z, radius of ground nothing grows on. */
   clearings: number[];
   /** Route samples with a face on that side: [left, right]. No rail there. */
@@ -61,7 +68,8 @@ const wave = (v: number) => {
 
 export function planCrags(route: Route, field: TerrainField, spec: CragSpec, skip: (s: number) => boolean = () => false): CragPlan {
   const n = route.count;
-  const plan: CragPlan = { runs: [], clearings: [], covered: [new Uint8Array(n), new Uint8Array(n)] };
+  const ground: number[] = [];
+  const plan: CragPlan = { runs: [], ground: new Float32Array(0), clearings: [], covered: [new Uint8Array(n), new Uint8Array(n)] };
   const CELL = 16;
   const hashed = new Map<string, number[]>();
   for (let i = 0; i < n; i++) {
@@ -125,7 +133,7 @@ export function planCrags(route: Route, field: TerrainField, spec: CragSpec, ski
           const half = at(i, side * (ROAD_HALF_WIDTH + st!.gap + d / 2));
           return !onRoad(i, back.x, back.z) && !onRoad(i, half.x, half.z);
         });
-        if (depth === undefined || onRoad(i, face.x, face.z)) st = null;
+        if (depth === undefined || onRoad(i, face.x, face.z) || field.onLot(face.x, face.z)) st = null;
         else st.depth = depth;
       }
       all.push(st);
@@ -152,10 +160,11 @@ export function planCrags(route: Route, field: TerrainField, spec: CragSpec, ski
         plan.runs.push({ side, st: run });
         for (const s of run) {
           for (let j = s.i - 1; j <= s.i + STEP; j++) plan.covered[side > 0 ? 1 : 0][(j + n) % n] = 1;
-          for (let d = 1; d <= s.depth; d += 3) {
-            const p = at(s.i, side * (ROAD_HALF_WIDTH + s.gap + d));
-            plan.clearings.push(p.x, p.z, 3);
-          }
+          // Trees keep off the face and its brow; further back they grow on the hillside.
+          const brow = at(s.i, side * (ROAD_HALF_WIDTH + s.gap + 2));
+          plan.clearings.push(brow.x, brow.z, 3);
+          const foot = at(s.i, side * (ROAD_HALF_WIDTH + s.gap));
+          ground.push(foot.x, foot.z, -route.tz[s.i] * side, route.tx[s.i] * side, route.y[s.i], route.y[s.i] + s.h);
         }
       }
       run = [];
@@ -166,26 +175,53 @@ export function planCrags(route: Route, field: TerrainField, spec: CragSpec, ski
     }
     flush();
   }
+  plan.ground = Float32Array.from(ground.slice(0, ground.length - (ground.length % CRAG_STRIDE)));
   return plan;
 }
 
-/** The faces as one mesh per run, each facet its own shade of limestone, with tufts on the ledges. */
+/** The terrain's own material (terrain.ts), laid a touch over it where the two meet. */
+let shared: THREE.Material | null = null;
+const groundLike = () =>
+  (shared ??= keepShared(skyLit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }))));
+
+/**
+ * The faces as one mesh per run: bare rock in the terrain's own stone at the foot, taking on the
+ * colour of the ground above it higher up, and a top that lies on the raised hillside in exactly
+ * the ground's colours. Flat facets and the ground's material, so light falls the same on both.
+ */
 export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): THREE.Group {
   const group = new THREE.Group();
   group.name = 'crags';
-  const tuft = new THREE.IcosahedronGeometry(1, 0).toNonIndexed().getAttribute('position');
+  const tuft = new THREE.IcosahedronGeometry(1, 0).getAttribute('position');
+  const tint = new ChunkBuilder(field, route.def.seed);
+  const pal = paletteFor(field.scenery);
+  const stone = new THREE.Color(), dark = new THREE.Color(), turf = new THREE.Color(), out3 = new THREE.Color();
+  stone.setRGB(...(pal.rock as [number, number, number]));
+  dark.setRGB(...(pal.rockDark as [number, number, number]));
+  type P = [number, number, number];
+  const groundAt = (x: number, z: number) => field.groundMesh(x, z, 8).y;
   for (const { side, st } of plan.runs) {
     const pos: number[] = [];
     const col: number[] = [];
     const ox = route.x[st[0].i], oz = route.z[st[0].i];
-    type P = [number, number, number];
-    const tri = (a: P, b: P, c: P, color: THREE.Color, out: P) => {
-      // Wind each facet to face `out`, the side it is seen from.
+    /** Wind each facet to face `out`; `paint` gets its middle and how level it is. */
+    const tri = (a: P, b: P, c: P, out: P, paint: (x: number, y: number, z: number, ny: number) => THREE.Color) => {
       const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-      const dot = (u[1] * v[2] - u[2] * v[1]) * out[0] + (u[2] * v[0] - u[0] * v[2]) * out[1] + (u[0] * v[1] - u[1] * v[0]) * out[2];
-      for (const p of dot >= 0 ? [a, b, c] : [a, c, b]) pos.push(p[0] - ox, p[1], p[2] - oz);
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const front = n[0] * out[0] + n[1] * out[1] + n[2] * out[2] >= 0;
+      for (const p of front ? [a, b, c] : [a, c, b]) pos.push(p[0] - ox, p[1], p[2] - oz);
+      const ny = Math.abs(n[1]) / (Math.hypot(n[0], n[1], n[2]) || 1);
+      const color = paint((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3, ny);
       for (let k = 0; k < 3; k++) col.push(color.r, color.g, color.b);
     };
+    const groundColour = (into: THREE.Color, x: number, y: number, z: number, ny: number) => into.setRGB(...(tint.faceColor(x, y, z, ny, 1, 0.5) as [number, number, number]));
+    /** Bare stone, `f` of the way up the face: streaked darker, the odd ochre scar, turning to ground at the top. */
+    const rock = (i: number, r: number, f: number) => (x: number, y: number, z: number) => {
+      out3.copy(stone).lerp(dark, wave(i / 4.1 + Math.floor(r / 2) * 23) * 0.8).multiplyScalar(0.92 + hash(i, r) * 0.16);
+      if (wave(i / 3.7 + Math.floor(r / 3) * 17) > 0.8) out3.lerp(OCHRE, 0.55);
+      return out3.lerp(groundColour(turf, x, y, z, 0.8), Math.min(0.85, smoothstep(0.55, 1.05, f) * (0.5 + hash(i, r + 9))));
+    };
+    const soil = (x: number, y: number, z: number, ny: number) => groundColour(out3, x, y, z, ny);
     const bush = (p: P, r: number, color: THREE.Color) => {
       for (let v = 0; v < tuft.count; v++) {
         pos.push(p[0] - ox + tuft.getX(v) * r, p[1] + tuft.getY(v) * r * 0.7, p[2] - oz + tuft.getZ(v) * r);
@@ -207,59 +243,56 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
       const add = (a: P, b: P): P => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
       // Buttresses and gullies down the face, a few metres wide, the same at every height.
       const rib = wave(k / 4.3) * 1.5 + wave(k / 1.9 + 31) * 0.6;
-      const top = s.h * (1 + (wave(k / 3.1 + 7) - 0.5) * 0.28 + j(8, 0.14));
-      const back = p(s.gap + s.depth, 0);
-      back[1] = Math.min(field.heightAt(back[0], back[2]), route.y[i] + s.h * 0.9) - 0.8;
-      // Foot, the face (never nearer the road than the foot but for a set overhang), crest, back.
+      const top = s.h * (1 + (wave(k / 5.1 + 7) - 0.5) * 0.14 + j(8, 0.06));
+      // Foot, then the face (never nearer the road than the foot but for a set overhang).
       const face = LEVELS.map((f, q) => {
         const lat = Math.max(-0.3, f * 1.3 + rib * f + (wave(k / 2.2 + q * 13) - 0.5) * 1.4 + j(q, 0.7)) - s.over * f * f * 1.3;
         return add(p(s.gap + lat, top * (f + j(q + 20, 0.07))), along(q + 40, 0.9));
       });
-      return [
-        p(s.gap, -1),
-        ...face,
-        p(s.gap + Math.min(s.depth * 0.45, 2 + rib * 0.6), top),
-        p(s.gap + s.depth * 0.7, top * (0.8 + j(9, 0.3))),
-        back,
-      ] as P[];
+      const brow = p(s.gap + 2 + rib * 0.4, top);
+      brow[1] = Math.max(brow[1], groundAt(brow[0], brow[2]) + 0.25);
+      // The top: on the hillside, the last row just under it so no edge shows.
+      const rows = TOP_ROWS.filter((lat) => lat <= Math.max(3.5, s.depth));
+      const back = rows.map((lat, q) => {
+        const v = p(s.gap + lat, 0);
+        const g = groundAt(v[0], v[2]);
+        v[1] = q === rows.length - 1 ? g - 0.4 : Math.max(g + 0.2, route.y[i] + top - 0.2 - q * 0.4);
+        return v;
+      });
+      while (back.length < TOP_ROWS.length) back.push(back[back.length - 1]);
+      return [p(s.gap, -1), ...face, brow, ...back] as P[];
     });
-    // Patches of colour a few facets across: pale limestone, grey weathering, ochre where it broke off.
-    const shade = (i: number, r: number) => {
-      if (wave(i / 3.7 + Math.floor(r / 3) * 17) > 0.72) return OCHRE[Math.floor(hash(i, r) * OCHRE.length)];
-      const patch = Math.floor(wave(i / 5.3 + Math.floor(r / 4) * 29) * (ROCK.length - 1));
-      return ROCK[hash(i, r + 3) < 0.6 ? patch : Math.floor(hash(i, r) * ROCK.length)];
-    };
+    const crest = LEVELS.length + 1;
     const last = rings[0].length - 1;
-    const crest = last - 2;
     for (let q = 0; q + 1 < rings.length; q++) {
       const i = st[q].i;
       const toward: P = [side * route.tz[i], 0.25, -side * route.tx[i]];
-      const away: P = [-toward[0], 0.6, -toward[2]];
       for (let r = 0; r < last; r++) {
         const a = rings[q][r], b = rings[q][r + 1], c = rings[q + 1][r + 1], d = rings[q + 1][r];
-        const out: P = r < crest ? toward : r === crest ? [0, 1, 0] : away;
+        const face = r < crest;
+        const out: P = face ? toward : [0, 1, 0];
+        const paint = (n: number) => (face ? rock(i, n, r / crest) : soil);
         const flip = hash(i, r) < 0.5;
-        tri(a, b, flip ? c : d, shade(i, r), out);
-        tri(flip ? a : b, c, d, shade(i, r + 1), out);
+        tri(a, b, flip ? c : d, out, paint(r));
+        tri(flip ? a : b, c, d, out, paint(r + 1));
       }
-      // Rosemary, mastic and dry grass on the crest and the odd ledge.
-      if (hash(i, 40) < 0.45) bush(rings[q][crest], 0.45 + hash(i, 41) * 0.7, TUFT[Math.floor(hash(i, 42) * TUFT.length)]);
-      if (hash(i, 43) < 0.22) bush(rings[q][2 + Math.floor(hash(i, 46) * 4)], 0.3 + hash(i, 44) * 0.35, TUFT[Math.floor(hash(i, 45) * TUFT.length)]);
+      // Rosemary, mastic and dry grass on the brow and the odd ledge.
+      if (hash(i, 40) < 0.35) bush(rings[q][crest], 0.4 + hash(i, 41) * 0.6, TUFT[Math.floor(hash(i, 42) * TUFT.length)]);
+      if (hash(i, 43) < 0.14) bush(rings[q][2 + Math.floor(hash(i, 46) * 4)], 0.3 + hash(i, 44) * 0.3, TUFT[Math.floor(hash(i, 45) * TUFT.length)]);
     }
     for (const [q, dir] of [[0, -1], [rings.length - 1, 1]] as const) {
       const i = st[q].i;
       const out: P = [route.tx[i] * dir, 0, route.tz[i] * dir];
       const ring = rings[q];
-      const end = ring.length - 1;
-      const base: P = [ring[end][0], ring[0][1], ring[end][2]];
-      for (let r = 0; r < end; r++) tri(base, ring[r], ring[r + 1], shade(i, r + 20), out);
+      const base: P = [ring[last][0], ring[0][1], ring[last][2]];
+      for (let r = 0; r < last; r++) tri(base, ring[r], ring[r + 1], out, rock(i, r + 20, r / crest));
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.computeVertexNormals();
     g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, material('rough'));
+    const m = new THREE.Mesh(g, groundLike());
     m.position.set(ox, 0, oz);
     m.castShadow = true;
     m.receiveShadow = true;

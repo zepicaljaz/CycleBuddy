@@ -33,6 +33,8 @@ export interface FieldInput {
    * segment: ax, az, bx, bz, normals at a and b, foot, top and depth at a and b.
    */
   walls?: Float32Array;
+  /** Rock faces (world/crags.ts) the ground rises behind, CRAG_STRIDE floats per station. */
+  crags?: Float32Array;
   /**
    * Side roads of a real route (sideRoads.ts) the ground is levelled under, one record per road:
    * point count, flat half width, fade, then x, z and road height per point.
@@ -178,6 +180,12 @@ const W_GALLERY = 2;
 const W_BRIDGE = 3;
 
 const CLEAR_CELL = 64;
+/** Floats per station in FieldInput.crags: the face's foot (x, z), outward (x, z), foot and crest height. */
+export const CRAG_STRIDE = 6;
+/** How far behind a rock face its ground reaches, and the hash cell for that. */
+const CRAG_REACH = 32;
+const CRAG_CELL = 32;
+
 /** Floats per segment in FieldInput.walls. */
 export const WALL_STRIDE = 14;
 const WALL_CELL = 8;
@@ -521,6 +529,8 @@ export class TerrainField {
   /** Retaining walls. See FieldInput.walls. */
   private walls: Float32Array | null = null;
   private readonly wallHash = new Map<number, number[]>();
+  private crags: Float32Array | null = null;
+  private readonly cragHash = new Map<number, number[]>();
   /** Side roads. See FieldInput.sideRoads. */
   private side: Float32Array | null = null;
   /** Per hash cell: pairs of (segment's first point offset, its road's record offset). */
@@ -555,6 +565,7 @@ export class TerrainField {
     this.cover = input.cover?.length ? input.cover : null;
     this.pads = input.pads ?? null;
     if (input.walls) this.setWalls(input.walls);
+    if (input.crags) this.setCrags(input.crags);
     if (input.sideRoads) this.setSideRoads(input.sideRoads);
     for (const lake of input.places?.lakes ?? []) this.lakes.push(compileArea(lake));
     this.addRivers(input.places?.rivers ?? []);
@@ -1460,6 +1471,59 @@ export class TerrainField {
     }
   }
 
+  /** Raise the ground behind these rock faces. Pass the same array on FieldInput for the workers. */
+  setCrags(data: Float32Array): void {
+    this.crags = data.length ? data : null;
+    this.cragHash.clear();
+    this.bankCache.clear();
+    for (let i = 0; i + CRAG_STRIDE <= data.length; i += CRAG_STRIDE) {
+      for (let ix = Math.floor((data[i] - CRAG_REACH) / CRAG_CELL); ix <= Math.floor((data[i] + CRAG_REACH) / CRAG_CELL); ix++) {
+        for (let iz = Math.floor((data[i + 1] - CRAG_REACH) / CRAG_CELL); iz <= Math.floor((data[i + 1] + CRAG_REACH) / CRAG_CELL); iz++) {
+          const k = key(ix, iz);
+          const list = this.cragHash.get(k);
+          if (list) list.push(i);
+          else this.cragHash.set(k, [i]);
+        }
+      }
+    }
+  }
+
+  /**
+   * The hillside a rock face belongs to: behind it the ground climbs to the crest (under the
+   * face's own draped top), runs on there for a few metres and then falls gently until it meets
+   * the ground as it was. It only raises, never in front of a face, and never onto a road.
+   */
+  private raiseCrag(x: number, z: number, h: number): number {
+    const list = this.cragHash.get(key(Math.floor(x / CRAG_CELL), Math.floor(z / CRAG_CELL)));
+    if (!list) return h;
+    const c = this.crags!;
+    let best = h;
+    for (const i of list) {
+      const dx = x - c[i], dz = z - c[i + 1];
+      const lat = dx * c[i + 2] + dz * c[i + 3];
+      if (lat < 0.8 || lat > CRAG_REACH) continue;
+      // Past a face's end (or round a bend) the shoulder slopes away.
+      const past = Math.max(0, Math.abs(dx * c[i + 3] - dz * c[i + 2]) - 1.5);
+      const foot = c[i + 4], crest = c[i + 5];
+      const up = foot + (crest - 0.5 - foot) * smoothstep(0.8, 5, lat);
+      // Behind the brow the hill is knobbly, not a smooth dome: hollows and knolls a few metres across.
+      const rough = smoothstep(5, 11, lat) * (this.noise.noise(x / 11, z / 11) * 1.6 + this.noise.noise(x / 4.5, z / 4.5) * 0.7);
+      const t = up + rough - Math.max(0, lat - 8) * 0.75 - past * 0.9;
+      if (t > best) best = t;
+    }
+    if (best <= h) return h;
+    const near = this.nearestRoad(x, z);
+    if (near && near.elev < best) best = Math.min(best, near.elev - 0.3 + Math.max(0, near.d - (ROAD_HALF_WIDTH + 1.3)) * 2.2);
+    return Math.max(h, best);
+  }
+
+  /** Whether a rock face stands within `reach` of this point. */
+  private nearCragFace(x: number, z: number, reach: number): boolean {
+    const list = this.cragHash.get(key(Math.floor(x / CRAG_CELL), Math.floor(z / CRAG_CELL)));
+    if (!list) return false;
+    return list.some((i) => (x - this.crags![i]) ** 2 + (z - this.crags![i + 1]) ** 2 < reach * reach);
+  }
+
   /** Level the ground under these side roads. Pass the same array on FieldInput for the workers. */
   setSideRoads(data: Float32Array): void {
     this.side = data.length ? data : null;
@@ -2102,6 +2166,7 @@ export class TerrainField {
     if (this.side) h = this.underSideRoad(x, z, h, roadI >= 0 ? d : Infinity, roadI, roadElev);
     h = this.carveLake(x, z, h, d);
     h = this.carveRiver(x, z, h, d);
+    if (this.crags) h = this.raiseCrag(x, z, h);
     h = this.applyPads(x, z, this.raiseIsland(x, z, h, d));
     h = this.paveLot(x, z, h, d, roadElev);
     return h;
@@ -3243,6 +3308,8 @@ export class TerrainField {
     // A side road's cell alone: the chunk builder stitches it to its coarse neighbours.
     // Decided once, on the 8 or 16 m grid: groundMesh asks again on the finer one and must get it.
     if (this.side && want > 2 && step >= 8) want = Math.min(want, this.sideMesh(x0, z0, step));
+    // Rock faces: 4 m triangles, so the ground turns up behind a face and not through it.
+    if (this.crags && want > 4 && step === 8 && this.nearCragFace(x0 + 4, z0 + 4, 14)) want = 4;
     return want < step ? want : step;
   }
 

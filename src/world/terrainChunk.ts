@@ -224,7 +224,7 @@ function shapeNode(h: number, w1: number, e1: number, n1: number, s1: number, w2
 
 const TONED = new Map<string, Palette>();
 /** The biome's palette with the road's rock tone, cached per biome and tone. */
-function paletteFor(sc: Pick<SceneryDef, 'biome' | 'rockTone'>): Palette {
+export function paletteFor(sc: Pick<SceneryDef, 'biome' | 'rockTone'>): Palette {
   const biome = sc.biome ?? 'alpine';
   const base = BIOMES[biome];
   if (!sc.rockTone || biome === 'desert') return base;

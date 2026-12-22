@@ -615,7 +615,7 @@ Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, w
 - Car parks between two road levels more than 8 m apart are left out (`lotMaxSpread`), and any
   at the pass (`noLotAtSummit`).
 - **Rock at the road** (`crags`, `world/crags.ts`): a face wherever the survey rises steeply
-  beside the road, and two set gates: sa Bretxa (OpenStreetMap node, 2.67 km) and the cutting
+  beside the road (the ground rises behind each, so it is the hillside's own edge, never a slab standing alone), and two set gates: sa Bretxa (OpenStreetMap node, 2.67 km) and the cutting
   at the Coll dels Reis. `tightVerge` lets the ground fall from just past the verge, not from
   a 28 m shelf. `cliffProps: false` drops the generic cliff models and scree patches.
 - Also: timber rail on the drops (`roadside`), stone rather than metal on the bends, bushes

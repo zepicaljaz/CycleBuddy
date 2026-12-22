@@ -81,6 +81,8 @@ export interface Scenery {
   walls: RetainingWalls;
   /** The side roads the ground is levelled under (TerrainField.setSideRoads); empty without any. */
   sideRoads: Float32Array;
+  /** Rock faces the ground rises behind (TerrainField.setCrags); empty without any. */
+  cragGround: Float32Array;
   /** How the ridden road's own lines are painted per sample (sideRoads.ts MARK_*), on real routes. */
   roadMarks: Uint8Array | null;
   /** Where a side road's mouth takes over the ridden road's shoulder (road.ts). */
@@ -150,7 +152,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     signals = buildSettlements(site, towns, junctions, undefined, railways.roadGaps());
     const fields = new Fields(site);
     buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
-    placeMotorhomes(site, route.climbs);
+    // A road walled in by rock has no room to park a motorhome beside it.
+    if (!route.def.scenery.crags) placeMotorhomes(site, route.climbs);
     buildWaterfront(site);
     placeMappedLakeBoats(site);
     placeLakeIsland(site);
@@ -202,6 +205,9 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   // Rock faces at the road's edge: nothing grows in them and they need no rail.
   const spec = route.def.scenery.crags;
   const crags = spec && !corridor ? planCrags(route, field, spec, (s) => coversTown(towns, s, 25)) : null;
+  // The ground rises behind them first, so everything after stands on that hillside.
+  const cragGround = crags?.ground ?? new Float32Array(0);
+  field.setCrags(cragGround);
   if (crags) {
     for (let i = 0; i < crags.clearings.length; i += 3) props.clearing(crags.clearings[i], crags.clearings[i + 1], crags.clearings[i + 2]);
   }
@@ -256,6 +262,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     clear,
     pads,
     underlay,
+    cragGround,
     solids,
     walls,
     sideRoads: levelled,
