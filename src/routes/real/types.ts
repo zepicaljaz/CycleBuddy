@@ -54,6 +54,10 @@ export interface RealClimb {
   pastureAbove?: number;
   /** Valley trees are broadleaf. */
   broadleaf?: boolean;
+  /** False: no farm tractors on this road. */
+  tractors?: boolean;
+  /** False: set-back village houses get no drive or hedged plot. */
+  backGardens?: boolean;
   /** Bare rock colour where it differs from the biome's ('pale' limestone, 'grey' schist/granite, 'dark' shale). Source it in sceneryNote. */
   rockTone?: RockTone;
   /** Multiplies tree and bush colours (Mallorca's dusty greens). */

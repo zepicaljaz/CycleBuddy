@@ -696,11 +696,13 @@
    ]
   },
   "sceneryNote": "Scenery hints, not measured: the Picos de Europa's lower and middle slopes are mixed and oak woods with beech higher up https://www.miteco.gob.es/es/parques-nacionales-oapn/red-parques-nacionales/parques-nacionales/picos-europa/valores-naturales/valores-naturales-entorno.html ; the massif is limestone (same page). Tree models: beech stands in for the oak. Land cover, where the road has it, wins over these.",
-  "lengthKm": 16,
+  "lengthKm": 18.34,
+  "tractors": false,
+  "backGardens": false,
   "startElevation": 78,
-  "summitElevation": 1092,
-  "gain": 1014,
-  "avgGrade": 6.3,
+  "summitElevation": 1115,
+  "gain": 1037,
+  "avgGrade": 5.7,
   "maxGrade": 12.5,
   "hairpins": 9,
   "hairpinsKnown": false,
@@ -720,15 +722,19 @@
    7.2,
    7.9,
    0.1,
-   10
+   10,
+   -2.4,
+   4.4,
+   0.8
   ],
-  "lastKmLength": 1,
+  "lastKmLength": 0.34,
   "timedFromKm": 5,
   "description": "A flat run up the valley from Soto de Cangas to the sanctuary of Covadonga, then the climb into the Picos de Europa: La Huesera, the Mirador de la Reina, and a dip to Lago Enol before the last rise to Lago de la Ercina. The Vuelta's signature summit finish since 1983.",
   "famousFor": "The Vuelta's signature summit finish (since 1983)",
   "sources": [
    "https://www.cols-cyclisme.com/monts-cantabriques/espagne/lagos-de-covadonga-depuis-soto-de-cangas-c479.htm",
-   "https://profils.cols-cyclisme.com/479.gif"
+   "https://profils.cols-cyclisme.com/479.gif",
+   "Kilometres 16 to 18.34, past the profile's end at 1,092 m to Lago de la Ercina: measured on MDT05 5 m, © Instituto Geográfico Nacional (CC BY 4.0)"
   ],
   "maxGradeNote": "steepest profile segment (La Huesera, km 11-12)"
  },

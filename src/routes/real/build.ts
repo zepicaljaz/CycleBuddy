@@ -305,6 +305,8 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
       pasture: c.pasture,
       pastureAbove: c.pastureAbove,
       broadleaf: c.broadleaf,
+      tractors: c.tractors,
+      backGardens: c.backGardens,
       openAlong: c.openAlong,
       rockTone: c.rockTone,
       foliageTint: c.foliageTint,

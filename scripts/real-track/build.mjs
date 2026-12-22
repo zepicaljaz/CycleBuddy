@@ -420,6 +420,8 @@ const CONFIGS = {
     // Past the profile (the dip to Lago Enol and the rise to Ercina) no profile is published:
     // that stretch and the mountains near the road use IGN's MDT05 (5 m).
     lidarTail: 'ign-es',
+    // The climb is timed to the road's end at La Ercina, past the published profile's last point.
+    tailInClimb: true,
     fine: { km: 4, cell: 25, lidar: 'ign-es' },
     balloonAtEnd: true,
     minRadius: 0,
@@ -1011,7 +1013,7 @@ console.log(`balloon closure error: top ${back ? 'real loop' : err(topLoop, line
 
 const loop = [];
 const push = (p, yy, sec) => loop.push({ x: p.x, z: p.z, y: yy, sec });
-for (let i = 0; i <= topEnd; i++) push(line[i], y[i], i < i0 ? 0 : i <= i1 ? 1 : 2);
+for (let i = 0; i <= topEnd; i++) push(line[i], y[i], i < i0 ? 0 : i <= i1 || cfg.tailInClimb ? 1 : 2);
 if (back) {
   // Round the real loop to where it rejoins the road, then down the same road.
   for (let k = 1; k < back.pts.length - 1; k++) push(back.pts[k], back.y[k], 2);

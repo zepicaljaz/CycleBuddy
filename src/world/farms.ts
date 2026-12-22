@@ -45,6 +45,7 @@ export function gravelLane(site: Site, s: number, side: 1 | -1, end: number): vo
 export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[], fields?: Fields, crops?: readonly CropKind[], real = false): void {
   const { route, rng } = site;
   const treeline = route.def.scenery.treeline;
+  const tractors = route.def.scenery.tractors !== false;
   let next = 1400;
   let farms = 0;
   while (next < route.length - 1200 && farms < 5) {
@@ -84,7 +85,8 @@ export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[],
     site.put(silo, yardS + 20, side, lat0 + 8, { bury: 1 });
     if (levelPad(site, yardS + 8, side, lat0 + 6)) {
       const p = site.at(yardS + 8, side * (lat0 + 6));
-      site.props.place(parkedTractor(Math.floor(rng() * 4)), placement(p.x, site.ground(p.x, p.z), p.z, site.facing(yardS, side) + 0.4));
+      const scheme = Math.floor(rng() * 4);
+      if (tractors) site.props.place(parkedTractor(scheme), placement(p.x, site.ground(p.x, p.z), p.z, site.facing(yardS, side) + 0.4));
     }
 
     const millS = next - along * 0.35;
@@ -140,7 +142,7 @@ export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[],
     const pathLat0 = lat0 + YARD + 5;
     const pathLat1 = lat1 + YARD - 4;
     const half = along * 0.32;
-    if (evenGround(site, f, pathLat0, pathLat1, half)) {
+    if (tractors && evenGround(site, f, pathLat0, pathLat1, half)) {
       const rig = new TractorRig(Math.floor(rng() * 4));
       site.props.group.add(rig.group);
       let travelled = rng() * 40;

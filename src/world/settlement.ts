@@ -515,7 +515,18 @@ function buildRealVillage(site: Site, town: TownSpan): void {
     for (const back of [0, 5]) for (const n of VILLAGE_NUDGE) if (site.put(b, s + n, side, front + back, { bury: 1.8 })) return;
   };
   for (const [rel, side] of real.front) place(sc + rel, side > 0 ? 1 : -1, EDGE + 6 + rng() * 6);
-  for (const [rel, d] of real.back) place(sc + rel, d > 0 ? 1 : -1, Math.max(EDGE + 16, Math.abs(d) - 6));
+  const gardens = site.route.def.scenery.backGardens !== false;
+  for (const [rel, d] of real.back) {
+    const front = Math.max(EDGE + 16, Math.abs(d) - 6);
+    if (gardens || front < EDGE + 26) {
+      place(sc + rel, d > 0 ? 1 : -1, front);
+      continue;
+    }
+    // Far from the road: the house alone, or its drive and hedges stripe the field down to the road.
+    left--;
+    const b = building(weighted(rng(), YARD_KINDS[style]), Math.floor(rng() * 6));
+    for (const n of VILLAGE_NUDGE) if (site.put(b, sc + rel + n, d > 0 ? 1 : -1, front, { bury: 1.8 })) break;
+  }
   nameBoards(site, town);
 }
 

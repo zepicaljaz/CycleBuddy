@@ -334,6 +334,8 @@ const BUCKET = 32;
 /** ringEdge is exact up to this distance; beyond it, a big ring answers Infinity. */
 const EDGE_REACH = 16;
 const BIG_RING = 64;
+/** How far past its outline a gravel lot stays level, metres. */
+const LOT_MARGIN = 1.5;
 const cellKey = (i: number, j: number) => i * 100003 + j;
 
 function compileArea(p: MapPolygon): MapArea {
@@ -1178,11 +1180,14 @@ export class TerrainField {
   private paveLot(x: number, z: number, h: number, d: number, roadElev: number): number {
     if (!this.lots.length || d < ROAD_HALF_WIDTH + 2) return h;
     for (const a of this.lots) {
-      if (x < a.minX - 4 || x > a.maxX + 4 || z < a.minZ - 4 || z > a.maxZ + 4) continue;
+      const far = EDGE_REACH - 0.5;
+      if (x < a.minX - far || x > a.maxX + far || z < a.minZ - far || z > a.maxZ + far) continue;
       const inside = ringHas(a, x, z);
       const edge = inside ? 0 : ringEdge(a, x, z);
-      if (!inside && edge > 3.5) continue;
-      const t = inside ? 1 : 1 - smoothstep(0, 3.5, edge);
+      // Level a little past the outline, then a bank that is longer the more it has to climb.
+      const bank = Math.min(far - LOT_MARGIN, Math.max(3.5, Math.abs(h - roadElev) * 1.6));
+      if (!inside && edge > LOT_MARGIN + bank) continue;
+      const t = inside ? 1 : 1 - smoothstep(LOT_MARGIN, LOT_MARGIN + bank, edge);
       h += (roadElev - h) * t;
     }
     return h;

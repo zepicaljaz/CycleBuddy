@@ -9,6 +9,8 @@ import { textTexture } from './textures';
 
 const GRAVEL = 0x6e675c;
 const WATER = 0x3f8b86;
+/** Longest triangle side on a gravel lot, metres. */
+const LOT_EDGE = 3;
 
 /**
  * Lake Jasna and the Vršič parking lots. The polygons are already in the road's
@@ -74,10 +76,12 @@ export function buildMappedPlaces(route: Route, field: TerrainField, site: Site 
   if (places.monument) group.add(monument(route, field, site, places.monument));
 
   for (const lot of places.lots) {
+    // Cut into small triangles: a few big ones between the outline's corners let the ground
+    // show through the gravel in green patches.
     const geom = polygonGeometry(lot.x, lot.z, (x, z) => {
       const p = clearOfRoad(route, field, x, z, ROAD_HALF_WIDTH + 0.5);
-      return { x: p.x, y: field.heightAt(p.x, p.z) + 0.05, z: p.z };
-    });
+      return { x: p.x, y: field.heightAt(p.x, p.z) + 0.1, z: p.z };
+    }, LOT_EDGE);
     const mesh = new THREE.Mesh(geom, gravel);
     mesh.name = lot.name;
     mesh.receiveShadow = true;
@@ -135,18 +139,53 @@ function monument(route: Route, field: TerrainField, site: Site | null, at: { x:
   return g;
 }
 
-function polygonGeometry(xs: number[], zs: number[], place: (x: number, z: number) => { x: number; y: number; z: number }): THREE.BufferGeometry {
-  const ring = xs.map((x, i) => place(x, zs[i]));
-  const shape = new THREE.Shape();
-  shape.moveTo(ring[0].x, ring[0].z);
-  for (let i = 1; i < ring.length; i++) shape.lineTo(ring[i].x, ring[i].z);
-  shape.closePath();
-  const geom = new THREE.ShapeGeometry(shape);
-  const pos = geom.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const p = place(pos.getX(i), pos.getY(i));
-    pos.setXYZ(i, p.x, p.y, p.z);
+/** A filled outline, each corner put where `place` says. With `maxEdge` the inside is cut finer and placed too. */
+function polygonGeometry(
+  xs: number[],
+  zs: number[],
+  place: (x: number, z: number) => { x: number; y: number; z: number },
+  maxEdge = Infinity,
+): THREE.BufferGeometry {
+  const ring = xs.map((x, i) => new THREE.Vector2(x, zs[i]));
+  const faces = THREE.ShapeUtils.triangulateShape(ring, []);
+  const pts = ring.map((p) => p.clone());
+  const mids = new Map<string, number>();
+  const mid = (a: number, b: number) => {
+    const key = a < b ? `${a},${b}` : `${b},${a}`;
+    let m = mids.get(key);
+    if (m === undefined) {
+      m = pts.push(pts[a].clone().lerp(pts[b], 0.5)) - 1;
+      mids.set(key, m);
+    }
+    return m;
+  };
+  // Halve the longest edge until none is over maxEdge. Every edge over it gets split from both
+  // sides at the same midpoint, so no cracks open.
+  const index: number[] = [];
+  const cut = (a: number, b: number, c: number): void => {
+    const ab = pts[a].distanceToSquared(pts[b]);
+    const bc = pts[b].distanceToSquared(pts[c]);
+    const ca = pts[c].distanceToSquared(pts[a]);
+    const longest = Math.max(ab, bc, ca);
+    if (!(longest > maxEdge * maxEdge)) {
+      index.push(a, b, c);
+      return;
+    }
+    // Turn the triangle so its longest edge is a-b.
+    const [p, q, r] = longest === ab ? [a, b, c] : longest === bc ? [b, c, a] : [c, a, b];
+    const m = mid(p, q);
+    cut(p, m, r);
+    cut(m, q, r);
+  };
+  for (const [a, b, c] of faces) cut(a, b, c);
+  const position: number[] = [];
+  for (const p of pts) {
+    const q = place(p.x, p.y);
+    position.push(q.x, q.y, q.z);
   }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geom.setIndex(index);
   geom.computeVertexNormals();
   geom.computeBoundingSphere();
   return geom;

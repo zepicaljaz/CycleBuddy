@@ -1796,14 +1796,16 @@ describe('Lagos de Covadonga on its real road', () => {
     expect(def.track?.places?.rivers?.length).toBeGreaterThan(0);
   });
 
-  it('keeps the published profile from 78 m to 1,092 m', () => {
-    expect(Math.abs(route.def.sections[1].length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.02);
-    expect(climb.summitElevation).toBeCloseTo(1092, -1);
+  it('keeps the published profile to 1,092 m, then goes on to the finish at Ercina', () => {
+    expect(Math.abs(route.def.sections[1].length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.01);
     expect(route.y[route.section.findIndex((s) => s === 1)]).toBeCloseTo(78, -1);
+    expect(route.elevationAt(climb.start + 16 * 1000)).toBeCloseTo(1092, -1);
+    expect(climb.summitElevation).toBeCloseTo(1115, -1);
+    // The dip to Lago Enol is inside the timed climb.
+    expect(route.elevationAt(climb.end - 1300)).toBeLessThan(1075);
   });
 
-  it('goes on past the profile to Ercina and comes down the same road', () => {
-    expect(Math.max(...route.y)).toBeGreaterThan(1100);
+  it('comes down the same road', () => {
     expect(route.length).toBeGreaterThan(37000);
     expect(route.length).toBeLessThan(39000);
   });

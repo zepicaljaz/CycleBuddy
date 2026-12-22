@@ -55,6 +55,10 @@ export interface SceneryDef {
   foliageTint?: [number, number, number];
   /** Share of house plots and front gardens behind a hedge (real routes: Lake Como's villages). Default by building style. */
   hedges?: number;
+  /** False: no invented farm tractors ploughing beside the road. */
+  tractors?: boolean;
+  /** False: houses set far back from a real road stand in open ground, without a drive and hedged plot to the road. */
+  backGardens?: boolean;
   treeline: number;
   snowline: number;
   /** Metres. Above this the ground is loose gravel. Omitted on routes that stay grass or rock. */
