@@ -1084,6 +1084,19 @@ function yard(site: Site, s: number, side: 1 | -1, front: number, withGarage = t
   return true;
 }
 
+/**
+ * A real road's hand-placed houses (TrackPlaces.houses), each with its yard. Where the yard
+ * does not fit, the house stands alone, a little further along.
+ */
+function placedHouses(site: Site): void {
+  for (const { s, side } of site.route.def.track?.places?.houses ?? []) {
+    const front = EDGE + 7;
+    if (NUDGE.some((n) => yard(site, s + n, side, front, false))) continue;
+    const b = building(weighted(site.rng(), YARD_KINDS[site.style]), Math.floor(site.rng() * 6));
+    VILLAGE_NUDGE.some((n) => site.put(b, s + n, side, front, { bury: 1.8 }));
+  }
+}
+
 function inTown(towns: TownSpan[], s: number, pad: number): boolean {
   return towns.some((t) => s >= t.s0 - pad && s <= t.s1 + pad);
 }
@@ -1138,6 +1151,7 @@ export function buildSettlements(site: Site, towns: TownSpan[], junctions: Junct
     buildTown(site, town, junctions, lights, signals, railGaps);
     built?.push(site.buildings - before);
   }
+  placedHouses(site);
   buildYards(site, towns, junctions);
   lights.finish(site.props);
   return signals;

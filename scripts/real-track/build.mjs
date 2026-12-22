@@ -496,6 +496,8 @@ const CONFIGS = {
     // Marco Pantani's monument (OSM historic=memorial), at his hairpin 11 to 8 above the road.
     monument: { lat: 46.2559731, lon: 10.2856994, plate: 'PANTANI' },
     towns: [{ name: 'Mazzo di Valtellina', fromM: 0, toM: 900 }],
+    // Asked for by the player; OpenStreetMap maps no building here. [metres up the road, side].
+    houses: [[3904, 1], [3955, -1], [3990, -1]],
   },
   zoncolan: {
     id: 'zoncolan-ovaro',
@@ -1306,6 +1308,12 @@ if (cfg.places) {
   }
   if (rivers.length) places.rivers = rivers;
   if (src.masts) places.masts = src.masts.map((m) => { const p = toXZ(m); return { x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10 }; });
+}
+
+// Houses placed by hand, where the player wants them and the map has none.
+if (cfg.houses) {
+  places ??= { lakes: [], lots: [] };
+  places.houses = cfg.houses.map(([s, side]) => ({ s, side }));
 }
 
 if (cfg.streams) {

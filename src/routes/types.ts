@@ -236,6 +236,8 @@ export interface TrackPlaces {
    * right) to `height` metres over it.
    */
   banks?: { x: number[]; z: number[]; y: number[]; side: 1 | -1; height: number }[];
+  /** Houses placed by hand: metres along the road and the side (+1 right going up). */
+  houses?: { s: number; side: 1 | -1 }[];
   /** A roadside monument to a rider, at its mapped place. */
   monument?: { x: number; z: number; plate: string };
   /** Present when this road uses mapped ground cover instead of a forest everywhere. */

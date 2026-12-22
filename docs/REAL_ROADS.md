@@ -367,6 +367,9 @@ Built with `node scripts/real-track/build.mjs mortirolo`. Same rules as Vršič,
   The shortest way (Strada per San Matteo) is 1 km short and is not the climb.
   12.25 km against the published 12.4 km (1.2 % short). The data is from
   api.openstreetmap.org (map call), 22 Dec 2026, stored as slices of the ways.
+- **Hand-placed houses** (`houses`, [metres up the road, side]): three at km 3.90 to 3.99,
+  asked for by the player where the map has no building. `track.places.houses`, built with
+  their yards by `placedHouses` in `world/settlement.ts`.
 - **Hairpin signs** stand where OpenStreetMap maps the real boards (`hairpinBoards`,
   `data/osm/mortirolo-tornanti.json`): 33 at the foot, 1 near the top. Board 31 is not mapped
   and stands on the sharpest bend between 32 and 30. `track.hairpinSigns` overrides the
@@ -993,6 +996,12 @@ about 10 m of the asphalt whose corners span more than a metre, and any cell
 within about 40 m whose face is steeper than the cut, is refined to 1 m too.
 Cells coarser than 16 m stay coarse. This is decided when the world is built, so the
 next road gets it without a change to the builder.
+
+Where the way down rides the road it came up (`Route.retraceOf`), its samples take the uphill
+side of the first pass, turned round (`FieldInput.retraced`, passed by `workInput`). Judged
+sample by sample the two copies could disagree, and the nearer one left 6 m slots beside
+hairpins. Do not drop the second pass from the ground hash instead: the ground over other
+climbs' tunnels then stands above the road.
 
 The fine edge follows the slope and the coarse edge is the straight line
 between the same corners. On a steep face that crack is a hole you can see

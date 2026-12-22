@@ -4,6 +4,7 @@ import { splitGrids } from '../routes/real/terrain';
 import { getRoute, ROUTE_DS, Route } from '../routes/route';
 import { ensureAllTracks, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
+import { workInput } from './roadWorks';
 import { planTowns } from './scenery';
 import { ChunkBuilder } from './terrainChunk';
 import { ROAD_HALF_WIDTH, TerrainField } from './terrainField';
@@ -381,4 +382,24 @@ describe('terrain field', () => {
       expect(banks, 'a hairpin bank to measure').toBeGreaterThan(0);
     });
   }
+});
+
+describe('a real road ridden down the way it came up', () => {
+  // The two copies of the asphalt run opposite ways, so whichever was nearer used to decide which
+  // side was uphill: narrow 6 m slots outside Mortirolo's hairpin at 4.96 km.
+  it('has no slots in the bank outside the hairpin', async () => {
+    await ensureAllTracks();
+    const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('mortirolo-mazzo')!));
+    const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, ...workInput(route) });
+    const p = route.sample(4968);
+    const cx = p.x - 4, cz = p.z - 6;
+    const r = Math.hypot(30, 28);
+    const mid = Math.atan2(28, 30);
+    let last = field.heightAt(cx + Math.cos(mid - 0.45) * r, cz + Math.sin(mid - 0.45) * r);
+    for (let a = mid - 0.45 + 0.3 / r; a <= mid + 0.45; a += 0.3 / r) {
+      const h = field.heightAt(cx + Math.cos(a) * r, cz + Math.sin(a) * r);
+      expect(Math.abs(h - last)).toBeLessThan(2);
+      last = h;
+    }
+  });
 });

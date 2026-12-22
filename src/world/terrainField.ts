@@ -42,6 +42,11 @@ export interface FieldInput {
   places?: TrackPlaces;
   /** Route.work, Route.workDepth and each sample's structure length: tunnels, galleries and bridges. */
   work?: Uint8Array | null;
+  /**
+   * Route.retraceOf: on a way down that rides the road it came up, the earlier sample each one
+   * lies on, else -1. Both passes agree on which side of the road is uphill.
+   */
+  retraced?: Float32Array | null;
   workDepth?: Float32Array | null;
   workLength?: Float32Array | null;
   /** Each sample's bridge height over the valley floor where it is published (RoadWork.height), else 0. */
@@ -613,6 +618,15 @@ export class TerrainField {
     this.hash = new SampleCells(hash);
     this.groundHash = new SampleCells(groundHash);
     this.buildCuts();
+    // Where the way down rides the way up it is the same asphalt running the other way, so the
+    // uphill side is the other hand. Judged sample by sample the two copies could disagree, and
+    // whichever was nearer then cut a 6 m slot in the bank (Mortirolo, 4.96 km).
+    if (input.retraced) {
+      for (let i = 0; i < this.n; i++) {
+        const on = Math.round(input.retraced[i]);
+        if (on >= 0 && on < this.n) this.uphill[i] = -this.uphill[on];
+      }
+    }
 
     // The real ground under each road sample, relative to the road (DEM minus road). On a
     // bridge it is the gorge and is left out (NaN). In a tunnel or gallery the DEM at the road
