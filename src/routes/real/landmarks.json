@@ -332,5 +332,20 @@
    "z": 566.7,
    "road": 24
   }
+ ],
+ "mortirolo-mazzo": [
+  {
+   "kind": "hut",
+   "name": "Rifugio Antonioli",
+   "osm": "way/236673395",
+   "lat": 46.2478372,
+   "lon": 10.2955396,
+   "length": 36.3,
+   "width": 10.3,
+   "angle": -1.504,
+   "x": 1257.1,
+   "z": 689.8,
+   "road": 56.9
+  }
  ]
 }

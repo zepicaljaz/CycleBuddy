@@ -33,6 +33,7 @@ const ROADS = {
   'giau-selva': ['data/osm/giau-sp638.json'],
   'krvavec-cerklje': ['data/osm/krvavec-dvorje.json', 'data/osm/krvavec-grad.json'],
   'gavia-ponte-di-legno': ['data/osm/gavia-ss300.json'],
+  'mortirolo-mazzo': ['data/osm/mortirolo-road.json'],
   'madeleine-la-chambre': ['data/osm/madeleine-d213.json'],
   'tre-cime-misurina': ['data/osm/tre-cime-road.json'],
   'mangart-log-pod-mangartom': ['data/osm/mangart-road.json'],

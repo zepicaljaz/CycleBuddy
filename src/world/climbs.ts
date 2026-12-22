@@ -85,6 +85,19 @@ export function findHairpins(route: Route, climb: Climb): Hairpin[] {
     ang[k] = ang[k - 1] + d;
     prev = a;
   }
+  // A road with its real hairpin signs mapped: each stands on the sample nearest its place.
+  const signs = back ? undefined : route.def?.track?.hairpinSigns;
+  if (signs) {
+    return signs.map(([number, x, z]) => {
+      let best = 0, bestD = Infinity;
+      for (let k = 0; k < n; k++) {
+        const d = Math.hypot(route.x[at(k)] - x, route.z[at(k)] - z);
+        if (d < bestD) { bestD = d; best = k; }
+      }
+      const a = Math.max(0, best - 8), b = Math.min(n - 1, best + 8);
+      return { idx: at(best), outside: ang[b] - ang[a] > 0 ? -1 : 1, from: at(a), to: at(b), number };
+    });
+  }
   // A sample is in a bend when the radius over the next 8 m is under about 45 m.
   const span = 2;
   const turning = (k: number) => k >= span && k < n - span && Math.abs(ang[k + span] - ang[k - span]) > (span * 2 * ROUTE_DS) / 45;

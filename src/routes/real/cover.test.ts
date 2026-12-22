@@ -27,6 +27,7 @@ const ROADS = [
   'giau-selva',
   'krvavec-cerklje',
   'gavia-ponte-di-legno',
+  'mortirolo-mazzo',
   'madeleine-la-chambre',
   'tre-cime-misurina',
   'gamoniteiro-pola-de-lena',

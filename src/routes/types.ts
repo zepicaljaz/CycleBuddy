@@ -208,6 +208,8 @@ export interface TrackPlaces {
   rivers?: River[];
   /** Radio masts where the map has them (the Gamoniteiro's summit). */
   masts?: { x: number; z: number }[];
+  /** A roadside monument to a rider, at its mapped place. */
+  monument?: { x: number; z: number; plate: string };
   /** Present when this road uses mapped ground cover instead of a forest everywhere. */
   cover?: TrackCover;
 }
@@ -232,6 +234,8 @@ export interface TrackDef {
   hairpins?: 'up' | 'down';
   /** Published number of hairpins on the climb; the sharpest bends of the real line get the signs. */
   hairpinCount?: number;
+  /** Hairpin signs at their real places: [number, x, z], from the foot up. Overrides the bend finder. */
+  hairpinSigns?: [number, number, number][];
   /** Height grids (fine first) in a binary file under src/assets/terrain, loaded when the ride starts. */
   terrain?: { file: string; grids: DemGridInfo[]; cover?: TrackLandCover };
   /** Where the data comes from, for the credits. */

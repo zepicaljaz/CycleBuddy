@@ -43,6 +43,7 @@ describe('timed start lines on the real roads', () => {
     ['gamoniteiro-pola-de-lena', 0],
     ['mangart-log-pod-mangartom', 0],
     ['covadonga-cangas', 5000],
+    ['mortirolo-mazzo', 0],
   ] as const) {
     it(`${id} is timed from ${past} m up its profile`, () => {
       const climb = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).climbs[0];
@@ -1807,5 +1808,33 @@ describe('Lagos de Covadonga on its real road', () => {
 
   it('has its tunnel and bridges', () => {
     expect(new Set(route.works.map((w) => w.kind))).toEqual(new Set(['tunnel', 'bridge']));
+  });
+});
+
+describe('Passo del Mortirolo from Mazzo on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('mortirolo-mazzo')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published start, summit, gain and length', () => {
+    expect(climb.start).toBe(0);
+    expect(Math.abs(climb.length - 12400) / 12400).toBeLessThan(0.02);
+    expect(climb.startElevation).toBeCloseTo(552, 0);
+    expect(climb.summitElevation).toBeCloseTo(1852, 0);
+  });
+
+  it('stands the 33 hairpin signs where they are on the road, 33 at the foot', () => {
+    const signs = findHairpins(route, climb);
+    expect(signs.map((h) => h.number)).toEqual(Array.from({ length: 33 }, (_, i) => 33 - i));
+    for (let i = 1; i < signs.length; i++) expect(signs[i].idx).toBeGreaterThan(signs[i - 1].idx);
+  });
+
+  it('has the mapped streams and the Pantani monument', () => {
+    const places = def.track!.places!;
+    expect(places.rivers!.length).toBeGreaterThan(5);
+    // The water only falls along each stretch.
+    for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1]);
+    expect(places.monument?.plate).toBe('PANTANI');
   });
 });

@@ -7,7 +7,7 @@ const WIDTH = { river: 9, stream: 3 };
 const REACH = 220;   // keep water this near the road
 const STEP = 10;
 
-export function buildRivers(elements, { toXZ, grid, road }) {
+export function buildRivers(elements, { toXZ, grid, road, reach = REACH }) {
   const ground = (x, z) => {
     const fx = Math.max(0, Math.min(grid.w - 1.001, (x - grid.x0) / grid.cell));
     const fz = Math.max(0, Math.min(grid.h - 1.001, (z - grid.z0) / grid.cell));
@@ -37,7 +37,7 @@ export function buildRivers(elements, { toXZ, grid, road }) {
     for (const p of line) {
       level = Math.min(level, ground(p.x, p.z) - 0.4);
       const near = nearRoad(p);
-      if (near.d > REACH) { flush(); continue; }
+      if (near.d > reach) { flush(); continue; }
       // Under or beside the road the water stays well below the deck.
       const y = near.d < 14 ? Math.min(level, near.y - 2) : level;
       run.push({ x: p.x, z: p.z, y, w: width });

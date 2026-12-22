@@ -12,6 +12,7 @@
 //   node scripts/real-track/build.mjs madeleine
 //   node scripts/real-track/build.mjs trecime
 //   node scripts/real-track/build.mjs covadonga
+//   node scripts/real-track/build.mjs mortirolo
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -461,6 +462,35 @@ const CONFIGS = {
       { name: 'Log pod Mangartom', fromM: 0, toM: 1250 },
       { name: 'Strmec na Predelu', fromM: 4600, toM: 4900 },
     ],
+  },
+  mortirolo: {
+    id: 'mortirolo-mazzo',
+    climbId: 'mortirolo-mazzo',
+    // Via Roma junction in Mazzo, Via Mortirolo / Albertinelli / Pedenali / Valle, then the
+    // road with the numbered hairpin signs (33 at the foot, 1 near the top) and the SS 42 dir/A
+    // to the pass. Slices of the OpenStreetMap ways, in riding order. 12.3 km on the map
+    // against 12.4 published. The Strada per San Matteo is a shortcut and not the climb.
+    osm: 'data/osm/mortirolo-road.json',
+    places: 'data/osm/mortirolo-places.json',
+    lotMaxDistance: 25,
+    from: { lat: 46.2584994, lon: 10.2545933 },
+    // OSM pass node 6594302563 (mountain_pass, ele 1852). The road stops here.
+    to: { lat: 46.2478567, lon: 10.2983094 },
+    climbStart: { lat: 46.2584994, lon: 10.2545933 },
+    summit: { lat: 46.2478567, lon: 10.2983094 },
+    startElevation: 552,
+    summitElevation: 1852,
+    minRadius: 0,
+    hairpins: 'down',
+    // The real numbered signs, where OpenStreetMap maps them (information boards "N° tornante").
+    hairpinBoards: 'data/osm/mortirolo-tornanti.json',
+    // The mapped streams within 400 m and the Adda below Mazzo.
+    streams: 'data/osm/mortirolo-water.json',
+    // The Adda runs about 300 m from the start.
+    streamReach: 400,
+    // Marco Pantani's monument (OSM historic=memorial), at his hairpin 11 to 8 above the road.
+    monument: { lat: 46.2559731, lon: 10.2856994, plate: 'PANTANI' },
+    towns: [{ name: 'Mazzo di Valtellina', fromM: 0, toM: 900 }],
   },
 };
 
@@ -1117,8 +1147,39 @@ if (cfg.places) {
 if (cfg.streams) {
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.streams), 'utf8'));
   if (!places) places = { lakes: [], lots: [] };
-  places.rivers = buildRivers(src.elements, { toXZ, grid: fine, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0) });
+  places.rivers = buildRivers(src.elements, { toXZ, grid: fine, reach: cfg.streamReach, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0) });
   console.log(`rivers: ${places.rivers.length} stretches, ${places.rivers.reduce((a, r) => a + r.x.length, 0)} points`);
+}
+
+// Numbered hairpin signs at their mapped places. A number missing between two mapped signs
+// stands on the sharpest bend of the road between them.
+let hairpinSigns;
+if (cfg.hairpinBoards) {
+  const { boards } = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.hairpinBoards), 'utf8'));
+  const at = new Map();
+  for (const b of boards) {
+    const p = toXZ(b);
+    let bestD = Infinity, bi = 0;
+    line.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bestD) { bestD = d; bi = i; } });
+    if (bestD > 25) throw new Error(`hairpin sign ${b.number} is ${bestD.toFixed(0)} m off the road`);
+    at.set(b.number, bi);
+  }
+  const top = Math.max(...at.keys());
+  for (let n = 1; n <= top; n++) {
+    if (at.has(n)) continue;
+    const lo = at.get(n + 1), hi = at.get(n - 1);
+    if (lo === undefined || hi === undefined) throw new Error(`hairpin sign ${n} has no mapped neighbours`);
+    let bi = lo, turn = -1;
+    for (let i = lo + 40; i < hi - 40; i++) {
+      let t = 0;
+      for (let k = i - 20; k < i + 20; k++) t += curvature(line, k);
+      if (Math.abs(t) > turn) { turn = Math.abs(t); bi = i; }
+    }
+    at.set(n, bi);
+    console.log(`hairpin sign ${n} is not mapped: placed on the sharpest bend between ${n + 1} and ${n - 1}`);
+  }
+  hairpinSigns = [...at].sort((a, b) => a[1] - b[1]).map(([n, i]) => [n, Math.round(line[i].x * 10) / 10, Math.round(line[i].z * 10) / 10]);
+  console.log(`hairpin signs ${hairpinSigns.length}, ${(cum[at.get(top)] / 1000).toFixed(2)}-${(cum[at.get(1)] / 1000).toFixed(2)} km`);
 }
 
 const OPEN_COVER = new Set(['meadow', 'grass', 'grassland', 'farmland', 'scrub']);
@@ -1152,6 +1213,12 @@ if (cfg.cover) {
   console.log(`cover kept ${open.length} open and ${wood.length} wood (CORINE forest left out)`);
 }
 
+if (cfg.monument) {
+  const p = toXZ(cfg.monument);
+  if (!places) places = { lakes: [], lots: [] };
+  places.monument = { x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10, plate: cfg.monument.plate };
+}
+
 function creditLine(places) {
   const bits = ['Road line'];
   if (places?.lakes?.length) bits.push('lake');
@@ -1179,6 +1246,7 @@ const track = {
   ...(places ? { places } : {}),
   hairpins: cfg.hairpins,
   ...(typeof climb.hairpins === 'number' ? { hairpinCount: climb.hairpins } : {}),
+  ...(hairpinSigns ? { hairpinSigns } : {}),
   town: cfg.towns[0],
   towns: cfg.towns,
   sections: secLen.map((v) => Math.round(v)),

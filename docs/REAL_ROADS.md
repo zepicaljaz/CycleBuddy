@@ -320,6 +320,30 @@ Built with `node scripts/real-track/build.mjs gavia`. Same rules as Vršič, wit
   memorial chapel 7 m from the road near Ponte dei Buoi (way 712705598, `building=chapel`)
   is not a kind `landmarks.mjs` reads yet.
 
+## Passo del Mortirolo from Mazzo di Valtellina
+
+Built with `node scripts/real-track/build.mjs mortirolo`. Same rules as Vršič, with these choices:
+
+- The line starts at the Via Roma junction in Mazzo, goes through Via Mortirolo, Via
+  Albertinelli, Via Pedenali and Via Valle to the "Inizio salita Mortirolo" board, then the
+  road with the numbered signs and the SS 42 dir/A to OpenStreetMap pass node 6594302563.
+  The shortest way (Strada per San Matteo) is 1 km short and is not the climb.
+  12.25 km against the published 12.4 km (1.2 % short). The data is from
+  api.openstreetmap.org (map call), 22 Dec 2026, stored as slices of the ways.
+- **Hairpin signs** stand where OpenStreetMap maps the real boards (`hairpinBoards`,
+  `data/osm/mortirolo-tornanti.json`): 33 at the foot, 1 near the top. Board 31 is not mapped
+  and stands on the sharpest bend between 32 and 30. `track.hairpinSigns` overrides the
+  bend finder (`findHairpins`), so another road with mapped boards gets the same.
+- **Streams** (`streams`, `data/osm/mortirolo-water.json`, `rivers.mjs`): the mapped streams
+  and the Adda within 400 m (`streamReach`), drawn as `places.rivers`. Ways mapped in a
+  tunnel are left out of the file. None comes nearer the road than about 70 m, so most are
+  hidden in the woods.
+- **Pantani's monument** (`monument`): at its OpenStreetMap place, drawn in
+  `mappedPlaces.ts` (a stone block, the name and a steel cyclist; not a copy of the real one).
+- No tunnels, galleries or bridges are mapped on the line. Mazzo is built from its mapped
+  buildings. Rock: grey (Scisti di Edolo). Treeline 2,050 m, measured from the land cover.
+- Up and down are the same road, with the usual balloon turns.
+
 ## Col de la Madeleine from La Chambre
 
 Built with `node scripts/real-track/build.mjs madeleine`. Same rules as Vršič, with these choices:

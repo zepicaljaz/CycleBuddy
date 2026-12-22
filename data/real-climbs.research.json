@@ -1021,7 +1021,7 @@
    "avg_grade_pct": 10.5,
    "max_grade_pct": 14.2,
    "max_grade_note": "steepest 500 m section in the source profile; peak ramps of ~18 % are widely quoted (official Giro text: \"gradients of up to 18%\")",
-   "hairpins": null,
+   "hairpins": 33,
    "km_grades": [
     6.8,
     8.9,
