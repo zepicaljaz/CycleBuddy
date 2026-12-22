@@ -572,12 +572,73 @@ function buildBridge(route: Route, field: TerrainField, w: RoadWork, out: THREE.
     out.push(m.mesh(material('rough')));
   }
   if (!open) return;
+  buildAbutments(route, field, w, out);
   const m = new Mesher(at(route, (w.from + w.to) / 2, 0, 0)[0], at(route, (w.from + w.to) / 2, 0, 0)[2]);
   if (w.structure === 'arch' && len >= 40) buildArch(route, field, w, m, shade, conc);
   else if (len >= 40) {
     // Piers every ~28 m, as wide as the deck less a metre each side.
     const n = Math.ceil(len / 28);
     for (let k = 1; k < n; k++) buildPier(route, field, w.from + (len * k) / n, m, shade);
+  }
+  if (!m.empty) out.push(m.mesh(material('rough')));
+}
+
+/**
+ * Where the route passes under this bridge (Sa Calobra's knot): masonry walls either side of
+ * the road below, up to the deck under it and stepping down with the bank past it. They hold
+ * the cutting the deck spans, so the lower road runs between stone and not between turf.
+ */
+function buildAbutments(route: Route, field: TerrainField, w: RoadWork, out: THREE.Object3D[]): void {
+  const mid = at(route, (w.from + w.to) / 2, 0, 0);
+  let under = -1;
+  let near = ROAD_HALF_WIDTH;
+  for (let i = 0; i < route.count; i++) {
+    if (route.work![i] || mid[1] - route.y[i] < 4) continue;
+    const d = Math.hypot(route.x[i] - mid[0], route.z[i] - mid[2]);
+    if (d < near) [under, near] = [i, d];
+  }
+  if (under < 0) return;
+  const s0 = under * ROUTE_DS;
+  const soffit = mid[1] - DECK;
+  const face = ROAD_HALF_WIDTH + 1.4;
+  const back = face + 2.2;
+  const stone = [0xb4ab97, 0xa39a87, 0xbfb6a1, 0x968e7d].map((c) => new THREE.Color(c));
+  const cap = new THREE.Color(0xc6bfae);
+  const m = new Mesher(mid[0], mid[2]);
+  const REACH = 18;
+  for (const side of [-1, 1]) {
+    // How high the wall stands at each station: to the deck under it, else with its bank.
+    const top = (t: number) => {
+      const s = s0 + t;
+      const road = at(route, s, 0, 0)[1];
+      const p = at(route, s, side * (back + 0.6), 0);
+      const bank = field.heightAt(p[0], p[2]) - road;
+      const full = soffit - road;
+      const deck = 1 - smoothstep(DECK_HALF + 1, DECK_HALF + 5, Math.abs(t));
+      const ends = 1 - smoothstep(REACH - 6, REACH, Math.abs(t));
+      return Math.max(0.6, Math.min(full, Math.max(bank, full * deck)) * (deck + (1 - deck) * ends));
+    };
+    const st = stations(-REACH, REACH, 2);
+    for (let i = 1; i < st.length; i++) {
+      const a = st[i - 1], b = st[i];
+      const ha = top(a), hb = top(b);
+      const c = at(route, s0 + (a + b) / 2, 0, 0);
+      const fa = at(route, s0 + a, side * face, 0);
+      const toward: V = [c[0] - fa[0], 0, c[2] - fa[2]];
+      // Courses about a metre high, each stone its own shade.
+      const courses = Math.max(1, Math.round(Math.max(ha, hb)));
+      for (let k = 0; k < courses; k++) {
+        const lo = k / courses, hi = (k + 1) / courses;
+        const color = stone[Math.floor(hash(i * 7 + k, side + under) * stone.length)];
+        m.quad(
+          at(route, s0 + a, side * face, k ? lo * ha : -0.8), at(route, s0 + a, side * face, hi * ha),
+          at(route, s0 + b, side * face, hi * hb), at(route, s0 + b, side * face, k ? lo * hb : -0.8),
+          toward, color,
+        );
+      }
+      m.quad(at(route, s0 + a, side * face, ha), at(route, s0 + a, side * back, ha), at(route, s0 + b, side * back, hb), at(route, s0 + b, side * face, hb), [0, 1, 0], cap);
+      m.quad(at(route, s0 + a, side * back, -0.8), at(route, s0 + a, side * back, ha), at(route, s0 + b, side * back, hb), at(route, s0 + b, side * back, -0.8), [-toward[0], 0, -toward[2]], stone[1]);
+    }
   }
   if (!m.empty) out.push(m.mesh(material('rough')));
 }

@@ -9,6 +9,7 @@ import { ChunkBuilder } from '../../world/terrainChunk';
 import { BORE_CROWN, DECK_HALF, ROAD_HALF_WIDTH, TerrainField } from '../../world/terrainField';
 import { workInput } from '../../world/roadWorks';
 import { ventouxAntennaGroup } from '../../world/ventouxAntenna';
+import { splitGrids } from './terrain';
 
 // Real-road tracks load on demand in the game (routes/real/build.ts); these tests build them synchronously.
 await ensureAllTracks();
@@ -1872,5 +1873,46 @@ describe('Monte Zoncolan from Ovaro on its real road', () => {
     const places = def.track!.places!;
     expect(places.rivers!.length).toBeGreaterThan(5);
     for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+  });
+});
+
+describe('Sa Calobra on its real road', () => {
+  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('sa-calobra')!));
+  const climb = publishedClimb(route);
+  const terrain = route.def.track!.terrain!;
+  const fs = (globalThis as unknown as { process: { getBuiltinModule(m: string): { readFileSync(u: URL): Uint8Array } } }).process.getBuiltinModule('node:fs');
+
+  it('climbs the published 9.39 km from 62 m to the Coll dels Reis', () => {
+    expect(Math.abs(climb.length - 9390)).toBeLessThan(100);
+    expect(climb.startElevation).toBeCloseTo(62, 0);
+    expect(climb.summitElevation).toBeCloseTo(731, 0);
+  });
+
+  it('passes under its own bridge at the knot, with a clear road below the deck', () => {
+    const bridge = route.works.find((w) => w.kind === 'bridge' && w.from > climb.end - 800)!;
+    expect(Math.abs(bridge.to - bridge.from - 13)).toBeLessThan(2);
+    const mid = Math.round((bridge.from + bridge.to) / 2 / ROUTE_DS);
+    // The open road that runs nearest under the middle of the deck.
+    let under = -1;
+    let near = Infinity;
+    for (let i = 0; i < mid - 30; i++) {
+      const d = Math.hypot(route.x[i] - route.x[mid], route.z[i] - route.z[mid]);
+      if (d < near) [under, near] = [i, d];
+    }
+    expect(near).toBeLessThan(3);
+    expect(route.y[mid] - route.y[under]).toBeGreaterThan(8);
+    const raw = fs.readFileSync(new URL(`../../assets/terrain/${terrain.file}`, import.meta.url));
+    const words = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);
+    const dem = splitGrids(words, terrain.grids)!.map(({ info, data }) => ({ ...info, data, scale: 0.1 }));
+    const def = route.def;
+    const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: def.seed, scenery: def.scenery, dem, ...workInput(route) });
+    // For 10 m each way along the lower road: ground just under its asphalt, edge to edge.
+    for (let i = under - 5; i <= under + 5; i++) {
+      for (const l of [-3.8, 0, 3.8]) {
+        const over = field.heightAt(route.x[i] - route.tz[i] * l, route.z[i] + route.tx[i] * l) - route.y[i];
+        expect(over, `lower road ${(i - under) * ROUTE_DS} m, ${l} m across`).toBeLessThan(0);
+        expect(over).toBeGreaterThan(-1);
+      }
+    }
   });
 });

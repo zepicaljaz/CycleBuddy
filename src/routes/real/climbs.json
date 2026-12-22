@@ -815,5 +815,55 @@
    "https://profils.cols-cyclisme.com/422.gif"
   ],
   "maxGradeNote": "steepest profile segment (400 m); short pitches above 20 % are commonly quoted"
- }
+ },
+  {
+    "id": "sa-calobra",
+    "name": "Sa Calobra (Coll dels Reis)",
+    "trees": {
+      "conifers": [
+        "aleppo_pine"
+      ],
+      "broadleaves": [
+        "holm_oak"
+      ]
+    },
+    "sceneryNote": "Scenery hints, not measured: bare limestone with rosemary and juniper up high; \"As you get further down, the vegetation grows denser, with centuries-old olive trees giving way to Aleppo pines and carob trees\". https://www.en-vols.com/en/getaways/travel/mallorca-sa-calobra-spain/ . Tree models: Aleppo pine; holm oak stands in for the dark evergreen olive, carob and holm oak of the Tramuntana. Ground and rock as on the Sóller and Valldemossa real route: dry Mediterranean ground, grey limestone (Govern de les Illes Balears, geology of Mallorca), no snowline in play.",
+    "biome": "mediterranean",
+    "rockTone": "limestone",
+    "treeline": 1800,
+    "snowline": 3200,
+    "forestDensity": 0.45,
+    "foliageTint": [1.04, 0.9, 0.8],
+    "side": "Port de Sa Calobra",
+    "country": "Spain",
+    "region": "Mallorca (Balearic Islands)",
+    "lengthKm": 9.39,
+    "startElevation": 62,
+    "summitElevation": 731,
+    "gain": 669,
+    "avgGrade": 7.1,
+    "maxGrade": 11.7,
+    "hairpinsKnown": false,
+    "kmGrades": [
+      5.2,
+      4.6,
+      9.3,
+      8.7,
+      7,
+      4.6,
+      8.4,
+      7.3,
+      7.1,
+      12
+    ],
+    "lastKmLength": 0.39,
+    "description": "A dead-end road built in the 1930s that snakes up from the tiny port through limestone cliffs, including the 270-degree 'knot' where the road loops under itself, to the Coll dels Reis. It is a classic winter and spring training test for pro teams and amateurs based on Mallorca.",
+    "famousFor": "Corkscrew hairpins and the knot-tie loop; pro training test on Mallorca",
+    "sources": [
+      "https://www.cols-cyclisme.com/sierra-de-tramontana/espagne/coll-dels-reis-depuis-sa-calobra-c2137.htm",
+      "https://profils.cols-cyclisme.com/2137.gif"
+    ],
+    "maxGradeNote": "cols-cyclisme header (steepest segment, last 400 m)",
+    "hairpins": null
+  }
 ]

@@ -31,6 +31,7 @@ const ROADS: Record<string, readonly WallStone[]> = {
   'angliru-la-vega': ['limestone', 'mossy', 'grey'],
   'krvavec-cerklje': ['limestone', 'mossy', 'grey'],
   'zoncolan-ovaro': ['limestone', 'grey', 'grey'], // Carnic Alps limestone and dolomite
+  'sa-calobra': ['cream', 'limestone', 'ochre'],
   // Generated worlds.
   riviera: ['cream', 'ochre'],
   cypress: ['ochre', 'cream', 'brown'],

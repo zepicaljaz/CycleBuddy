@@ -379,5 +379,20 @@
    "z": 1392.4,
    "road": 4.7
   }
+ ],
+ "sa-calobra": [
+  {
+   "kind": "hut",
+   "name": "Refugi Port de Sa Calobra",
+   "osm": "way/981502261",
+   "lat": 39.8510609,
+   "lon": 2.7994295,
+   "length": 17.2,
+   "width": 5.9,
+   "angle": 1.148,
+   "x": -647.2,
+   "z": -1736.3,
+   "road": 5.5
+  }
  ]
 }

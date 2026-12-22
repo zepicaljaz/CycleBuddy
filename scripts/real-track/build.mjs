@@ -14,6 +14,7 @@
 //   node scripts/real-track/build.mjs covadonga
 //   node scripts/real-track/build.mjs mortirolo
 //   node scripts/real-track/build.mjs zoncolan
+//   node scripts/real-track/build.mjs calobra
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -21,10 +22,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { demSampler } from './dem.mjs';
+import { roadHeights } from './roadheight.mjs';
 import { rad, projection } from './geo.mjs';
 import { buildCover } from './cover.mjs';
-import { roadHeights } from './roadheight.mjs';
 import { buildRivers } from './rivers.mjs';
+import { seaRings, simplifyRing } from './sea.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -530,6 +532,36 @@ const CONFIGS = {
       { name: 'Liariis', fromM: 1350, toM: 1950 },
     ],
   },
+  calobra: {
+    id: 'sa-calobra',
+    climbId: 'sa-calobra',
+    // Ma-2141 from the port to 140 m past the Coll dels Reis, fetched from Overpass
+    // (22 Dec 2026). The last way is cut there: the road goes on down the far side.
+    osm: 'data/osm/sa-calobra-road.json',
+    places: 'data/osm/sa-calobra-places.json',
+    // The port end of way 24286447, the up leg of the one-way loop in Port de Sa Calobra.
+    from: { lat: 39.8510274, lon: 2.7991244 },
+    // The return leg of that port loop: ridden down it would be against the arrows.
+    skipWays: [832717002, 832717003, 493114491, 384143955],
+    to: { lat: 39.8262862, lon: 2.8173563 },
+    // 9.39 km of mapped road below the pass: the length of the cols-cyclisme profile (62 m).
+    climbStart: { lat: 39.8455417, lon: 2.796796 },
+    // OSM node 1123226364, Coll dels Reis. Its `ele` tag (682) disagrees with the elevation
+    // data (726 m) and the published profile (731 m); the profile wins.
+    summit: { lat: 39.8275391, lon: 2.8179856 },
+    startElevation: 62,
+    summitElevation: 731,
+    // The 660 m from the port to the profile's foot, from Spain's 5 m survey: the 30 m tiles
+    // put the port at 49 m, cliff and all. The survey reads 21 m at the start and 66 m at the
+    // foot of the profile.
+    runIn: 'ign-es',
+    minRadius: 0,
+    hairpins: 'up',
+    lotMaxDistance: 25,
+    // The sea at the port, from the OpenStreetMap coastline.
+    sea: 'Mediterranean',
+    towns: [{ name: 'Sa Calobra', fromM: 0, toM: 600 }],
+  },
 };
 
 const cfg = CONFIGS[process.argv[2]];
@@ -760,8 +792,25 @@ if (cfg.lidarTail) {
 const demSmooth = smooth(demRoad, 150);
 const i0 = cum.findIndex((c) => c >= s0);
 const i1 = cum.findIndex((c) => c >= s1 - 0.5);
-const shift = cfg.startElevation - demSmooth[i0];
-for (let i = 0; i <= i0; i++) yAt[i] = s0 > 0 ? demSmooth[i] + shift * (cum[i] / s0) : cfg.startElevation;
+// `runIn`: the road before the climb from a national terrain model (roadheight.mjs),
+// sampled every 10 m and smoothed over 50 m, in place of the smoothed 30 m tiles.
+let lead = demSmooth;
+if (cfg.runIn) {
+  const at = [];
+  for (let i = 0; i < i0; i += 10) at.push(i);
+  at.push(i0);
+  const h = await roadHeights(cfg.runIn, at.map((i) => { const p = toLL(line[i].x, line[i].z); return [p.lon, p.lat]; }), cache);
+  if (h.some((v) => !Number.isFinite(v))) throw new Error('run-in: no height from ' + cfg.runIn);
+  const dense = [];
+  for (let i = 0, k = 0; i <= i0; i++) {
+    while (k < at.length - 2 && i > at[k + 1]) k++;
+    dense.push(h[k] + ((h[k + 1] - h[k]) * (i - at[k])) / (at[k + 1] - at[k] || 1));
+  }
+  lead = smooth(dense, 25);
+  console.log(`run-in from ${cfg.runIn}: ${lead[0].toFixed(0)} m to ${lead[i0].toFixed(0)} m over ${s0.toFixed(0)} m`);
+}
+const shift = cfg.startElevation - lead[i0];
+for (let i = 0; i <= i0; i++) yAt[i] = s0 > 0 ? lead[i] + shift * (cum[i] / s0) : cfg.startElevation;
 // Published marks pinned to the line (`anchors`): [profile km, metres along the road].
 // Without anchors the profile is stretched evenly. With them, each stretch between two
 // marks is stretched on its own, and its grades are scaled so the published elevation
@@ -1220,6 +1269,38 @@ if (cfg.hairpinBoards) {
   console.log(`hairpin signs ${hairpinSigns.length}, ${(cum[at.get(top)] / 1000).toFixed(2)}-${(cum[at.get(1)] / 1000).toFixed(2)} km`);
 }
 
+// The sea (a road on a coast): the OpenStreetMap coastline over the whole terrain box, as a
+// mapped water area at 0 m, like the real routes (sea.mjs, build-loop.mjs).
+if (cfg.sea) {
+  const a = toLL(coarse.x0, coarse.z0);
+  const b = toLL(coarse.x0 + (coarse.w - 1) * coarse.cell, coarse.z0 + (coarse.h - 1) * coarse.cell);
+  const box = { west: Math.min(a.lon, b.lon), east: Math.max(a.lon, b.lon), south: Math.min(a.lat, b.lat), north: Math.max(a.lat, b.lat) };
+  const coastFile = path.join(ROOT, `data/osm/${cfg.id}-coast.json`);
+  if (!fs.existsSync(coastFile)) {
+    const m = 0.05;
+    const q = `[out:json][timeout:120];way[natural=coastline](${box.south - m},${box.west - m},${box.north + m},${box.east + m});out geom;`;
+    let text = '';
+    for (let k = 0; k < 9 && !text.startsWith('{'); k++) {
+      const host = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'][k % 3];
+      try { text = await (await fetch(host, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'User-Agent': 'route-research/1.0', 'Content-Type': 'application/x-www-form-urlencoded' } })).text(); } catch { /* next */ }
+      if (!text.startsWith('{')) await new Promise((r) => setTimeout(r, 5000));
+    }
+    if (!text.startsWith('{')) throw new Error('Overpass did not answer for the coastline; try again later');
+    fs.writeFileSync(coastFile, text);
+  }
+  const dropped = [];
+  const rings = seaRings(JSON.parse(fs.readFileSync(coastFile, 'utf8')).elements.filter((w) => w.geometry), box, dropped);
+  for (const d of new Set(dropped)) console.log(`!! sea: ${d}`);
+  if (!places) places = { lakes: [], lots: [] };
+  for (const ringLL of rings) {
+    const full = projectRing(ringLL.map(([lon, lat]) => [lat, lon]));
+    // 3 m is well under a terrain cell; the coast keeps its coves.
+    const r = simplifyRing(full.x, full.z, 3);
+    console.log(`${cfg.sea}: ${r.x.length} points (${full.x.length} before simplifying)`);
+    places.lakes.push({ name: cfg.sea, level: 0, ...r });
+  }
+}
+
 const OPEN_COVER = new Set(['meadow', 'grass', 'grassland', 'farmland', 'scrub']);
 if (cfg.cover) {
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.cover), 'utf8'));
@@ -1278,6 +1359,7 @@ const track = {
     'Terrain: Terrain Tiles (SRTM, Copernicus EU-DEM). ' +
     (cfg.lidar ? 'Road shape and near ground: MDT05 5 m, © Instituto Geográfico Nacional de España (CC BY 4.0). ' : '') +
     (cfg.lidarTail ? 'Near ground and the road past the profile: MDT05 5 m, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
+    (cfg.runIn ? 'Run-in heights: MDT05, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
     'Road profile: ' +
     climb.sources[0],
   origin: { lat: +lat0.toFixed(7), lon: +lon0.toFixed(7) },

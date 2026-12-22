@@ -56,6 +56,8 @@ export interface RealClimb {
   broadleaf?: boolean;
   /** Bare rock colour where it differs from the biome's ('pale' limestone, 'grey' schist/granite, 'dark' shale). Source it in sceneryNote. */
   rockTone?: RockTone;
+  /** Multiplies tree and bush colours (Mallorca's dusty greens). */
+  foliageTint?: [number, number, number];
   /** Tree models for this road (conifers: slot 0, broadleaves: slot 1). Source the species in sceneryNote. */
   trees?: TreeHints;
   /** Metres from the start of the road where the verge is open ground. */

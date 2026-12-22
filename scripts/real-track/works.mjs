@@ -39,6 +39,7 @@ const ROADS = {
   'mangart-log-pod-mangartom': ['data/osm/mangart-road.json'],
   'covadonga-cangas': ['data/osm/covadonga-road.json'],
   'zoncolan-ovaro': ['data/osm/zoncolan-road.json'],
+  'sa-calobra': ['data/osm/sa-calobra-road.json'],
 };
 
 /**

@@ -142,6 +142,18 @@ interface Gorge {
   last: number;
 }
 
+/** A road passing under one of the route's own bridges: its samples near the deck (x, y, z each). */
+interface Underpass {
+  cx: number;
+  cz: number;
+  pts: Float32Array;
+}
+
+/** The road under a bridge must be this far below the deck to count as passing under it. */
+const UNDER_DROP = 4;
+/** Out to this far from the deck's middle the road underneath is given its own floor. */
+const UNDER_REACH = 22;
+
 /** A bridge shorter than this is a culvert: parapets, no drop under it. */
 export const BRIDGE_MIN_SPAN = 12;
 /** Half the width of a bridge deck. */
@@ -509,6 +521,7 @@ export class TerrainField {
   private readonly workDrop: Float32Array | null;
   private readonly workLow: Uint8Array | null;
   private readonly gorges: Gorge[];
+  private readonly underpasses: Underpass[];
   private masses: Mass[] = [];
   /**
    * Per road sample: 1 + the index of the mass whose portal it leads to (its nearest roofed
@@ -543,6 +556,7 @@ export class TerrainField {
     this.workLow = this.work ? (input.workLow ?? null) : null;
     this.portals = this.findPortals();
     this.gorges = this.findGorges();
+    this.underpasses = this.findUnderpasses();
     this.markOpenRoad();
     this.noise = new Noise2D(input.seed * 13 + 1);
     if (input.scenery.lakeshore) {
@@ -1994,6 +2008,7 @@ export class TerrainField {
     if (this.work && roadI >= 0 && this.work[roadI]) h = this.overWork(x, z, h, d, roadI, roadElev);
     if (this.masses.length) h = this.overStructure(x, z, h, mountain);
     if (this.gorges.length) h = this.underBridge(x, z, h, d, roadI);
+    if (this.underpasses.length) h = this.underOwnBridge(x, z, h);
     // After the structures: a side road over a tunnel's hill lies on that hill.
     if (this.side) h = this.underSideRoad(x, z, h, roadI >= 0 ? d : Infinity, roadI, roadElev);
     h = this.carveLake(x, z, h, d);
@@ -2335,6 +2350,57 @@ export class TerrainField {
       const cut = Math.max(0, top - low);
       const wl = (1 - smoothstep(DECK_HALF + 2, g.bed, nn)) * keep;
       h = Math.min(base, Math.max(low, base - cut * wl));
+    }
+    return h;
+  }
+
+  /**
+   * Bridges the route itself passes under (Sa Calobra's knot): for each, the road samples
+   * that run beneath it, close to the deck in plan and well below it.
+   */
+  private findUnderpasses(): Underpass[] {
+    const out: Underpass[] = [];
+    for (const g of this.gorges) {
+      const top = Math.min(g.ya, g.yb);
+      const under = (i: number) => this.work![i] === 0 && top - this.ry[i] >= UNDER_DROP;
+      let passes = false;
+      for (let i = 0; i < this.n && !passes; i++) {
+        const px = this.rx[i] - g.cx, pz = this.rz[i] - g.cz;
+        passes = under(i) && Math.abs(px * g.tx + pz * g.tz) < g.half && Math.abs(px * g.tz - pz * g.tx) < ROAD_HALF_WIDTH;
+      }
+      if (!passes) continue;
+      const pts: number[] = [];
+      for (let i = 0; i < this.n; i++) {
+        if (under(i) && Math.hypot(this.rx[i] - g.cx, this.rz[i] - g.cz) < UNDER_REACH) pts.push(this.rx[i], this.ry[i], this.rz[i]);
+      }
+      out.push({ cx: g.cx, cz: g.cz, pts: Float32Array.from(pts) });
+    }
+    return out;
+  }
+
+  /**
+   * The ground where the road passes under its own bridge. The nearest road in plan is as
+   * often the deck as the road below it, so the ground there is set by the road below: flat
+   * under its width, no pit beside it, and free to rise to the abutments further out.
+   */
+  private underOwnBridge(x: number, z: number, h: number): number {
+    for (const u of this.underpasses) {
+      if (Math.abs(x - u.cx) > UNDER_REACH || Math.abs(z - u.cz) > UNDER_REACH) continue;
+      let near = Infinity;
+      let floor = 0;
+      for (let k = 0; k < u.pts.length; k += 3) {
+        const d = Math.hypot(x - u.pts[k], z - u.pts[k + 2]);
+        if (d < near) {
+          near = d;
+          floor = u.pts[k + 1] - 0.45;
+        }
+      }
+      // Fades back to the ground as it was toward the edge of the reach.
+      const w = 1 - smoothstep(UNDER_REACH * 0.6, UNDER_REACH, Math.hypot(x - u.cx, z - u.cz));
+      if (w <= 0 || near > 14) continue;
+      if (near <= ROAD_HALF_WIDTH + 1.4) return lerp(h, floor, w);
+      const lowest = floor - Math.max(0, near - 8) * 0.9;
+      if (h < lowest) h = lerp(h, lowest, w);
     }
     return h;
   }

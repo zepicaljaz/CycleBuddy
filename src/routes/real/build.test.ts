@@ -63,6 +63,7 @@ describe('real road climbs', () => {
       'madeleine-la-chambre',
       'mangart-log-pod-mangartom',
       'mortirolo-mazzo',
+      'sa-calobra',
       'stelvio-prato',
       'tourmalet-luz',
       'tre-cime-misurina',

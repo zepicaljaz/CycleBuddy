@@ -307,6 +307,7 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
       broadleaf: c.broadleaf,
       openAlong: c.openAlong,
       rockTone: c.rockTone,
+      foliageTint: c.foliageTint,
       trees: c.trees,
     },
     towns: places.map((place) => {

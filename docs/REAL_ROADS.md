@@ -578,6 +578,29 @@ Built with `node scripts/real-track/build.mjs covadonga`. Same rules as Vršič,
 - The basilica and the Santa Cueva chapel with its waterfall (`world/covadonga.ts`) stand at their OpenStreetMap positions. The models are low-poly likenesses, not surveys; the end of the nave the towers stand on was not checked against photos.
 - No boats on Lago Enol or Lago de la Ercina (`boats.ts`): they are in the national park.
 
+## Sa Calobra (Coll dels Reis)
+
+Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, with these choices:
+
+- The line is the Ma-2141 from Port de Sa Calobra (the up leg of the port's one-way loop) to
+  140 m past the Coll dels Reis, where the last way in `data/osm/sa-calobra-road.json` is cut.
+  The turnaround at the pass and at the port is the usual small balloon.
+- The profile is cols-cyclisme's 9.39 km, 62 to 731 m. The mapped road below the pass gives 9.36 km.
+  OSM tags the pass node `ele=682`; the elevation data (724-726 m) agrees with the profile, so
+  the profile wins.
+- The 665 m from the port to the profile's foot take their height from Spain's MDT05 (`runIn`):
+  23 m at the start, 66 m at the foot, shifted to meet 62 m. The 30 m tiles put the port at 49 m.
+- The sea is the OpenStreetMap coastline (`sea`, as on the real routes).
+- One tunnel (28 m, about 2.5 km in) and three short bridges, from `works.mjs`.
+- **The knot (Nus de sa Corbata).** The road turns round and passes under its own 13 m bridge,
+  about 540 m below the pass; the two are 10 m apart in height. The nearest road in plan is as
+  often the deck as the road below, so `TerrainField.underOwnBridge` sets the ground there by
+  the road below, and `buildAbutments` (`roadWorks.ts`) walls it in stone. Both apply to any
+  road that passes under one of its own bridges. Test: the Sa Calobra block in `track.test.ts`.
+- Ground: `mediterranean` with `limestone` rock, as on the Sóller and Valldemossa real route.
+- Land cover: OpenStreetMap and ESA WorldCover.
+
+
 ## Corners: no elbows
 
 OpenStreetMap maps a village junction as two streets meeting in one node. The builders keep

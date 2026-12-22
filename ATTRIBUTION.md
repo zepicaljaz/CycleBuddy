@@ -47,7 +47,7 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   bridges, tunnels, coastline and lakes from OpenStreetMap via BRouter and Overpass (ODbL, as
   above). Road height from the national terrain models, sampled every 10 m along the road:
   - France (Col de Vence, Lake Annecy): IGN RGE ALTI 1 m, © IGN, Licence Ouverte 2.0.
-  - Spain (Mallorca, Els Àngels): MDT05, © Instituto Geográfico Nacional (CNIG), CC BY 4.0.
+  - Spain (Mallorca, Els Àngels, and the run-in from the port to Sa Calobra's climb): MDT05, © Instituto Geográfico Nacional (CNIG), CC BY 4.0.
   - Italy (Madonna del Ghisallo): DTM 5x5, © Regione Lombardia (geoportale.regione.lombardia.it).
   - USA (Old La Honda): USGS 3D Elevation Program, public domain.
   - Netherlands (Vaals): AHN DTM 0.5 m, Rijkswaterstaat, CC0.
