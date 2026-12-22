@@ -603,8 +603,12 @@ Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, w
   the profile wins.
 - The 665 m from the port to the profile's foot take their height from Spain's MDT05 (`runIn`):
   23 m at the start, 66 m at the foot, shifted to meet 62 m. The 30 m tiles put the port at 49 m.
+- The climb is timed from the port (`climbFromStart`: the run-in is part of section 1), so
+  `climbs.json` describes 10.03 km from 23 m, its per-km figures taken from the built road.
+  `build.mjs` still builds from the published profile in the research file.
 - The sea is the OpenStreetMap coastline (`sea`, as on the real routes).
-- One tunnel (28 m, about 2.5 km in) and three short bridges, from `works.mjs`.
+- Three short bridges from `works.mjs`. OSM also tags a 28 m tunnel 2.5 km in; the road is open
+  there (`NOT_TUNNELS`).
 - **The knot (Nus de sa Corbata).** The road turns round and passes under its own 13 m bridge,
   about 540 m below the pass; the two are 10 m apart in height. The nearest road in plan is as
   often the deck as the road below, so `TerrainField.underOwnBridge` sets the ground there by
@@ -616,7 +620,8 @@ Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, w
   at the pass (`noLotAtSummit`).
 - **Rock at the road** (`crags`, `world/crags.ts`): a face wherever the survey rises steeply
   beside the road (the ground rises behind each, so it is the hillside's own edge, never a slab standing alone), and two set gates: sa Bretxa (OpenStreetMap node, 2.67 km) and the cutting
-  at the Coll dels Reis. `tightVerge` lets the ground fall from just past the verge, not from
+  at the Coll dels Reis. Signs move in front of the rock; walls, fences, props and buildings
+  are left out where it stands (`TerrainField.inCrag`). `tightVerge` lets the ground fall from just past the verge, not from
   a 28 m shelf. `cliffProps: false` drops the generic cliff models and scree patches.
 - Also: timber rail on the drops (`roadside`), stone rather than metal on the bends, bushes
   instead of most trees from 4.9 to 6.1 km (`scrubSpans`), no summit crowd barriers.

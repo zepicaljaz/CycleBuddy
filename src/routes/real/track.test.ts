@@ -1900,9 +1900,10 @@ describe('Sa Calobra on its real road', () => {
   const terrain = route.def.track!.terrain!;
   const fs = (globalThis as unknown as { process: { getBuiltinModule(m: string): { readFileSync(u: URL): Uint8Array } } }).process.getBuiltinModule('node:fs');
 
-  it('climbs the published 9.39 km from 62 m to the Coll dels Reis', () => {
-    expect(Math.abs(climb.length - 9390)).toBeLessThan(100);
-    expect(climb.startElevation).toBeCloseTo(62, 0);
+  it('climbs 10 km from the port to the Coll dels Reis, the published profile from 62 m', () => {
+    expect(Math.abs(climb.length - 10030)).toBeLessThan(100);
+    expect(climb.startElevation).toBeCloseTo(23, 0);
+    expect(route.elevationAt(climb.start + 660)).toBeCloseTo(62, 0);
     expect(climb.summitElevation).toBeCloseTo(731, 0);
   });
 

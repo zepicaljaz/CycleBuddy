@@ -124,10 +124,23 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   const country = { group: new THREE.Group(), update: [] as ((dt: number, eye: THREE.Vector3) => void)[] };
   country.group.name = 'countryside';
   let signs: RouteSigns | null = null;
+  // Rock faces at the road's edge, before anything is built: the ground rises behind them, and
+  // nothing is put inside one (they also take no rail, and nothing grows in them).
+  const spec = route.def.scenery.crags;
+  const crags = spec && !corridor ? planCrags(route, field, spec, (s) => coversTown(towns, s, 25)) : null;
+  const cragGround = crags?.ground ?? new Float32Array(0);
+  field.setCrags(cragGround);
+  if (cragGround.length) {
+    const before = props.keepOff;
+    props.keepOff = (x, y, z) => field.inCrag(x, z) || !!before?.(x, y, z);
+  }
   if (!corridor) {
     group.add(buildJunctions(route, field, spurs));
     site = new Site(route, field, props, styleFor(route));
     if (sidePlan) occupySideRoads(site, sidePlan);
+    for (const run of crags?.runs ?? []) {
+      for (const st of run.st) site.reserveStrip(st.i * ROUTE_DS, st.i * ROUTE_DS + 2, ROAD_HALF_WIDTH + st.gap - 0.2, ROAD_HALF_WIDTH + st.gap + 8, run.side);
+    }
     // No house, car park or hut in a tunnel's cutting or against a bridge.
     for (const w of route.works) {
       const pad = w.kind === 'tunnel' || w.kind === 'gallery' ? WORK_APPROACH : w.kind === 'toll' ? 10 : 4;
@@ -202,12 +215,6 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   for (let i = 0; i < wallCircles.length; i += 3) props.clearing(wallCircles[i], wallCircles[i + 1], wallCircles[i + 2]);
   const views = portalViews(route, field);
   for (let i = 0; i < views.length; i += 3) props.clearing(views[i], views[i + 1], views[i + 2]);
-  // Rock faces at the road's edge: nothing grows in them and they need no rail.
-  const spec = route.def.scenery.crags;
-  const crags = spec && !corridor ? planCrags(route, field, spec, (s) => coversTown(towns, s, 25)) : null;
-  // The ground rises behind them first, so everything after stands on that hillside.
-  const cragGround = crags?.ground ?? new Float32Array(0);
-  field.setCrags(cragGround);
   if (crags) {
     for (let i = 0; i < crags.clearings.length; i += 3) props.clearing(crags.clearings[i], crags.clearings[i + 1], crags.clearings[i + 2]);
   }
@@ -675,7 +682,7 @@ function buildFences(route: Route, field: TerrainField, junctions: Junction[], t
           continue;
         }
         const p = placeOnRoute(route, k, lateral);
-        if (field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.cleared(p.x, p.z)) {
+        if (field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.cleared(p.x, p.z) || field.inCrag(p.x, p.z)) {
           prev = null;
           continue;
         }
@@ -1013,7 +1020,8 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
       const blocked = configured
         ? field.roadDistance(ox, oz) < ROAD_HALF_WIDTH + 1.2 || drop(p.x, p.z) > 1.6
         : drop(p.x, p.z) > 1.2 || drop(ox, oz) > 1.2;
-      if (field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.4 || blocked) {
+      const rock = placeOnRoute(route, i, side * (ROAD_HALF_WIDTH + 1.8));
+      if (field.inCrag(rock.x, rock.z) || field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.4 || blocked) {
         prev = null;
         continue;
       }

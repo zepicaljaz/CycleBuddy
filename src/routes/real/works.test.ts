@@ -40,7 +40,8 @@ describe('tunnels, galleries, bridges and toll booths on the real roads', () => 
     expect(tunnels('covadonga-cangas')).toEqual([27]);
     // The three tunnels near the summit, the profile chart's "gallerie".
     expect(tunnels('zoncolan-ovaro')).toEqual([147, 68, 113]);
-    expect(tunnels('sa-calobra')).toEqual([28]);
+    // OSM tags one on Sa Calobra, but the road there is open (NOT_TUNNELS).
+    expect(tunnels('sa-calobra')).toEqual([]);
     expect(byId.get('madeleine-la-chambre')!.works.filter((w) => w.kind === 'gallery')).toHaveLength(1);
     expect(byId.get('vrsic-kranjska-gora')!.works.filter((w) => w.kind === 'tunnel')).toHaveLength(0);
     // Real routes: only road tunnels, never a footway, cycle path or car park beside the road.

@@ -11,15 +11,6 @@
    "length": 10
   },
   {
-   "kind": "tunnel",
-   "from": 2489.7,
-   "to": 2517.5,
-   "osm": [
-    667742888
-   ],
-   "length": 28
-  },
-  {
    "kind": "bridge",
    "from": 2980.6,
    "to": 2990.6,

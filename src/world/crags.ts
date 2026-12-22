@@ -29,8 +29,8 @@ const MIN_RISE = 6.5;
 const MIN_RISE_ROCK = 4;
 const DEPTHS = [11, 8, 5.5, 3.5];
 
-/** How far back the draped top reaches (metres behind the face's foot). */
-const TOP_ROWS = [3.5, 5, 7, 9.5, 12];
+/** How far behind the brow the lip reaches into the ground: the top seen from there on is the terrain's own. */
+const LIP = 3.5;
 const OCHRE = new THREE.Color(0xb08c62);
 const TUFT = [0x6f7f4c, 0x8a8c52, 0xa89a66, 0x5f7046].map((c) => new THREE.Color(c));
 
@@ -222,9 +222,10 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
     const rock = (i: number, r: number, f: number) => (x: number, y: number, z: number) => {
       out3.copy(stone).lerp(dark, wave(i / 4.1 + Math.floor(r / 2) * 23) * 0.8).multiplyScalar(0.92 + hash(i, r) * 0.16);
       if (wave(i / 3.7 + Math.floor(r / 3) * 17) > 0.8) out3.lerp(OCHRE, 0.55);
-      return out3.lerp(groundColour(turf, x, y, z, 0.8), Math.min(0.85, smoothstep(0.55, 1.05, f) * (0.5 + hash(i, r + 9))));
+      return out3.lerp(groundColour(turf, x, y, z, 0.8), smoothstep(0.62, 0.95, f));
     };
-    const soil = (x: number, y: number, z: number, ny: number) => groundColour(out3, x, y, z, ny);
+    // As the terrain paints itself: one shade of its own jitter to a patch about its polygons' size.
+    const soil = (i: number) => (x: number, y: number, z: number, ny: number) => out3.setRGB(...(tint.faceColor(x, y, z, ny, 1, hash(Math.floor(i / 2), 77)) as [number, number, number]));
     const bush = (p: P, r: number, color: THREE.Color) => {
       for (let v = 0; v < tuft.count; v++) {
         pos.push(p[0] - ox + tuft.getX(v) * r, p[1] + tuft.getY(v) * r * 0.7, p[2] - oz + tuft.getZ(v) * r);
@@ -237,7 +238,25 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
       const j = (q: number, a: number) => (hash(k, q) - 0.5) * a;
       const p = (lat: number, up: number): P => {
         const off = side * (ROAD_HALF_WIDTH + lat);
-        return [route.x[i] - route.tz[i] * off, route.y[i] + up, route.z[i] + route.tx[i] * off];
+        const v: P = [route.x[i] - route.tz[i] * off, route.y[i] + up, route.z[i] + route.tx[i] * off];
+        // On a bend the face's point can swing over the road further along: push it back off.
+        // (The route's own samples either side, which a plain nearest-point search can pass over.)
+        for (let n = 0; n < 12; n++) {
+          let at = -1, d = ROAD_HALF_WIDTH + 0.75;
+          for (let k = -12; k <= 12; k++) {
+            const j = (i + k + route.count) % route.count;
+            const e = Math.hypot(v[0] - route.x[j], v[2] - route.z[j]);
+            if (e < d && v[1] > route.y[j] - 2 && v[1] < route.y[j] + 6 + s.h) {
+              at = j;
+              d = e;
+            }
+          }
+          if (at < 0) break;
+          // Straight away from that stretch of road, whichever way this face runs.
+          v[0] += ((v[0] - route.x[at]) / (d || 1)) * 0.3;
+          v[2] += ((v[2] - route.z[at]) / (d || 1)) * 0.3;
+        }
+        return v;
       };
       const along = (q: number, a: number): P => {
         const v = j(q, a);
@@ -254,17 +273,10 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
       });
       const brow = p(s.gap + 2 + rib * 0.4, top);
       brow[1] = Math.max(brow[1], groundAt(brow[0], brow[2]) + 0.25);
-      // The top: on the hillside, the last row just under it so no edge shows.
-      const rows = TOP_ROWS.filter((lat) => lat <= Math.max(3.5, s.depth));
-      const back = rows.map((lat, q) => {
-        const v = p(s.gap + lat, 0);
-        const g = groundAt(v[0], v[2]);
-        // Level with the brow at first, then lying on the slope that runs up from it.
-        v[1] = q === rows.length - 1 ? g - 0.4 : Math.max(g + 0.2, q === 0 ? route.y[i] + top : -Infinity);
-        return v;
-      });
-      while (back.length < TOP_ROWS.length) back.push(back[back.length - 1]);
-      return [p(s.gap, -1), ...face, brow, ...back] as P[];
+      // The lip: back from the brow and just under the ground, so the terrain's polygons take over.
+      const lip = p(s.gap + 2 + rib * 0.4 + LIP, 0);
+      lip[1] = Math.min(groundAt(lip[0], lip[2]) - 0.35, brow[1] + 0.6);
+      return [p(s.gap, -1), ...face, brow, lip] as P[];
     });
     const crest = LEVELS.length + 1;
     const last = rings[0].length - 1;
@@ -275,7 +287,7 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
         const a = rings[q][r], b = rings[q][r + 1], c = rings[q + 1][r + 1], d = rings[q + 1][r];
         const face = r < crest;
         const out: P = face ? toward : [0, 1, 0];
-        const paint = (n: number) => (face ? rock(i, n, r / crest) : soil);
+        const paint = (n: number) => (face ? rock(i, n, r / crest) : soil(i));
         const flip = hash(i, r) < 0.5;
         tri(a, b, flip ? c : d, out, paint(r));
         tri(flip ? a : b, c, d, out, paint(r + 1));

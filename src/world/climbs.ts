@@ -337,7 +337,14 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
   const wallBlocks: { m: THREE.Matrix4; color: THREE.Color }[] = [];
   const graffiti: RoadPaint[] = [];
 
-  const boardAt = (idx: number, lateral: number, faceToward: { x: number; z: number }): Board => {
+  /** Whether rock stands there (the post spot, or just behind the verge for a board close to it). */
+  const inRock = (idx: number, lateral: number) => {
+    const off = Math.sign(lateral) * Math.max(Math.abs(lateral), H + 1.8);
+    return field.inCrag(route.x[idx] - route.tz[idx] * off, route.z[idx] + route.tx[idx] * off);
+  };
+  const boardAt = (idx: number, wanted: number, faceToward: { x: number; z: number }): Board => {
+    // Where rock stands at the road's edge, a board or stone moves in onto the verge in front of it.
+    const lateral = inRock(idx, wanted) ? Math.sign(wanted) * (H + 0.45) : wanted;
     const x = route.x[idx] - route.tz[idx] * lateral;
     const z = route.z[idx] + route.tx[idx] * lateral;
     const dx = faceToward.x - x;
@@ -408,7 +415,7 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
 
     // Summit sign: two posts, brown board, past the line on the right.
     {
-      const past = [30, 36, 42, 48, 54, 60, 24, 18].find((d) => !inMouth(idxAt(climb.end + dir * d), right * (H + 2.3)) && !inMouth(idxAt(climb.end + dir * d), right * (H + 3.1))) ?? 30;
+      const past = [30, 36, 42, 48, 54, 60, 24, 18].find((d) => !inRock(idxAt(climb.end + dir * d), right * (H + 2.3)) && !inMouth(idxAt(climb.end + dir * d), right * (H + 2.3)) && !inMouth(idxAt(climb.end + dir * d), right * (H + 3.1))) ?? 30;
       const idx = idxAt(climb.end + dir * past);
       const back = idxAt(climb.end - dir * 10);
       const board = boardAt(idx, right * (H + 2.3), { x: route.x[back], z: route.z[back] });
@@ -471,7 +478,7 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     for (let i = 0; i < route.count; i++) {
       if (!walls[side][i]) continue;
       route.place(i * ROUTE_DS + ROUTE_DS / 2, lateral, tmpSample);
-      if (field.onSideRoad(tmpSample.x, tmpSample.z)) walls[side][i] = 0;
+      if (field.onSideRoad(tmpSample.x, tmpSample.z) || inRock(i, lateral)) walls[side][i] = 0;
     }
   }
 

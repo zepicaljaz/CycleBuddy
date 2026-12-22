@@ -857,33 +857,22 @@
     "side": "Port de Sa Calobra",
     "country": "Spain",
     "region": "Mallorca (Balearic Islands)",
-    "lengthKm": 9.39,
-    "startElevation": 62,
+    "lengthKm": 10.03,
+    "startElevation": 23,
     "summitElevation": 731,
-    "gain": 669,
+    "gain": 708,
     "avgGrade": 7.1,
     "maxGrade": 11.7,
     "hairpinsKnown": false,
-    "kmGrades": [
-      5.2,
-      4.6,
-      9.3,
-      8.7,
-      7,
-      4.6,
-      8.4,
-      7.3,
-      7.1,
-      12
-    ],
-    "lastKmLength": 0.39,
+    "kmGrades": [5.6, 5.0, 6.2, 9.1, 8.1, 6.2, 6.0, 8.0, 7.3, 8.9],
+    "lastKmLength": 1.03,
     "description": "A dead-end road built in the 1930s that snakes up from the tiny port through limestone cliffs, including the 270-degree 'knot' where the road loops under itself, to the Coll dels Reis. It is a classic winter and spring training test for pro teams and amateurs based on Mallorca.",
     "famousFor": "Corkscrew hairpins and the knot-tie loop; pro training test on Mallorca",
     "sources": [
       "https://www.cols-cyclisme.com/sierra-de-tramontana/espagne/coll-dels-reis-depuis-sa-calobra-c2137.htm",
       "https://profils.cols-cyclisme.com/2137.gif"
     ],
-    "maxGradeNote": "cols-cyclisme header (steepest segment, last 400 m)",
+    "maxGradeNote": "cols-cyclisme header (steepest segment, last 400 m). The climb is timed from the port: the published profile is 9.39 km from 62 m; the 660 m below it, and so the per-km figures, come from Spain's 5 m survey (MDT05, IGN, CC BY 4.0).",
     "hairpins": null
   }
 ]

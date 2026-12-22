@@ -1086,17 +1086,31 @@ export class ChunkBuilder {
 
     // Skirts hide cracks between chunks of different resolution.
     const skirt = Math.max(8, step * 1.5);
-    const edge = (ia: number, ja: number, ib: number, jb: number) => {
-      const ax = ia * step, az = ja * step, bx = ib * step, bz = jb * step;
-      const ha = hAt(ia, ja), hb = hAt(ib, jb);
+    // The skirt follows the ground's own edge: where the cell or its neighbour is refined, through
+    // the fine points. A straight line between the coarse corners stands above the ground there,
+    // across the road where the edge runs from the verge up a steep bank.
+    const hang = (ax: number, az: number, ha: number, bx: number, bz: number, hb: number) => {
       pushTri(ax, ha, az, bx, hb, bz, ax, ha - skirt, az, 0.8, 0.5);
       pushTri(bx, hb, bz, bx, hb - skirt, bz, ax, ha - skirt, az, 0.8, 0.5);
     };
+    /** The border edge from corner a to corner b, of cell (i, j), with (oi, oj) the cell across it. */
+    const edge = (ia: number, ja: number, ib: number, jb: number, i: number, j: number, oi: number, oj: number) => {
+      const parts = Math.max(lv(i, j), lv(oi, oj));
+      let px = ia * step, pz = ja * step, ph: number = hAt(ia, ja);
+      for (let p = 1; p <= parts; p++) {
+        const x = (ia + ((ib - ia) * p) / parts) * step, z = (ja + ((jb - ja) * p) / parts) * step;
+        const h = p === parts ? hAt(ib, jb) : field.heightAt(x0 + x, z0 + z);
+        hang(px, pz, ph, x, z, h);
+        px = x;
+        pz = z;
+        ph = h;
+      }
+    };
     for (let k = 0; k < segs; k++) {
-      edge(k + 1, 0, k, 0);
-      edge(k, segs, k + 1, segs);
-      edge(0, k, 0, k + 1);
-      edge(segs, k + 1, segs, k);
+      edge(k + 1, 0, k, 0, k, 0, k, -1);
+      edge(k, segs, k + 1, segs, k, segs - 1, k, segs);
+      edge(0, k, 0, k + 1, 0, k, -1, k);
+      edge(segs, k + 1, segs, k, segs - 1, k, segs, k);
     }
 
     const props = this.scatterProps(req);

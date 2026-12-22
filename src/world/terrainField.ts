@@ -189,7 +189,7 @@ export const CRAG_STRIDE = 8;
 /** How far behind a rock face its ground reaches, and the hash cell for that. */
 const CRAG_REACH = 60;
 /** Where the slope behind a face starts (metres behind its foot), and where the mountain is read. */
-const CRAG_BROW = 4;
+const CRAG_BROW = 3.2;
 const CRAG_LOOK = [10, 14, 20, 28, 38, 48];
 const CRAG_CELL = 32;
 
@@ -1543,6 +1543,18 @@ export class TerrainField {
     // Steep, as the face in front is: anything gentler holds the ground down behind the brow.
     if (near && near.elev < best) best = Math.min(best, near.elev - 0.3 + Math.max(0, near.d - (ROAD_HALF_WIDTH + 1.3)) * 5);
     return Math.max(h, best);
+  }
+
+  /** Whether this point is inside a rock face or just behind it: nothing is built or parked there. */
+  inCrag(x: number, z: number): boolean {
+    const list = this.cragHash.get(key(Math.floor(x / CRAG_CELL), Math.floor(z / CRAG_CELL)));
+    if (!list) return false;
+    const c = this.crags!;
+    return list.some((i) => {
+      const dx = x - c[i], dz = z - c[i + 1];
+      const lat = dx * c[i + 2] + dz * c[i + 3];
+      return lat > -0.3 && lat < 8 && Math.abs(dx * c[i + 3] - dz * c[i + 2]) < 1.5;
+    });
   }
 
   /** Whether a rock face stands within `reach` of this point. */

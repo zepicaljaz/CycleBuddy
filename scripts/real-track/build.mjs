@@ -581,6 +581,8 @@ const CONFIGS = {
     lotMaxDistance: 25,
     // The lots inside the knot and in the tight bends below sit between two levels of road.
     lotMaxSpread: 8,
+    // The climb starts at the port, 660 m below the profile's foot (climbs.json describes it so).
+    climbFromStart: true,
     // No car park at the pass: the road goes through its rock cutting there.
     noLotAtSummit: 200,
     // The mountains near the road from Spain's 5 m model, on a 10 m grid: the 30 m tiles
@@ -1451,6 +1453,8 @@ function creditLine(places) {
 
 // ---------------------------------------------------------------- track file
 const r1 = (v) => Math.round(v * 10) / 10;
+// Timed from the very bottom: the run-in is part of the climb (section 1), not a lead-in to it.
+if (cfg.climbFromStart) for (const p of out5) if (p.sec === 0) p.sec = 1;
 const secLen = [0, 0, 0];
 for (let i = 1; i < out5.length; i++) secLen[out5[i].sec] += Math.hypot(out5[i].x - out5[i - 1].x, out5[i].z - out5[i - 1].z);
 const track = {
