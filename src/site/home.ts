@@ -35,8 +35,8 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
     document.title = `${legal.title} · CycleBuddy`;
     setDescription(legal.summary);
   } else {
-    document.title = 'CycleBuddy: ride the real climbs on your smart trainer';
-    setDescription('Indoor cycling in your browser. Ride Alpe d’Huez, the Stelvio, Mont Ventoux, Vršič and more on their real roads, race AI riders, train with plans, and race a season as a team leader. Free plan.');
+    document.title = 'CycleBuddy: one trainer, endless ways to ride';
+    setDescription('Indoor cycling in your browser: real climbs and routes, races against AI riders, a Career season and training plans. For smart trainers. Free to start.');
   }
   document.documentElement.classList.add('site');
   if (kind !== 'home') document.documentElement.classList.add('site-plain');
