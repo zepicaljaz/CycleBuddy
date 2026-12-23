@@ -436,6 +436,26 @@ export class Hud {
     return el;
   }
 
+  /**
+   * A long climb name is set smaller on its one line; one too long even for that takes two small
+   * lines, which fit the same head. The panel is the same height for every climb.
+   */
+  private fitClimbName(name: string): void {
+    const key = `${name}|${window.innerWidth}x${window.innerHeight}`;
+    if (this.written.get('climb-name|fit') === key) return;
+    const el = this.node('#h-climb-name');
+    // Not laid out yet: try again on the next update.
+    if (!el.clientWidth) return;
+    this.written.set('climb-name|fit', key);
+    el.style.fontSize = '';
+    el.classList.remove('two-lines');
+    if (el.scrollWidth <= el.clientWidth) return;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    const fit = Math.floor(((size * el.clientWidth) / el.scrollWidth) * 10) / 10;
+    if (fit >= 17) el.style.fontSize = `${fit}px`;
+    else el.classList.add('two-lines');
+  }
+
   private text(sel: string, value: string): void {
     const key = `${sel}|text`;
     if (this.written.get(key) === value) return;
@@ -495,6 +515,7 @@ export class Hud {
       : climbProgress(climb, s, (m) => route.elevationAt(m), route.length);
     const watts = session.climbPowerOn(climb.id);
     this.text('#h-climb-name', climb.name);
+    this.fitClimbName(climb.name);
     this.text('#h-climb-starts', at.startsIn > 0 ? `Starts in ${at.startsIn} m` : '');
     this.text('#h-climb-km', at.kmToSummit.toFixed(1));
     this.text('#h-climb-m', String(at.mToClimb));

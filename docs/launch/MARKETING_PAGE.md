@@ -12,7 +12,7 @@ that no longer exists:
 
 | Old page said | The game now |
 |---|---|
-| "Are the climbs real places? No. The roads are made for the game." | 13 real climbs and 9 real routes on their real roads; the landscape loops run on real roads too |
+| "Are the climbs real places? No. The roads are made for the game." | 18 real climbs and 9 real routes on their real roads; the landscape loops run on real roads too |
 | "Free account. No subscription." "No fee, nothing monthly" | Free tier plus Premium ([PRICING.md](PRICING.md)) |
 | Roads described only as flat / hilly / mountain / epic | Free ride is Real climbs, Real routes and four landscapes |
 | Hero: a flyover of Passo del Cielo, an invented world that is now retired | The real roads are the selling point |

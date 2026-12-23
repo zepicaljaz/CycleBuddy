@@ -20,8 +20,8 @@ const ROADS = SITE_ROADS as SiteRoads;
 /** The order on the page: grouped by country, the best known first. */
 const CLIMB_ORDER = [
   'alpe-dhuez-bourg-doisans', 'ventoux-bedoin', 'tourmalet-luz', 'galibier-valloire', 'madeleine-la-chambre',
-  'stelvio-prato', 'giau-selva', 'gavia-ponte-di-legno', 'tre-cime-misurina',
-  'angliru-la-vega',
+  'stelvio-prato', 'mortirolo-mazzo', 'zoncolan-ovaro', 'giau-selva', 'gavia-ponte-di-legno', 'tre-cime-misurina',
+  'angliru-la-vega', 'covadonga-cangas', 'gamoniteiro-pola-de-lena', 'sa-calobra',
   'vrsic-kranjska-gora', 'mangart-log-pod-mangartom', 'krvavec-cerklje',
 ];
 
@@ -43,6 +43,11 @@ const CLIMB_LINES: Record<string, string> = {
   'vrsic-kranjska-gora': 'Slovenia’s highest road pass: 24 numbered hairpins, several of them cobbled, past the Russian Chapel to 1,611 m.',
   'mangart-log-pod-mangartom': 'Slovenia’s highest road: over the Predel viaduct, then a balcony road with five unlit rock tunnels to 2,084 m.',
   'krvavec-cerklje': 'From Grad through Ambrož and Planina Jezerca to Plaža at 1,594 m. Steepest at the start, steep again at the finish.',
+  'mortirolo-mazzo': 'A narrow, wooded road out of the Valtellina at Mazzo: 33 hairpins, mostly above 10 % with almost no rest, easing only near the pass at 1,852 m.',
+  'zoncolan-ovaro': 'Gentle through Liariis, then about 6 km of wall at 13–16 % through the forest, and three short tunnels before the summit at 1,730 m.',
+  'covadonga-cangas': 'A flat run up the valley from Soto de Cangas to the sanctuary, then up into the Picos de Europa, past La Huesera and Lago Enol to Lago de la Ercina.',
+  'gamoniteiro-pola-de-lena': 'Out of Pola de Lena towards La Cobertoria, then right onto a narrow road over open limestone, with ramps to 17 % up to the masts at 1,772 m.',
+  'sa-calobra': 'From the little port up through limestone cliffs, round the knot where the road passes under itself, to the Coll dels Reis at 731 m.',
 };
 
 export interface SiteClimb {

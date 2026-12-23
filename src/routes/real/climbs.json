@@ -631,5 +631,247 @@
    "https://profils.cols-cyclisme.com/50.svg"
   ],
   "maxGradeNote": "cols-cyclisme published max (short ramp near l'Epalud)"
- }
+ },
+ {
+  "id": "gamoniteiro-pola-de-lena",
+  "name": "Alto del Gamoniteiro",
+  "sceneryNote": "Scenery hints, not measured: the Sierra del Aramo is a limestone mid-mountain whose top is a karst platform above about 1,300 m, grazed pasture, with beech woods on the slopes. Beato Bergua, El paisaje vegetal de la Sierra del Aramo https://digibuo.uniovi.es/dspace/handle/10651/30560 . Tree models: every tree is broadleaf (beech stands for the others too; no spruce or larch). Rock tone: weathered grey limestone. Land cover, where a road has it, wins over these.",
+  "biome": "limestone",
+  "rockTone": "limestone",
+  "treeline": 1300,
+  "broadleaf": true,
+  "trees": {"broadleaves": ["beech"]},
+  "side": "Pola de Lena",
+  "country": "Spain",
+  "region": "Asturias",
+  "lengthKm": 15.11,
+  "startElevation": 307,
+  "summitElevation": 1772,
+  "gain": 1465,
+  "avgGrade": 9.7,
+  "maxGrade": 17,
+  "hairpins": 5,
+  "hairpinsKnown": false,
+  "kmGrades": [
+   5.1,
+   8.7,
+   10.1,
+   12.1,
+   11.0,
+   11.8,
+   10.9,
+   8.9,
+   6.0,
+   7.1,
+   10.6,
+   8.8,
+   10.2,
+   10.4,
+   13.3,
+   13.6
+  ],
+  "lastKmLength": 0.11,
+  "description": "From Pola de Lena the road climbs past Palaciós and Piedracea toward La Cobertoria, turns right at 8.7 km onto a narrow road over open karst, and ramps up to 17 % to the masts under El Gamoniteiru.",
+  "famousFor": "Vuelta 2021 summit finish, won by Miguel Ángel López",
+  "sources": [
+   "http://www.altimetrias.net/aspbk/verPuerto.asp?id=468",
+   "https://www.altimetrias.net/Asturias/Gamoniteiro.gif",
+   "https://www.cyclingcols.com/col/Gamoniteiro",
+   "https://www.altigraphs.com/en/climb-profile/07173e/alto-del-gamoniteiro-from-pola-de-lena",
+   "https://en.wikipedia.org/wiki/El_Gamoniteiru"
+  ]
+ },
+ {
+  "id": "covadonga-cangas",
+  "name": "Lagos de Covadonga",
+  "side": "Soto de Cangas (near Cangas de Onís)",
+  "country": "Spain",
+  "region": "Asturias (Picos de Europa)",
+  "biome": "limestone",
+  "rockTone": "pale",
+  "broadleaf": true,
+  "trees": {
+   "broadleaves": [
+    "beech"
+   ]
+  },
+  "sceneryNote": "Scenery hints, not measured: the Picos de Europa's lower and middle slopes are mixed and oak woods with beech higher up https://www.miteco.gob.es/es/parques-nacionales-oapn/red-parques-nacionales/parques-nacionales/picos-europa/valores-naturales/valores-naturales-entorno.html ; the massif is limestone (same page). Tree models: beech stands in for the oak. Land cover, where the road has it, wins over these.",
+  "lengthKm": 18.34,
+  "tractors": false,
+  "backGardens": false,
+  "startElevation": 78,
+  "summitElevation": 1115,
+  "gain": 1037,
+  "avgGrade": 5.7,
+  "maxGrade": 12.5,
+  "hairpins": 9,
+  "hairpinsKnown": false,
+  "kmGrades": [
+   1.4,
+   1,
+   1.5,
+   1.7,
+   2.4,
+   7.4,
+   10.8,
+   10.6,
+   8.6,
+   8.3,
+   10,
+   12.5,
+   7.2,
+   7.9,
+   0.1,
+   10,
+   -2.4,
+   4.4,
+   0.8
+  ],
+  "lastKmLength": 0.34,
+  "timedFromKm": 5,
+  "description": "A flat run up the valley from Soto de Cangas to the sanctuary of Covadonga, then the climb into the Picos de Europa: La Huesera, the Mirador de la Reina, and a dip to Lago Enol before the last rise to Lago de la Ercina. The Vuelta's signature summit finish since 1983.",
+  "famousFor": "The Vuelta's signature summit finish (since 1983)",
+  "sources": [
+   "https://www.cols-cyclisme.com/monts-cantabriques/espagne/lagos-de-covadonga-depuis-soto-de-cangas-c479.htm",
+   "https://profils.cols-cyclisme.com/479.gif",
+   "Kilometres 16 to 18.34, past the profile's end at 1,092 m to Lago de la Ercina: measured on MDT05 5 m, © Instituto Geográfico Nacional (CC BY 4.0)"
+  ],
+  "maxGradeNote": "steepest profile segment (La Huesera, km 11-12)"
+ },
+ {
+  "id": "mortirolo-mazzo",
+  "name": "Passo del Mortirolo",
+  "rockTone": "grey",
+  "treeline": 2050,
+  "sceneryNote": "Treeline measured, not published: the forest of the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 4 km of the road) ends at about 2,050 m (90 % of forest cells below 1,950 m, 95 % below 2,045 m). Rock, regional, not surveyed at the road itself: the Scisti di Edolo, mica schist and phyllite, of the CARG geological sheets https://www.cartografia.regione.lombardia.it/metadata/carg/doc/Sondrio_note.pdf . No source read names the tree species, so the alpine default stands. Land cover wins over these.",
+  "side": "Mazzo di Valtellina",
+  "country": "Italy",
+  "region": "Lombardy (Valtellina, Sondrio)",
+  "lengthKm": 12.4,
+  "startElevation": 552,
+  "summitElevation": 1852,
+  "gain": 1300,
+  "avgGrade": 10.5,
+  "maxGrade": 14.2,
+  "hairpins": 33,
+  "hairpinsKnown": true,
+  "kmGrades": [
+   6.8,
+   8.9,
+   10.7,
+   11.8,
+   13.8,
+   12.9,
+   11.3,
+   13.1,
+   11.2,
+   9,
+   9,
+   8.4,
+   7.8
+  ],
+  "lastKmLength": 0.4,
+  "description": "A narrow, wooded road that leaves the Valtellina at Mazzo and stays above 10 % for most of its length with almost no rest, only easing in the last 3 km to the pass at 1,852 m. It is the side where Marco Pantani launched his famous 1994 Giro attack, and a monument to him stands on the climb.",
+  "famousFor": "One of the hardest climbs in Europe; Pantani 1994",
+  "sources": [
+   "https://www.cols-cyclisme.com/massif-de-l-ortles/italie/passo-del-mortirolo-depuis-mazzo-c420.htm",
+   "https://profils.cols-cyclisme.com/420.gif",
+   "https://archivio.giroditalia.it/eng/stage/stage-16-2019/",
+   "https://en.wikipedia.org/wiki/Mortirolo_Pass",
+   "https://www.openstreetmap.org/way/334816477"
+  ],
+  "maxGradeNote": "steepest 500 m section in the source profile; peak ramps of ~18 % are widely quoted (official Giro text: \"gradients of up to 18%\")"
+ },
+ {
+  "id": "zoncolan-ovaro",
+  "name": "Monte Zoncolan",
+  "treeline": 1800,
+  "snowline": 3000,
+  "biome": "alpine",
+  "rockTone": "limestone",
+  "sceneryNote": "Treeline measured, not published: in the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 4 km of the road) forest covers about 90 % of the ground at 1,300 m and about 40 % from 1,600 m up, between the ski pastures, with a few cells to 1,940 m: 1,800 m. Rock: no source found for Monte Zoncolan itself; the Southern Alps, the Carnic Alps among them, are sedimentary, \"calcari, dolomie, conglomerati, arenarie, peliti\" https://development.isprambiente.gov.it/files/notizie-ispra/notizia-2014/giro-italia/alpi%20meridionali.pdf : grey limestone. Trees: the alpine set (spruce and larch over beech). Snowline 3,000 m: the snow line given for the Alps in https://en.wikipedia.org/wiki/Snow_line , so nothing here reaches it. Land cover, where a road has it, wins over these.",
+  "side": "Ovaro",
+  "country": "Italy",
+  "region": "Friuli-Venezia Giulia (Carnia, Udine)",
+  "lengthKm": 10.2,
+  "startElevation": 525,
+  "summitElevation": 1730,
+  "gain": 1205,
+  "avgGrade": 11.8,
+  "maxGrade": 20.3,
+  "hairpins": 11,
+  "hairpinsKnown": false,
+  "kmGrades": [
+   9.3,
+   5.5,
+   12.0,
+   14.8,
+   16.3,
+   15.3,
+   15.6,
+   13.1,
+   8.2,
+   8.7
+  ],
+  "lastKmLength": 1.2,
+  "description": "From Ovaro the road rises gently through Liariis, then turns into a relentless wall averaging 13-16 % for 6 km through the forest, finishing through three short tunnels on the open summit at 1,730 m. The Giro has used it as one of its most brutal summit finishes, with huge crowds packed into the steep final kilometres.",
+  "famousFor": "The Giro's most brutal summit finish",
+  "sources": [
+   "https://www.cols-cyclisme.com/alpes-carniques/italie/monte-zoncolan-depuis-ovaro-c422.htm",
+   "https://profils.cols-cyclisme.com/422.gif"
+  ],
+  "maxGradeNote": "steepest profile segment (400 m); short pitches above 20 % are commonly quoted"
+ },
+  {
+    "id": "sa-calobra",
+    "name": "Sa Calobra (Coll dels Reis)",
+    "trees": {
+      "conifers": [
+        "aleppo_pine"
+      ],
+      "broadleaves": [
+        "holm_oak"
+      ]
+    },
+    "sceneryNote": "Scenery hints, not measured: bare limestone with rosemary and juniper up high; \"As you get further down, the vegetation grows denser, with centuries-old olive trees giving way to Aleppo pines and carob trees\". https://www.en-vols.com/en/getaways/travel/mallorca-sa-calobra-spain/ . Tree models: Aleppo pine; holm oak stands in for the dark evergreen olive, carob and holm oak of the Tramuntana. Ground and rock as on the Sóller and Valldemossa real route: dry Mediterranean ground, grey limestone (Govern de les Illes Balears, geology of Mallorca), no snowline in play.",
+    "cliffProps": false,
+    "tightVerge": true,
+    "crags": {
+      "gates": [
+        {"from": 2654, "to": 2694, "height": 17, "gap": 0.9, "overhang": 1.4, "note": "Sa Bretxa, OpenStreetMap"},
+        {"from": 9986, "to": 10050, "height": 5.5, "gap": 1.5, "taper": true, "note": "the cutting at the Coll dels Reis"}
+      ]
+    },
+    "scrubSpans": [[4900, 6100]],
+    "underpassArch": true,
+    "roadside": [
+      {"from": 0, "to": 10200, "kind": "wood", "side": 0, "valley": true, "note": "timber rail along the drops"}
+    ],
+    "biome": "mediterranean",
+    "rockTone": "limestone",
+    "treeline": 1800,
+    "snowline": 3200,
+    "forestDensity": 0.45,
+    "foliageTint": [1.04, 0.9, 0.8],
+    "side": "Port de Sa Calobra",
+    "country": "Spain",
+    "region": "Mallorca (Balearic Islands)",
+    "lengthKm": 10.03,
+    "startElevation": 23,
+    "summitElevation": 731,
+    "gain": 708,
+    "avgGrade": 7.1,
+    "maxGrade": 11.7,
+    "hairpinsKnown": false,
+    "kmGrades": [5.6, 5.0, 6.2, 9.1, 8.1, 6.2, 6.0, 8.0, 7.3, 8.9],
+    "lastKmLength": 1.03,
+    "description": "A dead-end road built in the 1930s that snakes up from the tiny port through limestone cliffs, including the 270-degree 'knot' where the road loops under itself, to the Coll dels Reis. It is a classic winter and spring training test for pro teams and amateurs based on Mallorca.",
+    "famousFor": "Corkscrew hairpins and the knot-tie loop; pro training test on Mallorca",
+    "sources": [
+      "https://www.cols-cyclisme.com/sierra-de-tramontana/espagne/coll-dels-reis-depuis-sa-calobra-c2137.htm",
+      "https://profils.cols-cyclisme.com/2137.gif"
+    ],
+    "maxGradeNote": "cols-cyclisme header (steepest segment, last 400 m). The climb is timed from the port: the published profile is 9.39 km from 62 m; the 660 m below it, and so the per-km figures, come from Spain's 5 m survey (MDT05, IGN, CC BY 4.0).",
+    "hairpins": null
+  }
 ]

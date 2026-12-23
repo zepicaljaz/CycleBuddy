@@ -1,0 +1,15 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 5148.9,
+   "to": 5172.3,
+   "osm": [
+    194793404
+   ],
+   "name": "Carretera de Bárzana a Pola de Lena",
+   "length": 23
+  }
+ ]
+}

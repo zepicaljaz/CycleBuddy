@@ -26,15 +26,20 @@ const ROADS = {
   'alpe-dhuez-bourg-doisans': ['data/osm/alpe-dhuez-d211.json'],
   'stelvio-prato': ['data/osm/stelvio-ss38.json'],
   'angliru-la-vega': ['data/osm/angliru-la-vega.json'],
+  'gamoniteiro-pola-de-lena': ['data/osm/gamoniteiro-road.json'],
   'tourmalet-luz': ['data/osm/tourmalet-d918.json'],
   'ventoux-bedoin': ['data/osm/ventoux-bedoin.json'],
   'galibier-valloire': ['data/osm/galibier-d902.json'],
   'giau-selva': ['data/osm/giau-sp638.json'],
   'krvavec-cerklje': ['data/osm/krvavec-dvorje.json', 'data/osm/krvavec-grad.json'],
   'gavia-ponte-di-legno': ['data/osm/gavia-ss300.json'],
+  'mortirolo-mazzo': ['data/osm/mortirolo-road.json'],
   'madeleine-la-chambre': ['data/osm/madeleine-d213.json'],
   'tre-cime-misurina': ['data/osm/tre-cime-road.json'],
   'mangart-log-pod-mangartom': ['data/osm/mangart-road.json'],
+  'covadonga-cangas': ['data/osm/covadonga-road.json'],
+  'zoncolan-ovaro': ['data/osm/zoncolan-road.json'],
+  'sa-calobra': ['data/osm/sa-calobra-road.json'],
 };
 
 /**
@@ -59,7 +64,11 @@ const BRIDGE_FACTS = new Map([[39858272, { height: 60, span: 85 }]]);
  * south of Bordils passes 12 m under the railway (Girona-Portbou): a railway bridge over the
  * road, not a bore through a hill (Domen, Dec 2026).
  */
-const NOT_TUNNELS = new Map([[210883369, 'GIV-6701 under the railway bridge at Bordils']]);
+const NOT_TUNNELS = new Map([
+  [210883369, 'GIV-6701 under the railway bridge at Bordils'],
+  [988885694, 'AS-230 under the Venta de Baños-Gijón railway in Pola de Lena'],
+  [667742888, 'Ma-2141 on Sa Calobra: OSM tags a tunnel there, but the road is open to the sky'],
+]);
 
 /**
  * Short tunnels under a ski piste (or a road) laid over the road, not bored through a mountain:

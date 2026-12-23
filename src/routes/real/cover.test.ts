@@ -16,6 +16,7 @@ interface Track {
 }
 
 const ROADS = [
+  'covadonga-cangas',
   'vrsic-kranjska-gora',
   'alpe-dhuez-bourg-doisans',
   'stelvio-prato',
@@ -26,8 +27,11 @@ const ROADS = [
   'giau-selva',
   'krvavec-cerklje',
   'gavia-ponte-di-legno',
+  'mortirolo-mazzo',
   'madeleine-la-chambre',
   'tre-cime-misurina',
+  'gamoniteiro-pola-de-lena',
+  'zoncolan-ovaro',
   'mangart-log-pod-mangartom',
 ];
 

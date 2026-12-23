@@ -1951,12 +1951,15 @@ a.mode-card:hover { background: rgba(255,255,255,0.08); }
    Bottom right while climbing, over the key strip. The standings list above stops short of it. */
 .hud-climb { position: absolute; right: 18px; bottom: calc(var(--dock) + 50px); z-index: 4; width: min(420px, calc(100vw - 36px)); padding: 12px 20px 14px; border-top: 3px solid var(--accent) !important; }
 .hud-climb[hidden] { display: none; }
-.climb-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
-.climb-head > div { min-width: 0; }
-.climb-head h4 { margin: 0; font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
-.climb-head p { margin: 2px 0 0; font-size: 16px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+/* The same height for every climb: the name stays on one line (hud.ts shrinks a long one), the
+   grade keeps one width, and the head has room for "Starts in" under the name. */
+.climb-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 54px; }
+.climb-head h4.two-lines { font-size: 16px; line-height: 1.1; white-space: normal; max-height: 2.2em; }
+.climb-head > div { flex: 1; min-width: 0; }
+.climb-head h4 { margin: 0; font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.climb-head p { margin: 0; font-size: 16px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
 .climb-head p:empty { display: none; }
-.climb-grade { flex: none; padding: 6px 10px; border-radius: 2px; font-family: var(--display); font-size: 30px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.climb-grade { flex: none; box-sizing: border-box; min-width: 3.9em; text-align: center; padding: 6px 10px; border-radius: 2px; font-family: var(--display); font-size: 30px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .climb-nums { display: flex; justify-content: space-between; gap: 16px; margin-top: 10px; }
 .climb-nums small { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--label); }
 .climb-nums b { display: block; margin-top: 3px; font-family: var(--display); font-size: 46px; font-weight: 800; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }

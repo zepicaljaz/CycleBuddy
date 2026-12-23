@@ -1,0 +1,185 @@
+{
+ "query": "[out:json][timeout:60];(nwr[\"tourism\"~\"^(alpine_hut|wilderness_hut)$\"](46.48063,12.86134,46.50451,12.93053);nwr[\"building\"=\"hut\"][\"name\"](46.48063,12.86134,46.50451,12.93053);nwr[\"amenity\"=\"restaurant\"](46.48063,12.86134,46.50451,12.93053);nwr[\"historic\"~\"^(wayside_shrine|wayside_cross)$\"](46.48063,12.86134,46.50451,12.93053);nwr[\"name\"~\"Ruska kapelica\"](46.48063,12.86134,46.50451,12.93053););out tags geom;",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-22T15:36:50Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 2853609158,
+   "lat": 46.4831257,
+   "lon": 12.8675058,
+   "tags": {
+    "historic": "wayside_shrine"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5482214538,
+   "lat": 46.4872933,
+   "lon": 12.8702206,
+   "tags": {
+    "addr:city": "Ovaro",
+    "addr:housenumber": "31",
+    "addr:postcode": "33025",
+    "addr:street": "Via Vidrina di Chialina",
+    "amenity": "restaurant",
+    "cuisine": "regional",
+    "internet_access": "wlan",
+    "name": "Al Feralut",
+    "outdoor_seating": "no"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9014378849,
+   "lat": 46.4913178,
+   "lon": 12.8755382,
+   "tags": {
+    "historic": "wayside_shrine"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9028309885,
+   "lat": 46.4969943,
+   "lon": 12.876122,
+   "tags": {
+    "historic": "wayside_shrine"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9028454176,
+   "lat": 46.4848549,
+   "lon": 12.8698898,
+   "tags": {
+    "historic": "wayside_shrine"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12146228210,
+   "lat": 46.4980015,
+   "lon": 12.8809056,
+   "tags": {
+    "historic": "wayside_shrine",
+    "name": "Capelle di Santa Barbara"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13917087101,
+   "lat": 46.5022775,
+   "lon": 12.9162481,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "coffee_shop;italian;local",
+    "name": "Malga Pozof",
+    "phone": "+39 348 763 0193"
+   }
+  },
+  {
+   "type": "way",
+   "id": 35986838,
+   "bounds": {
+    "minlat": 46.4914679,
+    "minlon": 12.8619292,
+    "maxlat": 46.4918789,
+    "maxlon": 12.8622336
+   },
+   "geometry": [
+    {
+     "lat": 46.4918789,
+     "lon": 12.8621258
+    },
+    {
+     "lat": 46.4918536,
+     "lon": 12.8622336
+    },
+    {
+     "lat": 46.4916216,
+     "lon": 12.8621127
+    },
+    {
+     "lat": 46.4914679,
+     "lon": 12.862036
+    },
+    {
+     "lat": 46.4914959,
+     "lon": 12.8619292
+    },
+    {
+     "lat": 46.4916489,
+     "lon": 12.8620139
+    },
+    {
+     "lat": 46.4918789,
+     "lon": 12.8621258
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "height": "8 m",
+    "it:fvg:ctrn:code": "4AED",
+    "it:fvg:ctrn:revision": "000",
+    "name": "Hotel Aplis",
+    "phone": "+39 0433 619008",
+    "rooms": "17",
+    "stars": "3",
+    "tourism": "hotel",
+    "website": "http://www.hotelaplisovaro.it"
+   }
+  },
+  {
+   "type": "way",
+   "id": 35987125,
+   "bounds": {
+    "minlat": 46.4831292,
+    "minlon": 12.8664962,
+    "maxlat": 46.4833335,
+    "maxlon": 12.8667473
+   },
+   "geometry": [
+    {
+     "lat": 46.4833335,
+     "lon": 12.8666521
+    },
+    {
+     "lat": 46.4831783,
+     "lon": 12.8667473
+    },
+    {
+     "lat": 46.4831292,
+     "lon": 12.8666017
+    },
+    {
+     "lat": 46.4832485,
+     "lon": 12.8665241
+    },
+    {
+     "lat": 46.4832821,
+     "lon": 12.8664962
+    },
+    {
+     "lat": 46.4832997,
+     "lon": 12.8665538
+    },
+    {
+     "lat": 46.4833335,
+     "lon": 12.8666521
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "height": "10 m",
+    "it:fvg:ctrn:code": "4AED",
+    "it:fvg:ctrn:revision": "000",
+    "name": "Matoga Cafe'"
+   }
+  }
+ ]
+}

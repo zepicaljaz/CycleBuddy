@@ -24,7 +24,7 @@ function realField(id: string): { route: Route; field: TerrainField } {
   return { route, field: new TerrainField({ x: route.x, z: route.z, y: route.y, seed: def.seed, scenery: def.scenery, dem, ...workInput(route) }) };
 }
 
-const ROADS = ['mangart-log-pod-mangartom', 'giau-selva', 'stelvio-prato', 'gavia-ponte-di-legno', 'alpe-dhuez-bourg-doisans', 'madeleine-la-chambre'];
+const ROADS = ['mangart-log-pod-mangartom', 'giau-selva', 'stelvio-prato', 'gavia-ponte-di-legno', 'alpe-dhuez-bourg-doisans', 'madeleine-la-chambre', 'covadonga-cangas', 'zoncolan-ovaro'];
 
 describe('ground over tunnels and galleries', () => {
   for (const id of ROADS) {
@@ -77,8 +77,6 @@ describe('ground over tunnels and galleries', () => {
         const [rx, rz] = [-route.tz[i], route.tx[i]];
         // Over the middle the rock is at least the roof's thickness above the crown.
         expect(field.heightAt(route.x[i], route.z[i]) - route.y[i], `${id} tunnel at ${Math.round(t.from)} m`).toBeGreaterThan(ROOF);
-        // A mountainside, not a lid: on the uphill side the ground climbs on from the crest, and
-        // on the valley side (a cliff) there is still rock beside the bore.
         const at = (side: number, d: number) => field.heightAt(route.x[i] + rx * side * d, route.z[i] + rz * side * d) - route.y[i];
         const up = at(1, 40) > at(-1, 40) ? 1 : -1;
         expect(at(up, 30), `${id} tunnel at ${Math.round(t.from)} m, uphill`).toBeGreaterThan(at(up, 0) + 5);

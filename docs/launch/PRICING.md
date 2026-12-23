@@ -18,7 +18,7 @@ Decisions are marked **Decided**; proposals still to confirm are marked **Propos
 | Area | Free (forever) | Premium |
 |---|---|---|
 | Free ride: landscape loops | **Proposed:** one landscape (Green Hills) | All four landscapes, reverse direction |
-| Free ride: real climbs (1:1 roads) | **Proposed:** 2 climbs, one of them a headline climb (Vršič and Alpe d'Huez) | All 13 real climbs |
+| Free ride: real climbs (1:1 roads) | **Proposed:** 2 climbs, one of them a headline climb (Vršič and Alpe d'Huez) | All 18 real climbs |
 | Free ride: real routes | **Proposed:** none, or one | All |
 | Hill climb race | **Proposed:** on the free climbs only | Every climb |
 | Career mode | **Decided:** the first **2 in-game months** of a season | The whole season, future seasons |

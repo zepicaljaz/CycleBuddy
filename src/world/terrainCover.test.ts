@@ -375,14 +375,15 @@ describe('land cover', () => {
 
   describe('roads without cover look exactly as before', () => {
     // Chunk colours and props of the generated look. A deliberate change to it updates these
-    // numbers (last: 2026-12-18, a coarse cell carries a finer neighbour's points on its edge and
+    // numbers (last: 2026-12-22, the skirt follows a refined border cell's points, so it has more
+    // triangles; before that 2026-12-18, a coarse cell carries a finer neighbour's points on its edge and
     // the finer one adds a ribbon wherever the edges differ: more triangles, the same colour per
     // square metre and the same props; before that 2026-12-09, `crossSplit`).
     const cases: { name: string; route: () => Route; s: number; picks: number[][]; props: number; p: number }[] = [
       {
         name: 'alpine (generated)',
         route: () => new Route(ROUTES.find((r) => r.id === 'alpine')!),
-        s: 4393854.702864759,
+        s: 4418051.692619082,
         picks: [
           [0.06436260044574738, 0.12923383712768555, 0.029728250578045845],
           [0.04586978256702423, 0.0937076136469841, 0.021487707272171974],
@@ -399,7 +400,7 @@ describe('land cover', () => {
           const def = realClimbRoute(REAL_CLIMB_MAP.get('stelvio-prato')!);
           return new Route({ ...def, scenery: { ...def.scenery, treeline: 2050, snowline: 2850, rockTone: undefined } });
         },
-        s: 17081822.0652747,
+        s: 17097998.18498086,
         picks: [
           [0.24395057559013367, 0.21777114272117615, 0.16048608720302582],
           [0.1977797895669937, 0.22898757457733154, 0.057067129760980606],

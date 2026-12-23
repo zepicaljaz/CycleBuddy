@@ -117,6 +117,17 @@ function project(line, x, z) {
 }
 
 const r1 = (v) => Math.round(v * 10) / 10;
+
+/**
+ * Street-front houses OpenStreetMap does not map, added by choice (Domen's brother, 2026-12-22:
+ * Gamoniteiro's two hamlets read as empty road): [metres from the town's middle, side].
+ */
+const ADDED = {
+  'gamoniteiro-pola-de-lena': {
+    'Palaciós': [[-110, 1], [-75, -1], [-40, 1], [15, -1], [55, 1], [95, 1]],
+    'Piedracea': [[-90, -1], [-50, 1], [-15, -1], [30, 1], [70, -1]],
+  },
+};
 const fetchAgain = process.argv.includes('--fetch');
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const trackDir = path.join(ROOT, 'src/routes/real/tracks');
@@ -246,7 +257,9 @@ for (const [id, file] of ids) {
       osm: { all: inTown.length, houses: houses.length, front: houses.filter((b) => b.d <= frontM).length },
       // [metres from the street's middle, side] for houses on the street front, and
       // [metres from the middle, signed distance from the centre line] for the back row.
-      front: houses.filter((b) => b.d <= frontM).sort((p, q) => p.s - q.s).map((b) => [r1(b.s - mid), b.side]),
+      front: [...houses.filter((b) => b.d <= frontM).map((b) => [r1(b.s - mid), b.side]), ...(ADDED[id]?.[town.name] ?? [])].sort((p, q) => p[0] - q[0]),
+      // How many of the front ones are added, not mapped.
+      ...(ADDED[id]?.[town.name] ? { added: ADDED[id][town.name].length } : {}),
       back: houses.filter((b) => b.d > frontM).sort((p, q) => p.s - q.s).map((b) => [r1(b.s - mid), r1(b.side * b.d)]),
     };
     result.towns.push(entry);
