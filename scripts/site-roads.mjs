@@ -5,7 +5,8 @@
 //
 // Reads src/routes/real/climbs.json, tracks/<id>.json and routes/<id>.json, and writes
 // src/site/siteRoads.json: per road a top-down outline (evenly spaced points fitted in a
-// 1000 × 1000 box, north up; a climb's from its foot to its summit, a route's the whole way round)
+// 1000 × 1000 box, north up; a climb's from its foot to its summit (from the timed start after a
+// long run-in, noted as `fromKm`), a route's the whole way round)
 // and, for the real routes, a height profile (about 220 points) with the named climbs marked.
 // The climbs' gradients on the page come from their published per-km grades in climbs.json,
 // never from these heights. Run it again after a real road is added or rebuilt;
@@ -60,6 +61,12 @@ function outline(x, z, count, from = 0, to = Infinity) {
   return pts.flatMap(([px, pz]) => [round(((px - minX + offX) / span) * 1000), round(((pz - minZ + offZ) / span) * 1000)]);
 }
 
+/**
+ * A climb timed from this far up its road or more (Covadonga: 5 km of flat valley) is shown from
+ * the timed start: the page's figures, profile and outline all begin there. Shorter run-ins stay.
+ */
+const LONG_RUN_IN_KM = 2;
+
 const climbs = real('climbs.json');
 const trackIndex = real('trackIndex.json');
 const out = { climbs: {}, routes: {} };
@@ -70,7 +77,9 @@ for (const c of climbs) {
   // A climb's track is a run-in, the climb, and the way back down: draw the climb alone, foot to
   // summit, a point every 60 m or so, so its hairpins show.
   const [runIn, climb] = t.sections;
-  out.climbs[c.id] = { outline: outline(t.x, t.z, Math.max(140, Math.round(climb / 60)), runIn, runIn + climb) };
+  const fromKm = (c.timedFromKm ?? 0) >= LONG_RUN_IN_KM ? c.timedFromKm : 0;
+  const from = runIn + fromKm * 1000;
+  out.climbs[c.id] = { outline: outline(t.x, t.z, Math.max(140, Math.round((runIn + climb - from) / 60)), from, runIn + climb), ...(fromKm ? { fromKm } : {}) };
 }
 
 const routeIndex = real('routeIndex.json');

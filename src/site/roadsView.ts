@@ -3,7 +3,7 @@
  * (`gradeColour`, the roadbook scale), outlines from above, and the short lines the page shows.
  * Every number comes from the game's data: the climbs' published per-km grades
  * (src/routes/real/climbs.json) and the outlines and heights in siteRoads.json
- * (scripts/site-roads.mjs).
+ * (scripts/site-roads.mjs). A climb with a long flat run-in is shown from its timed start.
  */
 import { REAL_CLIMBS } from '../routes/real/data';
 import type { RealClimb } from '../routes/real/types';
@@ -12,7 +12,7 @@ import { gradeColour } from '../ui/roadbook';
 import SITE_ROADS from './siteRoads.json';
 
 interface SiteRoads {
-  climbs: Record<string, { outline: number[] }>;
+  climbs: Record<string, { outline: number[]; fromKm?: number }>;
   routes: Record<string, { outline: number[]; profile: number[]; climbs: { name: string; from: number; to: number }[] }>;
 }
 const ROADS = SITE_ROADS as SiteRoads;
@@ -45,7 +45,7 @@ const CLIMB_LINES: Record<string, string> = {
   'krvavec-cerklje': 'From Grad through Ambrož and Planina Jezerca to Plaža at 1,594 m. Steepest at the start, steep again at the finish.',
   'mortirolo-mazzo': 'A narrow, wooded road out of the Valtellina at Mazzo: 33 hairpins, mostly above 10 % with almost no rest, easing only near the pass at 1,852 m.',
   'zoncolan-ovaro': 'Gentle through Liariis, then about 6 km of wall at 13–16 % through the forest, and three short tunnels before the summit at 1,730 m.',
-  'covadonga-cangas': 'A flat run up the valley from Soto de Cangas to the sanctuary, then up into the Picos de Europa, past La Huesera and Lago Enol to Lago de la Ercina.',
+  'covadonga-cangas': 'From just below the sanctuary of Covadonga up into the Picos de Europa, past La Huesera and Lago Enol to Lago de la Ercina.',
   'gamoniteiro-pola-de-lena': 'Out of Pola de Lena towards La Cobertoria, then right onto a narrow road over open limestone, with ramps to 17 % up to the masts at 1,772 m.',
   'sa-calobra': 'From the little port up through limestone cliffs, round the knot where the road passes under itself, to the Coll dels Reis at 731 m.',
 };
@@ -92,7 +92,7 @@ export function siteClimbs(): SiteClimb[] {
     const c = byId.get(id) as (RealClimb & { sources?: string[]; region?: string }) | undefined;
     const road = ROADS.climbs[id];
     if (!c || !road) continue;
-    out.push({
+    const climb: SiteClimb = {
       id,
       name: c.name.replace(/\s*\(.*\)$/, ''),
       country: c.country,
@@ -109,9 +109,18 @@ export function siteClimbs(): SiteClimb[] {
       line: CLIMB_LINES[id] ?? '',
       sources: sourceHosts(c.sources ?? []),
       outline: road.outline,
-    });
+    };
+    out.push(road.fromKm ? fromTimedStart(climb, road.fromKm) : climb);
   }
   return out;
+}
+
+/** The climb without the run-in before its clock starts, `km` whole kilometres up the profile. */
+function fromTimedStart(c: SiteClimb, km: number): SiteClimb {
+  const startElevation = Math.round(climbHeights(c)[km].y);
+  const lengthKm = c.lengthKm - km;
+  const gain = c.summitElevation - startElevation;
+  return { ...c, lengthKm, startElevation, gain, avgGrade: Math.round(gain / lengthKm) / 10, kmGrades: c.kmGrades.slice(km) };
 }
 
 export interface SiteRoute {

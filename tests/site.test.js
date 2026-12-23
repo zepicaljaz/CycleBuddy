@@ -38,6 +38,15 @@ describe('homepage roads', () => {
     }
   });
 
+  it('shows a climb with a long run-in from its timed start', () => {
+    const data = REAL_CLIMBS.find((c) => c.id === 'covadonga-cangas');
+    const shown = siteClimbs().find((c) => c.id === 'covadonga-cangas');
+    expect(shown.lengthKm).toBeCloseTo(data.lengthKm - data.timedFromKm, 6);
+    expect(shown.kmGrades).toEqual(data.kmGrades.slice(data.timedFromKm));
+    expect(shown.gain).toBe(shown.summitElevation - shown.startElevation);
+    expect(shown.avgGrade).toBe(7.2);
+  });
+
   it('shows every real route with its road and profile', () => {
     const shown = siteRoutes();
     expect(shown.map((r) => r.id).sort()).toEqual(realRouteIds().sort());
