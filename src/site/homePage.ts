@@ -77,8 +77,8 @@ function hero(): string {
       <img class="hero-still" id="hero-still" src="/site/hero-giau-${HERO_STILL_WIDTHS[0]}.webp" srcset="${HERO_STILL_WIDTHS.map((w) => `/site/hero-giau-${w}.webp ${w}w`).join(', ')}" sizes="max(270vh, 100vw)" alt="" fetchpriority="high" />
       <div class="hero-copy">
         <p class="eyebrow">Indoor cycling in your browser</p>
-        <h1 class="hero-title">Ride the<br />real climbs</h1>
-        <p class="lede">Alpe d’Huez, the Stelvio, Mont Ventoux, Vršič and more, rebuilt on their real roads from published profiles. Your smart trainer feels every percent.</p>
+        <h1 class="hero-title">One trainer.<br />Endless ways to ride.</h1>
+        <p class="lede">Ride real climbs and routes, race AI riders to a summit, lead a team through a season or train to a plan. Your smart trainer feels every percent.</p>
         <div class="hero-actions" id="hero-actions"></div>
       </div>
       <a class="scroll-cue" href="#modes">Scroll</a>
