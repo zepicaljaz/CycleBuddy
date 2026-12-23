@@ -3301,7 +3301,8 @@ export class App {
       session.onWatched = () => { void this.afterFinishWatch(); };
       this.session = session;
       this.world!.setRiderColors(session.sim.racers.map((r) => r.colors));
-      this.world!.setTrafficEnabled(mode !== 'race');
+      // Moving cars only in training: Free ride and races keep the road clear. Parked ones are scenery.
+      this.world!.setTrafficEnabled(mode === 'train');
       this.world!.setRaceClimb(mode === 'race' ? climb ?? null : null, launch?.crowd ?? 'normal', launch ? 'career' : 'hillclimb');
       const sprints = mode === 'race' ? (launch?.plan.features ?? []).filter((feature) => feature.kind === 'sprint').map((feature) => ({ s: feature.s, name: feature.name })) : [];
       this.world!.setPrimeArches(sprints, launch?.plan.dir === -1 ? -1 : 1);
