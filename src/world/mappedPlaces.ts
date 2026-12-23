@@ -314,7 +314,8 @@ function parkingSign(site: Site, route: Route, field: TerrainField, lot: MapPoly
     }
   }
   const p = clearOfRoad(route, field, sx, sz, ROAD_HALF_WIDTH + 1.6);
-  if (field.overWater(p.x, p.z)) return;
+  // An outline that reaches the centre line pushes the post along the road, not off it: no sign.
+  if (field.overWater(p.x, p.z) || field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.6) return;
   const near = field.nearestRoad(p.x, p.z);
   const y = field.heightAt(p.x, p.z);
   site.props.place(signPost(), placement(p.x, y, p.z));

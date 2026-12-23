@@ -246,6 +246,14 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     for (const si of [0, 1]) for (let i = 0; i < route.count; i++) if (crags.covered[si][i]) roadside[si][i] = 0;
     group.add(buildCrags(route, field, crags));
   }
+  // Set stretches (SceneryDef.fixes.rails): a wooden rail and no other, or only the stone blocks
+  // the climb furniture has already put there.
+  for (const rail of route.def.scenery.fixes?.rails ?? []) {
+    const si = rail.side > 0 ? 1 : 0;
+    for (let i = Math.round(rail.from / ROUTE_DS); i < Math.round(rail.to / ROUTE_DS) && i < route.count; i++) {
+      roadside[si][i] = rail.kind === 'wood' ? FENCE_WOOD | CONFIGURED | SET : 0;
+    }
+  }
   const fences = buildFences(route, field, junctions, towns, roadside);
   const roadsideFences = buildRoadsideFences(route, field, junctions, towns, roadside, site?.openings);
   group.add(fences, roadsideFences);
@@ -806,6 +814,8 @@ const FENCE_METAL = 1;
 const FENCE_STONE = 2;
 const FENCE_WOOD = 3;
 const CONFIGURED = 8;
+/** A rail on a set stretch: it stands however the verge falls. */
+const SET = 16;
 const RUN_KIND = { metal: FENCE_METAL, stone: FENCE_STONE, wood: FENCE_WOOD } as const;
 /** A configured run on the valley side: the ground this far out from the road's edge... */
 const VALLEY_OUT = 6;
@@ -1017,11 +1027,13 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
       // (a valley-side rail) stands on the falling verge: its posts get legs to the ground,
       // and only another road right below stops it.
       const drop = (x: number, z: number) => route.y[i] - field.heightAt(x, z);
+      const set = (mark[i] & SET) !== 0;
       const blocked = configured
-        ? field.roadDistance(ox, oz) < ROAD_HALF_WIDTH + 1.2 || drop(p.x, p.z) > 1.6
+        ? field.roadDistance(ox, oz) < ROAD_HALF_WIDTH + 1.2 || (!set && drop(p.x, p.z) > 1.6)
         : drop(p.x, p.z) > 1.2 || drop(ox, oz) > 1.2;
       const rock = placeOnRoute(route, i, side * (ROAD_HALF_WIDTH + 1.8));
-      if (field.inCrag(rock.x, rock.z) || field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.4 || blocked) {
+      // (A set rail also stands where the back of another bend's rock reaches it.)
+      if ((!set && field.inCrag(rock.x, rock.z)) || field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.4 || blocked) {
         prev = null;
         continue;
       }

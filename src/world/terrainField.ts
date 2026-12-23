@@ -193,6 +193,23 @@ const CRAG_BROW = 3.2;
 const CRAG_LOOK = [10, 14, 20, 28, 38, 48];
 const CRAG_CELL = 32;
 
+/** A set stretch of flat ground (SceneryDef.fixes.flat). */
+interface Flat {
+  /** x, z, outward x, outward z, road height and strength (0..1) every 2 m. */
+  pts: Float32Array;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  slope: number;
+  reach: number;
+}
+const FLAT_STRIDE = 6;
+/** Past its reach the flat ground gives way to the hillside over this much. */
+const FLAT_FADE = 28;
+/** ...and over this much of road at each end. */
+const FLAT_END = 20;
+
 /** Floats per segment in FieldInput.walls. */
 export const WALL_STRIDE = 14;
 const WALL_CELL = 8;
@@ -536,6 +553,7 @@ export class TerrainField {
   /** Retaining walls. See FieldInput.walls. */
   private walls: Float32Array | null = null;
   private readonly wallHash = new Map<number, number[]>();
+  private flats: Flat[] = [];
   private crags: Float32Array | null = null;
   private readonly cragHash = new Map<number, number[]>();
   /** Side roads. See FieldInput.sideRoads. */
@@ -792,6 +810,7 @@ export class TerrainField {
     }
     this.placeIsland();
     this.masses = this.findMasses();
+    this.flats = this.findFlats(input.scenery.fixes?.flat ?? []);
     // Last: it may read heights.
     if (input.crags) this.setCrags(input.crags);
   }
@@ -1972,6 +1991,60 @@ export class TerrainField {
     return h + (avg - h) * w;
   }
 
+  private findFlats(spans: NonNullable<NonNullable<SceneryDef['fixes']>['flat']>): Flat[] {
+    return spans.map((q) => {
+      const pts: number[] = [];
+      const flat: Flat = { pts: new Float32Array(0), minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity, slope: q.slope, reach: q.reach };
+      for (let s = q.from - FLAT_END; s <= q.to + FLAT_END; s += ROUTE_DS) {
+        const i = Math.round(s / ROUTE_DS);
+        if (i < 1 || i >= this.n - 1) continue;
+        const tx = this.rx[i + 1] - this.rx[i - 1], tz = this.rz[i + 1] - this.rz[i - 1];
+        const l = Math.hypot(tx, tz) || 1;
+        const w = smoothstep(q.from - FLAT_END, q.from, s) * (1 - smoothstep(q.to, q.to + FLAT_END, s));
+        pts.push(this.rx[i], this.rz[i], (-tz / l) * q.side, (tx / l) * q.side, this.ry[i], w);
+        const out = q.reach + FLAT_FADE;
+        flat.minX = Math.min(flat.minX, this.rx[i] - out);
+        flat.maxX = Math.max(flat.maxX, this.rx[i] + out);
+        flat.minZ = Math.min(flat.minZ, this.rz[i] - out);
+        flat.maxZ = Math.max(flat.maxZ, this.rz[i] + out);
+      }
+      flat.pts = Float32Array.from(pts);
+      return flat;
+    });
+  }
+
+  /**
+   * The set stretches where the ground beside the road is laid flat (SceneryDef.fixes.flat): no
+   * mound or bank there, only a gentle rise or fall from the verge. It lowers the ground, never
+   * raises it, fades out past its reach and over 20 m at both ends, and leaves the bank of a road
+   * higher or lower alone.
+   */
+  private layFlat(x: number, z: number, h: number): number {
+    for (const f of this.flats) {
+      if (x < f.minX || x > f.maxX || z < f.minZ || z > f.maxZ) continue;
+      const p = f.pts;
+      let best = Infinity, k = 0;
+      for (let i = 0; i < p.length; i += FLAT_STRIDE) {
+        const d2 = (p[i] - x) ** 2 + (p[i + 1] - z) ** 2;
+        if (d2 < best) {
+          best = d2;
+          k = i;
+        }
+      }
+      const lat = (x - p[k]) * p[k + 2] + (z - p[k + 1]) * p[k + 3];
+      // Past the last point (beyond an end) it is not this stretch any more.
+      const along = Math.abs((x - p[k]) * p[k + 3] - (z - p[k + 1]) * p[k + 2]);
+      if (lat <= ROAD_HALF_WIDTH + 1.2 || along > 6) continue;
+      let w = p[k + 5] * (1 - smoothstep(f.reach, f.reach + FLAT_FADE, lat));
+      const near = this.nearestRoad(x, z);
+      if (near && Math.abs(near.elev - p[k + 4]) > 4) w *= smoothstep(8, 24, near.d);
+      if (w <= 0) continue;
+      const target = p[k + 4] - 0.3 + f.slope * Math.max(0, lat - (ROAD_HALF_WIDTH + 2));
+      if (target < h) h += (target - h) * w;
+    }
+    return h;
+  }
+
   /** Inside the box where some tunnel's rock is shaped. */
   private nearMass(x: number, z: number): boolean {
     for (const m of this.masses) {
@@ -2206,6 +2279,7 @@ export class TerrainField {
     if (this.side) h = this.underSideRoad(x, z, h, roadI >= 0 ? d : Infinity, roadI, roadElev);
     h = this.carveLake(x, z, h, d);
     h = this.carveRiver(x, z, h, d);
+    if (this.flats.length) h = this.layFlat(x, z, h);
     if (this.crags) h = this.raiseCrag(x, z, h);
     h = this.applyPads(x, z, this.raiseIsland(x, z, h, d));
     h = this.paveLot(x, z, h, d, roadElev);

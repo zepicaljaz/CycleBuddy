@@ -122,9 +122,10 @@ export function planCrags(route: Route, field: TerrainField, spec: CragSpec, ski
     const all: (Station | null)[] = [];
     for (let i = 0; i < n; i += STEP) {
       const s = i * ROUTE_DS;
-      const gate = spec.gates?.find((g) => s >= g.from && s <= g.to);
+      const gate = spec.gates?.find((g) => (!g.side || g.side === side) && s >= g.from && s <= g.to);
       let st: Station | null = null;
-      if (!retraced(i) && !structure(i) && (gate || !skip(s))) {
+      // A stretch set by hand on one side runs on past a bridge (a short one over a stream).
+      if (!retraced(i) && (!structure(i) || gate?.side) && (gate || !skip(s))) {
         if (gate) {
           const out = at(i, side * (ROAD_HALF_WIDTH + LOOK));
           const rise = dem(out.x, out.z) - dem(route.x[i], route.z[i]);

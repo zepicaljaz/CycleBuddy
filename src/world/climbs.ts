@@ -482,6 +482,12 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     }
   }
 
+  // Barriers the real road has on set stretches: the stone blocks there, or none (a wooden rail).
+  for (const rail of route.def.scenery.fixes?.rails ?? []) {
+    const side = rail.side > 0 ? 1 : 0;
+    for (let i = Math.round(rail.from / ROUTE_DS); i < Math.round(rail.to / ROUTE_DS) && i < route.count; i++) walls[side][i] = rail.kind === 'blocks' ? 1 : 0;
+  }
+
   // Wall blocks: a 2 m stone block on every marked sample, pitched with the road.
   const stones = [0x9b958a, 0xa8a195, 0x8e897f, 0xb3ac9e, 0x989081];
   const qYaw = new THREE.Quaternion();

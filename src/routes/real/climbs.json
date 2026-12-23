@@ -839,12 +839,44 @@
     "crags": {
       "gates": [
         {"from": 2654, "to": 2694, "height": 17, "gap": 0.9, "overhang": 1.4, "note": "Sa Bretxa, OpenStreetMap"},
-        {"from": 5485, "to": 5515, "height": 11, "gap": 0.9, "overhang": 1, "note": "a smaller passage like sa Bretxa, seen on the road"},
-        {"from": 5635, "to": 5665, "height": 10, "gap": 0.9, "overhang": 1, "note": "the second smaller passage, seen on the road"},
+        {"from": 2694, "to": 2740, "side": 1, "height": 12, "gap": 1.2, "taper": true, "note": "sa Bretxa's right side runs on"},
+        {"from": 2925, "to": 2955, "height": 11, "gap": 0.9, "overhang": 1, "note": "a smaller passage, seen on the road"},
+        {"from": 2955, "to": 2990, "side": 1, "height": 9, "gap": 1.2, "taper": true, "note": "its right side runs on"},
+        {"from": 3215, "to": 3245, "height": 11, "gap": 0.9, "overhang": 1, "note": "a smaller passage, seen on the road"},
+        {"from": 3245, "to": 3290, "side": 1, "height": 9, "gap": 1.2, "taper": true, "note": "its right side runs on"},
+        {"from": 4225, "to": 4255, "height": 11, "gap": 0.9, "overhang": 1, "note": "a smaller passage, seen on the road"},
+        {"from": 5545, "to": 5575, "height": 11, "gap": 0.9, "overhang": 1, "note": "a smaller passage, seen on the road"},
+        {"from": 5635, "to": 5665, "height": 10, "gap": 0.9, "overhang": 1, "note": "a smaller passage, seen on the road"},
         {"from": 9986, "to": 10050, "height": 5.5, "gap": 1.5, "taper": true, "note": "the cutting at the Coll dels Reis"}
       ]
     },
-    "scrubSpans": [[4900, 6100]],
+    "scrubSpans": [[4900, 6100], [6500, 10350]],
+    "bushTint": 1,
+    "fixes": {
+      "noWalls": [
+        {"from": 2900, "to": 2930, "side": 1, "note": "no wall on the real road"},
+        {"from": 6410, "to": 6565, "side": -1, "note": "no wall on the real road"},
+        {"from": 7290, "to": 7500, "side": 1, "note": "no wall on the real road"},
+        {"from": 7436, "to": 7550, "side": -1, "note": "no wall on the real road"},
+        {"from": 7856, "to": 7984, "side": 1, "note": "no wall on the real road"}
+      ],
+      "rails": [
+        {"from": 6000, "to": 6380, "side": -1, "kind": "wood"},
+        {"from": 6408, "to": 6486, "side": -1, "kind": "none"},
+        {"from": 7200, "to": 7364, "side": -1, "kind": "wood"},
+        {"from": 8990, "to": 9064, "side": -1, "kind": "blocks"},
+        {"from": 9210, "to": 9280, "side": -1, "kind": "blocks"}
+      ],
+      "flat": [
+        {"from": 7200, "to": 7345, "side": -1, "slope": -0.2, "reach": 30, "note": "no hill there"},
+        {"from": 7225, "to": 7320, "side": 1, "slope": 0.2, "reach": 16, "note": "no rock there"}
+      ],
+      "bushes": [
+        {"from": 6420, "to": 6478, "side": -1, "count": 7},
+        {"from": 7446, "to": 7488, "side": -1, "count": 6},
+        {"from": 7868, "to": 7918, "side": 1, "count": 7}
+      ]
+    },
     "underpassArch": true,
     "roadside": [
       {"from": 0, "to": 10200, "kind": "wood", "side": 0, "valley": true, "note": "timber rail along the drops"}

@@ -1139,7 +1139,9 @@ export class ChunkBuilder {
       if (props[i * 6 + 5] !== PROP_SCRUB) continue;
       const x = req.x0 + props[i * 6];
       const z = req.z0 + props[i * 6 + 2];
-      const c = this.faceColor(x, props[i * 6 + 1], z, 1, 1, 0.5);
+      // A road that matches bushes to the ground colours them by the slope they stand on.
+      const slope = this.field.scenery.bushTint === undefined ? 0 : this.field.groundMesh(x, z, req.size / req.segs).slope;
+      const c = this.faceColor(x, props[i * 6 + 1], z, 1 / Math.hypot(1, slope), 1, 0.5);
       out[i * 3] = c[0];
       out[i * 3 + 1] = c[1];
       out[i * 3 + 2] = c[2];
@@ -1217,7 +1219,28 @@ export class ChunkBuilder {
       }
     }
     if (field.hasCover && (sc.biome ?? 'alpine') !== 'desert' && sc.cliffProps !== false) this.cliffs(out, req);
+    this.setBushes(out, req);
     return new Float32Array(out);
+  }
+
+  /** The few bushes set by hand (SceneryDef.fixes.bushes), a little way back from the verge. */
+  private setBushes(out: number[], req: ChunkRequest): void {
+    const field = this.field;
+    for (const q of field.scenery.fixes?.bushes ?? []) {
+      for (let k = 0; k < q.count; k++) {
+        const r1 = hash2(k * 7 + 1, Math.round(q.from)), r2 = hash2(k * 13 + 5, Math.round(q.from));
+        const i = Math.round((q.from + ((k + 0.2 + r1 * 0.6) / q.count) * (q.to - q.from)) / ROUTE_DS);
+        const a = field.roadPoint(i - 1), p = field.roadPoint(i), b = field.roadPoint(i + 1);
+        const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        const lat = q.side * (ROAD_HALF_WIDTH + 2.5 + r2 * 4);
+        const x = p.x - ((b.z - a.z) / l) * lat;
+        const z = p.z + ((b.x - a.x) / l) * lat;
+        if (x < req.x0 || x >= req.x0 + req.size || z < req.z0 || z >= req.z0 + req.size) continue;
+        if (field.roadDistance(x, z) < ROAD_HALF_WIDTH + 2) continue;
+        const ground = field.groundMesh(x, z, req.size / req.segs);
+        out.push(x - req.x0, ground.y - 0.15, z - req.z0, (0.8 + r1 * 0.7) * req.treeScale, r2 * Math.PI * 2, PROP_SCRUB);
+      }
+    }
   }
 
   /**
@@ -1305,24 +1328,29 @@ export class ChunkBuilder {
     else if (cls === LandCover.cliff && ground.slope < 1.3) this.boulder(out, req, x, z, d, ground, r1, r2, r3, 0.04, 'rock');
   }
 
-  /** Whether this point lies within 250 m of one of the scenery's bushy stretches. */
+  /** Whether the nearest bit of road, within 300 m, is on one of the scenery's bushy stretches. */
   private scrubby(x: number, z: number): boolean {
     const spans = this.field.scenery.scrubSpans!;
     if (!this.scrubPts) {
-      // A road point every 40 m of each stretch, found once.
+      // A road point every 40 m up to the end of the last stretch, and whether it is on one.
       this.scrubPts = [];
-      for (const [from, to] of spans) {
-        for (let s = from; s <= to; s += 40) {
-          const p = this.field.roadPoint(Math.round(s / ROUTE_DS));
-          this.scrubPts.push(p.x, p.z);
-        }
+      const end = Math.max(...spans.map((q) => q[1]));
+      for (let s = 0; s <= end; s += 40) {
+        const p = this.field.roadPoint(Math.round(s / ROUTE_DS));
+        this.scrubPts.push(p.x, p.z, spans.some(([from, to]) => s >= from && s <= to) ? 1 : 0);
       }
     }
     const pts = this.scrubPts;
-    for (let k = 0; k < pts.length; k += 2) {
-      if ((pts[k] - x) ** 2 + (pts[k + 1] - z) ** 2 < 250 * 250) return true;
+    let best = 300 * 300;
+    let bushy = 0;
+    for (let k = 0; k < pts.length; k += 3) {
+      const d2 = (pts[k] - x) ** 2 + (pts[k + 1] - z) ** 2;
+      if (d2 < best) {
+        best = d2;
+        bushy = pts[k + 2];
+      }
     }
-    return false;
+    return bushy === 1;
   }
 
   /**

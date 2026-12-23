@@ -1,4 +1,4 @@
-import type { Biome, RockTone, TreeHints, CragSpec, RoadsideRun } from '../types';
+import type { Biome, CragSpec, RoadFixes, RoadsideRun, RockTone, TreeHints } from '../types';
 
 /**
  * A real, named climb. The profile is the published average gradient of each
@@ -67,6 +67,8 @@ export interface RealClimb {
   tightVerge?: boolean;
   cliffProps?: boolean;
   scrubSpans?: [number, number][];
+  bushTint?: number;
+  fixes?: RoadFixes;
   underpassArch?: boolean;
   roadside?: RoadsideRun[];
   /** Tree models for this road (conifers: slot 0, broadleaves: slot 1). Source the species in sceneryNote. */

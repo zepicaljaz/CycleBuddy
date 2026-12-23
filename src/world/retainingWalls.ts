@@ -765,6 +765,16 @@ export function planRetainingWalls(route: Route, field: TerrainField, blocked: B
   // Near a tunnel the road is cut into the rock the tunnel goes through: no stone walls there.
   const rock = nearTunnel(route);
   for (let i = 0; i < route.count; i++) if (rock[i]) follow[i] = 0;
+  // Stretches the real road has no wall on (SceneryDef.fixes.noWalls).
+  const none = route.def.scenery.fixes?.noWalls ?? [];
+  const off = (i: number, side: 1 | -1): boolean => {
+    if (!none.length) return false;
+    // The way down is the same road, met from the other side.
+    const back = route.retraceOf ? route.retraceOf[i] : -1;
+    const s = (back >= 0 ? back : i) * ROUTE_DS;
+    const own = back >= 0 ? -side : side;
+    return none.some((q) => q.side === own && s >= q.from && s <= q.to);
+  };
   // Every ray once; then the walls that hold a hillside up, then those that hold the road.
   const rays = { [-1]: new Map<number, Ray>(), [1]: new Map<number, Ray>() };
   // A ray every 2 m in bends, every 4 m on straights.
@@ -775,6 +785,7 @@ export function planRetainingWalls(route: Route, field: TerrainField, blocked: B
     const cast = (i: number): boolean => {
       if (done.has(i)) return rays[side].has(i);
       done.add(i);
+      if (off(i, side)) return false;
       const ray = castRay(route, field, roads, i, side);
       // A wall below the road only where nothing else is down there (the road below owns that bank),
       // or down a cliff: what the road below could not wall, because its rays fan apart round a bend.

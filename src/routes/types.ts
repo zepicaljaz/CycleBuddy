@@ -56,8 +56,28 @@ export interface CragSpec {
    */
   faces?: { from: number; side: number; h: number[] }[];
   step?: number;
-  /** Set places with rock on both sides: metres along the route, face height, gap from the asphalt, overhang. */
-  gates?: { from: number; to: number; height: number; gap: number; overhang?: number; taper?: boolean; note?: string }[];
+  /** Set places with rock, on both sides unless `side` says one: metres along the route, face height, gap from the asphalt, overhang. */
+  gates?: { from: number; to: number; side?: -1 | 1; height: number; gap: number; overhang?: number; taper?: boolean; note?: string }[];
+}
+
+/** A stretch of one side of the road: metres along the route, side -1 left of travel, 1 right. */
+export interface RoadSpan {
+  from: number;
+  to: number;
+  side: -1 | 1;
+  note?: string;
+}
+
+/** Where the real road differs from what the rules build (seen on the road or in street imagery): set by hand. */
+export interface RoadFixes {
+  /** No stone retaining wall: the bank is left a slope. */
+  noWalls?: RoadSpan[];
+  /** This barrier and no other: a wooden rail, the low stone blocks, or nothing. */
+  rails?: (RoadSpan & { kind: 'wood' | 'blocks' | 'none' })[];
+  /** The ground beside the road laid flat (no mound or bank there) out to `reach` metres, rising or falling `slope` metres per metre. */
+  flat?: (RoadSpan & { slope: number; reach: number })[];
+  /** A few bushes beside the road. */
+  bushes?: (RoadSpan & { count: number })[];
 }
 
 export interface SceneryDef {
@@ -69,6 +89,10 @@ export interface SceneryDef {
   cliffProps?: boolean;
   /** Stretches (metres along the route) where most trees give way to low bushes. */
   scrubSpans?: [number, number][];
+  /** How far bushes take the colour of the ground under them, 0..1. Default 0.6. */
+  bushTint?: number;
+  /** Set places that differ from what the rules build. */
+  fixes?: RoadFixes;
   /** A road passing under its own bridge goes through a masonry arch. */
   underpassArch?: boolean;
   /** Height of procedural mountains around the road, metres. */
