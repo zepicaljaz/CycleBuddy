@@ -839,6 +839,8 @@
     "crags": {
       "gates": [
         {"from": 2654, "to": 2694, "height": 17, "gap": 0.9, "overhang": 1.4, "note": "Sa Bretxa, OpenStreetMap"},
+        {"from": 5485, "to": 5515, "height": 11, "gap": 0.9, "overhang": 1, "note": "a smaller passage like sa Bretxa, seen on the road"},
+        {"from": 5635, "to": 5665, "height": 10, "gap": 0.9, "overhang": 1, "note": "the second smaller passage, seen on the road"},
         {"from": 9986, "to": 10050, "height": 5.5, "gap": 1.5, "taper": true, "note": "the cutting at the Coll dels Reis"}
       ]
     },

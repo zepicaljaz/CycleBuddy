@@ -624,9 +624,11 @@ Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, w
   stands where the ground rises 4.1 m or more 4 m from the edge (3.1 m from 2.5 to 8.5 km, 2 m
   beside a mapped cliff; `rise` and `mid` in the script), as high as the slope behind it, never
   inside a hairpin (or within 20 m of one), smoothed along the road and tapered over 15 m at each
-  end: about 5.3 km of roadside, median 7.5 m, at most 15 m (`routes/real/crags.json`). The
+  end: about 5.8 km of roadside, median 7 m, at most 15 m (`routes/real/crags.json`). The
   lower threshold mid-climb was set by eye after a ride: the strict rule left too little rock.
-  Two set gates stand as well: sa Bretxa
+  Some rock is set by hand, seen on the real road where the survey and the map show none: the
+  left side from 3.0 to 3.52 km (`set` in the script), and two smaller passages with rock on both
+  sides at 5.50 and 5.65 km (gates in `climbs.json`). Two more gates stand as well: sa Bretxa
   (OpenStreetMap node, 2.67 km) and the cutting at the Coll dels Reis. The ground rises behind
   each face, so it is the hillside's own edge. Signs move in front of the rock; walls, fences,
   props and buildings are left out where it stands (`TerrainField.inCrag`).

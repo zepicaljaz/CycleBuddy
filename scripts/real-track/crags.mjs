@@ -14,8 +14,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 /**
  * The climb's length on the road (metres), the survey to read, and how steep the ground has to be
  * for rock: the rise (metres) 8 m out from the centre line. `mid` is the stretch with more of it.
+ * `set`: rock seen on the real road where the survey shows none (side -1 left of travel).
  */
-const CONFIGS = { 'sa-calobra': { climb: 10030, lidar: 'ign-es', rise: 4.1, mid: { from: 2500, to: 8500, rise: 3.1 } } };
+const CONFIGS = { 'sa-calobra': { climb: 10030, lidar: 'ign-es', rise: 4.1, mid: { from: 2500, to: 8500, rise: 3.1 }, set: [{ from: 3000, to: 3520, side: -1 }] } };
 const id = process.argv[2];
 const cfg = CONFIGS[id];
 if (!cfg) throw new Error(`unknown road ${id}; one of ${Object.keys(CONFIGS)}`);
@@ -95,8 +96,11 @@ for (const side of [-1, 1]) {
     const [, r8, r11, r16] = o.rise;
     const mapped = o.cliff !== null && o.cliff < 12;
     const need = r.s >= cfg.mid.from && r.s <= cfg.mid.to ? cfg.mid.rise : cfg.rise;
-    if (inside(i, side) || r8 < (mapped ? Math.min(2, need) : need)) return 0;
-    return mapped ? clamp(Math.max(r11, r16 * 0.75) * 1.1, 4, 15) : clamp(r11 * 1.15, 3.5, 12);
+    // A set stretch: 3.5 to 7 m, uneven along the road, or the slope's own height if that is more.
+    const set = cfg.set.some((q) => q.side === side && r.s >= q.from && r.s <= q.to);
+    const own = set ? 5.2 + 1.3 * Math.sin(r.s / 37) + 0.6 * Math.sin(r.s / 13) : 0;
+    if (inside(i, side) || (!set && r8 < (mapped ? Math.min(2, need) : need))) return 0;
+    return Math.max(own, mapped ? clamp(Math.max(r11, r16 * 0.75) * 1.1, 4, 15) : clamp(r11 * 1.15, 3.5, 12));
   });
   // A short break in a face is bridged; then the line is eased along the road.
   h = h.map((v, i) => {
