@@ -621,10 +621,12 @@ Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, w
 - **Rock at the road** (`crags`, `world/crags.ts`): placed from measurements, not by a rule in
   the game. `node scripts/real-track/crags.mjs sa-calobra` reads MDT05 beside the road every
   5 m on each side, and the cliffs OpenStreetMap maps (`data/osm/sa-calobra-walls.json`). A face
-  stands only where the ground rises 4.6 m or more 4 m from the edge (2.5 m beside a mapped
-  cliff), as high as the slope behind it, never inside a hairpin (or within 20 m of one),
-  smoothed along the road and tapered over 30 m at each end: about 2.8 km of roadside, median
-  5.5 m, at most 15 m (`routes/real/crags.json`). Two set gates stand as well: sa Bretxa
+  stands where the ground rises 4.1 m or more 4 m from the edge (3.1 m from 2.5 to 8.5 km, 2 m
+  beside a mapped cliff; `rise` and `mid` in the script), as high as the slope behind it, never
+  inside a hairpin (or within 20 m of one), smoothed along the road and tapered over 15 m at each
+  end: about 5.3 km of roadside, median 7.5 m, at most 15 m (`routes/real/crags.json`). The
+  lower threshold mid-climb was set by eye after a ride: the strict rule left too little rock.
+  Two set gates stand as well: sa Bretxa
   (OpenStreetMap node, 2.67 km) and the cutting at the Coll dels Reis. The ground rises behind
   each face, so it is the hillside's own edge. Signs move in front of the rock; walls, fences,
   props and buildings are left out where it stands (`TerrainField.inCrag`).

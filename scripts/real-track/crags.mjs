@@ -11,8 +11,11 @@ import { projection } from './geo.mjs';
 import { roadHeights } from './roadheight.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-/** The climb's length on the road, metres, and the survey to read. */
-const CONFIGS = { 'sa-calobra': { climb: 10030, lidar: 'ign-es' } };
+/**
+ * The climb's length on the road (metres), the survey to read, and how steep the ground has to be
+ * for rock: the rise (metres) 8 m out from the centre line. `mid` is the stretch with more of it.
+ */
+const CONFIGS = { 'sa-calobra': { climb: 10030, lidar: 'ign-es', rise: 4.1, mid: { from: 2500, to: 8500, rise: 3.1 } } };
 const id = process.argv[2];
 const cfg = CONFIGS[id];
 if (!cfg) throw new Error(`unknown road ${id}; one of ${Object.keys(CONFIGS)}`);
@@ -91,8 +94,9 @@ for (const side of [-1, 1]) {
     const o = side < 0 ? r.L : r.R;
     const [, r8, r11, r16] = o.rise;
     const mapped = o.cliff !== null && o.cliff < 12;
-    if (inside(i, side) || r8 < (mapped ? 2.5 : 4.6)) return 0;
-    return mapped ? clamp(Math.max(r11, r16 * 0.75) * 0.9, 2.5, 15) : clamp(r11 * 0.8, 2, 9);
+    const need = r.s >= cfg.mid.from && r.s <= cfg.mid.to ? cfg.mid.rise : cfg.rise;
+    if (inside(i, side) || r8 < (mapped ? Math.min(2, need) : need)) return 0;
+    return mapped ? clamp(Math.max(r11, r16 * 0.75) * 1.1, 4, 15) : clamp(r11 * 1.15, 3.5, 12);
   });
   // A short break in a face is bridged; then the line is eased along the road.
   h = h.map((v, i) => {
@@ -103,13 +107,13 @@ for (const side of [-1, 1]) {
   const on = h.map((v) => v > 0);
   const eased = smooth(h, 3);
   h = eased.map((v, i) => (on[i] ? v : 0));
-  // Stubs shorter than 25 m are dropped; each end runs down over 30 m.
+  // Stubs shorter than 25 m are dropped; each end runs down over 15 m.
   for (let i = 0; i < h.length; ) {
     if (!h[i]) { i++; continue; }
     let j = i;
     while (j < h.length && h[j]) j++;
     if (j - i >= 5) {
-      const run = h.slice(i, j).map((v, k) => v * ([0.15, 0.3, 0.45, 0.6, 0.75, 0.9][Math.min(k, j - i - 1 - k)] ?? 1));
+      const run = h.slice(i, j).map((v, k) => v * ([0.35, 0.6, 0.85][Math.min(k, j - i - 1 - k)] ?? 1));
       faces.push({ from: st[i].s, side, h: run.map((v) => +v.toFixed(1)) });
       covered += (j - i) * STEP;
     }
