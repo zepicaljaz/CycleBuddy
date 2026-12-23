@@ -482,7 +482,7 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     }
   }
 
-  // Barriers the real road has on set stretches: the stone blocks there, or none (a wooden rail).
+  // Barriers the real road has on set stretches: the stone blocks there, or none (a wooden rail stands).
   for (const rail of route.def.scenery.fixes?.rails ?? []) {
     const side = rail.side > 0 ? 1 : 0;
     for (let i = Math.round(rail.from / ROUTE_DS); i < Math.round(rail.to / ROUTE_DS) && i < route.count; i++) walls[side][i] = rail.kind === 'blocks' ? 1 : 0;

@@ -855,14 +855,16 @@
     "fixes": {
       "noWalls": [
         {"from": 2900, "to": 2930, "side": 1, "note": "no wall on the real road"},
-        {"from": 6410, "to": 6565, "side": -1, "note": "no wall on the real road"},
+        {"from": 6410, "to": 6485, "side": -1, "note": "no wall on the real road"},
         {"from": 7290, "to": 7500, "side": 1, "note": "no wall on the real road"},
-        {"from": 7436, "to": 7550, "side": -1, "note": "no wall on the real road"},
-        {"from": 7856, "to": 7984, "side": 1, "note": "no wall on the real road"}
+        {"from": 7436, "to": 7495, "side": -1, "note": "no wall on the real road"},
+        {"from": 7856, "to": 7924, "side": 1, "note": "no wall on the real road"}
+      ],
+      "noSigns": [
+        {"from": 2700, "to": 2800, "side": 1, "note": "no parking sign there"}
       ],
       "rails": [
         {"from": 6000, "to": 6380, "side": -1, "kind": "wood"},
-        {"from": 6408, "to": 6486, "side": -1, "kind": "none"},
         {"from": 7200, "to": 7364, "side": -1, "kind": "wood"},
         {"from": 8990, "to": 9064, "side": -1, "kind": "blocks"},
         {"from": 9210, "to": 9280, "side": -1, "kind": "blocks"}

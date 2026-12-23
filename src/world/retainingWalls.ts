@@ -1,4 +1,5 @@
 import { ROUTE_DS, WORK_TUNNEL, type Route } from '../routes/route';
+import type { RoadSpan } from '../routes/types';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 
 /**
@@ -765,16 +766,6 @@ export function planRetainingWalls(route: Route, field: TerrainField, blocked: B
   // Near a tunnel the road is cut into the rock the tunnel goes through: no stone walls there.
   const rock = nearTunnel(route);
   for (let i = 0; i < route.count; i++) if (rock[i]) follow[i] = 0;
-  // Stretches the real road has no wall on (SceneryDef.fixes.noWalls).
-  const none = route.def.scenery.fixes?.noWalls ?? [];
-  const off = (i: number, side: 1 | -1): boolean => {
-    if (!none.length) return false;
-    // The way down is the same road, met from the other side.
-    const back = route.retraceOf ? route.retraceOf[i] : -1;
-    const s = (back >= 0 ? back : i) * ROUTE_DS;
-    const own = back >= 0 ? -side : side;
-    return none.some((q) => q.side === own && s >= q.from && s <= q.to);
-  };
   // Every ray once; then the walls that hold a hillside up, then those that hold the road.
   const rays = { [-1]: new Map<number, Ray>(), [1]: new Map<number, Ray>() };
   // A ray every 2 m in bends, every 4 m on straights.
@@ -785,7 +776,6 @@ export function planRetainingWalls(route: Route, field: TerrainField, blocked: B
     const cast = (i: number): boolean => {
       if (done.has(i)) return rays[side].has(i);
       done.add(i);
-      if (off(i, side)) return false;
       const ray = castRay(route, field, roads, i, side);
       // A wall below the road only where nothing else is down there (the road below owns that bank),
       // or down a cliff: what the road below could not wall, because its rays fan apart round a bend.
@@ -834,7 +824,55 @@ export function planRetainingWalls(route: Route, field: TerrainField, blocked: B
       flush();
     }
   }
-  return new RetainingWalls(runs);
+  // Stretches the real road has no wall on (SceneryDef.fixes.noWalls): taken out of the finished
+  // plan, so every other stone stands as the rules put it.
+  const none = route.def.scenery.fixes?.noWalls ?? [];
+  return new RetainingWalls(none.length ? without(runs, (n) => inSpan(route, field, none, n.x, n.z)) : runs);
+}
+
+/** True where a point beside the road lies in one of the set stretches (SceneryDef.fixes). */
+export function inSpan(route: Route, field: TerrainField, spans: readonly RoadSpan[], x: number, z: number): boolean {
+  const near = field.nearestRoad(x, z);
+  if (!near) return false;
+  const i = near.i;
+  const side = (x - route.x[i]) * -route.tz[i] + (z - route.z[i]) * route.tx[i] < 0 ? -1 : 1;
+  // The way down is the same road, met from the other side.
+  const back = route.retraceOf ? route.retraceOf[i] : -1;
+  const s = (back >= 0 ? back : i) * ROUTE_DS;
+  const own = back >= 0 ? -side : side;
+  return spans.some((q) => q.side === own && s >= q.from && s <= q.to);
+}
+
+/** The runs without the nodes `gone` picks, what is left stepping down to each new end. */
+function without(runs: WallRun[], gone: (n: WallNode) => boolean): WallRun[] {
+  const out: WallRun[] = [];
+  for (const run of runs) {
+    const cut = run.nodes.map(gone);
+    if (!cut.includes(true)) {
+      out.push(run);
+      continue;
+    }
+    let from = -1;
+    for (let k = 0; k <= run.nodes.length; k++) {
+      if (k < run.nodes.length && !cut[k]) {
+        if (from < 0) from = k;
+        continue;
+      }
+      if (from >= 0 && k - from >= MIN_NODES) {
+        const nodes = run.nodes.slice(from, k);
+        const along = [0];
+        for (let j = 1; j < nodes.length; j++) along.push(along[j - 1] + Math.hypot(nodes[j].x - nodes[j - 1].x, nodes[j].z - nodes[j - 1].z));
+        const stepped = nodes.map((n, j) => {
+          const end = Math.min(from > 0 ? along[j] : Infinity, k < run.nodes.length ? along[nodes.length - 1] - along[j] : Infinity);
+          const cap = n.low + MIN_WALL + Math.floor((end * TAPER) / COURSE) * COURSE;
+          return run.kind !== 'cut' || n.top <= cap ? n : { ...n, top: cap, lip: NaN, lipY: NaN };
+        });
+        out.push({ ...run, seed: run.seed + from, nodes: stepped });
+      }
+      from = -1;
+    }
+  }
+  return out;
 }
 
 /** Long enough, and steep enough over enough of its length, and a hairpin's (or a cliff beside one). */

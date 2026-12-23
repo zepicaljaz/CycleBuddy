@@ -640,11 +640,12 @@ Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, w
   instead of most trees from 4.9 to 6.1 km and from 6.5 km up (`scrubSpans`), in the ground's own
   colour (`bushTint`), no summit crowd barriers.
 - **Set places** (`fixes` in `climbs.json`), from rides on the real road; do not undo them on a
-  rebuild. No retaining walls at 6.41-6.57 (left), 7.44-7.55 (left), 7.86-7.98 (right), nor the
-  two that grew beside those changes (2.90-2.93 and 7.29-7.50, right), with a few bushes on the
-  first three. Only a wooden rail on the left at 6.00-6.38 and 7.20-7.36; only the stone blocks at
-  8.99-9.06 and 9.21-9.28; no barrier at 6.41-6.49. Flat ground at 7.20-7.34: the field's blend
-  of a higher switchback raised a mound there that the survey does not have.
+  rebuild. Take out only what a ride named, at the distances it named; everything else stays. No
+  retaining walls at 6.41-6.49 (left), 7.44-7.50 (left), 7.86-7.92 (right), nor the two that grew
+  beside those changes (2.90-2.93 and 7.29-7.50, right), with a few bushes on the first three.
+  Only a wooden rail on the left at 6.00-6.38 and 7.20-7.36; only the stone blocks at 8.99-9.06
+  and 9.21-9.28. No parking sign at 2.7-2.8. Flat ground at 7.20-7.34: the field's blend of a
+  higher switchback raised a mound there that the survey does not have.
 - Ground: `mediterranean` with `limestone` rock, as on the Sóller and Valldemossa real route.
 - Land cover: OpenStreetMap and ESA WorldCover.
 

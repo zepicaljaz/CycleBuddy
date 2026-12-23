@@ -72,8 +72,10 @@ export interface RoadSpan {
 export interface RoadFixes {
   /** No stone retaining wall: the bank is left a slope. */
   noWalls?: RoadSpan[];
-  /** This barrier and no other: a wooden rail, the low stone blocks, or nothing. */
-  rails?: (RoadSpan & { kind: 'wood' | 'blocks' | 'none' })[];
+  /** This barrier and no other: a wooden rail or the low stone blocks. */
+  rails?: (RoadSpan & { kind: 'wood' | 'blocks' })[];
+  /** No parking sign. */
+  noSigns?: RoadSpan[];
   /** The ground beside the road laid flat (no mound or bank there) out to `reach` metres, rising or falling `slope` metres per metre. */
   flat?: (RoadSpan & { slope: number; reach: number })[];
   /** A few bushes beside the road. */

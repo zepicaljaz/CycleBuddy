@@ -3,6 +3,7 @@ import type { Route } from '../routes/route';
 import type { MapPolygon } from '../routes/types';
 import { placement } from './geometry';
 import { signPost } from './props';
+import { inSpan } from './retainingWalls';
 import type { Site } from './site';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 import { textTexture } from './textures';
@@ -313,8 +314,18 @@ function parkingSign(site: Site, route: Route, field: TerrainField, lot: MapPoly
       sz = lot.z[i];
     }
   }
-  const p = clearOfRoad(route, field, sx, sz, ROAD_HALF_WIDTH + 1.6);
-  // An outline that reaches the centre line pushes the post along the road, not off it: no sign.
+  let p = clearOfRoad(route, field, sx, sz, ROAD_HALF_WIDTH + 1.6);
+  const by = field.nearestRoad(p.x, p.z);
+  if (by) {
+    const i = by.i;
+    const side = (p.x - route.x[i]) * -route.tz[i] + (p.z - route.z[i]) * route.tx[i] < 0 ? -1 : 1;
+    if (inSpan(route, field, route.def.scenery.fixes?.noSigns ?? [], p.x, p.z)) return;
+    // An outline that reaches the centre line pushes the post along the road, not off it: square off it.
+    if (field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.6) {
+      const out = side * (ROAD_HALF_WIDTH + 1.6);
+      p = { x: route.x[i] - route.tz[i] * out, z: route.z[i] + route.tx[i] * out };
+    }
+  }
   if (field.overWater(p.x, p.z) || field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.6) return;
   const near = field.nearestRoad(p.x, p.z);
   const y = field.heightAt(p.x, p.z);
