@@ -254,6 +254,7 @@ Built with `node scripts/real-track/build.mjs furka`. Same rules as Vršič, wit
   each of its corners is one level (within 4 m), and carries that height as `beside`, so
   `TerrainField.paveLot` never lifts it to the switchback above. All are asphalt
   (`fixes.pavedLots`), held at the road's own height at its edge.
+- No hut, chapel or shrine is mapped beside the road, so it is not in `landmarks.mjs`.
 - Streams are torrents, drawn 1.4 m wide (`streamWidth`; 3 m elsewhere).
 - Rock faces from `crags.mjs furka-oberwald` (`lidar: 'swiss-2'`, rise 4.1 m). Grey rock gets no
   ochre streaks (`crags.ts`).
