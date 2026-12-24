@@ -73,8 +73,8 @@ Pro race (six stages modelled on real ones, at 25, 50 or 100 % of the day) is bu
 Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs, calendar),
 **Bike and kit**, **Settings**, **Trainer setup** (help) and **Credits** (map, terrain and land-cover data and their licences).
 
-- **Real climbs:** `src/routes/real/climbs.json` holds the climbs that have a real road (Stelvio, Alpe d'Huez,
-  Ventoux, Tourmalet, Vršič, Mangart, Krvavec, Sa Calobra, Furkapass…; Izoard, Großglockner,
+- **Real climbs:** `src/routes/real/climbs.json` holds the 22 climbs that have a real road (Stelvio, Alpe d'Huez,
+  Ventoux, Tourmalet, Vršič, Mangart, Krvavec, Sa Calobra, Bonette, Bola del Mundo, Furkapass…; Izoard, Großglockner,
   Planche des Belles Filles, Puy de Dôme and Mur de Huy were taken out until they get one; their research stays in `data/real-climbs.research.json`). Per-km gradients are rebuilt from published profiles,
   each with its sources. The road keeps the published length, gain and hairpin count. A climb
   whose gradients don't add up to its gain is dropped (`checkClimb`). Where a profile opens
@@ -84,7 +84,8 @@ Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs,
   Galibier from Valloire, Passo Giau from Selva di Cadore, Passo di Gavia from Ponte di Legno,
   Col de la Madeleine from La Chambre, Tre Cime di Lavaredo from Misurina, Mangart Saddle from
   Log pod Mangartom, Krvavec from Grad to Plaža, Lagos de Covadonga from Soto de Cangas, Passo del
-  Mortirolo from Mazzo and Monte Zoncolan from Ovaro
+  Mortirolo from Mazzo, Monte Zoncolan from Ovaro, Col de la Loze from Brides-les-Bains
+  and Bola del Mundo from Navacerrada
   run on their real roads (OpenStreetMap line, published profile, real terrain). Free ride lists
   them under **Real climbs**. Their mapped tunnels, avalanche galleries, bridges and toll booths
   are built too: in a tunnel the camera goes to first person and the bike's lamp lights the
@@ -217,14 +218,14 @@ cyclebuddy/
 | `roadMarks.ts` | Per-sample bits for how the ridden road's own lines are painted at junctions and roundabouts; `RoadOpening` (a stretch of the ridden road's edge with no shoulder, where a junction mouth joins it) |
 | `junctionMouth.ts` | A junction's mouth built as one surface: the ridden road's own frame (along, across), the kerb returns and the grid between them that the side road's asphalt is drawn on |
 | `retainingWalls.ts`, `retainingWallMesh.ts` | Stone retaining walls on the steep banks of tight hairpins, on every route: the plan (where, how high, off the road), and the stones, capstones and grass benches drawn from it. Which stone on which road: `src/routes/stone.ts` |
-| `alpineHotel.ts`, `modernHotel.ts`, `alpineRestaurant.ts`, `ventouxAntenna.ts`, `summitMasts.ts`, `covadonga.ts`, `belvedere.ts` (the Furka's hotel and its hairpin), `island.ts`, `buildings.ts`, `settlement.ts`, `site.ts`, `farms.ts`, `mills.ts` | Buildings and places |
+| `alpineHotel.ts`, `modernHotel.ts`, `alpineRestaurant.ts`, `ventouxAntenna.ts`, `summitMasts.ts`, `covadonga.ts`, `bolaDelMundo.ts`, `belvedere.ts` (the Furka's hotel and its hairpin), `island.ts`, `buildings.ts`, `settlement.ts`, `site.ts`, `farms.ts`, `mills.ts` | Buildings and places |
 | `traffic.ts`, `cars.ts`, `convoy.ts`, `organizerCar.ts`, `motorcycle.ts`, `motorhome.ts`, `tractor.ts`, `boats.ts`, `birds.ts` | Things that move: traffic, the race convoy and broom car, the organiser's estate (red in career, blue in Hill Climb races), boats (also on the mapped lakes of real routes), birds |
 | `props.ts`, `batch.ts`, `models.ts`, `geometry.ts`, `materials.ts`, `textures.ts` | Shared model building, merging and instancing |
 | `isosurface.ts` | Meshes a blended distance field (surface nets) for organic shapes a loft cannot make in one piece |
 | `propAssets.ts` | Loads the Blender tree, rock, landmark, desert rock, vine, crop, farm-building, pylon, wind turbine and ski lift models (`assets/models/`) on ride start; terrain falls back to the code-built ones in `models.ts` |
 | `roadWorks.ts` | Tunnels (rock bore, portal walls), avalanche galleries, bridges (parapets, deck, piers, the arch viaduct) and toll booths from `Route.works`, the bike's lamp for tunnels (`withLamp`, `setLamp`) and the tree-free views out of each portal (`portalViews`) |
 | `trainMotion.ts` | How a train follows its track (used by `railway.ts`): a smoothed `TrackLine`, cant ramped in over 60 m, bogies on the rails and each body on the chord between them (`placeTrain`), track pieces bent along the line (`bendTrackPiece`) |
-| `landmarks.ts` | OpenStreetMap landmarks on the real roads (Russian Chapel, mountain huts, wayside shrines and crosses), from `routes/real/landmarks.json` |
+| `landmarks.ts` | OpenStreetMap landmarks on the real roads (Russian Chapel, mountain huts, wayside shrines and crosses, the Bonette's barracks and bunkers), from `routes/real/landmarks.json` |
 | `skyLight.ts` | The sky's diffuse light as spherical harmonics, added to the matte (Lambert) materials in place of the environment map |
 | `atmosphere.ts`, `water.ts`, `mappedPlaces.ts`, `verge.ts`, `road.ts` | Sky, light and fog presets; water; OpenStreetMap lakes and parking lots on a real road; grass verge; road surface |
 | `routePreview.ts` | Renders the loop preview stills |

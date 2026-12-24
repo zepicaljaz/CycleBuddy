@@ -3733,6 +3733,490 @@
    "notes": "Heights read off the altimetrias chart at each kilometre. Altigraphs agrees within 0.5 points on every kilometre. cyclingcols gives the same 15.1 km and 1,460 m."
   },
   {
+   "id": "bonette-jausiers",
+   "name": "Cime de la Bonette",
+   "side": "Jausiers",
+   "country": "France",
+   "region": "Alpes-de-Haute-Provence (Mercantour)",
+   "length_km": 24.0,
+   "start_elevation_m": 1213,
+   "summit_elevation_m": 2802,
+   "elevation_gain_m": 1589,
+   "total_ascent_m": 1589,
+   "avg_grade_pct": 6.6,
+   "max_grade_pct": 15,
+   "max_grade_note": "15 % as quoted by road.cc, reached on the loop round the Cime in the last kilometre; the steepest kilometre of the cols-cyclisme chart is 9 %",
+   "hairpins": null,
+   "km_grades": [
+    2.2,
+    5.5,
+    6.5,
+    7.0,
+    6.5,
+    6.5,
+    8.5,
+    6.5,
+    8.0,
+    8.5,
+    7.5,
+    7.5,
+    4.5,
+    8.5,
+    9.0,
+    8.0,
+    5.0,
+    7.5,
+    7.5,
+    8.0,
+    6.0,
+    3.0,
+    5.5,
+    5.7
+   ],
+   "last_km_length_km": 1,
+   "gain_check": {
+    "sum_of_km_grades_m": 1589,
+    "elevation_gain_m": 1589,
+    "diff_pct": -0.0,
+    "independent_references": [
+     {
+      "source": "road.cc",
+      "length_km": 24,
+      "gain_m": 1589,
+      "avg_pct": 6.6,
+      "max_pct": 15
+     },
+     {
+      "source": "Route des Grandes Alpes",
+      "length_km": 23.2,
+      "gain_m": 1588
+     },
+     {
+      "source": "cyclingup.eu",
+      "length_km": 23.5,
+      "gain_m": 1587,
+      "avg_pct": 6.7
+     }
+    ]
+   },
+   "source_segments": [
+    [
+     0,
+     1,
+     2.2
+    ],
+    [
+     1,
+     2,
+     5.5
+    ],
+    [
+     2,
+     3,
+     6.5
+    ],
+    [
+     3,
+     4,
+     7.0
+    ],
+    [
+     4,
+     5,
+     6.5
+    ],
+    [
+     5,
+     6,
+     6.5
+    ],
+    [
+     6,
+     7,
+     8.5
+    ],
+    [
+     7,
+     8,
+     6.5
+    ],
+    [
+     8,
+     9,
+     8.0
+    ],
+    [
+     9,
+     10,
+     8.5
+    ],
+    [
+     10,
+     11,
+     7.5
+    ],
+    [
+     11,
+     12,
+     7.5
+    ],
+    [
+     12,
+     13,
+     4.5
+    ],
+    [
+     13,
+     14,
+     8.5
+    ],
+    [
+     14,
+     15,
+     9.0
+    ],
+    [
+     15,
+     16,
+     8.0
+    ],
+    [
+     16,
+     17,
+     5.0
+    ],
+    [
+     17,
+     18,
+     7.5
+    ],
+    [
+     18,
+     19,
+     7.5
+    ],
+    [
+     19,
+     20,
+     8.0
+    ],
+    [
+     20,
+     21,
+     6.0
+    ],
+    [
+     21,
+     22,
+     3.0
+    ],
+    [
+     22,
+     22.455,
+     5.5
+    ],
+    [
+     22.455,
+     23,
+     5.5
+    ],
+    [
+     23,
+     24,
+     5.7
+    ]
+   ],
+   "description": "From Jausiers in the Ubaye valley the road crosses the river, winds past the hamlet of Lans and through larch woods to the Halte 2000, then leaves the trees for open rock: Lac des Eissaupres, the ruined Restefond barracks, bunkers and the col at 2,715 m. The last kilometre is a one-way loop round the dark cone of the Cime, up to 15 %, to 2,802 m, and back down its far side to the col.",
+   "famous_for": "One of the highest paved roads in the Alps; the loop round the Cime; ridden by the Tour de France",
+   "sources": [
+    "https://www.cols-cyclisme.com/mercantour/france/cime-de-la-bonette-depuis-jausiers-c173.htm",
+    "https://profils.cols-cyclisme.com/173.svg",
+    "https://road.cc/?p=46169",
+    "https://en.routedesgrandesalpes.com/node/174",
+    "https://www.sport-passion.fr/parcours/bonette/ascension-bonette-jausiers.htm",
+    "https://fr.wikipedia.org/wiki/Col_de_la_Bonette"
+   ],
+   "notes": "Heights and grades printed at every kilometre of the cols-cyclisme chart (173.svg). The chart is 24.0 km, the mapped road 23.35 km (22.27 km to the col); its km 22-23 piece is split at 2,715 m, the published height of the col, which build.mjs pins to the col's place on the map."
+  },
+  {
+   "id": "loze-brides-les-bains",
+   "name": "Col de la Loze",
+   "side": "Brides-les-Bains",
+   "country": "France",
+   "region": "Savoie (Auvergne-Rhône-Alpes)",
+   "length_km": 22.44,
+   "start_elevation_m": 589,
+   "summit_elevation_m": 2304,
+   "elevation_gain_m": 1715,
+   "total_ascent_m": 1715,
+   "avg_grade_pct": 7.6,
+   "max_grade_pct": 20,
+   "max_grade_note": "cols-cyclisme published max; The Inner Ring mentions a section at 22 %",
+   "hairpins": null,
+   "km_grades": [
+    5.5,
+    8.0,
+    8.0,
+    8.2,
+    8.4,
+    8.1,
+    6.0,
+    8.1,
+    5.4,
+    6.0,
+    3.8,
+    6.7,
+    7.1,
+    7.6,
+    6.1,
+    8.1,
+    8.7,
+    7.3,
+    11.3,
+    11.4,
+    7.7,
+    8.9,
+    11.6
+   ],
+   "last_km_length_km": 0.44,
+   "source_segments": [
+    [
+     0,
+     1,
+     5.5
+    ],
+    [
+     1,
+     2,
+     8.0
+    ],
+    [
+     2,
+     3,
+     8.0
+    ],
+    [
+     3,
+     4,
+     8.2
+    ],
+    [
+     4,
+     5,
+     8.4
+    ],
+    [
+     5,
+     6,
+     8.1
+    ],
+    [
+     6,
+     7,
+     6.0
+    ],
+    [
+     7,
+     8,
+     8.1
+    ],
+    [
+     8,
+     9,
+     5.4
+    ],
+    [
+     9,
+     10,
+     6.0
+    ],
+    [
+     10,
+     11,
+     3.8
+    ],
+    [
+     11,
+     12,
+     6.7
+    ],
+    [
+     12,
+     13,
+     7.1
+    ],
+    [
+     13,
+     14,
+     7.6
+    ],
+    [
+     14,
+     15,
+     6.1
+    ],
+    [
+     15,
+     16,
+     8.1
+    ],
+    [
+     16,
+     17,
+     8.7
+    ],
+    [
+     17,
+     18,
+     7.3
+    ],
+    [
+     18,
+     19,
+     11.3
+    ],
+    [
+     19,
+     20,
+     11.4
+    ],
+    [
+     20,
+     21,
+     7.7
+    ],
+    [
+     21,
+     22,
+     8.9
+    ],
+    [
+     22,
+     22.44,
+     11.6
+    ]
+   ],
+   "description": "From the spa town of Brides-les-Bains the D 90 climbs through Les Allues to Méribel. Above the resort the cars stop: the last 7 km are a narrow paved bike path over the ski slopes, flat for a moment and then at 15-20 %, up to 2,304 m.",
+   "famous_for": "The Tour's hardest modern summit: a bike path of 20 % ramps, first raced in 2020",
+   "sources": [
+    "https://www.cols-cyclisme.com/vanoise/france/col-de-la-loze-depuis-brides-les-bains-via-meribel-c3612.htm",
+    "https://profils.cols-cyclisme.com/3612.svg",
+    "https://en.routedesgrandesalpes.com/grands-cols/col-de-la-loze",
+    "https://inrng.com/2019/10/roads-to-ride-col-de-la-loze",
+    "https://cyclingup.eu/english/France_Alps/Col_de_la_Loze-west.php"
+   ],
+   "notes": "Heights at every kilometre read from the text of the cols-cyclisme drawing: 589, 644, 724, 804, 886, 970, 1051, 1111, 1192, 1246, 1306, 1344, 1411, 1482, 1558, 1619, 1700, 1787, 1860, 1973, 2087, 2164, 2253, 2304 m. The Route des Grandes Alpes chart (from Moûtiers) and CyclingUp agree within a point on the stretches they share. The road's heights in IGN RGE ALTI are within 11 m of the drawing at every kilometre."
+  },
+  {
+   "id": "bola-del-mundo-navacerrada",
+   "name": "Bola del Mundo",
+   "side": "Navacerrada",
+   "country": "Spain",
+   "region": "Madrid",
+   "length_km": 12.3,
+   "start_elevation_m": 1201,
+   "summit_elevation_m": 2258,
+   "elevation_gain_m": 1057,
+   "total_ascent_m": 1057,
+   "avg_grade_pct": 8.6,
+   "max_grade_pct": 20,
+   "max_grade_note": "Steepest ramps printed on the altimetrias chart, about 11 km up",
+   "hairpins": null,
+   "km_grades": [
+    5.8,
+    6.8,
+    6.8,
+    7.0,
+    7.3,
+    8.9,
+    8.2,
+    7.5,
+    8.5,
+    10.6,
+    12.0,
+    12.8,
+    12.0
+   ],
+   "last_km_length_km": 0.3,
+   "source_segments": [
+    [
+     0,
+     0.71,
+     5.35
+    ],
+    [
+     0.71,
+     1.71,
+     6.9
+    ],
+    [
+     1.71,
+     2.71,
+     6.6
+    ],
+    [
+     2.71,
+     3.71,
+     7.2
+    ],
+    [
+     3.71,
+     4.71,
+     6.6
+    ],
+    [
+     4.71,
+     5.71,
+     9.0
+    ],
+    [
+     5.71,
+     6.71,
+     8.5
+    ],
+    [
+     6.71,
+     7.71,
+     7.4
+    ],
+    [
+     7.71,
+     8.71,
+     7.7
+    ],
+    [
+     8.71,
+     9.71,
+     10.3
+    ],
+    [
+     9.71,
+     10.71,
+     11.5
+    ],
+    [
+     10.71,
+     11.71,
+     13.1
+    ],
+    [
+     11.71,
+     12.3,
+     12.03
+    ]
+   ],
+   "description": "From Navacerrada the M-601 climbs through pine forest to the Puerto de Navacerrada. There the asphalt ends: a concrete track closed to cars goes on for 3.2 km at 12.5 %, with ramps up to 20 %, to the red and white masts of Bola del Mundo.",
+   "famous_for": "Vuelta summit finish in 2010, 2012 and 2025",
+   "sources": [
+    "https://www.altimetrias.net/aspbk/verPuerto.asp?id=380",
+    "https://www.altimetrias.net/Madrid/NavacerradaBola.gif",
+    "https://www.lavuelta.es/en/news/2025/bola-del-mundo-crowns-vingegaard/50917",
+    "https://www.cyclingstage.com/vuelta-2025-route/stage-20-spain-2025/",
+    "https://pjammcycling.com/climb/1199.Bola-del-Mundo-Collado-Villalba"
+   ],
+   "notes": "Heights read off the altimetrias chart at each kilometre from Collado Villalba (km 10 to 21: 1239, 1308, 1374, 1446, 1512, 1602, 1687, 1761, 1838, 1941, 2056, 2187 m; top 2258 m at km 21.59). The climb is its last 12.3 km, the length La Vuelta gives (12.3 km at 8.6 %); the start height 1201 m is read between km 9 (1186 m) and km 10. Spain's 5 m terrain model (MDT05) agrees within 3-9 m at every kilometre."
+  },
+  {
    "id": "furka-oberwald",
    "name": "Furkapass",
    "side": "Oberwald",

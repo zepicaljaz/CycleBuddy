@@ -100,6 +100,7 @@ in Analytics but not counted as a best.
 | Mont Ventoux | km 1.29 | 0.6 %, a 200 m ramp, 1.4 % | 20.0 km, 1,565 m |
 | Krvavec | km 0.31 | 1.6 % | 14.9 km, 1,158 m |
 | Tre Cime di Lavaredo | km 0.39, Camping Alla Baita | -1 % past the campsite | 6.7 km, 576 m |
+| Cime de la Bonette | km 1.0 | 2.2 % through Jausiers | 22.3 km, 1,568 m |
 
 Starts checked against (Nov 2026): [Ventoux, fr.wikipedia](https://fr.wikipedia.org/wiki/Cyclisme_au_mont_Ventoux)
 (roundabout at 309 m, 21.4 km, below the game's line on purpose); Großglockner from Ferleiten,
@@ -301,6 +302,48 @@ Built with `node scripts/real-track/build.mjs zoncolan`. Same rules as Vršič, 
 - Not built: OSM's information boards along the climb, which carry the names of real riders.
 - Scenery: forest to about 1,800 m, ski pastures, grey limestone (`sceneryNote`). The road is
   drawn 7.6 m wide like every road; the real one is much narrower.
+
+## Col de la Loze from Brides-les-Bains
+
+Built with `node scripts/real-track/build.mjs loze`. Same rules as Vršič, with these choices:
+
+- **Line:** D 90c out of Brides-les-Bains, the bridge over the D 915, the D 90 through Les Allues,
+  Vanthier, Chandon, Nantgerel and Le Raffort, the bridge over the Doron des Allues, Méribel by the Route
+  de l'Agentila and the Route de l'Altiport, then the Route du Belvédère and the bike path to the
+  col: 22.43 km on the map against the published 22.44 km. The way through Méribel follows the
+  one-way streets and was checked against a rider's published GPS track. Way ids:
+  `data/osm/loze-road.json`.
+- **Profile:** the cols-cyclisme chart, 589 to 2,304 m, every kilometre kept. The shape inside
+  each kilometre is IGN's RGE ALTI (`lidar`, source `ign-fr-grid`), held to 14 points from the
+  kilometre's average and to 20 %, the published maximum; 0.4 % of the metres are held. The two
+  agree within about 11 m at every kilometre.
+- **Ground:** a 10 m grid within 2 km of the road from the same model (`fine`), Terrain Tiles
+  at 100 m beyond. Built from 2 m tiles of the model; `ign-fr-grid` now reads it at about 4 m,
+  so a rebuild may move heights by centimetres.
+- **Up and down the same road.** The ride turns in a balloon at the col and at Brides.
+- **Bike path** (`bikePath` in climbs.json): from 15.41 km, where OpenStreetMap maps a paved
+  cycleway 4 m wide closed to cars. See "Bike paths" below.
+- **Water:** the Doron de Bozel and the Doron des Allues. Smaller streams are not drawn: most run
+  in pipes under the resort.
+- **No tunnel on the ride.** The Route du Belvédère's own tunnel passes under the path near 15.5 km
+  and is not drawn, nor is the D 915 under the first bridge.
+- **Lifts:** 55 mapped ski lifts and 6 power lines (`objects/loze-brides-les-bains.json`).
+- **Towns** from OpenStreetMap's buildings. The churches of Brides, Les Allues and Méribel
+  stand at their mapped place along the road (`CHURCHES` in `buildings.mjs`), the game's own model.
+  Small chapels are left out: the only chapel model is the Russian one on Vršič.
+- No hut or shrine is mapped close enough to the road, so it is not in `landmarks.mjs`.
+- Treeline 1,900 m, measured on the land-cover grid (`sceneryNote`).
+
+### Bike paths
+
+`bikePath: { fromM, half }` narrows a road from `fromM` metres to its top and back down
+(`Route.narrow`, `Route.halfWidth`). The flat bench under the road keeps its full 7.6 m, so the
+ground, walls, rails and trees around it are placed as on every road; only the drawing changes
+(`world/road.ts`): asphalt `half` metres each side, dashed centre line, no edge lines, a strip of
+gravel, then grass out to the shoulder. It tapers over 24 m. The race still runs on the full
+width: `Route.rideLat` moves the files in when a rider is drawn, so gaps between riders stay.
+Cars turn round where it begins (`world/traffic.ts`). Its tight bends are rounded with a smaller arc
+where the usual one would squeeze the road (`PATH_MIN_ARC` in `routes/roundCorners.ts`).
 
 ## Col du Galibier from Valloire
 
@@ -680,6 +723,74 @@ Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, w
   higher switchback raised a mound there that the survey does not have.
 - Ground: `mediterranean` with `limestone` rock, as on the Sóller and Valldemossa real route.
 - Land cover: OpenStreetMap and ESA WorldCover.
+
+## Cime de la Bonette from Jausiers
+
+Built with `node scripts/real-track/build.mjs bonette`. Same rules as Vršič, with these choices:
+
+- The line is the D64/C1 from Jausiers over the Col de la Bonette (2,715 m) and up the one-way
+  ring round the Cime to its high point, 2,802 m: 23.28 km on OpenStreetMap, 24.0 on the chart
+  (3 % shorter, so the chart's kilometres are squeezed by that much). Bends stay as mapped
+  (`minRadius: 0`).
+- The top is the real ring (`loopBack`, `skipWays`): down the south side 876 m, back to the col,
+  then the same road down to Jausiers. The bottom is the usual small balloon.
+- Heights: the published kilometres, with the shape inside each from RGE ALTI (`lidar`, source
+  `ign-fr-grid` in `roadheight.mjs`: raw height tiles, about 4 m, because the point service answers
+  429). The col is an anchor (chart km 22.455). On the ring the survey may move the road further
+  (`lidar.wide`), and the descent of the ring takes the survey's shape too. The published maximum is
+  15 %; the steepest metres are 14.6 %, the steepest 100 m 13.0 %, at 22.45 km.
+- Timed from km 1.0: the first kilometre through Jausiers averages 2.2 %.
+- Ground: a 10 m grid from RGE ALTI within 1.5 km of the road (`fine`), 30 m tiles beyond.
+- Water: the permanent streams mapped within 230 m and the Lac des Eissaupres (2,312 m). Dry beds
+  and culverts are left out. A stream the map draws on through the lake stops at the shore and starts
+  again on the other side (`rivers.mjs`), and the lake has no boats.
+- Five bridges, no tunnel and no gallery (`works.mjs`).
+- Rock (`crags.mjs`): 20 faces, 1.1 km of roadside, almost all above 21 km. The rule is Sa Calobra's
+  strict one everywhere, plus `bare`: the land cover behind the verge must be rock, scree or cliff,
+  so a cut bank under grass stays a bank. In game `crags.bare` leaves out the ochre and the bushes.
+- Buildings: Halte 2000 (a hut), the Caserne de Restefond (its own model: three blocks in a U round
+  a courtyard, 47 x 44 m) and the bunkers and blockhouses within 100 m of the road (`bunker`), at
+  their mapped place, size and angle. Their heights and openings are not mapped: they are drawn.
+  The barracks stand 7 m back and at 94 % of their size, because the game's road is wider than the real
+  one, on their terrace with the front walls running 6.5 m down (`BARRACKS_SINK`).
+- Rock colour is `dark`, read off the IGN aerial photo; treeline and trees in the climb's `sceneryNote`.
+- Not checked against street imagery: which side has a rail or a retaining wall follows the game's
+  general rules. The stele at the top is not modelled (the cross at the col is).
+
+## Bola del Mundo from Navacerrada
+
+Built with `node scripts/real-track/build.mjs boladelmundo`. Same rules as Vršič, with these choices:
+
+- The line is the M-601 from the roundabout at Navacerrada to the Puerto de Navacerrada, round the
+  pass on the CL-601 and SG-615, then the Acceso a la Bola del Mundo to its end under the masts
+  (`data/osm/bola-del-mundo-road.json`, the ridden ways in order). The climb starts 171 m after the
+  roundabout: 12.27 km on the map against the published 12.3 km. Bends as mapped (`minRadius: 0`).
+- The profile is the altimetrias chart: a height at every kilometre, 1,201 to 2,258 m. The survey
+  agrees within 3 to 9 m at each of them.
+- **Road shape inside each kilometre from the survey** (approved by Domen's brother, 24 Dec 2026): Spain's
+  MDT05 5 m model, as on the Gamoniteiro. The published heights stay; a slope is at most 8 points
+  from its kilometre's average and never over 20 %, the steepest ramp the chart prints. The first
+  171 m come from the same model (`runIn`).
+- **Concrete** (`concreteFrom` → `track.concrete` → `Route.concrete`): from the pass to the top, the
+  turn there and the way down, 3.2 km (OSM `surface=concrete`). `buildRoad` draws pale slabs with a
+  joint every 4 m and no painted lines.
+- **Ground beside the road** (`tightVerge` and `naturalBanks`): the hillside starts at the verge.
+  With the usual 28 m shelf a dark step ran beside the track wherever the slope is steep, and between
+  two hairpin legs the level bench met the slope in a row of teeth. `naturalBanks` lets the bank there
+  only raise the ground, never cut it.
+- **Mountains:** a 10 m grid within 2 km of the road from the same model, Terrain Tiles beyond.
+- **Summit** (`world/bolaDelMundo.ts`): the transmitter station from its OpenStreetMap outlines. Heights,
+  shapes and colours are read off photographs; OpenStreetMap gives no heights.
+- **Water:** the reservoirs within 2 km (`offRoad` lakes). The four streams beside the road (Golondrina,
+  Judío, Regajo de los Baldíos, Fraguilla) are tagged `intermittent` and run in pipes under it, so
+  they are not drawn. The bridge at 5.2 km is over one of them.
+- **No road tunnels.** The railway tunnel under the pass is out of sight.
+- **Car parks:** only those within 15 m of the road, cut off 120 m from it (`lotReach`): a lot is paved
+  level with the road, and the big one at the pass drops 50 m down the hill at its far end.
+- Landmark: Refugio Cumbres at the pass. The Virgen de las Nieves shrine and the Cristo Montañero
+  cross stand too far off the track (98 m and 54 m; the limit is 30 m).
+- Scenery: `mediterranean` ground (dry grass) with grey rock, Scots pine to about 1,950 m, low bushes
+  above (`sceneryNote`). The road is drawn 7.6 m wide like every road; the real track is narrower.
 
 ## Corners: no elbows
 

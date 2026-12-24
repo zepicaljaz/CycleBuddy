@@ -1,0 +1,15 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 5219.8,
+   "to": 5228.4,
+   "osm": [
+    1252562331
+   ],
+   "name": "Carretera de Collado Villalba a Navacerrada",
+   "length": 9
+  }
+ ]
+}

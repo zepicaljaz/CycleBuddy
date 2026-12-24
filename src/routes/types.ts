@@ -50,6 +50,8 @@ export interface TreeHints {
 
 /** Rock faces beside the road (world/crags.ts). */
 export interface CragSpec {
+  /** Bare high-mountain rock: no ochre scars and no bushes on the faces. */
+  bare?: boolean;
   /**
    * Faces where the survey and the map say rock stands (scripts/real-track/crags.mjs, routes/real/crags.json):
    * from `from` metres along the route, on `side` (-1 left of travel, 1 right), a height every `step` metres.
@@ -58,6 +60,12 @@ export interface CragSpec {
   step?: number;
   /** Set places with rock, on both sides unless `side` says one: metres along the route, face height, gap from the asphalt, overhang. */
   gates?: { from: number; to: number; side?: -1 | 1; height: number; gap: number; overhang?: number; taper?: boolean; note?: string }[];
+}
+
+/** The upper end of a road closed to cars: asphalt `half` metres wide each side of the middle, dashed centre line, no edge lines. */
+export interface BikePath {
+  fromM: number;
+  half: number;
 }
 
 /** A stretch of one side of the road: metres along the route, side -1 left of travel, 1 right. */
@@ -91,6 +99,8 @@ export interface RoadFixes {
 export interface SceneryDef {
   /** The ground falls away from just past the verge as the real ground does, not from a wide flat shelf. */
   tightVerge?: boolean;
+  /** With `tightVerge`: between two legs of a hairpin the ground is never cut below its real slope (no level bench). */
+  naturalBanks?: boolean;
   /** Rock faces at the road's edge. */
   crags?: CragSpec;
   /** False: no generic cliff models or scree patches (the road has its own rock faces). */
@@ -179,6 +189,8 @@ export interface RealTownHouses {
   front: [number, number][];
   /** Houses behind: [metres from the middle, signed distance from the centre line]. */
   back: [number, number][];
+  /** Where the mapped church stands: [metres from the middle, side]. Omitted: near the middle, wherever it fits. */
+  church?: [number, 1 | -1];
 }
 
 /** Size and place of one height grid around a real road, in world metres. */
@@ -304,6 +316,8 @@ export interface TrackDef {
   hairpinCount?: number;
   /** Hairpin signs at their real places: [number, x, z], from the foot up. Overrides the bend finder. */
   hairpinSigns?: [number, number, number][];
+  /** Stretches of concrete instead of asphalt, metres along the lap (the track up Bola del Mundo). */
+  concrete?: { from: number; to: number }[];
   /** Height grids (fine first) in a binary file under src/assets/terrain, loaded when the ride starts. */
   terrain?: { file: string; grids: DemGridInfo[]; cover?: TrackLandCover };
   /** Where the data comes from, for the credits. */
@@ -411,6 +425,8 @@ export interface RouteDef {
   track?: TrackDef;
   /** Tunnels, galleries, bridges and toll booths on this road. */
   works?: RoadWork[];
+  /** A real road that narrows to a bike path: from `fromM` metres up the road to its top (and back down). */
+  bikePath?: BikePath;
   /** Streets added on top of the villages the route already has. */
   extraTowns?: TownDef[];
   /** Roads the route meets or passes, drawn only (real routes). Replaces the generated side spurs. */

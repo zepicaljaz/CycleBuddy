@@ -1,0 +1,26 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 971.4,
+   "to": 1002.1,
+   "osm": [
+    267078935,
+    267078936
+   ],
+   "name": "Avenue du Comte Greyfié de Bellecombe",
+   "length": 31
+  },
+  {
+   "kind": "bridge",
+   "from": 10611.4,
+   "to": 10631.7,
+   "osm": [
+    43858326
+   ],
+   "name": "Route de Méribel",
+   "length": 20
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-import type { Biome, CragSpec, RoadFixes, RoadsideRun, RockTone, TreeHints } from '../types';
+import type { BikePath, Biome, CragSpec, RoadFixes, RoadsideRun, RockTone, TreeHints } from '../types';
 
 /**
  * A real, named climb. The profile is the published average gradient of each
@@ -65,6 +65,9 @@ export interface RealClimb {
   /** Rock faces, cliff models, bushy stretches, the arch under a knot, and barriers: see SceneryDef and RoadsideRun. */
   crags?: CragSpec;
   tightVerge?: boolean;
+  /** The road above here is a paved bike path, closed to cars. Source it in sceneryNote. */
+  bikePath?: BikePath;
+  naturalBanks?: boolean;
   cliffProps?: boolean;
   scrubSpans?: [number, number][];
   bushTint?: number;

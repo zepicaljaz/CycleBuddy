@@ -211,6 +211,16 @@ export class Traffic {
       add(((i + 0.5) / each) * route.length, 12 + rng() * 9, AGAINST_RIGHT + (rng() - 0.5) * 0.15, -1);
     }
 
+    // None start on a bike path: those are spread over the road that is open to them.
+    const closed = route.narrowSpan;
+    if (closed) {
+      const gone = closed.to - closed.from;
+      for (const c of this.cars) {
+        const s = (c.s / route.length) * (route.length - gone);
+        c.s = s < closed.from ? s : s + gone;
+      }
+    }
+
     const counts = new Map<CarKind, number>();
     for (const c of this.cars) counts.set(c.kind, (counts.get(c.kind) ?? 0) + 1);
     for (const kind of CAR_KINDS) {
@@ -233,6 +243,13 @@ export class Traffic {
     this.group.visible = on;
   }
 
+  /** A bike path is closed to cars: one that reaches it is on its way back down the same road. */
+  private turnBack(s: number, dir: 1 | -1): number {
+    const closed = this.route.narrowSpan;
+    if (!closed || s <= closed.from || s >= closed.to) return s;
+    return dir === 1 ? closed.to : closed.from;
+  }
+
   update(dt: number, riders: LaneUser[] = [], eye?: THREE.Vector3): void {
     if (!this.enabled) return;
     const route = this.route;
@@ -251,7 +268,7 @@ export class Traffic {
       const braking = want < car.speed - 0.25 || (car.speed < 0.5 && want < 0.5) ? 1 : 0;
       car.brake += (braking - car.brake) * Math.min(1, dt * (braking ? 12 : 4));
       car.lat += Math.max(-3.2 * dt, Math.min(3.2 * dt, target - car.lat));
-      car.s = route.wrap(car.s + car.dir * car.speed * dt);
+      car.s = route.wrap(this.turnBack(route.wrap(car.s + car.dir * car.speed * dt), car.dir));
       car.spin = (car.spin + (car.speed * dt) / car.spec.wheelR) % (Math.PI * 2);
     }
     this.draw(eye);

@@ -205,6 +205,8 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
   group.name = 'crags';
   const tuft = new THREE.IcosahedronGeometry(1, 0).getAttribute('position');
   const tint = new ChunkBuilder(field, route.def.seed);
+  // High bare rock (la Bonette): no ochre scars, nothing growing on it.
+  const bare = !!route.def.scenery.crags?.bare;
   const pal = paletteFor(field.scenery);
   const stone = new THREE.Color(), dark = new THREE.Color(), turf = new THREE.Color(), out3 = new THREE.Color();
   stone.setRGB(...(pal.rock as [number, number, number]));
@@ -231,7 +233,7 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
     /** Bare stone, `f` of the way up the face: streaked darker, the odd ochre scar, turning to ground at the top. */
     const rock = (i: number, r: number, f: number) => (x: number, y: number, z: number) => {
       out3.copy(stone).lerp(dark, wave(i / 4.1 + Math.floor(r / 2) * 23) * 0.8).multiplyScalar(0.92 + hash(i, r) * 0.16);
-      if (scars && wave(i / 3.7 + Math.floor(r / 3) * 17) > 0.8) out3.lerp(OCHRE, 0.55);
+      if (scars && !bare && wave(i / 3.7 + Math.floor(r / 3) * 17) > 0.8) out3.lerp(OCHRE, 0.55);
       return out3.lerp(groundColour(turf, x, y, z, 0.8), smoothstep(0.62, 0.95, f));
     };
     // As the terrain paints itself: one shade of its own jitter to a patch about its polygons' size.
@@ -305,6 +307,7 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
         tri(flip ? a : b, c, d, out, paint(r + 1));
       }
       // Rosemary, mastic and dry grass on the brow and the odd ledge.
+      if (bare) continue;
       if (hash(i, 40) < 0.35) bush(rings[q][crest], 0.4 + hash(i, 41) * 0.6, TUFT[Math.floor(hash(i, 42) * TUFT.length)]);
       if (hash(i, 43) < 0.14) bush(rings[q][2 + Math.floor(hash(i, 46) * 4)], 0.3 + hash(i, 44) * 0.3, TUFT[Math.floor(hash(i, 45) * TUFT.length)]);
     }

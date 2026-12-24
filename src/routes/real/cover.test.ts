@@ -32,8 +32,11 @@ const ROADS = [
   'madeleine-la-chambre',
   'tre-cime-misurina',
   'gamoniteiro-pola-de-lena',
+  'loze-brides-les-bains',
+  'bola-del-mundo-navacerrada',
   'zoncolan-ovaro',
   'mangart-log-pod-mangartom',
+  'bonette-jausiers',
 ];
 
 const TRACKS = import.meta.glob('./tracks/*.json', { eager: true, import: 'default' }) as Record<string, Track>;

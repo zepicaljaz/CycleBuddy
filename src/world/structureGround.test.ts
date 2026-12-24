@@ -24,7 +24,7 @@ function realField(id: string): { route: Route; field: TerrainField } {
   return { route, field: new TerrainField({ x: route.x, z: route.z, y: route.y, seed: def.seed, scenery: def.scenery, dem, ...workInput(route) }) };
 }
 
-const ROADS = ['mangart-log-pod-mangartom', 'giau-selva', 'stelvio-prato', 'gavia-ponte-di-legno', 'alpe-dhuez-bourg-doisans', 'madeleine-la-chambre', 'covadonga-cangas', 'zoncolan-ovaro', 'furka-oberwald'];
+const ROADS = ['mangart-log-pod-mangartom', 'giau-selva', 'stelvio-prato', 'gavia-ponte-di-legno', 'alpe-dhuez-bourg-doisans', 'madeleine-la-chambre', 'covadonga-cangas', 'zoncolan-ovaro', 'bonette-jausiers', 'furka-oberwald'];
 
 describe('ground over tunnels and galleries', () => {
   for (const id of ROADS) {

@@ -17,9 +17,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
  * `set`: rock seen on the real road where the survey shows none (side -1 left of travel).
  * `clear`: no rock there on the real road, whatever the survey says.
  */
-const CONFIGS = { 'sa-calobra': { climb: 10030, lidar: 'ign-es', rise: 4.1, mid: { from: 2500, to: 8500, rise: 3.1 }, set: [{ from: 3450, to: 3580, side: -1 }], clear: [{ from: 3585, to: 3680, side: -1 }, { from: 7210, to: 7340, side: 1 }], credit: 'MDT05 © Instituto Geográfico Nacional (CC BY 4.0)' },
+const CONFIGS = { 'sa-calobra': { climb: 10030, lidar: 'ign-es', rise: 4.1, mid: { from: 2500, to: 8500, rise: 3.1 }, set: [{ from: 3450, to: 3580, side: -1 }], clear: [{ from: 3585, to: 3680, side: -1 }, { from: 7210, to: 7340, side: 1 }] },
+  // La Bonette: the same strict rule all the way up, and only where the ground behind is bare rock,
+  // scree or a mapped cliff (`bare`): a cut bank under grass or larches stays a bank.
+  'bonette-jausiers': { climb: 23275, lidar: 'ign-fr-grid', rise: 4.1, mid: { from: 0, to: 0, rise: 4.1 }, set: [], clear: [], bare: true },
   // Granite cut for the road: the 2 m survey shows every face itself.
-  'furka-oberwald': { climb: 17200, lidar: 'swiss-2', rise: 4.1, mid: { from: 0, to: 0, rise: 4.1 }, set: [], clear: [{ from: 14470, to: 14620, side: -1 }], credit: 'swissALTI3D ©swisstopo' } };
+  'furka-oberwald': { climb: 17200, lidar: 'swiss-2', rise: 4.1, mid: { from: 0, to: 0, rise: 4.1 }, set: [], clear: [{ from: 14470, to: 14620, side: -1 }] },
+};
+const SOURCE = { 'ign-es': 'MDT05 © Instituto Geográfico Nacional (CC BY 4.0)', 'ign-fr-grid': 'IGN RGE ALTI (Licence Ouverte 2.0)', 'swiss-2': 'swissALTI3D ©swisstopo' };
 const id = process.argv[2];
 const cfg = CONFIGS[id];
 if (!cfg) throw new Error(`unknown road ${id}; one of ${Object.keys(CONFIGS)}`);
@@ -91,6 +96,18 @@ const smooth = (a, n) => a.map((_, i) => {
   }
   return sum / w;
 });
+/** Bare ground (rock, scree, cliff) in the land-cover grid within 20 m behind the verge. */
+const grid = t.terrain.grids[0];
+const cover = cfg.bare ? fs.readFileSync(path.join(ROOT, `src/assets/terrain/${id}.cover.bin`)) : null;
+const isBare = (p, side) => {
+  if (!cover) return true;
+  let n = 0;
+  for (const lat of [8, 14, 20]) {
+    const i = Math.round((p.x - p.tz * side * lat - grid.x0) / grid.cell), j = Math.round((p.z + p.tx * side * lat - grid.z0) / grid.cell);
+    if ([4, 5, 6].includes(cover[j * grid.w + i])) n++;
+  }
+  return n >= 2;
+};
 const faces = [];
 let covered = 0;
 for (const side of [-1, 1]) {
@@ -102,7 +119,7 @@ for (const side of [-1, 1]) {
     // A set stretch: 3.5 to 7 m, uneven along the road, or the slope's own height if that is more.
     const set = cfg.set.some((q) => q.side === side && r.s >= q.from && r.s <= q.to);
     const own = set ? 5.2 + 1.3 * Math.sin(r.s / 37) + 0.6 * Math.sin(r.s / 13) : 0;
-    if (!set && (inside(i, side) || r8 < (mapped ? Math.min(2, need) : need))) return 0;
+    if (!set && ((!mapped && !isBare(st[i], side)) || inside(i, side) || r8 < (mapped ? Math.min(2, need) : need))) return 0;
     return Math.max(own, mapped ? clamp(Math.max(r11, r16 * 0.75) * 1.1, 4, 15) : clamp(r11 * 1.15, 3.5, 12));
   });
   // A short break in a face is bridged; then the line is eased along the road.
@@ -131,7 +148,7 @@ for (const side of [-1, 1]) {
 faces.sort((a, b) => a.from - b.from || a.side - b.side);
 const file = 'src/routes/real/crags.json';
 const all = fs.existsSync(path.join(ROOT, file)) ? read(file) : {};
-all[id] = { source: cfg.credit + '; cliffs © OpenStreetMap contributors (ODbL).', step: STEP, faces };
+all[id] = { source: SOURCE[cfg.lidar] + '; cliffs © OpenStreetMap contributors (ODbL).', step: STEP, faces };
 fs.writeFileSync(path.join(ROOT, file), JSON.stringify(all) + '\n');
 const tall = faces.flatMap((f) => f.h).sort((a, b) => a - b);
 console.log(`${id}: ${faces.length} faces, ${(covered / 1000).toFixed(2)} km of side faced (of ${((2 * cfg.climb) / 1000).toFixed(1)} km), height median ${tall[tall.length >> 1]}, 90 % ${tall[(tall.length * 0.9) | 0]}, max ${tall[tall.length - 1]}`);

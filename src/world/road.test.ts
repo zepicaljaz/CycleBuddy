@@ -5,7 +5,7 @@ import { ensureAllTracks, hasRealRoad, realClimbRoute } from '../routes/real/bui
 import { REAL_CLIMBS } from '../routes/real/data';
 import { excerptRoute, getRoute, Route, ROUTE_DS } from '../routes/route';
 import { isBigClimb, paintAt, placeRoadPaint, planRoadPaint } from './climbs';
-import { buildRoad, ON_ROAD_DEPTH, ROAD_DEPTH, roadPatch, shoulderReach } from './road';
+import { buildRoad, ON_ROAD_DEPTH, ROAD_DEPTH, roadPatch, roadPoint, shoulderReach } from './road';
 import { ROAD_HALF_WIDTH } from './terrainField';
 
 // Real-road tracks load on demand in the game (routes/real/build.ts); these tests build them synchronously.
@@ -16,7 +16,7 @@ const roads = REAL_CLIMBS.filter((c) => hasRealRoad(c.id)).map((c) => ({ id: c.i
 /** Lanes to test: away from the strip edges, where a point is on two triangles at once. */
 const LANES = [-3.1, -1.8, -0.6, 0.6, 1.8, 3.1];
 
-const PAINT = { asphalt: 0x6a6866, asphaltAlt: 0x666462, line: 0xe9e6dc };
+const PAINT = { asphalt: 0x6a6866, asphaltAlt: 0x666462, line: 0xe9e6dc, concrete: 0xbda58e, concreteAlt: 0xb69e87 };
 
 interface Layer {
   y: number;
@@ -94,8 +94,10 @@ function coverage(route: Route, layers: ReturnType<typeof surface>, from: number
   let twice = 0;
   // An odd step, so no point falls on a seam between two segments.
   for (let s = from + 0.137; s < to; s += 3.0973) {
+    // On a bike path the lanes lie closer together, like its asphalt.
+    const k = route.halfWidth(Math.floor(route.wrap(s) / ROUTE_DS)) / ROAD_HALF_WIDTH;
     for (const lat of LANES) {
-      const p = route.place(s, lat);
+      const p = route.place(s, lat * k);
       const found = layers(p.x, p.z, p.y).length;
       n++;
       if (!found) none++;
@@ -148,7 +150,8 @@ describe('a real road is drawn once', () => {
         // one-way loop at the hut (`loopBack`): 331 m back plus the 198 m of road above where
         // it rejoins are ridden once, so half of those 529 m more is not retraced. Mangart's
         // one-way ring round the saddle: 994 m up to the top and 699 m back down, 1,692 m.
-        const realLoop = id === 'tre-cime-misurina' ? 529 / 2 : id === 'mangart-log-pod-mangartom' ? 1692 / 2 : 0;
+        // La Bonette's one-way ring round the Cime: 1,078 m up and 876 m back to the col, 1,954 m.
+        const realLoop = id === 'tre-cime-misurina' ? 529 / 2 : id === 'mangart-log-pod-mangartom' ? 1692 / 2 : id === 'bonette-jausiers' ? 1954 / 2 : 0;
         expect(retraced * ROUTE_DS).toBeGreaterThan(route.length / 2 - 300 - realLoop);
         expect(off).toBeLessThan(0.002);
         expect(near).toBeGreaterThan(1.3);
@@ -233,7 +236,8 @@ describe('a real road is drawn once', () => {
                 if (gap < 0) buried -= flat;
               }
             }
-            expect(area, 'the whole word is painted').toBeCloseTo(paint.length * paint.width, 3);
+            // roadPatch leaves out a sliver under 1e-4 of a 4 m segment: up to 0.4 mm of the word at each end.
+            expect(Math.abs(area - paint.length * paint.width), 'the whole word is painted').toBeLessThan(5e-4 + 2 * 4e-4 * paint.width);
             if (buried > area * 0.03) hidden++;
           }
         }
@@ -269,7 +273,9 @@ describe('names where they can be read', () => {
                 flat += Math.abs((b.s - a.s) * (c.lat - a.lat) - (b.lat - a.lat) * (c.s - a.s)) / 2;
               }
               // A sliver says nothing about how the letters look.
-              if (flat > 0.2) tightest = Math.min(tightest, drawn / flat);
+              // On a bike path every word is as narrow as the path: only the bend's own squeeze counts.
+              const path = route.halfWidth(Math.floor(route.wrap(at.s) / ROUTE_DS)) / ROAD_HALF_WIDTH;
+              if (flat > 0.2) tightest = Math.min(tightest, drawn / flat / path);
             }
           });
         }
@@ -317,5 +323,21 @@ describe('other ways round a real road', () => {
   it('leaves generated loops as they were', () => {
     const loop = new Route(ROUTES.find((r) => r.id === 'alpine')!);
     expect(loop.retraceOf).toBeNull();
+  });
+});
+
+describe('a bike path', () => {
+  const route = getRoute(realClimbRoute(REAL_CLIMBS.find((c) => c.id === 'loze-brides-les-bains')!));
+  const out = (s: number, lat: number) => {
+    const p = roadPoint(route, s, lat);
+    const m = roadPoint(route, s, 0);
+    return Math.hypot(p[0] - m[0], p[2] - m[2]);
+  };
+
+  it('draws the asphalt 4 m wide, and the full road below it', () => {
+    for (const side of [-1, 1]) {
+      expect(out(18000, side * ROAD_HALF_WIDTH)).toBeCloseTo(2, 1);
+      expect(out(8000, side * ROAD_HALF_WIDTH)).toBeCloseTo(ROAD_HALF_WIDTH, 1);
+    }
   });
 });

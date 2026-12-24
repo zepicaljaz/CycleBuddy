@@ -33,8 +33,9 @@ const ENDPOINTS = [
  */
 // Huts get 180 m rather than a strict 150: Tičarjev dom (Vršič), Refuge du Galibier and
 // Rifugio Garibaldi (Stelvio) are the huts at the top and stand 158-170 m from the centre line.
-const TRACKS = ['vrsic-kranjska-gora', 'galibier-valloire', 'stelvio-prato', 'giau-selva', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina', 'mangart-log-pod-mangartom', 'mortirolo-mazzo', 'zoncolan-ovaro', 'sa-calobra', 'furka-oberwald'];
-const MAX_DIST = { chapel: 250, hut: 180, shrine: 30 };
+const TRACKS = ['vrsic-kranjska-gora', 'galibier-valloire', 'stelvio-prato', 'giau-selva', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina', 'mangart-log-pod-mangartom', 'mortirolo-mazzo', 'zoncolan-ovaro', 'sa-calobra', 'bonette-jausiers', 'furka-oberwald', 'bola-del-mundo-navacerrada'];
+// Bunkers are low; past 100 m they are lost in the scree. The Restefond barracks stand at the road.
+const MAX_DIST = { chapel: 250, hut: 180, shrine: 30, barracks: 60, bunker: 100 };
 
 function classify(tags) {
   const name = tags.name ?? '';
@@ -42,11 +43,13 @@ function classify(tags) {
   if (tags.historic === 'wayside_shrine' || tags.historic === 'wayside_cross') return 'shrine';
   // Unnamed huts are mostly imported sheds and shelters (fixme on Giau); only named ones.
   if ((tags.tourism === 'alpine_hut' || tags.tourism === 'wilderness_hut') && name) return 'hut';
+  if (tags.building && tags.historic === 'ruins' && /caserne/i.test(name)) return 'barracks';
+  if (tags.building === 'bunker' || (tags.building && (tags.military === 'bunker' || name === 'Blockhouse'))) return 'bunker';
   // Kiosks and gift shops are mapped as building=hut too; they are not mountain huts.
   if (tags.shop) return null;
   // A restaurant counts as a hut only when it is named like a mountain hut (dom, koča,
   // rifugio, refuge, Hütte...): a pizzeria in a village is not a refuge.
-  if (tags.amenity === 'restaurant' && /(^|\s)(dom|koča|koca|rifugio|refuge|hütte|baita|chalet)(\s|$)/i.test(name)) return 'hut';
+  if (tags.amenity === 'restaurant' && /(^|\s)(dom|koča|koca|rifugio|refuge|hütte|baita|chalet|halte)(\s|$)/i.test(name)) return 'hut';
   return null;
 }
 
@@ -118,7 +121,7 @@ for (const id of TRACKS) {
     const a = toLL(Math.min(...track.x) - pad, Math.max(...track.z) + pad);
     const b = toLL(Math.max(...track.x) + pad, Math.min(...track.z) - pad);
     const bb = `${a.lat.toFixed(5)},${a.lon.toFixed(5)},${b.lat.toFixed(5)},${b.lon.toFixed(5)}`;
-    const q = `[out:json][timeout:60];(nwr["tourism"~"^(alpine_hut|wilderness_hut)$"](${bb});nwr["building"="hut"]["name"](${bb});nwr["amenity"="restaurant"](${bb});nwr["historic"~"^(wayside_shrine|wayside_cross)$"](${bb});nwr["name"~"Ruska kapelica"](${bb}););out tags geom;`;
+    const q = `[out:json][timeout:60];(nwr["tourism"~"^(alpine_hut|wilderness_hut)$"](${bb});nwr["building"="hut"]["name"](${bb});nwr["amenity"="restaurant"](${bb});nwr["historic"~"^(wayside_shrine|wayside_cross)$"](${bb});nwr["name"~"Ruska kapelica"](${bb});way["building"="bunker"](${bb});way["building"]["military"](${bb});way["building"]["name"="Blockhouse"](${bb});way["building"]["historic"="ruins"](${bb}););out tags geom;`;
     const json = await overpass(q);
     fs.writeFileSync(cache, JSON.stringify({ query: q, osm3s: json.osm3s, elements: json.elements }, null, 1) + '\n');
     console.log(`${id}: fetched ${json.elements.length} elements`);
@@ -159,7 +162,7 @@ for (const id of TRACKS) {
     if (!keep) continue;
     list.push({
       kind,
-      name: tags.name ?? (tags.historic === 'wayside_cross' ? 'Wayside cross' : 'Wayside shrine'),
+      name: tags.name ?? (kind === 'bunker' ? 'Bunker' : tags.historic === 'wayside_cross' ? 'Wayside cross' : 'Wayside shrine'),
       osm: `${el.type}/${el.id}`,
       ...(tags.historic === 'wayside_cross' ? { cross: true } : {}),
       lat: +lat.toFixed(7),

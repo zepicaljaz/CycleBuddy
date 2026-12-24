@@ -42,6 +42,23 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   shape within each published kilometre and the ground within 2 km of the road from MDT05 5 m,
   © Instituto Geográfico Nacional de España (CNIG), CC BY 4.0. Profile read from the
   altimetrias.net chart, checked against altigraphs.com.
+- **Cime de la Bonette** (`tracks/bonette-jausiers.json`, its `.bin`, `objects/bonette-jausiers.json`): the
+  road, streams, lake, car parks, villages, bridges, barracks, bunkers and power line from Jausiers,
+  © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*bonette*`). The road's shape within each
+  published kilometre, the ring round the Cime, the ground within 1.5 km of the road and the rock
+  beside it from RGE ALTI, © IGN, Licence Ouverte 2.0. The profile's sources are in `climbs.json`.
+- **Col de la Loze** (`tracks/loze-brides-les-bains.json`, its `.bin`, `objects/`, `towns/`): the road,
+  bike path, streams, car parks, buildings, churches, bridges, ski lifts and power lines from
+  Brides-les-Bains © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*loze*`). The road's shape
+  within each published kilometre and the ground within 2 km of the road from RGE ALTI, © IGN,
+  Licence Ouverte 2.0. Profile read from the cols-cyclisme chart.
+- **Bola del Mundo** (`tracks/bola-del-mundo-navacerrada.json`, its `.bin`, `towns/`, `objects/`): the
+  road, car parks, reservoirs, houses, ski lifts, power lines, railway and the summit station's
+  outlines, © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*bola-del-mundo*`). The road's
+  shape within each published kilometre, the road before the climb and the ground within 2 km from
+  MDT05 5 m, © Instituto Geográfico Nacional de España (CNIG), CC BY 4.0. Profile read from the
+  altimetrias.net chart. The summit station's shapes and colours were modelled after photographs on
+  Wikimedia Commons ("Antenas de la Bola del Mundo"); no photograph is used in the game.
 - **Furkapass from Oberwald** (`tracks/furka-oberwald.json`, its `.bin`, `crags.json`,
   `src/world/belvedereRock.json`): road line, towns, streams, car parks, bridges and the tunnel
   © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*furka*`). Road heights and

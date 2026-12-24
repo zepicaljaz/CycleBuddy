@@ -4,6 +4,8 @@
 // are carried straight by the caller.
 //
 //   ign-fr  IGN RGE ALTI (1 m), Géoplateforme altimetry service, points. Licence Ouverte 2.0.
+//   ign-fr-grid  the same RGE ALTI model as tiles for whole height grids: Géoplateforme WMS, raw
+//           32-bit floats, 0.01° tiles at about 4 m, cached in data/dem-cache/ign-fr-grid.
 //   ign-es  IGN/CNIG MDT05 (5 m), WCS 2.0 servicios.idee.es/wcs-inspire/mdt, 0.01° ArcGrid
 //           tiles in lat/lon, cached in data/dem-cache/ign-es. CC BY 4.0 (scne.es / IGN).
 //   rl-it   Regione Lombardia DTM 5x5 (2015), ArcGIS ImageServer getSamples, points.
@@ -44,6 +46,47 @@ async function ignFr(pts) {
   }
   return Float64Array.from(z);
 }
+
+/** RGE ALTI as raw float tiles: thousands of points at a time, where the point service is slow. */
+async function ignFrGrid(pts, cacheDir) {
+  const dir = path.join(cacheDir, 'ign-fr-grid');
+  fs.mkdirSync(dir, { recursive: true });
+  // One pixel of overlap on each side, so a point near a tile's edge still has four neighbours.
+  const T = 0.01, W = 200, H = 278, sx = T / W, sy = T / H;
+  const keyOf = ([lon, lat]) => `${Math.floor(lat / T)}_${Math.floor(lon / T)}`;
+  const load = async (key) => {
+    const file = path.join(dir, `${key}.bil`);
+    const bytes = (W + 2) * (H + 2) * 4;
+    if (!fs.existsSync(file)) {
+      const [ty, tx] = key.split('_').map(Number);
+      const box = [ty * T - sy, tx * T - sx, (ty + 1) * T + sy, (tx + 1) * T + sx].map((v) => v.toFixed(7)).join(',');
+      const url = 'https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES&STYLES=&CRS=EPSG:4326'
+        + `&BBOX=${box}&WIDTH=${W + 2}&HEIGHT=${H + 2}&FORMAT=${encodeURIComponent('image/x-bil;bits=32')}`;
+      let buf = null;
+      for (let k = 0; k < 6 && !buf; k++) {
+        try { const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(30000) }); const b = Buffer.from(await r.arrayBuffer()); if (r.ok && b.length === bytes) buf = b; } catch { /* retry */ }
+        if (!buf) await wait(2000 + 2000 * k);
+      }
+      if (!buf) throw new Error('RGE ALTI tiles did not answer; try again later');
+      fs.writeFileSync(file, buf);
+    }
+    const b = fs.readFileSync(file);
+    return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  };
+  const keys = [...new Set(pts.map(keyOf))].filter((k) => !frTiles.has(k));
+  // Four at a time: quick, and light on a public server.
+  await Promise.all([0, 1, 2, 3].map(async (n) => { for (let i = n; i < keys.length; i += 4) frTiles.set(keys[i], await load(keys[i])); }));
+  return Float64Array.from(pts, (p) => {
+    const g = frTiles.get(keyOf(p));
+    const fx = (p[0] - Math.floor(p[0] / T) * T) / sx + 0.5, fy = ((Math.floor(p[1] / T) + 1) * T - p[1]) / sy + 0.5;
+    const c = Math.max(0, Math.min(W, Math.floor(fx))), r = Math.max(0, Math.min(H, Math.floor(fy))), tx = fx - c, ty = fy - r;
+    const at = (a, b) => g[b * (W + 2) + a];
+    const q = [at(c, r), at(c + 1, r), at(c, r + 1), at(c + 1, r + 1)];
+    // No data (outside France) comes as a large negative number or 0.
+    return q.some((v) => !(v > -100) || v === 0) ? NaN : (q[0] * (1 - tx) + q[1] * tx) * (1 - ty) + (q[2] * (1 - tx) + q[3] * tx) * ty;
+  });
+}
+const frTiles = new Map();
 
 function parseAsc(text) {
   const at = text.indexOf('ncols');
@@ -348,6 +391,7 @@ export const ROAD_HEIGHT_SOURCES = {
   'ahn-nl': { name: 'AHN DTM 0.5 m', credit: 'AHN, Rijkswaterstaat (CC0)', get: wcsTiff('ahn-nl', 'https://service.pdok.nl/rws/ahn/wcs/v1_0', 'dtm_05m'), cache: 'tiles' },
   'ea-uk': { name: 'Environment Agency LiDAR composite DTM 1 m', credit: 'Environment Agency LiDAR, © Environment Agency (Open Government Licence v3.0)', get: wcsTiff('ea-uk', 'https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wcs', '13787b9a-26a4-4775-8523-806d13af58fc__Lidar_Composite_Elevation_DTM_1m'), cache: 'tiles' },
   'ign-fr': { name: 'IGN RGE ALTI 1 m', credit: 'IGN RGE ALTI (Licence Ouverte 2.0)', get: ignFr, cache: 'points' },
+  'ign-fr-grid': { name: 'IGN RGE ALTI 1 m, tiles', credit: 'IGN RGE ALTI (Licence Ouverte 2.0)', get: ignFrGrid, cache: 'tiles' },
   'rl-it': { name: 'Regione Lombardia DTM 5x5', credit: 'DTM 5x5 © Regione Lombardia', get: imageServer('https://www.cartografia.servizirl.it/arcgis2/rest/services/BaseMap/DTM5_RL_img/ImageServer'), cache: 'points' },
   'usgs-3dep': { name: 'USGS 3DEP (1 m where flown)', credit: 'USGS 3D Elevation Program (public domain)', get: imageServer('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer'), cache: 'points' },
   'ign-es': { name: 'IGN-ES MDT05 5 m', credit: 'MDT05 © Instituto Geográfico Nacional (CC BY 4.0)', get: ignEs, cache: 'tiles' },

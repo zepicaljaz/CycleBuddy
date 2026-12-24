@@ -32,6 +32,8 @@ const ROADS: Record<string, readonly WallStone[]> = {
   'krvavec-cerklje': ['limestone', 'mossy', 'grey'],
   'zoncolan-ovaro': ['limestone', 'grey', 'grey'], // Carnic Alps limestone and dolomite
   'sa-calobra': ['cream', 'limestone', 'ochre'],
+  'bonette-jausiers': ['grey', 'slate', 'grey'], // Annot sandstone and dark schist
+  'bola-del-mundo-navacerrada': ['granite', 'granite', 'grey'], // granite and gneiss of the Guadarrama
   'furka-oberwald': ['granite', 'grey', 'granite'], // Aare massif granite and gneiss
   // Generated worlds.
   riviera: ['cream', 'ochre'],

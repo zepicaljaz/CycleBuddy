@@ -54,6 +54,8 @@ describe('real road climbs', () => {
     expect(roads.map((c) => c.id).sort()).toEqual([
       'alpe-dhuez-bourg-doisans',
       'angliru-la-vega',
+      'bola-del-mundo-navacerrada',
+      'bonette-jausiers',
       'covadonga-cangas',
       'furka-oberwald',
       'galibier-valloire',
@@ -61,6 +63,7 @@ describe('real road climbs', () => {
       'gavia-ponte-di-legno',
       'giau-selva',
       'krvavec-cerklje',
+      'loze-brides-les-bains',
       'madeleine-la-chambre',
       'mangart-log-pod-mangartom',
       'mortirolo-mazzo',
