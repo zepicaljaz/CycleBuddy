@@ -16,6 +16,7 @@
 //   node scripts/real-track/build.mjs zoncolan
 //   node scripts/real-track/build.mjs calobra
 //   node scripts/real-track/build.mjs bonette
+//   node scripts/real-track/build.mjs loze
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -60,6 +61,48 @@ const CONFIGS = {
       { name: 'Pola de Lena', fromM: 0, toM: 700 },
       { name: 'Palaciós', fromM: 1350, toM: 1700 },
       { name: 'Piedracea', fromM: 1850, toM: 2250 },
+    ],
+  },
+  loze: {
+    id: 'loze-brides-les-bains',
+    climbId: 'loze-brides-les-bains',
+    // D 90c out of Brides-les-Bains, D 90 through Les Allues to Méribel, Route de l'Agentila and
+    // Route de l'Altiport (the two-way streets; Rue des Glaciers is one-way downhill), then the
+    // paved bike path "Route du Col de la Loze" to the top. Fetched from Overpass, 24 Dec 2026,
+    // ways sliced to the ride. 22.5 km on the map against 22.44 published.
+    osm: 'data/osm/loze-road.json',
+    places: 'data/osm/loze-places.json',
+    // The two rivers: the Doron de Bozel in Brides and the Doron des Allues, crossed at 10.6 km.
+    streams: 'data/osm/loze-streams.json',
+    streamReach: 400,
+    // Avenue du Comte Greyfié de Bellecombe where it stands at 589 m, the chart's first height.
+    from: { lat: 45.4518398, lon: 6.5662001 },
+    // OSM node 262903346, mountain_pass, ele 2304.
+    to: { lat: 45.4076192, lon: 6.6026454 },
+    climbStart: { lat: 45.4518398, lon: 6.5662001 },
+    summit: { lat: 45.4076192, lon: 6.6026454 },
+    startElevation: 589,
+    summitElevation: 2304,
+    // The bike path goes from flat to 20 % and back inside a few hundred metres: the road's shape
+    // inside each published kilometre is IGN's survey. The height at every kilometre stays as
+    // published, no slope is over the chart's 20 %.
+    lidar: { source: 'ign-fr-grid', dev: 14, max: 20 },
+    fine: { km: 2, cell: 10, lidar: 'ign-fr-grid' },
+    minRadius: 0,
+    balloonAtEnd: true,
+    lotMaxDistance: 25,
+    lotMaxSpread: 5,
+    // No published numbered series. Signs count up from the foot, on the sharp bends only.
+    hairpins: 'up',
+    // Metres from the valley end, where OpenStreetMap has houses along the road.
+    towns: [
+      { name: 'Brides-les-Bains', fromM: 0, toM: 450 },
+      { name: 'Les Allues', fromM: 6250, toM: 7400 },
+      { name: 'Vanthier', fromM: 8150, toM: 8500 },
+      { name: 'Chandon', fromM: 8700, toM: 9200 },
+      { name: 'Nantgerel', fromM: 9700, toM: 9980 },
+      { name: 'Le Raffort', fromM: 10080, toM: 10550 },
+      { name: 'Méribel', fromM: 11450, toM: 15250 },
     ],
   },
   vrsic: {

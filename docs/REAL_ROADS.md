@@ -271,6 +271,48 @@ Built with `node scripts/real-track/build.mjs zoncolan`. Same rules as Vršič, 
 - Scenery: forest to about 1,800 m, ski pastures, grey limestone (`sceneryNote`). The road is
   drawn 7.6 m wide like every road; the real one is much narrower.
 
+## Col de la Loze from Brides-les-Bains
+
+Built with `node scripts/real-track/build.mjs loze`. Same rules as Vršič, with these choices:
+
+- **Line:** D 90c out of Brides-les-Bains, the bridge over the D 915, the D 90 through Les Allues,
+  Vanthier, Chandon, Nantgerel and Le Raffort, the bridge over the Doron des Allues, Méribel by the Route
+  de l'Agentila and the Route de l'Altiport, then the Route du Belvédère and the bike path to the
+  col: 22.43 km on the map against the published 22.44 km. The way through Méribel follows the
+  one-way streets and was checked against a rider's published GPS track. Way ids:
+  `data/osm/loze-road.json`.
+- **Profile:** the cols-cyclisme chart, 589 to 2,304 m, every kilometre kept. The shape inside
+  each kilometre is IGN's RGE ALTI (`lidar`, source `ign-fr-grid`), held to 14 points from the
+  kilometre's average and to 20 %, the published maximum; 0.4 % of the metres are held. The two
+  agree within about 11 m at every kilometre.
+- **Ground:** a 10 m grid within 2 km of the road from the same model (`fine`), Terrain Tiles
+  at 100 m beyond. Built from 2 m tiles of the model; `ign-fr-grid` now reads it at about 4 m,
+  so a rebuild may move heights by centimetres.
+- **Up and down the same road.** The ride turns in a balloon at the col and at Brides.
+- **Bike path** (`bikePath` in climbs.json): from 15.41 km, where OpenStreetMap maps a paved
+  cycleway 4 m wide closed to cars. See "Bike paths" below.
+- **Water:** the Doron de Bozel and the Doron des Allues. Smaller streams are not drawn: most run
+  in pipes under the resort.
+- **No tunnel on the ride.** The Route du Belvédère's own tunnel passes under the path near 15.5 km
+  and is not drawn, nor is the D 915 under the first bridge.
+- **Lifts:** 55 mapped ski lifts and 6 power lines (`objects/loze-brides-les-bains.json`).
+- **Towns** from OpenStreetMap's buildings. The churches of Brides, Les Allues and Méribel
+  stand at their mapped place along the road (`CHURCHES` in `buildings.mjs`), the game's own model.
+  Small chapels are left out: the only chapel model is the Russian one on Vršič.
+- No hut or shrine is mapped close enough to the road, so it is not in `landmarks.mjs`.
+- Treeline 1,900 m, measured on the land-cover grid (`sceneryNote`).
+
+### Bike paths
+
+`bikePath: { fromM, half }` narrows a road from `fromM` metres to its top and back down
+(`Route.narrow`, `Route.halfWidth`). The flat bench under the road keeps its full 7.6 m, so the
+ground, walls, rails and trees around it are placed as on every road; only the drawing changes
+(`world/road.ts`): asphalt `half` metres each side, dashed centre line, no edge lines, a strip of
+gravel, then grass out to the shoulder. It tapers over 24 m. The race still runs on the full
+width: `Route.rideLat` moves the files in when a rider is drawn, so gaps between riders stay.
+Cars turn round where it begins (`world/traffic.ts`). Its tight bends are rounded with a smaller arc
+where the usual one would squeeze the road (`PATH_MIN_ARC` in `routes/roundCorners.ts`).
+
 ## Col du Galibier from Valloire
 
 Built with `node scripts/real-track/build.mjs galibier`. Same rules as Vršič, with these choices:

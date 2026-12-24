@@ -41,6 +41,7 @@ const ROADS = {
   'zoncolan-ovaro': ['data/osm/zoncolan-road.json'],
   'sa-calobra': ['data/osm/sa-calobra-road.json'],
   'bonette-jausiers': ['data/osm/bonette-road.json'],
+  'loze-brides-les-bains': ['data/osm/loze-road.json'],
 };
 
 /**

@@ -5,7 +5,7 @@ import { ensureAllTracks, hasRealRoad, realClimbRoute } from '../routes/real/bui
 import { REAL_CLIMBS } from '../routes/real/data';
 import { excerptRoute, getRoute, Route, ROUTE_DS } from '../routes/route';
 import { isBigClimb, paintAt, placeRoadPaint, planRoadPaint } from './climbs';
-import { buildRoad, ON_ROAD_DEPTH, ROAD_DEPTH, roadPatch, shoulderReach } from './road';
+import { buildRoad, ON_ROAD_DEPTH, ROAD_DEPTH, roadPatch, roadPoint, shoulderReach } from './road';
 import { ROAD_HALF_WIDTH } from './terrainField';
 
 // Real-road tracks load on demand in the game (routes/real/build.ts); these tests build them synchronously.
@@ -94,8 +94,10 @@ function coverage(route: Route, layers: ReturnType<typeof surface>, from: number
   let twice = 0;
   // An odd step, so no point falls on a seam between two segments.
   for (let s = from + 0.137; s < to; s += 3.0973) {
+    // On a bike path the lanes lie closer together, like its asphalt.
+    const k = route.halfWidth(Math.floor(route.wrap(s) / ROUTE_DS)) / ROAD_HALF_WIDTH;
     for (const lat of LANES) {
-      const p = route.place(s, lat);
+      const p = route.place(s, lat * k);
       const found = layers(p.x, p.z, p.y).length;
       n++;
       if (!found) none++;
@@ -271,7 +273,9 @@ describe('names where they can be read', () => {
                 flat += Math.abs((b.s - a.s) * (c.lat - a.lat) - (b.lat - a.lat) * (c.s - a.s)) / 2;
               }
               // A sliver says nothing about how the letters look.
-              if (flat > 0.2) tightest = Math.min(tightest, drawn / flat);
+              // On a bike path every word is as narrow as the path: only the bend's own squeeze counts.
+              const path = route.halfWidth(Math.floor(route.wrap(at.s) / ROUTE_DS)) / ROAD_HALF_WIDTH;
+              if (flat > 0.2) tightest = Math.min(tightest, drawn / flat / path);
             }
           });
         }
@@ -319,5 +323,21 @@ describe('other ways round a real road', () => {
   it('leaves generated loops as they were', () => {
     const loop = new Route(ROUTES.find((r) => r.id === 'alpine')!);
     expect(loop.retraceOf).toBeNull();
+  });
+});
+
+describe('a bike path', () => {
+  const route = getRoute(realClimbRoute(REAL_CLIMBS.find((c) => c.id === 'loze-brides-les-bains')!));
+  const out = (s: number, lat: number) => {
+    const p = roadPoint(route, s, lat);
+    const m = roadPoint(route, s, 0);
+    return Math.hypot(p[0] - m[0], p[2] - m[2]);
+  };
+
+  it('draws the asphalt 4 m wide, and the full road below it', () => {
+    for (const side of [-1, 1]) {
+      expect(out(18000, side * ROAD_HALF_WIDTH)).toBeCloseTo(2, 1);
+      expect(out(8000, side * ROAD_HALF_WIDTH)).toBeCloseTo(ROAD_HALF_WIDTH, 1);
+    }
   });
 });

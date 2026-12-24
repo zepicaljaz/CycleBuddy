@@ -823,7 +823,7 @@ export class App {
         const focusS = s.watchingFinish ? s.sim.finishLine : waiting ? s.sim.opts.startS : s.player.s;
         const spin = s.watchingFinish ? (s.sim.raceDir() > 0 ? Math.PI : 0) : s.sim.facingAngle();
         const ramp = trial ? { s: s.sim.opts.startS, dir: s.sim.raceDir() } : undefined;
-        world.update(dt, focusS, s.player.lat, poses, riders, spin, ramp);
+        world.update(dt, focusS, s.drawLat(s.player), poses, riders, spin, ramp);
         this.updateRiderTag(s, poses, world);
         this.updateSound(s, dt);
         this.hudTimer += dt;

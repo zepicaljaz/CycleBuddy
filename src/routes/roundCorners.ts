@@ -31,6 +31,8 @@ export const ROUND_MAX_TURN = (120 * Math.PI) / 180;
 export const KINK_LENGTH = 12;
 export const KINK_MAX_TURN = (165 * Math.PI) / 180;
 export const KINK_MAX_MOVE = 8;
+/** `minArc` for a bike path, which really bends this tightly: the shortest an arc may be, as a share of the road it replaces. */
+export const PATH_MIN_ARC = 0.68;
 
 const wrapAngle = (a: number): number => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
@@ -78,7 +80,7 @@ export interface RoundResult {
  * (`findRetraced`) marks the samples of a way down that will be laid onto the way up: a corner
  * touching one is left alone, since the way down takes the way up's shape.
  */
-export function roundCorners(x: Float32Array, z: Float32Array, ds: number, retraced?: Float32Array | null): RoundResult {
+export function roundCorners(x: Float32Array, z: Float32Array, ds: number, retraced?: Float32Array | null, minArc = 0): RoundResult {
   const n = x.length;
   if (n < 40) return { rounded: 0, moved: 0 };
   const x0 = Float32Array.from(x);
@@ -149,7 +151,10 @@ export function roundCorners(x: Float32Array, z: Float32Array, ds: number, retra
         if (d < best2) { best2 = d; i2 = k; }
       }
       // The mapped road must run onto the arc's ends, or the join is a step.
-      if (best1 < 0.6 + ds / 2 && best2 < 0.6 + ds / 2 && i2 - i1 >= 2) { fitted = true; break; }
+      // An arc much shorter than the road it replaces would squeeze its samples together (a rider
+      // slows down in it): then a smaller one, nearer the mapped bend.
+      const squeezed = R * Math.abs(theta) < minArc * (i2 - i1) * ds;
+      if (!squeezed && best1 < 0.6 + ds / 2 && best2 < 0.6 + ds / 2 && i2 - i1 >= 2) { fitted = true; break; }
     }
     if (!fitted) continue;
     // A way down laid onto the way up (retrace.ts) takes its shape from the way up: leave it be.

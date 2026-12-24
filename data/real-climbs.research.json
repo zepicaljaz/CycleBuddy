@@ -3937,6 +3937,175 @@
     "https://fr.wikipedia.org/wiki/Col_de_la_Bonette"
    ],
    "notes": "Heights and grades printed at every kilometre of the cols-cyclisme chart (173.svg). The chart is 24.0 km, the mapped road 23.35 km (22.27 km to the col); its km 22-23 piece is split at 2,715 m, the published height of the col, which build.mjs pins to the col's place on the map."
+  },
+  {
+   "id": "loze-brides-les-bains",
+   "name": "Col de la Loze",
+   "side": "Brides-les-Bains",
+   "country": "France",
+   "region": "Savoie (Auvergne-Rhône-Alpes)",
+   "length_km": 22.44,
+   "start_elevation_m": 589,
+   "summit_elevation_m": 2304,
+   "elevation_gain_m": 1715,
+   "total_ascent_m": 1715,
+   "avg_grade_pct": 7.6,
+   "max_grade_pct": 20,
+   "max_grade_note": "cols-cyclisme published max; The Inner Ring mentions a section at 22 %",
+   "hairpins": null,
+   "km_grades": [
+    5.5,
+    8.0,
+    8.0,
+    8.2,
+    8.4,
+    8.1,
+    6.0,
+    8.1,
+    5.4,
+    6.0,
+    3.8,
+    6.7,
+    7.1,
+    7.6,
+    6.1,
+    8.1,
+    8.7,
+    7.3,
+    11.3,
+    11.4,
+    7.7,
+    8.9,
+    11.6
+   ],
+   "last_km_length_km": 0.44,
+   "source_segments": [
+    [
+     0,
+     1,
+     5.5
+    ],
+    [
+     1,
+     2,
+     8.0
+    ],
+    [
+     2,
+     3,
+     8.0
+    ],
+    [
+     3,
+     4,
+     8.2
+    ],
+    [
+     4,
+     5,
+     8.4
+    ],
+    [
+     5,
+     6,
+     8.1
+    ],
+    [
+     6,
+     7,
+     6.0
+    ],
+    [
+     7,
+     8,
+     8.1
+    ],
+    [
+     8,
+     9,
+     5.4
+    ],
+    [
+     9,
+     10,
+     6.0
+    ],
+    [
+     10,
+     11,
+     3.8
+    ],
+    [
+     11,
+     12,
+     6.7
+    ],
+    [
+     12,
+     13,
+     7.1
+    ],
+    [
+     13,
+     14,
+     7.6
+    ],
+    [
+     14,
+     15,
+     6.1
+    ],
+    [
+     15,
+     16,
+     8.1
+    ],
+    [
+     16,
+     17,
+     8.7
+    ],
+    [
+     17,
+     18,
+     7.3
+    ],
+    [
+     18,
+     19,
+     11.3
+    ],
+    [
+     19,
+     20,
+     11.4
+    ],
+    [
+     20,
+     21,
+     7.7
+    ],
+    [
+     21,
+     22,
+     8.9
+    ],
+    [
+     22,
+     22.44,
+     11.6
+    ]
+   ],
+   "description": "From the spa town of Brides-les-Bains the D 90 climbs through Les Allues to Méribel. Above the resort the cars stop: the last 7 km are a narrow paved bike path over the ski slopes, flat for a moment and then at 15-20 %, up to 2,304 m.",
+   "famous_for": "The Tour's hardest modern summit: a bike path of 20 % ramps, first raced in 2020",
+   "sources": [
+    "https://www.cols-cyclisme.com/vanoise/france/col-de-la-loze-depuis-brides-les-bains-via-meribel-c3612.htm",
+    "https://profils.cols-cyclisme.com/3612.svg",
+    "https://en.routedesgrandesalpes.com/grands-cols/col-de-la-loze",
+    "https://inrng.com/2019/10/roads-to-ride-col-de-la-loze",
+    "https://cyclingup.eu/english/France_Alps/Col_de_la_Loze-west.php"
+   ],
+   "notes": "Heights at every kilometre read from the text of the cols-cyclisme drawing: 589, 644, 724, 804, 886, 970, 1051, 1111, 1192, 1246, 1306, 1344, 1411, 1482, 1558, 1619, 1700, 1787, 1860, 1973, 2087, 2164, 2253, 2304 m. The Route des Grandes Alpes chart (from Moûtiers) and CyclingUp agree within a point on the stretches they share. The road's heights in IGN RGE ALTI are within 11 m of the drawing at every kilometre."
   }
  ],
  "stages": [

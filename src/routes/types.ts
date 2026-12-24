@@ -62,6 +62,12 @@ export interface CragSpec {
   gates?: { from: number; to: number; side?: -1 | 1; height: number; gap: number; overhang?: number; taper?: boolean; note?: string }[];
 }
 
+/** The upper end of a road closed to cars: asphalt `half` metres wide each side of the middle, dashed centre line, no edge lines. */
+export interface BikePath {
+  fromM: number;
+  half: number;
+}
+
 /** A stretch of one side of the road: metres along the route, side -1 left of travel, 1 right. */
 export interface RoadSpan {
   from: number;
@@ -175,6 +181,8 @@ export interface RealTownHouses {
   front: [number, number][];
   /** Houses behind: [metres from the middle, signed distance from the centre line]. */
   back: [number, number][];
+  /** Where the mapped church stands: [metres from the middle, side]. Omitted: near the middle, wherever it fits. */
+  church?: [number, 1 | -1];
 }
 
 /** Size and place of one height grid around a real road, in world metres. */
@@ -405,6 +413,8 @@ export interface RouteDef {
   track?: TrackDef;
   /** Tunnels, galleries, bridges and toll booths on this road. */
   works?: RoadWork[];
+  /** A real road that narrows to a bike path: from `fromM` metres up the road to its top (and back down). */
+  bikePath?: BikePath;
   /** Streets added on top of the villages the route already has. */
   extraTowns?: TownDef[];
   /** Roads the route meets or passes, drawn only (real routes). Replaces the generated side spurs. */

@@ -128,6 +128,18 @@ const ADDED = {
     'Piedracea': [[-90, -1], [-50, 1], [-15, -1], [30, 1], [70, -1]],
   },
 };
+
+/**
+ * Where a town's church really stands, [lat, lon] of the OpenStreetMap building. Without one the
+ * game puts a church near the middle of a bigger village, wherever it fits.
+ */
+const CHURCHES = {
+  'loze-brides-les-bains': {
+    'Brides-les-Bains': [45.4530283, 6.5662076], // Saint-Étienne, way 38093982
+    'Les Allues': [45.431526, 6.5567359], // Saint-Martin, way 186037676
+    'Méribel': [45.4005406, 6.5649766], // Notre-Dame-des-Neiges, way 181247510
+  },
+};
 const fetchAgain = process.argv.includes('--fetch');
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const trackDir = path.join(ROOT, 'src/routes/real/tracks');
@@ -262,6 +274,12 @@ for (const [id, file] of ids) {
       ...(ADDED[id]?.[town.name] ? { added: ADDED[id][town.name].length } : {}),
       back: houses.filter((b) => b.d > frontM).sort((p, q) => p.s - q.s).map((b) => [r1(b.s - mid), r1(b.side * b.d)]),
     };
+    const church = CHURCHES[id]?.[town.name];
+    if (church) {
+      const p = toXZ({ lat: church[0], lon: church[1] });
+      const at = project(line, p.x, p.z);
+      if (at) entry.church = [r1(at.s - mid), at.side];
+    }
     result.towns.push(entry);
     console.log(
       `${id} ${town.name}: configured ${town.fromM}–${town.toM} m, real street ${fromM}–${toM} m; OSM ${entry.osm.all} buildings (${entry.osm.houses} houses, ${entry.osm.front} on the street front)`,

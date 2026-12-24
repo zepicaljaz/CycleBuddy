@@ -491,6 +491,11 @@ export class RideSession {
     pose.grade *= c;
   }
 
+  /** Where across the asphalt a rider is drawn: closer to the middle on a bike path. */
+  drawLat(r: { s: number; lat: number; direction: number }): number {
+    return this.route.rideLat(r.s, r.lat, r.direction);
+  }
+
   /** Poses for every rider, hiding those far from the player. */
   riderPoses(world: { poseAt(s: number, lat: number, out: RiderPose): RiderPose }): RiderPose[] {
     const ps = this.watchingFinish ? this.sim.finishLine : this.sim.player.s;
@@ -508,7 +513,7 @@ export class RideSession {
       pose.ring = pose.visible ? jersey ?? (this.config.career && r.road?.teammate ? 'team' : undefined) : undefined;
       pose.mark = this.config.mode === 'race' && r.isPlayer && pose.visible && !jersey;
       if (!pose.visible) return;
-      world.poseAt(r.s, r.lat, pose);
+      world.poseAt(r.s, this.drawLat(r), pose);
       if (r.isPlayer || r.buddy) this.spinPose(pose, this.sim.facingAngle());
       else if (r.direction < 0) {
         pose.tx = -pose.tx;

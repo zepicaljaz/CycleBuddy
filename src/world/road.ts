@@ -101,6 +101,9 @@ const C = {
   line: new THREE.Color(0xe9e6dc),
   verge: new THREE.Color(0x8d8064),
   skirt: new THREE.Color(0x6f6450),
+  /** Beside a bike path: the gravel at the asphalt's edge, then the rough grass out to the full road's shoulder. */
+  gravel: new THREE.Color(0x9a917f),
+  rough: new THREE.Color(0x869c4e),
 };
 /**
  * The road is drawn a little toward the camera so the ground cannot show through it.
@@ -112,6 +115,8 @@ export const ON_ROAD_DEPTH = { polygonOffset: true, polygonOffsetFactor: -4, pol
 /** The bank at the road's outer edge: this far out and this far down. */
 const SKIRT_OUT = 0.3;
 const SKIRT_DOWN = 1.2;
+/** The gravel strip beside a bike path's asphalt, metres. */
+const PATH_GRAVEL = 0.6;
 /** How far a gravel shoulder reaching `outer` metres from the centre line falls at its outer edge. */
 const drop = (outer: number) => -0.22 * Math.min(1, Math.max(0, outer - H) / 1.4);
 const shoulders = new WeakMap<Route, { left: Float32Array; right: Float32Array }>();
@@ -235,6 +240,9 @@ function asphaltReach(route: Route): { left: Float32Array; right: Float32Array }
 function drawnLat(route: Route, i: number, lat: number): number {
   const reach = asphaltReach(route);
   const most = lat < 0 ? reach.left[i] : reach.right[i];
+  const half = route.halfWidth(i);
+  // A bike path: what lies across the full asphalt lies across the narrow one; past it, unchanged.
+  if (half < H) return Math.sign(lat) * (Math.abs(lat) <= H ? (Math.abs(lat) / H) * Math.min(half, most) : most >= H ? Math.abs(lat) : Math.max(half, most));
   return most >= H ? lat : Math.sign(lat) * Math.min(1, Math.abs(lat) / H) * most;
 }
 
@@ -426,6 +434,25 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
       };
       // Where a turnaround loop crosses its own neck, nothing of one arm is painted
       // across the other's asphalt, and both are one grey so the overlap cannot show.
+      const path = route.halfWidth(i) < H - 0.05 || route.halfWidth(j) < H - 0.05;
+      /** A point `out` metres from the middle whatever the asphalt's width. */
+      const flat = (idx: number, side: number, out: number, dy: number) => {
+        const [rx, rz] = rightVector(route, idx);
+        return [route.x[idx] + rx * side * out - ox, route.y[idx] + LIFT + dy, route.z[idx] + rz * side * out - oz];
+      };
+      /** The ground between a bike path's asphalt and the full road's shoulder: gravel, then rough grass. */
+      const beside = (side: number, w0: number, w1: number) => {
+        const [h0, h1] = [i, j].map((k) => Math.abs(drawnLat(route, k, side * H)));
+        const g0 = Math.min(w0, h0 + PATH_GRAVEL);
+        const g1 = Math.min(w1, h1 + PATH_GRAVEL);
+        const strip = (a0: number, b0: number, a1: number, b1: number, ya0: number, yb0: number, ya1: number, yb1: number, c: THREE.Color) => {
+          const [p, q, r, t] = [flat(i, side, a0, ya0), flat(i, side, b0, yb0), flat(j, side, a1, ya1), flat(j, side, b1, yb1)];
+          if (side > 0) quad(p, q, r, t, c);
+          else quad(q, p, t, r, c);
+        };
+        strip(h0, g0, h1, g1, 0, -0.03, 0, -0.03, C.gravel);
+        strip(g0, w0, g1, w1, -0.03, drop(w0), -0.03, drop(w1), C.rough);
+      };
       const over = (lat: number, reach = H - 0.15) => {
         if (route.retraceOf == null) return false;
         const p = at(i, lat, 0);
@@ -476,10 +503,12 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
       if (!deck && !ringLeft && !(crossing && over((-l0 - H) / 2 - 0.2, H))) {
         const parts = shoulderParts(i, j, -1);
         span(-l0 - SKIRT_OUT, -l0, -l1 - SKIRT_OUT, -l1, drop(l0) - SKIRT_DOWN, drop(l0), drop(l1) - SKIRT_DOWN, drop(l1), C.skirt, parts);
-        span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge, parts);
+        if (path) beside(-1, l0, l1);
+        else span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge, parts);
       }
-      const left = crossing && over((farLeft + leftLine) / 2) ? C.asphalt : C.line;
-      const right = crossing && over((rightLine + farRight) / 2) ? C.asphalt : C.line;
+      // The bike path has a dashed centre line and no edge lines.
+      const left = path || (crossing && over((farLeft + leftLine) / 2)) ? C.asphalt : C.line;
+      const right = path ? C.asphaltAlt : crossing && over((rightLine + farRight) / 2) ? C.asphalt : C.line;
       const mk = marks ? marks[i] | marks[j] : 0;
       span(leftLine, centre, leftLine, centre, 0, 0, 0, 0, C.asphalt);
       span(centre, rightLine, centre, rightLine, 0, 0, 0, 0, crossing ? C.asphalt : C.asphaltAlt);
@@ -496,13 +525,15 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
       }
       if (!deck && !ringRight && !(crossing && over((r0 + H) / 2 + 0.2, H))) {
         const parts = shoulderParts(i, j, 1);
-        span(H, r0, H, r1, 0, drop(r0), 0, drop(r1), C.verge, parts);
+        if (path) beside(1, r0, r1);
+        else span(H, r0, H, r1, 0, drop(r0), 0, drop(r1), C.verge, parts);
         span(r0, r0 + SKIRT_OUT, r1, r1 + SKIRT_OUT, drop(r0), drop(r0) - SKIRT_DOWN, drop(r1), drop(r1) - SKIRT_DOWN, C.skirt, parts);
       }
       // dashed centre line: 3 m dash every 9 m
       const sMeters = i * ROUTE_DS;
       if (sMeters % 9 < 4 && !(crossing && over(0, H)) && !(mk & MARK_NO_CENTRE)) {
-        quad(at(i, -0.07, 0.01), at(i, 0.07, 0.01), at(j, -0.07, 0.01), at(j, 0.07, 0.01), C.line);
+        if (path) quad(flat(i, -1, 0.06, 0.01), flat(i, 1, 0.06, 0.01), flat(j, -1, 0.06, 0.01), flat(j, 1, 0.06, 0.01), C.line);
+        else quad(at(i, -0.07, 0.01), at(i, 0.07, 0.01), at(j, -0.07, 0.01), at(j, 0.07, 0.01), C.line);
       }
     }
     const geom = new THREE.BufferGeometry();

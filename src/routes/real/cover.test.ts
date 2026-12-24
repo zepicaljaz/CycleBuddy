@@ -31,6 +31,7 @@ const ROADS = [
   'madeleine-la-chambre',
   'tre-cime-misurina',
   'gamoniteiro-pola-de-lena',
+  'loze-brides-les-bains',
   'zoncolan-ovaro',
   'mangart-log-pod-mangartom',
   'bonette-jausiers',

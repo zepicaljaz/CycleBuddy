@@ -61,6 +61,7 @@ describe('real road climbs', () => {
       'gavia-ponte-di-legno',
       'giau-selva',
       'krvavec-cerklje',
+      'loze-brides-les-bains',
       'madeleine-la-chambre',
       'mangart-log-pod-mangartom',
       'mortirolo-mazzo',

@@ -980,5 +980,62 @@
       "https://fr.wikipedia.org/wiki/Col_de_la_Bonette"
     ],
     "maxGradeNote": "15 % as quoted by road.cc, reached on the loop round the Cime in the last kilometre; the steepest kilometre of the cols-cyclisme chart is 9 %"
+  },
+  {
+    "id": "loze-brides-les-bains",
+    "bikePath": {
+      "fromM": 15414,
+      "half": 2
+    },
+    "treeline": 1900,
+    "sceneryNote": "Treeline measured, not published: in the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 4 km of the road) forest covers about three quarters of the ground up to 1,800 m, half of it from 1,800 to 1,900 m, a quarter to 2,000 m and almost none above: 1,900 m. Trees: the alpine set (spruce and larch over beech); fir, spruce and beech are the woods of the neighbouring commune, Villarlurin; no source read names the species along the road. Rock: no source found for the road itself, so the alpine default stands. Bike path: OpenStreetMap maps the road from Altiport to the col as a paved cycleway 4 m wide, two lanes, closed to motor vehicles. Land cover, where the road has it, wins over these.",
+    "name": "Col de la Loze",
+    "side": "Brides-les-Bains",
+    "country": "France",
+    "region": "Savoie (Auvergne-Rhône-Alpes)",
+    "lengthKm": 22.44,
+    "startElevation": 589,
+    "summitElevation": 2304,
+    "gain": 1715,
+    "avgGrade": 7.6,
+    "maxGrade": 20,
+    "hairpins": 14,
+    "hairpinsKnown": false,
+    "kmGrades": [
+      5.5,
+      8.0,
+      8.0,
+      8.2,
+      8.4,
+      8.1,
+      6.0,
+      8.1,
+      5.4,
+      6.0,
+      3.8,
+      6.7,
+      7.1,
+      7.6,
+      6.1,
+      8.1,
+      8.7,
+      7.3,
+      11.3,
+      11.4,
+      7.7,
+      8.9,
+      11.6
+    ],
+    "lastKmLength": 0.44,
+    "description": "From the spa town of Brides-les-Bains the D 90 climbs through Les Allues to Méribel. Above the resort the cars stop: the last 7 km are a narrow paved bike path over the ski slopes, flat for a moment and then at 15-20 %, up to 2,304 m.",
+    "famousFor": "The Tour's hardest modern summit: a bike path of 20 % ramps, first raced in 2020",
+    "sources": [
+      "https://www.cols-cyclisme.com/vanoise/france/col-de-la-loze-depuis-brides-les-bains-via-meribel-c3612.htm",
+      "https://profils.cols-cyclisme.com/3612.svg",
+      "https://en.routedesgrandesalpes.com/grands-cols/col-de-la-loze",
+      "https://inrng.com/2019/10/roads-to-ride-col-de-la-loze",
+      "https://cyclingup.eu/english/France_Alps/Col_de_la_Loze-west.php"
+    ],
+    "maxGradeNote": "cols-cyclisme published max; riders also quote short pitches of 22 %"
   }
 ]

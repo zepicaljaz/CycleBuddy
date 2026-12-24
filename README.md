@@ -73,7 +73,7 @@ Pro race (six stages modelled on real ones, at 25, 50 or 100 % of the day) is bu
 Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs, calendar),
 **Bike and kit**, **Settings**, **Trainer setup** (help) and **Credits** (map, terrain and land-cover data and their licences).
 
-- **Real climbs:** `src/routes/real/climbs.json` holds the 19 climbs that have a real road (Stelvio, Alpe d'Huez,
+- **Real climbs:** `src/routes/real/climbs.json` holds the 20 climbs that have a real road (Stelvio, Alpe d'Huez,
   Ventoux, Tourmalet, Vršič, Mangart, Krvavec, Sa Calobra, Bonette…; Izoard, Großglockner,
   Planche des Belles Filles, Puy de Dôme and Mur de Huy were taken out until they get one; their research stays in `data/real-climbs.research.json`). Per-km gradients are rebuilt from published profiles,
   each with its sources. The road keeps the published length, gain and hairpin count. A climb
@@ -84,7 +84,7 @@ Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs,
   Galibier from Valloire, Passo Giau from Selva di Cadore, Passo di Gavia from Ponte di Legno,
   Col de la Madeleine from La Chambre, Tre Cime di Lavaredo from Misurina, Mangart Saddle from
   Log pod Mangartom, Krvavec from Grad to Plaža, Lagos de Covadonga from Soto de Cangas, Passo del
-  Mortirolo from Mazzo and Monte Zoncolan from Ovaro
+  Mortirolo from Mazzo, Monte Zoncolan from Ovaro and Col de la Loze from Brides-les-Bains
   run on their real roads (OpenStreetMap line, published profile, real terrain). Free ride lists
   them under **Real climbs**. Their mapped tunnels, avalanche galleries, bridges and toll booths
   are built too: in a tunnel the camera goes to first person and the bike's lamp lights the

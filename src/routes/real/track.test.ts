@@ -47,6 +47,7 @@ describe('timed start lines on the real roads', () => {
     ['covadonga-cangas', 5000],
     ['mortirolo-mazzo', 0],
     ['bonette-jausiers', 970],
+    ['loze-brides-les-bains', 0],
   ] as const) {
     it(`${id} is timed from ${past} m up its profile`, () => {
       const climb = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).climbs[0];
@@ -1986,5 +1987,72 @@ describe('Cime de la Bonette from Jausiers on its real road', () => {
     expect(places.lakes).toHaveLength(1);
     expect(places.rivers!.length).toBeGreaterThan(25);
     for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+  });
+});
+
+describe('Col de la Loze from Brides-les-Bains on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('loze-brides-les-bains')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published length, start, summit and gain', () => {
+    expect(Math.abs(climb.length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.01);
+    expect(climb.startElevation).toBeCloseTo(589, 0);
+    expect(climb.summitElevation).toBeCloseTo(2304, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(8);
+  });
+
+  it('keeps every published kilometre, with the ramps of the survey inside it', () => {
+    let steepest = 0;
+    c.kmGrades.forEach((pct, k) => {
+      const a = climb.start + k * 1000;
+      const b = Math.min(climb.end, a + 1000);
+      if (b - a < 900) return;
+      expect(Math.abs(((route.elevationAt(b) - route.elevationAt(a)) / (b - a)) * 100 - pct)).toBeLessThan(0.6);
+    });
+    for (let s = climb.start; s + 100 < climb.end; s += 20) steepest = Math.max(steepest, (route.elevationAt(s + 100) - route.elevationAt(s)) / 100);
+    expect(steepest).toBeGreaterThan(0.15);
+    expect(steepest).toBeLessThan(0.205);
+  });
+
+  it('comes back down the same road, with a turn at both ends', () => {
+    expect(Math.abs(route.length - 2 * climb.length)).toBeLessThan(400);
+    let back = 0;
+    for (let i = 0; i < route.count; i++) if (route.retraceOf![i] >= 0) back++;
+    expect(back * ROUTE_DS).toBeGreaterThan(climb.length * 0.95);
+  });
+
+  it('has two bridges, no tunnel, and rivers that only run down', () => {
+    expect(def.works?.filter((w) => w.kind === 'bridge')).toHaveLength(2);
+    expect(def.works?.filter((w) => w.kind === 'tunnel')).toHaveLength(0);
+    const rivers = def.track!.places!.rivers!;
+    expect(rivers.length).toBeGreaterThan(0);
+    for (const r of rivers) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+  });
+
+  it('narrows to the bike path above Méribel, up and down', () => {
+    const at = (s: number) => route.halfWidth(Math.floor(route.wrap(s) / ROUTE_DS));
+    const from = climb.foot + 15414;
+    expect(at(from - 20)).toBeCloseTo(ROAD_HALF_WIDTH, 5);
+    for (let s = from + 40; s < climb.end; s += 50) expect(at(s)).toBeCloseTo(2, 5);
+    for (let i = 0; i < route.count; i++) {
+      const j = route.retraceOf![i];
+      if (j >= 0) expect(Math.abs(route.halfWidth(i) - route.halfWidth(Math.round(j) % route.count))).toBeLessThan(0.01);
+    }
+    expect(at(route.narrowSpan!.to + 20)).toBeCloseTo(ROAD_HALF_WIDTH, 5);
+  });
+
+  it('keeps riders on the path, on their own side of the middle', () => {
+    const s = climb.foot + 18000;
+    for (const dir of [1, -1]) {
+      const file = route.rideLat(s, 2.3 * dir, dir) * dir;
+      expect(file).toBeGreaterThan(1);
+      expect(file).toBeLessThan(2);
+      // Side by side on a full road is still side by side here.
+      expect(file - route.rideLat(s, 1.5 * dir, dir) * dir).toBeGreaterThan(0.7);
+    }
+    for (let lat = -3.6; lat <= 3.6; lat += 0.2) for (const dir of [1, -1]) expect(Math.abs(route.rideLat(s, lat, dir))).toBeLessThan(1.6);
+    expect(route.rideLat(climb.foot + 5000, 2.3, 1)).toBe(2.3);
   });
 });

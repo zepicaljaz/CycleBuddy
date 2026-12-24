@@ -47,6 +47,11 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*bonette*`). The road's shape within each
   published kilometre, the ring round the Cime, the ground within 1.5 km of the road and the rock
   beside it from RGE ALTI, © IGN, Licence Ouverte 2.0. The profile's sources are in `climbs.json`.
+- **Col de la Loze** (`tracks/loze-brides-les-bains.json`, its `.bin`, `objects/`, `towns/`): the road,
+  bike path, streams, car parks, buildings, churches, bridges, ski lifts and power lines from
+  Brides-les-Bains © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*loze*`). The road's shape
+  within each published kilometre and the ground within 2 km of the road from RGE ALTI, © IGN,
+  Licence Ouverte 2.0. Profile read from the cols-cyclisme chart.
 - **Real routes** (`src/routes/real/routes/*.json`, list A, built by
   `scripts/real-track/build-loop.mjs` with `scripts/real-track/roadheight.mjs`): road line,
   bridges, tunnels, coastline and lakes from OpenStreetMap via BRouter and Overpass (ODbL, as

@@ -1,4 +1,4 @@
-import { roundCorners } from './roundCorners';
+import { PATH_MIN_ARC, roundCorners } from './roundCorners';
 import { clamp, mulberry32 } from '../util/math';
 import { Noise2D } from '../util/noise';
 import type { ClimbDef, CoverGrid, DemGrid, RoadWork, RouteDef, SectionDef, SectionStyle, TrackDef } from './types';
@@ -6,6 +6,13 @@ import { findRetraced, layOntoRoad } from './retrace';
 import { routeDefProblems } from './validate';
 
 export const ROUTE_DS = 2; // metres between route samples
+/** Half the drawn road's width, metres (world/terrainField.ts ROAD_HALF_WIDTH). */
+export const FULL_HALF_WIDTH = 3.8;
+/** A road closes in to its bike path over this many metres. */
+const NARROW_TAPER = 24;
+/** The right-hand file riders keep to on a full road (ai/peloton.ts RIGHT_FILE), and how close to the asphalt's edge one may ride. */
+const RIDE_FILE = 2.3;
+const RIDE_EDGE = 0.45;
 /** `Route.work` codes. */
 export const WORK_TUNNEL = 1;
 export const WORK_GALLERY = 2;
@@ -745,6 +752,10 @@ export class Route {
   workDepth: Float32Array | null = null;
   /** Per sample: index into `works`, or -1. */
   workIndex: Int16Array | null = null;
+  /** Per sample: half the asphalt's width where the road is a bike path (`RouteDef.bikePath`), or null. */
+  narrow: Float32Array | null = null;
+  /** The bike path as metres along the lap, over the top and back to where it began. Closed to cars. */
+  narrowSpan: { from: number; to: number } | null = null;
   /** totalAscent, once asked for. Undefined until then (also on routes made by excerptRoute). */
   private ascentCache: number | undefined = undefined;
 
@@ -859,7 +870,7 @@ export class Route {
     // the road is found on the mapped line; only road of its own is rounded, and the way down is
     // then laid onto the rounded way up, so the two stay one road.
     const retraced = trackY ? findRetraced({ count, x: this.x, y: trackY, z: this.z }) : null;
-    if (track) roundCorners(this.x, this.z, ROUTE_DS, retraced);
+    if (track) roundCorners(this.x, this.z, ROUTE_DS, retraced, def.bikePath ? PATH_MIN_ARC : 0);
     if (trackY) this.retraceOf = layOntoRoad({ count, x: this.x, y: trackY, z: this.z }, retraced!);
 
     // Tangents
@@ -914,6 +925,7 @@ export class Route {
     }
     this.bounds = { minX, maxX, minZ, maxZ, minY, maxY };
 
+    if (def.bikePath) this.markBikePath(def.bikePath.fromM * (count / total), def.bikePath.half);
     if (def.reversed) this.reverseTravel();
 
     this.sectionStart = [];
@@ -927,6 +939,44 @@ export class Route {
       if (side) this.reverseClimbs.push(side);
     }
     if (def.works?.length) this.markWorks(def.works, total);
+  }
+
+  /**
+   * The upper road as a bike path: from sample `a` over the top to where the way down passes the
+   * same place. The way down is the way up's asphalt, so both carry one width.
+   */
+  private markBikePath(a: number, half: number): void {
+    const back = this.retraceOf;
+    const n = this.count;
+    let b = n - 1;
+    if (back) while (b > a && !(back[b] >= a)) b--;
+    const w = new Float32Array(n).fill(FULL_HALF_WIDTH);
+    for (let i = Math.ceil(a); i <= b; i++) {
+      const t = Math.min(1, (Math.min(i - a, b - i) * ROUTE_DS) / NARROW_TAPER);
+      w[i] = FULL_HALF_WIDTH + (half - FULL_HALF_WIDTH) * t * t * (3 - 2 * t);
+    }
+    if (back) for (let i = 0; i < n; i++) if (back[i] >= 0) w[i] = w[Math.round(back[i]) % n];
+    this.narrow = w;
+    this.narrowSpan = { from: a * ROUTE_DS, to: b * ROUTE_DS };
+  }
+
+  /** Half the asphalt's width at sample `i`. */
+  halfWidth(i: number): number {
+    return this.narrow ? this.narrow[i] : FULL_HALF_WIDTH;
+  }
+
+  /**
+   * Where a rider at `lat` on a full road is drawn on the asphalt that is there: on a bike path
+   * the files move in together, so riders side by side keep their gap. `dir` is the way they ride.
+   */
+  rideLat(s: number, lat: number, dir: number): number {
+    if (!this.narrow) return lat;
+    const half = this.narrow[Math.floor(this.wrap(s) / ROUTE_DS) % this.count];
+    if (half >= FULL_HALF_WIDTH) return lat;
+    const most = half - RIDE_EDGE;
+    const moved = lat - Math.sign(dir || 1) * Math.max(0, RIDE_FILE - most);
+    // Eased with the taper, so nobody steps sideways where the path begins.
+    return Math.abs(moved) <= most ? moved : Math.sign(moved) * most;
   }
 
   /**
@@ -1099,6 +1149,8 @@ export class Route {
     flip(this.y);
     flip(this.section);
     flip(this.hairpin);
+    if (this.narrow) flip(this.narrow);
+    if (this.narrowSpan) this.narrowSpan = { from: this.length - this.narrowSpan.to, to: this.length - this.narrowSpan.from };
     if (this.retraceOf) {
       flip(this.retraceOf);
       for (let i = 0; i < n; i++) if (this.retraceOf[i] >= 0) this.retraceOf[i] = (n - this.retraceOf[i]) % n;
@@ -1658,6 +1710,8 @@ export function excerptRoute(route: Route, fromS: number, toS: number): { route:
   // Found again on the piece: the road a sample runs over may be outside it.
   data.retraceOf = route.retraceOf ? findRetraced({ count, x: data.x, y: data.y, z: data.z }) : null;
   const shift = fromIndex * ROUTE_DS;
+  out.narrow = route.narrow ? cut(route.narrow) : null;
+  out.narrowSpan = route.narrowSpan && { from: route.narrowSpan.from - shift, to: route.narrowSpan.to - shift };
   // Same order as the source, so workIndex still points at the right one.
   out.works = route.works.map((w) => ({ ...w, from: w.from - shift, to: w.to - shift }));
   out.work = route.work ? cut(route.work) : null;

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { chooseLane, type LaneOccupant } from './traffic';
+import { ensureTrack, realClimbRoute } from '../routes/real/build';
+import { REAL_CLIMB_MAP } from '../routes/real/data';
+import { getRoute } from '../routes/route';
+import { chooseLane, Traffic, type LaneOccupant } from './traffic';
 
 const LEN = 10000;
 const HOME = 2.25;
@@ -43,5 +46,23 @@ describe('chooseLane', () => {
     const them = car({ lat: -2.2, dir: -1 });
     const ahead: LaneOccupant = { s: 988, lat: -2.1, speed: 8, dir: -1, length: 1.8 };
     expect(chooseLane(them, -2.2, LEN, [ahead])).toBeGreaterThan(1.2);
+  });
+});
+
+describe('a bike path', () => {
+  it('has no cars on it, however long they drive', async () => {
+    await ensureTrack('loze-brides-les-bains');
+    const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('loze-brides-les-bains')!));
+    const traffic = new Traffic(route);
+    const cars = (traffic as unknown as { cars: { s: number }[] }).cars;
+    const { from, to } = route.narrowSpan!;
+    const on = () => cars.filter((c) => c.s > from + 0.01 && c.s < to - 0.01).length;
+    expect(cars.length).toBeGreaterThan(10);
+    expect(on()).toBe(0);
+    for (let k = 0; k < 1200; k++) {
+      traffic.update(0.5);
+      if (on()) break;
+    }
+    expect(on()).toBe(0);
   });
 });

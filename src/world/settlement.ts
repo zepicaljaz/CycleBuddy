@@ -273,6 +273,9 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
     [sc, cs], [sc - 36, cs], [sc + 36, cs], [sc - 52, cs], [sc + 52, cs],
     [sc - 38, ss], [sc + 38, ss], [sc - 20, cs], [sc + 20, ss], [sc, ss],
   ];
+  // Mapped on OpenStreetMap: that spot first, then a little either way along the same side.
+  const mapped = town.real?.church;
+  if (mapped) tries.unshift(...[0, 8, -8, 16, -16, 26, -26].map((d): [number, 1 | -1] => [sc + mapped[0] + d, mapped[1]]));
   for (const [s, side] of tries) {
     if (Math.abs(s - sc) > half - 14) continue;
     const span = churchSquare(site, s, side);
