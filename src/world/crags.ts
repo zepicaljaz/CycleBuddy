@@ -209,6 +209,8 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
   const stone = new THREE.Color(), dark = new THREE.Color(), turf = new THREE.Color(), out3 = new THREE.Color();
   stone.setRGB(...(pal.rock as [number, number, number]));
   dark.setRGB(...(pal.rockDark as [number, number, number]));
+  // Ochre is limestone's: iron washed out of it. Grey granite has none.
+  const scars = field.scenery.rockTone !== 'grey';
   type P = [number, number, number];
   const groundAt = (x: number, z: number) => field.groundMesh(x, z, 8).y;
   for (const { side, st } of plan.runs) {
@@ -229,7 +231,7 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
     /** Bare stone, `f` of the way up the face: streaked darker, the odd ochre scar, turning to ground at the top. */
     const rock = (i: number, r: number, f: number) => (x: number, y: number, z: number) => {
       out3.copy(stone).lerp(dark, wave(i / 4.1 + Math.floor(r / 2) * 23) * 0.8).multiplyScalar(0.92 + hash(i, r) * 0.16);
-      if (wave(i / 3.7 + Math.floor(r / 3) * 17) > 0.8) out3.lerp(OCHRE, 0.55);
+      if (scars && wave(i / 3.7 + Math.floor(r / 3) * 17) > 0.8) out3.lerp(OCHRE, 0.55);
       return out3.lerp(groundColour(turf, x, y, z, 0.8), smoothstep(0.62, 0.95, f));
     };
     // As the terrain paints itself: one shade of its own jitter to a patch about its polygons' size.

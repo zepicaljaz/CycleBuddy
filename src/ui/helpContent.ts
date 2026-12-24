@@ -168,6 +168,7 @@ export const HELP_SECTIONS: HelpSection[] = [
 <h3>Road heights on the real routes</h3>
 <ul>
   <li>France: RGE ALTI, &copy; IGN, Licence Ouverte 2.0.</li>
+  <li>Switzerland (Furkapass): swissALTI3D and swissSURFACE3D, &copy; swisstopo.</li>
   <li>Spain: MDT05, &copy; Instituto Geogr&aacute;fico Nacional (CNIG), CC BY 4.0.</li>
   <li>Italy (Lombardy): DTM 5x5, &copy; Regione Lombardia.</li>
   <li>Netherlands: AHN, Rijkswaterstaat, CC0.</li>

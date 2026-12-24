@@ -392,6 +392,7 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     for (const pin of pins) {
       // No plate on a bridge or in a tunnel's mouth.
       if (nearWork(route, pin.idx, 6)) continue;
+      if (route.def.scenery.fixes?.noPlates?.some((q) => pin.idx * ROUTE_DS >= q.from && pin.idx * ROUTE_DS <= q.to)) continue;
       const into = idxAt((pin.from - dir * 12) * ROUTE_DS);
       const lateral = pin.outside * right * (H + 1.55);
       const bend = (((pin.to - pin.from) * dir) % count + count) % count;
@@ -510,6 +511,10 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
       wallBlocks.push({ m, color: new THREE.Color(stones[(i * 7 + side * 3) % stones.length]) });
     }
   }
+
+  // Set stretches the real road keeps bare.
+  const bare = route.def.scenery.fixes?.noPaint ?? [];
+  if (bare.length) graffiti.splice(0, graffiti.length, ...graffiti.filter((g) => !bare.some((q) => g.s >= q.from && g.s <= q.to)));
 
   const texture = atlas.build();
   if (texture) {

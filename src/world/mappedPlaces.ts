@@ -9,6 +9,7 @@ import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 import { textTexture } from './textures';
 
 const GRAVEL = 0x6e675c;
+const ASPHALT = 0x676563;
 const WATER = 0x3f8b86;
 /** Longest triangle side on a gravel lot, metres. */
 const LOT_EDGE = 3;
@@ -26,7 +27,7 @@ export function buildMappedPlaces(route: Route, field: TerrainField, site: Site 
 
   const waterMat = new THREE.MeshStandardMaterial({ color: WATER, roughness: 0.28, metalness: 0.02, side: THREE.DoubleSide });
   const gravel = new THREE.MeshStandardMaterial({
-    color: GRAVEL,
+    color: route.def.scenery.fixes?.pavedLots ? ASPHALT : GRAVEL,
     roughness: 0.96,
     metalness: 0,
     side: THREE.DoubleSide,
@@ -76,12 +77,19 @@ export function buildMappedPlaces(route: Route, field: TerrainField, site: Site 
 
   if (places.monument) group.add(monument(route, field, site, places.monument));
 
+  const paved = route.def.scenery.fixes?.pavedLots;
   for (const lot of places.lots) {
     // Cut into small triangles: a few big ones between the outline's corners let the ground
     // show through the gravel in green patches.
     const geom = polygonGeometry(lot.x, lot.z, (x, z) => {
       const p = clearOfRoad(route, field, x, z, ROAD_HALF_WIDTH + 0.5);
-      return { x: p.x, y: field.heightAt(p.x, p.z) + 0.1, z: p.z };
+      let y = field.heightAt(p.x, p.z) + 0.1;
+      // Asphalt meets the road at its own height; the verge there dips, and grass came through.
+      if (paved && field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 3) {
+        const near = field.nearestRoad(p.x, p.z);
+        if (near && Math.abs(route.y[near.i] - y) < 0.6) y = Math.max(y, route.y[near.i] + 0.06);
+      }
+      return { x: p.x, y, z: p.z };
     }, LOT_EDGE);
     const mesh = new THREE.Mesh(geom, gravel);
     mesh.name = lot.name;

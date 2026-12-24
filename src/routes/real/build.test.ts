@@ -55,6 +55,7 @@ describe('real road climbs', () => {
       'alpe-dhuez-bourg-doisans',
       'angliru-la-vega',
       'covadonga-cangas',
+      'furka-oberwald',
       'galibier-valloire',
       'gamoniteiro-pola-de-lena',
       'gavia-ponte-di-legno',

@@ -235,6 +235,38 @@ Built with `node scripts/real-track/build.mjs gamoniteiro`. Same rules as Vrši�
 
 **Changes after the first ride (2026-12-22):** tracks side by side share one height (`levelBeside`) and one set of barriers outside them all; the crossing test compares both sides against one road sample (on a road ridden up and down it used to mix the two ways and lose a crossing). Palaciós and Piedracea have 6 and 5 houses OpenStreetMap does not map (`ADDED` in `buildings.mjs`). A stream falling faster than 1 in 4 is not drawn (it stood as a blue wall at km 5.7). Past the elevation data the ground goes on at the edge's height, on every real road: the generated mountains showed there as sharp peaks. The summit masts follow a photo (heights read off it).
 
+## Furkapass from Oberwald
+
+Built with `node scripts/real-track/build.mjs furka`. Same rules as Vršič, with these choices:
+
+- The line is road 19 from the south end of Oberwald through Gletsch and round the Hotel
+  Belvédère to the pass (OSM node 1457531552): 17.12 km, 1,369 to 2,429 m, up and down the same
+  road, with the usual balloon at both ends. Timed from 0.7 km (`timedFromKm`).
+- **Every road height is the survey's** (`survey: { source: 'swiss-05' }`, approved exception,
+  24 Dec 2026): swisstopo's 0.5 m swissALTI3D under the road, bridges and the tunnel carried
+  straight. The published chart is up to 43 m off those heights below Gletsch. The gradients in
+  `climbs.json` come from the built road.
+- **Mountains:** a 10 m grid within 2 km of the road from the 2 m swissALTI3D (`fine`).
+- One 46 m tunnel at 4.71 km and ten bridges. The half-bridge under the hotel's valley side
+  (OSM way 1589936769) is not a bridge over anything: `NOT_BRIDGES` in `works.mjs`.
+- **Car parks between stacked levels** (`lotOneLevel: 4`): a lot stays when the road nearest to
+  each of its corners is one level (within 4 m), and carries that height as `beside`, so
+  `TerrainField.paveLot` never lifts it to the switchback above. All are asphalt
+  (`fixes.pavedLots`), held at the road's own height at its edge.
+- Streams are torrents, drawn 1.4 m wide (`streamWidth`; 3 m elsewhere).
+- Rock faces from `crags.mjs furka-oberwald` (`lidar: 'swiss-2'`, rise 4.1 m). Grey rock gets no
+  ochre streaks (`crags.ts`).
+- **The Hotel Belvédère and its hairpin** (`world/belvedere.ts`, only on this climb):
+  - The outline, eaves (2,281.1 m), ridge (2,287.2 m) and restaurant roof (2,275.0 m) are measured
+    on swissSURFACE3D; windows, shutters, letters, balconies, awning and stone follow photographs.
+    The places of the valley-side balconies are read off one photograph: an estimate.
+  - The rock over the car park is the survey's own shape: `belvedere-rock.mjs` writes
+    `belvedereRock.json`, a 2 m lattice. Run it again after a rebuild that moves the road.
+  - The bend is drawn again as a smooth curve on top of the road's 4 m pieces, which showed as
+    corners. It stays within 2 cm of the asphalt's height and 22 cm of its outer edge.
+  - Around it the game's own furniture is off (`fixes`: `noWalls`, `rails` of kind `none`,
+    `noSigns`, `noPaint`, `noPlates`): the hotel's stone wall and brown fence stand there.
+
 ## Monte Zoncolan from Ovaro
 
 Built with `node scripts/real-track/build.mjs zoncolan`. Same rules as Vršič, with these choices:

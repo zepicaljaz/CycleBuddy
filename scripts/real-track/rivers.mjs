@@ -7,7 +7,7 @@ const WIDTH = { river: 9, stream: 3 };
 const REACH = 220;   // keep water this near the road
 const STEP = 10;
 
-export function buildRivers(elements, { toXZ, grid, road, reach = REACH }) {
+export function buildRivers(elements, { toXZ, grid, road, reach = REACH, streamWidth = WIDTH.stream }) {
   const ground = (x, z) => {
     const fx = Math.max(0, Math.min(grid.w - 1.001, (x - grid.x0) / grid.cell));
     const fz = Math.max(0, Math.min(grid.h - 1.001, (z - grid.z0) / grid.cell));
@@ -29,7 +29,7 @@ export function buildRivers(elements, { toXZ, grid, road, reach = REACH }) {
       const n = Math.max(1, Math.ceil(len / STEP));
       for (let k = 1; k <= n; k++) line.push({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n });
     }
-    const width = Number.parseFloat(way.tags?.width) || WIDTH[way.tags?.waterway] || 3;
+    const width = Number.parseFloat(way.tags?.width) || (way.tags?.waterway === 'river' ? WIDTH.river : streamWidth);
     // OpenStreetMap draws a waterway in the direction it flows, so the water never rises.
     let level = Infinity;
     let run = [];

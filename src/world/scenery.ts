@@ -12,6 +12,7 @@ import { placeModernHotel } from './modernHotel';
 import { ventouxAntennaGroup } from './ventouxAntenna';
 import { summitMastGroup } from './summitMasts';
 import { placeAlpineRestaurants } from './alpineRestaurant';
+import { placeBelvedere } from './belvedere';
 import { placeCovadonga } from './covadonga';
 import { placeMappedLandmarks } from './landmarks';
 import { buildFarms, placeMotorhomes } from './farms';
@@ -124,6 +125,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   const country = { group: new THREE.Group(), update: [] as ((dt: number, eye: THREE.Vector3) => void)[] };
   country.group.name = 'countryside';
   let signs: RouteSigns | null = null;
+  // Where a landmark draws the ground beside the asphalt itself (belvedere.ts).
+  let ownVerge: RoadOpening[] = [];
   // Rock faces at the road's edge, before anything is built: the ground rises behind them, and
   // nothing is put inside one (they also take no rail, and nothing grows in them).
   const spec = route.def.scenery.crags;
@@ -173,6 +176,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     placeAlpineHotel(site);
     placeModernHotel(site);
     placeCovadonga(site);
+    ownVerge = placeBelvedere(site);
     placeAlpineRestaurants(site);
     // After everything hand-placed, so a mapped hut never lands on a pass restaurant or hotel.
     placeMappedLandmarks(site);
@@ -282,7 +286,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     walls,
     sideRoads: levelled,
     roadMarks: sidePlan ? sidePlan.marks : null,
-    roadOpenings: sidePlan ? sidePlan.openings : [],
+    roadOpenings: [...(sidePlan ? sidePlan.openings : []), ...ownVerge],
     update: (dt, eye) => {
       props.update(dt, eye);
       stonework.update(eye);

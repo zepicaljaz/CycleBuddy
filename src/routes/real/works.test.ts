@@ -38,6 +38,7 @@ describe('tunnels, galleries, bridges and toll booths on the real roads', () => 
     expect(tunnels('gavia-ponte-di-legno')).toEqual([534]);
     expect(tunnels('alpe-dhuez-bourg-doisans')).toEqual([49]);
     expect(tunnels('covadonga-cangas')).toEqual([27]);
+    expect(tunnels('furka-oberwald')).toEqual([46]);
     // The three tunnels near the summit, the profile chart's "gallerie".
     expect(tunnels('zoncolan-ovaro')).toEqual([147, 68, 113]);
     // OSM tags one on Sa Calobra, but the road there is open (NOT_TUNNELS).

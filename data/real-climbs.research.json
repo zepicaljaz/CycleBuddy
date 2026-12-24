@@ -3731,6 +3731,142 @@
     "https://en.wikipedia.org/wiki/El_Gamoniteiru"
    ],
    "notes": "Heights read off the altimetrias chart at each kilometre. Altigraphs agrees within 0.5 points on every kilometre. cyclingcols gives the same 15.1 km and 1,460 m."
+  },
+  {
+   "id": "furka-oberwald",
+   "name": "Furkapass",
+   "side": "Oberwald",
+   "country": "Switzerland",
+   "region": "Valais",
+   "length_km": 17,
+   "start_elevation_m": 1368,
+   "summit_elevation_m": 2431,
+   "elevation_gain_m": 1063,
+   "total_ascent_m": 1063,
+   "avg_grade_pct": 6.3,
+   "max_grade_pct": 8.9,
+   "max_grade_note": "cols-cyclisme chart (steepest kilometre)",
+   "hairpins": null,
+   "km_grades": [
+    6.3,
+    6.7,
+    6.2,
+    4.0,
+    8.9,
+    5.8,
+    6.0,
+    7.0,
+    6.3,
+    7.0,
+    5.2,
+    6.3,
+    8.6,
+    8.0,
+    8.1,
+    5.1,
+    0.8
+   ],
+   "last_km_length_km": 1,
+   "gain_check": {
+    "sum_of_km_grades_m": 1063,
+    "elevation_gain_m": 1063,
+    "diff_pct": 0,
+    "independent_references": []
+   },
+   "source_segments": [
+    [
+     0,
+     1,
+     6.3
+    ],
+    [
+     1,
+     2,
+     6.7
+    ],
+    [
+     2,
+     3,
+     6.2
+    ],
+    [
+     3,
+     4,
+     4.0
+    ],
+    [
+     4,
+     5,
+     8.9
+    ],
+    [
+     5,
+     6,
+     5.8
+    ],
+    [
+     6,
+     7,
+     6.0
+    ],
+    [
+     7,
+     8,
+     7.0
+    ],
+    [
+     8,
+     9,
+     6.3
+    ],
+    [
+     9,
+     10,
+     7.0
+    ],
+    [
+     10,
+     11,
+     5.2
+    ],
+    [
+     11,
+     12,
+     6.3
+    ],
+    [
+     12,
+     13,
+     8.6
+    ],
+    [
+     13,
+     14,
+     8.0
+    ],
+    [
+     14,
+     15,
+     8.1
+    ],
+    [
+     15,
+     16,
+     5.1
+    ],
+    [
+     16,
+     17,
+     0.8
+    ]
+   ],
+   "description": "From Oberwald the road follows the young Rhône up a wooded gorge to Gletsch, where the Grimsel road turns off, then climbs in long hairpins to the Hotel Belvédère beside the Rhône Glacier and on across open slopes to the 2,429 m pass.",
+   "famous_for": "Hotel Belvédère in its hairpin beside the Rhône Glacier; the car chase of Goldfinger (1964)",
+   "sources": [
+    "https://www.cols-cyclisme.com/saint-gothard/suisse/furkapass-depuis-oberwald-c469.htm",
+    "https://profils.cols-cyclisme.com/469.gif"
+   ],
+   "notes": "Read from the profile image (one elevation per km). The game does not ride this chart: its heights are up to 43 m off swisstopo's 0.5 m survey of the same road (Gletsch 1,747 m on the chart, about 1,760 m surveyed; kilometre 5 1,689 m against 1,646 m), so the road takes the survey (docs/REAL_ROADS.md, Furkapass)."
   }
  ],
  "stages": [

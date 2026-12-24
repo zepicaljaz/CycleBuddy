@@ -72,8 +72,14 @@ export interface RoadSpan {
 export interface RoadFixes {
   /** No stone retaining wall: the bank is left a slope. */
   noWalls?: RoadSpan[];
-  /** This barrier and no other: a wooden rail or the low stone blocks. */
-  rails?: (RoadSpan & { kind: 'wood' | 'blocks' })[];
+  /** This barrier and no other: a wooden rail, the low stone blocks, or none at all. */
+  rails?: (RoadSpan & { kind: 'wood' | 'blocks' | 'none' })[];
+  /** No names or cheers painted on the road there. */
+  noPaint?: RoadSpan[];
+  /** No numbered hairpin plate there. */
+  noPlates?: RoadSpan[];
+  /** The mapped car parks are asphalt, not gravel. */
+  pavedLots?: boolean;
   /** No parking sign. */
   noSigns?: RoadSpan[];
   /** The ground beside the road laid flat (no mound or bank there) out to `reach` metres, rising or falling `slope` metres per metre. */
@@ -235,6 +241,8 @@ export interface MapPolygon {
   z: number[];
   /** Water surface, metres above the same datum as the road. Set for a lake. */
   level?: number;
+  /** A car park between stacked levels of road: the height of the road it belongs to. */
+  beside?: number;
 }
 
 /** Meadow and woodland polygons taken from OpenStreetMap, in the road's frame. */

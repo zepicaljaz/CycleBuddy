@@ -15,6 +15,7 @@
 //   node scripts/real-track/build.mjs mortirolo
 //   node scripts/real-track/build.mjs zoncolan
 //   node scripts/real-track/build.mjs calobra
+//   node scripts/real-track/build.mjs furka
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -22,7 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { demSampler } from './dem.mjs';
-import { roadHeights } from './roadheight.mjs';
+import { ROAD_HEIGHT_SOURCES, roadHeights } from './roadheight.mjs';
 import { rad, projection } from './geo.mjs';
 import { buildCover } from './cover.mjs';
 import { buildRivers } from './rivers.mjs';
@@ -592,6 +593,40 @@ const CONFIGS = {
     sea: 'Mediterranean',
     towns: [{ name: 'Sa Calobra', fromM: 0, toM: 600 }],
   },
+  furka: {
+    id: 'furka-oberwald',
+    climbId: 'furka-oberwald',
+    // Road 19 (Furkastrasse) from the south end of Oberwald, where the cycle ban of its valley
+    // tunnels ends, through Gletsch and round the Hotel Belvédère to the pass. Overpass, 24 Dec 2026.
+    osm: 'data/osm/furka-road.json',
+    places: 'data/osm/furka-places.json',
+    streams: 'data/osm/furka-streams.json',
+    from: { lat: 46.530392, lon: 8.3416956 },
+    // OSM node 1457531552, Furkapass.
+    to: { lat: 46.5726851, lon: 8.415184 },
+    climbStart: { lat: 46.5310765, lon: 8.3423955 },
+    summit: { lat: 46.5726851, lon: 8.415184 },
+    startElevation: 1369,
+    summitElevation: 2429,
+    // Every road height from swisstopo's 0.5 m survey (approved by Domen's brother, 24 Dec 2026):
+    // the published chart is up to 43 m off the road's own surveyed heights below Gletsch.
+    survey: { source: 'swiss-05' },
+    // The mountains near the road from the same survey.
+    fine: { km: 2, cell: 10, lidar: 'swiss-2' },
+    minRadius: 0,
+    balloonAtEnd: true,
+    hairpins: 'up',
+    // Torrents down open rock, not the 3 m brooks of a valley floor.
+    streamWidth: 1.4,
+    lotMaxDistance: 25,
+    // Switchbacks stand close above each other here: a lot stays when the road nearest to every
+    // part of it is one level of road (the wide apron in front of the Hotel Belvédère).
+    lotOneLevel: 4,
+    towns: [
+      { name: 'Oberwald', fromM: 0, toM: 1000 },
+      { name: 'Gletsch', fromM: 6550, toM: 7150 },
+    ],
+  },
 };
 
 const cfg = CONFIGS[process.argv[2]];
@@ -985,6 +1020,50 @@ if (cfg.lidarTail) {
   const tail = y.slice(i1);
   console.log(`tail past the profile: ${((cum.at(-1) - s1) / 1000).toFixed(2)} km, ${Math.min(...tail).toFixed(0)}-${Math.max(...tail).toFixed(0)} m, ends ${y.at(-1).toFixed(0)} m`);
 }
+// `survey`: every height of the road from a national terrain model fine enough to hold the road
+// itself (0.5-1 m), in place of a published profile: the mean of three points across the asphalt
+// every 2 m, bridges and tunnels carried straight, eased over about 25 m.
+if (cfg.survey) {
+  const at = [];
+  for (let i = 0; i < line.length; i += 2) at.push(i);
+  if (at.at(-1) !== line.length - 1) at.push(line.length - 1);
+  const pts = at.flatMap((i) => {
+    const a = line[Math.max(0, i - 3)], b = line[Math.min(line.length - 1, i + 3)], l = Math.hypot(b.x - a.x, b.z - a.z);
+    return [-1.5, 0, 1.5].map((o) => { const p = toLL(line[i].x - ((b.z - a.z) / l) * o, line[i].z + ((b.x - a.x) / l) * o); return [p.lon, p.lat]; });
+  });
+  const h = await roadHeights(cfg.survey.source, pts, cache);
+  if (h.some((v) => !Number.isFinite(v))) throw new Error('the survey has holes along the road');
+  const dense = new Float64Array(line.length);
+  const mean = at.map((_, k) => (h[3 * k] + h[3 * k + 1] + h[3 * k + 2]) / 3);
+  for (let k = 1; k < at.length; k++) for (let i = at[k - 1]; i <= at[k]; i++) dense[i] = mean[k - 1] + ((mean[k] - mean[k - 1]) * (i - at[k - 1])) / (at[k] - at[k - 1]);
+  // A bare-earth model has the stream under a bridge and the hill over a tunnel.
+  const near = (p) => { const q = toXZ(p); let bi = 0, bd = Infinity; line.forEach((r, i) => { const d = Math.hypot(r.x - q.x, r.z - q.z); if (d < bd) { bd = d; bi = i; } }); return bi; };
+  for (const way of chain) {
+    if (!way.w.tags?.bridge && !way.w.tags?.tunnel) continue;
+    const [p, q] = [near(way.g[0]), near(way.g.at(-1))].sort((x, y2) => x - y2);
+    const a = Math.max(0, p - 6), b = Math.min(line.length - 1, q + 6);
+    for (let i = a + 1; i < b; i++) dense[i] = dense[a] + ((dense[b] - dense[a]) * (i - a)) / (b - a);
+  }
+  for (let i = 0; i < line.length; i++) {
+    let sum = 0, w = 0;
+    for (let k = -30; k <= 30; k++) {
+      const j = Math.max(0, Math.min(line.length - 1, i + k)), g = Math.exp(-(k * k) / (2 * 10 * 10));
+      sum += dense[j] * g; w += g;
+    }
+    y[i] = sum / w;
+  }
+  let steep = 0, off = 0;
+  for (let i = 25; i < line.length; i++) steep = Math.max(steep, (y[i] - y[i - 25]) / 25);
+  for (let i = 0; i < line.length; i++) off += (y[i] - dense[i]) ** 2;
+  console.log(`survey ${cfg.survey.source}: start ${y[0].toFixed(1)} m, climb foot ${y[i0].toFixed(1)} m, top ${y[i1].toFixed(1)} m, steepest 25 m ${(steep * 100).toFixed(1)} %, easing moved it ${Math.sqrt(off / line.length).toFixed(2)} m (rms)`);
+  for (let i = 25, last = -1e9; i < line.length; i++) {
+    const g = (y[i] - y[i - 25]) / 25;
+    if ((g > 0.13 || g < -0.03) && cum[i] - last > 60) { last = cum[i]; const p = toLL(line[i].x, line[i].z); console.log(`  !! ${(g * 100).toFixed(1)} % at ${(cum[i] / 1000).toFixed(2)} km (${p.lat.toFixed(6)}, ${p.lon.toFixed(6)})`); }
+  }
+  const row = [];
+  for (let s = s0; s < s1; s += 500) { const a = cum.findIndex((c) => c >= s), b = Math.min(i1, a + 500); row.push(`${((s - s0) / 1000).toFixed(1)}: ${y[a].toFixed(0)} m ${(((y[b] - y[a]) / (cum[b] - cum[a])) * 100).toFixed(1)}%`); }
+  console.log(row.join(' | '));
+}
 // The loop back has no published profile: it runs evenly from the summit down to where it
 // rejoins the road. It is not part of the timed climb.
 if (back) {
@@ -1259,6 +1338,22 @@ if (cfg.places) {
         continue;
       }
     }
+    let beside = null;
+    if (cfg.lotOneLevel != null) {
+      const bx0 = Math.min(...ring.x), bx1 = Math.max(...ring.x), bz0 = Math.min(...ring.z), bz1 = Math.max(...ring.z);
+      let lo = Infinity, hi = -Infinity;
+      for (let x = bx0; x <= bx1; x += 3) for (let z = bz0; z <= bz1; z += 3) {
+        if (!insideRing(x, z, ring)) continue;
+        let bd = Infinity, by = 0;
+        for (let i = 0; i < line.length; i += 2) { const d = Math.hypot(line[i].x - x, line[i].z - z); if (d < bd) { bd = d; by = y[i]; } }
+        lo = Math.min(lo, by); hi = Math.max(hi, by);
+      }
+      if (lo <= hi) beside = Math.round((lo + hi) * 5) / 10;
+      if (hi - lo > cfg.lotOneLevel) {
+        console.log(`lot ${lot.name}: beside road levels ${(hi - lo).toFixed(0)} m apart, left out`);
+        continue;
+      }
+    }
     if (lot.viewpoint) {
       const p = toXZ(lot.viewpoint);
       const d = ringDistance(p.x, p.z, ring);
@@ -1271,7 +1366,7 @@ if (cfg.places) {
       const d = ringDistance(p.x, p.z, ring);
       if (d > 100) throw new Error(`${lot.name} is ${d.toFixed(0)} m from the hut`);
     }
-    lots.push({ name: lot.name, ...ring });
+    lots.push({ name: lot.name, ...ring, ...(beside != null ? { beside } : {}) });
   }
   places = { lakes, lots };
   // Mapped rivers and streams near the road, a point every 20 m, the water on the ground
@@ -1321,7 +1416,7 @@ if (cfg.houses) {
 if (cfg.streams) {
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.streams), 'utf8'));
   if (!places) places = { lakes: [], lots: [] };
-  places.rivers = buildRivers(src.elements, { toXZ, grid: fine, reach: cfg.streamReach, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0) });
+  places.rivers = buildRivers(src.elements, { toXZ, grid: fine, reach: cfg.streamReach, streamWidth: cfg.streamWidth, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0) });
   console.log(`rivers: ${places.rivers.length} stretches, ${places.rivers.reduce((a, r) => a + r.x.length, 0)} points`);
 }
 
@@ -1462,10 +1557,11 @@ const track = {
   source:
     creditLine(places) +
     'Terrain: Terrain Tiles (SRTM, Copernicus EU-DEM). ' +
+    (cfg.survey ? `Road heights and near ground: ${ROAD_HEIGHT_SOURCES[cfg.survey.source].credit}. ` : '') +
     (cfg.lidar ? 'Road shape and near ground: MDT05 5 m, © Instituto Geográfico Nacional de España (CC BY 4.0). ' : '') +
     (cfg.lidarTail ? 'Near ground and the road past the profile: MDT05 5 m, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
     (cfg.runIn ? 'Run-in heights: MDT05, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
-    'Road profile: ' +
+    (cfg.survey ? 'Published climb: ' : 'Road profile: ') +
     climb.sources[0],
   origin: { lat: +lat0.toFixed(7), lon: +lon0.toFixed(7) },
   ...(places ? { places } : {}),
@@ -1477,7 +1573,8 @@ const track = {
   sections: secLen.map((v) => Math.round(v)),
   x: out5.map((p) => r1(p.x)),
   z: out5.map((p) => r1(p.z)),
-  y: out5.map((p) => r1(p.y)),
+  // Surveyed heights keep the centimetre: 10 cm steps every 4 m would show as 2 % kinks.
+  y: out5.map((p) => (cfg.survey ? Math.round(p.y * 100) / 100 : r1(p.y))),
   sec: out5.map((p) => p.sec),
   terrain: {
     file: `${cfg.id}.bin`,
@@ -1493,7 +1590,7 @@ console.log(`wrote track (${(JSON.stringify(track).length / 1024).toFixed(0)} KB
 // network (Overpass + ESA WorldCover); if that fails the road is still built, and
 // `node scripts/real-track/cover.mjs <id>` can be run again later.
 try {
-  await buildCover(cfg.id);
+  if (!process.env.NO_COVER) await buildCover(cfg.id);
 } catch (e) {
   console.log(`!! land cover not built (${e.message}); run: node scripts/real-track/cover.mjs ${cfg.id}`);
 }

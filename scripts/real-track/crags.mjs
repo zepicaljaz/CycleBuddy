@@ -17,7 +17,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
  * `set`: rock seen on the real road where the survey shows none (side -1 left of travel).
  * `clear`: no rock there on the real road, whatever the survey says.
  */
-const CONFIGS = { 'sa-calobra': { climb: 10030, lidar: 'ign-es', rise: 4.1, mid: { from: 2500, to: 8500, rise: 3.1 }, set: [{ from: 3450, to: 3580, side: -1 }], clear: [{ from: 3585, to: 3680, side: -1 }, { from: 7210, to: 7340, side: 1 }] } };
+const CONFIGS = { 'sa-calobra': { climb: 10030, lidar: 'ign-es', rise: 4.1, mid: { from: 2500, to: 8500, rise: 3.1 }, set: [{ from: 3450, to: 3580, side: -1 }], clear: [{ from: 3585, to: 3680, side: -1 }, { from: 7210, to: 7340, side: 1 }], credit: 'MDT05 © Instituto Geográfico Nacional (CC BY 4.0)' },
+  // Granite cut for the road: the 2 m survey shows every face itself.
+  'furka-oberwald': { climb: 17200, lidar: 'swiss-2', rise: 4.1, mid: { from: 0, to: 0, rise: 4.1 }, set: [], clear: [{ from: 14470, to: 14620, side: -1 }], credit: 'swissALTI3D ©swisstopo' } };
 const id = process.argv[2];
 const cfg = CONFIGS[id];
 if (!cfg) throw new Error(`unknown road ${id}; one of ${Object.keys(CONFIGS)}`);
@@ -129,7 +131,7 @@ for (const side of [-1, 1]) {
 faces.sort((a, b) => a.from - b.from || a.side - b.side);
 const file = 'src/routes/real/crags.json';
 const all = fs.existsSync(path.join(ROOT, file)) ? read(file) : {};
-all[id] = { source: 'MDT05 © Instituto Geográfico Nacional (CC BY 4.0); cliffs © OpenStreetMap contributors (ODbL).', step: STEP, faces };
+all[id] = { source: cfg.credit + '; cliffs © OpenStreetMap contributors (ODbL).', step: STEP, faces };
 fs.writeFileSync(path.join(ROOT, file), JSON.stringify(all) + '\n');
 const tall = faces.flatMap((f) => f.h).sort((a, b) => a - b);
 console.log(`${id}: ${faces.length} faces, ${(covered / 1000).toFixed(2)} km of side faced (of ${((2 * cfg.climb) / 1000).toFixed(1)} km), height median ${tall[tall.length >> 1]}, 90 % ${tall[(tall.length * 0.9) | 0]}, max ${tall[tall.length - 1]}`);

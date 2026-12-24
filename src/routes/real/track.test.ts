@@ -1935,3 +1935,38 @@ describe('Sa Calobra on its real road', () => {
     }
   });
 });
+
+describe('the Furkapass from Oberwald on its real road', () => {
+  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('furka-oberwald')!));
+  const climb = publishedClimb(route);
+
+  it('climbs 17 km from Oberwald to the pass, on the survey of the road itself', () => {
+    expect(Math.abs(climb.length - 17120)).toBeLessThan(100);
+    expect(Math.abs(climb.startElevation - 1369)).toBeLessThan(3);
+    expect(Math.abs(climb.summitElevation - 2429)).toBeLessThan(3);
+    expect(route.def.track!.source).toMatch(/swisstopo/);
+  });
+
+  it('turns a full 180 degrees round the Hotel Belvedere', () => {
+    // The hotel at 46.57667, 8.38838 in the track's frame (world/belvedere.ts).
+    const hx = 1374.6, hz = -2010.2;
+    let near = Infinity;
+    for (let s = climb.start + 14300; s < climb.start + 14600; s += 2) {
+      const p = route.sample(s);
+      near = Math.min(near, Math.hypot(p.x - hx, p.z - hz));
+    }
+    expect(near).toBeLessThan(25);
+    const heading = (s: number) => {
+      const [a, b] = [route.sample(s - 4), route.sample(s + 4)];
+      return Math.atan2(b.z - a.z, b.x - a.x);
+    };
+    // Turned all the way, added up step by step, from beside the hotel to beside it again.
+    let turned = 0;
+    for (let s = 14430; s < 14530; s += 4) {
+      const d = heading(s + 4) - heading(s);
+      turned += Math.atan2(Math.sin(d), Math.cos(d));
+    }
+    expect((Math.abs(turned) * 180) / Math.PI).toBeGreaterThan(165);
+    expect((Math.abs(turned) * 180) / Math.PI).toBeLessThan(200);
+  });
+});

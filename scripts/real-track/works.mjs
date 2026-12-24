@@ -40,6 +40,7 @@ const ROADS = {
   'covadonga-cangas': ['data/osm/covadonga-road.json'],
   'zoncolan-ovaro': ['data/osm/zoncolan-road.json'],
   'sa-calobra': ['data/osm/sa-calobra-road.json'],
+  'furka-oberwald': ['data/osm/furka-road.json'],
 };
 
 /**
@@ -78,6 +79,11 @@ const NOT_TUNNELS = new Map([
 const UNDERPASSES = new Map([
   [119032704, 'Ski piste over the SR48 below the Passo Pordoi'],
   [468099383, 'Ski piste over the SR48 below the Passo Pordoi'],
+]);
+
+/** Bridges the game draws another way, with the reason. */
+const NOT_BRIDGES = new Map([
+  [1589936769, 'Half-bridge in the stone wall under the Hotel Belvédère: world/belvedere.ts draws that wall'],
 ]);
 
 /**
@@ -233,7 +239,7 @@ for (const [id, roadFiles] of [...Object.entries(ROADS), ...ROUTE_IDS.map((r) =>
       if (w.type !== 'way' || !w.geometry?.length || seen.has(w.id)) continue;
       seen.add(w.id);
       const kind = GALLERIES.has(w.id) ? 'gallery' : kindOf(w.tags ?? {});
-      if (!kind || (kind === 'tunnel' && NOT_TUNNELS.has(w.id))) continue;
+      if (!kind || (kind === 'tunnel' && NOT_TUNNELS.has(w.id)) || (kind === 'bridge' && NOT_BRIDGES.has(w.id))) continue;
       // A route's file holds every bridge or tunnel within 20 m: only a road for cars is the
       // route's own (not a footway, path, track, cycle path or car park beside or under it).
       if (isRoute && !CARRIAGEWAY.test(w.tags?.highway ?? '')) continue;

@@ -42,6 +42,13 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   shape within each published kilometre and the ground within 2 km of the road from MDT05 5 m,
   © Instituto Geográfico Nacional de España (CNIG), CC BY 4.0. Profile read from the
   altimetrias.net chart, checked against altigraphs.com.
+- **Furkapass from Oberwald** (`tracks/furka-oberwald.json`, its `.bin`, `crags.json`,
+  `src/world/belvedereRock.json`): road line, towns, streams, car parks, bridges and the tunnel
+  © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*furka*`). Road heights and
+  gradients, the ground within 2 km of the road and the rock beside it: swissALTI3D, ©swisstopo.
+  The size and roof heights of the Hotel Belvédère (`src/world/belvedere.ts`) were measured on
+  swissSURFACE3D, ©swisstopo. Both are open government data, free to use with the source named.
+  The hotel's look is modelled by hand after photographs; no photograph is in the game.
 - **Real routes** (`src/routes/real/routes/*.json`, list A, built by
   `scripts/real-track/build-loop.mjs` with `scripts/real-track/roadheight.mjs`): road line,
   bridges, tunnels, coastline and lakes from OpenStreetMap via BRouter and Overpass (ODbL, as

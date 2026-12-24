@@ -355,6 +355,8 @@ interface MapArea {
   x: Float32Array;
   z: Float32Array;
   level: number;
+  /** MapPolygon.beside. */
+  beside?: number;
   minX: number;
   maxX: number;
   minZ: number;
@@ -390,7 +392,7 @@ function compileArea(p: MapPolygon): MapArea {
     minZ = Math.min(minZ, z[i]);
     maxZ = Math.max(maxZ, z[i]);
   }
-  const area: MapArea = { x, z, level: p.level ?? NaN, minX, maxX, minZ, maxZ, rows: null, near: null };
+  const area: MapArea = { x, z, level: p.level ?? NaN, beside: p.beside, minX, maxX, minZ, maxZ, rows: null, near: null };
   if (x.length > BIG_RING) {
     const rows = new Map<number, number[]>();
     const near = new Map<number, number[]>();
@@ -1236,6 +1238,8 @@ export class TerrainField {
     for (const a of this.lots) {
       const far = EDGE_REACH - 0.5;
       if (x < a.minX - far || x > a.maxX + far || z < a.minZ - far || z > a.maxZ + far) continue;
+      // Beside one of two stacked levels of road it follows its own, not the one above it.
+      if (a.beside !== undefined && Math.abs(roadElev - a.beside) > 3.5) continue;
       const inside = ringHas(a, x, z);
       const edge = inside ? 0 : ringEdge(a, x, z);
       // Level a little past the outline, then a bank that is longer the more it has to climb.

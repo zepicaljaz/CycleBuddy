@@ -16,6 +16,9 @@
 //           level 15, ~4.8 m pixels), cached in data/dem-cache/vic-10m. CC BY 4.0. Needs the
 //           `lerc` decoder package (devDependency). The 30 m tiles read the forest canopy on the
 //           Dandenongs, up to 37 m above the road.
+//   swiss-05, swiss-2  swisstopo swissALTI3D (0.5 m and 2 m), GeoTIFF tiles of 1 km in LV95 from
+//           the federal STAC service, cached in data/dem-cache/swissalti3d. Free also for
+//           commercial use, source reference mandatory ("©swisstopo").
 //
 // roadHeights(provider, pts) → Float64Array of metres (NaN where the model has no data) for
 // pts = [[lon, lat], ...].
@@ -249,7 +252,97 @@ function lercTiles(key, base, Z = 15) {
   };
 }
 
+// WGS84 lon/lat to the Swiss grid LV95, swisstopo's rigorous formulas (geocentric shift to the
+// Bessel ellipsoid, then the oblique Mercator projection): 2-3 cm off their REFRAME service,
+// where their short approximation is up to a metre off.
+export function toLV95(lon, lat) {
+  const D = Math.PI / 180, la = lat * D, lo = lon * D;
+  const aW = 6378137, e2W = 0.00669437999014, N = aW / Math.sqrt(1 - e2W * Math.sin(la) ** 2);
+  const X = N * Math.cos(la) * Math.cos(lo) - 674.374, Y = N * Math.cos(la) * Math.sin(lo) - 15.056, Z = N * (1 - e2W) * Math.sin(la) - 405.346;
+  const a = 6377397.155, E2 = 0.006674372230614, E = Math.sqrt(E2), p = Math.hypot(X, Y);
+  let phi = Math.atan2(Z, p * (1 - E2));
+  for (let k = 0; k < 6; k++) { const n = a / Math.sqrt(1 - E2 * Math.sin(phi) ** 2); phi = Math.atan2(Z + E2 * n * Math.sin(phi), p); }
+  const lam = Math.atan2(Y, X), phi0 = (46 + 57 / 60 + 8.66 / 3600) * D, lam0 = (7 + 26 / 60 + 22.5 / 3600) * D;
+  const R = (a * Math.sqrt(1 - E2)) / (1 - E2 * Math.sin(phi0) ** 2);
+  const al = Math.sqrt(1 + (E2 / (1 - E2)) * Math.cos(phi0) ** 4), b0 = Math.asin(Math.sin(phi0) / al);
+  const iso = (f) => Math.log(Math.tan(Math.PI / 4 + f / 2)) - (E / 2) * Math.log((1 + E * Math.sin(f)) / (1 - E * Math.sin(f)));
+  const K = Math.log(Math.tan(Math.PI / 4 + b0 / 2)) - al * iso(phi0);
+  const b = 2 * (Math.atan(Math.exp(al * iso(phi) + K)) - Math.PI / 4), l = al * (lam - lam0);
+  const lb = Math.atan2(Math.sin(l), Math.sin(b0) * Math.tan(b) + Math.cos(b0) * Math.cos(l));
+  const bb = Math.asin(Math.cos(b0) * Math.sin(b) - Math.sin(b0) * Math.cos(b) * Math.cos(l));
+  return [2600000 + R * lb, 1200000 + (R / 2) * Math.log((1 + Math.sin(bb)) / (1 - Math.sin(bb)))];
+}
+
+// swissALTI3D: the newest flight of each 1 km tile, at `res` metres (0.5 or 2). Outside
+// Switzerland there is no tile and the answer is NaN.
+function swissAlti(res) {
+  const tiles = new Map();
+  return async (pts, cacheDir) => {
+    const { fromArrayBuffer } = await import('geotiff');
+    const dir = path.join(cacheDir, 'swissalti3d');
+    fs.mkdirSync(dir, { recursive: true });
+    const load = async (te, tn, lon, lat) => {
+      const file = path.join(dir, `${te}-${tn}_${res}.tif`);
+      if (!fs.existsSync(file)) {
+        const d = 1e-4;
+        const url = `https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissalti3d/items?bbox=${[lon - d, lat - d, lon + d, lat + d].map((v) => v.toFixed(5)).join(',')}`;
+        let href = null, buf = null;
+        for (let k = 0; k < 6 && !buf; k++) {
+          try {
+            if (href === null) {
+              const r = await fetch(url, { headers: UA });
+              if (!r.ok) throw new Error(String(r.status));
+              const all = (await r.json()).features.flatMap((f) => Object.values(f.assets).map((a) => a.href))
+                .filter((h) => h.includes(`_${te}-${tn}_${res}_`) && h.endsWith('.tif')).sort();
+              href = all.at(-1) ?? '';
+            }
+            if (!href) { buf = Buffer.alloc(0); break; }
+            const r = await fetch(href, { headers: UA });
+            if (r.ok) buf = Buffer.from(await r.arrayBuffer());
+          } catch { /* retry */ }
+          if (!buf) await wait(2000 + 2000 * k);
+        }
+        if (!buf) throw new Error('swisstopo did not answer; try again later');
+        fs.writeFileSync(file, buf);
+      }
+      const b = fs.readFileSync(file);
+      if (!b.length) return null;
+      const im = await (await fromArrayBuffer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength))).getImage();
+      const [ox, oy] = im.getOrigin();
+      return { w: im.getWidth(), h: im.getHeight(), ox, oy, v: (await im.readRasters())[0] };
+    };
+    const tileOf = (te, tn, lon, lat) => {
+      const k = `${te}-${tn}`;
+      if (!tiles.has(k)) tiles.set(k, load(te, tn, lon, lat));
+      return tiles.get(k);
+    };
+    // The tiles these points need, a few at a time, before reading them one by one.
+    const need = new Map();
+    const en = pts.map(([lon, lat]) => {
+      const [e, n] = toLV95(lon, lat), te = Math.floor(e / 1000), tn = Math.floor(n / 1000);
+      if (!tiles.has(`${te}-${tn}`)) need.set(`${te}-${tn}`, [te, tn, lon, lat]);
+      return [e, n];
+    });
+    const list = [...need.values()];
+    await Promise.all(Array.from({ length: 6 }, async () => { while (list.length) await tileOf(...list.pop()); }));
+    const out = new Float64Array(pts.length);
+    for (let i = 0; i < pts.length; i++) {
+      const [e, n] = en[i];
+      const g = await tileOf(Math.floor(e / 1000), Math.floor(n / 1000), pts[i][0], pts[i][1]);
+      if (!g) { out[i] = NaN; continue; }
+      const fx = (e - g.ox) / res - 0.5, fy = (g.oy - n) / res - 0.5;
+      const c = Math.max(0, Math.min(g.w - 2, Math.floor(fx))), r = Math.max(0, Math.min(g.h - 2, Math.floor(fy)));
+      const tx = Math.max(0, Math.min(1, fx - c)), ty = Math.max(0, Math.min(1, fy - r));
+      const q = [g.v[r * g.w + c], g.v[r * g.w + c + 1], g.v[(r + 1) * g.w + c], g.v[(r + 1) * g.w + c + 1]];
+      out[i] = q.some((v) => !(v > -1000)) ? NaN : (q[0] * (1 - tx) + q[1] * tx) * (1 - ty) + (q[2] * (1 - tx) + q[3] * tx) * ty;
+    }
+    return out;
+  };
+}
+
 export const ROAD_HEIGHT_SOURCES = {
+  'swiss-05': { name: 'swissALTI3D 0.5 m', credit: 'swissALTI3D ©swisstopo', get: swissAlti(0.5), cache: 'tiles' },
+  'swiss-2': { name: 'swissALTI3D 2 m', credit: 'swissALTI3D ©swisstopo', get: swissAlti(2), cache: 'tiles' },
   'vic-10m': { name: 'Vicmap Elevation 10 m DEM', credit: 'Vicmap Elevation © State of Victoria (CC BY 4.0)', get: lercTiles('vic-10m', 'https://tiles-ap1.arcgis.com/P744lA0wf4LlBZ84/arcgis/rest/services/Vicmap_10m_DEM/ImageServer'), cache: 'tiles' },
   'wal-be': { name: 'SPW Wallonia lidar DTM 2021-2022 (0.5 m)', credit: 'Relief de la Wallonie, MNT 2021-2022 © SPW (CC BY 4.0)', get: mapServerIdentify('https://geoservices.wallonie.be/arcgis/rest/services/RELIEF/WALLONIE_MNT_2021_2022/MapServer'), cache: 'points' },
   'ahn-nl': { name: 'AHN DTM 0.5 m', credit: 'AHN, Rijkswaterstaat (CC0)', get: wcsTiff('ahn-nl', 'https://service.pdok.nl/rws/ahn/wcs/v1_0', 'dtm_05m'), cache: 'tiles' },
