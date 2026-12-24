@@ -124,6 +124,89 @@ export const ROUTES = {
       { name: 'Passo Sella', at: [11.7673265, 46.5080689], length: 200 },
     ],
   },
+  // The San Pellegrino and the Valles from Predazzo (Aljaž, Dec 2026), clockwise: down-valley road
+  // to Moena, through its old centre by the Strada Riccardo Löwy (not the SS48 bypass, so the
+  // climb starts where the published profile does), SS346 over the San Pellegrino, right at the
+  // Bivio above Falcade onto the SP25 over the Valles, SS50 past Paneveggio, the Lago di
+  // Paneveggio and Bellamonte back to Predazzo.
+  'san-pellegrino-valles': {
+    code: 'A12',
+    name: 'San Pellegrino and Valles',
+    country: 'Italy',
+    region: 'Dolomites',
+    description: 'Two Dolomite passes from Predazzo: up the Fiemme valley to Moena, over the San Pellegrino, down towards Falcade and straight up the steep Valles, then home through the Paneveggio spruce forest and past its lake.',
+    difficulty: 'mountain',
+    // Red spruce to about 1900 m, larch and stone pine to 2100, pasture on both passes. The road
+    // lies on the porphyry of the Lagorai and Cima Bocche; the pale Dolomite walls (Pale di San
+    // Martino, Marmolada group) stand behind.
+    scenery: { mountainHeight: 1700, treeline: 2050, snowline: 2950, waterLevel: null, forestDensity: 0.85, rockTone: 'pale', flora: 'dolomites' },
+    // The two provinces' own laser surveys: Trento 0.5 m up to its border on the San Pellegrino
+    // and the Valles, Veneto 5 m between them.
+    lidar: ['trento-it', 'veneto-it'],
+    fine: { km: 2, cell: 12.5, lidar: ['trento-it', 'veneto-it'], near: 560 },
+    // The printed heights hold at every point of the profiles; between them the road has the
+    // survey's own shape, within 5 % of the published grade.
+    shapeKm: 0.1,
+    shapeGrade: 0.05,
+    lakeMin: 0.35,
+    water: {
+      file: 'data/osm/san-pellegrino-valles-water.json',
+      width: { 'Torrente Avisio': 14, 'Torrente Avisio - La Veisc': 12, 'Torrente Travignolo': 8, 'Rio San Pellegrino': 5, 'Torrente Biois': 5, 'Rio Valles': 4 },
+      steepest: 0.25,
+    },
+    profile: 'car-eco',
+    via: [
+      [11.60201, 46.31252], [11.608, 46.334], [11.657486, 46.37509], [11.665387, 46.373766], [11.79172, 46.37836],
+      [11.844693, 46.360151], [11.80026, 46.33861], [11.748485, 46.309609], [11.664894, 46.312503], [11.614552, 46.311476],
+    ],
+    climbs: [
+      {
+        name: 'Passo San Pellegrino', inspiredBy: 'From Moena',
+        foot: [11.657486, 46.37509], top: [11.7917199, 46.3783576],
+        profile: {
+          points: [[0, 1166], [1, 1245], [2, 1301], [3, 1357], [4, 1430], [5, 1520], [6, 1605], [7, 1667], [8, 1729], [9, 1801], [10, 1832], [11, 1896], [11.7, 1922]],
+          sources: ['https://www.cyclingup.eu/english/Italy_Alps/Passo_San_Pellegrino-west.php', 'https://climbfinder.com/en/climbs/passo-san-pellegrino-moena', 'https://www.visitfiemme.it/'],
+          note: 'Published 11.7 km, 758 m, 6.5 %, steepest km 9.9 %, steepest 250 m 13 % (cyclingup.eu). Heights read off its profile every km and checked against its printed gradients; Climbfinder has 1238 to 1918 m from the roundabout above Moena, 10.6 km.',
+        },
+      },
+      {
+        name: 'Passo Valles', inspiredBy: 'From Falcade',
+        foot: [11.844693, 46.360151], top: [11.8002577, 46.3386138],
+        profile: {
+          points: [[0, 1407], [1, 1503], [2, 1586], [3, 1671], [4, 1756], [4.5, 1799], [5, 1870], [5.5, 1908], [6, 1930], [6.5, 1977], [7.05, 2032]],
+          sources: ['https://climbfinder.com/en/climbs/passo-valles-le-fratte'],
+          note: 'Published 7.05 km, 1407 to 2032 m from Le Fratte, 14 % between km 4.5 and 5. Heights read off its profile image.',
+        },
+      },
+    ],
+    descents: [
+      {
+        name: 'Passo San Pellegrino to the Valles junction', top: [11.7917199, 46.3783576], bottom: [11.844693, 46.360151],
+        profile: {
+          points: [[0, 1407], [0.42, 1439], [1.42, 1557], [2.42, 1658], [3.42, 1749], [4.42, 1838], [5.42, 1907], [5.72, 1918]],
+          sources: ['https://climbfinder.com/en/climbs/passo-san-pellegrino-cencenighe'],
+          note: 'The top of the 18.3 km profile from Cencenighe, above the junction with the Valles road (km 12.58 there).',
+        },
+      },
+      {
+        name: 'Passo Valles to Paneveggio', top: [11.8002577, 46.3386138], bottom: [11.751211, 46.308516],
+        profile: {
+          points: [[0, 1550], [0.5, 1588], [1, 1623], [1.5, 1645], [2.5, 1670], [3, 1693], [3.5, 1734], [4, 1781], [4.5, 1832], [5, 1877], [5.5, 1927], [6, 1960], [6.5, 2014], [6.73, 2032]],
+          sources: ['https://climbfinder.com/en/climbs/passo-valles-paneveggio'],
+          note: 'Published 6.73 km, 1550 to 2032 m.',
+        },
+      },
+    ],
+    towns: [
+      { name: 'Predazzo', at: [11.6026938, 46.3123614], length: 1300 },
+      { name: 'Forno', at: [11.6274407, 46.3492984], length: 400 },
+      { name: 'Moena', at: [11.6592663, 46.3769434], length: 1500 },
+      { name: 'Passo San Pellegrino', at: [11.7917199, 46.3783576], length: 700 },
+      { name: 'Passo Valles', at: [11.8002577, 46.3386138], length: 200 },
+      { name: 'Paneveggio', at: [11.7482419, 46.3096876], length: 200 },
+      { name: 'Bellamonte', at: [11.6623676, 46.3135809], length: 1000 },
+    ],
+  },
   'col-de-vence': {
     code: 'A2',
     name: 'Col de Vence loop',

@@ -7,7 +7,7 @@ const WIDTH = { river: 9, stream: 3 };
 const REACH = 220;   // keep water this near the road
 const STEP = 10;
 
-export function buildRivers(elements, { toXZ, grid, road, reach = REACH }) {
+export function buildRivers(elements, { toXZ, grid, road, reach = REACH, steepest = 0 }) {
   const ground = (x, z) => {
     const fx = Math.max(0, Math.min(grid.w - 1.001, (x - grid.x0) / grid.cell));
     const fz = Math.max(0, Math.min(grid.h - 1.001, (z - grid.z0) / grid.cell));
@@ -43,6 +43,22 @@ export function buildRivers(elements, { toXZ, grid, road, reach = REACH }) {
       run.push({ x: p.x, z: p.z, y: level, w: width });
     }
     flush();
+  }
+  // A stream falling faster than `steepest` (metres per metre, over 60 m) is a cascade in a gully:
+  // drawn as a sheet of water it stood on the hillside like a blue wall. Those stretches are cut out.
+  if (steepest) {
+    const flat = [];
+    for (const run of out) {
+      let part = [];
+      const end = () => { if (part.length > 5) flat.push(part); part = []; };
+      run.forEach((p, i) => {
+        const a = run[Math.max(0, i - 3)], b = run[Math.min(run.length - 1, i + 3)];
+        if ((a.y - b.y) / Math.max(1, Math.hypot(a.x - b.x, a.z - b.z)) > steepest) end(); else part.push(p);
+      });
+      end();
+    }
+    out.length = 0;
+    out.push(...flat);
   }
   const r1 = (v) => Math.round(v * 10) / 10;
   return out.map((run) => ({ x: run.map((p) => r1(p.x)), z: run.map((p) => r1(p.z)), y: run.map((p) => r1(p.y)), w: run.map((p) => p.w) }));

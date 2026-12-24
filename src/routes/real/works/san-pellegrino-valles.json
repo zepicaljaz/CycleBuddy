@@ -1,0 +1,308 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 884.6,
+   "to": 928.6,
+   "osm": [
+    39824791
+   ],
+   "name": "Ponte della Birreria",
+   "length": 44
+  },
+  {
+   "kind": "bridge",
+   "from": 1291.9,
+   "to": 1310.6,
+   "osm": [
+    730199761
+   ],
+   "name": "Strada Statale delle Dolomiti",
+   "length": 19
+  },
+  {
+   "kind": "bridge",
+   "from": 5416.3,
+   "to": 5432.8,
+   "osm": [
+    27526746
+   ],
+   "length": 16
+  },
+  {
+   "kind": "bridge",
+   "from": 9154.2,
+   "to": 9185,
+   "osm": [
+    116497134
+   ],
+   "name": "Strada de Sèn Pelegrin",
+   "length": 31
+  },
+  {
+   "kind": "bridge",
+   "from": 11380.5,
+   "to": 11389.6,
+   "osm": [
+    1205602595
+   ],
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 12924.6,
+   "to": 12950.9,
+   "osm": [
+    116383161
+   ],
+   "length": 26
+  },
+  {
+   "kind": "bridge",
+   "from": 23135.8,
+   "to": 23151.9,
+   "osm": [
+    1124373694
+   ],
+   "length": 16
+  },
+  {
+   "kind": "bridge",
+   "from": 23501.4,
+   "to": 23510.4,
+   "osm": [
+    983705521
+   ],
+   "name": "Strada Provinciale 346 del Passo di San Pellegrino",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 23689.6,
+   "to": 23698.6,
+   "osm": [
+    1027483902
+   ],
+   "name": "Strada Provinciale 346 del Passo di San Pellegrino",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 24065.9,
+   "to": 24073.6,
+   "osm": [
+    983705519
+   ],
+   "name": "Strada Provinciale 346 del Passo di San Pellegrino",
+   "length": 8
+  },
+  {
+   "kind": "bridge",
+   "from": 25284.9,
+   "to": 25294.3,
+   "osm": [
+    1014582655
+   ],
+   "name": "Strada Provinciale 346 del Passo di San Pellegrino",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 26280,
+   "to": 26289,
+   "osm": [
+    1024049539
+   ],
+   "name": "Strada Provinciale 346 del Passo di San Pellegrino",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 26540.5,
+   "to": 26549.9,
+   "osm": [
+    975246144
+   ],
+   "name": "Strada Provinciale 25 del Passo Valles",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 26813.7,
+   "to": 26820.1,
+   "osm": [
+    975246146
+   ],
+   "name": "Strada Provinciale 25 del Passo Valles",
+   "length": 6
+  },
+  {
+   "kind": "bridge",
+   "from": 27406.3,
+   "to": 27410.6,
+   "osm": [
+    975246148
+   ],
+   "name": "Strada Provinciale 25 del Passo Valles",
+   "length": 4
+  },
+  {
+   "kind": "bridge",
+   "from": 27599.8,
+   "to": 27607.8,
+   "osm": [
+    975246150
+   ],
+   "name": "Strada Provinciale 25 del Passo Valles",
+   "length": 8
+  },
+  {
+   "kind": "bridge",
+   "from": 27788.8,
+   "to": 27795.5,
+   "osm": [
+    1025319700
+   ],
+   "name": "Strada Provinciale 25 del Passo Valles",
+   "length": 7
+  },
+  {
+   "kind": "tunnel",
+   "from": 28615,
+   "to": 28636.8,
+   "osm": [
+    1025017935
+   ],
+   "name": "Strada Provinciale 25 del Passo Valles",
+   "length": 22
+  },
+  {
+   "kind": "bridge",
+   "from": 28676.2,
+   "to": 28685.3,
+   "osm": [
+    975246152
+   ],
+   "name": "Strada Provinciale 25 del Passo Valles",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 30098.7,
+   "to": 30124.2,
+   "osm": [
+    1025016606
+   ],
+   "name": "Strada Provinciale 25 del Passo Valles",
+   "length": 25
+  },
+  {
+   "kind": "bridge",
+   "from": 30294.8,
+   "to": 30306.3,
+   "osm": [
+    1025016608
+   ],
+   "name": "Strada Provinciale 25 del Passo Valles",
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 31829.2,
+   "to": 31838.7,
+   "osm": [
+    975246158
+   ],
+   "name": "Strada Provinciale 25 del Passo Valles",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 32261.1,
+   "to": 32270.3,
+   "osm": [
+    975246156
+   ],
+   "name": "Strada Provinciale 25 del Passo Valles",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 32583.2,
+   "to": 32591.9,
+   "osm": [
+    975246154
+   ],
+   "name": "Strada Provinciale 25 del Passo Valles",
+   "length": 9
+  },
+  {
+   "kind": "bridge",
+   "from": 33193.7,
+   "to": 33201.5,
+   "osm": [
+    1025625737
+   ],
+   "name": "Strada Provinciale 25 del Passo Valles",
+   "length": 8
+  },
+  {
+   "kind": "bridge",
+   "from": 34482.2,
+   "to": 34504.1,
+   "osm": [
+    129530092
+   ],
+   "length": 22
+  },
+  {
+   "kind": "bridge",
+   "from": 40639.1,
+   "to": 40649.8,
+   "osm": [
+    318874304
+   ],
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 41700.7,
+   "to": 41719,
+   "osm": [
+    312975582
+   ],
+   "name": "Strada Statale 50 del Grappa e del Passo Rolle",
+   "length": 18
+  },
+  {
+   "kind": "tunnel",
+   "from": 42813.2,
+   "to": 42852.2,
+   "osm": [
+    621798230
+   ],
+   "name": "Strada Statale 50 del Grappa e del Passo Rolle",
+   "length": 39
+  },
+  {
+   "kind": "tunnel",
+   "from": 43646.3,
+   "to": 44180.6,
+   "osm": [
+    670992638
+   ],
+   "name": "Strada Statale 50 del Grappa e del Passo Rolle",
+   "length": 534
+  },
+  {
+   "kind": "bridge",
+   "from": 47191.8,
+   "to": 47213.7,
+   "osm": [
+    167096839
+   ],
+   "length": 22
+  }
+ ]
+}
