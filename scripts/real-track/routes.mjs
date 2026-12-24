@@ -149,6 +149,8 @@ export const ROUTES = {
     // survey's own shape, within 5 % of the published grade.
     shapeKm: 0.1,
     shapeGrade: 0.05,
+    // The province's map calls much young woodland scrub; the satellite (2021) sees trees there.
+    scrubByWorldCover: true,
     lakeMin: 0.35,
     water: {
       file: 'data/osm/san-pellegrino-valles-water.json',

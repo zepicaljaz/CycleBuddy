@@ -1373,4 +1373,4 @@ for (let i = 1; i <= N; i++) up += Math.max(0, y[i % N] - y[i - 1]);
 console.log(`wrote loop ${id}: ${(N / 1000).toFixed(2)} km, ${Math.round(up)} m up, ${out.length} points, ${secLen.length} sections; terrain ${(bin.length / 1024).toFixed(0)} KB (fine ${fine.w}×${fine.h}, coarse ${coarse.w}×${coarse.h})`);
 // A real route has the real place's land cover (forest, meadow, rock, scree, water) like the
 // real climbs (cover.mjs, written into the route file and <id>.cover.bin). Skip with NO_COVER=1.
-if (REAL && !process.env.NO_COVER) await buildCover(id, { woodedHomes: !!cfg.woodedHomes, heathByWorldCover: !!cfg.heathByWorldCover });
+if (REAL && !process.env.NO_COVER) await buildCover(id, { woodedHomes: !!cfg.woodedHomes, heathByWorldCover: !!cfg.heathByWorldCover, scrubByWorldCover: !!cfg.scrubByWorldCover });

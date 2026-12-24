@@ -1821,6 +1821,8 @@ Paneveggio and Bellamonte.
 - **Ground:** `fine: {km: 2, cell: 15, near: 560}` with `tightVerge`.
 - **Water:** the named rivers only; the small mapped streams and anything falling faster than 1 in 4
   are left out.
+- **Forest:** OpenStreetMap's areas over the satellite land cover; where the map says scrub and the
+  2021 satellite sees trees, forest (`scrubByWorldCover`).
 - **Tunnels:** 22 m on the SP25, 39 m and 534 m on the SS50 by the lake. **Not in:** a rockfall
   gallery of about 100 m was being built at the long tunnel's Rolle end in 2025; its completion was
   not confirmed and OpenStreetMap does not map it. Add it to `GALLERIES` in `works.mjs` once it is.

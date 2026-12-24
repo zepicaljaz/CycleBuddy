@@ -374,7 +374,7 @@ function trackFile(id) {
  * OpenStreetMap draws residential land over whole wooded hillsides). There residential land
  * is built ground only where WorldCover sees no trees; under tree cover it stays forest.
  */
-export async function buildCover(id, { osm: useOsm = true, tries = 4, woodedHomes = false, heathByWorldCover = false } = {}) {
+export async function buildCover(id, { osm: useOsm = true, tries = 4, woodedHomes = false, heathByWorldCover = false, scrubByWorldCover = false } = {}) {
   const { jsonFile, whole, track } = trackFile(id);
   if (!track.terrain?.grids?.length) throw new Error(`${id}: no terrain grids`);
   // The origin in the JSON is what the game uses to place everything, so the cover is
@@ -454,6 +454,8 @@ export async function buildCover(id, { osm: useOsm = true, tries = 4, woodedHome
         else if (woodedHomes && tier1[c] === COVER.built && (wcRaw[c] === 10 || wcRaw[c] === 20)) v = WC_MAP[wcRaw[c]];
         else if (tier1[c]) v = tier1[c];
         else if (below[c]) v = COVER.scree;
+        // `scrubByWorldCover` (routes.mjs): mapped scrub is forest where the satellite sees trees (WorldCover 10).
+        else if (scrubByWorldCover && tier2[c] === COVER.scrub && wcRaw[c] === 10) v = COVER.forest;
         else if (tier2[c]) v = tier2[c];
         if (v) fromOsm++;
         else if (wcRaw[c] === BARE || (wcRaw[c] === SNOW && g.data[c] < GLACIER_BELOW)) v = resolveBare(g, i, j);
@@ -513,6 +515,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     );
   } else {
     const { ROUTES } = await import('./routes.mjs');
-    for (const id of ids) await buildCover(id, { osm: !flags.includes('--no-osm'), woodedHomes: !!ROUTES[id]?.woodedHomes, heathByWorldCover: !!ROUTES[id]?.heathByWorldCover });
+    for (const id of ids) await buildCover(id, { osm: !flags.includes('--no-osm'), woodedHomes: !!ROUTES[id]?.woodedHomes, heathByWorldCover: !!ROUTES[id]?.heathByWorldCover, scrubByWorldCover: !!ROUTES[id]?.scrubByWorldCover });
   }
 }
