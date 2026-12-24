@@ -909,5 +909,76 @@
     ],
     "maxGradeNote": "cols-cyclisme header (steepest segment, last 400 m). The climb is timed from the port: the published profile is 9.39 km from 62 m; the 660 m below it, and so the per-km figures, come from Spain's 5 m survey (MDT05, IGN, CC BY 4.0).",
     "hairpins": null
+  },
+  {
+    "id": "bonette-jausiers",
+    "name": "Cime de la Bonette",
+    "side": "Jausiers",
+    "country": "France",
+    "region": "Alpes-de-Haute-Provence (Mercantour)",
+    "biome": "alpine",
+    "rockTone": "dark",
+    "treeline": 2050,
+    "snowline": 3000,
+    "trees": {
+      "conifers": [
+        "larch",
+        "larch",
+        "scots_pine"
+      ]
+    },
+    "sceneryNote": "Treeline measured, not published: 90 % of the forest cells of the road's land-cover grid (OpenStreetMap, then ESA WorldCover, near grid) lie below 2,054 m, 95 % below 2,125 m; https://www.sport-passion.fr/parcours/bonette/ascension-bonette-jausiers.htm has the vegetation end at about 2,000 m. Trees: \"une forêt clairsemée de Mélèzes et de pins\" (same page): larch and pine. Rock tone: dark, the neutral grey (134, 134, 134) of the scree cone of the Cime on the IGN aerial photo (Géoplateforme, ORTHOIMAGERY.ORTHOPHOTOS, Licence Ouverte); grès d'Annot, brown marls and the Schistes à Blocs in the Restefond valley: https://agse-geologues.fr/documents/2016/Ubaye/photos_ubaye_legendees.pdf . Snowline 3,000 m, the snow line given for the Alps in https://en.wikipedia.org/wiki/Snow_line : the road is closed in winter and the game rides it in summer. Land cover, where a road has it, wins over these.",
+    "tightVerge": true,
+    "crags": {
+      "bare": true,
+      "gates": []
+    },
+    "lengthKm": 24.0,
+    "startElevation": 1213,
+    "summitElevation": 2802,
+    "gain": 1589,
+    "avgGrade": 6.6,
+    "maxGrade": 15,
+    "hairpins": 0,
+    "hairpinsKnown": false,
+    "kmGrades": [
+      2.2,
+      5.5,
+      6.5,
+      7.0,
+      6.5,
+      6.5,
+      8.5,
+      6.5,
+      8.0,
+      8.5,
+      7.5,
+      7.5,
+      4.5,
+      8.5,
+      9.0,
+      8.0,
+      5.0,
+      7.5,
+      7.5,
+      8.0,
+      6.0,
+      3.0,
+      5.5,
+      5.7
+    ],
+    "lastKmLength": 1,
+    "timedFromKm": 1,
+    "description": "From Jausiers in the Ubaye valley the road crosses the river, winds past the hamlet of Lans and through larch woods to the Halte 2000, then leaves the trees for open rock: Lac des Eissaupres, the ruined Restefond barracks, bunkers and the col at 2,715 m. The last kilometre is a one-way loop round the dark cone of the Cime, up to 15 %, to 2,802 m, and back down its far side to the col.",
+    "famousFor": "One of the highest paved roads in the Alps; the loop round the Cime; ridden by the Tour de France",
+    "sources": [
+      "https://www.cols-cyclisme.com/mercantour/france/cime-de-la-bonette-depuis-jausiers-c173.htm",
+      "https://profils.cols-cyclisme.com/173.svg",
+      "https://road.cc/?p=46169",
+      "https://en.routedesgrandesalpes.com/node/174",
+      "https://www.sport-passion.fr/parcours/bonette/ascension-bonette-jausiers.htm",
+      "https://fr.wikipedia.org/wiki/Col_de_la_Bonette"
+    ],
+    "maxGradeNote": "15 % as quoted by road.cc, reached on the loop round the Cime in the last kilometre; the steepest kilometre of the cols-cyclisme chart is 9 %"
   }
 ]

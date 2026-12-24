@@ -54,6 +54,7 @@ describe('real road climbs', () => {
     expect(roads.map((c) => c.id).sort()).toEqual([
       'alpe-dhuez-bourg-doisans',
       'angliru-la-vega',
+      'bonette-jausiers',
       'covadonga-cangas',
       'galibier-valloire',
       'gamoniteiro-pola-de-lena',

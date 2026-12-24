@@ -15,6 +15,7 @@
 //   node scripts/real-track/build.mjs mortirolo
 //   node scripts/real-track/build.mjs zoncolan
 //   node scripts/real-track/build.mjs calobra
+//   node scripts/real-track/build.mjs bonette
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -22,7 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { demSampler } from './dem.mjs';
-import { roadHeights } from './roadheight.mjs';
+import { ROAD_HEIGHT_SOURCES, roadHeights } from './roadheight.mjs';
 import { rad, projection } from './geo.mjs';
 import { buildCover } from './cover.mjs';
 import { buildRivers } from './rivers.mjs';
@@ -592,6 +593,42 @@ const CONFIGS = {
     sea: 'Mediterranean',
     towns: [{ name: 'Sa Calobra', fromM: 0, toM: 600 }],
   },
+  bonette: {
+    id: 'bonette-jausiers',
+    climbId: 'bonette-jausiers',
+    // The C 1, Route de la Bonette, from the D 900 in Jausiers over Lans, Halte 2000, the
+    // Restefond barracks and the Col de la Bonette, then up the west side of the one-way loop
+    // round the Cime. Fetched from Overpass, 24 Dec 2026.
+    osm: 'data/osm/bonette-road.json',
+    places: 'data/osm/bonette-places.json',
+    streams: 'data/osm/bonette-streams.json',
+    from: { lat: 44.42056, lon: 6.7366117 },
+    // The road's high point, beside the monument (OSM node "Col de la Cime de la Bonette", 2,802 m).
+    to: { lat: 44.3205167, lon: 6.8074635 },
+    // The loop is one-way: up its west side, down its east side (way 210588352) to the col.
+    skipWays: [210588352],
+    loopBack: [210588352, 766352326, 750065682],
+    climbStart: { lat: 44.42056, lon: 6.7366117 },
+    summit: { lat: 44.3205167, lon: 6.8074635 },
+    startElevation: 1213,
+    summitElevation: 2802,
+    // The published chart (24.0 km) is longer than the mapped road (23.35 km), nearly all of it
+    // in the last kilometre and a half. Pinned at the col: 2,715 m, chart km 22.455.
+    anchors: [{ name: 'Col de la Bonette (2,715 m)', km: 22.455, at: { lat: 44.3266957, lon: 6.8073748 } }],
+    // Ramps inside each published kilometre from France's 1 m survey, the kilometre heights kept.
+    // Round the Cime the road is flat, then 13-15 %: more room there. 15 % is the published maximum.
+    lidar: { source: 'ign-fr-grid', dev: 4, max: 15, wide: { fromKm: 22.455, dev: 8 } },
+    fine: { km: 1.5, cell: 10, lidar: 'ign-fr-grid' },
+    minRadius: 0,
+    hairpins: 'up',
+    lotMaxDistance: 25,
+    lotMaxSpread: 8,
+    towns: [
+      { name: 'Jausiers', fromM: 0, toM: 900 },
+      { name: 'Lans', fromM: 3800, toM: 4750 },
+      { name: 'La Chalannette', fromM: 5700, toM: 6100 },
+    ],
+  },
 };
 
 const cfg = CONFIGS[process.argv[2]];
@@ -940,14 +977,15 @@ if (cfg.lidar) {
   const published = yAt.slice();
   const bounds = segs.map(([, to]) => {
     let i = i0;
-    while (i < i1 && (cum[i] - s0) / scale / 1000 < to - 1e-9) i++;
+    while (i < i1 && (cfg.anchors ? profileKm(cum[i]).km : (cum[i] - s0) / scale / 1000) < to - 1e-9) i++;
     return i;
   });
   let a = i0, clipped = 0, worst = 0;
-  segs.forEach(([, , pct], n) => {
+  segs.forEach(([fromKm], n) => {
+    const dev = cfg.lidar.wide && fromKm >= cfg.lidar.wide.fromKm - 1e-9 ? cfg.lidar.wide.dev : cfg.lidar.dev;
     const b = n === segs.length - 1 ? i1 : bounds[n];
     const avg = (published[b] - published[a]) / (cum[b] - cum[a]);
-    const lo = avg - cfg.lidar.dev / 100, hi = Math.min(avg + cfg.lidar.dev / 100, Math.max(avg, cfg.lidar.max / 100));
+    const lo = avg - dev / 100, hi = Math.min(avg + dev / 100, Math.max(avg, cfg.lidar.max / 100));
     const lidarAvg = (soft[b - i0] - soft[a - i0]) / (cum[b] - cum[a]);
     const g = [];
     for (let i = a + 1; i <= b; i++) g.push(avg + (soft[i - i0] - soft[i - 1 - i0]) / (cum[i] - cum[i - 1]) - lidarAvg);
@@ -992,6 +1030,12 @@ if (back) {
   for (let k = 1; k < back.pts.length; k++) d.push(d[k - 1] + Math.hypot(back.pts[k].x - back.pts[k - 1].x, back.pts[k].z - back.pts[k - 1].z));
   const ya = y.at(-1), yb = y[back.join];
   back.y = d.map((v) => ya + ((yb - ya) * v) / d.at(-1));
+  // With `lidar`, the survey's own shape on the way round, moved to meet the road at both ends.
+  if (cfg.lidar) {
+    const raw = smooth([...await roadHeights(cfg.lidar.source, back.pts.map((p) => { const g = toLL(p.x, p.z); return [g.lon, g.lat]; }), cache)], 25);
+    if (raw.some((v) => !Number.isFinite(v))) throw new Error('the LiDAR model has holes on the loop back');
+    back.y = raw.map((v, k) => v + (ya - raw[0]) * (1 - d[k] / d.at(-1)) + ((yb - raw.at(-1)) * d[k]) / d.at(-1));
+  }
   console.log(`loop back: ${ya.toFixed(0)} m to ${yb.toFixed(0)} m, ${(((ya - yb) / d.at(-1)) * 100).toFixed(1)} % down`);
 }
 
@@ -1321,7 +1365,7 @@ if (cfg.houses) {
 if (cfg.streams) {
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.streams), 'utf8'));
   if (!places) places = { lakes: [], lots: [] };
-  places.rivers = buildRivers(src.elements, { toXZ, grid: fine, reach: cfg.streamReach, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0) });
+  places.rivers = buildRivers(src.elements, { toXZ, grid: fine, reach: cfg.streamReach, lakes: places.lakes, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0) });
   console.log(`rivers: ${places.rivers.length} stretches, ${places.rivers.reduce((a, r) => a + r.x.length, 0)} points`);
 }
 
@@ -1462,7 +1506,7 @@ const track = {
   source:
     creditLine(places) +
     'Terrain: Terrain Tiles (SRTM, Copernicus EU-DEM). ' +
-    (cfg.lidar ? 'Road shape and near ground: MDT05 5 m, © Instituto Geográfico Nacional de España (CC BY 4.0). ' : '') +
+    (cfg.lidar ? (cfg.lidar.source === 'ign-es' ? 'Road shape and near ground: MDT05 5 m, © Instituto Geográfico Nacional de España (CC BY 4.0). ' : `Road shape and near ground: ${ROAD_HEIGHT_SOURCES[cfg.lidar.source].credit}. `) : '') +
     (cfg.lidarTail ? 'Near ground and the road past the profile: MDT05 5 m, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
     (cfg.runIn ? 'Run-in heights: MDT05, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
     'Road profile: ' +

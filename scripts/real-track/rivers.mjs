@@ -7,7 +7,22 @@ const WIDTH = { river: 9, stream: 3 };
 const REACH = 220;   // keep water this near the road
 const STEP = 10;
 
-export function buildRivers(elements, { toXZ, grid, road, reach = REACH }) {
+export function buildRivers(elements, { toXZ, grid, road, reach = REACH, lakes = [] }) {
+  // The map draws a stream on through a lake; its banks would cross the water as a strip of grass.
+  const lakeAt = (p) => lakes.find((l) => {
+    let c = false;
+    for (let i = 0, j = l.x.length - 1; i < l.x.length; j = i++) {
+      if ((l.z[i] > p.z) !== (l.z[j] > p.z) && p.x < ((l.x[j] - l.x[i]) * (p.z - l.z[i])) / (l.z[j] - l.z[i]) + l.x[i]) c = !c;
+    }
+    return c;
+  });
+  /** Where the line from `dry` to `wet` meets the shore. */
+  const shore = (dry, wet) => {
+    let a = 0, b = 1;
+    const at = (t) => ({ x: dry.x + (wet.x - dry.x) * t, z: dry.z + (wet.z - dry.z) * t });
+    for (let k = 0; k < 12; k++) { const m = (a + b) / 2; if (lakeAt(at(m))) b = m; else a = m; }
+    return at(b);
+  };
   const ground = (x, z) => {
     const fx = Math.max(0, Math.min(grid.w - 1.001, (x - grid.x0) / grid.cell));
     const fz = Math.max(0, Math.min(grid.h - 1.001, (z - grid.z0) / grid.cell));
@@ -34,7 +49,19 @@ export function buildRivers(elements, { toXZ, grid, road, reach = REACH }) {
     let level = Infinity;
     let run = [];
     const flush = () => { if (run.length > 3) out.push(run); run = []; };
+    let prev = null, wasLake = null;
     for (const p of line) {
+      const lake = lakeAt(p);
+      if (lake) {
+        level = Math.min(level, lake.level);
+        // In at the shore, then nothing until it flows out again.
+        if (prev && !wasLake && run.length) { const e = shore(prev, p); run.push({ x: e.x, z: e.z, y: level, w: width }); }
+        flush();
+        prev = p; wasLake = lake;
+        continue;
+      }
+      if (wasLake && prev) { const e = shore(p, prev); run.push({ x: e.x, z: e.z, y: level, w: width }); }
+      prev = p; wasLake = null;
       level = Math.min(level, ground(p.x, p.z) - 0.4);
       const near = nearRoad(p);
       if (near.d > reach) { flush(); continue; }

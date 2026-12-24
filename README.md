@@ -73,8 +73,8 @@ Pro race (six stages modelled on real ones, at 25, 50 or 100 % of the day) is bu
 Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs, calendar),
 **Bike and kit**, **Settings**, **Trainer setup** (help) and **Credits** (map, terrain and land-cover data and their licences).
 
-- **Real climbs:** `src/routes/real/climbs.json` holds the 18 climbs that have a real road (Stelvio, Alpe d'Huez,
-  Ventoux, Tourmalet, Vršič, Mangart, Krvavec, Sa Calobra…; Izoard, Großglockner,
+- **Real climbs:** `src/routes/real/climbs.json` holds the 19 climbs that have a real road (Stelvio, Alpe d'Huez,
+  Ventoux, Tourmalet, Vršič, Mangart, Krvavec, Sa Calobra, Bonette…; Izoard, Großglockner,
   Planche des Belles Filles, Puy de Dôme and Mur de Huy were taken out until they get one; their research stays in `data/real-climbs.research.json`). Per-km gradients are rebuilt from published profiles,
   each with its sources. The road keeps the published length, gain and hairpin count. A climb
   whose gradients don't add up to its gain is dropped (`checkClimb`). Where a profile opens
@@ -224,7 +224,7 @@ cyclebuddy/
 | `propAssets.ts` | Loads the Blender tree, rock, landmark, desert rock, vine, crop, farm-building, pylon, wind turbine and ski lift models (`assets/models/`) on ride start; terrain falls back to the code-built ones in `models.ts` |
 | `roadWorks.ts` | Tunnels (rock bore, portal walls), avalanche galleries, bridges (parapets, deck, piers, the arch viaduct) and toll booths from `Route.works`, the bike's lamp for tunnels (`withLamp`, `setLamp`) and the tree-free views out of each portal (`portalViews`) |
 | `trainMotion.ts` | How a train follows its track (used by `railway.ts`): a smoothed `TrackLine`, cant ramped in over 60 m, bogies on the rails and each body on the chord between them (`placeTrain`), track pieces bent along the line (`bendTrackPiece`) |
-| `landmarks.ts` | OpenStreetMap landmarks on the real roads (Russian Chapel, mountain huts, wayside shrines and crosses), from `routes/real/landmarks.json` |
+| `landmarks.ts` | OpenStreetMap landmarks on the real roads (Russian Chapel, mountain huts, wayside shrines and crosses, the Bonette's barracks and bunkers), from `routes/real/landmarks.json` |
 | `skyLight.ts` | The sky's diffuse light as spherical harmonics, added to the matte (Lambert) materials in place of the environment map |
 | `atmosphere.ts`, `water.ts`, `mappedPlaces.ts`, `verge.ts`, `road.ts` | Sky, light and fog presets; water; OpenStreetMap lakes and parking lots on a real road; grass verge; road surface |
 | `routePreview.ts` | Renders the loop preview stills |

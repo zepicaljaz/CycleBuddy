@@ -50,6 +50,8 @@ export interface TreeHints {
 
 /** Rock faces beside the road (world/crags.ts). */
 export interface CragSpec {
+  /** Bare high-mountain rock: no ochre scars and no bushes on the faces. */
+  bare?: boolean;
   /**
    * Faces where the survey and the map say rock stands (scripts/real-track/crags.mjs, routes/real/crags.json):
    * from `from` metres along the route, on `side` (-1 left of travel, 1 right), a height every `step` metres.

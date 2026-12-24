@@ -3731,6 +3731,212 @@
     "https://en.wikipedia.org/wiki/El_Gamoniteiru"
    ],
    "notes": "Heights read off the altimetrias chart at each kilometre. Altigraphs agrees within 0.5 points on every kilometre. cyclingcols gives the same 15.1 km and 1,460 m."
+  },
+  {
+   "id": "bonette-jausiers",
+   "name": "Cime de la Bonette",
+   "side": "Jausiers",
+   "country": "France",
+   "region": "Alpes-de-Haute-Provence (Mercantour)",
+   "length_km": 24.0,
+   "start_elevation_m": 1213,
+   "summit_elevation_m": 2802,
+   "elevation_gain_m": 1589,
+   "total_ascent_m": 1589,
+   "avg_grade_pct": 6.6,
+   "max_grade_pct": 15,
+   "max_grade_note": "15 % as quoted by road.cc, reached on the loop round the Cime in the last kilometre; the steepest kilometre of the cols-cyclisme chart is 9 %",
+   "hairpins": null,
+   "km_grades": [
+    2.2,
+    5.5,
+    6.5,
+    7.0,
+    6.5,
+    6.5,
+    8.5,
+    6.5,
+    8.0,
+    8.5,
+    7.5,
+    7.5,
+    4.5,
+    8.5,
+    9.0,
+    8.0,
+    5.0,
+    7.5,
+    7.5,
+    8.0,
+    6.0,
+    3.0,
+    5.5,
+    5.7
+   ],
+   "last_km_length_km": 1,
+   "gain_check": {
+    "sum_of_km_grades_m": 1589,
+    "elevation_gain_m": 1589,
+    "diff_pct": -0.0,
+    "independent_references": [
+     {
+      "source": "road.cc",
+      "length_km": 24,
+      "gain_m": 1589,
+      "avg_pct": 6.6,
+      "max_pct": 15
+     },
+     {
+      "source": "Route des Grandes Alpes",
+      "length_km": 23.2,
+      "gain_m": 1588
+     },
+     {
+      "source": "cyclingup.eu",
+      "length_km": 23.5,
+      "gain_m": 1587,
+      "avg_pct": 6.7
+     }
+    ]
+   },
+   "source_segments": [
+    [
+     0,
+     1,
+     2.2
+    ],
+    [
+     1,
+     2,
+     5.5
+    ],
+    [
+     2,
+     3,
+     6.5
+    ],
+    [
+     3,
+     4,
+     7.0
+    ],
+    [
+     4,
+     5,
+     6.5
+    ],
+    [
+     5,
+     6,
+     6.5
+    ],
+    [
+     6,
+     7,
+     8.5
+    ],
+    [
+     7,
+     8,
+     6.5
+    ],
+    [
+     8,
+     9,
+     8.0
+    ],
+    [
+     9,
+     10,
+     8.5
+    ],
+    [
+     10,
+     11,
+     7.5
+    ],
+    [
+     11,
+     12,
+     7.5
+    ],
+    [
+     12,
+     13,
+     4.5
+    ],
+    [
+     13,
+     14,
+     8.5
+    ],
+    [
+     14,
+     15,
+     9.0
+    ],
+    [
+     15,
+     16,
+     8.0
+    ],
+    [
+     16,
+     17,
+     5.0
+    ],
+    [
+     17,
+     18,
+     7.5
+    ],
+    [
+     18,
+     19,
+     7.5
+    ],
+    [
+     19,
+     20,
+     8.0
+    ],
+    [
+     20,
+     21,
+     6.0
+    ],
+    [
+     21,
+     22,
+     3.0
+    ],
+    [
+     22,
+     22.455,
+     5.5
+    ],
+    [
+     22.455,
+     23,
+     5.5
+    ],
+    [
+     23,
+     24,
+     5.7
+    ]
+   ],
+   "description": "From Jausiers in the Ubaye valley the road crosses the river, winds past the hamlet of Lans and through larch woods to the Halte 2000, then leaves the trees for open rock: Lac des Eissaupres, the ruined Restefond barracks, bunkers and the col at 2,715 m. The last kilometre is a one-way loop round the dark cone of the Cime, up to 15 %, to 2,802 m, and back down its far side to the col.",
+   "famous_for": "One of the highest paved roads in the Alps; the loop round the Cime; ridden by the Tour de France",
+   "sources": [
+    "https://www.cols-cyclisme.com/mercantour/france/cime-de-la-bonette-depuis-jausiers-c173.htm",
+    "https://profils.cols-cyclisme.com/173.svg",
+    "https://road.cc/?p=46169",
+    "https://en.routedesgrandesalpes.com/node/174",
+    "https://www.sport-passion.fr/parcours/bonette/ascension-bonette-jausiers.htm",
+    "https://fr.wikipedia.org/wiki/Col_de_la_Bonette"
+   ],
+   "notes": "Heights and grades printed at every kilometre of the cols-cyclisme chart (173.svg). The chart is 24.0 km, the mapped road 23.35 km (22.27 km to the col); its km 22-23 piece is split at 2,715 m, the published height of the col, which build.mjs pins to the col's place on the map."
   }
  ],
  "stages": [

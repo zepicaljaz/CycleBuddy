@@ -39,6 +39,9 @@ const FAMILY: Record<string, { tris: [number, number]; width: [number, number]; 
   chapel: { tris: [200, 1500], width: [6, 14], height: [9, 16] },
   hut: { tris: [150, 800], width: [9, 22], height: [8, 15] },
   wayside: { tris: [24, 200], width: [0.8, 3], height: [2.5, 5] },
+  // The Restefond barracks (47 x 44 m round a courtyard) and a plain concrete blockhouse.
+  barracks: { tris: [300, 800], width: [44, 49], height: [10, 13] },
+  bunker: { tris: [40, 200], width: [9, 12], height: [3, 5] },
   // Desert sandstone: formations a few per road, the road arch one per road.
   desert_rock: { tris: [60, 400], width: [3, 15], height: [3, 11] },
   desert_stones: { tris: [30, 200], width: [3, 7], height: [0.2, 1.2] },
@@ -88,6 +91,8 @@ const LANDMARK_FAMILY: Record<string, string> = {
   mountain_hut_b: 'hut',
   wayside_shrine: 'wayside',
   wayside_cross: 'wayside',
+  restefond_barracks: 'barracks',
+  bunker: 'bunker',
 };
 /** Desert formations: 64 KB files and bases bedded below y = 0 like the landmarks. */
 const DESERT_FAMILY = (name: string): string | undefined =>
@@ -198,7 +203,8 @@ describe('prop models (GLB)', () => {
         expect(box.min.y).toBeLessThanOrEqual(BODY_FLOOR[1]);
       } else if (LANDMARK_FAMILY[name] || DESERT_FAMILY(name) || FARM_FAMILY[name] || PYLON_FAMILY[name] || TURBINE_FAMILY[name]) {
         expect(box.min.y).toBeLessThan(0);
-        expect(box.min.y).toBeGreaterThanOrEqual(-LANDMARK_SINK);
+        // The barracks stand on a terrace, their front walls 6.5 m down to the road.
+        expect(box.min.y).toBeGreaterThanOrEqual(name === 'restefond_barracks' ? -6.55 : -LANDMARK_SINK);
       } else expect(Math.abs(box.min.y)).toBeLessThan(0.15);
       // The big hut's lean-to sits off one end, so its box centre is 1.7 m off the origin.
       expect(Math.abs((box.min.x + box.max.x) / 2)).toBeLessThan(familyOf(name) === 'cliff' ? 1 : familyOf(name) === 'hut' ? 2 : 1.5);

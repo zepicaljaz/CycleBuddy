@@ -46,6 +46,7 @@ describe('timed start lines on the real roads', () => {
     ['mangart-log-pod-mangartom', 0],
     ['covadonga-cangas', 5000],
     ['mortirolo-mazzo', 0],
+    ['bonette-jausiers', 970],
   ] as const) {
     it(`${id} is timed from ${past} m up its profile`, () => {
       const climb = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).climbs[0];
@@ -1933,5 +1934,57 @@ describe('Sa Calobra on its real road', () => {
         expect(over).toBeGreaterThan(-1);
       }
     }
+  });
+});
+
+describe('Cime de la Bonette from Jausiers on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('bonette-jausiers')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published start, summit and gain, on the mapped road (3 % shorter than the chart)', () => {
+    // OpenStreetMap's line is 23.28 km from Jausiers to the high point; the chart rounds to 24.
+    expect(Math.abs(climb.length - 23275)).toBeLessThan(30);
+    expect(climb.startElevation).toBeCloseTo(1213, 0);
+    expect(climb.summitElevation).toBeCloseTo(2802, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(12);
+    expect(route.elevationAt(climb.start + 22200)).toBeCloseTo(2715, -1);
+  });
+
+  it('is steepest on the ring round the Cime, under the published 15 %', () => {
+    let steepest = 0;
+    let at = 0;
+    for (let s = climb.start; s + 100 < climb.end; s += 10) {
+      const g = (route.elevationAt(s + 100) - route.elevationAt(s)) / 100;
+      if (g > steepest) [steepest, at] = [g, s - climb.start];
+    }
+    expect(at).toBeGreaterThan(22200);
+    expect(steepest).toBeGreaterThan(0.11);
+    expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.16);
+  });
+
+  it('goes round the Cime on the real one-way ring and back down to Jausiers', () => {
+    // Up 1,078 m from the col and 876 m down the other side: the two legs are far apart in between.
+    const up = route.sample(climb.end - 500);
+    let near = Infinity;
+    for (let s = climb.end + 5; s < climb.end + 870; s += 2) {
+      const p = route.sample(s);
+      near = Math.min(near, Math.hypot(p.x - up.x, p.z - up.z));
+    }
+    expect(near).toBeGreaterThan(100);
+    const col = route.sample(climb.end - 1078);
+    const back = route.sample(climb.end + 876);
+    expect(Math.hypot(col.x - back.x, col.z - back.z)).toBeLessThan(12);
+    expect(Math.abs(col.y - back.y)).toBeLessThan(1);
+    expect(route.length).toBeGreaterThan(2 * 23191);
+  });
+
+  it('has Jausiers, Lans and La Chalannette, the lake and streams that run downhill', () => {
+    expect(def.towns?.map((t) => t.name)).toEqual(['Jausiers', 'Lans', 'La Chalannette']);
+    const places = def.track!.places!;
+    expect(places.lakes).toHaveLength(1);
+    expect(places.rivers!.length).toBeGreaterThan(25);
+    for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
   });
 });

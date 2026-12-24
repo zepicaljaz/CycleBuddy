@@ -148,7 +148,8 @@ describe('a real road is drawn once', () => {
         // one-way loop at the hut (`loopBack`): 331 m back plus the 198 m of road above where
         // it rejoins are ridden once, so half of those 529 m more is not retraced. Mangart's
         // one-way ring round the saddle: 994 m up to the top and 699 m back down, 1,692 m.
-        const realLoop = id === 'tre-cime-misurina' ? 529 / 2 : id === 'mangart-log-pod-mangartom' ? 1692 / 2 : 0;
+        // La Bonette's one-way ring round the Cime: 1,078 m up and 876 m back to the col, 1,954 m.
+        const realLoop = id === 'tre-cime-misurina' ? 529 / 2 : id === 'mangart-log-pod-mangartom' ? 1692 / 2 : id === 'bonette-jausiers' ? 1954 / 2 : 0;
         expect(retraced * ROUTE_DS).toBeGreaterThan(route.length / 2 - 300 - realLoop);
         expect(off).toBeLessThan(0.002);
         expect(near).toBeGreaterThan(1.3);
@@ -233,7 +234,8 @@ describe('a real road is drawn once', () => {
                 if (gap < 0) buried -= flat;
               }
             }
-            expect(area, 'the whole word is painted').toBeCloseTo(paint.length * paint.width, 3);
+            // roadPatch leaves out a sliver under 1e-4 of a 4 m segment: up to 0.4 mm of the word at each end.
+            expect(Math.abs(area - paint.length * paint.width), 'the whole word is painted').toBeLessThan(5e-4 + 2 * 4e-4 * paint.width);
             if (buried > area * 0.03) hidden++;
           }
         }

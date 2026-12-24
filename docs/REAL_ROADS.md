@@ -100,6 +100,7 @@ in Analytics but not counted as a best.
 | Mont Ventoux | km 1.29 | 0.6 %, a 200 m ramp, 1.4 % | 20.0 km, 1,565 m |
 | Krvavec | km 0.31 | 1.6 % | 14.9 km, 1,158 m |
 | Tre Cime di Lavaredo | km 0.39, Camping Alla Baita | -1 % past the campsite | 6.7 km, 576 m |
+| Cime de la Bonette | km 1.0 | 2.2 % through Jausiers | 22.3 km, 1,568 m |
 
 Starts checked against (Nov 2026): [Ventoux, fr.wikipedia](https://fr.wikipedia.org/wiki/Cyclisme_au_mont_Ventoux)
 (roundabout at 309 m, 21.4 km, below the game's line on purpose); Großglockner from Ferleiten,
@@ -648,6 +649,39 @@ Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, w
   higher switchback raised a mound there that the survey does not have.
 - Ground: `mediterranean` with `limestone` rock, as on the Sóller and Valldemossa real route.
 - Land cover: OpenStreetMap and ESA WorldCover.
+
+## Cime de la Bonette from Jausiers
+
+Built with `node scripts/real-track/build.mjs bonette`. Same rules as Vršič, with these choices:
+
+- The line is the D64/C1 from Jausiers over the Col de la Bonette (2,715 m) and up the one-way
+  ring round the Cime to its high point, 2,802 m: 23.28 km on OpenStreetMap, 24.0 on the chart
+  (3 % shorter, so the chart's kilometres are squeezed by that much). Bends stay as mapped
+  (`minRadius: 0`).
+- The top is the real ring (`loopBack`, `skipWays`): down the south side 876 m, back to the col,
+  then the same road down to Jausiers. The bottom is the usual small balloon.
+- Heights: the published kilometres, with the shape inside each from RGE ALTI (`lidar`, source
+  `ign-fr-grid` in `roadheight.mjs`: raw height tiles, about 4 m, because the point service answers
+  429). The col is an anchor (chart km 22.455). On the ring the survey may move the road further
+  (`lidar.wide`), and the descent of the ring takes the survey's shape too. The published maximum is
+  15 %; the steepest metres are 14.6 %, the steepest 100 m 13.0 %, at 22.45 km.
+- Timed from km 1.0: the first kilometre through Jausiers averages 2.2 %.
+- Ground: a 10 m grid from RGE ALTI within 1.5 km of the road (`fine`), 30 m tiles beyond.
+- Water: the permanent streams mapped within 230 m and the Lac des Eissaupres (2,312 m). Dry beds
+  and culverts are left out. A stream the map draws on through the lake stops at the shore and starts
+  again on the other side (`rivers.mjs`), and the lake has no boats.
+- Five bridges, no tunnel and no gallery (`works.mjs`).
+- Rock (`crags.mjs`): 20 faces, 1.1 km of roadside, almost all above 21 km. The rule is Sa Calobra's
+  strict one everywhere, plus `bare`: the land cover behind the verge must be rock, scree or cliff,
+  so a cut bank under grass stays a bank. In game `crags.bare` leaves out the ochre and the bushes.
+- Buildings: Halte 2000 (a hut), the Caserne de Restefond (its own model: three blocks in a U round
+  a courtyard, 47 x 44 m) and the bunkers and blockhouses within 100 m of the road (`bunker`), at
+  their mapped place, size and angle. Their heights and openings are not mapped: they are drawn.
+  The barracks stand 7 m back and at 94 % of their size, because the game's road is wider than the real
+  one, on their terrace with the front walls running 6.5 m down (`BARRACKS_SINK`).
+- Rock colour is `dark`, read off the IGN aerial photo; treeline and trees in the climb's `sceneryNote`.
+- Not checked against street imagery: which side has a rail or a retaining wall follows the game's
+  general rules. The stele at the top is not modelled (the cross at the col is).
 
 ## Corners: no elbows
 

@@ -40,6 +40,7 @@ const ROADS = {
   'covadonga-cangas': ['data/osm/covadonga-road.json'],
   'zoncolan-ovaro': ['data/osm/zoncolan-road.json'],
   'sa-calobra': ['data/osm/sa-calobra-road.json'],
+  'bonette-jausiers': ['data/osm/bonette-road.json'],
 };
 
 /**
