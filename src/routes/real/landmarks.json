@@ -394,5 +394,64 @@
    "z": -1736.3,
    "road": 5.5
   }
+ ],
+ "san-pellegrino-valles": [
+  {
+   "kind": "hut",
+   "name": "Rifugio Albergo Miralago",
+   "osm": "way/363001211",
+   "lat": 46.3806475,
+   "lon": 11.8029639,
+   "length": 24.7,
+   "width": 20.8,
+   "angle": -0.014,
+   "x": 5148.2,
+   "z": -4553.6,
+   "road": 169.1
+  },
+  {
+   "kind": "hut",
+   "name": "Malga Vallazza",
+   "osm": "way/255119471",
+   "lat": 46.3414506,
+   "lon": 11.7906397,
+   "length": 29.3,
+   "width": 12.2,
+   "angle": -0.164,
+   "x": 4202.2,
+   "z": -195.1,
+   "road": 19.3
+  },
+  {
+   "kind": "shrine",
+   "name": "Wendelin Schlamp",
+   "osm": "node/9079237906",
+   "cross": true,
+   "lat": 46.3273766,
+   "lon": 11.7835083,
+   "x": 3654.7,
+   "z": 1369.8,
+   "road": 5.9
+  },
+  {
+   "kind": "shrine",
+   "name": "Wayside shrine",
+   "osm": "node/12467193100",
+   "lat": 46.3115529,
+   "lon": 11.6761211,
+   "x": -4589.1,
+   "z": 3129.3,
+   "road": 5.7
+  },
+  {
+   "kind": "shrine",
+   "name": "Capitello di Ciopè",
+   "osm": "node/12675989294",
+   "lat": 46.3165101,
+   "lon": 11.6544635,
+   "x": -6251.7,
+   "z": 2578.1,
+   "road": 8.3
+  }
  ]
 }

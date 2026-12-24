@@ -136,14 +136,15 @@ export const ROUTES = {
     region: 'Dolomites',
     description: 'Two Dolomite passes from Predazzo: up the Fiemme valley to Moena, over the San Pellegrino, down towards Falcade and straight up the steep Valles, then home through the Paneveggio spruce forest and past its lake.',
     difficulty: 'mountain',
-    // Red spruce to about 1900 m, larch and stone pine to 2100, pasture on both passes. The road
+    // Red spruce to about 1900 m, larch and stone pine to 2100, pasture on both passes; no
+    // tower blocks, low houses in the villages. The road
     // lies on the porphyry of the Lagorai and Cima Bocche; the pale Dolomite walls (Pale di San
     // Martino, Marmolada group) stand behind.
-    scenery: { mountainHeight: 1700, treeline: 2050, snowline: 2950, waterLevel: null, forestDensity: 0.85, rockTone: 'pale', flora: 'dolomites' },
+    scenery: { mountainHeight: 1700, treeline: 2050, snowline: 2950, waterLevel: null, forestDensity: 0.85, rockTone: 'pale', flora: 'dolomites', tightVerge: true, broadleafBelow: 1000, houses: { noLights: true, low: ['Forno', 'Bellamonte', 'Paneveggio', 'Passo San Pellegrino', 'Passo Valles'] } },
     // The two provinces' own laser surveys: Trento 0.5 m up to its border on the San Pellegrino
     // and the Valles, Veneto 5 m between them.
     lidar: ['trento-it', 'veneto-it'],
-    fine: { km: 2, cell: 12.5, lidar: ['trento-it', 'veneto-it'], near: 560 },
+    fine: { km: 2, cell: 15, lidar: ['trento-it', 'veneto-it'], near: 560 },
     // The printed heights hold at every point of the profiles; between them the road has the
     // survey's own shape, within 5 % of the published grade.
     shapeKm: 0.1,
@@ -151,7 +152,7 @@ export const ROUTES = {
     lakeMin: 0.35,
     water: {
       file: 'data/osm/san-pellegrino-valles-water.json',
-      width: { 'Torrente Avisio': 14, 'Torrente Avisio - La Veisc': 12, 'Torrente Travignolo': 8, 'Rio San Pellegrino': 5, 'Torrente Biois': 5, 'Rio Valles': 4 },
+      width: { 'Torrente Avisio': 14, 'Torrente Avisio - La Veisc': 12, 'Torrente Travignolo': 8, 'Rio San Pellegrino': 5, 'Torrente Biois': 5, 'Rio Valles': 4, 'Rio del Lago di Cavia': 3, 'Rif di Valfredda': 3, 'Rio di Vallazza': 3, 'Rio di Juribrutto': 3, 'Rio di Bocche': 3, 'Rio di Viezena': 3 },
       steepest: 0.25,
     },
     profile: 'car-eco',

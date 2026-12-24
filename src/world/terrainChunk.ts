@@ -416,7 +416,7 @@ export class ChunkBuilder {
     if (vegW > 0 && biome !== 'desert') {
       const turfKeep = this.alpineCover(cx, cy, cz, nyC, shape, false);
       const woodKeep = this.alpineCover(cx, cy, cz, nyC, shape, true);
-      const cut = ny < 0.78 && this.field.roadDistance(cx, cz) < 40 ? smoothstep(0.78, 0.55, ny) * (0.7 + 0.6 * patch) : 0;
+      const cut = sc.openPasture == null && ny < 0.78 && this.field.roadDistance(cx, cz) < 40 ? smoothstep(0.78, 0.55, ny) * (0.7 + 0.6 * patch) : 0;
       const lose = Math.min(0.95, Math.max(1 - turfKeep, cut)) * open + Math.min(0.95, Math.max(1 - woodKeep, cut * 0.6)) * w[LandCover.forest];
       rocky = lose * (1 - gravel);
       if (rocky > 0) mix(col, bare, rocky, col);
@@ -1268,7 +1268,7 @@ export class ChunkBuilder {
     const sink = Math.min(ground.slope, 1.5) * 0.35;
     const biome = sc.biome ?? 'alpine';
     const broadleafAt = () =>
-      sc.broadleaf ? true : biome === 'spruce' ? false : biome === 'moor' ? this.noise.noise(x / 300 + 40, z / 300) > 0.72 : h < 1100 && this.noise.noise(x / 300 + 40, z / 300) > 0.15;
+      sc.broadleaf ? true : biome === 'spruce' ? false : biome === 'moor' ? this.noise.noise(x / 300 + 40, z / 300) > 0.72 : h < (sc.broadleafBelow ?? 1100) && this.noise.noise(x / 300 + 40, z / 300) > 0.15;
     const tree = (keep: number) => {
       if (r3 >= keep) return false;
       // A bushy stretch: four trees in five are a low shrub instead, and more shrubs beside them.
@@ -1302,7 +1302,7 @@ export class ChunkBuilder {
         out.push(lx, ground.y - 0.15 - sink * 0.5, lz, (0.7 + r2 * 0.8) * req.treeScale, r1 * Math.PI * 2, PROP_SCRUB);
         return;
       }
-      if (h < treeline && tree(0.03 * (1 - smoothstep(0.7, 1.0, tan)))) return;
+      if (h < treeline && tree((sc.openPasture != null && h > sc.openPasture ? 0.004 : 0.03) * (1 - smoothstep(0.7, 1.0, tan)))) return;
       if (req.propDetail === 0 && this.nearCliff(x, z)) this.boulder(out, req, x, z, d, ground, r1, r2, r3, 0.12, 'foot');
       return;
     }

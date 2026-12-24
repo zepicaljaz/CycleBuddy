@@ -1781,6 +1781,28 @@ stays. Posts on a falling verge stand on legs down to the ground; a stone parape
 masonry footing. `wood` is the timber-clad steel barrier of scenic roads (Mallorca). Sources
 per route are in its `routes.mjs` comment.
 
+### San Pellegrino and Valles (A12, 2026-12-24)
+
+@KM@ km, @UP@ m up, clockwise from Predazzo: SS48 to Moena, its old centre by the Strada Riccardo
+Löwy and the Strada de Sèn Pelegrin (not the bypass: the published climb starts in the centre), SS346
+over the San Pellegrino, right at the junction above Falcade, SP25 over the Valles, SS50 past
+Paneveggio and Bellamonte.
+
+- **Heights:** cyclingup.eu (San Pellegrino) and Climbfinder (Valles, both descents), read off their
+  profile images; between the printed heights the survey's own shape (`shapeKm`, `shapeGrade`). The
+  two surveys alone give 1918 and 2031 m at the passes (signs: 1918 and 2032). Predazzo to Moena and
+  Paneveggio to Predazzo have no published profile and follow the survey.
+- **Surveys:** Trento to its border on both passes, Veneto between them; where they overlap their
+  middle difference is 0.3 m. The Veneto one has short holes on the Valles side (longest 200 m).
+- **Ground:** `fine: {km: 2, cell: 15, near: 560}` with `tightVerge`.
+- **Water:** the named rivers only; the small mapped streams and anything falling faster than 1 in 4
+  are left out.
+- **Tunnels:** 22 m on the SP25, 39 m and 534 m on the SS50 by the lake. **Not in:** a rockfall
+  gallery of about 100 m was being built at the long tunnel's Rolle end in 2025; its completion was
+  not confirmed and OpenStreetMap does not map it. Add it to `GALLERIES` in `works.mjs` once it is.
+- **Buildings:** `world/sanPellegrinoValles.ts`. The churches of Bellamonte and Paneveggio are plain
+  models of the mapped size; which side of Forte Buso faces the valley is a guess.
+
 ## Adding the next road
 
 1. Fetch the OSM ways for the road into `data/osm/<name>.json` (Overpass; ask

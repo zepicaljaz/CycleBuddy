@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ensureAllTracks, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
 import LANDMARKS from '../routes/real/landmarks.json';
+import { ensureLoop, isRealRoute, realLoopRoute } from '../routes/real/loops';
 import { getRoute } from '../routes/route';
 import { BUILDING_CLEAR, footprintPoints, landmarkModel, landmarksFor, MAX_CUT, MAX_SHIFT, nearestIndex, planLandmarks, terracePad, WAYSIDE_CLEAR, type MappedLandmark } from './landmarks';
 import { ROAD_HALF_WIDTH, TerrainField } from './terrainField';
@@ -11,9 +12,10 @@ await ensureAllTracks();
 const R = 6371000;
 const rad = (d: number) => (d * Math.PI) / 180;
 const TRACK_IDS = Object.keys(LANDMARKS).filter((k) => Array.isArray((LANDMARKS as Record<string, unknown>)[k]));
+await Promise.all(TRACK_IDS.filter(isRealRoute).map(ensureLoop));
 
 function world(id: string) {
-  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
+  const route = getRoute(isRealRoute(id) ? realLoopRoute(id) : realClimbRoute(REAL_CLIMB_MAP.get(id)!));
   const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, places: route.def.track?.places });
   return { route, field };
 }

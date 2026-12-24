@@ -34,6 +34,10 @@ const ENDPOINTS = [
 // Huts get 180 m rather than a strict 150: Tičarjev dom (Vršič), Refuge du Galibier and
 // Rifugio Garibaldi (Stelvio) are the huts at the top and stand 158-170 m from the centre line.
 const TRACKS = ['vrsic-kranjska-gora', 'galibier-valloire', 'stelvio-prato', 'giau-selva', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina', 'mangart-log-pod-mangartom', 'mortirolo-mazzo', 'zoncolan-ovaro', 'sa-calobra'];
+/** Real routes (list A) with their mapped huts, shrines and crosses; the towns' chapels are houses there. */
+const ROUTES = ['san-pellegrino-valles'];
+/** Buildings with a model of their own on the route (src/world/sanPellegrinoValles.ts): not a hut as well. */
+const MODELLED = new Set(['way/199050996', 'way/199051004', 'way/254644932', 'way/479925101']);
 const MAX_DIST = { chapel: 250, hut: 180, shrine: 30 };
 
 function classify(tags) {
@@ -107,8 +111,10 @@ function outline(pts) {
 const fetchAgain = process.argv.includes('--fetch');
 const out = { source: 'Landmarks © OpenStreetMap contributors (ODbL), via Overpass; raw answers in data/osm/landmarks-<id>.json.' };
 
-for (const id of TRACKS) {
-  const track = JSON.parse(fs.readFileSync(path.join(ROOT, `src/routes/real/tracks/${id}.json`), 'utf8'));
+for (const id of [...TRACKS, ...ROUTES]) {
+  const track = ROUTES.includes(id)
+    ? JSON.parse(fs.readFileSync(path.join(ROOT, `src/routes/real/routes/${id}.json`), 'utf8')).track
+    : JSON.parse(fs.readFileSync(path.join(ROOT, `src/routes/real/tracks/${id}.json`), 'utf8'));
   const { lat: lat0, lon: lon0 } = track.origin;
   const toXZ = (lat, lon) => ({ x: rad(lon - lon0) * Math.cos(rad(lat0)) * R, z: -rad(lat - lat0) * R });
   const toLL = (x, z) => ({ lat: lat0 - deg(z / R), lon: lon0 + deg(x / (R * Math.cos(rad(lat0)))) });
@@ -128,7 +134,7 @@ for (const id of TRACKS) {
   for (const el of raw.elements) {
     const tags = el.tags ?? {};
     const kind = classify(tags);
-    if (!kind) continue;
+    if (!kind || MODELLED.has(`${el.type}/${el.id}`)) continue;
     // Ways: centre of the outline (mean of the distinct points), and the outline's
     // long axis and size so the model can be turned and sized like the real building.
     let lat = el.lat;

@@ -819,6 +819,13 @@ export interface BuildingPalette {
   flat?: boolean;
 }
 
+/** The Pyrenees (`scenery.houses.slate`): grey slate roofs over grey stone and pale render, brown and grey-blue shutters. */
+export const SLATE_PALETTE: BuildingPalette = {
+  walls: [0xd8d0c0, 0xe6dfd0, 0xb9b1a3, 0xcbbfa9, 0xa9a297, 0xeae4d8],
+  roofs: [0x4b4f57, 0x545861, 0x43474e, 0x5c5f66],
+  accents: [0x5e4632, 0x6b4a2f, 0x51626e, 0x6e2f2a, 0x4a5a48],
+};
+
 export const PALETTES: Record<'alpine' | 'mediterranean' | 'moor' | 'desert' | 'limestone', BuildingPalette> = {
   alpine: {
     walls: [0xf3eee2, 0xece2cc, 0xf6f1e6, 0xe4d6bb, 0xdcd3c2, 0xf0e4c8, 0xe8d0b0],

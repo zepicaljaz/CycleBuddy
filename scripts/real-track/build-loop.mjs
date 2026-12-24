@@ -1307,13 +1307,12 @@ if (cfg.sea) {
 }
 
 // ---------------------------------------------------------------- real rivers and streams
-// `water: {file, width, drop}` in a real route's config: the OSM rivers and streams beside the road
-// (rivers.mjs), from its own Overpass answer. `width` gives a real width by name, `keep` the ones
-// drawn (ids or names), `steepest` the fall above which a stretch is left out.
+// `water: {file, width, reach, steepest}` in a real route's config: the OSM rivers and streams beside the road
+// (rivers.mjs), from its own Overpass answer. Only the names in `width` (metres) are drawn, never a
+// stretch in a pipe (`tunnel=culvert`), nor one falling faster than `steepest`.
 if (cfg.water) {
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.water.file), 'utf8'));
-  const ways = src.elements.filter((w) => !cfg.water.keep || cfg.water.keep.includes(w.id) || cfg.water.keep.includes(w.tags?.name));
-  for (const w of ways) if (cfg.water.width?.[w.tags?.name]) w.tags.width = String(cfg.water.width[w.tags.name]);
+  const ways = src.elements.filter((w) => cfg.water.width[w.tags?.name] && !w.tags.tunnel).map((w) => ({ ...w, tags: { ...w.tags, width: String(cfg.water.width[w.tags.name]) } }));
   rivers.push(...buildRivers(ways, { toXZ, grid: fine, reach: cfg.water.reach, steepest: cfg.water.steepest, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0) }));
   console.log(`rivers and streams: ${rivers.length} pieces, ${(rivers.reduce((a, r) => a + r.x.length, 0) / 100).toFixed(1)} km`);
 }
@@ -1371,4 +1370,4 @@ for (let i = 1; i <= N; i++) up += Math.max(0, y[i % N] - y[i - 1]);
 console.log(`wrote loop ${id}: ${(N / 1000).toFixed(2)} km, ${Math.round(up)} m up, ${out.length} points, ${secLen.length} sections; terrain ${(bin.length / 1024).toFixed(0)} KB (fine ${fine.w}×${fine.h}, coarse ${coarse.w}×${coarse.h})`);
 // A real route has the real place's land cover (forest, meadow, rock, scree, water) like the
 // real climbs (cover.mjs, written into the route file and <id>.cover.bin). Skip with NO_COVER=1.
-if (REAL && !process.env.NO_COVER) await buildCover(id, { woodedHomes: !!cfg.woodedHomes });
+if (REAL && !process.env.NO_COVER) await buildCover(id, { woodedHomes: !!cfg.woodedHomes, heathByWorldCover: !!cfg.heathByWorldCover });

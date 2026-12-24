@@ -374,7 +374,7 @@ function trackFile(id) {
  * OpenStreetMap draws residential land over whole wooded hillsides). There residential land
  * is built ground only where WorldCover sees no trees; under tree cover it stays forest.
  */
-export async function buildCover(id, { osm: useOsm = true, tries = 4, woodedHomes = false } = {}) {
+export async function buildCover(id, { osm: useOsm = true, tries = 4, woodedHomes = false, heathByWorldCover = false } = {}) {
   const { jsonFile, whole, track } = trackFile(id);
   if (!track.terrain?.grids?.length) throw new Error(`${id}: no terrain grids`);
   // The origin in the JSON is what the game uses to place everything, so the cover is
@@ -389,6 +389,9 @@ export async function buildCover(id, { osm: useOsm = true, tries = 4, woodedHome
   try {
     if (!useOsm) throw new Error('skipped (--no-osm)');
     const osm = await overpass(id, osmBox(track), tries);
+    // `heathByWorldCover` (routes.mjs): mapped heath that is really grazed grass (the Pyrenees' cols)
+    // is left to WorldCover, which tells grass from shrubs every 10 m.
+    if (heathByWorldCover) osm.elements = osm.elements.filter((e) => e.tags?.natural !== 'heath');
     shapes = osmShapes(osm, toXZ);
     sources.push('OpenStreetMap');
     console.log(`  osm: ${shapes.polys.length} areas, ${shapes.cliffs.length} cliff lines`);
@@ -510,6 +513,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     );
   } else {
     const { ROUTES } = await import('./routes.mjs');
-    for (const id of ids) await buildCover(id, { osm: !flags.includes('--no-osm'), woodedHomes: !!ROUTES[id]?.woodedHomes });
+    for (const id of ids) await buildCover(id, { osm: !flags.includes('--no-osm'), woodedHomes: !!ROUTES[id]?.woodedHomes, heathByWorldCover: !!ROUTES[id]?.heathByWorldCover });
   }
 }

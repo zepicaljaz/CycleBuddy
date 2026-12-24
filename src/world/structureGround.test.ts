@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ensureAllTracks, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
+import { ensureLoop, isRealRoute, realLoopRoute } from '../routes/real/loops';
 import { splitGrids } from '../routes/real/terrain';
 import { getRoute, ROUTE_DS, Route } from '../routes/route';
 import { workInput } from './roadWorks';
@@ -10,12 +11,13 @@ import { BORE_CROWN, BORE_HALF, ROOF, TerrainField } from './terrainField';
 // docs/REAL_ROADS.md → "Ground over tunnels and galleries".
 
 await ensureAllTracks();
+await ensureLoop('san-pellegrino-valles');
 
 const fs = (globalThis as unknown as { process: { getBuiltinModule(m: string): { readFileSync(u: URL): Uint8Array } } }).process.getBuiltinModule('node:fs');
 
 /** A real road with its height grids and its structures, as the game builds it. */
 function realField(id: string): { route: Route; field: TerrainField } {
-  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
+  const route = getRoute(isRealRoute(id) ? realLoopRoute(id) : realClimbRoute(REAL_CLIMB_MAP.get(id)!));
   const t = route.def.track!.terrain!;
   const raw = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));
   const words = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);
@@ -24,7 +26,7 @@ function realField(id: string): { route: Route; field: TerrainField } {
   return { route, field: new TerrainField({ x: route.x, z: route.z, y: route.y, seed: def.seed, scenery: def.scenery, dem, ...workInput(route) }) };
 }
 
-const ROADS = ['mangart-log-pod-mangartom', 'giau-selva', 'stelvio-prato', 'gavia-ponte-di-legno', 'alpe-dhuez-bourg-doisans', 'madeleine-la-chambre', 'covadonga-cangas', 'zoncolan-ovaro'];
+const ROADS = ['mangart-log-pod-mangartom', 'giau-selva', 'stelvio-prato', 'gavia-ponte-di-legno', 'alpe-dhuez-bourg-doisans', 'madeleine-la-chambre', 'covadonga-cangas', 'zoncolan-ovaro', 'san-pellegrino-valles'];
 
 describe('ground over tunnels and galleries', () => {
   for (const id of ROADS) {

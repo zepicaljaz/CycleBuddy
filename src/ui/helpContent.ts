@@ -170,6 +170,8 @@ export const HELP_SECTIONS: HelpSection[] = [
   <li>France: RGE ALTI, &copy; IGN, Licence Ouverte 2.0.</li>
   <li>Spain: MDT05, &copy; Instituto Geogr&aacute;fico Nacional (CNIG), CC BY 4.0.</li>
   <li>Italy (Lombardy): DTM 5x5, &copy; Regione Lombardia.</li>
+  <li>Italy (Trentino): LiDAR DTM 2014/2018, &copy; Provincia autonoma di Trento, CC BY 4.0.</li>
+  <li>Italy (Veneto): DTM LIDAR 5M, &copy; Regione del Veneto, IODL 2.0.</li>
   <li>Netherlands: AHN, Rijkswaterstaat, CC0.</li>
   <li>Belgium (Wallonia): Relief de la Wallonie, &copy; SPW, CC BY 4.0.</li>
   <li>United States: USGS 3D Elevation Program.</li>

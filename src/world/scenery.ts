@@ -13,6 +13,7 @@ import { ventouxAntennaGroup } from './ventouxAntenna';
 import { summitMastGroup } from './summitMasts';
 import { placeAlpineRestaurants } from './alpineRestaurant';
 import { placeCovadonga } from './covadonga';
+import { placeSanPellegrinoValles } from './sanPellegrinoValles';
 import { placeMappedLandmarks } from './landmarks';
 import { buildFarms, placeMotorhomes } from './farms';
 import { fencePost, fenceSpan, guardrailBeam, guardrailPost, postLeg, stoneFooting, stoneWall, timberRailBeam, timberRailPost, woodPost, woodRails } from './fences';
@@ -162,6 +163,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     const railways = new Railways(site, rail.paths);
     country.group.add(railways.group);
     country.update.push((dt, eye) => railways.update(dt, eye));
+    placeSanPellegrinoValles(site);
     signals = buildSettlements(site, towns, junctions, undefined, railways.roadGaps());
     const fields = new Fields(site);
     buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
