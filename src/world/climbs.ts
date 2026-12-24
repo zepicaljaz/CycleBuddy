@@ -524,7 +524,8 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     if (backs.length) group.add(backsMesh(backs, flat(0xffffff)));
   }
   if (posts.length) group.add(postsMesh(posts));
-  if (wallBlocks.length) group.add(wallMesh(wallBlocks));
+  // A road with rails above its drops: the marks go to the guardrails (buildScenery), no blocks.
+  if (wallBlocks.length && !route.def.scenery.railOverDrops) group.add(wallMesh(wallBlocks));
   if (graffiti.length) group.add(graffitiMesh(route, graffiti));
   return { group, walls };
 }

@@ -1125,6 +1125,170 @@
     "maxGradeNote": "Steepest published kilometre. Ramps inside it reach about 14 % over 50 m on IGN's LiDAR HD; PJAMM quotes 18.5 % for the steepest 100 yards"
   },
   {
+    "id": "monte-grappa-semonzo",
+    "name": "Monte Grappa",
+    "side": "Semonzo del Grappa",
+    "country": "Italy",
+    "region": "Veneto (Venetian Prealps)",
+    "biome": "alpine",
+    "rockTone": "pale",
+    "treeline": 1850,
+    "snowline": 3000,
+    "pasture": true,
+    "turfSlopes": true,
+    "tightVerge": true,
+    "railOverDrops": {"woodFrom": 16400},
+    "fixes": {
+      "noWalls": [
+        {"from": 440, "to": 18950, "side": -1, "note": "no tiered stone walls: natural rock and wooded banks at every point seen in street-level imagery; OpenStreetMap maps one retaining wall on the whole climb"},
+        {"from": 440, "to": 18950, "side": 1, "note": "the same"}
+      ],
+      "flat": [
+        {"from": 16985, "to": 17075, "side": 1, "slope": 0.02, "reach": 60, "note": "smooth pasture in the region's survey"}
+      ]
+    },
+    "broadleaf": true,
+    "tractors": false,
+    "cliffProps": false,
+    "trees": {
+      "conifers": [
+        "spruce_a",
+        "spruce_b"
+      ],
+      "broadleaves": [
+        "beech"
+      ]
+    },
+    "crags": {},
+    "roadside": [
+      {
+        "from": 6380,
+        "to": 6620,
+        "kind": "wood",
+        "side": 1,
+        "note": "timber rail, street-level imagery June 2025"
+      },
+      {
+        "from": 7800,
+        "to": 8030,
+        "kind": "metal",
+        "side": 1,
+        "note": "steel rail, street-level imagery June 2025"
+      },
+      {
+        "from": 9250,
+        "to": 10900,
+        "kind": "metal",
+        "side": 1,
+        "note": "steel rail along the shelf, street-level imagery June 2025"
+      },
+      {
+        "from": 15240,
+        "to": 15460,
+        "kind": "metal",
+        "side": 1,
+        "note": "steel rail, street-level imagery June 2025; ends of the run estimated from the view"
+      },
+      {
+        "from": 15580,
+        "to": 15700,
+        "kind": "metal",
+        "side": -1,
+        "note": "steel rail, street-level imagery June 2025; ends of the run estimated from the view"
+      },
+      {
+        "from": 15850,
+        "to": 16000,
+        "kind": "metal",
+        "side": -1,
+        "note": "steel rail, street-level imagery (older pass); ends of the run estimated from the view"
+      },
+      {
+        "from": 16180,
+        "to": 16330,
+        "kind": "metal",
+        "side": 1,
+        "note": "steel rail, street-level imagery (older pass); ends of the run estimated from the view"
+      },
+      {
+        "from": 16420,
+        "to": 16600,
+        "kind": "wood",
+        "side": -1,
+        "note": "timber rail, street-level imagery June 2025; ends of the run estimated from the view"
+      },
+      {
+        "from": 16980,
+        "to": 17160,
+        "kind": "wood",
+        "side": 1,
+        "note": "timber rail, street-level imagery June 2025; ends of the run estimated from the view"
+      },
+      {
+        "from": 17790,
+        "to": 17950,
+        "kind": "wood",
+        "side": 1,
+        "note": "timber rail, street-level imagery June 2025; ends of the run estimated from the view"
+      },
+      {
+        "from": 18440,
+        "to": 18950,
+        "kind": "wood",
+        "side": 1,
+        "note": "timber rail, seen at 18.5, 18.7 and 18.85 km, street-level imagery"
+      },
+      {
+        "from": 16400,
+        "to": 18950,
+        "kind": "wood",
+        "side": 0,
+        "valley": true,
+        "note": "timber rail along the other drops: the kind is from the imagery, the places are where the ground falls away"
+      }
+    ],
+    "sceneryNote": "Rock: Biancone and Calcari Grigi limestone https://it.wikipedia.org/wiki/Massiccio_del_Grappa . Trees: beech, silver fir, spruce, maple and lime https://it.wikipedia.org/wiki/Monte_Grappa ; spruce stands in for the fir. Treeline 1,850 m, estimated, not published: the open ground from about 1,200 m up is grazed meadow, not the edge of tree growth; forest covers about 90 % of the ground at 1,100 m, 48 % at 1,300 m, 25 % at 1,500 m and 10 % at 1,700 m in the road's land-cover grid, and spruces and dwarf pines stand at the summit in street-level imagery. Steep slopes above 1,300 m are grass in the same imagery; rock is pale grey. Snowline 3,000 m, as on Zoncolan: https://en.wikipedia.org/wiki/Snow_line . Land cover wins over these.",
+    "lengthKm": 19.05,
+    "startElevation": 185,
+    "summitElevation": 1731,
+    "gain": 1546,
+    "avgGrade": 8.1,
+    "maxGrade": 11.6,
+    "hairpins": 28,
+    "hairpinsKnown": true,
+    "kmGrades": [
+      7.6,
+      8.3,
+      8.3,
+      8.7,
+      8.4,
+      8.5,
+      9.1,
+      8.5,
+      9.5,
+      5.9,
+      3.3,
+      9.4,
+      11.5,
+      8.9,
+      4.4,
+      9.7,
+      8.1,
+      8.5,
+      7.9,
+      1.0
+    ],
+    "lastKmLength": 0.05,
+    "description": "Twenty tight hairpins out of Semonzo above the plain, a shelf cut in the rock with two short tunnels to Campo Croce, then the hard part past Baita Camol and across open pastures to the war memorial on the summit.",
+    "famousFor": "Ridden twice on the penultimate day of the 2024 Giro d'Italia",
+    "sources": [
+      "https://www.cols-cyclisme.com/dolomites/italie/monte-grappa-depuis-semonzo-del-grappa-c3860.htm",
+      "https://profils.cols-cyclisme.com/3860.svg",
+      "The first 0.44 km in Semonzo and the last 0.77 km above the SP149 junction, outside the published profile: DTM LIDAR 5M © Regione del Veneto (IODL 2.0)"
+    ],
+    "maxGradeNote": "steepest published kilometre (km 12-13); 14 to 17 % is quoted for single ramps"
+  },
+  {
     "id": "furka-oberwald",
     "name": "Furkapass",
     "side": "Oberwald",

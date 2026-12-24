@@ -15,6 +15,7 @@ import { placeAlpineRestaurants } from './alpineRestaurant';
 import { placeBolaDelMundo } from './bolaDelMundo';
 import { placeBelvedere } from './belvedere';
 import { placeCovadonga } from './covadonga';
+import { placeGrappa } from './grappa';
 import { placeMappedLandmarks } from './landmarks';
 import { buildFarms, placeMotorhomes } from './farms';
 import { fencePost, fenceSpan, guardrailBeam, guardrailPost, postLeg, stoneFooting, stoneWall, timberRailBeam, timberRailPost, woodPost, woodRails } from './fences';
@@ -166,6 +167,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     const railways = new Railways(site, rail.paths);
     country.group.add(railways.group);
     country.update.push((dt, eye) => railways.update(dt, eye));
+    placeGrappa(site);
     signals = buildSettlements(site, towns, junctions, undefined, railways.roadGaps());
     const fields = new Fields(site);
     buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
@@ -244,9 +246,20 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
       if (route.work[i]) roadside[0][i] = roadside[1][i] = 0;
     }
   }
+  const overDrops = route.def.scenery.railOverDrops;
   // A climb's stone walls already guard that side of the road: no second barrier on top.
-  if (furniture) {
+  if (furniture && !overDrops) {
     for (const si of [0, 1]) for (let i = 0; i < route.count; i++) if (furniture.walls[si][i]) roadside[si][i] = 0;
+  }
+  // A rail where the rules would lay stone blocks; a configured run (timber, steel) stays as it is.
+  if (furniture && overDrops) {
+    for (const si of [0, 1]) {
+      const rail = Uint8Array.from(furniture.walls[si], (w, i) => (w ? (i * ROUTE_DS < overDrops.woodFrom ? FENCE_METAL : FENCE_WOOD) : 0));
+      const none = new Uint8Array(route.count);
+      dilateFence(rail, none, (i) => !route.work?.[i], 4);
+      cullShortFence(rail, none, 8);
+      for (let i = 0; i < route.count; i++) if (rail[i] && !route.work?.[i] && !(roadside[si][i] & CONFIGURED)) roadside[si][i] = rail[i] | CONFIGURED;
+    }
   }
   if (crags) {
     for (const si of [0, 1]) for (let i = 0; i < route.count; i++) if (crags.covered[si][i]) roadside[si][i] = 0;

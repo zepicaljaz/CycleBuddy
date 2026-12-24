@@ -50,6 +50,8 @@ export interface RealClimb {
   forestDensity?: number;
   /** The slopes above the treeline are grazed grass, not scree. */
   pasture?: boolean;
+  /** Steep turf stays green up high too (SceneryDef.turfSlopes). */
+  turfSlopes?: boolean;
   /** Unmapped ground from this elevation up is grazed and grows no trees. */
   pastureAbove?: number;
   /** Valley trees are broadleaf. */
@@ -68,6 +70,8 @@ export interface RealClimb {
   /** The road above here is a paved bike path, closed to cars. Source it in sceneryNote. */
   bikePath?: BikePath;
   naturalBanks?: boolean;
+  /** Rails above the drops, not stone blocks (SceneryDef.railOverDrops). */
+  railOverDrops?: { woodFrom: number };
   cliffProps?: boolean;
   scrubSpans?: [number, number][];
   bushTint?: number;

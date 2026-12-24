@@ -416,7 +416,8 @@ export class ChunkBuilder {
     if (vegW > 0 && biome !== 'desert') {
       const turfKeep = this.alpineCover(cx, cy, cz, nyC, shape, false);
       const woodKeep = this.alpineCover(cx, cy, cz, nyC, shape, true);
-      const cut = ny < 0.78 && this.field.roadDistance(cx, cz) < 40 ? smoothstep(0.78, 0.55, ny) * (0.7 + 0.6 * patch) : 0;
+      const cutFrom = sc.turfSlopes ? 0.62 : 0.78;
+      const cut = ny < cutFrom && this.field.roadDistance(cx, cz) < 40 ? smoothstep(cutFrom, cutFrom - 0.23, ny) * (0.7 + 0.6 * patch) : 0;
       const lose = Math.min(0.95, Math.max(1 - turfKeep, cut)) * open + Math.min(0.95, Math.max(1 - woodKeep, cut * 0.6)) * w[LandCover.forest];
       rocky = lose * (1 - gravel);
       if (rocky > 0) mix(col, bare, rocky, col);
@@ -565,9 +566,11 @@ export class ChunkBuilder {
       high *= 1 - 0.7 * knoll * smoothstep(tl - 50, tl + 400, cy);
     }
     // Lower down (valley and forest belt) vegetation holds on steeper ground.
+    // A road with turfSlopes (grazed limestone pasture) keeps its turf as steep as a wood, at any height.
     const low = 1 - smoothstep(tl - 900, tl - 100, cy);
-    const lo = wood ? 0.5 : lerp(0.66, 0.58, low);
-    const hi = wood ? 0.7 : lerp(0.86, 0.78, low);
+    const steepTurf = wood || sc.turfSlopes;
+    const lo = steepTurf ? 0.5 : lerp(0.66, 0.58, low);
+    const hi = steepTurf ? 0.7 : lerp(0.86, 0.78, low);
     const steepKeep = smoothstep(lo, hi, nyC);
     const keep = high * steepKeep;
     if (keep >= 1 || keep <= 0) return keep;

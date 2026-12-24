@@ -67,6 +67,7 @@ describe('real road climbs', () => {
       'loze-brides-les-bains',
       'madeleine-la-chambre',
       'mangart-log-pod-mangartom',
+      'monte-grappa-semonzo',
       'mortirolo-mazzo',
       'sa-calobra',
       'stelvio-prato',

@@ -1,0 +1,25 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "tunnel",
+   "from": 9745.2,
+   "to": 9768,
+   "osm": [
+    885491633
+   ],
+   "name": "Strada Generale Giardino",
+   "length": 23
+  },
+  {
+   "kind": "tunnel",
+   "from": 10026.2,
+   "to": 10053.2,
+   "length": 27,
+   "osm": [
+    885491635
+   ],
+   "note": "Second short tunnel on the shelf: OSM maps the way without a tunnel tag; seen in street-level imagery of June 2025."
+  }
+ ]
+}

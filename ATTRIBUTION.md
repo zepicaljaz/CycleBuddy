@@ -65,6 +65,11 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   MDT05 5 m, © Instituto Geográfico Nacional de España (CNIG), CC BY 4.0. Profile read from the
   altimetrias.net chart. The summit station's shapes and colours were modelled after photographs on
   Wikimedia Commons ("Antenas de la Bola del Mundo"); no photograph is used in the game.
+- **Monte Grappa** (`tracks/monte-grappa-semonzo.json`, its `.bin`, `crags.json`, `grappa.json`): the
+  road, buildings, memorial walls, ponds and car parks, © OpenStreetMap
+  contributors, ODbL (raw extracts `data/osm/grappa-*.json`). The ground within 1.5 km, the rock
+  beside the road and the road height below and above the published profile: DTM LIDAR 5M,
+  © Regione del Veneto, IODL 2.0. Profile read from the cols-cyclisme chart.
 - **Furkapass from Oberwald** (`tracks/furka-oberwald.json`, its `.bin`, `crags.json`,
   `src/world/belvedereRock.json`): road line, towns, streams, car parks, bridges and the tunnel
   © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*furka*`). Road heights and

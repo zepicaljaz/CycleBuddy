@@ -586,5 +586,51 @@
    "z": -2193.6,
    "road": 9.1
   }
+ ],
+ "monte-grappa-semonzo": [
+  {
+   "kind": "shrine",
+   "name": "Wayside cross",
+   "osm": "node/5076601287",
+   "cross": true,
+   "lat": 45.8142937,
+   "lon": 11.7614511,
+   "x": -1618.4,
+   "z": 2735.7,
+   "road": 1.6
+  },
+  {
+   "kind": "hut",
+   "name": "Baita Camol",
+   "osm": "node/305334099",
+   "lat": 45.8422069,
+   "lon": 11.7836233,
+   "x": 99.2,
+   "z": -368.1,
+   "road": 30.2
+  },
+  {
+   "kind": "hut",
+   "name": "Rifugio Bassano",
+   "osm": "way/59385049",
+   "lat": 45.8733685,
+   "lon": 11.8030138,
+   "length": 21.8,
+   "width": 11.2,
+   "angle": -1.569,
+   "x": 1601.3,
+   "z": -3833.1,
+   "road": 12.1
+  },
+  {
+   "kind": "shrine",
+   "name": "Wayside shrine",
+   "osm": "node/12430331048",
+   "lat": 45.8272771,
+   "lon": 11.7689314,
+   "x": -1038.9,
+   "z": 1292,
+   "road": 11.7
+  }
  ]
 }
