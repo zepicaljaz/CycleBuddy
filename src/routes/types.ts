@@ -107,6 +107,12 @@ export interface SceneryDef {
   tractors?: boolean;
   /** False: houses set far back from a real road stand in open ground, without a drive and hedged plot to the road. */
   backGardens?: boolean;
+  /**
+   * How the houses of a route's real towns look, where the building style's default is wrong:
+   * `slate` grey slate roofs and stone or pale render (the Pyrenees), `low` names of towns with low
+   * houses only (villages of a few hundred people), `noLights` no traffic lights or apartment blocks.
+   */
+  houses?: { slate?: boolean; low?: string[]; noLights?: boolean };
   treeline: number;
   snowline: number;
   /** Metres. Above this the ground is loose gravel. Omitted on routes that stay grass or rock. */
@@ -127,8 +133,15 @@ export interface SceneryDef {
    * fades in over a noisy band, so a shelf that should be bare needs this hard line.
    */
   pastureAbove?: number;
+  /**
+   * Metres: mapped meadow from this elevation up is grazed open, with next to no lone trees, and the
+   * steep banks beside the road stay grass instead of showing rock (the Pyrenees' cols).
+   */
+  openPasture?: number;
   /** The trees below the pasture are broadleaf. Omitted keeps the usual mix of pine and broadleaf. */
   broadleaf?: boolean;
+  /** Metres: patches of broadleaf stand among the conifers up to here. Default 1100. */
+  broadleafBelow?: number;
   /** Colour of bare rock, scree and rock props where the real rock differs from the biome's. */
   rockTone?: RockTone;
   /**
@@ -270,6 +283,8 @@ export interface TrackPlaces {
   houses?: { s: number; side: 1 | -1 }[];
   /** A roadside monument to a rider, at its mapped place. */
   monument?: { x: number; z: number; plate: string };
+  /** A chapel whose porch spans the road (Pène-Tailhade at Cadéac): the middle of the passage. */
+  porch?: { x: number; z: number };
   /** Present when this road uses mapped ground cover instead of a forest everywhere. */
   cover?: TrackCover;
 }

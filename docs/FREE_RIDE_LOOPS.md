@@ -402,6 +402,7 @@ The route sheets above are the plan as measured on 30 m data. The routes were th
 | A8 | 25.1 | 432 | Camerig, Vaalserberg | AHN 0.5 m + Wallonia 0.5 m | Vaalserberg AHN 139 m vs 143; Camerig steepest 100 m 8.5 % vs 8.3 % |
 | A9 | 39.9 | 500 | Els Àngels | IGN-ES MDT05 | km 0–10 333 m vs 341; Madremanya side 12.3 % vs 11.5 % |
 | A10 | | | The 1 in 20 | Vicmap 10 m | not to be built (Domen, 2026-12-10) |
+| A11 | 42.8 | 1343 | Hourquette d'Ancizan, Col d'Aspin | IGN LiDAR HD | 10.22 km vs 10.24, 805 m vs 805; 5.23 km vs 5.23, 393 m vs 393; built 2026-12-24 |
 
 Checks after the last rebuild (2026-12-10):
 

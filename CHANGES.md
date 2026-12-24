@@ -6,6 +6,7 @@ releases.
 
 ## Unreleased
 
+- **New real route: Aspin and Hourquette d'Ancizan** from Arreau in the Pyrenees (Free ride → Real routes; `scripts/real-track/routes.mjs`, `routes/real/routes/aspin-ancizan.json`). 42.8 km, 1,343 m up, two Tour cols on their published profiles, ground from IGN's LiDAR at 10 m, real rivers, slate villages and the chapel at Cadéac that spans the road (`world/porchChapel.ts`).
 - **Gamoniteiro after the first ride.** Level crossing tracks on one height with barriers outside them, more houses at Palaciós and Piedracea, no blue cascade at km 5.7, summit masts after a photo. On every road: the climb panel keeps one height, and real roads no longer show made-up peaks past the edge of their elevation data.
 - **Gravel car parks lie flat on every real road** (`world/mappedPlaces.ts`, `world/terrainField.ts`): no more grass poking through them, and the hillside beside them ends in a bank instead of a step.
 - **Lagos de Covadonga on its real road** (`scripts/real-track/build.mjs`, `scripts/real-track/rivers.mjs`, `world/covadonga.ts`, `routes/real/climbs.json`). Soto de Cangas to Lago de la Ercina, 18.9 km from OpenStreetMap and back down the same road. Timed climb 13.3 km to the finish at Lago de la Ercina, on the published profile up to 1,092 m and surveyed heights for the last 2.3 km. Both lakes, the rivers, the tunnel and two bridges, village houses, power lines, the basilica and the Santa Cueva chapel.

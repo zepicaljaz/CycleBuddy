@@ -19,6 +19,7 @@ import { ROUTES } from './routes.mjs';
 import { buildCover } from './cover.mjs';
 import { seaRings, simplifyRing } from './sea.mjs';
 import { roadHeights, ROAD_HEIGHT_SOURCES } from './roadheight.mjs';
+import { buildRivers } from './rivers.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const id = process.argv[2];
@@ -605,8 +606,10 @@ if (design) {
   // COARSE_KM keeps its printed end heights but takes its shape from the elevation data (a
   // coarse profile averages a real dip away); shorter ones are the printed gradient. After each
   // stretch the road meets the elevation data again by the next one.
-  const COARSE_KM = 1.0;
-  const SHAPE_GRADE = 0.03;
+  // With a survey of the road itself (`lidar`) a config may shape shorter segments too (`shapeKm`)
+  // and let the shape go further from the printed grade (`shapeGrade`).
+  const COARSE_KM = cfg.shapeKm ?? 1.0;
+  const SHAPE_GRADE = cfg.shapeGrade ?? 0.03;
   const demY = Float64Array.from(y);
   const stretches = found.map((c, k) => ({ from: c.from, to: c.to, pr: cfg.climbs[k].profile, down: false, name: cfg.climbs[k].name, c }));
   for (const d of cfg.descents ?? []) {
@@ -958,7 +961,7 @@ if (design && cfg.river) {
 }
 
 // ---------------------------------------------------------------- height grids, pulled onto the road
-function grid(dem, km, cell) {
+async function grid(dem, km, cell, lidar) {
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const p of line) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); }
   const m = km * 1000;
@@ -966,10 +969,27 @@ function grid(dem, km, cell) {
   const w = Math.ceil((maxX + m - x0) / cell) + 1, h = Math.ceil((maxZ + m - z0) / cell) + 1;
   const data = new Float32Array(w * h);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) data[j * w + i] = demAtXZ(x0 + i * cell, z0 + j * cell, dem);
+  if (lidar) {
+    // The national model where it answers; the 30 m tiles fill any gap (as build.mjs).
+    let got = 0;
+    for (let j = 0; j < h; j++) {
+      const pts = [];
+      for (let i = 0; i < w; i++) { const p = toLL(x0 + i * cell, z0 + j * cell); pts.push([p.lon, p.lat]); }
+      const z = await roadHeights(lidar, pts, cache);
+      for (let i = 0; i < w; i++) if (Number.isFinite(z[i])) { data[j * w + i] = z[i]; got++; }
+    }
+    console.log(`grid ${cell} m: ${((got / (w * h)) * 100).toFixed(1)} % from ${lidar}`);
+  }
   return { x0, z0, cell, w, h, data };
 }
-const fine = grid(demFine, FINE_KM, 25);
-const coarse = grid(demCoarse, COARSE_KM, 100);
+// `fine: {km, cell, lidar}` in a config: the near grid from a national terrain model, finer cells.
+const fine = await grid(demFine, cfg.fine?.km ?? FINE_KM, cfg.fine?.cell ?? 25, cfg.fine?.lidar);
+const coarse = await grid(demCoarse, COARSE_KM, 100);
+// The near grid's own height under the road (before it is moved): what a lidar grid is pulled by.
+const underFine = cfg.fine?.lidar ? line.map((p) => {
+  const fx = (p.x - fine.x0) / fine.cell, fz = (p.z - fine.z0) / fine.cell, i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j, v = fine.data, k = j * fine.w + i;
+  return (v[k] * (1 - a) + v[k + 1] * a) * (1 - b) + (v[k + fine.w] * (1 - a) + v[k + fine.w + 1] * a) * b;
+}) : null;
 // Near the road, move the terrain onto the road's height (as build.mjs). Fades out by 600 m.
 {
   const samples = [];
@@ -977,7 +997,7 @@ const coarse = grid(demCoarse, COARSE_KM, 100);
   // valley floor, a bore would sink the mountain. Landscape loops keep their old pull.
   for (let i = 0; i < N; i += 8) {
     if (cfg.lidar && onWork[i]) continue;
-    samples.push({ x: line[i].x, z: line[i].z, r: y[i] - (cfg.lidar ? demTile[i] : demRoad[i]), y: y[i] });
+    samples.push({ x: line[i].x, z: line[i].z, r: y[i] - (cfg.lidar ? demTile[i] : demRoad[i]), rf: underFine ? y[i] - underFine[i] : 0, y: y[i] });
   }
   const H = 100, hash = new Map();
   for (const s of samples) { const k = `${Math.floor(s.x / H)},${Math.floor(s.z / H)}`; if (!hash.has(k)) hash.set(k, []); hash.get(k).push(s); }
@@ -1020,7 +1040,7 @@ const coarse = grid(demCoarse, COARSE_KM, 100);
             const d2 = (s.x - x) ** 2 + (s.z - z) ** 2;
             dmin = Math.min(dmin, d2);
             const wgt = Math.exp(-d2 / (2 * 90 * 90));
-            ws += wgt; rs += wgt * s.r;
+            ws += wgt; rs += wgt * (g === fine && underFine ? s.rf : s.r);
           }
         }
         let shift = ws < 1e-9 ? 0 : rs / ws, d = Math.sqrt(dmin), reach = 600;
@@ -1227,8 +1247,22 @@ if (cfg.sea) {
   lakes.push(...seaList);
 }
 
+// ---------------------------------------------------------------- real rivers and streams
+// `water: {file, width, reach}` in a real route's config: the OSM rivers and streams beside the road
+// (rivers.mjs), from its own Overpass answer. Only the names in `width` (metres) are drawn, never a
+// stretch in a pipe (`tunnel=culvert`).
+if (cfg.water) {
+  const src = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.water.file), 'utf8'));
+  const ways = src.elements.filter((w) => cfg.water.width[w.tags?.name] && !w.tags.tunnel).map((w) => ({ ...w, tags: { ...w.tags, width: String(cfg.water.width[w.tags.name]) } }));
+  rivers.push(...buildRivers(ways, { toXZ, grid: fine, reach: cfg.water.reach, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0) }));
+  console.log(`rivers and streams: ${rivers.length} pieces, ${(rivers.reduce((a, r) => a + r.x.length, 0) / 100).toFixed(1)} km`);
+}
+
 // ---------------------------------------------------------------- loop file
 const r1 = (v) => Math.round(v * 10) / 10;
+// A chapel whose porch spans the road (`porch: [lon, lat]`, the middle of the passage).
+const porchAt = cfg.porch ? toXZ({ lon: cfg.porch[0], lat: cfg.porch[1] }) : null;
+const porch = porchAt ? { x: r1(porchAt.x), z: r1(porchAt.z) } : null;
 const secLen = cuts.map((c, s) => (cuts[s + 1] ?? N) - c);
 const { flora, ...scenery } = cfg.scenery;
 const loop = {
@@ -1259,11 +1293,11 @@ const loop = {
   towns,
   track: {
     source: REAL
-      ? `Road line, towns${lakes.length ? ', lakes' : ''}, tunnels and bridges © OpenStreetMap contributors (ODbL), routed with BRouter. Climbs: published profiles (${[...new Set(cfg.climbs.flatMap((c) => c.profile?.sources ?? []).map((u) => new URL(u).hostname.replace(/^(www|profils)\./, '')))].join(', ')}). Terrain and the road between climbs: Terrain Tiles (SRTM and others).`
+      ? `Road line, towns${lakes.length ? ', lakes' : ''}, tunnels and bridges © OpenStreetMap contributors (ODbL), routed with BRouter. Climbs: published profiles (${[...new Set(cfg.climbs.flatMap((c) => c.profile?.sources ?? []).map((u) => new URL(u).hostname.replace(/^(www|profils)\./, '')))].join(', ')}). ${[...new Set([cfg.lidar, cfg.fine?.lidar].flat().filter((l) => l === 'ign-fr-hd'))].length ? 'Near ground and road shape: LiDAR HD © IGN (Licence Ouverte 2.0). Far mountains' : 'Terrain and the road between climbs'}: Terrain Tiles (SRTM and others).`
       : `Road line${lakes.length ? ' and lakes' : ''} © OpenStreetMap contributors (ODbL), routed with BRouter. Terrain and road height: Terrain Tiles (SRTM and others).`,
     origin: { lat: +lat0.toFixed(7), lon: +lon0.toFixed(7) },
     loop: true,
-    ...(lakes.length || rivers.length ? { places: { lakes, lots: [], ...(rivers.length ? { rivers } : {}) } } : {}),
+    ...(lakes.length || rivers.length || porch ? { places: { lakes, lots: [], ...(rivers.length ? { rivers } : {}), ...(porch ? { porch } : {}) } } : {}),
     sections: secLen,
     x: out.map((p) => r1(p.x)),
     z: out.map((p) => r1(p.z)),
@@ -1280,4 +1314,4 @@ for (let i = 1; i <= N; i++) up += Math.max(0, y[i % N] - y[i - 1]);
 console.log(`wrote loop ${id}: ${(N / 1000).toFixed(2)} km, ${Math.round(up)} m up, ${out.length} points, ${secLen.length} sections; terrain ${(bin.length / 1024).toFixed(0)} KB (fine ${fine.w}×${fine.h}, coarse ${coarse.w}×${coarse.h})`);
 // A real route has the real place's land cover (forest, meadow, rock, scree, water) like the
 // real climbs (cover.mjs, written into the route file and <id>.cover.bin). Skip with NO_COVER=1.
-if (REAL && !process.env.NO_COVER) await buildCover(id, { woodedHomes: !!cfg.woodedHomes });
+if (REAL && !process.env.NO_COVER) await buildCover(id, { woodedHomes: !!cfg.woodedHomes, heathByWorldCover: !!cfg.heathByWorldCover });

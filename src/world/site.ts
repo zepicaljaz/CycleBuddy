@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Route, RouteSample } from '../routes/route';
 import { mulberry32 } from '../util/math';
 import type { Prepared } from './batch';
-import { PALETTES, type Building, type BuildingKind, type BuildingPalette } from './buildings';
+import { PALETTES, SLATE_PALETTE, type Building, type BuildingKind, type BuildingPalette } from './buildings';
 import { parkedCar, pickPaint, type CarKind } from './cars';
 import { paint, placement, surface } from './geometry';
 import type { MatKind } from './materials';
@@ -89,7 +89,7 @@ export class Site {
     readonly style: Style,
   ) {
     this.rng = mulberry32(route.def.seed + 313);
-    this.pal = PALETTES[style];
+    this.pal = route.def.scenery.houses?.slate ? SLATE_PALETTE : PALETTES[style];
     this.water = route.def.scenery.waterLevel;
   }
 

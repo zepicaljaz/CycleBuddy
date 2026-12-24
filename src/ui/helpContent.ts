@@ -167,7 +167,7 @@ export const HELP_SECTIONS: HelpSection[] = [
 <p>Land cover where OpenStreetMap has none: &copy; ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
 <h3>Road heights on the real routes</h3>
 <ul>
-  <li>France: RGE ALTI, &copy; IGN, Licence Ouverte 2.0.</li>
+  <li>France: RGE ALTI and LiDAR HD, &copy; IGN, Licence Ouverte 2.0.</li>
   <li>Spain: MDT05, &copy; Instituto Geogr&aacute;fico Nacional (CNIG), CC BY 4.0.</li>
   <li>Italy (Lombardy): DTM 5x5, &copy; Regione Lombardia.</li>
   <li>Netherlands: AHN, Rijkswaterstaat, CC0.</li>

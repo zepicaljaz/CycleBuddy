@@ -71,6 +71,9 @@ const TOWN_KINDS: Record<Style, [Weights, Weights, Weights]> = {
   ],
 };
 
+/** A small village's street (`scenery.houses.low`): one or two floors, no town houses or shops. */
+const LOW_KINDS: Weights = [['house', 4], ['cottage', 4], ['gablefront', 2], ['farmhouse', 1.5]];
+
 const YARD_KINDS: Record<Style, Weights> = {
   alpine: [['house', 3], ['cottage', 2], ['gablefront', 2], ['modern', 1.2], ['farmhouse', 1.5], ['villa', 1.2], ['duplex', 0.8]],
   mediterranean: [['house', 3], ['cottage', 2], ['gablefront', 1.5], ['modern', 2], ['villa', 1.8], ['duplex', 1]],
@@ -317,7 +320,7 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
     }
   }
   for (const s of [town.s0 + 10, town.s1 - 10]) if (half > 70 && !inGap(1, s, 1.5) && !inGap(-1, s, 1.5)) zebra(s);
-  if (cross === cross) buildCrossing(site, cross, id, lights, signals, marks, zebra, top);
+  if (cross === cross && !route.def.scenery.houses?.noLights) buildCrossing(site, cross, id, lights, signals, marks, zebra, top);
   if (street) sideStreet(site, sc, ss, street, lights, id);
 
   // Pavements with kerbs, broken at the side street and the car park entrance.
@@ -388,7 +391,7 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   }
 
   // Apartment blocks behind, and a tower in the bigger towns.
-  const back = BACK_ROW[site.style];
+  const back = route.def.scenery.houses?.noLights ? LOW_KINDS : BACK_ROW[site.style];
   if (town.real) realBackRow(site, town, sc, back);
   else for (let i = 0; i < Math.round(half / 40) * 2; i++) {
     const side = i % 2 ? 1 : -1;
@@ -454,7 +457,8 @@ const VILLAGE_NUDGE = [0, 3, -3, 6, -6, 10, -10, 14, -14];
 /** Street-front houses of a real town at their mapped place, the town kinds by distance from the middle. */
 function realFrontage(site: Site, town: TownSpan, sc: number, half: number, reserved: Record<number, [number, number][]>): void {
   const { rng } = site;
-  const kinds = TOWN_KINDS[site.style];
+  const low = site.route.def.scenery.houses?.low?.includes(town.name);
+  const kinds = low ? [LOW_KINDS, LOW_KINDS, LOW_KINDS] : TOWN_KINDS[site.style];
   const top = (s: number) => site.roadY(s) + KERB;
   for (const [rel, side] of town.real!.front) {
     const dc = Math.abs(rel) / Math.max(half, 1);

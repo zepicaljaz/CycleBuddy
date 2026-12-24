@@ -4,6 +4,9 @@
 // are carried straight by the caller.
 //
 //   ign-fr  IGN RGE ALTI (1 m), Géoplateforme altimetry service, points. Licence Ouverte 2.0.
+//   ign-fr-hd  IGN LiDAR HD ground model (0.5 m survey), read as ~2.5 m tiles from the Géoplateforme
+//           raster WMS, gaps filled from RGE ALTI; cached in data/dem-cache/ign-fr-hd. Licence
+//           Ouverte 2.0. For whole height grids (`fine` in a config), where points are too slow.
 //   ign-es  IGN/CNIG MDT05 (5 m), WCS 2.0 servicios.idee.es/wcs-inspire/mdt, 0.01° ArcGrid
 //           tiles in lat/lon, cached in data/dem-cache/ign-es. CC BY 4.0 (scne.es / IGN).
 //   rl-it   Regione Lombardia DTM 5x5 (2015), ArcGIS ImageServer getSamples, points.
@@ -40,6 +43,54 @@ async function ignFr(pts) {
     z.push(...ok.map((v) => (v > -1000 ? v : NaN)));
   }
   return Float64Array.from(z);
+}
+
+// LiDAR HD as raster tiles (32-bit BIL, EPSG:4326, row 0 at the north): 0.01° tiles, 2.5 m cells.
+// A server-side cut has no overlap problem: each tile is asked with a PAD round it.
+async function ignFrHd(pts, cacheDir) {
+  const dir = path.join(cacheDir, 'ign-fr-hd');
+  fs.mkdirSync(dir, { recursive: true });
+  const T = 0.01, PAD = 0.0004, W = 352, H = 480, tiles = new Map();
+  const LAYERS = ['IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93', 'ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES'];
+  const fetchLayer = async (layer, ty, tx) => {
+    const s = ty * T - PAD, n = (ty + 1) * T + PAD, w = tx * T - PAD, e = (tx + 1) * T + PAD;
+    const url = `https://data.geopf.fr/wms-r/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${layer}&STYLES=&CRS=EPSG:4326`
+      + `&BBOX=${s.toFixed(5)},${w.toFixed(5)},${n.toFixed(5)},${e.toFixed(5)}&WIDTH=${W}&HEIGHT=${H}&FORMAT=image/x-bil;bits=32`;
+    for (let k = 0; k < 6; k++) {
+      try {
+        const r = await fetch(url, { headers: UA });
+        const b = Buffer.from(await r.arrayBuffer());
+        if (r.ok && b.length === W * H * 4) return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+      } catch { /* retry */ }
+      await wait(2000 + 2000 * k);
+    }
+    throw new Error(`IGN raster service did not answer for ${layer}; try again later`);
+  };
+  const tileOf = async (ty, tx) => {
+    const key = `${ty}_${tx}`;
+    if (tiles.has(key)) return tiles.get(key);
+    const file = path.join(dir, `${key}.f32`);
+    let v;
+    if (fs.existsSync(file)) { const b = fs.readFileSync(file); v = new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }
+    else {
+      v = await fetchLayer(LAYERS[0], ty, tx);
+      const bad = (q) => !Number.isFinite(q) || q < -1000;
+      if (v.some(bad)) { const f = await fetchLayer(LAYERS[1], ty, tx); v = v.map((q, i) => (bad(q) ? f[i] : q)); }
+      fs.writeFileSync(file, Buffer.from(v.buffer));
+    }
+    tiles.set(key, v);
+    return v;
+  };
+  const out = new Float64Array(pts.length), cw = (T + 2 * PAD) / W, ch = (T + 2 * PAD) / H;
+  for (let i = 0; i < pts.length; i++) {
+    const [lon, lat] = pts[i], ty = Math.floor(lat / T), tx = Math.floor(lon / T);
+    const v = await tileOf(ty, tx);
+    const fx = (lon - (tx * T - PAD)) / cw - 0.5, fy = ((ty + 1) * T + PAD - lat) / ch - 0.5;
+    const c = Math.floor(fx), r = Math.floor(fy), a = fx - c, b = fy - r;
+    const q = [v[r * W + c], v[r * W + c + 1], v[(r + 1) * W + c], v[(r + 1) * W + c + 1]];
+    out[i] = q.some((z) => !Number.isFinite(z) || z < -1000) ? NaN : (q[0] * (1 - a) + q[1] * a) * (1 - b) + (q[2] * (1 - a) + q[3] * a) * b;
+  }
+  return out;
 }
 
 function parseAsc(text) {
@@ -255,6 +306,7 @@ export const ROAD_HEIGHT_SOURCES = {
   'ahn-nl': { name: 'AHN DTM 0.5 m', credit: 'AHN, Rijkswaterstaat (CC0)', get: wcsTiff('ahn-nl', 'https://service.pdok.nl/rws/ahn/wcs/v1_0', 'dtm_05m'), cache: 'tiles' },
   'ea-uk': { name: 'Environment Agency LiDAR composite DTM 1 m', credit: 'Environment Agency LiDAR, © Environment Agency (Open Government Licence v3.0)', get: wcsTiff('ea-uk', 'https://environment.data.gov.uk/spatialdata/lidar-composite-digital-terrain-model-dtm-1m/wcs', '13787b9a-26a4-4775-8523-806d13af58fc__Lidar_Composite_Elevation_DTM_1m'), cache: 'tiles' },
   'ign-fr': { name: 'IGN RGE ALTI 1 m', credit: 'IGN RGE ALTI (Licence Ouverte 2.0)', get: ignFr, cache: 'points' },
+  'ign-fr-hd': { name: 'IGN LiDAR HD ground model', credit: 'IGN LiDAR HD (Licence Ouverte 2.0)', get: ignFrHd, cache: 'tiles' },
   'rl-it': { name: 'Regione Lombardia DTM 5x5', credit: 'DTM 5x5 © Regione Lombardia', get: imageServer('https://www.cartografia.servizirl.it/arcgis2/rest/services/BaseMap/DTM5_RL_img/ImageServer'), cache: 'points' },
   'usgs-3dep': { name: 'USGS 3DEP (1 m where flown)', credit: 'USGS 3D Elevation Program (public domain)', get: imageServer('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer'), cache: 'points' },
   'ign-es': { name: 'IGN-ES MDT05 5 m', credit: 'MDT05 © Instituto Geográfico Nacional (CC BY 4.0)', get: ignEs, cache: 'tiles' },

@@ -10,6 +10,7 @@ import { placeLakeIsland } from './island';
 import { placeAlpineHotel } from './alpineHotel';
 import { placeModernHotel } from './modernHotel';
 import { ventouxAntennaGroup } from './ventouxAntenna';
+import { placePorchChapel } from './porchChapel';
 import { summitMastGroup } from './summitMasts';
 import { placeAlpineRestaurants } from './alpineRestaurant';
 import { placeCovadonga } from './covadonga';
@@ -162,7 +163,11 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     const railways = new Railways(site, rail.paths);
     country.group.add(railways.group);
     country.update.push((dt, eye) => railways.update(dt, eye));
-    signals = buildSettlements(site, towns, junctions, undefined, railways.roadGaps());
+    const gaps = railways.roadGaps();
+    // Before the towns: the street is built around a chapel that spans the road.
+    const porch = placePorchChapel(site);
+    if (porch) for (const side of [-1, 1]) gaps[side].push(porch);
+    signals = buildSettlements(site, towns, junctions, undefined, gaps);
     const fields = new Fields(site);
     buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
     // A road walled in by rock has no room to park a motorhome beside it.
