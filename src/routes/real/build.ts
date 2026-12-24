@@ -317,6 +317,7 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
       foliageTint: c.foliageTint,
       crags: c.crags && { ...c.crags, ...MEASURED_CRAGS[c.id] },
       tightVerge: c.tightVerge,
+      naturalBanks: c.naturalBanks,
       cliffProps: c.cliffProps,
       scrubSpans: c.scrubSpans,
       bushTint: c.bushTint,

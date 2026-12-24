@@ -756,6 +756,8 @@ export class Route {
   narrow: Float32Array | null = null;
   /** The bike path as metres along the lap, over the top and back to where it began. Closed to cars. */
   narrowSpan: { from: number; to: number } | null = null;
+  /** Per sample: 1 where the road is concrete (`track.concrete`), or null on an all-asphalt road. */
+  concrete: Uint8Array | null = null;
   /** totalAscent, once asked for. Undefined until then (also on routes made by excerptRoute). */
   private ascentCache: number | undefined = undefined;
 
@@ -939,6 +941,7 @@ export class Route {
       if (side) this.reverseClimbs.push(side);
     }
     if (def.works?.length) this.markWorks(def.works, total);
+    if (def.track?.concrete?.length) this.concrete = this.markConcrete(def.track.concrete, total);
   }
 
   /**
@@ -1041,6 +1044,20 @@ export class Route {
     this.work = work;
     this.workDepth = depth;
     this.workIndex = index;
+  }
+
+  /** Concrete stretches as one flag per sample, the way back down the same road included. */
+  private markConcrete(list: { from: number; to: number }[], total: number): Uint8Array {
+    const n = this.count;
+    const on = new Uint8Array(n);
+    for (const c of list) {
+      const a = Math.max(0, Math.round((c.from * n) / total));
+      const b = Math.min(n - 1, Math.round((c.to * n) / total));
+      for (let i = a; i <= b; i++) on[this.def.reversed ? n - 1 - i : i] = 1;
+    }
+    const back = this.retraceOf;
+    if (back) for (let i = 0; i < n; i++) if (back[i] >= 0 && on[Math.round(back[i]) % n]) on[i] = 1;
+    return on;
   }
 
   /** The tunnel or gallery a distance along the lap is inside (not on its approach), or 0. */
@@ -1716,6 +1733,7 @@ export function excerptRoute(route: Route, fromS: number, toS: number): { route:
   out.works = route.works.map((w) => ({ ...w, from: w.from - shift, to: w.to - shift }));
   out.work = route.work ? cut(route.work) : null;
   out.workDepth = route.workDepth ? cut(route.workDepth) : null;
+  out.concrete = route.concrete ? cut(route.concrete) : null;
   out.workIndex = route.workIndex ? route.workIndex.slice(fromIndex, toIndex + 1) : null;
   data.climbs = [];
   data.reverseClimbs = [];

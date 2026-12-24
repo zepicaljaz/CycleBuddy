@@ -32,6 +32,7 @@ const ROADS = [
   'tre-cime-misurina',
   'gamoniteiro-pola-de-lena',
   'loze-brides-les-bains',
+  'bola-del-mundo-navacerrada',
   'zoncolan-ovaro',
   'mangart-log-pod-mangartom',
   'bonette-jausiers',

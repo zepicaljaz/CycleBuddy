@@ -42,6 +42,7 @@ const ROADS = {
   'sa-calobra': ['data/osm/sa-calobra-road.json'],
   'bonette-jausiers': ['data/osm/bonette-road.json'],
   'loze-brides-les-bains': ['data/osm/loze-road.json'],
+  'bola-del-mundo-navacerrada': ['data/osm/bola-del-mundo-road.json'],
 };
 
 /**

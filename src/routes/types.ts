@@ -93,6 +93,8 @@ export interface RoadFixes {
 export interface SceneryDef {
   /** The ground falls away from just past the verge as the real ground does, not from a wide flat shelf. */
   tightVerge?: boolean;
+  /** With `tightVerge`: between two legs of a hairpin the ground is never cut below its real slope (no level bench). */
+  naturalBanks?: boolean;
   /** Rock faces at the road's edge. */
   crags?: CragSpec;
   /** False: no generic cliff models or scree patches (the road has its own rock faces). */
@@ -306,6 +308,8 @@ export interface TrackDef {
   hairpinCount?: number;
   /** Hairpin signs at their real places: [number, x, z], from the foot up. Overrides the bend finder. */
   hairpinSigns?: [number, number, number][];
+  /** Stretches of concrete instead of asphalt, metres along the lap (the track up Bola del Mundo). */
+  concrete?: { from: number; to: number }[];
   /** Height grids (fine first) in a binary file under src/assets/terrain, loaded when the ride starts. */
   terrain?: { file: string; grids: DemGridInfo[]; cover?: TrackLandCover };
   /** Where the data comes from, for the credits. */

@@ -558,5 +558,20 @@
    "z": -5692.7,
    "road": 28.3
   }
+ ],
+ "bola-del-mundo-navacerrada": [
+  {
+   "kind": "hut",
+   "name": "Refugio Cumbres",
+   "osm": "way/370457443",
+   "lat": 40.7888209,
+   "lon": -4.0022644,
+   "length": 22.4,
+   "width": 14.8,
+   "angle": -0.608,
+   "x": 421.1,
+   "z": -2529.3,
+   "road": 45.1
+  }
  ]
 }

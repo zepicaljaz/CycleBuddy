@@ -725,6 +725,41 @@ Built with `node scripts/real-track/build.mjs bonette`. Same rules as Vršič, w
 - Not checked against street imagery: which side has a rail or a retaining wall follows the game's
   general rules. The stele at the top is not modelled (the cross at the col is).
 
+## Bola del Mundo from Navacerrada
+
+Built with `node scripts/real-track/build.mjs boladelmundo`. Same rules as Vršič, with these choices:
+
+- The line is the M-601 from the roundabout at Navacerrada to the Puerto de Navacerrada, round the
+  pass on the CL-601 and SG-615, then the Acceso a la Bola del Mundo to its end under the masts
+  (`data/osm/bola-del-mundo-road.json`, the ridden ways in order). The climb starts 171 m after the
+  roundabout: 12.27 km on the map against the published 12.3 km. Bends as mapped (`minRadius: 0`).
+- The profile is the altimetrias chart: a height at every kilometre, 1,201 to 2,258 m. The survey
+  agrees within 3 to 9 m at each of them.
+- **Road shape inside each kilometre from the survey** (approved by Domen's brother, 24 Dec 2026): Spain's
+  MDT05 5 m model, as on the Gamoniteiro. The published heights stay; a slope is at most 8 points
+  from its kilometre's average and never over 20 %, the steepest ramp the chart prints. The first
+  171 m come from the same model (`runIn`).
+- **Concrete** (`concreteFrom` → `track.concrete` → `Route.concrete`): from the pass to the top, the
+  turn there and the way down, 3.2 km (OSM `surface=concrete`). `buildRoad` draws pale slabs with a
+  joint every 4 m and no painted lines.
+- **Ground beside the road** (`tightVerge` and `naturalBanks`): the hillside starts at the verge.
+  With the usual 28 m shelf a dark step ran beside the track wherever the slope is steep, and between
+  two hairpin legs the level bench met the slope in a row of teeth. `naturalBanks` lets the bank there
+  only raise the ground, never cut it.
+- **Mountains:** a 10 m grid within 2 km of the road from the same model, Terrain Tiles beyond.
+- **Summit** (`world/bolaDelMundo.ts`): the transmitter station from its OpenStreetMap outlines. Heights,
+  shapes and colours are read off photographs; OpenStreetMap gives no heights.
+- **Water:** the reservoirs within 2 km (`offRoad` lakes). The four streams beside the road (Golondrina,
+  Judío, Regajo de los Baldíos, Fraguilla) are tagged `intermittent` and run in pipes under it, so
+  they are not drawn. The bridge at 5.2 km is over one of them.
+- **No road tunnels.** The railway tunnel under the pass is out of sight.
+- **Car parks:** only those within 15 m of the road, cut off 120 m from it (`lotReach`): a lot is paved
+  level with the road, and the big one at the pass drops 50 m down the hill at its far end.
+- Landmark: Refugio Cumbres at the pass. The Virgen de las Nieves shrine and the Cristo Montañero
+  cross stand too far off the track (98 m and 54 m; the limit is 30 m).
+- Scenery: `mediterranean` ground (dry grass) with grey rock, Scots pine to about 1,950 m, low bushes
+  above (`sceneryNote`). The road is drawn 7.6 m wide like every road; the real track is narrower.
+
 ## Corners: no elbows
 
 OpenStreetMap maps a village junction as two streets meeting in one node. The builders keep

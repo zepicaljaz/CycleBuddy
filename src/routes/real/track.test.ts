@@ -42,6 +42,7 @@ describe('timed start lines on the real roads', () => {
     ['madeleine-la-chambre', 0],
     ['tre-cime-misurina', 381],
     ['gamoniteiro-pola-de-lena', 0],
+    ['bola-del-mundo-navacerrada', 0],
     ['zoncolan-ovaro', 0],
     ['mangart-log-pod-mangartom', 0],
     ['covadonga-cangas', 5000],
@@ -1784,6 +1785,59 @@ describe('Alto del Gamoniteiro from Pola de Lena on its real road', () => {
     for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
     expect(def.works?.filter((w) => w.kind === 'bridge')).toHaveLength(1);
     expect(def.works?.filter((w) => w.kind === 'tunnel')).toHaveLength(0);
+  });
+});
+
+describe('Bola del Mundo from Navacerrada on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('bola-del-mundo-navacerrada')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published length, start, summit and gain', () => {
+    expect(Math.abs(climb.length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.01);
+    expect(climb.startElevation).toBeCloseTo(1201, 0);
+    expect(climb.summitElevation).toBeCloseTo(2258, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(8);
+  });
+
+  it('passes every height the chart prints, with ramps close to its 20 %', () => {
+    // Metres up the climb and the height there (altimetrias chart).
+    for (const [m, h] of [[710, 1239], [1710, 1308], [2710, 1374], [3710, 1446], [4710, 1512], [5710, 1602], [6710, 1687], [7710, 1761], [8710, 1838], [9710, 1941], [10710, 2056], [11710, 2187]]) {
+      const at = climb.start + (m / 12300) * climb.length;
+      expect(Math.abs(route.elevationAt(at) - h), `${m} m`).toBeLessThan(2.5);
+    }
+    let steepest = 0;
+    for (let s = climb.start; s + 100 < climb.end; s += 20) steepest = Math.max(steepest, (route.elevationAt(s + 100) - route.elevationAt(s)) / 100);
+    expect(steepest).toBeGreaterThan(0.16);
+    expect(steepest).toBeLessThan(0.205);
+  });
+
+  it('is concrete from the pass to the masts and back, and asphalt below', () => {
+    const on = route.concrete!;
+    const at = (s: number) => on[Math.round(route.wrap(s) / ROUTE_DS) % route.count];
+    const from = def.track!.concrete![0].from;
+    expect(climb.end - from).toBeGreaterThan(3000);
+    expect(climb.end - from).toBeLessThan(3300);
+    expect(at(from - 60)).toBe(0);
+    expect(at(1000)).toBe(0);
+    for (let s = from + 20; s < climb.end; s += 50) expect(at(s), `${s} m`).toBe(1);
+    // The turn at the top, and the same road down.
+    expect(at(climb.end + 40)).toBe(1);
+    route.retraceOf!.forEach((j, i) => {
+      if (j >= 0 && on[Math.round(j) % route.count]) expect(on[i]).toBe(1);
+    });
+  });
+
+  it('has the reservoirs in the valley, one bridge, no tunnel, and no car park far from the road', () => {
+    expect(def.track!.places!.lakes.map((l) => l.name)).toContain('Embalse de Navacerrada');
+    expect(def.works?.map((w) => w.kind)).toEqual(['bridge']);
+    for (const lot of def.track!.places!.lots) {
+      lot.x.forEach((x, k) => {
+        const d = Math.min(...Array.from(route.x, (rx, i) => Math.hypot(rx - x, route.z[i] - lot.z[k])));
+        expect(d, lot.name).toBeLessThan(125);
+      });
+    }
   });
 });
 

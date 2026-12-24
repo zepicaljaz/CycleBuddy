@@ -1037,5 +1037,40 @@
       "https://cyclingup.eu/english/France_Alps/Col_de_la_Loze-west.php"
     ],
     "maxGradeNote": "cols-cyclisme published max; riders also quote short pitches of 22 %"
+  },
+  {
+    "id": "bola-del-mundo-navacerrada",
+    "name": "Bola del Mundo",
+    "sceneryNote": "Scenery hints: Scots pine covers these slopes from about 1,200 to 1,900-2,100 m (https://en.wikipedia.org/wiki/Valsain_Mountains ; https://www.mdpi.com/1999-4907/10/7/532/html on Navafría), and near the tops, from about 2,000 m, the forest gives way to low, prostrate shrubs among rock outcrops (https://www.comunidad.madrid/medio-ambiente/ecosistemas-forestales). Summit photos show dry tan grass, dark low bushes and grey stone (Wikimedia Commons, Antenas de la Bola del Mundo 01 and 02). Bedrock: granite and gneiss. Land cover, where the road has it, wins over these.",
+    "biome": "mediterranean",
+    "rockTone": "grey",
+    "tightVerge": true,
+    "naturalBanks": true,
+    "treeline": 1950,
+    "snowline": 3200,
+    "trees": {"conifers": ["scots_pine"]},
+    "side": "Navacerrada",
+    "country": "Spain",
+    "region": "Madrid",
+    "lengthKm": 12.3,
+    "startElevation": 1201,
+    "summitElevation": 2258,
+    "gain": 1057,
+    "avgGrade": 8.6,
+    "maxGrade": 20,
+    "hairpins": 5,
+    "hairpinsKnown": false,
+    "kmGrades": [5.8, 6.8, 6.8, 7.0, 7.3, 8.9, 8.2, 7.5, 8.5, 10.6, 12.0, 12.8, 12.0],
+    "lastKmLength": 0.3,
+    "maxGradeNote": "steepest ramps printed on the altimetrias chart, in the last 3 km",
+    "description": "From Navacerrada the M-601 climbs through pine forest to the Puerto de Navacerrada. There the asphalt ends: a concrete track closed to cars goes on for 3.2 km at 12.5 %, with ramps up to 20 %, to the red and white masts of Bola del Mundo.",
+    "famousFor": "Vuelta summit finish in 2010, 2012 and 2025",
+    "sources": [
+      "https://www.altimetrias.net/aspbk/verPuerto.asp?id=380",
+      "https://www.altimetrias.net/Madrid/NavacerradaBola.gif",
+      "https://www.lavuelta.es/en/news/2025/bola-del-mundo-crowns-vingegaard/50917",
+      "https://www.cyclingstage.com/vuelta-2025-route/stage-20-spain-2025/",
+      "https://pjammcycling.com/climb/1199.Bola-del-Mundo-Collado-Villalba"
+    ]
   }
 ]

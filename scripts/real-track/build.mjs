@@ -17,6 +17,7 @@
 //   node scripts/real-track/build.mjs calobra
 //   node scripts/real-track/build.mjs bonette
 //   node scripts/real-track/build.mjs loze
+//   node scripts/real-track/build.mjs boladelmundo
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -672,6 +673,40 @@ const CONFIGS = {
       { name: 'La Chalannette', fromM: 5700, toM: 6100 },
     ],
   },
+  boladelmundo: {
+    id: 'bola-del-mundo-navacerrada',
+    climbId: 'bola-del-mundo-navacerrada',
+    // The M-601 from the Navacerrada roundabout to the Puerto de Navacerrada, round the pass on
+    // the CL-601 and SG-615, then the concrete track (Acceso a la Bola del Mundo) to the masts.
+    // Fetched from Overpass, 24 Dec 2026; the ways are cut where the ride leaves them.
+    osm: 'data/osm/bola-del-mundo-road.json',
+    places: 'data/osm/bola-del-mundo-places.json',
+    from: { lat: 40.7227883, lon: -4.0233074 },
+    to: { lat: 40.7844829, lon: -3.9794906 },
+    // 12.3 km of mapped road below the top, the length La Vuelta gives; 172 m past the roundabout.
+    climbStart: { lat: 40.7241094, lon: -4.0231511 },
+    summit: { lat: 40.7844829, lon: -3.9794906 },
+    startElevation: 1201,
+    summitElevation: 2258,
+    // The road from the roundabout to the profile's foot, from Spain's 5 m survey.
+    runIn: 'ign-es',
+    // Road height inside each published kilometre from the same survey (approved by Aljaž, 24 Dec
+    // 2026): the chart prints ramps of 16-20 % in kilometres that average 10-13 %.
+    lidar: { source: 'ign-es', dev: 8, max: 20 },
+    fine: { km: 2, cell: 10, lidar: 'ign-es' },
+    minRadius: 0,
+    balloonAtEnd: true,
+    hairpins: 'up',
+    // The track's surface from Calle Dos Castillas up (OSM `surface=concrete`).
+    concreteFrom: { lat: 40.7880, lon: -4.00234 },
+    lotMaxDistance: 15,
+    lotReach: 120,
+    lotMaxSpread: 6,
+    towns: [
+      { name: 'Navacerrada', fromM: 0, toM: 700 },
+      { name: 'Puerto de Navacerrada', fromM: 8300, toM: 9350 },
+    ],
+  },
 };
 
 const cfg = CONFIGS[process.argv[2]];
@@ -1319,7 +1354,23 @@ if (cfg.places) {
   }
   const lots = [];
   for (const lot of src.lots) {
-    const ring = projectRing(lot.ring);
+    let ring = projectRing(lot.ring);
+    // A lot is paved level with the road. One that runs far up or down a hillside is only kept
+    // this near the road (`lotReach`), or its far end stands as a cliff (Puerto de Navacerrada).
+    if (cfg.lotReach != null) {
+      const x = [], z = [];
+      ring.x.forEach((ax, k) => {
+        const m = (k + 1) % ring.x.length;
+        const n = Math.max(1, Math.ceil(Math.hypot(ring.x[m] - ax, ring.z[m] - ring.z[k]) / 5));
+        for (let s = 0; s < n; s++) {
+          const px = ax + ((ring.x[m] - ax) * s) / n, pz = ring.z[k] + ((ring.z[m] - ring.z[k]) * s) / n;
+          if (line.some((q, i) => i % 4 === 0 && Math.hypot(q.x - px, q.z - pz) < cfg.lotReach)) { x.push(Math.round(px * 10) / 10); z.push(Math.round(pz * 10) / 10); }
+        }
+      });
+      // Points added only to find the cut: keep the corners.
+      const keep = x.map((_, k) => { const a = (k + x.length - 1) % x.length, b = (k + 1) % x.length; return Math.abs((x[b] - x[a]) * (z[k] - z[a]) - (z[b] - z[a]) * (x[k] - x[a])) > 0.3 * Math.hypot(x[b] - x[a], z[b] - z[a]); });
+      if (x.length) ring = { x: x.filter((_, k) => keep[k]), z: z.filter((_, k) => keep[k]) };
+    }
     let shore = Infinity;
     for (let i = 0; i < line.length; i += 2) shore = Math.min(shore, ringDistance(line[i].x, line[i].z, ring));
     for (let k = 0; back && k < back.pts.length; k += 2) shore = Math.min(shore, ringDistance(back.pts[k].x, back.pts[k].z, ring));
@@ -1538,6 +1589,17 @@ function creditLine(places) {
   return `${what} © OpenStreetMap contributors (ODbL). `;
 }
 
+// `concreteFrom`: from this point to the top, and round the turn there, the road is concrete.
+let concrete;
+if (cfg.concreteFrom) {
+  const p = toXZ(cfg.concreteFrom);
+  let bestC = Infinity, at = 0;
+  line.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bestC) { bestC = d; at = cum[i]; } });
+  if (bestC > 20) throw new Error(`concreteFrom is ${bestC.toFixed(0)} m off the road`);
+  concrete = [{ from: Math.round(at), to: Math.round(cum[topEnd] + (topLoop ? topLoop.length : 0)) }];
+  console.log(`concrete from ${(at / 1000).toFixed(2)} km to the top, ${(cum[topEnd] - at).toFixed(0)} m`);
+}
+
 // ---------------------------------------------------------------- track file
 const r1 = (v) => Math.round(v * 10) / 10;
 // Timed from the very bottom: the run-in is part of the climb (section 1), not a lead-in to it.
@@ -1556,6 +1618,7 @@ const track = {
     climb.sources[0],
   origin: { lat: +lat0.toFixed(7), lon: +lon0.toFixed(7) },
   ...(places ? { places } : {}),
+  ...(concrete ? { concrete } : {}),
   hairpins: cfg.hairpins,
   ...(typeof climb.hairpins === 'number' ? { hairpinCount: climb.hairpins } : {}),
   ...(hairpinSigns ? { hairpinSigns } : {}),

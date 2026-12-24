@@ -3330,7 +3330,8 @@ export class TerrainField {
     const t = Math.min(0.5, Math.max(0, tUp > 0 ? tUp : along(down)));
     const at = (i: number, elev: number) => {
       const b = this.pairBank(x, z, d, i, elev, under);
-      return b ? lerp(under, b.h, b.w) : under;
+      // On real slopes (naturalBanks) the bank only ever raises: no level bench cut into the hill.
+      return b ? lerp(under, this.scenery.naturalBanks ? Math.max(b.h, under) : b.h, b.w) : under;
     };
     const h0 = at(roadI, roadElev);
     return t > 0.001 ? lerp(h0, at(j, this.ry[j]), t) : h0;

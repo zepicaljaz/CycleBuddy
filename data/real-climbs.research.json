@@ -4106,6 +4106,115 @@
     "https://cyclingup.eu/english/France_Alps/Col_de_la_Loze-west.php"
    ],
    "notes": "Heights at every kilometre read from the text of the cols-cyclisme drawing: 589, 644, 724, 804, 886, 970, 1051, 1111, 1192, 1246, 1306, 1344, 1411, 1482, 1558, 1619, 1700, 1787, 1860, 1973, 2087, 2164, 2253, 2304 m. The Route des Grandes Alpes chart (from Moûtiers) and CyclingUp agree within a point on the stretches they share. The road's heights in IGN RGE ALTI are within 11 m of the drawing at every kilometre."
+  },
+  {
+   "id": "bola-del-mundo-navacerrada",
+   "name": "Bola del Mundo",
+   "side": "Navacerrada",
+   "country": "Spain",
+   "region": "Madrid",
+   "length_km": 12.3,
+   "start_elevation_m": 1201,
+   "summit_elevation_m": 2258,
+   "elevation_gain_m": 1057,
+   "total_ascent_m": 1057,
+   "avg_grade_pct": 8.6,
+   "max_grade_pct": 20,
+   "max_grade_note": "Steepest ramps printed on the altimetrias chart, about 11 km up",
+   "hairpins": null,
+   "km_grades": [
+    5.8,
+    6.8,
+    6.8,
+    7.0,
+    7.3,
+    8.9,
+    8.2,
+    7.5,
+    8.5,
+    10.6,
+    12.0,
+    12.8,
+    12.0
+   ],
+   "last_km_length_km": 0.3,
+   "source_segments": [
+    [
+     0,
+     0.71,
+     5.35
+    ],
+    [
+     0.71,
+     1.71,
+     6.9
+    ],
+    [
+     1.71,
+     2.71,
+     6.6
+    ],
+    [
+     2.71,
+     3.71,
+     7.2
+    ],
+    [
+     3.71,
+     4.71,
+     6.6
+    ],
+    [
+     4.71,
+     5.71,
+     9.0
+    ],
+    [
+     5.71,
+     6.71,
+     8.5
+    ],
+    [
+     6.71,
+     7.71,
+     7.4
+    ],
+    [
+     7.71,
+     8.71,
+     7.7
+    ],
+    [
+     8.71,
+     9.71,
+     10.3
+    ],
+    [
+     9.71,
+     10.71,
+     11.5
+    ],
+    [
+     10.71,
+     11.71,
+     13.1
+    ],
+    [
+     11.71,
+     12.3,
+     12.03
+    ]
+   ],
+   "description": "From Navacerrada the M-601 climbs through pine forest to the Puerto de Navacerrada. There the asphalt ends: a concrete track closed to cars goes on for 3.2 km at 12.5 %, with ramps up to 20 %, to the red and white masts of Bola del Mundo.",
+   "famous_for": "Vuelta summit finish in 2010, 2012 and 2025",
+   "sources": [
+    "https://www.altimetrias.net/aspbk/verPuerto.asp?id=380",
+    "https://www.altimetrias.net/Madrid/NavacerradaBola.gif",
+    "https://www.lavuelta.es/en/news/2025/bola-del-mundo-crowns-vingegaard/50917",
+    "https://www.cyclingstage.com/vuelta-2025-route/stage-20-spain-2025/",
+    "https://pjammcycling.com/climb/1199.Bola-del-Mundo-Collado-Villalba"
+   ],
+   "notes": "Heights read off the altimetrias chart at each kilometre from Collado Villalba (km 10 to 21: 1239, 1308, 1374, 1446, 1512, 1602, 1687, 1761, 1838, 1941, 2056, 2187 m; top 2258 m at km 21.59). The climb is its last 12.3 km, the length La Vuelta gives (12.3 km at 8.6 %); the start height 1201 m is read between km 9 (1186 m) and km 10. Spain's 5 m terrain model (MDT05) agrees within 3-9 m at every kilometre."
   }
  ],
  "stages": [

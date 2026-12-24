@@ -33,7 +33,7 @@ const ENDPOINTS = [
  */
 // Huts get 180 m rather than a strict 150: Tičarjev dom (Vršič), Refuge du Galibier and
 // Rifugio Garibaldi (Stelvio) are the huts at the top and stand 158-170 m from the centre line.
-const TRACKS = ['vrsic-kranjska-gora', 'galibier-valloire', 'stelvio-prato', 'giau-selva', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina', 'mangart-log-pod-mangartom', 'mortirolo-mazzo', 'zoncolan-ovaro', 'sa-calobra', 'bonette-jausiers'];
+const TRACKS = ['vrsic-kranjska-gora', 'galibier-valloire', 'stelvio-prato', 'giau-selva', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina', 'mangart-log-pod-mangartom', 'mortirolo-mazzo', 'zoncolan-ovaro', 'sa-calobra', 'bonette-jausiers', 'bola-del-mundo-navacerrada'];
 // Bunkers are low; past 100 m they are lost in the scree. The Restefond barracks stand at the road.
 const MAX_DIST = { chapel: 250, hut: 180, shrine: 30, barracks: 60, bunker: 100 };
 

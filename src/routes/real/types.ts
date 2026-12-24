@@ -67,6 +67,7 @@ export interface RealClimb {
   tightVerge?: boolean;
   /** The road above here is a paved bike path, closed to cars. Source it in sceneryNote. */
   bikePath?: BikePath;
+  naturalBanks?: boolean;
   cliffProps?: boolean;
   scrubSpans?: [number, number][];
   bushTint?: number;

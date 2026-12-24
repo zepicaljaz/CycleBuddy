@@ -98,6 +98,10 @@ export function shoulderReach(route: Route, cells = roadCells(route)): { left: F
 const C = {
   asphalt: new THREE.Color(0x6a6866),
   asphaltAlt: new THREE.Color(0x666462),
+  /** The bare concrete of the track up Bola del Mundo, warm and pale, two slabs a shade apart, and the joint between them. */
+  concrete: new THREE.Color(0xbda58e),
+  concreteAlt: new THREE.Color(0xb69e87),
+  joint: new THREE.Color(0x927f6c),
   line: new THREE.Color(0xe9e6dc),
   verge: new THREE.Color(0x8d8064),
   skirt: new THREE.Color(0x6f6450),
@@ -460,12 +464,16 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
         return onOtherRoad(route, cells, i, (p[0] + q[0]) / 2 + ox, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + oz, reach);
       };
       const crossing = over(0, H * 2);
+      // Concrete: no painted lines, slabs of one segment's length with a joint across each end.
+      const slab = route.concrete != null && route.concrete[i] === 1;
+      const ground = slab ? C.concrete : C.asphalt;
+      const groundAlt = slab ? ((i / STEP) & 1 ? C.concrete : C.concreteAlt) : crossing ? C.asphalt : C.asphaltAlt;
       /** One sample's length of an edge line (a to b), painted, gapped or left as asphalt per `marks`. */
       const edgeLine = (a: number, b: number, l0: number, l1: number, c: THREE.Color, broken: number, off: number, dash: boolean) => {
         const m = marks![a] | marks![b];
         const paint = m & off ? false : m & broken ? dash : true;
         if (a === b) return;
-        quad(at(a, l0, 0), at(a, l1, 0), at(b, l0, 0), at(b, l1, 0), paint ? c : C.asphalt);
+        quad(at(a, l0, 0), at(a, l1, 0), at(b, l0, 0), at(b, l1, 0), paint ? c : ground);
       };
       const span = (
         a0: number, b0: number, a1: number, b1: number,
@@ -506,12 +514,12 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
         if (path) beside(-1, l0, l1);
         else span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge, parts);
       }
-      // The bike path has a dashed centre line and no edge lines.
-      const left = path || (crossing && over((farLeft + leftLine) / 2)) ? C.asphalt : C.line;
-      const right = path ? C.asphaltAlt : crossing && over((rightLine + farRight) / 2) ? C.asphalt : C.line;
+      // The bike path has a dashed centre line and no edge lines; a concrete track has no lines at all.
+      const left = slab ? ground : path || (crossing && over((farLeft + leftLine) / 2)) ? C.asphalt : C.line;
+      const right = slab ? ground : path ? C.asphaltAlt : crossing && over((rightLine + farRight) / 2) ? C.asphalt : C.line;
       const mk = marks ? marks[i] | marks[j] : 0;
-      span(leftLine, centre, leftLine, centre, 0, 0, 0, 0, C.asphalt);
-      span(centre, rightLine, centre, rightLine, 0, 0, 0, 0, crossing ? C.asphalt : C.asphaltAlt);
+      span(leftLine, centre, leftLine, centre, 0, 0, 0, 0, slab ? groundAlt : ground);
+      span(centre, rightLine, centre, rightLine, 0, 0, 0, 0, groundAlt);
       if (mk & (MARK_LEFT_BROKEN | MARK_LEFT_OFF | MARK_RIGHT_BROKEN | MARK_RIGHT_OFF)) {
         // Across a mouth the edge line is broken (2 m on, 2 m off, one sample each); on a
         // roundabout's island side it is left out.
@@ -531,7 +539,15 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
       }
       // dashed centre line: 3 m dash every 9 m
       const sMeters = i * ROUTE_DS;
-      if (sMeters % 9 < 4 && !(crossing && over(0, H)) && !(mk & MARK_NO_CENTRE)) {
+      if (slab && !crossing) {
+        // The joint: 6 cm across the end of the slab.
+        const n = Math.min(1, 0.06 / (STEP * ROUTE_DS));
+        const mix = (p: number[], q: number[]) => [p[0] + (q[0] - p[0]) * n, p[1] + (q[1] - p[1]) * n, p[2] + (q[2] - p[2]) * n];
+        const l = at(i, -H, 0.01);
+        const r = at(i, H, 0.01);
+        quad(l, r, mix(l, at(j, -H, 0.01)), mix(r, at(j, H, 0.01)), C.joint);
+      }
+      if (!slab && sMeters % 9 < 4 && !(crossing && over(0, H)) && !(mk & MARK_NO_CENTRE)) {
         if (path) quad(flat(i, -1, 0.06, 0.01), flat(i, 1, 0.06, 0.01), flat(j, -1, 0.06, 0.01), flat(j, 1, 0.06, 0.01), C.line);
         else quad(at(i, -0.07, 0.01), at(i, 0.07, 0.01), at(j, -0.07, 0.01), at(j, 0.07, 0.01), C.line);
       }

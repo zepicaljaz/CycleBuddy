@@ -52,6 +52,13 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   Brides-les-Bains © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*loze*`). The road's shape
   within each published kilometre and the ground within 2 km of the road from RGE ALTI, © IGN,
   Licence Ouverte 2.0. Profile read from the cols-cyclisme chart.
+- **Bola del Mundo** (`tracks/bola-del-mundo-navacerrada.json`, its `.bin`, `towns/`, `objects/`): the
+  road, car parks, reservoirs, houses, ski lifts, power lines, railway and the summit station's
+  outlines, © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*bola-del-mundo*`). The road's
+  shape within each published kilometre, the road before the climb and the ground within 2 km from
+  MDT05 5 m, © Instituto Geográfico Nacional de España (CNIG), CC BY 4.0. Profile read from the
+  altimetrias.net chart. The summit station's shapes and colours were modelled after photographs on
+  Wikimedia Commons ("Antenas de la Bola del Mundo"); no photograph is used in the game.
 - **Real routes** (`src/routes/real/routes/*.json`, list A, built by
   `scripts/real-track/build-loop.mjs` with `scripts/real-track/roadheight.mjs`): road line,
   bridges, tunnels, coastline and lakes from OpenStreetMap via BRouter and Overpass (ODbL, as
