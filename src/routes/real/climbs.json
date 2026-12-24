@@ -1072,5 +1072,56 @@
       "https://www.cyclingstage.com/vuelta-2025-route/stage-20-spain-2025/",
       "https://pjammcycling.com/climb/1199.Bola-del-Mundo-Collado-Villalba"
     ]
+  },
+  {
+    "id": "hautacam-ayros-arbouix",
+    "name": "Hautacam",
+    "rockTone": "grey",
+    "treeline": 1480,
+    "pasture": true,
+    "broadleaf": true,
+    "trees": {
+      "conifers": [
+        "spruce_a",
+        "spruce_b"
+      ],
+      "broadleaves": [
+        "beech"
+      ]
+    },
+    "sceneryNote": "Treeline measured, not published: in the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 2 km of the road) half the forest is below 860 m, 90 % below 1,415 m and 95 % below 1,480 m; above 1,500 m the ground is 53 % grass and 35 % heath. Trees: IGN's BD Forêt V2 maps the woods beside the road as mixed broadleaves (about 500 ha), with one spruce and fir plantation north of the upper road (43 ha) https://geoservices.ign.fr/bdforet . Rock: sandstone, with limestone and marl, on BRGM's 1:1,000,000 simplified lithology map https://infoterre.brgm.fr ; the roadside walls are grey-brown stone. Street-level imagery (September 2024): meadows and hedges to Saint-André, woods to about km 9.5, then open pasture and bracken with no guardrail; a low stone parapet on the outside of the Estibos bend at km 9.6.",
+    "roadside": [
+      {"from": 9625, "to": 9665, "kind": "stone", "side": -1, "note": "low stone parapet on the outside of the Estibos bend"}
+    ],
+    "fixes": {
+      "noWalls": [
+        {"from": 8700, "to": 13400, "side": -1, "note": "grass and bracken banks in street imagery (Sept 2024) at km 8.9, 9.0 and 10.2; km 12.1 and 13.2 not seen"},
+        {"from": 8700, "to": 13400, "side": 1, "note": "grass and heather banks in street imagery (Sept 2024) at km 8.9, 11.9 and 12.0"}
+      ]
+    },
+    "side": "Ayros-Arbouix",
+    "country": "France",
+    "region": "Hautes-Pyrénées (Occitanie)",
+    "lengthKm": 13.6,
+    "startElevation": 456,
+    "summitElevation": 1520,
+    "gain": 1064,
+    "avgGrade": 7.8,
+    "maxGrade": 11.3,
+    "hairpins": 0,
+    "hairpinsKnown": false,
+    "kmGrades": [6.2, 8.6, 6.7, 6.8, 6.3, 5.8, 8.2, 10.3, 11.3, 6.8, 10.4, 7.2, 6.5, 7.9],
+    "lastKmLength": 0.6,
+    "description": "A dead-end road from Ayros-Arbouix in the Argelès-Gazost valley to an old ski station, past Arbouix, Souin, Artalens and Saint-André. The gradient never settles: ramps of 14 % follow easy stretches and even a short dip at Artalens, and the hardest three kilometres come right after Saint-André.",
+    "famousFor": "Tour de France summit finish since 1994; won by Jonas Vingegaard in 2022 and Tadej Pogačar in 2025",
+    "sources": [
+      "https://www.cyclingstage.com/tour-de-france-2025-route/stage-12-tdf-2025/",
+      "https://cdn.cyclingstage.com/images/tour-de-france/2025/stage-12-hautacam.jpg",
+      "https://www.cols-cyclisme.com/pyrenees-centrales/france/station-d-hautacam-depuis-argeles-gazost-c58.htm",
+      "https://profils.cols-cyclisme.com/58.svg",
+      "https://pjammcycling.com/climb/1268.Hautacam",
+      "https://fr.wikipedia.org/wiki/Hautacam"
+    ],
+    "maxGradeNote": "Steepest published kilometre. Ramps inside it reach about 14 % over 50 m on IGN's LiDAR HD; PJAMM quotes 18.5 % for the steepest 100 yards"
   }
 ]

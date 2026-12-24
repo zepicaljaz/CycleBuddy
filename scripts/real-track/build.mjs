@@ -18,6 +18,7 @@
 //   node scripts/real-track/build.mjs bonette
 //   node scripts/real-track/build.mjs loze
 //   node scripts/real-track/build.mjs boladelmundo
+//   node scripts/real-track/build.mjs hautacam
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -180,6 +181,78 @@ const CONFIGS = {
       { name: 'Ponte di Stelvio', fromM: 5580, toM: 6080 },
       { name: 'Gomagoi', fromM: 7600, toM: 8200 },
       { name: 'Trafoi', fromM: 11450, toM: 12150 },
+    ],
+  },
+  hautacam: {
+    id: 'hautacam-ayros-arbouix',
+    climbId: 'hautacam-ayros-arbouix',
+    // D 13 from its junction with the D 100 in Couture (Ayros-Arbouix), then the D 100, the
+    // Route du Hautacam, to the south end of the station platform where the Tour finishes.
+    // Fetched from Overpass, 24 Dec 2026; the first and last way are cut there.
+    osm: 'data/osm/hautacam-road.json',
+    places: 'data/osm/hautacam-places.json',
+    from: { lat: 43.0012156, lon: -0.0695739 },
+    to: { lat: 42.9741236, lon: -0.0094682 },
+    climbStart: { lat: 43.0012156, lon: -0.0695739 },
+    summit: { lat: 42.9741236, lon: -0.0094682 },
+    startElevation: 456,
+    summitElevation: 1520,
+    // The climb is known for its uneven slope: ramps of 14 % and a dip at Artalens, inside
+    // kilometres of 6 %. The shape inside each published kilometre is IGN's LiDAR HD, so the
+    // limits are wide; `max` is the steepest 50 m the survey has. (RGE ALTI, the older model,
+    // is no use here: it shows a 30 % ramp and a 12 % drop that are not there.)
+    lidar: { source: 'lidarhd-fr', dev: 11, max: 14 },
+    fine: { km: 2, cell: 10, lidar: ['lidarhd-fr', 'rgealti-fr'] },
+    minRadius: 0,
+    hairpins: 'up',
+    // Round the paved platform and back onto the D 100 at its north end: read off IGN's aerial
+    // photo. The platform is one open asphalt area, so no mapped way is the line across it.
+    loopVia: [
+      { lat: 42.9740273, lon: -0.0093575 },
+      { lat: 42.9739302, lon: -0.0092716 },
+      { lat: 42.9738493, lon: -0.0092151 },
+      { lat: 42.9737917, lon: -0.0091979 },
+      { lat: 42.9737512, lon: -0.0092127 },
+      { lat: 42.9737216, lon: -0.0092532 },
+      { lat: 42.9737108, lon: -0.0093084 },
+      { lat: 42.9737216, lon: -0.0093637 },
+      { lat: 42.9737512, lon: -0.0094041 },
+      { lat: 42.9737917, lon: -0.0094189 },
+      { lat: 42.9738852, lon: -0.0094460 },
+      { lat: 42.9739806, lon: -0.0095000 },
+      { lat: 42.9740885, lon: -0.0095786 },
+      { lat: 42.9742036, lon: -0.0096793 },
+      { lat: 42.9743403, lon: -0.0098046 },
+      { lat: 42.9744968, lon: -0.0099667 },
+      { lat: 42.9746587, lon: -0.0101509 },
+      { lat: 42.9748205, lon: -0.0103473 },
+      { lat: 42.9749824, lon: -0.0105316 },
+      { lat: 42.9751173, lon: -0.0106666 },
+      { lat: 42.9752342, lon: -0.0107526 },
+      { lat: 42.9753475, lon: -0.0108508 },
+      { lat: 42.9754231, lon: -0.0109663 },
+      { lat: 42.9754537, lon: -0.0111087 },
+    ],
+    lotMaxDistance: 30,
+    // The two streams that pass under the road's bridges, and the Gave de Pau in the valley.
+    streams: 'data/osm/hautacam-streams.json',
+    streamReach: 1100,
+    // Farms and houses within 45 m of the road outside the five villages, from OpenStreetMap's
+    // buildings: [metres, side]. Couture at the start, Artalens's lower houses at 3.6-4.4 km,
+    // the farms after Artalens and Saint-André, the Auberge de l'Arrioutou at 11.2 km.
+    houses: [
+      [90, -1], [150, -1], [185, -1], [300, 1], [335, 1], [1275, -1], [2120, -1], [3605, 1], [4010, 1],
+      [4040, -1], [4080, -1], [4110, 1], [4155, 1], [4230, 1], [4230, -1], [4280, 1], [4315, 1], [4385, -1],
+      [4415, 1], [5775, -1], [5830, 1], [5915, 1], [6005, -1], [6090, -1], [6830, -1], [6860, -1], [7085, 1],
+      [7290, 1], [7315, 1], [7370, -1], [7455, 1], [7695, -1], [8655, 1], [8675, -1], [9140, 1], [9185, -1],
+      [9995, -1], [11235, 1], [11255, -1],
+    ],
+    towns: [
+      { name: 'Ayros', fromM: 380, toM: 760 },
+      { name: 'Arbouix', fromM: 1380, toM: 1760 },
+      { name: 'Souin', fromM: 3150, toM: 3500 },
+      { name: 'Artalens', fromM: 4750, toM: 5150 },
+      { name: 'Saint-André', fromM: 6400, toM: 6700 },
     ],
   },
   tourmalet: {
@@ -818,20 +891,9 @@ for (let pass = 0; pass < 40 && MIN_RADIUS > 0; pass++) {
   if (!any) break;
   line = blur(line, 2, tight);
 }
-// `reshape`: a bend redrawn through given points where the mapped line is pinched. A centripetal
-// Catmull-Rom from `from` through `via` to `to`, tangent to the road on both sides.
-for (const r of cfg.reshape ?? []) {
-  line = resample(line, 1);
-  const nearest = (at) => {
-    const p = toXZ(at);
-    let bi = 0, bd = Infinity;
-    line.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; bi = i; } });
-    if (bd > 12) throw new Error(`reshape point is ${bd.toFixed(0)} m off the road`);
-    return bi;
-  };
-  const i = nearest(r.from), j = nearest(r.to);
-  if (!(j > i)) throw new Error('reshape runs from `from` to `to` in riding order');
-  const c = [line[i - 10], line[i], ...r.via.map(toXZ), line[j], line[j + 10]];
+// A centripetal Catmull-Rom through all but the first and last of the points `c` (those two only
+// give the direction at the ends), about a point a metre, without the last point itself.
+function spline(c) {
   const mix = (a, b, ta, tb, t) => ({ x: a.x + ((b.x - a.x) * (t - ta)) / (tb - ta), z: a.z + ((b.z - a.z) * (t - ta)) / (tb - ta) });
   const piece = [];
   for (let k = 1; k + 2 < c.length; k++) {
@@ -846,6 +908,22 @@ for (const r of cfg.reshape ?? []) {
       piece.push(mix(b1, b2, t1, t2, t));
     }
   }
+  return piece;
+}
+// `reshape`: a bend redrawn through given points where the mapped line is pinched. A centripetal
+// Catmull-Rom from `from` through `via` to `to`, tangent to the road on both sides.
+for (const r of cfg.reshape ?? []) {
+  line = resample(line, 1);
+  const nearest = (at) => {
+    const p = toXZ(at);
+    let bi = 0, bd = Infinity;
+    line.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; bi = i; } });
+    if (bd > 12) throw new Error(`reshape point is ${bd.toFixed(0)} m off the road`);
+    return bi;
+  };
+  const i = nearest(r.from), j = nearest(r.to);
+  if (!(j > i)) throw new Error('reshape runs from `from` to `to` in riding order');
+  const piece = spline([line[i - 10], line[i], ...r.via.map(toXZ), line[j], line[j + 10]]);
   line = [...line.slice(0, i), ...piece, ...line.slice(j)];
 }
 line = resample(line, 1);
@@ -907,6 +985,22 @@ if (cfg.loopBack) {
   let len = 0;
   for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);
   console.log(`loop back: ${len.toFixed(0)} m from the end of the road, rejoins it ${(L - cum[join]).toFixed(0)} m below the end`);
+}
+
+// `loopVia`: the same, over a paved platform where no single way is the line to ride (Hautacam's
+// car park): guide points from `to` round to the last one, which lies on the road below.
+if (cfg.loopVia) {
+  const via = cfg.loopVia.map(toXZ);
+  let join = 0, bestJ = Infinity;
+  line.forEach((p, i) => { const d = Math.hypot(p.x - via.at(-1).x, p.z - via.at(-1).z); if (d < bestJ) { bestJ = d; join = i; } });
+  if (bestJ > 5) throw new Error(`loop ends ${bestJ.toFixed(1)} m off the road`);
+  const pts = resample([...spline([line.at(-11), line.at(-1), ...via.slice(0, -1), line[join], line[join - 12]]), { ...line[join] }], 1);
+  pts[0] = { ...line.at(-1) };
+  pts.push({ ...line[join] });
+  back = { pts, join };
+  let tight = 0;
+  for (let k = 3; k + 4 < pts.length; k++) tight = Math.max(tight, Math.abs(curvature(pts, k)));
+  console.log(`loop over the platform: ${pts.length} m from the end of the road, rejoins it ${(L - cum[join]).toFixed(0)} m below the end, tightest bend ${(1 / tight).toFixed(1)} m`);
 }
 
 // ---------------------------------------------------------------- elevation
@@ -1108,13 +1202,37 @@ if (back) {
   for (let k = 1; k < back.pts.length; k++) d.push(d[k - 1] + Math.hypot(back.pts[k].x - back.pts[k - 1].x, back.pts[k].z - back.pts[k - 1].z));
   const ya = y.at(-1), yb = y[back.join];
   back.y = d.map((v) => ya + ((yb - ya) * v) / d.at(-1));
-  // With `lidar`, the survey's own shape on the way round, moved to meet the road at both ends.
-  if (cfg.lidar) {
+  // Over a paved platform the loop and the road share one surface: the loop takes the terrain
+  // model's shape, eased onto the road at both ends. (An even slope put it 6 m below the road
+  // beside it on Hautacam.)
+  if (cfg.loopVia && cfg.lidar) {
+    const model = async (pts) => {
+      const h = await roadHeights(cfg.lidar.source, pts.map((p) => { const g = toLL(p.x, p.z); return [g.lon, g.lat]; }), cache);
+      if (h.some((v) => !Number.isFinite(v))) throw new Error('the terrain model has holes along the loop');
+      return smooth(h, 12);
+    };
+    // The road is off the model by what its published profile asks for; the loop beside it is
+    // off by the same, or the platform would have a step between the two.
+    const near = line.slice(back.join);
+    const off = (await model(near)).map((v, k) => y[back.join + k] - v);
+    const shared = back.pts.map((p) => {
+      let best = 0, bd = Infinity;
+      near.forEach((q, k) => { const dd = Math.hypot(q.x - p.x, q.z - p.z); if (dd < bd) { bd = dd; best = k; } });
+      return off[best];
+    });
+    const eased = smooth(shared, 12);
+    const h = smooth((await model(back.pts)).map((v, k) => v + eased[k]), 20);
+    const ra = ya - h[0], rb = yb - h.at(-1);
+    back.y = h.map((v, k) => v + ra * Math.max(0, 1 - d[k] / 40) + rb * Math.max(0, 1 - (d.at(-1) - d[k]) / 40));
+  } else if (cfg.lidar) {
+    // The survey's own shape on the way round, moved to meet the road at both ends.
     const raw = smooth([...await roadHeights(cfg.lidar.source, back.pts.map((p) => { const g = toLL(p.x, p.z); return [g.lon, g.lat]; }), cache)], 25);
     if (raw.some((v) => !Number.isFinite(v))) throw new Error('the LiDAR model has holes on the loop back');
     back.y = raw.map((v, k) => v + (ya - raw[0]) * (1 - d[k] / d.at(-1)) + ((yb - raw.at(-1)) * d[k]) / d.at(-1));
   }
-  console.log(`loop back: ${ya.toFixed(0)} m to ${yb.toFixed(0)} m, ${(((ya - yb) / d.at(-1)) * 100).toFixed(1)} % down`);
+  let steep = 0;
+  for (let k = 10; k < d.length; k++) steep = Math.max(steep, Math.abs(back.y[k] - back.y[k - 10]) / (d[k] - d[k - 10]));
+  console.log(`loop back: ${ya.toFixed(0)} m to ${yb.toFixed(0)} m, ${(((ya - yb) / d.at(-1)) * 100).toFixed(1)} % down, steepest ${(steep * 100).toFixed(1)} % over 10 m`);
 }
 
 // ---------------------------------------------------------------- the loop: up, turn, back down, turn
@@ -1224,7 +1342,7 @@ const coarse = await grid(demCoarse, COARSE_KM, 100);
   };
   const under = cfg.fine?.lidar ? line.map((p) => onGrid(p.x, p.z)) : demRoad;
   for (let i = 0; i < line.length; i += 8) samples.push({ x: line[i].x, z: line[i].z, r: y[i] - under[i] });
-  for (let k = 0; back && k < back.pts.length; k += 8) samples.push({ x: back.pts[k].x, z: back.pts[k].z, r: back.y[k] - demAtXZ(back.pts[k].x, back.pts[k].z) });
+  for (let k = 0; back && k < back.pts.length; k += 8) samples.push({ x: back.pts[k].x, z: back.pts[k].z, r: back.y[k] - (cfg.fine?.lidar ? onGrid(back.pts[k].x, back.pts[k].z) : demAtXZ(back.pts[k].x, back.pts[k].z)) });
   const H = 100;
   const hash = new Map();
   for (const s of samples) { const k = `${Math.floor(s.x / H)},${Math.floor(s.z / H)}`; if (!hash.has(k)) hash.set(k, []); hash.get(k).push(s); }
@@ -1409,7 +1527,7 @@ if (cfg.places) {
       const d = ringDistance(p.x, p.z, ring);
       if (d > 100) throw new Error(`${lot.name} is ${d.toFixed(0)} m from the hut`);
     }
-    lots.push({ name: lot.name, ...ring });
+    lots.push({ name: lot.name, ...ring, ...(lot.paved ? { paved: true } : {}) });
   }
   places = { lakes, lots };
   // Mapped rivers and streams near the road, a point every 20 m, the water on the ground

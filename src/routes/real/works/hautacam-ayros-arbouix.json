@@ -1,0 +1,25 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 1599.3,
+   "to": 1615.6,
+   "osm": [
+    194744951
+   ],
+   "name": "Route du Hautacam",
+   "length": 16
+  },
+  {
+   "kind": "bridge",
+   "from": 4644.7,
+   "to": 4658.7,
+   "osm": [
+    229457916
+   ],
+   "name": "Route de Hautacam",
+   "length": 14
+  }
+ ]
+}

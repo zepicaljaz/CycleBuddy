@@ -573,5 +573,18 @@
    "z": -2529.3,
    "road": 45.1
   }
+ ],
+ "hautacam-ayros-arbouix": [
+  {
+   "kind": "shrine",
+   "name": "Wayside cross",
+   "osm": "node/4628218599",
+   "cross": true,
+   "lat": 43.0026846,
+   "lon": -0.0686736,
+   "x": -2379.5,
+   "z": -2193.6,
+   "road": 9.1
+  }
  ]
 }

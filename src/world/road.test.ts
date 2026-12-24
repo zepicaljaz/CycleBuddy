@@ -151,7 +151,9 @@ describe('a real road is drawn once', () => {
         // it rejoins are ridden once, so half of those 529 m more is not retraced. Mangart's
         // one-way ring round the saddle: 994 m up to the top and 699 m back down, 1,692 m.
         // La Bonette's one-way ring round the Cime: 1,078 m up and 876 m back to the col, 1,954 m.
-        const realLoop = id === 'tre-cime-misurina' ? 529 / 2 : id === 'mangart-log-pod-mangartom' ? 1692 / 2 : id === 'bonette-jausiers' ? 1954 / 2 : 0;
+        // Hautacam's circuit of the summit platform: 306 m, and the 211 m of climb above where it
+        // rejoins the D 100.
+        const realLoop = id === 'tre-cime-misurina' ? 529 / 2 : id === 'mangart-log-pod-mangartom' ? 1692 / 2 : id === 'bonette-jausiers' ? 1954 / 2 : id === 'hautacam-ayros-arbouix' ? 517 / 2 : 0;
         expect(retraced * ROUTE_DS).toBeGreaterThan(route.length / 2 - 300 - realLoop);
         expect(off).toBeLessThan(0.002);
         expect(near).toBeGreaterThan(1.3);

@@ -185,6 +185,8 @@ export interface RealTownHouses {
   back: [number, number][];
   /** Where the mapped church stands: [metres from the middle, side]. Omitted: near the middle, wherever it fits. */
   church?: [number, 1 | -1];
+  /** Farms and houses strung along a country road: built as a village whatever their number. */
+  rural?: boolean;
 }
 
 /** Size and place of one height grid around a real road, in world metres. */
@@ -247,6 +249,8 @@ export interface MapPolygon {
   z: number[];
   /** Water surface, metres above the same datum as the road. Set for a lake. */
   level?: number;
+  /** A tarmac platform the road runs across: flush with the asphalt at its edge, in its colour. */
+  paved?: boolean;
 }
 
 /** Meadow and woodland polygons taken from OpenStreetMap, in the road's frame. */

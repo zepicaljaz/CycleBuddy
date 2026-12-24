@@ -31,6 +31,7 @@ const ROADS: Record<string, readonly WallStone[]> = {
   'angliru-la-vega': ['limestone', 'mossy', 'grey'],
   'krvavec-cerklje': ['limestone', 'mossy', 'grey'],
   'zoncolan-ovaro': ['limestone', 'grey', 'grey'], // Carnic Alps limestone and dolomite
+  'hautacam-ayros-arbouix': ['grey', 'slate', 'brown'], // sandstone and marl (BRGM), grey-brown walls
   'sa-calobra': ['cream', 'limestone', 'ochre'],
   'bonette-jausiers': ['grey', 'slate', 'grey'], // Annot sandstone and dark schist
   'bola-del-mundo-navacerrada': ['granite', 'granite', 'grey'], // granite and gneiss of the Guadarrama

@@ -43,6 +43,7 @@ const ROADS = {
   'bonette-jausiers': ['data/osm/bonette-road.json'],
   'loze-brides-les-bains': ['data/osm/loze-road.json'],
   'bola-del-mundo-navacerrada': ['data/osm/bola-del-mundo-road.json'],
+  'hautacam-ayros-arbouix': ['data/osm/hautacam-road.json'],
 };
 
 /**
