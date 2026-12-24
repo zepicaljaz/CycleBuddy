@@ -140,6 +140,12 @@ const CHURCHES = {
     'Méribel': [45.4005406, 6.5649766], // Notre-Dame-des-Neiges, way 181247510
   },
 };
+
+/**
+ * Villages with REAL_VILLAGE street-front houses or more that are still farms and houses strung
+ * along a country road, seen on street-level imagery: no pavement, lights or blocks of flats.
+ */
+const RURAL = { 'hautacam-ayros-arbouix': ['Arbouix', 'Artalens'] };
 const fetchAgain = process.argv.includes('--fetch');
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const trackDir = path.join(ROOT, 'src/routes/real/tracks');
@@ -272,6 +278,7 @@ for (const [id, file] of ids) {
       front: [...houses.filter((b) => b.d <= frontM).map((b) => [r1(b.s - mid), b.side]), ...(ADDED[id]?.[town.name] ?? [])].sort((p, q) => p[0] - q[0]),
       // How many of the front ones are added, not mapped.
       ...(ADDED[id]?.[town.name] ? { added: ADDED[id][town.name].length } : {}),
+      ...(RURAL[id]?.includes(town.name) ? { rural: true } : {}),
       back: houses.filter((b) => b.d > frontM).sort((p, q) => p.s - q.s).map((b) => [r1(b.s - mid), r1(b.side * b.d)]),
     };
     const church = CHURCHES[id]?.[town.name];

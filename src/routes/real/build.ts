@@ -151,7 +151,7 @@ export type TrackTown = { name: string; fromM: number; toM: number; village?: bo
 /** One road's real towns (src/routes/real/towns/<id>.json, from scripts/real-track/buildings.mjs). */
 type RealTownFile = {
   source: string;
-  towns: (TrackTown & { osm: { all: number; houses: number; front: number }; front: [number, number][]; back: [number, number][]; church?: [number, 1 | -1] })[];
+  towns: (TrackTown & { osm: { all: number; houses: number; front: number }; front: [number, number][]; back: [number, number][]; church?: [number, 1 | -1]; rural?: boolean })[];
 };
 type TrackFile = TrackDef & { id: string; sections: number[]; town?: TrackTown; towns?: TrackTown[] };
 
@@ -329,7 +329,7 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
       // The real extent and houses from OpenStreetMap, when the road has them.
       const real = REAL_TOWNS.get(c.id)?.towns.find((r) => r.name === place.name);
       if (!real) return townOnTrack(t.sections, place);
-      return townOnTrack(t.sections, real, { osm: real.osm.all, front: real.front, back: real.back, church: real.church });
+      return townOnTrack(t.sections, real, { osm: real.osm.all, front: real.front, back: real.back, church: real.church, ...(real.rural ? { rural: true } : {}) });
     }),
     track: t,
     works: REAL_WORKS.get(c.id)?.works,

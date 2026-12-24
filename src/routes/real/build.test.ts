@@ -62,6 +62,7 @@ describe('real road climbs', () => {
       'gamoniteiro-pola-de-lena',
       'gavia-ponte-di-legno',
       'giau-selva',
+      'hautacam-ayros-arbouix',
       'krvavec-cerklje',
       'loze-brides-les-bains',
       'madeleine-la-chambre',

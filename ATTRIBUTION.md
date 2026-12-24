@@ -38,6 +38,12 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   streams, car parks, towns, shrines, tunnels, ski lifts and power line from Ovaro,
   © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*zoncolan*`). Profile read from the
   cols-cyclisme chart.
+- **Hautacam** (`tracks/hautacam-ayros-arbouix.json`, its `.bin`, `objects/`, `towns/` and `works/`):
+  the road, streams, bridges, buildings and ski lifts © OpenStreetMap contributors, ODbL (raw
+  extracts `data/osm/*hautacam*`). The road's shape within each published kilometre and the
+  ground within 2 km of the road from LiDAR HD (gaps from RGE ALTI), and the outline of the
+  summit platform and the line round it from BD ORTHO: © IGN, Licence Ouverte 2.0. Kilometre
+  gradients read from the 2025 stage chart on cyclingstage.com, checked against cols-cyclisme.com.
 - **Alto del Gamoniteiro** (`tracks/gamoniteiro-pola-de-lena.json`, its `.bin`): the road's
   shape within each published kilometre and the ground within 2 km of the road from MDT05 5 m,
   © Instituto Geográfico Nacional de España (CNIG), CC BY 4.0. Profile read from the

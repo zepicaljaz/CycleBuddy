@@ -383,7 +383,53 @@ function swissAlti(res) {
   };
 }
 
+// France's Géoplateforme WMS serves its terrain models as raw 32-bit float tiles (BIL): 0.01°
+// squares at about 2.5 m, cached in data/dem-cache/<key>. Fast enough for a whole terrain grid,
+// where the point service (ign-fr) takes hours.
+function ignWms(key, layer) {
+  return async (pts, cacheDir) => {
+    const dir = path.join(cacheDir, key);
+    fs.mkdirSync(dir, { recursive: true });
+    const T = 0.01, W = 330, H = 440, tiles = new Map();
+    const load = async (k) => {
+      const [ty, tx] = k.split('_').map(Number), file = path.join(dir, `${k}.bil`);
+      if (!fs.existsSync(file)) {
+        // One cell of overlap on every side, so a bilinear read never needs the next tile.
+        const px = T / (W - 2), py = T / (H - 2);
+        const s = ty * T - py, n = (ty + 1) * T + py, w = tx * T - px, e = (tx + 1) * T + px;
+        const url = `https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${layer}&STYLES=&FORMAT=image/x-bil;bits=32&CRS=EPSG:4326`
+          + `&BBOX=${s.toFixed(8)},${w.toFixed(8)},${n.toFixed(8)},${e.toFixed(8)}&WIDTH=${W}&HEIGHT=${H}`;
+        let buf = null;
+        for (let a = 0; a < 8 && !buf; a++) {
+          try {
+            const r = await fetch(url, { headers: UA });
+            const b = Buffer.from(await r.arrayBuffer());
+            if (r.ok && b.length === W * H * 4) buf = b;
+          } catch { /* retry */ }
+          if (!buf) await wait(1500 + 2000 * a);
+        }
+        if (!buf) throw new Error(`${key}: the Géoplateforme did not answer; try again later`);
+        fs.writeFileSync(file, buf);
+      }
+      const b = fs.readFileSync(file);
+      tiles.set(k, new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)));
+    };
+    const keyOf = ([lon, lat]) => `${Math.floor(lat / T)}_${Math.floor(lon / T)}`;
+    const need = [...new Set(pts.map(keyOf))];
+    for (let i = 0; i < need.length; i += 4) await Promise.all(need.slice(i, i + 4).map(load));
+    return Float64Array.from(pts, (p) => {
+      const k = keyOf(p), v = tiles.get(k), [ty, tx] = k.split('_').map(Number);
+      const fx = (p[0] / T - tx) * (W - 2) + 0.5, fy = (ty + 1 - p[1] / T) * (H - 2) + 0.5;
+      const c = Math.min(W - 2, Math.floor(fx)), r = Math.min(H - 2, Math.floor(fy)), a = fx - c, b = fy - r;
+      const q = [v[r * W + c], v[r * W + c + 1], v[(r + 1) * W + c], v[(r + 1) * W + c + 1]];
+      return q.some((z) => !(z > -100 && z < 5000)) ? NaN : (q[0] * (1 - a) + q[1] * a) * (1 - b) + (q[2] * (1 - a) + q[3] * a) * b;
+    });
+  };
+}
+
 export const ROAD_HEIGHT_SOURCES = {
+  'lidarhd-fr': { name: 'IGN LiDAR HD terrain model', credit: 'LiDAR HD © IGN (Licence Ouverte 2.0)', get: ignWms('lidarhd-fr', 'IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93'), cache: 'tiles' },
+  'rgealti-fr': { name: 'IGN RGE ALTI', credit: 'RGE ALTI © IGN (Licence Ouverte 2.0)', get: ignWms('rgealti-fr', 'ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES'), cache: 'tiles' },
   'swiss-05': { name: 'swissALTI3D 0.5 m', credit: 'swissALTI3D ©swisstopo', get: swissAlti(0.5), cache: 'tiles' },
   'swiss-2': { name: 'swissALTI3D 2 m', credit: 'swissALTI3D ©swisstopo', get: swissAlti(2), cache: 'tiles' },
   'vic-10m': { name: 'Vicmap Elevation 10 m DEM', credit: 'Vicmap Elevation © State of Victoria (CC BY 4.0)', get: lercTiles('vic-10m', 'https://tiles-ap1.arcgis.com/P744lA0wf4LlBZ84/arcgis/rest/services/Vicmap_10m_DEM/ImageServer'), cache: 'tiles' },

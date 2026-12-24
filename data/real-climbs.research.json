@@ -4217,6 +4217,130 @@
    "notes": "Heights read off the altimetrias chart at each kilometre from Collado Villalba (km 10 to 21: 1239, 1308, 1374, 1446, 1512, 1602, 1687, 1761, 1838, 1941, 2056, 2187 m; top 2258 m at km 21.59). The climb is its last 12.3 km, the length La Vuelta gives (12.3 km at 8.6 %); the start height 1201 m is read between km 9 (1186 m) and km 10. Spain's 5 m terrain model (MDT05) agrees within 3-9 m at every kilometre."
   },
   {
+   "id": "hautacam-ayros-arbouix",
+   "name": "Hautacam",
+   "side": "Ayros-Arbouix",
+   "country": "France",
+   "region": "Hautes-Pyrénées (Occitanie)",
+   "length_km": 13.6,
+   "start_elevation_m": 456,
+   "summit_elevation_m": 1520,
+   "elevation_gain_m": 1064,
+   "total_ascent_m": 1064,
+   "avg_grade_pct": 7.8,
+   "max_grade_pct": 11.3,
+   "max_grade_note": "Steepest published kilometre. Ramps inside it reach about 14 % over 50 m on IGN's LiDAR HD; PJAMM quotes 18.5 % for the steepest 100 yards",
+   "hairpins": null,
+   "km_grades": [
+    6.2,
+    8.6,
+    6.7,
+    6.8,
+    6.3,
+    5.8,
+    8.2,
+    10.3,
+    11.3,
+    6.8,
+    10.4,
+    7.2,
+    6.5,
+    7.9
+   ],
+   "last_km_length_km": 0.6,
+   "gain_check": {
+    "sum_of_km_grades_m": 1058,
+    "elevation_gain_m": 1064,
+    "diff_pct": -0.6,
+    "independent_references": [
+     "https://www.cols-cyclisme.com/pyrenees-centrales/france/station-d-hautacam-depuis-argeles-gazost-c58.htm"
+    ]
+   },
+   "source_segments": [
+    [
+     0,
+     1,
+     6.2
+    ],
+    [
+     1,
+     2,
+     8.6
+    ],
+    [
+     2,
+     3,
+     6.7
+    ],
+    [
+     3,
+     4,
+     6.8
+    ],
+    [
+     4,
+     5,
+     6.3
+    ],
+    [
+     5,
+     6,
+     5.8
+    ],
+    [
+     6,
+     7,
+     8.2
+    ],
+    [
+     7,
+     8,
+     10.3
+    ],
+    [
+     8,
+     9,
+     11.3
+    ],
+    [
+     9,
+     10,
+     6.8
+    ],
+    [
+     10,
+     11,
+     10.4
+    ],
+    [
+     11,
+     12,
+     7.2
+    ],
+    [
+     12,
+     13,
+     6.5
+    ],
+    [
+     13,
+     13.6,
+     7.9
+    ]
+   ],
+   "description": "A dead-end road from Ayros-Arbouix in the Argelès-Gazost valley to an old ski station, past Arbouix, Souin, Artalens and Saint-André. The gradient never settles: ramps of 14 % follow easy stretches and even a short dip at Artalens, and the hardest three kilometres come right after Saint-André.",
+   "famous_for": "Tour de France summit finish since 1994; won by Jonas Vingegaard in 2022 and Tadej Pogačar in 2025",
+   "sources": [
+    "https://www.cyclingstage.com/tour-de-france-2025-route/stage-12-tdf-2025/",
+    "https://cdn.cyclingstage.com/images/tour-de-france/2025/stage-12-hautacam.jpg",
+    "https://www.cols-cyclisme.com/pyrenees-centrales/france/station-d-hautacam-depuis-argeles-gazost-c58.htm",
+    "https://profils.cols-cyclisme.com/58.svg",
+    "https://pjammcycling.com/climb/1268.Hautacam",
+    "https://fr.wikipedia.org/wiki/Hautacam"
+   ],
+   "notes": "Kilometre gradients read off the official Tour de France 2025 climb chart (stage 12, 456 m to 1,520 m, printed 13.5 km at 7.8 %; the preview text gives 13.6 km, which the printed heights and 7.8 % need). Lined up against IGN's height model the chart fits best from the D 13 / D 100 junction in Couture (about 7 m rms at the kilometres). PJAMM gives 13.6 km and 1,080 m; cols-cyclisme starts in Argelès-Gazost (14.2 km, 1,096 m)."
+  },
+  {
    "id": "furka-oberwald",
    "name": "Furkapass",
    "side": "Oberwald",

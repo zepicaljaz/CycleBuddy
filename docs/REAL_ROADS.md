@@ -345,6 +345,33 @@ width: `Route.rideLat` moves the files in when a rider is drawn, so gaps between
 Cars turn round where it begins (`world/traffic.ts`). Its tight bends are rounded with a smaller arc
 where the usual one would squeeze the road (`PATH_MIN_ARC` in `routes/roundCorners.ts`).
 
+## Hautacam from Ayros-Arbouix
+
+Built with `node scripts/real-track/build.mjs hautacam`, 24 Dec 2026. Same rules as Vršič, with
+these choices:
+
+- The line is the D 13 from its junction with the D 100 in Ayros-Arbouix, then the D 100 to the
+  south end of the station platform: 13.66 km on the map against 13.6 km published.
+- The profile is the 2025 stage chart, kilometre by kilometre (456 m to 1,520 m). The shape inside
+  each kilometre is IGN's LiDAR HD (`lidarhd-fr` in `roadheight.mjs`), limited to 14 %: ramps up
+  to 13.7 % and a dip at Artalens. RGE ALTI, the older model, is no use for this road: it shows a
+  30 % ramp and a 12 % drop that are not there. PJAMM quotes 18.5 % for the steepest 100 yards;
+  the survey does not show it.
+- **The top** (`loopVia`): the ride circles the paved station platform (308 m, about 9 m radius at
+  the far end) and rejoins the D 100 211 m below the finish, then goes down the way it came. OSM
+  maps the platform as an area with no way across it, so the guide points and the platform's
+  outline were read off IGN's aerial photo. The loop takes the survey's height plus the road's own
+  correction beside it; an even slope had put it 6 m below the road next to it.
+- **The platform** is a `paved` lot: tarmac from the asphalt's edge at the road's height.
+- **Villages:** Ayros, Arbouix, Souin, Artalens, Saint-André. OSM maps so many houses at Arbouix
+  and Artalens that they came out as towns with flats and traffic lights; `RURAL` in
+  `buildings.mjs` keeps them farms along a country road, as in street imagery.
+- **Tunnels:** none. **Bridges:** two short stream bridges (16 and 14 m), from OSM.
+- **Walls and rails:** no guardrail on the open upper road. The rules had put retaining walls at
+  seven places above km 8.7; street imagery (Sept 2024) shows grass, bracken or heather banks at
+  the five that could be seen, so `fixes.noWalls` takes them all out. At km 12.1 and 13.2 the
+  imagery did not load: not checked. One low stone parapet at km 9.6.
+
 ## Col du Galibier from Valloire
 
 Built with `node scripts/real-track/build.mjs galibier`. Same rules as Vršič, with these choices:

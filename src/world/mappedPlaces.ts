@@ -11,6 +11,11 @@ import { textTexture } from './textures';
 const GRAVEL = 0x6e675c;
 const ASPHALT = 0x676563;
 const WATER = 0x3f8b86;
+const TARMAC = 0x5f6063;
+/** A paved platform's surface over the ground, metres, away from the road (its ground slopes with two roads). */
+const PAVED_LIFT = 0.36;
+/** Over this many metres from the asphalt a paved platform goes from the road's height to its own. */
+const PAVED_EASE = 4;
 /** Longest triangle side on a gravel lot, metres. */
 const LOT_EDGE = 3;
 
@@ -35,6 +40,9 @@ export function buildMappedPlaces(route: Route, field: TerrainField, site: Site 
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -2,
   });
+
+  const tarmac = gravel.clone();
+  tarmac.color.setHex(TARMAC);
 
   for (const lake of places.lakes) {
     const geom = polygonGeometry(lake.x, lake.z, (x, z) => {
@@ -81,17 +89,19 @@ export function buildMappedPlaces(route: Route, field: TerrainField, site: Site 
   for (const lot of places.lots) {
     // Cut into small triangles: a few big ones between the outline's corners let the ground
     // show through the gravel in green patches.
-    const geom = polygonGeometry(lot.x, lot.z, (x, z) => {
-      const p = clearOfRoad(route, field, x, z, ROAD_HALF_WIDTH + 0.5);
-      let y = field.heightAt(p.x, p.z) + 0.1;
-      // Asphalt meets the road at its own height; the verge there dips, and grass came through.
-      if (paved && field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 3) {
-        const near = field.nearestRoad(p.x, p.z);
-        if (near && Math.abs(route.y[near.i] - y) < 0.6) y = Math.max(y, route.y[near.i] + 0.06);
-      }
-      return { x: p.x, y, z: p.z };
-    }, LOT_EDGE);
-    const mesh = new THREE.Mesh(geom, gravel);
+    const geom = lot.paved
+      ? pavedPlatform(route, field, lot)
+      : polygonGeometry(lot.x, lot.z, (x, z) => {
+          const p = clearOfRoad(route, field, x, z, ROAD_HALF_WIDTH + 0.5);
+          let y = field.heightAt(p.x, p.z) + 0.1;
+          // Asphalt meets the road at its own height; the verge there dips, and grass came through.
+          if (paved && field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 3) {
+            const near = field.nearestRoad(p.x, p.z);
+            if (near && Math.abs(route.y[near.i] - y) < 0.6) y = Math.max(y, route.y[near.i] + 0.06);
+          }
+          return { x: p.x, y, z: p.z };
+        }, LOT_EDGE);
+    const mesh = new THREE.Mesh(geom, lot.paved ? tarmac : gravel);
     mesh.name = lot.name;
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -146,6 +156,34 @@ function monument(route: Route, field: TerrainField, site: Site | null, at: { x:
   site?.occupy(p.x, p.z, g.rotation.y, 3.6, 2, 2.5);
   site?.solid(p.x, p.z, g.rotation.y, 3.2, 1.3, g.position.y, 3.6);
   return g;
+}
+
+/**
+ * A tarmac platform the road runs across (Hautacam's summit): the outline reaches over the road,
+ * and what lies on the road is left out, so the tarmac starts at the asphalt's edge at its height.
+ */
+function pavedPlatform(route: Route, field: TerrainField, lot: MapPolygon): THREE.BufferGeometry {
+  const geom = polygonGeometry(lot.x, lot.z, (x, z) => {
+    const p = clearOfRoad(route, field, x, z, ROAD_HALF_WIDTH + 0.02);
+    const near = field.nearestRoad(p.x, p.z);
+    const own = field.heightAt(p.x, p.z) + PAVED_LIFT;
+    if (!near) return { x: p.x, y: own, z: p.z };
+    const t = Math.min(1, Math.max(0, (near.d - ROAD_HALF_WIDTH) / PAVED_EASE));
+    const edge = route.y[near.i] - 0.03;
+    return { x: p.x, y: edge + (own - edge) * t, z: p.z };
+  }, LOT_EDGE / 2);
+  const at = geom.getAttribute('position');
+  const index = geom.getIndex()!;
+  const kept: number[] = [];
+  for (let i = 0; i < index.count; i += 3) {
+    const [a, b, c] = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+    const x = (at.getX(a) + at.getX(b) + at.getX(c)) / 3;
+    const z = (at.getZ(a) + at.getZ(b) + at.getZ(c)) / 3;
+    if (field.roadDistance(x, z) >= ROAD_HALF_WIDTH - 0.3) kept.push(a, b, c);
+  }
+  geom.setIndex(kept);
+  geom.computeVertexNormals();
+  return geom;
 }
 
 /** A filled outline, each corner put where `place` says. With `maxEdge` the inside is cut finer and placed too. */
@@ -303,7 +341,7 @@ function parkCars(site: Site, field: TerrainField, lot: MapPolygon): void {
       const ahead = field.heightAt(x + lx * face * 1.6, z + lz * face * 1.6);
       const behind = field.heightAt(x - lx * face * 1.6, z - lz * face * 1.6);
       const pitch = Math.atan((ahead - behind) / 3.2);
-      site.car(x, field.heightAt(x, z) + 0.04, z, yaw, pitch);
+      site.car(x, field.heightAt(x, z) + (lot.paved ? PAVED_LIFT - 0.04 : 0.04), z, yaw, pitch);
       placed++;
       if (placed >= 8) return;
     }

@@ -1,0 +1,155 @@
+{
+ "query": "[out:json][timeout:60];(nwr[\"tourism\"~\"^(alpine_hut|wilderness_hut)$\"](42.96947,-0.07302,43.00700,-0.00541);nwr[\"building\"=\"hut\"][\"name\"](42.96947,-0.07302,43.00700,-0.00541);nwr[\"amenity\"=\"restaurant\"](42.96947,-0.07302,43.00700,-0.00541);nwr[\"historic\"~\"^(wayside_shrine|wayside_cross)$\"](42.96947,-0.07302,43.00700,-0.00541);nwr[\"name\"~\"Ruska kapelica\"](42.96947,-0.07302,43.00700,-0.00541););out tags geom;",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-18T22:18:19Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 1900073849,
+   "lat": 42.9710296,
+   "lon": -0.019196,
+   "tags": {
+    "amenity": "restaurant",
+    "cuisine": "regional",
+    "name": "Auberge de l'Arrioutou"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2000939335,
+   "lat": 43.0053342,
+   "lon": -0.0649225,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian",
+    "source": "bing + cadastre raster"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051044263,
+   "lat": 42.9956926,
+   "lon": -0.0724248,
+   "tags": {
+    "historic": "wayside_cross",
+    "name": "Calvaire du Buala"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2051044264,
+   "lat": 42.9907902,
+   "lon": -0.0712582,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2054092759,
+   "lat": 42.9872642,
+   "lon": -0.0625883,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2550928096,
+   "lat": 43.0066468,
+   "lon": -0.0661878,
+   "tags": {
+    "historic": "wayside_cross",
+    "name": "Calvaire de Poueymayou"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2550928129,
+   "lat": 43.0037424,
+   "lon": -0.0709305,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4628218599,
+   "lat": 43.0026846,
+   "lon": -0.0686736,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4629020234,
+   "lat": 42.9961965,
+   "lon": -0.0616756,
+   "tags": {
+    "addr:city": "Ayros-Arbouix",
+    "addr:housenumber": "71",
+    "addr:postcode": "65400",
+    "addr:street": "Route du Hautacam",
+    "amenity": "restaurant",
+    "name": "Chez Marthe",
+    "phone": "+33 5 62 97 04 12",
+    "source": "cadastre-dgi-fr source : Direction Générale des Finances Publiques - Cadastre. Mise à jour : 2017"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7667349394,
+   "lat": 42.9721854,
+   "lon": -0.0072414,
+   "tags": {
+    "addr:city": "Beaucens",
+    "addr:postcode": "65400",
+    "addr:street": "Station du Hautacam",
+    "amenity": "restaurant",
+    "name": "Le Hautacam",
+    "phone": "+33 5 62 97 10 16"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7816978404,
+   "lat": 42.9872911,
+   "lon": -0.062218,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Le Petit Couassert"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8982875717,
+   "lat": 42.9753037,
+   "lon": -0.0466027,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Café Restaurant Isaby"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14190954073,
+   "lat": 42.9754183,
+   "lon": -0.047533,
+   "tags": {
+    "historic": "wayside_cross",
+    "ref:FR:MemorialGenWeb": "26538",
+    "war_memorial": "yes"
+   }
+  }
+ ]
+}

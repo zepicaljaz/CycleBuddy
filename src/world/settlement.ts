@@ -226,7 +226,7 @@ function board(site: Site, x: number, y: number, z: number, yaw: number, w: numb
 function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Lights, signals: Signal[], railGaps: Record<number, [number, number][]> = { [-1]: [], [1]: [] }): void {
   const { route, rng } = site;
   // A real hamlet or village is houses and yards, no lights, pavements or side street.
-  if (town.real && town.real.front.length < REAL_VILLAGE) {
+  if (town.real && (town.real.rural || town.real.front.length < REAL_VILLAGE)) {
     buildRealVillage(site, town);
     return;
   }
@@ -447,7 +447,7 @@ function nameBoards(site: Site, town: TownSpan): void {
 // the street and on their side of it. Before that, every town was a full street of
 // houses on both sides for its whole length, three to ten times the real count.
 
-/** Fewer street-front houses than this is a hamlet or village: houses and yards only. */
+/** Fewer street-front houses than this (or `rural`) is a hamlet or village: houses and yards only. */
 export const REAL_VILLAGE = 40;
 /** Nudges (metres along the road) tried when a house does not fit exactly where the map has it. */
 const NUDGE = [0, 3, -3, 6, -6];

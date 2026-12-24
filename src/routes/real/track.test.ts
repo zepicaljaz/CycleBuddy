@@ -44,6 +44,7 @@ describe('timed start lines on the real roads', () => {
     ['gamoniteiro-pola-de-lena', 0],
     ['bola-del-mundo-navacerrada', 0],
     ['zoncolan-ovaro', 0],
+    ['hautacam-ayros-arbouix', 0],
     ['mangart-log-pod-mangartom', 0],
     ['covadonga-cangas', 5000],
     ['mortirolo-mazzo', 0],
@@ -2143,5 +2144,70 @@ describe('Col de la Loze from Brides-les-Bains on its real road', () => {
     }
     for (let lat = -3.6; lat <= 3.6; lat += 0.2) for (const dir of [1, -1]) expect(Math.abs(route.rideLat(s, lat, dir))).toBeLessThan(1.6);
     expect(route.rideLat(climb.foot + 5000, 2.3, 1)).toBe(2.3);
+  });
+});
+
+describe('Hautacam from Ayros-Arbouix on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('hautacam-ayros-arbouix')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+  const t = def.track!;
+
+  it('keeps the published length, start, summit and every kilometre of the 2025 chart', () => {
+    expect(Math.abs(climb.length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.01);
+    expect(climb.startElevation).toBeCloseTo(456, 0);
+    expect(climb.summitElevation).toBeCloseTo(1520, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(5);
+    const scale = climb.length / (c.lengthKm * 1000);
+    for (let k = 0; k < 13; k++) {
+      const rise = route.elevationAt(climb.start + (k + 1) * 1000 * scale) - route.elevationAt(climb.start + k * 1000 * scale);
+      expect(Math.abs(rise / (1000 * scale) - c.kmGrades[k] / 100), `km ${k + 1}`).toBeLessThan(0.006);
+    }
+  });
+
+  it('has its uneven slope: ramps of 13 % and a dip at Artalens, under the trainer limit', () => {
+    let steepest = 0;
+    let dip = 0;
+    for (let s = climb.start; s + 100 < climb.end; s += 10) {
+      const g = (route.elevationAt(s + 100) - route.elevationAt(s)) / 100;
+      steepest = Math.max(steepest, g);
+      if (s > climb.start + 5000 && s < climb.start + 6200) dip = Math.min(dip, g);
+    }
+    expect(steepest).toBeGreaterThan(0.12);
+    expect(dip).toBeLessThan(-0.02);
+    expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.16);
+  });
+
+  it('turns round the summit platform and comes back down the D 100, level with the road beside it', () => {
+    // 308 m round the platform; the road and the way back share one tarmac surface.
+    const top = Math.round(climb.end / ROUTE_DS);
+    let beside = 0;
+    for (let i = top + 60; i < top + 140; i++) {
+      let near = Infinity;
+      let k = 0;
+      for (let j = top - 115; j <= top; j++) {
+        const d = Math.hypot(route.x[i] - route.x[j], route.z[i] - route.z[j]);
+        if (d < near) [near, k] = [d, j];
+      }
+      if (near < 6 || near > 20) continue;
+      beside++;
+      // Cross slope of the tarmac between the two: a car park, not a bank.
+      expect(Math.abs(route.y[i] - route.y[k]) / near, `${(i - top) * ROUTE_DS} m past the summit`).toBeLessThan(0.1);
+    }
+    expect(beside).toBeGreaterThan(30);
+    // The way down is the way up.
+    expect(route.retraceOf).toBeDefined();
+    expect(t.places!.lots.find((l) => l.name === 'Hautacam')?.paved).toBe(true);
+  });
+
+  it('has its five villages, two bridges, no tunnel, and only the streams under the bridges and the Gave', () => {
+    expect(def.towns?.map((town) => town.name)).toEqual(['Ayros', 'Arbouix', 'Souin', 'Artalens', 'Saint-André']);
+    // Farms along a country road, however many OpenStreetMap maps: no blocks of flats or lights.
+    expect(def.towns?.filter((town) => town.real?.rural).map((town) => town.name)).toEqual(['Arbouix', 'Artalens']);
+    expect(def.works?.map((w) => w.kind)).toEqual(['bridge', 'bridge']);
+    const rivers = t.places!.rivers!;
+    expect(rivers.length).toBeGreaterThan(2);
+    for (const r of rivers) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
   });
 });

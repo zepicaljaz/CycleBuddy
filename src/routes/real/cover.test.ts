@@ -37,6 +37,7 @@ const ROADS = [
   'zoncolan-ovaro',
   'mangart-log-pod-mangartom',
   'bonette-jausiers',
+  'hautacam-ayros-arbouix',
 ];
 
 const TRACKS = import.meta.glob('./tracks/*.json', { eager: true, import: 'default' }) as Record<string, Track>;
