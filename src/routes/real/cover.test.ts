@@ -16,6 +16,7 @@ interface Track {
 }
 
 const ROADS = [
+  'monte-grappa-semonzo',
   'covadonga-cangas',
   'vrsic-kranjska-gora',
   'alpe-dhuez-bourg-doisans',

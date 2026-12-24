@@ -35,6 +35,7 @@ const ROADS: Record<string, readonly WallStone[]> = {
   'sa-calobra': ['cream', 'limestone', 'ochre'],
   'bonette-jausiers': ['grey', 'slate', 'grey'], // Annot sandstone and dark schist
   'bola-del-mundo-navacerrada': ['granite', 'granite', 'grey'], // granite and gneiss of the Guadarrama
+  'monte-grappa-semonzo': ['limestone', 'cream', 'grey'], // Biancone and Calcari Grigi
   // Generated worlds.
   riviera: ['cream', 'ochre'],
   cypress: ['ochre', 'cream', 'brown'],

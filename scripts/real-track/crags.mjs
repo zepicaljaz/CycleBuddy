@@ -16,11 +16,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
  * for rock: the rise (metres) 8 m out from the centre line. `mid` is the stretch with more of it.
  * `set`: rock seen on the real road where the survey shows none (side -1 left of travel).
  * `clear`: no rock there on the real road, whatever the survey says.
+ * `walls`: the OSM file with cliffs and walls when it is not data/osm/<id>-walls.json. `source`: the survey's credit.
  */
 const CONFIGS = { 'sa-calobra': { climb: 10030, lidar: 'ign-es', rise: 4.1, mid: { from: 2500, to: 8500, rise: 3.1 }, set: [{ from: 3450, to: 3580, side: -1 }], clear: [{ from: 3585, to: 3680, side: -1 }, { from: 7210, to: 7340, side: 1 }] },
   // La Bonette: the same strict rule all the way up, and only where the ground behind is bare rock,
   // scree or a mapped cliff (`bare`): a cut bank under grass or larches stays a bank.
   'bonette-jausiers': { climb: 23275, lidar: 'ign-fr-grid', rise: 4.1, mid: { from: 0, to: 0, rise: 4.1 }, set: [], clear: [], bare: true },
+  // Monte Grappa: the photographed faces (9.3-10.6, 12.3, 13.5, 17.8 km) all rise over 4.5 m within 8 m of
+  // the centre line. `cap`: rock there is low in the photos, whatever the slope above it does (metres).
+  'monte-grappa-semonzo': { climb: 18700, lidar: 'veneto', walls: 'data/osm/grappa-walls.json', source: 'DTM LIDAR 5M © Regione del Veneto (IODL 2.0)', rise: 6.4, mid: { from: 8500, to: 18600, rise: 4.5 }, set: [{ from: 3250, to: 3335, side: 1 }, { from: 15570, to: 15690, side: 1 }, { from: 16210, to: 16255, side: -1 }], clear: [], cap: [{ from: 0, to: 8500, max: 2.4 }, { from: 8500, to: 9250, max: 3.5 }, { from: 11800, to: 12600, max: 6.5 }, { from: 12600, to: 18700, max: 2.8 }] },
 };
 const SOURCE = { 'ign-es': 'MDT05 © Instituto Geográfico Nacional (CC BY 4.0)', 'ign-fr-grid': 'IGN RGE ALTI (Licence Ouverte 2.0)' };
 const id = process.argv[2];
@@ -41,7 +45,7 @@ for (let s = 0; s <= END; s += STEP) {
   for (const side of [-1, 1]) for (const lat of LATS) { const ll = toLL(p.x - tz * side * lat, p.z + tx * side * lat); pts.push([ll.lon, ll.lat]); }
 }
 const h = await roadHeights(cfg.lidar, pts, path.join(ROOT, 'data/dem-cache'));
-const osm = read(`data/osm/${id}-walls.json`).elements;
+const osm = read(cfg.walls ?? `data/osm/${id}-walls.json`).elements;
 const segs = [];
 for (const e of osm) {
   const k = e.tags?.natural === 'cliff' ? 'cliff' : e.tags?.barrier === 'retaining_wall' ? 'wall' : null;
@@ -127,6 +131,7 @@ for (const side of [-1, 1]) {
     return before && after ? (before + after) / 2 : 0;
   });
   h = h.map((v, i) => (cfg.clear.some((q) => q.side === side && st[i].s >= q.from && st[i].s <= q.to) ? 0 : v));
+  h = h.map((v, i) => Math.min(v, (cfg.cap ?? []).find((q) => st[i].s >= q.from && st[i].s < q.to)?.max ?? Infinity));
   const on = h.map((v) => v > 0);
   const eased = smooth(h, 3);
   h = eased.map((v, i) => (on[i] ? v : 0));
@@ -146,7 +151,7 @@ for (const side of [-1, 1]) {
 faces.sort((a, b) => a.from - b.from || a.side - b.side);
 const file = 'src/routes/real/crags.json';
 const all = fs.existsSync(path.join(ROOT, file)) ? read(file) : {};
-all[id] = { source: SOURCE[cfg.lidar] + '; cliffs © OpenStreetMap contributors (ODbL).', step: STEP, faces };
+all[id] = { source: `${cfg.source ?? SOURCE[cfg.lidar]}; cliffs © OpenStreetMap contributors (ODbL).`, step: STEP, faces };
 fs.writeFileSync(path.join(ROOT, file), JSON.stringify(all) + '\n');
 const tall = faces.flatMap((f) => f.h).sort((a, b) => a - b);
 console.log(`${id}: ${faces.length} faces, ${(covered / 1000).toFixed(2)} km of side faced (of ${((2 * cfg.climb) / 1000).toFixed(1)} km), height median ${tall[tall.length >> 1]}, 90 % ${tall[(tall.length * 0.9) | 0]}, max ${tall[tall.length - 1]}`);

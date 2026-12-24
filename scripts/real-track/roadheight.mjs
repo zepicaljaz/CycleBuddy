@@ -14,6 +14,8 @@
 //   ea-uk   Environment Agency LiDAR composite DTM 1 m (England), WCS, tiles. OGL v3.
 //   usgs-3dep  USGS 3D Elevation Program, best available (1 m lidar in the Bay Area), the
 //           national ImageServer's getSamples, points. Public domain.
+//   veneto  Regione del Veneto DTM LIDAR 5M, 2 x 2 km ESRI ASCII tiles in the region's "Fuso 12"
+//           (idt2.regione.veneto.it), cached in data/dem-cache/veneto-lidar5. IODL 2.0.
 //   vic-10m Vicmap Elevation 10 m DEM (Victoria), the state's tiled ImageServer (LERC tiles,
 //           level 15, ~4.8 m pixels), cached in data/dem-cache/vic-10m. CC BY 4.0. Needs the
 //           `lerc` decoder package (devDependency). The 30 m tiles read the forest canopy on the
@@ -23,6 +25,7 @@
 // pts = [[lon, lat], ...].
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 
 const UA = { 'User-Agent': 'route-research/1.0' };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -92,7 +95,8 @@ function parseAsc(text) {
   let k = 0;
   for (; k < lines.length; k++) { const m = lines[k].trim().match(/^([a-zA-Z_]+)\s+(-?[\d.eE+-]+)$/); if (!m) break; head[m[1].toLowerCase()] = +m[2]; }
   const vals = lines.slice(k).join(' ').split(/\s+/).filter((s) => s && !s.startsWith('--')).map(Number);
-  const { ncols: w, nrows: h, xllcorner: x0, yllcorner: y0, cellsize: cs } = head;
+  const { ncols: w, nrows: h, cellsize: cs } = head;
+  const x0 = head.xllcorner ?? head.xllcenter - cs / 2, y0 = head.yllcorner ?? head.yllcenter - cs / 2;
   const nodata = head.nodata_value ?? -9999;
   if (!(w > 0 && h > 0) || vals.length < w * h) throw new Error('bad ArcGrid tile');
   return { w, h, x0, y0, cs, nodata, v: Float64Array.from(vals.slice(0, w * h)) };
@@ -132,6 +136,89 @@ async function ignEs(pts, cacheDir) {
     const tx = Math.max(0, Math.min(1, fx - c)), ty = Math.max(0, Math.min(1, fy - r));
     const q = [g.v[r * g.w + c], g.v[r * g.w + c + 1], g.v[(r + 1) * g.w + c], g.v[(r + 1) * g.w + c + 1]];
     out[i] = q.some((v) => v === g.nodata || v < -1000) ? NaN : (q[0] * (1 - tx) + q[1] * tx) * (1 - ty) + (q[2] * (1 - tx) + q[3] * tx) * ty;
+  }
+  return out;
+}
+
+// ETRS89 lon/lat to Veneto's "Fuso 12": transverse Mercator on GRS80, 12° E, scale 1, false
+// easting 3,000,000 m. Within 0.3 m of the region's own heights at the points checked.
+function toFuso12(lon, lat) {
+  const A = 6378137, F = 1 / 298.257222101, E2 = F * (2 - F), EP2 = E2 / (1 - E2);
+  const phi = (lat * Math.PI) / 180, l = ((lon - 12) * Math.PI) / 180;
+  const s = Math.sin(phi), c = Math.cos(phi), t = Math.tan(phi), e4 = E2 * E2, e6 = e4 * E2;
+  const N = A / Math.sqrt(1 - E2 * s * s), T = t * t, C = EP2 * c * c, m = l * c;
+  const M = A * ((1 - E2 / 4 - (3 * e4) / 64 - (5 * e6) / 256) * phi - ((3 * E2) / 8 + (3 * e4) / 32 + (45 * e6) / 1024) * Math.sin(2 * phi)
+    + ((15 * e4) / 256 + (45 * e6) / 1024) * Math.sin(4 * phi) - ((35 * e6) / 3072) * Math.sin(6 * phi));
+  return {
+    e: 3000000 + N * (m + ((1 - T + C) * m ** 3) / 6 + ((5 - 18 * T + T * T + 72 * C - 58 * EP2) * m ** 5) / 120),
+    n: M + N * t * ((m * m) / 2 + ((5 - T + 9 * C + 4 * C * C) * m ** 4) / 24 + ((61 - 58 * T + T * T + 600 * C - 330 * EP2) * m ** 6) / 720),
+  };
+}
+
+// Veneto's LiDAR model. The tile index is the region's WFS layer rv:c0101071_lidar5m; a tile
+// downloads by its `id_pol`. Points off the survey (the regional border) stay NaN.
+const VENETO = { wfs: 'https://idt2-geoserver.regione.veneto.it/geoserver/ows', tile: 'https://idt2.regione.veneto.it/idt/download/layerDownload/downloadDtmLidar5?dataDtmLidarId=' };
+const venetoTiles = new Map();
+async function venetoGet(url) {
+  for (let k = 0; ; k++) {
+    try {
+      const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(25000) });
+      if (r.ok) return Buffer.from(await r.arrayBuffer());
+    } catch { /* retry */ }
+    if (k === 5) throw new Error('the Veneto geoportal did not answer; try again later');
+    await wait(1500 + 1500 * k);
+  }
+}
+async function venetoTile(pt, dir) {
+  const [lon, lat] = pt, { e, n } = toFuso12(lon, lat);
+  const k = `${Math.floor(e / 2000)}_${Math.floor(n / 2000)}`;
+  if (venetoTiles.has(k)) return venetoTiles.get(k);
+  const file = path.join(dir, `${k}.asc`);
+  if (!fs.existsSync(file)) {
+    const q = `${VENETO.wfs}?service=WFS&version=1.1.0&request=GetFeature&typeName=rv:c0101071_lidar5m&srsName=EPSG:4326&outputFormat=application/json&bbox=${lon - 1e-6},${lat - 1e-6},${lon + 1e-6},${lat + 1e-6},EPSG:4326`;
+    const hit = JSON.parse((await venetoGet(q)).toString('utf8')).features ?? [];
+    let text = '';
+    for (const f of hit) {
+      const t = unzipOne(await venetoGet(VENETO.tile + f.properties.id_pol)), g = parseAsc(t);
+      // The index outlines overlap a little: take the tile the point is really in.
+      if (Math.floor((g.x0 + 100) / 2000) === Math.floor(e / 2000) && Math.floor((g.y0 + 100) / 2000) === Math.floor(n / 2000)) text = t;
+    }
+    fs.writeFileSync(file, text);
+  }
+  const text = fs.readFileSync(file, 'utf8');
+  const g = text ? parseAsc(text) : null;
+  venetoTiles.set(k, g);
+  return g;
+}
+/** The first file in a zip (stored or deflated): the tiles hold one .asc each. */
+function unzipOne(b) {
+  const end = b.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
+  if (end < 0) throw new Error('Veneto: the tile download is not a zip');
+  const dir = b.readUInt32LE(end + 16), at = b.readUInt32LE(dir + 42), size = b.readUInt32LE(dir + 20);
+  const from = at + 30 + b.readUInt16LE(at + 26) + b.readUInt16LE(at + 28), body = b.subarray(from, from + size);
+  return (b.readUInt16LE(dir + 10) === 8 ? zlib.inflateRawSync(body) : body).toString('utf8');
+}
+async function venetoLidar(pts, cacheDir) {
+  const dir = path.join(cacheDir, 'veneto-lidar5');
+  fs.mkdirSync(dir, { recursive: true });
+  const cell = (c, r) => {
+    // c, r count 5 m cells from the projection's origin, so a point between two tiles reads both.
+    const g = venetoTiles.get(`${Math.floor(c / 400)}_${Math.floor(r / 400)}`);
+    if (!g) return NaN;
+    const v = g.v[(g.h - 1 - (r - Math.floor(r / 400) * 400)) * g.w + (c - Math.floor(c / 400) * 400)];
+    return v === g.nodata || !(v > -1000) ? NaN : v;
+  };
+  const out = new Float64Array(pts.length);
+  for (let i = 0; i < pts.length; i++) {
+    const { e, n } = toFuso12(...pts[i]);
+    const fx = e / 5 - 0.5, fy = n / 5 - 0.5, c = Math.floor(fx), r = Math.floor(fy), tx = fx - c, ty = fy - r;
+    await venetoTile(pts[i], dir);
+    const q = [cell(c, r), cell(c + 1, r), cell(c, r + 1), cell(c + 1, r + 1)];
+    // At a tile's edge the neighbour may not be read yet: the cells that are there carry it.
+    const w = [(1 - tx) * (1 - ty), tx * (1 - ty), (1 - tx) * ty, tx * ty];
+    let s = 0, sw = 0;
+    q.forEach((v, k) => { if (Number.isFinite(v)) { s += v * w[k]; sw += w[k]; } });
+    out[i] = sw > 0.2 ? s / sw : NaN;
   }
   return out;
 }
@@ -347,6 +434,7 @@ export const ROAD_HEIGHT_SOURCES = {
   'ign-fr-grid': { name: 'IGN RGE ALTI 1 m, tiles', credit: 'IGN RGE ALTI (Licence Ouverte 2.0)', get: ignFrGrid, cache: 'tiles' },
   'rl-it': { name: 'Regione Lombardia DTM 5x5', credit: 'DTM 5x5 © Regione Lombardia', get: imageServer('https://www.cartografia.servizirl.it/arcgis2/rest/services/BaseMap/DTM5_RL_img/ImageServer'), cache: 'points' },
   'usgs-3dep': { name: 'USGS 3DEP (1 m where flown)', credit: 'USGS 3D Elevation Program (public domain)', get: imageServer('https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer'), cache: 'points' },
+  veneto: { name: 'Regione del Veneto DTM LIDAR 5 m', credit: 'DTM LIDAR 5M © Regione del Veneto (IODL 2.0)', get: venetoLidar, cache: 'tiles' },
   'ign-es': { name: 'IGN-ES MDT05 5 m', credit: 'MDT05 © Instituto Geográfico Nacional (CC BY 4.0)', get: ignEs, cache: 'tiles' },
 };
 

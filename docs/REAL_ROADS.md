@@ -787,6 +787,46 @@ Built with `node scripts/real-track/build.mjs boladelmundo`. Same rules as Vrši
 - Scenery: `mediterranean` ground (dry grass) with grey rock, Scots pine to about 1,950 m, low bushes
   above (`sceneryNote`). The road is drawn 7.6 m wide like every road; the real track is narrower.
 
+## Monte Grappa from Semonzo
+
+Built with `node scripts/real-track/build.mjs grappa`. Same rules as Vršič, with these choices:
+
+- The line is the SP 140 (Strada Generale Giardino) from the centre of Semonzo to the SP 149, then
+  the SP 149 to Rifugio Bassano: 19.05 km, 185 to 1,731 m, the usual 19.1 km and 1,540 m. The
+  turn at the top is the real one-way lane round the hut (`loopBack`), the one in Semonzo a small
+  balloon. The way down is the way up.
+- The profile is the cols-cyclisme chart (18.1 km, 215 to 1,675 m; 17.84 km on the map), lined up at
+  its ends and at its two dips (`anchors`). It covers the road from 0.44 km to the SP 149. The village street before
+  it and the last 0.77 km take their height from the Regione del Veneto's 5 m LiDAR model
+  (`runIn`, `lidarTail`). The chart sits up to about 15 m above that survey near 10 km; the chart
+  was kept, as on every road.
+- The mountain within 1.5 km is the same survey on a 10 m grid (`fine`), and `tightVerge` lets it
+  start at the road's edge. With the usual wide shelf 29 % of the ground 12-60 m beside the upper
+  road was more than 5 m off the survey, with it 15 %.
+- **Hairpins:** the road's own 28 numbers. OSM does not map the boards, so the signs stand at the
+  bends' apexes (`data/osm/grappa-tornanti.json`): 7, 20, 21 and 22 fall on published distances and
+  heights, 23 to 28 are the six sharp bends above them.
+- **Tunnels:** 23 m at 9.75 km (OSM) and 27 m at 10.03 km, which OSM misses and street-level
+  imagery shows (`EXTRA` in `works.mjs`).
+- **Rock** (`crags.mjs monte-grappa-semonzo`): measured on the survey like Sa Calobra's, with a
+  highest face per stretch (`cap`) after the photos: 2-3 m banks low down and in the pastures, up to 12 m on the
+  shelf at 9.3-10.7 km. Three banks the survey misses are `set` from photos (3.25, 15.57 and
+  16.21 km).
+- **Walls and rails, from street-level imagery of 2025 and older:** no tiered stone walls
+  (`fixes.noWalls` on the whole climb: OSM maps one retaining wall and no photo shows any), no stone blocks above the drops but a guardrail (`railOverDrops`: steel, and
+  timber from 16.4 km), and `roadside` runs where a photo shows one. A run's ends are
+  estimated from the photo, not measured.
+- **Pasture:** `turfSlopes` keeps the steep grazed slopes green. The rules turned everything over
+  about 40° to bare rock.
+- **The summit** (`world/grappa.ts`, `routes/real/grappa.json` from
+  `node scripts/real-track/roadside.mjs`): the memorial's terraces on their mapped lines, the chapel,
+  the avenue's steles, the Portale Roma, Caserma Milano, Rifugio Bassano, and Semonzo's church and
+  tower, low-poly, on their OSM outlines. Fronts are simplified. The partisan monument in its cave
+  below the road (18.49 km) is not drawn.
+- **Water:** three mapped ponds. There is no river or stream beside the road.
+- Known: a bank about 2 m high stands in the smooth pasture on the right at 17.02 km (the field's
+  blend of two hairpin legs; `fixes.flat` lowers it from 6 m).
+
 ## Corners: no elbows
 
 OpenStreetMap maps a village junction as two streets meeting in one node. The builders keep
@@ -867,7 +907,8 @@ in `data/osm/works-tolls.json`). Re-run it after a track is rebuilt. Kinds:
   `tunnel=avalanche_protector`: a gallery. `bridge=*`: a bridge (`bridge:structure` kept).
   Pieces of one structure mapped as two ways less than 4 m apart are one.
 - On the roads now: Mangart 5 tunnels and the Predel viaduct; Stelvio 25 m and 348 m; Gavia
-  534 m; Alpe d'Huez 49 m; Zoncolan 147, 68 and 113 m. Galleries: Madeleine 23 m, and Giau 41, 40 and 179 m. OSM tags
+  534 m; Alpe d'Huez 49 m; Zoncolan 147, 68 and 113 m; Monte Grappa 23 and 27 m (the
+  second is not in OSM: `EXTRA`). Galleries: Madeleine 23 m, and Giau 41, 40 and 179 m. OSM tags
   Giau's as `tunnel=yes`, but every description calls them avalanche galleries, so `works.mjs`
   overrides those three ways (`GALLERIES`, sources in the script). A way OSM gets wrong like
   that goes in `GALLERIES` with its source. A bridge's height over the valley floor and its

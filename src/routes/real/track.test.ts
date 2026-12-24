@@ -45,6 +45,7 @@ describe('timed start lines on the real roads', () => {
     ['bola-del-mundo-navacerrada', 0],
     ['zoncolan-ovaro', 0],
     ['hautacam-ayros-arbouix', 0],
+    ['monte-grappa-semonzo', 0],
     ['mangart-log-pod-mangartom', 0],
     ['covadonga-cangas', 5000],
     ['mortirolo-mazzo', 0],
@@ -2174,5 +2175,39 @@ describe('Hautacam from Ayros-Arbouix on its real road', () => {
     const rivers = t.places!.rivers!;
     expect(rivers.length).toBeGreaterThan(2);
     for (const r of rivers) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+  });
+});
+
+describe('Monte Grappa from Semonzo on its real road', () => {
+  const def = realClimbRoute(REAL_CLIMB_MAP.get('monte-grappa-semonzo')!);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('climbs 19.05 km from the village street to Rifugio Bassano', () => {
+    expect(Math.abs(climb.length - 19050)).toBeLessThan(60);
+    expect(climb.startElevation).toBeCloseTo(185, 0);
+    expect(Math.abs(climb.summitElevation - 1731)).toBeLessThan(1);
+    // The published profile's foot (215 m, 0.44 km in) and its end at the SP 149 (1,675 m, 18.36 km);
+    // the foot meets the surveyed street at 211 m.
+    expect(Math.abs(route.elevationAt(climb.start + 441) - 215)).toBeLessThan(6);
+    expect(Math.abs(route.elevationAt(climb.start + 18285) - 1675)).toBeLessThan(6);
+    // The steep part past Campo Croce and Camol.
+    expect((route.elevationAt(climb.start + 13000) - route.elevationAt(climb.start + 12000)) / 1000).toBeGreaterThan(0.09);
+  });
+
+  it('comes back down on the same road, round a loop at the top and one at the bottom', () => {
+    expect(route.retraceOf).toBeTruthy();
+    const down = Array.from(route.retraceOf!).filter((i) => i >= 0).length * ROUTE_DS;
+    expect(down).toBeGreaterThan(18500);
+    expect(route.length).toBeGreaterThan(38000);
+    expect(route.length).toBeLessThan(38600);
+  });
+
+  it('has its 28 numbered hairpins, both short tunnels, Semonzo, three ponds and no river', () => {
+    expect(def.track!.hairpinCount).toBe(28);
+    expect(def.works?.filter((w) => w.kind === 'tunnel')).toHaveLength(2);
+    expect(def.towns?.map((t) => t.name)).toEqual(['Semonzo del Grappa']);
+    expect(def.track!.places!.lakes).toHaveLength(3);
+    expect(def.track!.places!.rivers ?? []).toHaveLength(0);
   });
 });

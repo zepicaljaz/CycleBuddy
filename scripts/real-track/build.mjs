@@ -19,6 +19,7 @@
 //   node scripts/real-track/build.mjs loze
 //   node scripts/real-track/build.mjs boladelmundo
 //   node scripts/real-track/build.mjs hautacam
+//   node scripts/real-track/build.mjs grappa
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -35,6 +36,48 @@ import { seaRings, simplifyRing } from './sea.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 const CONFIGS = {
+  grappa: {
+    id: 'monte-grappa-semonzo',
+    climbId: 'monte-grappa-semonzo',
+    // SP 140 (Strada Generale Giardino) from the centre of Semonzo del Grappa, then the SP 149
+    // from 18.36 km to Rifugio Bassano. Fetched from Overpass, 24 Dec 2026; the first way is cut
+    // at the village centre (the climb's usual 19.1 km).
+    osm: 'data/osm/grappa-road.json',
+    places: 'data/osm/grappa-places.json',
+    from: { lat: 45.8102585, lon: 11.7727543 },
+    // Rifugio Bassano, where the SP 149 ends.
+    to: { lat: 45.8735761, lon: 11.8028195 },
+    // The one-way lane round the hut's west side, open to bikes, back to the SP 149.
+    skipWays: [51048402],
+    loopBack: [51048402],
+    // The cols-cyclisme profile, lined up on the road against the region's 5 m survey: it starts
+    // where Strada Generale Giardino does (0.44 km) and ends at the SP 149 junction (18.36 km,
+    // 1,675 m; the survey reads 1,675 m there).
+    climbStart: { lat: 45.8131282, lon: 11.7706937 },
+    summit: { lat: 45.868492, lon: 11.8005378 },
+    startElevation: 215,
+    summitElevation: 1675,
+    // The two dips of the profile, pinned at the survey's low points.
+    anchors: [
+      { name: 'low point after the tunnel (1,011 m)', km: 9.7, at: { lat: 45.8320549, lon: 11.7752516 } },
+      { name: 'low point above Camol (1,336 m)', km: 14.1, at: { lat: 45.8517495, lon: 11.7942676 } },
+    ],
+    // The village street below the profile and the 0.8 km above it, which no profile covers, from
+    // the Regione del Veneto's 5 m LiDAR model.
+    runIn: 'veneto',
+    climbFromStart: true,
+    lidarTail: 'veneto',
+    tailInClimb: true,
+    // The mountain near the road from the same survey.
+    fine: { km: 1.5, cell: 10, lidar: 'veneto' },
+    minRadius: 0,
+    lotMaxDistance: 25,
+    lotMaxSpread: 8,
+    // The road's own 28 numbered hairpins, counted up from Semonzo.
+    hairpins: 'up',
+    hairpinBoards: 'data/osm/grappa-tornanti.json',
+    towns: [{ name: 'Semonzo del Grappa', fromM: 0, toM: 700 }],
+  },
   gamoniteiro: {
     id: 'gamoniteiro-pola-de-lena',
     climbId: 'gamoniteiro-pola-de-lena',
@@ -1730,8 +1773,9 @@ const track = {
     creditLine(places) +
     'Terrain: Terrain Tiles (SRTM, Copernicus EU-DEM). ' +
     (cfg.lidar ? (cfg.lidar.source === 'ign-es' ? 'Road shape and near ground: MDT05 5 m, © Instituto Geográfico Nacional de España (CC BY 4.0). ' : `Road shape and near ground: ${ROAD_HEIGHT_SOURCES[cfg.lidar.source].credit}. `) : '') +
-    (cfg.lidarTail ? 'Near ground and the road past the profile: MDT05 5 m, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
-    (cfg.runIn ? 'Run-in heights: MDT05, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
+    (cfg.lidarTail === 'veneto' ? `Near ground and the road outside the profile: ${ROAD_HEIGHT_SOURCES.veneto.credit}. ` : '') +
+    (cfg.lidarTail === 'ign-es' ? 'Near ground and the road past the profile: MDT05 5 m, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
+    (cfg.runIn === 'ign-es' ? 'Run-in heights: MDT05, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
     'Road profile: ' +
     climb.sources[0],
   origin: { lat: +lat0.toFixed(7), lon: +lon0.toFixed(7) },

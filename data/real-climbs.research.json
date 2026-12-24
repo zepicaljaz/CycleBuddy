@@ -4339,6 +4339,188 @@
     "https://fr.wikipedia.org/wiki/Hautacam"
    ],
    "notes": "Kilometre gradients read off the official Tour de France 2025 climb chart (stage 12, 456 m to 1,520 m, printed 13.5 km at 7.8 %; the preview text gives 13.6 km, which the printed heights and 7.8 % need). Lined up against IGN's height model the chart fits best from the D 13 / D 100 junction in Couture (about 7 m rms at the kilometres). PJAMM gives 13.6 km and 1,080 m; cols-cyclisme starts in Argelès-Gazost (14.2 km, 1,096 m)."
+  },
+  {
+   "id": "monte-grappa-semonzo",
+   "name": "Monte Grappa",
+   "side": "Semonzo del Grappa",
+   "country": "Italy",
+   "region": "Veneto (Treviso, Vicenza; Venetian Prealps)",
+   "length_km": 18.1,
+   "start_elevation_m": 215,
+   "summit_elevation_m": 1675,
+   "elevation_gain_m": 1460,
+   "total_ascent_m": 1473,
+   "avg_grade_pct": 8.1,
+   "max_grade_pct": 11.6,
+   "max_grade_note": "steepest profile segment (km 12-13); 14 to 17 % is quoted for single ramps",
+   "hairpins": 28,
+   "km_grades": [
+    8.2,
+    8.2,
+    8.2,
+    8.9,
+    8.0,
+    8.8,
+    9.1,
+    8.0,
+    10.3,
+    3.5,
+    4.0,
+    10.6,
+    11.6,
+    4.9,
+    7.4,
+    9.5,
+    7.4,
+    8.6
+   ],
+   "last_km_length_km": 1.1,
+   "gain_check": {
+    "sum_of_km_grades_m": 1461,
+    "elevation_gain_m": 1460,
+    "diff_pct": 0.1,
+    "independent_references": [
+     "https://pjammcycling.com/climb/46.Monte%20Grappa%20Semonzo",
+     "https://biciveneto.it/monte-grappa/monte-grappa-routes.html"
+    ]
+   },
+   "source_segments": [
+    [
+     0,
+     1,
+     8.2
+    ],
+    [
+     1,
+     2,
+     8.2
+    ],
+    [
+     2,
+     3,
+     8.2
+    ],
+    [
+     3,
+     4,
+     8.9
+    ],
+    [
+     4,
+     5,
+     8.0
+    ],
+    [
+     5,
+     6,
+     8.8
+    ],
+    [
+     6,
+     7,
+     9.1
+    ],
+    [
+     7,
+     8,
+     8.0
+    ],
+    [
+     8,
+     9.2,
+     10.3
+    ],
+    [
+     9.2,
+     9.4,
+     2.0
+    ],
+    [
+     9.4,
+     9.7,
+     -1.7
+    ],
+    [
+     9.7,
+     10.2,
+     5.2
+    ],
+    [
+     10.2,
+     10.7,
+     1.8
+    ],
+    [
+     10.7,
+     11,
+     7.0
+    ],
+    [
+     11,
+     12,
+     10.6
+    ],
+    [
+     12,
+     13,
+     11.6
+    ],
+    [
+     13,
+     13.4,
+     11.0
+    ],
+    [
+     13.4,
+     13.7,
+     3.7
+    ],
+    [
+     13.7,
+     14.1,
+     -2.0
+    ],
+    [
+     14.1,
+     14.3,
+     4.0
+    ],
+    [
+     14.3,
+     14.9,
+     9.8
+    ],
+    [
+     14.9,
+     15.2,
+     9.0
+    ],
+    [
+     15.2,
+     16,
+     9.6
+    ],
+    [
+     16,
+     17,
+     7.4
+    ],
+    [
+     17,
+     18.1,
+     8.6
+    ]
+   ],
+   "description": "Twenty tight hairpins out of Semonzo above the plain, a flat shelf with a short tunnel to Campo Croce, then the hard part past Baita Camol and across open pastures to the war memorial on the summit.",
+   "famous_for": "Ridden twice on the penultimate day of the 2024 Giro d'Italia",
+   "sources": [
+    "https://www.cols-cyclisme.com/dolomites/italie/monte-grappa-depuis-semonzo-del-grappa-c3860.htm",
+    "https://profils.cols-cyclisme.com/3860.svg",
+    "https://pjammcycling.com/climb/46.Monte%20Grappa%20Semonzo",
+    "https://climbfinder.com/en/climbs/monte-grappa-semonzo"
+   ],
+   "notes": "Read from the profile drawing (SVG, 2026-12-24): break points from its polygons (77.35 px per km), heights and grades as printed; they agree. The drawing starts at 215 m where Strada Generale Giardino begins and ends at 1,675 m at the SP 149 junction, 0.8 km and about 55 m below Rifugio Bassano, though its page header names the 1,745 m summit. The region's 5 m LiDAR model agrees at both ends (210 m and 1,675 m) and within 16 m between them. Road above and below the drawing: from that model. 28 numbered hairpins: cols-cyclisme and PJAMM; Climbfinder's search summary counts 25."
   }
  ],
  "stages": [

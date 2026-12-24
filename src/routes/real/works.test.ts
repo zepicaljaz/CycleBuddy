@@ -43,6 +43,8 @@ describe('tunnels, galleries, bridges and toll booths on the real roads', () => 
     // Hautacam has no tunnel, only its two stream bridges.
     expect(tunnels('hautacam-ayros-arbouix')).toEqual([]);
     expect(byId.get('hautacam-ayros-arbouix')!.works.filter((w) => w.kind === 'bridge').map((w) => w.length)).toEqual([16, 14]);
+    // The second is not tagged in OSM (works.mjs EXTRA).
+    expect(tunnels('monte-grappa-semonzo')).toEqual([23, 27]);
     // OSM tags one on Sa Calobra, but the road there is open (NOT_TUNNELS).
     expect(tunnels('sa-calobra')).toEqual([]);
     // La Bonette: no tunnel, five bridges over the Ubaye, the Pont des Mâts gorge and the Abriès streams.

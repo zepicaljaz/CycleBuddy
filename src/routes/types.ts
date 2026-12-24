@@ -95,6 +95,8 @@ export interface SceneryDef {
   tightVerge?: boolean;
   /** With `tightVerge`: between two legs of a hairpin the ground is never cut below its real slope (no level bench). */
   naturalBanks?: boolean;
+  /** A guardrail above the drops where the rules would lay stone blocks: steel, and timber from `woodFrom` metres on (Monte Grappa). */
+  railOverDrops?: { woodFrom: number };
   /** Rock faces at the road's edge. */
   crags?: CragSpec;
   /** False: no generic cliff models or scree patches (the road has its own rock faces). */
@@ -131,6 +133,8 @@ export interface SceneryDef {
    * turn that ground to scree, which is right for a bare summit and wrong for pasture.
    */
   pasture?: boolean;
+  /** Steep mapped turf stays green at every height, as it does low down: grazed limestone pasture (Monte Grappa). */
+  turfSlopes?: boolean;
   /**
    * Unmapped ground from this elevation up is grazed: no trees, and the grass
    * is not tinted as forest. A mapped wood still stands. The ordinary treeline

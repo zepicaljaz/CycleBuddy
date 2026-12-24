@@ -44,6 +44,7 @@ const ROADS = {
   'loze-brides-les-bains': ['data/osm/loze-road.json'],
   'bola-del-mundo-navacerrada': ['data/osm/bola-del-mundo-road.json'],
   'hautacam-ayros-arbouix': ['data/osm/hautacam-road.json'],
+  'monte-grappa-semonzo': ['data/osm/grappa-road.json'],
 };
 
 /**
@@ -91,6 +92,7 @@ const UNDERPASSES = new Map([
  */
 const EXTRA = {
   'mangart-log-pod-mangartom': [{ kind: 'toll', from: 15240, to: 15240, length: 0, side: -1, off: 0, note: 'Barrier at the top parking (OSM lot at 15,206-15,232 m), placed by hand (not mapped in OSM).' }],
+  'monte-grappa-semonzo': [{ kind: 'tunnel', from: 10026.2, to: 10053.2, length: 27, osm: [885491635], note: 'Second short tunnel on the shelf: OSM maps the way without a tunnel tag; seen in street-level imagery of June 2025.' }],
 };
 
 /** A way end may sit this far off the built line (corner rounding moves the line a few metres). */
