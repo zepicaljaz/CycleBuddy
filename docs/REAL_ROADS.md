@@ -1533,6 +1533,30 @@ output in `src/routes/real/routes/<id>.json`. Plan, decisions and the as-built t
   street front, Bordils' houses on the plain road). Industrial sheds are not houses.
   `buildings.mjs` fetches a town missing from its cache on its own.
 
+### Aspin and Hourquette d'Ancizan (A11, 2026-12-24)
+
+42.83 km, 1,343 m up, from Arreau: Cadéac, Ancizan, the D113 over the Hourquette, Payolle, the D918
+over the Aspin, back through Arreau. The idea is OpenRunner 8346169 (44.98 km); its drawing goes up a
+side street in Ancizan and back (750 m), overshoots a bend on the Aspin and doubles back (460 m), and
+rides 190 m of Arreau twice. Those are left out. The lap starts on the D929 at the southern edge of
+Arreau and ends through the town, not through the Grande Rue.
+
+- **Heights:** the printed heights of the cols-cyclisme profiles (309, 10, 310, 9), each placed where
+  the LiDAR HD survey reaches it on the road; between them the survey's shape (`shapeKm`, `shapeGrade`).
+- **Ground:** `fine: {km: 1.5, cell: 10, lidar: 'ign-fr-hd'}`. A lidar grid is pulled to the road by its
+  own error, not by the 30 m tiles' (`rf` in `build-loop.mjs`). `tightVerge` is needed with such a grid:
+  the default rock cutting beside climbs (a 14 m shelf, then a 45° bank) hid the real slope.
+- **Cover:** OSM `natural=heath` here is grazed grass on the aerial photo, so `heathByWorldCover` leaves
+  it to the satellite classes. `openPasture: 1150` (next to no lone trees on mapped meadow, steep grass
+  banks stay green), `broadleafBelow: 1500` (beech), `fixes.noWalls` for the whole lap (grass banks at
+  every bend).
+- **Water:** `water: {file, width, reach}`: only rivers seen as open water on the photo, with their
+  measured widths. **No tunnels**, six bridges.
+- **Villages:** `houses: {slate, low, noLights}`: slate roofs, low houses in the villages, no traffic
+  lights or apartment blocks.
+- **The chapel over the road at Cadéac** (`porch` in the config, `world/porchChapel.ts`): the passage is
+  3.8 m wide in reality; the game's road has one width, so the porch is widened to 8.6 m.
+
 ### Side roads (look only)
 
 The roads the route meets or passes, from OpenStreetMap, drawn so a real route is not a lone
@@ -1783,7 +1807,7 @@ per route are in its `routes.mjs` comment.
 
 ### San Pellegrino and Valles (A12, 2026-12-24)
 
-@KM@ km, @UP@ m up, clockwise from Predazzo: SS48 to Moena, its old centre by the Strada Riccardo
+54.6 km, 1,534 m up, clockwise from Predazzo: SS48 to Moena, its old centre by the Strada Riccardo
 Löwy and the Strada de Sèn Pelegrin (not the bypass: the published climb starts in the centre), SS346
 over the San Pellegrino, right at the junction above Falcade, SP25 over the Valles, SS50 past
 Paneveggio and Bellamonte.

@@ -1319,6 +1319,9 @@ if (cfg.water) {
 
 // ---------------------------------------------------------------- loop file
 const r1 = (v) => Math.round(v * 10) / 10;
+// A chapel whose porch spans the road (`porch: [lon, lat]`, the middle of the passage).
+const porchAt = cfg.porch ? toXZ({ lon: cfg.porch[0], lat: cfg.porch[1] }) : null;
+const porch = porchAt ? { x: r1(porchAt.x), z: r1(porchAt.z) } : null;
 const secLen = cuts.map((c, s) => (cuts[s + 1] ?? N) - c);
 const { flora, ...scenery } = cfg.scenery;
 const loop = {
@@ -1353,7 +1356,7 @@ const loop = {
       : `Road line${lakes.length ? ' and lakes' : ''} © OpenStreetMap contributors (ODbL), routed with BRouter. Terrain and road height: Terrain Tiles (SRTM and others).`,
     origin: { lat: +lat0.toFixed(7), lon: +lon0.toFixed(7) },
     loop: true,
-    ...(lakes.length || rivers.length ? { places: { lakes, lots: [], ...(rivers.length ? { rivers } : {}) } } : {}),
+    ...(lakes.length || rivers.length || porch ? { places: { lakes, lots: [], ...(rivers.length ? { rivers } : {}), ...(porch ? { porch } : {}) } } : {}),
     sections: secLen,
     x: out.map((p) => r1(p.x)),
     z: out.map((p) => r1(p.z)),

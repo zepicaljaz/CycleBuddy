@@ -1,0 +1,60 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 3423.7,
+   "to": 3433.4,
+   "osm": [
+    321795343
+   ],
+   "name": "Route d'Espagne",
+   "length": 10
+  },
+  {
+   "kind": "bridge",
+   "from": 7211.4,
+   "to": 7223,
+   "osm": [
+    99858047
+   ],
+   "length": 12
+  },
+  {
+   "kind": "bridge",
+   "from": 15855.1,
+   "to": 15863.3,
+   "osm": [
+    242259364
+   ],
+   "length": 8
+  },
+  {
+   "kind": "bridge",
+   "from": 16861.8,
+   "to": 16874,
+   "osm": [
+    207191778
+   ],
+   "length": 12
+  },
+  {
+   "kind": "bridge",
+   "from": 23894.7,
+   "to": 23910.3,
+   "osm": [
+    207191781
+   ],
+   "length": 16
+  },
+  {
+   "kind": "bridge",
+   "from": 24647,
+   "to": 24661.2,
+   "osm": [
+    207191783
+   ],
+   "length": 14
+  }
+ ]
+}

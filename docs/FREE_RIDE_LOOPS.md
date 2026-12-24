@@ -2,13 +2,13 @@
 
 First written 2026-11-30, reorganised 2026-12-08 into two lists, both lists revised 2026-12-09 (4.1, 5.2),
 list A revised again 2026-12-10 (4.6). **Both lists are built** (status in section 2): list B's 13
-landscape loops, and nine of list A's real routes (A10 is not to be built). This file was the brief
+landscape loops, and eleven real routes in list A (A10 is not to be built; A11 and A12 added 2026-12-24). This file was the brief
 for building them; it now also records what was built and why. Read it with `CLAUDE.md`, `docs/REAL_ROADS.md`,
 `src/routes/CLAUDE.md`, `src/routes/real/CLAUDE.md` and `scripts/real-track/CLAUDE.md`.
 
 | List | What it is | Names | Nature | Where in Free ride |
 |---|---|---|---|---|
-| **A. Real routes** | 9 famous real-life loops (10 planned, A10 dropped), Sella Ronda first, no repeat of a real climb already in the game | Real names, region shown under the name | The real place | New category beside Real climbs |
+| **A. Real routes** | 11 famous real-life loops (10 planned, A10 dropped; A11 and A12 added 2026-12-24), Sella Ronda first, no repeat of a real climb already in the game | Real names, region shown under the name | The real place | New category beside Real climbs |
 | **B. Landscape loops** | 13 shorter loops for the existing landscapes | Made up, never a real place | The landscape's look | Inside High Mountains, Green Hills, Limestone Hills, Sprucelands, Desert |
 
 Both lists ride on **real roads with real terrain**: the line, bends, hairpins and the ground
@@ -173,7 +173,7 @@ As built (2026-12-10; game numbers from `routeIndex.json`; the research numbers 
 | A8 | `vaals-three-countries` | Vaalserberg and the three-country point | South Limburg, Netherlands and Belgium | 25.1 | 432 | 113–326 | Hilly | Camerig, Vaalserberg |
 | A9 | `els-angels` | Els Àngels from Girona | Catalonia, Spain | 39.9 | 500 | 48–467 | Hilly | Els Àngels |
 | A10 | `dandenongs-1in20` | The 1 in 20, Dandenong Ranges | Victoria, Australia | – | – | – | – | **Not built** (Domen, 2026-12-10: don't create it) |
-| A12 | `san-pellegrino-valles` | San Pellegrino and Valles | Dolomites, Italy | @KM@ | @UP@ | 1013–2032 | Mountain | Passo San Pellegrino, Passo Valles |
+| A12 | `san-pellegrino-valles` | San Pellegrino and Valles | Dolomites, Italy | 54.6 | 1534 | 1013–2032 | Mountain | Passo San Pellegrino, Passo Valles |
 
 Names are places, not race trademarks.
 
@@ -403,7 +403,8 @@ The route sheets above are the plan as measured on 30 m data. The routes were th
 | A8 | 25.1 | 432 | Camerig, Vaalserberg | AHN 0.5 m + Wallonia 0.5 m | Vaalserberg AHN 139 m vs 143; Camerig steepest 100 m 8.5 % vs 8.3 % |
 | A9 | 39.9 | 500 | Els Àngels | IGN-ES MDT05 | km 0–10 333 m vs 341; Madremanya side 12.3 % vs 11.5 % |
 | A10 | | | The 1 in 20 | Vicmap 10 m | not to be built (Domen, 2026-12-10) |
-| A12 | @KM@ | @UP@ | Passo San Pellegrino, Passo Valles | Trento LiDAR 0.5 m + Veneto LiDAR 5 m | 11.71 km vs 11.70, 756 m vs 756 (survey alone 754); 7.12 km vs 7.05, 625 m vs 625 (survey 623); built 2026-12-24 |
+| A11 | 42.8 | 1343 | Hourquette d'Ancizan, Col d'Aspin | IGN LiDAR HD | 10.22 km vs 10.24, 805 m vs 805; 5.23 km vs 5.23, 393 m vs 393; built 2026-12-24 |
+| A12 | 54.6 | 1534 | Passo San Pellegrino, Passo Valles | Trento LiDAR 0.5 m + Veneto LiDAR 5 m | 11.71 km vs 11.70, 756 m vs 756 (survey alone 754); 7.12 km vs 7.05, 625 m vs 625 (survey 623); built 2026-12-24 |
 
 Checks after the last rebuild (2026-12-10):
 
