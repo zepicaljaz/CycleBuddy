@@ -37,6 +37,7 @@ const ROADS: Record<string, readonly WallStone[]> = {
   'bola-del-mundo-navacerrada': ['granite', 'granite', 'grey'], // granite and gneiss of the Guadarrama
   'monte-grappa-semonzo': ['limestone', 'cream', 'grey'], // Biancone and Calcari Grigi
   'furka-oberwald': ['granite', 'grey', 'granite'], // Aare massif granite and gneiss
+  'fedaia-caprile': ['limestone', 'cream'], // Marmolada limestone; the walls near the pass are white
   // Generated worlds.
   riviera: ['cream', 'ochre'],
   cypress: ['ochre', 'cream', 'brown'],

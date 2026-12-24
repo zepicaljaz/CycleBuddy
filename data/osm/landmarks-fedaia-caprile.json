@@ -1,0 +1,853 @@
+{
+ "query": "[out:json][timeout:60];(nwr[\"tourism\"~\"^(alpine_hut|wilderness_hut)$\"](46.41901,11.88275,46.45801,11.99614);nwr[\"building\"=\"hut\"][\"name\"](46.41901,11.88275,46.45801,11.99614);nwr[\"amenity\"=\"restaurant\"](46.41901,11.88275,46.45801,11.99614);nwr[\"historic\"~\"^(wayside_shrine|wayside_cross)$\"](46.41901,11.88275,46.45801,11.99614);nwr[\"name\"~\"Ruska kapelica\"](46.41901,11.88275,46.45801,11.99614););out tags geom;",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-24T15:26:21Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 540198497,
+   "lat": 46.4333311,
+   "lon": 11.9074702,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Baita Sole"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3219474427,
+   "lat": 46.4521983,
+   "lon": 11.9637573,
+   "tags": {
+    "ele": "1660",
+    "name": "Rifugio Migon",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3268080261,
+   "lat": 46.4380565,
+   "lon": 11.9824075,
+   "tags": {
+    "addr:city": "Rocca Pietore",
+    "addr:country": "IT",
+    "addr:housenumber": "87",
+    "addr:postcode": "32020",
+    "addr:street": "Via Savinèr di Laste",
+    "amenity": "restaurant",
+    "name": "La Murada",
+    "phone": "+343493472038",
+    "website": "https://www.lamurada.org"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3733586425,
+   "lat": 46.4540071,
+   "lon": 11.9682821,
+   "tags": {
+    "historic": "wayside_cross",
+    "name": "Cristo"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3761927334,
+   "lat": 46.4579308,
+   "lon": 11.9554487,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3852267747,
+   "lat": 46.4513301,
+   "lon": 11.968926,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3852283249,
+   "lat": 46.4547405,
+   "lon": 11.9761037,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3852303216,
+   "lat": 46.4529334,
+   "lon": 11.972274,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3852322164,
+   "lat": 46.4470382,
+   "lon": 11.9767785,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3852360283,
+   "lat": 46.4531924,
+   "lon": 11.9717911,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3852365809,
+   "lat": 46.4561302,
+   "lon": 11.9752956,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4672038297,
+   "lat": 46.4505422,
+   "lon": 11.9041274,
+   "tags": {
+    "addr:postcode": "32023",
+    "amenity": "restaurant",
+    "email": "tabiapalazza@gmail.com",
+    "name": "Tabià Palazza",
+    "phone": "+39 0437 522994"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4736939749,
+   "lat": 46.4378559,
+   "lon": 11.9786185,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5025682511,
+   "lat": 46.4278251,
+   "lon": 11.9538859,
+   "tags": {
+    "addr:city": "Bosco Verde",
+    "addr:housenumber": "23",
+    "addr:postcode": "32020",
+    "addr:street": "Viale Dolomiti",
+    "amenity": "restaurant",
+    "cuisine": "pizza",
+    "name": "Pizzeria Marmolada"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5054716385,
+   "lat": 46.4401369,
+   "lon": 11.9814394,
+   "tags": {
+    "historic": "wayside_cross",
+    "name": "Cros del Fundris"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7788278566,
+   "lat": 46.4539494,
+   "lon": 11.9765237,
+   "tags": {
+    "description": "Collocata al Passo Fedaia a metà Novecento poi dismessa e sostituita, è stata recuperata e qui collocata e benedetta nel 2018.",
+    "historic": "wayside_cross",
+    "material": "wood"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7798248660,
+   "lat": 46.4537557,
+   "lon": 11.9711242,
+   "tags": {
+    "addr:city": "Laste di Rocca Pietore",
+    "addr:housenumber": "11",
+    "addr:postcode": "32023",
+    "addr:street": "Via Dagai",
+    "amenity": "restaurant",
+    "image": "https://www.lastedolomites.com/wp-content/uploads/2017/01/DSC01816-HDR-960x1149.jpg",
+    "name": "Stua sa Laste (dai Cenci)",
+    "phone": "+393716146725",
+    "website": "https://www.lastedolomites.com/attivit%C3%A0/stua-sa-laste/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7828717242,
+   "lat": 46.4251829,
+   "lon": 11.9379857,
+   "tags": {
+    "addr:city": "Sottoguda",
+    "addr:housenumber": "29",
+    "addr:postcode": "32023",
+    "addr:street": "Via Sottoguda",
+    "amenity": "restaurant",
+    "contact:email": "info@lamontanara.it",
+    "cuisine": "regional",
+    "diet:vegan": "yes",
+    "diet:vegetarian": "yes",
+    "name": "La Montanara",
+    "phone": "+390437722017",
+    "website": "http://www.lamontanara.it"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7881544020,
+   "lat": 46.4238183,
+   "lon": 11.9905996,
+   "tags": {
+    "historic": "wayside_shrine"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11370500167,
+   "lat": 46.4251838,
+   "lon": 11.9445698,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 11973795771,
+   "lat": 46.4370732,
+   "lon": 11.9088081,
+   "tags": {
+    "addr:city": "Rocca Pietore",
+    "addr:housenumber": "96",
+    "addr:postcode": "32020",
+    "addr:street": "Loc. Malga Ciapela",
+    "amenity": "restaurant",
+    "email": "info@baitadovich.it",
+    "name": "Baita Dovich Albergo & Ristorante",
+    "opening_hours": "Tu-Su 12:00-14:00",
+    "phone": "+39 348 494 4015",
+    "tourism": "hotel",
+    "website": "https://www.baitadovich.it"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14000488001,
+   "lat": 46.4384812,
+   "lon": 11.9940433,
+   "tags": {
+    "addr:street": "Corso Veneto",
+    "amenity": "restaurant",
+    "check_date": "2026-07-09",
+    "name": "Pizzeria Caffé da Giorgio"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199505956,
+   "bounds": {
+    "minlat": 46.4224059,
+    "minlon": 11.8938633,
+    "maxlat": 46.4225288,
+    "maxlon": 11.894066
+   },
+   "geometry": [
+    {
+     "lat": 46.4224781,
+     "lon": 11.8938633
+    },
+    {
+     "lat": 46.4225288,
+     "lon": 11.8940155
+    },
+    {
+     "lat": 46.4224566,
+     "lon": 11.894066
+    },
+    {
+     "lat": 46.4224059,
+     "lon": 11.8939137
+    },
+    {
+     "lat": 46.4224781,
+     "lon": 11.8938633
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Agriturismo Malga Ciapela",
+    "website": "https://www.agriturismomalgaciapela.it/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199506000,
+   "bounds": {
+    "minlat": 46.4272533,
+    "minlon": 11.9106067,
+    "maxlat": 46.4273765,
+    "maxlon": 11.9107947
+   },
+   "geometry": [
+    {
+     "lat": 46.4273172,
+     "lon": 11.9106067
+    },
+    {
+     "lat": 46.4273765,
+     "lon": 11.910728
+    },
+    {
+     "lat": 46.4273116,
+     "lon": 11.9107947
+    },
+    {
+     "lat": 46.4272533,
+     "lon": 11.9106752
+    },
+    {
+     "lat": 46.4273172,
+     "lon": 11.9106067
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "hut",
+    "name": "Bar Funivia"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199519388,
+   "bounds": {
+    "minlat": 46.4533884,
+    "minlon": 11.887737,
+    "maxlat": 46.4536813,
+    "maxlon": 11.888033
+   },
+   "geometry": [
+    {
+     "lat": 46.4533884,
+     "lon": 11.8878869
+    },
+    {
+     "lat": 46.4535786,
+     "lon": 11.887813
+    },
+    {
+     "lat": 46.4535704,
+     "lon": 11.8877683
+    },
+    {
+     "lat": 46.453598,
+     "lon": 11.8877576
+    },
+    {
+     "lat": 46.4536414,
+     "lon": 11.8877407
+    },
+    {
+     "lat": 46.4536509,
+     "lon": 11.887737
+    },
+    {
+     "lat": 46.4536813,
+     "lon": 11.8879003
+    },
+    {
+     "lat": 46.4536284,
+     "lon": 11.8879208
+    },
+    {
+     "lat": 46.4536364,
+     "lon": 11.8879631
+    },
+    {
+     "lat": 46.4534773,
+     "lon": 11.888025
+    },
+    {
+     "lat": 46.4534567,
+     "lon": 11.888033
+    },
+    {
+     "lat": 46.4534495,
+     "lon": 11.8879945
+    },
+    {
+     "lat": 46.4534185,
+     "lon": 11.8880065
+    },
+    {
+     "lat": 46.453411,
+     "lon": 11.8880094
+    },
+    {
+     "lat": 46.4533884,
+     "lon": 11.8878869
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "name": "Rifugio Fedaia",
+    "phone": "+39 0437 722007",
+    "power_supply": "yes",
+    "shower": "yes",
+    "tourism": "alpine_hut",
+    "website": "https://www.rifugiofedaia.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199519406,
+   "bounds": {
+    "minlat": 46.4512324,
+    "minlon": 11.9035118,
+    "maxlat": 46.4514245,
+    "maxlon": 11.9038759
+   },
+   "geometry": [
+    {
+     "lat": 46.4513384,
+     "lon": 11.903861
+    },
+    {
+     "lat": 46.4512832,
+     "lon": 11.9038759
+    },
+    {
+     "lat": 46.4512594,
+     "lon": 11.9036876
+    },
+    {
+     "lat": 46.4512522,
+     "lon": 11.9036895
+    },
+    {
+     "lat": 46.4512324,
+     "lon": 11.9035331
+    },
+    {
+     "lat": 46.4513121,
+     "lon": 11.9035118
+    },
+    {
+     "lat": 46.4513147,
+     "lon": 11.9035333
+    },
+    {
+     "lat": 46.4513507,
+     "lon": 11.9035666
+    },
+    {
+     "lat": 46.4513616,
+     "lon": 11.9036505
+    },
+    {
+     "lat": 46.4513839,
+     "lon": 11.9036444
+    },
+    {
+     "lat": 46.4513757,
+     "lon": 11.9035815
+    },
+    {
+     "lat": 46.4514067,
+     "lon": 11.903573
+    },
+    {
+     "lat": 46.4514245,
+     "lon": 11.9037087
+    },
+    {
+     "lat": 46.4513742,
+     "lon": 11.9037221
+    },
+    {
+     "lat": 46.4513843,
+     "lon": 11.903801
+    },
+    {
+     "lat": 46.4513325,
+     "lon": 11.9038148
+    },
+    {
+     "lat": 46.4513384,
+     "lon": 11.903861
+    }
+   ],
+   "tags": {
+    "addr:postcode": "32020",
+    "amenity": "restaurant",
+    "building": "yes",
+    "email": "capannabill@marmolada.com",
+    "fixme": "Import CTR Veneto. Verificare se amenity=shelter",
+    "name": "Rifugio Capanna Bill",
+    "phone": "+39 0437 722100",
+    "tourism": "alpine_hut",
+    "website": "https://www.capannabill.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199519528,
+   "bounds": {
+    "minlat": 46.4520685,
+    "minlon": 11.8952904,
+    "maxlat": 46.4521953,
+    "maxlon": 11.895504
+   },
+   "geometry": [
+    {
+     "lat": 46.4520987,
+     "lon": 11.895504
+    },
+    {
+     "lat": 46.4520685,
+     "lon": 11.8953243
+    },
+    {
+     "lat": 46.4521651,
+     "lon": 11.8952904
+    },
+    {
+     "lat": 46.4521953,
+     "lon": 11.8954701
+    },
+    {
+     "lat": 46.4520987,
+     "lon": 11.895504
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Pizzeria Bar Ristorante La Cianel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 200219460,
+   "bounds": {
+    "minlat": 46.4570558,
+    "minlon": 11.9530292,
+    "maxlat": 46.4570977,
+    "maxlon": 11.9530913
+   },
+   "geometry": [
+    {
+     "lat": 46.4570558,
+     "lon": 11.9530466
+    },
+    {
+     "lat": 46.4570847,
+     "lon": 11.9530292
+    },
+    {
+     "lat": 46.4570977,
+     "lon": 11.9530737
+    },
+    {
+     "lat": 46.4570688,
+     "lon": 11.9530913
+    },
+    {
+     "lat": 46.4570558,
+     "lon": 11.9530466
+    }
+   ],
+   "tags": {
+    "building": "hut",
+    "name": "Baita Pontin"
+   }
+  },
+  {
+   "type": "way",
+   "id": 200222648,
+   "bounds": {
+    "minlat": 46.4451638,
+    "minlon": 11.9413551,
+    "maxlat": 46.4452142,
+    "maxlon": 11.9414353
+   },
+   "geometry": [
+    {
+     "lat": 46.4451878,
+     "lon": 11.9413551
+    },
+    {
+     "lat": 46.4452142,
+     "lon": 11.9413777
+    },
+    {
+     "lat": 46.4451947,
+     "lon": 11.9414353
+    },
+    {
+     "lat": 46.4451638,
+     "lon": 11.9414124
+    },
+    {
+     "lat": 46.4451878,
+     "lon": 11.9413551
+    }
+   ],
+   "tags": {
+    "building": "hut",
+    "name": "Tabié dal Lóf"
+   }
+  },
+  {
+   "type": "way",
+   "id": 200227675,
+   "bounds": {
+    "minlat": 46.4500207,
+    "minlon": 11.9741189,
+    "maxlat": 46.4501124,
+    "maxlon": 11.9742652
+   },
+   "geometry": [
+    {
+     "lat": 46.4500716,
+     "lon": 11.9741189
+    },
+    {
+     "lat": 46.4501124,
+     "lon": 11.9741608
+    },
+    {
+     "lat": 46.4500616,
+     "lon": 11.9742652
+    },
+    {
+     "lat": 46.4500207,
+     "lon": 11.9742233
+    },
+    {
+     "lat": 46.4500716,
+     "lon": 11.9741189
+    }
+   ],
+   "tags": {
+    "access": "yes",
+    "building": "yes",
+    "fee": "no",
+    "name": "Bivacco Pian delle Stelle",
+    "tourism": "wilderness_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 200227743,
+   "bounds": {
+    "minlat": 46.4521485,
+    "minlon": 11.9636847,
+    "maxlat": 46.4522575,
+    "maxlon": 11.9638224
+   },
+   "geometry": [
+    {
+     "lat": 46.4522575,
+     "lon": 11.9637671
+    },
+    {
+     "lat": 46.4521748,
+     "lon": 11.9638224
+    },
+    {
+     "lat": 46.4521485,
+     "lon": 11.9637402
+    },
+    {
+     "lat": 46.4522312,
+     "lon": 11.9636847
+    },
+    {
+     "lat": 46.4522575,
+     "lon": 11.9637671
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "fixme": "Import CTR Veneto. Verificare se amenity=shelter ",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 200227781,
+   "bounds": {
+    "minlat": 46.4516737,
+    "minlon": 11.9631073,
+    "maxlat": 46.4517305,
+    "maxlon": 11.9631893
+   },
+   "geometry": [
+    {
+     "lat": 46.4516737,
+     "lon": 11.9631279
+    },
+    {
+     "lat": 46.4517162,
+     "lon": 11.9631073
+    },
+    {
+     "lat": 46.4517305,
+     "lon": 11.9631685
+    },
+    {
+     "lat": 46.451688,
+     "lon": 11.9631893
+    },
+    {
+     "lat": 46.4516737,
+     "lon": 11.9631279
+    }
+   ],
+   "tags": {
+    "building": "church",
+    "historic": "wayside_shrine",
+    "name": "Chiesetta alpina",
+    "wikidata": "Q120836850"
+   }
+  },
+  {
+   "type": "way",
+   "id": 294666572,
+   "bounds": {
+    "minlat": 46.4252564,
+    "minlon": 11.9038104,
+    "maxlat": 46.4253186,
+    "maxlon": 11.9038898
+   },
+   "geometry": [
+    {
+     "lat": 46.4253038,
+     "lon": 11.9038116
+    },
+    {
+     "lat": 46.4253186,
+     "lon": 11.9038514
+    },
+    {
+     "lat": 46.4253023,
+     "lon": 11.9038898
+    },
+    {
+     "lat": 46.4252712,
+     "lon": 11.9038886
+    },
+    {
+     "lat": 46.4252564,
+     "lon": 11.9038488
+    },
+    {
+     "lat": 46.4252727,
+     "lon": 11.9038104
+    },
+    {
+     "lat": 46.4253038,
+     "lon": 11.9038116
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "cuisine": "pizza",
+    "microbrewery": "yes",
+    "name": "el Morbin",
+    "opening_hours": "Mo-Su 08:00-21:00"
+   }
+  },
+  {
+   "type": "way",
+   "id": 391807615,
+   "bounds": {
+    "minlat": 46.4576009,
+    "minlon": 11.9555593,
+    "maxlat": 46.4576771,
+    "maxlon": 11.9556765
+   },
+   "geometry": [
+    {
+     "lat": 46.4576771,
+     "lon": 11.955587
+    },
+    {
+     "lat": 46.4576536,
+     "lon": 11.9556765
+    },
+    {
+     "lat": 46.4576009,
+     "lon": 11.9556472
+    },
+    {
+     "lat": 46.4576244,
+     "lon": 11.9555593
+    },
+    {
+     "lat": 46.4576771,
+     "lon": 11.955587
+    }
+   ],
+   "tags": {
+    "building": "hut",
+    "name": "Baita Col de Nuìc"
+   }
+  },
+  {
+   "type": "way",
+   "id": 482554750,
+   "bounds": {
+    "minlat": 46.4481624,
+    "minlon": 11.9800575,
+    "maxlat": 46.4481947,
+    "maxlon": 11.9801039
+   },
+   "geometry": [
+    {
+     "lat": 46.4481947,
+     "lon": 11.980081
+    },
+    {
+     "lat": 46.4481803,
+     "lon": 11.9800575
+    },
+    {
+     "lat": 46.4481624,
+     "lon": 11.980081
+    },
+    {
+     "lat": 46.4481772,
+     "lon": 11.9801039
+    },
+    {
+     "lat": 46.4481947,
+     "lon": 11.980081
+    }
+   ],
+   "tags": {
+    "historic": "wayside_shrine"
+   }
+  }
+ ]
+}

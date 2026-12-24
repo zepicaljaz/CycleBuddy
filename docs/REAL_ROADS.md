@@ -412,6 +412,37 @@ these choices:
   the five that could be seen, so `fixes.noWalls` takes them all out. At km 12.1 and 13.2 the
   imagery did not load: not checked. One low stone parapet at km 9.6.
 
+## Passo Fedaia from Caprile
+
+Built with `node scripts/real-track/build.mjs fedaia`. Same rules as Vršič, with these choices:
+
+- **Line:** the SP563 from the SR203 junction in Caprile, then the SP641 to the pass, 13.98 km on the
+  map to the summit by Rifugio Fedaia (published 14.0). The ride does not use the old road through
+  the Sottoguda gorge (walkers only). The summit is 25 m before the short tunnel, so that the arch
+  does not stand in its mouth. OSM's saddle node is 160 m earlier; laid to that one, the published
+  heights drift 10-18 m off the survey.
+- **Profile:** CyclingCols, a height every 500 m (1,002 to 2,057 m). Timed from 0.5 km (Savinèr): the
+  first 500 m are 1.4 %. `lidar` shapes the road between those heights from the Veneto's 5 m survey
+  (`veneto-it`, tiles listed in `data/veneto-lidar5-tiles.json`), at most 15 %. The published heights
+  win where the two differ: at 7.8-8.1 km the survey is up to 13 m lower (a real dip before the
+  gallery that the chart smooths out), so the game's road is almost level there.
+- **Survey holes** up to 90 m along the road are carried straight; bridges, tunnels and `covered=yes`
+  galleries too. The survey measures a gallery's roof as ground, so its cells go down to the road.
+- **Top:** a real loop (`loopBack` + `loopTurn`): through the 21 m tunnel, an 8 m half circle on the
+  junction behind it, back on the old road outside the rock, eased onto the main road over 22 m.
+  `track.turnAt` is where the way out ends, so `works.mjs` finds the tunnel past the summit.
+- **Ground:** 10 m grid within 3 km of the road. The survey ends at the regional border on the pass;
+  TINITALY (10 m) goes on from there, moved onto the survey's height along the seam and faded over
+  400 m (`fillFrom`). `realHill`: the ground under bridges and over tunnels is not pulled to the road,
+  which keeps the gorge under the bridge at 7.04 km its real 54 m deep.
+- **Water:** the Cordevole and the Pettorina, and Lago di Fedaia. No small mountain streams.
+- **Barriers** (`roadside`): OpenStreetMap's guard rails and walls at 11.3-12.2 km, the rest from
+  street-level images: steel rail on the drops, low pale stone walls on the uphill side. No retaining
+  terraces at 13.34-13.62 (right).
+- `turfSlopes` (as on Monte Grappa) keeps the steep mapped meadows green, and `closedTurf` keeps the
+  generated rock knolls 150 m above the treeline: they made the green slopes under the pass grey.
+- Left out, on a slope in the survey: five car parks (listed in `data/osm/fedaia-places.json`).
+
 ## Col du Galibier from Valloire
 
 Built with `node scripts/real-track/build.mjs galibier`. Same rules as Vršič, with these choices:
@@ -979,8 +1010,9 @@ in `data/osm/works-tolls.json`). Re-run it after a track is rebuilt. Kinds:
   `tunnel=avalanche_protector`: a gallery. `bridge=*`: a bridge (`bridge:structure` kept).
   Pieces of one structure mapped as two ways less than 4 m apart are one.
 - On the roads now: Mangart 5 tunnels and the Predel viaduct; Stelvio 25 m and 348 m; Gavia
-  534 m; Alpe d'Huez 49 m; Zoncolan 147, 68 and 113 m; Monte Grappa 23 and 27 m (the
-  second is not in OSM: `EXTRA`). Galleries: Madeleine 23 m, and Giau 41, 40 and 179 m. OSM tags
+  534 m; Alpe d'Huez 49 m; Zoncolan 147, 68 and 113 m; Fedaia 258 and 21 m; Monte Grappa 23 and 27 m (the
+  second is not in OSM: `EXTRA`). Galleries: Fedaia 273 m (`covered=yes` in OSM,
+  so listed in `GALLERIES`), Madeleine 23 m, and Giau 41, 40 and 179 m. OSM tags
   Giau's as `tunnel=yes`, but every description calls them avalanche galleries, so `works.mjs`
   overrides those three ways (`GALLERIES`, sources in the script). A way OSM gets wrong like
   that goes in `GALLERIES` with its source. A bridge's height over the valley floor and its

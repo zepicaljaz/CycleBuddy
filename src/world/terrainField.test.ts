@@ -307,7 +307,7 @@ describe('terrain field', () => {
     expect(deepest, `ditch beside the lane at ${at} m`).toBeLessThan(3);
   });
 
-  for (const id of ['alpe-dhuez-bourg-doisans', 'vrsic-kranjska-gora', 'stelvio-prato', 'ventoux-bedoin', 'tourmalet-luz', 'angliru-la-vega', 'galibier-valloire', 'giau-selva', 'krvavec-cerklje', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina', 'gamoniteiro-pola-de-lena', 'mortirolo-mazzo', 'zoncolan-ovaro', 'bonette-jausiers', 'loze-brides-les-bains', 'bola-del-mundo-navacerrada', 'hautacam-ayros-arbouix', 'furka-oberwald', 'los-machucos-bustablado']) {
+  for (const id of ['alpe-dhuez-bourg-doisans', 'vrsic-kranjska-gora', 'stelvio-prato', 'ventoux-bedoin', 'tourmalet-luz', 'angliru-la-vega', 'galibier-valloire', 'giau-selva', 'krvavec-cerklje', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina', 'gamoniteiro-pola-de-lena', 'mortirolo-mazzo', 'zoncolan-ovaro', 'bonette-jausiers', 'loze-brides-les-bains', 'bola-del-mundo-navacerrada', 'hautacam-ayros-arbouix', 'furka-oberwald', 'los-machucos-bustablado', 'fedaia-caprile']) {
     it(`${id}: a hairpin bank does not cross the asphalt or drop the rail`, () => {
       const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
       const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, town: townMask(route) });

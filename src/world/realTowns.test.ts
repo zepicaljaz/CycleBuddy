@@ -89,10 +89,12 @@ const rows: string[] = [];
  * - The perched villages on the Col de Vence loop (Coursegoules, Bouyon, Le Broc, Gattières):
  *   packed tight on steep spurs beside the road; the game's houses need more room than their
  *   footprints, so 24-32 % of their mapped buildings stand (92/319, 55/230, 77/313, 272/859).
+ * - Rocca Pietore (Passo Fedaia): the same, the steepest and tightest of that road's eight
+ *   villages (houses 13 m apart, a fifth of them on ground over 35 %): 24 of 63 houses stand.
  * Villages build no more than OpenStreetMap maps: a yard's garage only while there is room
  * (`buildRealVillage`), so Llucalcari no longer needs an exception.
  */
-const MIN_SHARE: Record<string, number> = { Coursegoules: 0.28, Bouyon: 0.23, 'Le Broc': 0.24, Gattières: 0.31 };
+const MIN_SHARE: Record<string, number> = { Coursegoules: 0.28, Bouyon: 0.23, 'Le Broc': 0.24, Gattières: 0.31, 'Rocca Pietore': 0.38 };
 const MAX_EXTRA: Record<string, number> = {};
 
 describe('real towns from OpenStreetMap', () => {

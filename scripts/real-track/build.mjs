@@ -22,6 +22,7 @@
 //   node scripts/real-track/build.mjs grappa
 //   node scripts/real-track/build.mjs furka
 //   node scripts/real-track/build.mjs machucos
+//   node scripts/real-track/build.mjs fedaia
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -716,6 +717,56 @@ const CONFIGS = {
       { name: 'Liariis', fromM: 1350, toM: 1950 },
     ],
   },
+  fedaia: {
+    id: 'fedaia-caprile',
+    climbId: 'fedaia-caprile',
+    // The SP563 from the SR203 junction in Caprile, then the SP641 through Rocca Pietore, past
+    // Sottoguda (the gorge road beside it is for walkers only) and Malga Ciapela to the pass and
+    // through the short tunnel behind it. Fetched from Overpass, 24 Dec 2026.
+    osm: 'data/osm/fedaia-road.json',
+    places: 'data/osm/fedaia-places.json',
+    // The Cordevole and the Pettorina, which runs through the gorge beside the road.
+    streams: 'data/osm/fedaia-streams.json',
+    streamReach: 700,
+    from: { lat: 46.439107, lon: 11.9923755 },
+    to: { lat: 46.4548310, lon: 11.8861307 },
+    // The top is a real loop: out through the 21 m tunnel, back on the old road round the rock.
+    skipWays: [253712620, 1190633457, 1201011178, 175585361],
+    loopBack: [253712620, 1190633457, 1201011178, 175585361],
+    // The two roads meet there almost head-on: the ride turns in an 8 m half circle on the wide
+    // junction, starting 10 m before the end of the way, and slides back onto the main road over 22 m.
+    loopTurn: { trim: 10, radius: 8, side: 'left', merge: 22 },
+    climbStart: { lat: 46.439107, lon: 11.9923755 },
+    // By Rifugio Fedaia, 25 m before the short tunnel (the summit arch must not stand in its
+    // mouth): 13.99 km, where the profile's
+    // 14.0 km and 2,057 m end. OSM's saddle node (2,054 m) is 200 m earlier; laid to that one,
+    // the profile's heights drift 10-18 m off the survey, laid to this one they stay within a few.
+    summit: { lat: 46.4539637, lon: 11.8875715 },
+    startElevation: 1002,
+    summitElevation: 2057,
+    // Road height inside each published 500 m from the Veneto's 5 m LiDAR survey. The published
+    // heights stay. The survey shows a real dip after the long tunnel, which needs a wide `dev`.
+    lidar: { source: 'veneto-it', beyond: 'tinitaly', dev: 8, max: 15 },
+    // The mountains from the same survey: a 10 m grid within 3 km of the road (the Marmolada's
+    // summits). It stops at the regional border on the pass; TINITALY goes on from there.
+    fine: { km: 3, cell: 10, lidar: ['veneto-it', 'tinitaly'], realHill: true },
+    lotMaxDistance: 25,
+    lotMaxSpread: 6,
+    minRadius: 0,
+    // No published numbered series. Signs count up from the foot, on the sharp bends only.
+    hairpins: 'up',
+    // Where OpenStreetMap's houses stand along the road. Sottoguda itself lies on the old road below.
+    towns: [
+      { name: 'Caprile', fromM: 0, toM: 220 },
+      { name: 'Savinèr di Laste', fromM: 300, toM: 800 },
+      { name: 'Rocca Pietore', fromM: 1550, toM: 1900 },
+      { name: 'Col di Rocca', fromM: 3200, toM: 3950 },
+      { name: 'Bosco Verde', fromM: 4100, toM: 4600 },
+      { name: 'Pian', fromM: 4750, toM: 5400 },
+      { name: 'Sottoguda', fromM: 5500, toM: 5900 },
+      { name: 'Malga Ciapela', fromM: 8300, toM: 8900 },
+    ],
+  },
   calobra: {
     id: 'sa-calobra',
     climbId: 'sa-calobra',
@@ -1061,7 +1112,7 @@ if (cfg.leadIn && cfg.places) {
   cum.push(0);
   for (let i = 1; i < line.length; i++) cum.push(cum[i - 1] + Math.hypot(line[i].x - line[i - 1].x, line[i].z - line[i - 1].z));
 }
-const L = cum.at(-1);
+let L = cum.at(-1);
 
 // The real one-way loop at the top (`loopBack`): way ids in riding order from `to` back
 // onto the line. The ride goes round it to rejoin the road, instead of a balloon turn.
@@ -1084,9 +1135,45 @@ if (cfg.loopBack) {
   line.forEach((p, i) => { const d = Math.hypot(p.x - end.x, p.z - end.z); if (d < bestJ) { bestJ = d; join = i; } });
   if (bestJ > 3) throw new Error(`loop ends ${bestJ.toFixed(1)} m off the road`);
   // Round the car-park corners like the road; both ends sit exactly on the line.
-  const pts = resample(blur(resample(backLL.map(toXZ), 1), 2.5), 1);
-  pts[0] = { ...line.at(-1) };
-  pts.push({ ...line[join] });
+  let pts = resample(blur(resample(backLL.map(toXZ), 1), 2.5), 1);
+  // `loopTurn`: the loop road leaves the end of the road almost back the way it came. Stop `trim`
+  // metres short, turn in a half circle of `radius`, and pick the loop road up where it runs on
+  // from there; at its other end ease onto the road over `merge` metres instead of a corner.
+  const turn = cfg.loopTurn;
+  if (turn) {
+    line = line.slice(0, line.length - turn.trim);
+    cum.length = line.length;
+    L = cum.at(-1);
+    const a = line.at(-1), b = line.at(-6);
+    let h = Math.atan2(a.z - b.z, a.x - b.x);
+    const s = turn.side === 'left' ? -1 : 1, arc = [{ ...a }];
+    const n = Math.round(Math.PI * turn.radius);
+    for (let k = 0; k < n; k++) { h += (s * Math.PI) / n / 2; const p = arc.at(-1); arc.push({ x: p.x + Math.cos(h), z: p.z + Math.sin(h) }); h += (s * Math.PI) / n / 2; }
+    const e = arc.at(-1);
+    // The first point of the loop road ahead of the turn's end, at least 15 m off.
+    const on = pts.findIndex((p) => { const dx = p.x - e.x, dz = p.z - e.z; return dx * Math.cos(h) + dz * Math.sin(h) >= 15; });
+    if (on < 0) throw new Error('loopTurn: the loop road is not ahead of the turn');
+    // Cubic ease between two points with their headings.
+    const ease = (p, hp, q, hq) => {
+      const d = Math.hypot(q.x - p.x, q.z - p.z), out = [];
+      for (let k = 1; k < Math.ceil(d); k++) {
+        const t = k / Math.ceil(d), t2 = t * t, t3 = t2 * t, f = 2 * t3 - 3 * t2 + 1, g = t3 - 2 * t2 + t, i = -2 * t3 + 3 * t2, j = t3 - t2;
+        out.push({ x: f * p.x + g * d * Math.cos(hp) + i * q.x + j * d * Math.cos(hq), z: f * p.z + g * d * Math.sin(hp) + i * q.z + j * d * Math.sin(hq) });
+      }
+      return out;
+    };
+    const dir = (l, i, k) => Math.atan2(l[i + k].z - l[i].z, l[i + k].x - l[i].x);
+    const off = pts.length - 1 - turn.merge;
+    const down = join - turn.merge; // further down the road
+    const hd = Math.atan2(line[down - 4].z - line[down].z, line[down - 4].x - line[down].x);
+    pts = [...arc, ...ease(e, h, pts[on], dir(pts, on, 4)), ...pts.slice(on, off + 1), ...ease(pts[off], dir(pts, off - 4, 4), line[down], hd), { ...line[down] }];
+    join = down;
+    pts = resample(pts, 1);
+    pts.push({ ...line[join] });
+  } else {
+    pts[0] = { ...line.at(-1) };
+    pts.push({ ...line[join] });
+  }
   back = { pts, join };
   let len = 0;
   for (let k = 1; k < pts.length; k++) len += Math.hypot(pts[k].x - pts[k - 1].x, pts[k].z - pts[k - 1].z);
@@ -1218,6 +1305,10 @@ for (let i = i0 + 1; i < line.length; i++) {
 }
 // `lidar`: inside each published piece the road takes the shape the national terrain model
 // gives it; the heights at both ends of the piece stay as published.
+/** Bridges and tunnels as [from, to] indices of the line, a bridge that runs into a tunnel as one. */
+const spans = [];
+/** Avalanche galleries (`covered=yes`), whose roof the survey takes for the ground. */
+const roofs = [];
 if (cfg.lidar) {
   const STEP = 5;
   // Metres of smoothing: 12 suits most roads, less keeps short ramps.
@@ -1225,22 +1316,46 @@ if (cfg.lidar) {
   const idx = [];
   for (let i = i0; i <= i1; i += STEP) idx.push(i);
   if (idx.at(-1) !== i1) idx.push(i1);
-  const raw = await roadHeights(cfg.lidar.source, idx.map((i) => { const p = toLL(line[i].x, line[i].z); return [p.lon, p.lat]; }), cache);
-  if (raw.some((v) => !Number.isFinite(v))) throw new Error('the LiDAR model has holes along the road');
+  const at = idx.map((i) => { const p = toLL(line[i].x, line[i].z); return [p.lon, p.lat]; });
+  const raw = await roadHeights(cfg.lidar.source, at, cache);
+  // `beyond`: past the survey's edge at the top, the shape of another model, joined on at its height.
+  let end = raw.length - 1;
+  while (end > 0 && !Number.isFinite(raw[end])) end--;
+  if (end < raw.length - 1 && cfg.lidar.beyond) {
+    const more = await roadHeights(cfg.lidar.beyond, at.slice(end), cache);
+    for (let k = 1; k < more.length; k++) raw[end + k] = raw[end] + more[k] - more[0];
+    console.log(`lidar: the last ${(raw.length - 1 - end) * STEP} m from ${cfg.lidar.beyond}`);
+  }
+  // A short hole in the survey is carried straight; a long one stops the build.
+  for (let k = 0; k < raw.length; k++) {
+    if (Number.isFinite(raw[k])) continue;
+    let b = k;
+    while (b < raw.length && !Number.isFinite(raw[b])) b++;
+    if (k === 0 || b === raw.length || (b - k) * STEP > 90) throw new Error(`the LiDAR model has a hole of ${(b - k) * STEP} m along the road`);
+    for (let j = k; j < b; j++) raw[j] = raw[k - 1] + ((raw[b] - raw[k - 1]) * (j - k + 1)) / (b - k + 1);
+    console.log(`lidar: hole of ${(b - k) * STEP} m at ${((cum[idx[k]] - s0) / 1000).toFixed(2)} km carried straight`);
+  }
   const dense = new Float64Array(line.length);
   for (let k = 1; k < idx.length; k++) {
     for (let i = idx[k - 1]; i <= idx[k]; i++) dense[i] = raw[k - 1] + ((raw[k] - raw[k - 1]) * (i - idx[k - 1])) / (idx[k] - idx[k - 1]);
   }
-  // A bare-earth model has the river under a bridge, not the deck: carry bridges straight.
+  // A bare-earth model has the river under a bridge, not the deck, and the mountain over a
+  // tunnel, not the road in it, and an avalanche gallery's roof: carry them straight, a bridge that
+  // runs into a tunnel as one.
   for (const way of chain) {
-    if (!way.w.tags?.bridge) continue;
+    if (!way.w.tags?.bridge && !way.w.tags?.tunnel && way.w.tags?.covered !== 'yes') continue;
     const ends = [way.g[0], way.g.at(-1)].map((ll2) => {
       const q = toXZ(ll2);
       let bi = 0, bd = Infinity;
       line.forEach((p, i) => { const d = Math.hypot(p.x - q.x, p.z - q.z); if (d < bd) { bd = d; bi = i; } });
       return bi;
     }).sort((a, b) => a - b);
-    const a = Math.max(i0, ends[0] - 10), b = Math.min(i1, ends[1] + 10);
+    const from = Math.max(i0, ends[0] - 10), to = Math.min(i1, ends[1] + 10);
+    if (way.w.tags.covered === 'yes') roofs.push([ends[0], ends[1]]);
+    if (spans.length && from <= spans.at(-1)[1]) spans.at(-1)[1] = Math.max(to, spans.at(-1)[1]);
+    else if (to > from) spans.push([from, to]);
+  }
+  for (const [a, b] of spans) {
     for (let i = a + 1; i < b; i++) dense[i] = dense[a] + ((dense[b] - dense[a]) * (i - a)) / (b - a);
   }
   const part = dense.slice(i0, i1 + 1);
@@ -1376,11 +1491,28 @@ if (back) {
     const h = smooth((await model(back.pts)).map((v, k) => v + eased[k]), 20);
     const ra = ya - h[0], rb = yb - h.at(-1);
     back.y = h.map((v, k) => v + ra * Math.max(0, 1 - d[k] / 40) + rb * Math.max(0, 1 - (d.at(-1) - d[k]) / 40));
-  } else if (cfg.lidar) {
+  } else if (cfg.lidar && !cfg.loopTurn) {
     // The survey's own shape on the way round, moved to meet the road at both ends.
     const raw = smooth([...await roadHeights(cfg.lidar.source, back.pts.map((p) => { const g = toLL(p.x, p.z); return [g.lon, g.lat]; }), cache)], 25);
     if (raw.some((v) => !Number.isFinite(v))) throw new Error('the LiDAR model has holes on the loop back');
     back.y = raw.map((v, k) => v + (ya - raw[0]) * (1 - d[k] / d.at(-1)) + ((yb - raw.at(-1)) * d[k]) / d.at(-1));
+  }
+  // `loopTurn` joins the road at a shallow angle, so the two are one surface for a while: there
+  // the loop has the road's own height, and runs evenly down to that from the turn.
+  if (cfg.loopTurn) {
+    const APART = 11;
+    const beside = back.pts.map((p) => {
+      let best = 0, bd = Infinity;
+      for (let i = Math.max(0, back.join - 40); i < line.length; i++) { const q = Math.hypot(line[i].x - p.x, line[i].z - p.z); if (q < bd) { bd = q; best = i; } }
+      return { d: bd, y: y[best] };
+    });
+    let m = back.pts.length - 1;
+    while (m > 0 && beside[m - 1].d < APART) m--;
+    const h = d.map((v, k) => (k >= m ? beside[k].y : ya + ((beside[m].y - ya) * v) / d[m]));
+    // Round the change of slope before the join, never the join itself.
+    const r = smooth(h, 8);
+    back.y = h.map((v, k) => (k >= m || k < 9 ? v : r[k]));
+    console.log(`loop back: meets the road's surface ${(d.at(-1) - d[m]).toFixed(0)} m before it joins, at ${beside[m].y.toFixed(1)} m`);
   }
   let steep = 0;
   for (let k = 10; k < d.length; k++) steep = Math.max(steep, Math.abs(back.y[k] - back.y[k - 10]) / (d[k] - d[k - 10]));
@@ -1427,6 +1559,8 @@ for (const p of botLoop.slice(0, -1)) push(p, y[0], 2);
 
 // Every 4 m on straights, every metre or so in bends (no more than 4° between points).
 const out5 = [];
+/** Where the way up ends and the loop at the top begins (index into the track's points). */
+let turnAt = 0;
 let acc = 0;
 let lastH = null;
 for (let i = 0; i < loop.length; i++) {
@@ -1437,6 +1571,7 @@ for (let i = 0; i < loop.length; i++) {
     const h = Math.atan2(loop[i + 1].z - loop[i].z, loop[i + 1].x - loop[i].x);
     if (lastH !== null) { turn = h - lastH; while (turn > Math.PI) turn -= 2 * Math.PI; while (turn < -Math.PI) turn += 2 * Math.PI; }
   }
+  if (i === topEnd) turnAt = out5.length;
   if (i === 0 || acc >= 4 || Math.abs(turn) > (4 * Math.PI) / 180 || loop[i].sec !== loop[i - 1].sec || i === loop.length - 1) {
     out5.push(loop[i]);
     acc = 0;
@@ -1460,6 +1595,44 @@ let pins = 0;
 console.log(`hairpins found on the climb: ${pins} (published ${climb.hairpins})`);
 
 // ---------------------------------------------------------------- height grids, pulled onto the road
+/**
+ * Fills the cells the first survey has no data for (past a regional border) from a second model.
+ * The two differ by a few metres, so near the seam the second is moved onto the first by the
+ * difference found along the edge, fading out over SEAM metres: no step in the ground.
+ */
+async function fillFrom(source, own, g) {
+  const SEAM = 400, B = 100;
+  const edge = [], holes = [];
+  for (let j = 0; j < g.h; j++) for (let i = 0; i < g.w; i++) {
+    const k = j * g.w + i;
+    if (!own[k]) { holes.push(k); continue; }
+    if ((i > 0 && !own[k - 1]) || (i < g.w - 1 && !own[k + 1]) || (j > 0 && !own[k - g.w]) || (j < g.h - 1 && !own[k + g.w])) edge.push(k);
+  }
+  const heights = (list) => roadHeights(source, list.map((k) => { const p = toLL(g.x0 + (k % g.w) * g.cell, g.z0 + Math.floor(k / g.w) * g.cell); return [p.lon, p.lat]; }), cache);
+  const ze = await heights(edge), zh = await heights(holes);
+  const hash = new Map();
+  edge.forEach((k, n) => {
+    if (!Number.isFinite(ze[n])) return;
+    const x = (k % g.w) * g.cell, z = Math.floor(k / g.w) * g.cell, at = `${Math.floor(x / B)},${Math.floor(z / B)}`;
+    if (!hash.has(at)) hash.set(at, []);
+    hash.get(at).push({ x, z, r: g.data[k] - ze[n] });
+  });
+  let filled = 0, off = 0;
+  for (const list of hash.values()) for (const e of list) off += e.r * e.r;
+  holes.forEach((k, n) => {
+    if (!Number.isFinite(zh[n])) return;
+    const x = (k % g.w) * g.cell, z = Math.floor(k / g.w) * g.cell, cx = Math.floor(x / B), cz = Math.floor(z / B);
+    let ws = 0, rs = 0, d2min = Infinity;
+    for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) for (const e of hash.get(`${cx + a},${cz + b}`) ?? []) {
+      const d2 = (e.x - x) ** 2 + (e.z - z) ** 2, wgt = 1 / (d2 + 25);
+      ws += wgt; rs += wgt * e.r; d2min = Math.min(d2min, d2);
+    }
+    const t = Math.min(1, Math.sqrt(d2min) / SEAM);
+    g.data[k] = zh[n] + (ws ? (rs / ws) * (1 - t * t * (3 - 2 * t)) : 0);
+    filled++;
+  });
+  console.log(`grid ${g.cell} m: ${((filled / (g.w * g.h)) * 100).toFixed(1)} % from ${source}, ${Math.sqrt(off / edge.length).toFixed(1)} m (rms) off along the seam before blending`);
+}
 async function grid(dem, km, cell, lidar) {
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (const p of line) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); }
@@ -1471,13 +1644,15 @@ async function grid(dem, km, cell, lidar) {
   if (lidar) {
     // The national model where it answers; the 30 m tiles fill any gap.
     let got = 0;
+    const own = Array.isArray(lidar) ? new Uint8Array(w * h) : null;
     for (let j = 0; j < h; j++) {
       const pts = [];
       for (let i = 0; i < w; i++) { const p = toLL(x0 + i * cell, z0 + j * cell); pts.push([p.lon, p.lat]); }
-      const z = await roadHeights(lidar, pts, cache);
-      for (let i = 0; i < w; i++) if (Number.isFinite(z[i])) { data[j * w + i] = z[i]; got++; }
+      const z = await roadHeights(Array.isArray(lidar) ? lidar[0] : lidar, pts, cache);
+      for (let i = 0; i < w; i++) if (Number.isFinite(z[i])) { data[j * w + i] = z[i]; got++; if (own) own[j * w + i] = 1; }
     }
-    console.log(`grid ${cell} m: ${((got / (w * h)) * 100).toFixed(1)} % from ${lidar}`);
+    console.log(`grid ${cell} m: ${((got / (w * h)) * 100).toFixed(1)} % from ${Array.isArray(lidar) ? lidar[0] : lidar}`);
+    if (own) await fillFrom(lidar[1], own, { x0, z0, cell, w, h, data });
   }
   return { x0, z0, cell, w, h, data };
 }
@@ -1493,7 +1668,9 @@ const coarse = await grid(demCoarse, COARSE_KM, 100);
     return (v[k] * (1 - a) + v[k + 1] * a) * (1 - b) + (v[k + fine.w] * (1 - a) + v[k + fine.w + 1] * a) * b;
   };
   const under = cfg.fine?.lidar ? line.map((p) => onGrid(p.x, p.z)) : demRoad;
-  for (let i = 0; i < line.length; i += 8) samples.push({ x: line[i].x, z: line[i].z, r: y[i] - under[i] });
+  // `realHill`: the survey has the hill over a tunnel and the bed under a bridge; both stay as they are.
+  const own = (i) => cfg.fine?.realHill && spans.some(([a, b]) => i > a + 14 && i < b - 14);
+  for (let i = 0; i < line.length; i += 8) if (!own(i)) samples.push({ x: line[i].x, z: line[i].z, r: y[i] - under[i] });
   for (let k = 0; back && k < back.pts.length; k += 8) samples.push({ x: back.pts[k].x, z: back.pts[k].z, r: back.y[k] - (cfg.fine?.lidar ? onGrid(back.pts[k].x, back.pts[k].z) : demAtXZ(back.pts[k].x, back.pts[k].z)) });
   const H = 100;
   const hash = new Map();
@@ -1516,6 +1693,13 @@ const coarse = await grid(demCoarse, COARSE_KM, 100);
         const d = Math.sqrt(dmin);
         const fade = d < 150 ? 1 : d > 600 ? 0 : 1 - ((d - 150) / 450) ** 2 * (3 - 2 * ((d - 150) / 450));
         g.data[j * g.w + i] += (rs / ws) * fade;
+      }
+    }
+    // A gallery's roof is not ground: the cells on it go down to the road.
+    if (cfg.fine?.realHill) for (const [a, b] of roofs) for (let k = a; k <= b; k += 2) {
+      const R = 8, p = line[k];
+      for (let j = Math.ceil((p.z - R - g.z0) / g.cell); j <= (p.z + R - g.z0) / g.cell; j++) for (let i = Math.ceil((p.x - R - g.x0) / g.cell); i <= (p.x + R - g.x0) / g.cell; i++) {
+        if (Math.hypot(g.x0 + i * g.cell - p.x, g.z0 + j * g.cell - p.z) <= R) g.data[j * g.w + i] = Math.min(g.data[j * g.w + i], y[k]);
       }
     }
   }
@@ -1948,7 +2132,8 @@ const track = {
     creditLine(places) +
     'Terrain: Terrain Tiles (SRTM, Copernicus EU-DEM). ' +
     (cfg.survey ? `Road heights and near ground: ${ROAD_HEIGHT_SOURCES[cfg.survey.source].credit}. ` : '') +
-    (cfg.lidar ? (cfg.lidar.source === 'ign-es' ? 'Road shape and near ground: MDT05 5 m, © Instituto Geográfico Nacional de España (CC BY 4.0). ' : `Road shape and near ground: ${ROAD_HEIGHT_SOURCES[cfg.lidar.source].credit}. `) : '') +
+    (cfg.lidar?.source === 'ign-es' ? 'Road shape and near ground: MDT05 5 m, © Instituto Geográfico Nacional de España (CC BY 4.0). ' : '') +
+    (cfg.lidar && cfg.lidar.source !== 'ign-es' ? `Road shape and near ground: ${[...new Set([cfg.lidar.source, ...[cfg.fine?.lidar ?? []].flat()])].map((s) => ROAD_HEIGHT_SOURCES[s].credit).join('; ')}. ` : '') +
     (cfg.lidarTail === 'veneto' ? `Near ground and the road outside the profile: ${ROAD_HEIGHT_SOURCES.veneto.credit}. ` : '') +
     (cfg.lidarTail === 'ign-es' ? 'Near ground and the road past the profile: MDT05 5 m, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
     (cfg.runIn === 'ign-es' ? 'Run-in heights: MDT05, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
@@ -1968,6 +2153,8 @@ const track = {
   // Surveyed heights keep the centimetre: 10 cm steps every 4 m would show as 2 % kinks.
   y: out5.map((p) => (cfg.survey ? Math.round(p.y * 100) / 100 : r1(p.y))),
   sec: out5.map((p) => p.sec),
+  // A real loop at the top: the road past the summit is still the way out (works.mjs reads it).
+  ...(back && cfg.loopTurn ? { turnAt } : {}),
   terrain: {
     file: `${cfg.id}.bin`,
     grids: [fine, coarse].map(({ x0, z0, cell, w, h }) => ({ x0, z0, cell, w, h })),

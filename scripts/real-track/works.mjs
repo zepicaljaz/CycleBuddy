@@ -47,6 +47,7 @@ const ROADS = {
   'monte-grappa-semonzo': ['data/osm/grappa-road.json'],
   'furka-oberwald': ['data/osm/furka-road.json'],
   'los-machucos-bustablado': ['data/osm/los-machucos-road.json'],
+  'fedaia-caprile': ['data/osm/fedaia-road.json'],
 };
 
 /**
@@ -54,8 +55,10 @@ const ROADS = {
  * Passo Giau: the road from Selva di Cadore has "29 tornanti e 3 gallerie per la protezione
  * dalle valanghe" (https://it.wikipedia.org/wiki/Passo_Giau); "three short avalanche galleries"
  * (https://pjammcycling.com/climb/276.Passo%20Giau%20South).
+ * Passo Fedaia: OSM has the "Galleria Malga Ciapela" as `covered=yes`; street-level photos show a
+ * concrete roof on pillars, open to the valley (left going up).
  */
-const GALLERIES = new Set([66363692, 66363702, 66363704]);
+const GALLERIES = new Set([66363692, 66363702, 66363704, 255459636]);
 
 /**
  * Bridges whose height over the valley floor and arch span are published. The 25 m terrain grid
@@ -135,9 +138,12 @@ async function overpass(q) {
 
 const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 
-/** The way up: track points before the first point of section 2 (the turn at the top). */
+/**
+ * The way up: track points before the first point of section 2 (the turn at the top). Where the ride
+ * goes on past the summit to a real loop (`turnAt`), the way out to its turn as well.
+ */
 function upLine(track) {
-  const end = track.sec.indexOf(2);
+  const end = track.turnAt ?? track.sec.indexOf(2);
   const n = end > 1 ? end : track.x.length;
   const along = [0];
   for (let i = 1; i < n; i++) along.push(along[i - 1] + Math.hypot(track.x[i] - track.x[i - 1], track.z[i] - track.z[i - 1]));

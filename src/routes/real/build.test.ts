@@ -57,6 +57,7 @@ describe('real road climbs', () => {
       'bola-del-mundo-navacerrada',
       'bonette-jausiers',
       'covadonga-cangas',
+      'fedaia-caprile',
       'furka-oberwald',
       'galibier-valloire',
       'gamoniteiro-pola-de-lena',

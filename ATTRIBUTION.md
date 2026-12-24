@@ -44,6 +44,12 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   ground within 2 km of the road from LiDAR HD (gaps from RGE ALTI), and the outline of the
   summit platform and the line round it from BD ORTHO: © IGN, Licence Ouverte 2.0. Kilometre
   gradients read from the 2025 stage chart on cyclingstage.com, checked against cols-cyclisme.com.
+- **Passo Fedaia** (`tracks/fedaia-caprile.json`, its `.bin`, `objects/fedaia-caprile.json`): the road,
+  rivers, lake, car parks, towns, huts, tunnels, gallery, bridges, guard rails, ski lifts and power
+  lines, © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*fedaia*`). The road's shape
+  within each published 500 m and the ground within 3 km of the road from the DTM LIDAR 5M,
+  © Regione del Veneto (idt2.regione.veneto.it), IODL 2.0; west of the regional border on the pass
+  from TINITALY 1.1, INGV (https://doi.org/10.13127/tinitaly/1.1), CC BY 4.0. Profile read from the CyclingCols chart.
 - **Alto del Gamoniteiro** (`tracks/gamoniteiro-pola-de-lena.json`, its `.bin`): the road's
   shape within each published kilometre and the ground within 2 km of the road from MDT05 5 m,
   © Instituto Geográfico Nacional de España (CNIG), CC BY 4.0. Profile read from the

@@ -36,6 +36,7 @@ const ROADS = [
   'loze-brides-les-bains',
   'bola-del-mundo-navacerrada',
   'zoncolan-ovaro',
+  'fedaia-caprile',
   'mangart-log-pod-mangartom',
   'bonette-jausiers',
   'hautacam-ayros-arbouix',

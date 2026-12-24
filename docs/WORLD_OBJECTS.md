@@ -115,7 +115,7 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
 
 - Real roads only, where OSM maps them (`aerialway`): cable cars, gondolas, chairlifts and drag
   lifts (platter, T-bar, rope tow) within 2.2 km. Magic carpets, goods ropeways and zip lines
-  are left out. So far Zoncolan's, Loze's and Hautacam's files have them; another road gets its lifts when its
+  are left out. So far Zoncolan's, Loze's, Hautacam's and Fedaia's files have them; another road gets its lifts when its
   objects are re-fetched (`objects.mjs <id> --fetch`).
 - A tower on every mapped `aerialway=pylon`, a station at each end (drag lifts: a short tower),
   a station building under the rope where a line has a middle station.

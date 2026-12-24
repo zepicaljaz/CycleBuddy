@@ -46,6 +46,9 @@ describe('tunnels, galleries, bridges and toll booths on the real roads', () => 
     expect(byId.get('hautacam-ayros-arbouix')!.works.filter((w) => w.kind === 'bridge').map((w) => w.length)).toEqual([16, 14]);
     // The second is not tagged in OSM (works.mjs EXTRA).
     expect(tunnels('monte-grappa-semonzo')).toEqual([23, 27]);
+    // Fedaia: beside the Sottoguda gorge and behind the pass; its long gallery is `covered=yes` in OSM.
+    expect(tunnels('fedaia-caprile')).toEqual([258, 21]);
+    expect(byId.get('fedaia-caprile')!.works.filter((w) => w.kind === 'gallery').map((w) => w.length)).toEqual([273]);
     // OSM tags one on Sa Calobra, but the road there is open (NOT_TUNNELS).
     expect(tunnels('sa-calobra')).toEqual([]);
     // La Bonette: no tunnel, five bridges over the Ubaye, the Pont des Mâts gorge and the Abriès streams.

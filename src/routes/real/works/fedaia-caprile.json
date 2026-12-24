@@ -1,0 +1,97 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 368.6,
+   "to": 405.7,
+   "osm": [
+    26842174
+   ],
+   "length": 37
+  },
+  {
+   "kind": "bridge",
+   "from": 1082.1,
+   "to": 1112.2,
+   "osm": [
+    255463212
+   ],
+   "length": 30
+  },
+  {
+   "kind": "bridge",
+   "from": 5354.6,
+   "to": 5378,
+   "osm": [
+    255396468
+   ],
+   "name": "Via Pian",
+   "length": 23
+  },
+  {
+   "kind": "bridge",
+   "from": 7022.8,
+   "to": 7065,
+   "osm": [
+    26842176
+   ],
+   "length": 42
+  },
+  {
+   "kind": "tunnel",
+   "from": 7065,
+   "to": 7323.1,
+   "osm": [
+    26842175
+   ],
+   "length": 258
+  },
+  {
+   "kind": "bridge",
+   "from": 7535.4,
+   "to": 7590.2,
+   "osm": [
+    235300336
+   ],
+   "length": 55
+  },
+  {
+   "kind": "gallery",
+   "from": 8017.6,
+   "to": 8290.7,
+   "osm": [
+    255459636
+   ],
+   "name": "Galleria Malga Ciapela",
+   "length": 273
+  },
+  {
+   "kind": "bridge",
+   "from": 11641,
+   "to": 11651.5,
+   "osm": [
+    291100340
+   ],
+   "length": 11
+  },
+  {
+   "kind": "bridge",
+   "from": 11975,
+   "to": 12019.4,
+   "osm": [
+    368606773
+   ],
+   "length": 44
+  },
+  {
+   "kind": "tunnel",
+   "from": 14011.9,
+   "to": 14032.4,
+   "osm": [
+    170572168
+   ],
+   "length": 21
+  }
+ ]
+}

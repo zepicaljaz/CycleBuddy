@@ -283,7 +283,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     group.add(furniture.group);
     group.add(buildArches(route, field));
     // No crowd barriers where the summit is a narrow rock cutting.
-    if (!crags) group.add(buildCrowds(route, junctions));
+    if (!crags) group.add(buildCrowds(route, junctions, field));
   }
   group.add(buildMappedPlaces(route, field, site));
   const antenna = ventouxAntennaGroup(route, field);
@@ -1123,7 +1123,7 @@ export interface Spectator {
 }
 
 /** Small summit rails, open where a road joins. Spectators and flags are added only for a hill-climb race. */
-function buildCrowds(route: Route, junctions: Junction[]): THREE.Group {
+function buildCrowds(route: Route, junctions: Junction[], field: TerrainField): THREE.Group {
   const rails: { x: number; y: number; z: number; yaw: number; color: number }[] = [];
 
   for (const climb of route.climbs) {
@@ -1133,6 +1133,8 @@ function buildCrowds(route: Route, junctions: Junction[]): THREE.Group {
         const idx = Math.floor(route.wrap(climb.end - d) / ROUTE_DS) % route.count;
         if (nearJunction(junctions, idx, side, 1)) continue;
         const p = placeOnRoute(route, idx, side * (ROAD_HALF_WIDTH + 0.95));
+        // Open where the ride comes back onto its own road (Fedaia's loop joins below the summit).
+        if (field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.3) continue;
         rails.push({
           x: p.x,
           y: route.y[idx],

@@ -632,5 +632,53 @@
    "z": 1292,
    "road": 11.7
   }
+ ],
+ "fedaia-caprile": [
+  {
+   "kind": "hut",
+   "name": "Baita Sole",
+   "osm": "node/540198497",
+   "lat": 46.4333311,
+   "lon": 11.9074702,
+   "x": -1816.6,
+   "z": 356,
+   "road": 108.9
+  },
+  {
+   "kind": "hut",
+   "name": "Baita Dovich Albergo & Ristorante",
+   "osm": "node/11973795771",
+   "lat": 46.4370732,
+   "lon": 11.9088081,
+   "x": -1714.1,
+   "z": -60.1,
+   "road": 20.9
+  },
+  {
+   "kind": "hut",
+   "name": "Rifugio Fedaia",
+   "osm": "way/199519388",
+   "lat": 46.4535419,
+   "lon": 11.8878969,
+   "length": 31.2,
+   "width": 16.3,
+   "angle": 1.309,
+   "x": -3316.5,
+   "z": -1891.3,
+   "road": 26.5
+  },
+  {
+   "kind": "hut",
+   "name": "Rifugio Capanna Bill",
+   "osm": "way/199519406",
+   "lat": 46.4513367,
+   "lon": 11.9036722,
+   "length": 26.9,
+   "width": 18.5,
+   "angle": -0.188,
+   "x": -2107.6,
+   "z": -1646.1,
+   "road": 35.3
+  }
  ]
 }

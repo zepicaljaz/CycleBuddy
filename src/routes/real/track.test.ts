@@ -46,6 +46,7 @@ describe('timed start lines on the real roads', () => {
     ['zoncolan-ovaro', 0],
     ['hautacam-ayros-arbouix', 0],
     ['monte-grappa-semonzo', 0],
+    ['fedaia-caprile', 500],
     ['mangart-log-pod-mangartom', 0],
     ['covadonga-cangas', 5000],
     ['mortirolo-mazzo', 0],
@@ -1950,6 +1951,51 @@ describe('Monte Zoncolan from Ovaro on its real road', () => {
       tightest = Math.min(tightest, (Math.hypot(b.x - a.x, b.z - a.z) * Math.hypot(c.x - b.x, c.z - b.z) * Math.hypot(a.x - c.x, a.z - c.z)) / (2 * cross));
     }
     expect(tightest).toBeGreaterThan(8);
+  });
+});
+
+describe('Passo Fedaia from Caprile on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('fedaia-caprile')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published length, start, summit and gain', () => {
+    expect(Math.abs(climb.length - 14000)).toBeLessThan(60);
+    expect(climb.startElevation).toBeCloseTo(1002, 0);
+    expect(climb.summitElevation).toBeCloseTo(2057, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(25);
+  });
+
+  it('holds the published height at every 500 m, under 16 %', () => {
+    const chart = [1002, 1009, 1040, 1082, 1126, 1150, 1171, 1200, 1208, 1218, 1235, 1258, 1301, 1343, 1381, 1411, 1430, 1451, 1501, 1557, 1614, 1670, 1731, 1797, 1842, 1896, 1948, 2005, 2057];
+    chart.forEach((h, k) => expect(Math.abs(route.elevationAt(climb.start + (climb.length * k) / 28) - h), `${k / 2} km`).toBeLessThan(2));
+    expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.16);
+    // The straight wall above Malga Ciapela.
+    expect((route.elevationAt(climb.start + 12000) - route.elevationAt(climb.start + 9000)) / 3000).toBeGreaterThan(0.108);
+  });
+
+  it('has its villages, two tunnels, the gallery and only the two rivers', () => {
+    expect(def.towns?.map((t) => t.name)).toEqual(['Caprile', 'Savinèr di Laste', 'Rocca Pietore', 'Col di Rocca', 'Bosco Verde', 'Pian', 'Sottoguda', 'Malga Ciapela']);
+    expect(def.works?.filter((w) => w.kind === 'tunnel')).toHaveLength(2);
+    expect(def.works?.filter((w) => w.kind === 'gallery')).toHaveLength(1);
+    const places = def.track!.places!;
+    expect(places.lakes.map((l) => l.name)).toEqual(['Lago di Fedaia']);
+    for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+  });
+
+  it('turns on the real loop at the top: out through the short tunnel, back on the old road beside it', () => {
+    const tunnel = def.works!.filter((w) => w.kind === 'tunnel')[1];
+    expect(tunnel.from).toBeGreaterThan(climb.end);
+    // The way back passes the tunnel on the outside, not through it.
+    const mid = route.sample((tunnel.from + tunnel.to) / 2);
+    let near = Infinity;
+    for (let s = tunnel.to + 100; s < tunnel.to + 400; s += 4) {
+      const p = route.sample(s);
+      near = Math.min(near, Math.hypot(p.x - mid.x, p.z - mid.z));
+    }
+    expect(near).toBeGreaterThan(15);
+    expect(near).toBeLessThan(60);
   });
 });
 

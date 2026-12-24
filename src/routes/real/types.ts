@@ -84,6 +84,7 @@ export interface RealClimb {
   cliffProps?: boolean;
   scrubSpans?: [number, number][];
   bushTint?: number;
+  closedTurf?: boolean;
   fixes?: RoadFixes;
   underpassArch?: boolean;
   roadside?: RoadsideRun[];

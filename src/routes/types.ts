@@ -137,6 +137,8 @@ export interface SceneryDef {
   scrubSpans?: [number, number][];
   /** How far bushes take the colour of the ground under them, 0..1. Default 0.6. */
   bushTint?: number;
+  /** Rock knolls break through the turf only from 150 m above the treeline, not from just below it (Passo Fedaia; goes with `turfSlopes`). */
+  closedTurf?: boolean;
   /** Set places that differ from what the rules build. */
   fixes?: RoadFixes;
   /** A road passing under its own bridge goes through a masonry arch. */
@@ -367,6 +369,8 @@ export interface TrackDef {
    * and back down. Section 2 is then ordinary road, not the way back.
    */
   loop?: boolean;
+  /** Where the way out ends and the turn at the top begins (point index), when it lies past the summit (Passo Fedaia). */
+  turnAt?: number;
 }
 
 /** A built structure on the road. */

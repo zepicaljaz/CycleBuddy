@@ -1392,5 +1392,207 @@
    "https://cyclingweekly.com/news/racing/vuelta-a-espana/everything-need-know-los-machucos-monster-summit-finish-vuelta-espana-stage-13-436765"
   ],
   "maxGradeNote": "The road sign on the climb says 28 %; the altimetrias chart prints 27 % as its steepest ramp"
+ },
+ {
+  "id": "fedaia-caprile",
+  "name": "Passo Fedaia",
+  "treeline": 2000,
+  "snowline": 3000,
+  "biome": "limestone",
+  "rockTone": "pale",
+  "trees": {
+   "conifers": [
+    "spruce_a",
+    "spruce_b",
+    "larch"
+   ]
+  },
+  "sceneryNote": "Treeline measured, not published: the forest of the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 3 km of the road) ends at about 2,000 m (90 % of forest cells below 1,930 m, 95 % below 2,000 m). Rock: the Marmolada is not true dolomite but mostly very compact grey limestone from coral reefs, the calcare della Marmolada, with volcanic material in it https://it.wikipedia.org/wiki/Marmolada ; pale tone, as on Giau and Tre Cime. Trees: Norway spruce is the most widespread forest of the Alps above about 1,000 m https://static.provinz.bz.it/natur-raum/lebensraume/9410it.pdf , larch reaches higher https://static.provinz.bz.it/natur-raum/lebensraume/9420it.pdf (South Tyrol habitat sheets, next door; no source for this valley alone was found); street-level images of the road show both. Land cover wins over these.",
+  "side": "Caprile",
+  "country": "Italy",
+  "region": "Veneto (Belluno, Dolomites)",
+  "lengthKm": 14,
+  "startElevation": 1002,
+  "summitElevation": 2057,
+  "gain": 1055,
+  "avgGrade": 7.5,
+  "maxGrade": 13.2,
+  "hairpins": 13,
+  "hairpinsKnown": false,
+  "kmGrades": [
+   3.8,
+   8.6,
+   4.5,
+   3.7,
+   2.7,
+   6.6,
+   8,
+   4.9,
+   7.1,
+   11.3,
+   11.7,
+   11.1,
+   10.6,
+   10.9
+  ],
+  "lastKmLength": 1,
+  "timedFromKm": 0.5,
+  "description": "From Caprile the road follows the Pettorina up through Rocca Pietore and past Sottoguda, crosses the stream straight into a tunnel beside the gorge and comes out at Malga Ciapela. Then it turns right and hardly bends for 3 km at 11-13 %, under the Marmolada, and a last run of hairpins climbs to the pass at 2,057 m, beside Lago di Fedaia.",
+  "famousFor": "The long straight wall above Malga Ciapela, a decider at the Giro",
+  "sources": [
+   "https://www.cyclingcols.com/col/fedaia",
+   "https://cyclingcols.b-cdn.net/profiles/FedaiaE.gif",
+   "https://www.salite.ch/004803.asp",
+   "https://cyclingup.eu/english/Italy_Alps/Passo_Fedaia-east.php"
+  ],
+  "maxGradeNote": "steepest 500 m section in the source profile (1,731 to 1,797 m); its steepest short ramp is marked 15 %, and up to 18 % is widely quoted (https://road.cc/content/news/148296-video-mike-cotty-back-dolomites-passo-fedaia)",
+  "roadside": [
+   {
+    "from": 1440,
+    "to": 1640,
+    "kind": "stone",
+    "side": 1,
+    "note": "rubble wall under the bank, street-level images"
+   },
+   {
+    "from": 11340,
+    "to": 11420,
+    "kind": "metal",
+    "side": 1,
+    "note": "OpenStreetMap"
+   },
+   {
+    "from": 11430,
+    "to": 11530,
+    "kind": "metal",
+    "side": -1,
+    "note": "OpenStreetMap"
+   },
+   {
+    "from": 11510,
+    "to": 11570,
+    "kind": "metal",
+    "side": 1,
+    "note": "OpenStreetMap"
+   },
+   {
+    "from": 11570,
+    "to": 11660,
+    "kind": "stone",
+    "side": 1,
+    "note": "wall, OpenStreetMap and street-level images"
+   },
+   {
+    "from": 11620,
+    "to": 11730,
+    "kind": "metal",
+    "side": -1,
+    "note": "OpenStreetMap"
+   },
+   {
+    "from": 11670,
+    "to": 11820,
+    "kind": "metal",
+    "side": 1,
+    "note": "OpenStreetMap"
+   },
+   {
+    "from": 11820,
+    "to": 11970,
+    "kind": "stone",
+    "side": 1,
+    "note": "wall, OpenStreetMap and street-level images"
+   },
+   {
+    "from": 11900,
+    "to": 12160,
+    "kind": "metal",
+    "side": -1,
+    "note": "OpenStreetMap"
+   },
+   {
+    "from": 12700,
+    "to": 12950,
+    "kind": "stone",
+    "side": 1,
+    "note": "low white wall, street-level images"
+   },
+   {
+    "from": 13350,
+    "to": 13600,
+    "kind": "stone",
+    "side": 1,
+    "note": "low white wall, street-level images"
+   },
+   {
+    "from": 850,
+    "to": 1010,
+    "kind": "metal",
+    "side": 0,
+    "note": "street-level images"
+   },
+   {
+    "from": 1400,
+    "to": 1650,
+    "kind": "metal",
+    "side": -1,
+    "note": "street-level images"
+   },
+   {
+    "from": 2650,
+    "to": 3150,
+    "kind": "metal",
+    "side": -1,
+    "note": "street-level images"
+   },
+   {
+    "from": 7330,
+    "to": 7600,
+    "kind": "metal",
+    "side": -1,
+    "note": "street-level images"
+   },
+   {
+    "from": 7850,
+    "to": 8010,
+    "kind": "metal",
+    "side": -1,
+    "note": "street-level images"
+   },
+   {
+    "from": 11130,
+    "to": 11300,
+    "kind": "metal",
+    "side": 0,
+    "note": "street-level images"
+   },
+   {
+    "from": 13350,
+    "to": 13600,
+    "kind": "metal",
+    "side": -1,
+    "note": "street-level images"
+   },
+   {
+    "from": 300,
+    "to": 13800,
+    "kind": "metal",
+    "side": 0,
+    "valley": true,
+    "note": "steel guard rail where the ground falls away; seen at every such spot checked on street-level images, the stretches between are assumed"
+   }
+  ],
+  "fixes": {
+   "noWalls": [
+    {
+     "from": 13340,
+     "to": 13620,
+     "side": 1,
+     "note": "only a low white wall on the real road, street-level images"
+    }
+   ]
+  },
+  "turfSlopes": true,
+  "closedTurf": true
  }
 ]

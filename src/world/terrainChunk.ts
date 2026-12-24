@@ -563,7 +563,7 @@ export class ChunkBuilder {
     // the soil is thin, more of them on convex ground.
     if (!wood) {
       const knoll = smoothstep(0.6, 0.82, n.fbm(cx / 90 + 31, cz / 90 - 17, 2) * 0.5 + 0.5 + Math.max(0, -shape.curv) * 0.8);
-      high *= 1 - 0.7 * knoll * smoothstep(tl - 50, tl + 400, cy);
+      high *= 1 - 0.7 * knoll * (sc.closedTurf ? smoothstep(tl + 150, tl + 500, cy) : smoothstep(tl - 50, tl + 400, cy));
     }
     // Lower down (valley and forest belt) vegetation holds on steeper ground.
     // A road with turfSlopes (grazed limestone pasture) keeps its turf as steep as a wood, at any height.
@@ -725,7 +725,8 @@ export class ChunkBuilder {
       if (cy < sc.waterLevel - 1.5) mix(col, pal.seabed, smoothstep(sc.waterLevel - 1.5, sc.waterLevel - 6, cy), col);
     }
     const d = this.field.roadDistance(cx, cz);
-    if (d < ROAD_HALF_WIDTH + 3.5) {
+    // The hillside over a tunnel or on a gallery's roof is not the road's verge.
+    if (d < ROAD_HALF_WIDTH + 3.5 && !(cy > this.field.roofedRoad(cx, cz) + 3)) {
       // Not between the legs of a hairpin. There the bank rises or falls within a few
       // metres of the asphalt, and the tan, blended across flat-shaded faces several metres
       // wide, read as a see-through road with the hillside under it (Vršič, Nov 2026). The

@@ -23,11 +23,16 @@
 //   swiss-05, swiss-2  swisstopo swissALTI3D (0.5 m and 2 m), GeoTIFF tiles of 1 km in LV95 from
 //           the federal STAC service, cached in data/dem-cache/swissalti3d. Free also for
 //           commercial use, source reference mandatory ("©swisstopo").
+//   veneto-it  the same survey, by the list of tiles in data/veneto-lidar5-tiles.json (Passo Fedaia).
+//           It stops at the regional border.
+//   tinitaly  TINITALY 1.1 (10 m, all Italy, INGV), WCS 2.0, tiles. CC BY 4.0. For the far side of a
+//           regional border that a finer regional survey stops at.
 //
 // roadHeights(provider, pts) → Float64Array of metres (NaN where the model has no data) for
 // pts = [[lon, lat], ...].
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 
 const UA = { 'User-Agent': 'route-research/1.0' };
@@ -286,7 +291,9 @@ function wcsTiff(key, url, coverage, T = 0.005) {
       const b = fs.readFileSync(file);
       const tif = await fromArrayBuffer(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
       const im = await tif.getImage();
-      const [ox, oy] = im.getOrigin(), [rx, ry] = im.getResolution();
+      const [ox, oy] = im.getOrigin(), [rx, res] = im.getResolution();
+      // TINITALY's server gives the row step without its sign; the origin says which end row 0 is.
+      const ry = oy > (ty + 0.5) * T ? -Math.abs(res) : Math.abs(res);
       const g = { w: im.getWidth(), h: im.getHeight(), ox, oy, rx, ry, nodata: im.getGDALNoData(), v: (await im.readRasters())[0] };
       tiles.set(k, g);
       return g;
@@ -514,11 +521,68 @@ function ignWms(key, layer) {
   };
 }
 
+// The same survey as `veneto`, by the list of tiles in data/veneto-lidar5-tiles.json. `veneto` looks a
+// tile up by one point of it, which finds nothing on most of the tiles round Passo Fedaia.
+const venetoIndexTiles = new Map();
+async function venetoIt(pts, cacheDir) {
+  const dir = path.join(cacheDir, 'veneto-lidar5');
+  fs.mkdirSync(dir, { recursive: true });
+  const index = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../data/veneto-lidar5-tiles.json');
+  const { tiles } = JSON.parse(fs.readFileSync(index, 'utf8'));
+  const load = async ([id, name]) => {
+    if (venetoIndexTiles.has(name)) return venetoIndexTiles.get(name);
+    const file = path.join(dir, `${name}.asc`);
+    if (!fs.existsSync(file)) {
+      let asc = null;
+      for (let k = 0; k < 6 && !asc; k++) {
+        try {
+          const r = await fetch(`https://idt2.regione.veneto.it/idt/download/layerDownload/downloadDtmLidar5?dataDtmLidarId=${id}`, { headers: UA });
+          const text = r.ok ? unzipOne(Buffer.from(await r.arrayBuffer())) : '';
+          if (text.toLowerCase().startsWith('ncols')) asc = text;
+        } catch { /* retry */ }
+        if (!asc) await wait(2000 + 2000 * k);
+      }
+      if (!asc) throw new Error(`Veneto tile ${name} did not download; try again later`);
+      fs.writeFileSync(file, asc);
+    }
+    const text = fs.readFileSync(file, 'latin1');
+    const head = {};
+    let at = 0;
+    for (let k = 0; k < 6; k++) { const nl = text.indexOf('\n', at); const [a, b] = text.slice(at, nl).trim().split(/\s+/); head[a.toLowerCase()] = +b; at = nl + 1; }
+    const v = Float32Array.from(text.slice(at).trim().split(/\s+/), Number), cs = head.cellsize;
+    if (v.length !== head.ncols * head.nrows) throw new Error(`${name}: ${v.length} of ${head.ncols * head.nrows} values`);
+    for (let i = 0; i < v.length; i++) if (v[i] === head.nodata_value || v[i] < -1000) v[i] = NaN;
+    const g = { w: head.ncols, h: head.nrows, cs, v, e0: head.xllcenter ?? head.xllcorner + cs / 2, n1: (head.yllcenter ?? head.yllcorner + cs / 2) + (head.nrows - 1) * cs };
+    venetoIndexTiles.set(name, g);
+    return g;
+  };
+  const out = new Float64Array(pts.length).fill(NaN);
+  for (let i = 0; i < pts.length; i++) {
+    const [lon, lat] = pts[i];
+    let p = null;
+    for (const tile of tiles) {
+      if (lon < tile[2] - 1e-4 || lon > tile[4] + 1e-4 || lat < tile[3] - 1e-4 || lat > tile[5] + 1e-4) continue;
+      const g = await load(tile);
+      p ??= toFuso12(lon, lat);
+      const fx = (p.e - g.e0) / g.cs, fy = (g.n1 - p.n) / g.cs;
+      // Half a cell past the outer cell centres still belongs to the tile (else every seam is a gap).
+      if (fx < -0.6 || fy < -0.6 || fx > g.w - 0.4 || fy > g.h - 0.4) continue;
+      const c = Math.max(0, Math.min(g.w - 2, Math.floor(fx))), r = Math.max(0, Math.min(g.h - 2, Math.floor(fy)));
+      const tx = Math.max(0, Math.min(1, fx - c)), ty = Math.max(0, Math.min(1, fy - r)), k = r * g.w + c;
+      const z = (g.v[k] * (1 - tx) + g.v[k + 1] * tx) * (1 - ty) + (g.v[k + g.w] * (1 - tx) + g.v[k + g.w + 1] * tx) * ty;
+      if (Number.isFinite(z)) { out[i] = z; break; }
+    }
+  }
+  return out;
+}
+
 export const ROAD_HEIGHT_SOURCES = {
+  'veneto-it': { name: 'Regione del Veneto DTM LIDAR 5M', credit: 'DTM LIDAR 5M © Regione del Veneto (IODL 2.0)', get: venetoIt, cache: 'tiles' },
   'lidarhd-fr': { name: 'IGN LiDAR HD terrain model', credit: 'LiDAR HD © IGN (Licence Ouverte 2.0)', get: ignWms('lidarhd-fr', 'IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93'), cache: 'tiles' },
   'rgealti-fr': { name: 'IGN RGE ALTI', credit: 'RGE ALTI © IGN (Licence Ouverte 2.0)', get: ignWms('rgealti-fr', 'ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES'), cache: 'tiles' },
   'swiss-05': { name: 'swissALTI3D 0.5 m', credit: 'swissALTI3D ©swisstopo', get: swissAlti(0.5), cache: 'tiles' },
   'swiss-2': { name: 'swissALTI3D 2 m', credit: 'swissALTI3D ©swisstopo', get: swissAlti(2), cache: 'tiles' },
+  'tinitaly': { name: 'TINITALY 1.1 (10 m)', credit: 'TINITALY 1.1, INGV (CC BY 4.0)', get: wcsTiff('tinitaly', 'https://tinitaly.pi.ingv.it/TINItaly_1_1/wcs', 'TINItaly_1_1__tinitaly_dem', 0.02), cache: 'tiles' },
   'vic-10m': { name: 'Vicmap Elevation 10 m DEM', credit: 'Vicmap Elevation © State of Victoria (CC BY 4.0)', get: lercTiles('vic-10m', 'https://tiles-ap1.arcgis.com/P744lA0wf4LlBZ84/arcgis/rest/services/Vicmap_10m_DEM/ImageServer'), cache: 'tiles' },
   'wal-be': { name: 'SPW Wallonia lidar DTM 2021-2022 (0.5 m)', credit: 'Relief de la Wallonie, MNT 2021-2022 © SPW (CC BY 4.0)', get: mapServerIdentify('https://geoservices.wallonie.be/arcgis/rest/services/RELIEF/WALLONIE_MNT_2021_2022/MapServer'), cache: 'points' },
   'ahn-nl': { name: 'AHN DTM 0.5 m', credit: 'AHN, Rijkswaterstaat (CC0)', get: wcsTiff('ahn-nl', 'https://service.pdok.nl/rws/ahn/wcs/v1_0', 'dtm_05m'), cache: 'tiles' },
