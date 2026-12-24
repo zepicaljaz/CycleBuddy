@@ -172,9 +172,20 @@ for (const [id, file] of ids) {
   }
   const { toXZ, toLL } = projection(track.origin.lat, track.origin.lon);
   const line = upLine(track);
+  // A Spanish road whose villages OpenStreetMap has not mapped: every building from the land
+  // registry instead (catastro.mjs). Ruins and plots under 20 m² are not houses.
+  const registry = path.join(ROOT, `data/catastro/${id}.json`);
+  const fromRegistry = fs.existsSync(registry);
+  const registered = () => JSON.parse(fs.readFileSync(registry, 'utf8')).buildings.map((b) => {
+    const p = b.outline.map(([lat, lon]) => toXZ({ lat, lon }));
+    let area = 0;
+    for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; area += p[i].x * q.z - q.x * p[i].z; }
+    const mean = (k) => b.outline.reduce((a, q) => a + q[k], 0) / b.outline.length;
+    return [+mean(0).toFixed(6), +mean(1).toFixed(6), b.condition === 'ruin' ? 'ruins' : Math.abs(area) < 40 ? 'shed' : 'yes'];
+  });
   const cache = path.join(ROOT, `data/osm/buildings-${id}.json`);
   // A town added since the last fetch is fetched on its own; --fetch asks again for all.
-  const cached = !fetchAgain && fs.existsSync(cache) ? JSON.parse(fs.readFileSync(cache, 'utf8')) : null;
+  const cached = fromRegistry ? { towns: Object.fromEntries(towns.map((t) => [t.name, { buildings: registered() }])) } : !fetchAgain && fs.existsSync(cache) ? JSON.parse(fs.readFileSync(cache, 'utf8')) : null;
   const missing = cached ? towns.filter((t) => !cached.towns[t.name]) : towns;
   if (missing.length) {
     const raw = cached ?? { source: 'Buildings © OpenStreetMap contributors (ODbL), via Overpass. Centre and building=* value; only those within ' + BACK_M + ' m of the road.', towns: {} };
@@ -207,8 +218,8 @@ for (const [id, file] of ids) {
     }
     fs.writeFileSync(cache, JSON.stringify(raw) + '\n');
   }
-  const raw = JSON.parse(fs.readFileSync(cache, 'utf8'));
-  const result = { source: 'Buildings © OpenStreetMap contributors (ODbL); raw answers in data/osm/buildings-' + id + '.json.', towns: [] };
+  const raw = fromRegistry ? cached : JSON.parse(fs.readFileSync(cache, 'utf8'));
+  const result = { source: fromRegistry ? `Buildings © Dirección General del Catastro (Spain); outlines in data/catastro/${id}.json.` : 'Buildings © OpenStreetMap contributors (ODbL); raw answers in data/osm/buildings-' + id + '.json.', towns: [] };
   const taken = new Set();
   const sorted = [...towns].sort((p, q) => p.fromM - q.fromM);
   for (const town of towns) {

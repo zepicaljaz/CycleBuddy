@@ -242,10 +242,11 @@ export function realRoadDifficulty(c: RealClimb): Difficulty {
   return difficultyFor(c.summitElevation - c.startElevation);
 }
 
-/** The climb on a road whose section 1 is its published profile, timed from `timedFromKm` along it. */
+/** The climb on a road whose section 1 is its published profile, timed from `timedFromKm` to `timedToKm` along it. */
 function climbOnProfile(c: RealClimb): ClimbDef {
   const def: ClimbDef = { id: c.id, name: c.name, inspiredBy: `From ${c.side} · ${c.country}`, fromSection: 1, toSection: 1 };
   if (c.timedFromKm) def.startFrac = c.timedFromKm / c.lengthKm;
+  if (c.timedToKm) def.endFrac = c.timedToKm / c.lengthKm;
   return def;
 }
 
@@ -320,6 +321,10 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
       tightVerge: c.tightVerge,
       naturalBanks: c.naturalBanks,
       railOverDrops: c.railOverDrops,
+      lane: c.lane,
+      concrete: c.concrete,
+      cattleGrids: c.cattleGrids,
+      roadBlocks: c.roadBlocks,
       cliffProps: c.cliffProps,
       scrubSpans: c.scrubSpans,
       bushTint: c.bushTint,
@@ -327,6 +332,7 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
       underpassArch: c.underpassArch,
       trees: c.trees,
     },
+    ...(c.spurs === false ? { sideRoads: [] } : {}),
     towns: places.map((place) => {
       // The real extent and houses from OpenStreetMap, when the road has them.
       const real = REAL_TOWNS.get(c.id)?.towns.find((r) => r.name === place.name);

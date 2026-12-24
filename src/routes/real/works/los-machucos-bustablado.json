@@ -1,0 +1,25 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 161.8,
+   "to": 174.1,
+   "osm": [
+    406041155
+   ],
+   "name": "Arredondo-Bustablado",
+   "length": 12
+  },
+  {
+   "kind": "bridge",
+   "from": 1079.5,
+   "to": 1090.6,
+   "osm": [
+    83629397
+   ],
+   "name": "Camino de Los Machucos",
+   "length": 11
+  }
+ ]
+}

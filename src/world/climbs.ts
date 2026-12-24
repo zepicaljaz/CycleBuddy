@@ -473,6 +473,8 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
 
   // A bridge has parapets and a tunnel its walls: no stone blocks on them.
   if (route.work) for (let i = 0; i < route.count; i++) if (route.work[i]) walls[0][i] = walls[1][i] = 0;
+  // A road without them (a farm lane has a wooden fence or nothing at all).
+  if (route.def.scenery.roadBlocks === false) for (const w of walls) w.fill(0);
   // Nor across a side road coming in (a real route's junction mouths).
   for (const side of [0, 1] as const) {
     const lateral = (side ? 1 : -1) * (H + 0.75);

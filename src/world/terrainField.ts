@@ -1,9 +1,9 @@
-import { ROUTE_DS } from '../routes/route';
+import { ROAD_HALF, ROUTE_DS } from '../routes/route';
 import { lerp, smoothstep } from '../util/math';
 import { Noise2D } from '../util/noise';
 import type { CoverGrid, DemGrid, MapPolygon, SceneryDef, TrackPlaces } from '../routes/types';
 
-export const ROAD_HALF_WIDTH = 3.8;
+export const ROAD_HALF_WIDTH = ROAD_HALF;
 
 /** Plain-data description of a route, so the field can be rebuilt inside a worker. */
 export interface FieldInput {
@@ -266,6 +266,10 @@ const PAIR_MIN_RISE = 2.5;
 const PAIR_FADE_RISE = 1.5;
 /** Where the 0.9 wedges of every carriageway start: the bare shoulder, the narrowest verge. */
 const CONE_VERGE = ROAD_HALF_WIDTH + 2.4;
+/** How far the ground beside a narrow lane looks for its own legs (`legElev`), metres. */
+const LEG_REACH = 60;
+/** A narrow lane's hairpin legs closer than this (m) keep the shaped bank between them. */
+const LANE_STACK = 28;
 
 /** Closest point on the road to a query point, its distance and the road elevation there. */
 type Foot = { x: number; z: number; d: number; elev: number };
@@ -1355,6 +1359,36 @@ export class TerrainField {
   }
 
   /**
+   * The road's height as seen from beside it: every road sample within LEG_REACH, weighted by
+   * distance so steeply that a point 10 m from one leg hardly sees another 25 m off. Unlike "the
+   * nearest leg" it never jumps, and the way back down on top of the way up changes nothing.
+   */
+  private legElev(x: number, z: number, nearest: number): number {
+    const cx = Math.floor(x / HASH_CELL);
+    const cz = Math.floor(z / HASH_CELL);
+    const span = Math.ceil(LEG_REACH / HASH_CELL);
+    const table = this.groundHash;
+    let e = 0;
+    let w = 0;
+    for (let dz = -span; dz <= span; dz++) {
+      for (let dx = -span; dx <= span; dx++) {
+        const cell = table.cell(cx + dx, cz + dz);
+        if (cell < 0) continue;
+        for (let q = table.start[cell], qEnd = table.start[cell + 1]; q < qEnd; q++) {
+          const i = table.items[q];
+          const bx = this.rx[i] - x, bz = this.rz[i] - z;
+          const near = 1 / (bx * bx + bz * bz + 1) - 1 / (LEG_REACH * LEG_REACH);
+          if (near <= 0) continue;
+          const k = near * near * near;
+          w += k;
+          e += k * this.ry[i];
+        }
+      }
+    }
+    return w > 0 ? e / w : nearest;
+  }
+
+  /**
    * The nearest point of another stretch of road within `reach`: more than 12 samples along
    * from `roadI` and seen from (x, z) at more than 60° from it, so it is across a bend, not
    * the same stretch further on (nor the way back down laid on top of it).
@@ -2077,7 +2111,15 @@ export class TerrainField {
     if (roadI < 0 && d < 180) roadI = this.stampedNear(x, z);
     const coarse = this.coarseAt(x, z);
     const med = this.medAt(x, z);
-    const local = f.w > 1e-6 ? f.elev : med;
+    // A narrow lane's hairpins have no stone walls to hide the ground beside them (`noWalls`), and
+    // `f.elev` is the mean of every leg nearby: 9 m under the upper leg of a steep pair, a ditch
+    // along its uphill side (Los Machucos). There the ground starts from the leg it lies by, the
+    // same shift for the road's own ground (`under`), so the DEM's rise and fall stay true.
+    let shift = 0;
+    if (sc.lane && roadI >= 0 && f.w > 1e-6 && d < LEG_REACH - 4) {
+      shift = (this.legElev(x, z, roadElev) - f.elev) * (1 - smoothstep(LEG_REACH * 0.6, LEG_REACH - 4, d));
+    }
+    const local = f.w > 1e-6 ? f.elev + shift : med;
     const base = lerp(lerp(local, med, smoothstep(70, 270, d)), coarse, smoothstep(600, 2800, d));
 
     const noise = this.noise;
@@ -2113,7 +2155,7 @@ export class TerrainField {
         // carried across from the portals, so the mountain the bore goes through is the DEM's.
         // Not in a town: its houses stand on the bench. The town's share of the nearby road
         // (any leg of it) turns both off smoothly.
-        const rel = (real.h - f.under) * (1 - Math.min(1, f.town * 4));
+        const rel = (real.h - f.under - shift) * (1 - Math.min(1, f.town * 4));
         if (rel < 0) {
           const fall = tight ? smoothstep(ROAD_HALF_WIDTH + 1.5, ROAD_HALF_WIDTH + 18, d) : smoothstep(ROAD_HALF_WIDTH + 8, 60, d);
           ground += rel * fall * (1 - far);
@@ -3389,7 +3431,10 @@ export class TerrainField {
     // switched on in one metre where two legs differ by about that much (outside
     // Ventoux's summit loop, an 8 m step).
     const low = smoothstep(PAIR_FADE_RISE, PAIR_MIN_RISE + 1, pair.rise);
-    const w = (1 - far) * low * (1 - smoothstep(slack0, slack1, pair.slack));
+    // A narrow lane's ground is the 5 m survey's own slope from leg to leg (`legElev`); wide of a
+    // tight stack this bank's flat shelf beside the upper leg stood in it as a step 16 m out.
+    const lane = this.scenery.lane ? 1 - smoothstep(LANE_STACK, LANE_STACK + 10, pair.sep) : 1;
+    const w = (1 - far) * low * lane * (1 - smoothstep(slack0, slack1, pair.slack));
     if (w < 0.02) return null;
     const toeEnd = Math.min(pair.sep - pair.shelf, pair.shelf + pair.rise / 0.9);
     const crest = Math.max(pair.shelf + 0.8, toeEnd);

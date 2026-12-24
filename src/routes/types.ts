@@ -33,6 +33,8 @@ export interface ClimbDef {
    * the built road, so it lands on the same point of the profile whatever length the road came out.
    */
   startFrac?: number;
+  /** How far through `toSection` the timed climb ends, 0..1, where the finish line stands before the road's top. */
+  endFrac?: number;
 }
 
 export type Difficulty = 'flat' | 'hilly' | 'medium' | 'mountain' | 'epic';
@@ -96,7 +98,31 @@ export interface RoadFixes {
   bushes?: (RoadSpan & { count: number })[];
 }
 
+/** A stretch of narrow lane without painted lines: metres along the route and half the asphalt's width there. */
+export interface LaneSpan {
+  from: number;
+  to: number;
+  half: number;
+  note?: string;
+}
+
+/** A stretch laid in concrete: metres along the route, `grooved` across for grip on a steep ramp. */
+export interface ConcreteSpan {
+  from: number;
+  to: number;
+  grooved?: boolean;
+  note?: string;
+}
+
 export interface SceneryDef {
+  /** Where the road is a narrow lane. Everything on it (names, riders, cars) is drawn closer to the middle to fit. */
+  lane?: LaneSpan[];
+  /** Where the road is concrete. */
+  concrete?: ConcreteSpan[];
+  /** False: no row of stone blocks above the drops and round the hairpins of a climb. */
+  roadBlocks?: boolean;
+  /** Cattle grids across the road, metres along the route. */
+  cattleGrids?: number[];
   /** The ground falls away from just past the verge as the real ground does, not from a wide flat shelf. */
   tightVerge?: boolean;
   /** With `tightVerge`: between two legs of a hairpin the ground is never cut below its real slope (no level bench). */
@@ -296,6 +322,12 @@ export interface TrackPlaces {
   banks?: { x: number[]; z: number[]; y: number[]; side: 1 | -1; height: number }[];
   /** Houses placed by hand: metres along the road and the side (+1 right going up). */
   houses?: { s: number; side: 1 | -1 }[];
+  /** Stone cabins, barns and village houses at their real outlines: centre, length along `yaw`, width; `ruin`: only the walls stand. */
+  huts?: { x: number; z: number; l: number; w: number; yaw: number; ruin?: boolean; house?: boolean }[];
+  /** Where a mapped river goes under the village: each mouth's place, the way the water leaves it (`yaw` turns +z out along the open river) and the river's width. */
+  culverts?: { x: number; z: number; yaw: number; w: number }[];
+  /** The Pasiega cow, a stone statue (Los Machucos' summit), at its mapped place. */
+  cow?: { x: number; z: number; /** The wooden fence round it, a closed line. */ fence?: [number, number][] };
   /** A roadside monument to a rider, at its mapped place. */
   monument?: { x: number; z: number; plate: string };
   /** Present when this road uses mapped ground cover instead of a forest everywhere. */

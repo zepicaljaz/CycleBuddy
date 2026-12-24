@@ -4657,6 +4657,92 @@
     "https://profils.cols-cyclisme.com/469.gif"
    ],
    "notes": "Read from the profile image (one elevation per km). The game does not ride this chart: its heights are up to 43 m off swisstopo's 0.5 m survey of the same road (Gletsch 1,747 m on the chart, about 1,760 m surveyed; kilometre 5 1,689 m against 1,646 m), so the road takes the survey (docs/REAL_ROADS.md, Furkapass)."
+  },
+  {
+   "id": "los-machucos-bustablado",
+   "name": "Los Machucos",
+   "side": "Bustablado",
+   "country": "Spain",
+   "region": "Cantabria",
+   "length_km": 8.87,
+   "start_elevation_m": 229,
+   "summit_elevation_m": 917,
+   "elevation_gain_m": 688,
+   "total_ascent_m": 768,
+   "avg_grade_pct": 7.8,
+   "max_grade_pct": 28,
+   "max_grade_note": "The road sign on the climb says 28 %; the altimetrias chart prints 27 % as its steepest ramp",
+   "hairpins": null,
+   "km_grades": [
+    7.1,
+    12.5,
+    7.8,
+    8.9,
+    11.9,
+    11.3,
+    5.6,
+    -3.0,
+    7.7
+   ],
+   "last_km_length_km": 0.87,
+   "source_segments": [
+    [
+     0,
+     1,
+     7.1
+    ],
+    [
+     1,
+     2,
+     12.5
+    ],
+    [
+     2,
+     3,
+     7.8
+    ],
+    [
+     3,
+     4,
+     8.9
+    ],
+    [
+     4,
+     5,
+     11.9
+    ],
+    [
+     5,
+     6,
+     11.3
+    ],
+    [
+     6,
+     7,
+     5.6
+    ],
+    [
+     7,
+     8,
+     -3.0
+    ],
+    [
+     8,
+     8.87,
+     7.7
+    ]
+   ],
+   "description": "From Bustablado a narrow farm lane drops to the river, then climbs straight up through meadows and a beech wood on ramps of up to 28 %, some of them grooved concrete. The timed climb is the 6.8 km of the pro race, up to the monument to the Pasiega cow; the road goes on over a dip to the Collado de la Espina at 917 m.",
+   "famous_for": "Vuelta summit finish in 2017 and 2019",
+   "sources": [
+    "https://www.altimetrias.net/aspbk/verPuerto.asp?id=663",
+    "https://www.altimetrias.net/Cantabria/CollaoEspina1.gif",
+    "https://rutasenbici.net/puerto/los-machucos/",
+    "https://www.cuandosalir.es/puertos/los-machucos/desde-bustablado",
+    "https://pjammcycling.com/climb/1800.Alto-de-los-Machucos",
+    "https://cyclingweekly.com/news/racing/vuelta-a-espana/everything-need-know-los-machucos-monster-summit-finish-vuelta-espana-stage-13-436765"
+   ],
+   "notes": "Heights read off the altimetrias chart at each kilometre: 229, 300, 425, 503, 592, 711, 824, 880, 850, 917 m. Spain's 5 m survey (MDT05) along the OpenStreetMap road gives 917 m at 8.87 km and is within 10 m at every kilometre. total_ascent from cuandosalir.es (768 m up, 101 m down)."
   }
  ],
  "stages": [

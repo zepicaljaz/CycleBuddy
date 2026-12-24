@@ -4,7 +4,7 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
 `scripts/real-track/build.mjs` from:
 
 - **Lagos de Covadonga:** road line, lakes, parking, rivers, buildings, tunnel and bridges, power lines and ground types © OpenStreetMap contributors (ODbL), read from the OpenStreetMap API. Near terrain and the road height past the published profile: MDT05 © Instituto Geográfico Nacional (CC BY 4.0). Road profile: cols-cyclisme.com.
-- **Road lines (Vršič, Alpe d'Huez, the Stelvio from Prato, the D 974 up Mont Ventoux from Bédoin, the D 918 up the Tourmalet from Luz-Saint-Sauveur, the RI-2 and Carretera a L'Angliru from La Vega, the D 902 up the Galibier from Valloire, the SP 638 up Passo Giau from Selva di Cadore, the streets of Ponte di Legno and the SS 300 up the Passo di Gavia, the D 213 up the Col de la Madeleine from La Chambre, road 639 from Dvorje through Grad and on to Plaža on Krvavec, the SP 49 from Misurina and the Strada per il Rifugio Auronzo to Tre Cime di Lavaredo, road 203 from Log pod Mangartom over the Predel viaduct and the Mangart road (Cesta na Mangart) to Mangart Saddle), Lake Jasna, the Vršič parking lots, the Angliru summit parking, the meadows and woods along the Angliru, the Galibier summit parking, the Passo Giau parking, Lago Nero, Lago Bianco and the parking on the Passo di Gavia, the parking on the Col de la Madeleine, and Lago di Misurina, Lago d'Antorno and the parking along the road to Rifugio Auronzo, and the parking on the Mangart road, and the road up the Gamoniteiro from Pola de Lena with its streams and summit masts:** © OpenStreetMap contributors,
+- **Road lines (Vršič, Alpe d'Huez, the Stelvio from Prato, the D 974 up Mont Ventoux from Bédoin, the D 918 up the Tourmalet from Luz-Saint-Sauveur, the RI-2 and Carretera a L'Angliru from La Vega, the D 902 up the Galibier from Valloire, the SP 638 up Passo Giau from Selva di Cadore, the streets of Ponte di Legno and the SS 300 up the Passo di Gavia, the D 213 up the Col de la Madeleine from La Chambre, road 639 from Dvorje through Grad and on to Plaža on Krvavec, the SP 49 from Misurina and the Strada per il Rifugio Auronzo to Tre Cime di Lavaredo, road 203 from Log pod Mangartom over the Predel viaduct and the Mangart road (Cesta na Mangart) to Mangart Saddle), Lake Jasna, the Vršič parking lots, the Angliru summit parking, the meadows and woods along the Angliru, the Galibier summit parking, the Passo Giau parking, Lago Nero, Lago Bianco and the parking on the Passo di Gavia, the parking on the Col de la Madeleine, and Lago di Misurina, Lago d'Antorno and the parking along the road to Rifugio Auronzo, and the parking on the Mangart road, and the road up the Gamoniteiro from Pola de Lena with its streams and summit masts, and the road up Los Machucos from Bustablado with its river:** © OpenStreetMap contributors,
   available under the Open Database License (ODbL). The track files are derived
   databases and are shared under the same licence. Raw extracts are in `data/osm/`.
 - **Land cover** (`src/assets/terrain/*.cover.bin`, built by `scripts/real-track/cover.mjs`):
@@ -77,6 +77,15 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   The size and roof heights of the Hotel Belvédère (`src/world/belvedere.ts`) were measured on
   swissSURFACE3D, ©swisstopo. Both are open government data, free to use with the source named.
   The hotel's look is modelled by hand after photographs; no photograph is in the game.
+- **Los Machucos** (`tracks/los-machucos-bustablado.json`, its `.bin`, `works/`, `objects/`): the
+  road, bridges, concrete stretches, river, cabins, cliffs and the monument from
+  © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*los-machucos*`). The road's shape within
+  each published kilometre, the ground within 1.5 km and the rock faces from MDT05 5 m,
+  © Instituto Geográfico Nacional de España (CNIG), CC BY 4.0. Houses and cabins
+  (`data/catastro/los-machucos-bustablado.json`): outlines from the INSPIRE Buildings service of the
+  Dirección General del Catastro (Spain). Profile read from the altimetrias.net chart. The cow
+  is modelled after a photo on Wikimedia Commons (File:Vacapasiegamachucos.jpg); no part of the
+  photo is in the game.
 - **Real routes** (`src/routes/real/routes/*.json`, list A, built by
   `scripts/real-track/build-loop.mjs` with `scripts/real-track/roadheight.mjs`): road line,
   bridges, tunnels, coastline and lakes from OpenStreetMap via BRouter and Overpass (ODbL, as

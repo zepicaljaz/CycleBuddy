@@ -21,6 +21,7 @@
 //   node scripts/real-track/build.mjs hautacam
 //   node scripts/real-track/build.mjs grappa
 //   node scripts/real-track/build.mjs furka
+//   node scripts/real-track/build.mjs machucos
 // Output: src/routes/real/tracks/<id>.json (road line, elevation, sections) and
 // src/assets/terrain/<id>.bin (height grids around the road), then cover.mjs adds
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
@@ -858,6 +859,33 @@ const CONFIGS = {
       { name: 'Puerto de Navacerrada', fromM: 8300, toM: 9350 },
     ],
   },
+  machucos: {
+    id: 'los-machucos-bustablado',
+    climbId: 'los-machucos-bustablado',
+    // CA-655 into Bustablado, then Camino de Los Machucos over the river and up to the pass
+    // (Overpass, 24 Dec 2026).
+    osm: 'data/osm/los-machucos-road.json',
+    streams: 'data/osm/los-machucos-streams.json',
+    // 165 m before the river bridge where the altimetrias profile starts: the turnaround needs dry ground.
+    from: { lat: 43.2798181, lon: -3.6471713 },
+    to: { lat: 43.2542087, lon: -3.6676873 },
+    climbStart: { lat: 43.280291, lon: -3.6492068 },
+    // Collado de la Espina, the end of way 236370429: 8.87 km, as on the chart.
+    summit: { lat: 43.2547859, lon: -3.6666844 },
+    startElevation: 229,
+    summitElevation: 917,
+    runIn: 'ign-es',
+    // The survey has the real ramps (28 % at 1.05 km, 26 % at 1.17 and 2.25 km), so they are kept:
+    // light smoothing, and the limit is the 28 % on the road's own sign.
+    lidar: { source: 'ign-es', dev: 30, max: 28, sigma: 6, soften: 6 },
+    fine: { km: 1.5, cell: 10, lidar: 'ign-es' },
+    minRadius: 0,
+    hairpins: 'up',
+    towns: [{ name: 'Bustablado', fromM: 60, toM: 720 }],
+    // The village's houses and the stone cabins above it.
+    huts: { files: ['data/catastro/los-machucos-bustablado.json', 'data/osm/los-machucos-cabins.json'], reach: 200 },
+    cow: 'data/osm/los-machucos-monument.json',
+  },
 };
 
 const cfg = CONFIGS[process.argv[2]];
@@ -1192,6 +1220,8 @@ for (let i = i0 + 1; i < line.length; i++) {
 // gives it; the heights at both ends of the piece stay as published.
 if (cfg.lidar) {
   const STEP = 5;
+  // Metres of smoothing: 12 suits most roads, less keeps short ramps.
+  const SIGMA = cfg.lidar.sigma ?? 12;
   const idx = [];
   for (let i = i0; i <= i1; i += STEP) idx.push(i);
   if (idx.at(-1) !== i1) idx.push(i1);
@@ -1216,10 +1246,10 @@ if (cfg.lidar) {
   const part = dense.slice(i0, i1 + 1);
   const soft = part.map((_, i) => {
     let s = 0, w = 0;
-    for (let k = -36; k <= 36; k++) {
+    for (let k = -3 * SIGMA; k <= 3 * SIGMA; k++) {
       const j = i + k;
       if (j < 0 || j >= part.length) continue;
-      const g = Math.exp(-(k * k) / (2 * 12 * 12));
+      const g = Math.exp(-(k * k) / (2 * SIGMA * SIGMA));
       s += part[j] * g; w += g;
     }
     return s / w;
@@ -1259,7 +1289,7 @@ if (cfg.lidar) {
 // Soften the steps between segments over ~30 m, keeping the overall rise.
 const grades = [];
 for (let i = 1; i < line.length; i++) grades.push((yAt[i] - yAt[i - 1]) / (cum[i] - cum[i - 1] || 1));
-const gs = smooth(grades, 15);
+const gs = smooth(grades, cfg.lidar?.soften ?? 15);
 const y = [yAt[0]];
 for (let i = 1; i < line.length; i++) y.push(y[i - 1] + gs[i - 1] * (cum[i] - cum[i - 1]));
 const drift = cfg.summitElevation - y[i1];
@@ -1715,7 +1745,16 @@ if (cfg.houses) {
 if (cfg.streams) {
   const src = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.streams), 'utf8'));
   if (!places) places = { lakes: [], lots: [] };
-  places.rivers = buildRivers(src.elements, { toXZ, grid: fine, reach: cfg.streamReach, streamWidth: cfg.streamWidth, lakes: places.lakes, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0) });
+  // Under the ground (a culvert): no water, a stone mouth at each end, opening away from it.
+  const culverts = src.elements.filter((e) => e.tags?.tunnel === 'culvert');
+  if (culverts.length) {
+    const r1 = (v) => Math.round(v * 10) / 10;
+    places.culverts = culverts.flatMap((e) => {
+      const p = e.geometry.map(toXZ);
+      return [[p[0], p[1]], [p.at(-1), p.at(-2)]].map(([a, b]) => ({ x: r1(a.x), z: r1(a.z), yaw: Math.round(Math.atan2(a.x - b.x, a.z - b.z) * 1000) / 1000, w: Number(e.tags.width) || 4 }));
+    });
+  }
+  places.rivers = buildRivers(src.elements.filter((e) => !culverts.includes(e)), { toXZ, grid: fine, reach: cfg.streamReach, streamWidth: cfg.streamWidth, lakes: places.lakes, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0) });
   console.log(`rivers: ${places.rivers.length} stretches, ${places.rivers.reduce((a, r) => a + r.x.length, 0)} points`);
 }
 
@@ -1733,6 +1772,47 @@ if (cfg.banks) {
     const r1 = (v) => Math.round(v * 10) / 10;
     return { x: at.map((i) => r1(line[i].x)), z: at.map((i) => r1(line[i].z)), y: at.map((i) => r1(y[i])), side: b.side === 'left' ? 1 : -1, height: b.height };
   });
+}
+
+// `huts`: the buildings beside the road at their real outlines (land registry first, then
+// OpenStreetMap's), each as the smallest rectangle round it: centre, length, width, turn.
+// Dwellings (the registry's use) are houses, the rest stone cabins and barns.
+if (cfg.huts) {
+  if (!places) places = { lakes: [], lots: [] };
+  const huts = [];
+  for (const file of cfg.huts.files) for (const b of JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8')).buildings) {
+    const p = b.outline.map(([lat, lon]) => toXZ({ lat, lon }));
+    let box = null;
+    for (let i = 1; i < p.length; i++) {
+      const len = Math.hypot(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z);
+      if (len < 1) continue;
+      const ux = (p[i].x - p[i - 1].x) / len, uz = (p[i].z - p[i - 1].z) / len;
+      const a = p.map((q) => q.x * ux + q.z * uz), c = p.map((q) => -q.x * uz + q.z * ux);
+      const a0 = Math.min(...a), a1 = Math.max(...a), c0 = Math.min(...c), c1 = Math.max(...c);
+      if (box && (a1 - a0) * (c1 - c0) >= box.area) continue;
+      const am = (a0 + a1) / 2, cm = (c0 + c1) / 2, long = a1 - a0 >= c1 - c0;
+      box = { area: (a1 - a0) * (c1 - c0), x: am * ux - cm * uz, z: am * uz + cm * ux, l: long ? a1 - a0 : c1 - c0, w: long ? c1 - c0 : a1 - a0, yaw: long ? Math.atan2(-uz, ux) : Math.atan2(-ux, -uz) };
+    }
+    if (!box || box.w < 3 || box.l < 4 || box.l > 30) continue;
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i < line.length; i++) { const q = Math.hypot(line[i].x - box.x, line[i].z - box.z); if (q < bd) { bd = q; bi = i; } }
+    if (bd > cfg.huts.reach) continue;
+    // The same building on both maps; a terrace's houses stand wall to wall and all stay.
+    if (huts.some((q) => Math.hypot(q.x - box.x, q.z - box.z) < Math.min(q.w, box.w) * 0.7)) continue;
+    const r1 = (v) => Math.round(v * 10) / 10;
+    huts.push({ x: r1(box.x), z: r1(box.z), l: r1(box.l), w: r1(box.w), yaw: Math.round(box.yaw * 1000) / 1000, ...(b.condition === 'ruin' || b.kind === 'ruins' ? { ruin: true } : /residential|publicServices|retail/.test(b.use ?? '') ? { house: true } : {}) });
+  }
+  places.huts = huts;
+  console.log(`huts: ${huts.length}, ${huts.filter((q) => q.house).length} houses, ${huts.filter((q) => q.ruin).length} ruins`);
+}
+
+// `cow`: the Pasiega cow statue and the fence round it (OpenStreetMap node and way).
+if (cfg.cow) {
+  if (!places) places = { lakes: [], lots: [] };
+  const els = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.cow), 'utf8')).elements;
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const p = toXZ(els.find((e) => e.type === 'node'));
+  places.cow = { x: r1(p.x), z: r1(p.z), fence: els.find((e) => e.type === 'way').geometry.map(toXZ).map((q) => [r1(q.x), r1(q.z)]) };
 }
 
 // Numbered hairpin signs at their mapped places. A number missing between two mapped signs

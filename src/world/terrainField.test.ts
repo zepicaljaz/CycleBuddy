@@ -275,7 +275,39 @@ describe('terrain field', () => {
     expect(worst, `ground steps up beside the summit road at ${at} m`).toBeLessThan(3.5);
   });
 
-  for (const id of ['alpe-dhuez-bourg-doisans', 'vrsic-kranjska-gora', 'stelvio-prato', 'ventoux-bedoin', 'tourmalet-luz', 'angliru-la-vega', 'galibier-valloire', 'giau-selva', 'krvavec-cerklje', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina', 'gamoniteiro-pola-de-lena', 'mortirolo-mazzo', 'zoncolan-ovaro', 'bonette-jausiers', 'loze-brides-les-bains', 'bola-del-mundo-navacerrada', 'hautacam-ayros-arbouix', 'furka-oberwald']) {
+  it('los-machucos-bustablado: no ditch beside the narrow lane between its hairpins', () => {
+    // No stone walls stand there (`noWalls`), so the ground itself has to be right. It started from
+    // the mean height of both legs and then stepped up to the hairpin bank's shelf: 234 cross-sections
+    // had a ditch over 1.5 m, up to 6.4 m deep. After: 15, all where the survey has a hollow.
+    const { route, field } = realField('los-machucos-bustablado');
+    let ditches = 0;
+    let deepest = 0;
+    let at = 0;
+    for (let s = 700; s < 8960; s += 10) {
+      const i = s / ROUTE_DS;
+      for (const side of [-1, 1]) {
+        const h: number[] = [];
+        for (let d = 5; d <= 26; d++) {
+          const x = route.x[i] - route.tz[i] * side * d;
+          const z = route.z[i] + route.tx[i] * side * d;
+          const near = field.nearestRoad(x, z);
+          if (near && near.d < d - 1.5) break;
+          h.push(field.heightAt(x, z));
+        }
+        let deep = 0;
+        for (let a = 1; a < h.length - 1; a++) deep = Math.max(deep, Math.min(Math.max(...h.slice(0, a)), Math.max(...h.slice(a + 1))) - h[a]);
+        if (deep > 1.5) ditches++;
+        if (deep > deepest) {
+          deepest = deep;
+          at = s;
+        }
+      }
+    }
+    expect(ditches).toBeLessThan(25);
+    expect(deepest, `ditch beside the lane at ${at} m`).toBeLessThan(3);
+  });
+
+  for (const id of ['alpe-dhuez-bourg-doisans', 'vrsic-kranjska-gora', 'stelvio-prato', 'ventoux-bedoin', 'tourmalet-luz', 'angliru-la-vega', 'galibier-valloire', 'giau-selva', 'krvavec-cerklje', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina', 'gamoniteiro-pola-de-lena', 'mortirolo-mazzo', 'zoncolan-ovaro', 'bonette-jausiers', 'loze-brides-les-bains', 'bola-del-mundo-navacerrada', 'hautacam-ayros-arbouix', 'furka-oberwald', 'los-machucos-bustablado']) {
     it(`${id}: a hairpin bank does not cross the asphalt or drop the rail`, () => {
       const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
       const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, town: townMask(route) });

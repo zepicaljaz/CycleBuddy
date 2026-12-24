@@ -64,6 +64,7 @@ describe('real road climbs', () => {
       'giau-selva',
       'hautacam-ayros-arbouix',
       'krvavec-cerklje',
+      'los-machucos-bustablado',
       'loze-brides-les-bains',
       'madeleine-la-chambre',
       'mangart-log-pod-mangartom',

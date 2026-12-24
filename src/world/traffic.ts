@@ -283,8 +283,9 @@ export class Traffic {
       // Right vector, as rightVector() gives it, without the array.
       const rx = -route.tz[idx];
       const rz = route.tx[idx];
-      const x = sample.x + rx * car.lat;
-      const z = sample.z + rz * car.lat;
+      const lat = route.laneLat(idx, car.lat);
+      const x = sample.x + rx * lat;
+      const z = sample.z + rz * lat;
       const d = eye ? Math.hypot(x - eye.x, sample.y - eye.y, z - eye.z) : MID;
       if (d > FAR) continue;
       const yaw = Math.atan2(-sample.tz, sample.tx) + (car.dir === -1 ? Math.PI : 0);

@@ -14,7 +14,7 @@ import { writingSpans, type RoadWriting } from './climbs';
 import { buildPrimeArches, buildRaceFinish, buildScenery, crowdTime, cullRaceCrowd, planTowns, raceCrowdCells, sharesTop, townMask, type CrowdLevel, type FenceCell, type Scenery } from './scenery';
 import { TerrainManager, type TerrainQuality } from './terrain';
 import { TerrainField, type FieldInput } from './terrainField';
-import { Traffic, type LaneUser } from './traffic';
+import { ChunkBuilder } from './terrainChunk';import { Traffic, type LaneUser } from './traffic';
 import { VergeGrass } from './verge';
 import { Water } from './water';
 import { ROUTE_DS, WORK_GALLERY, WORK_TUNNEL } from '../routes/route';
@@ -150,7 +150,9 @@ export class World {
     this.terrain.shadowView.frustum = this.atmosphere.sun.shadow.getFrustum();
     this.scene.add(this.terrain.group);
 
-    this.routeGroup.add(buildRoad(route, this.scenery.roadMarks, this.scenery.roadOpenings));
+    // A narrow lane has the hillside's own grass up to its edge.
+    const tint = route.lane ? new ChunkBuilder(this.field, route.def.seed) : null;
+    this.routeGroup.add(buildRoad(route, this.scenery.roadMarks, this.scenery.roadOpenings, tint && ((x, y, z) => tint.faceColor(x, y, z, 1, 1, 0.5))));
     if (route.works.length) this.routeGroup.add(buildRoadWorks(route, this.field));
     this.routeGroup.add(this.scenery.group);
     this.scene.add(this.routeGroup);

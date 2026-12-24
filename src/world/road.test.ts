@@ -16,7 +16,13 @@ const roads = REAL_CLIMBS.filter((c) => hasRealRoad(c.id)).map((c) => ({ id: c.i
 /** Lanes to test: away from the strip edges, where a point is on two triangles at once. */
 const LANES = [-3.1, -1.8, -0.6, 0.6, 1.8, 3.1];
 
-const PAINT = { asphalt: 0x6a6866, asphaltAlt: 0x666462, line: 0xe9e6dc, concrete: 0xbda58e, concreteAlt: 0xb69e87 };
+const PAINT = {
+  asphalt: 0x6a6866, asphaltAlt: 0x666462, line: 0xe9e6dc,
+  // The concrete track up Bola del Mundo.
+  concrete: 0xbda58e, concreteAlt: 0xb69e87,
+  // Concrete ramps and cattle grids are road too (Los Machucos).
+  laneConcrete: 0x9f9a8e, laneConcreteAlt: 0x98938a, groove: 0x76726a, gridBar: 0x8b8d8f, gridPit: 0x2b2a28,
+};
 
 interface Layer {
   y: number;

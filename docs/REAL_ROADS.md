@@ -269,6 +269,45 @@ Built with `node scripts/real-track/build.mjs furka`. Same rules as Vršič, wit
   - Around it the game's own furniture is off (`fixes`: `noWalls`, `rails` of kind `none`,
     `noSigns`, `noPaint`, `noPlates`): the hotel's stone wall and brown fence stand there.
 
+## Los Machucos from Bustablado
+
+Built with `node scripts/real-track/build.mjs machucos` (then `works.mjs`, `objects.mjs`,
+`crags.mjs`, `buildings.mjs` with the id). Same rules as Vršič, with these choices:
+
+- **Line:** the CA-655 through Bustablado and Camino de Los Machucos to the Collado de la Espina,
+  8.85 km on the map against 8.87 km on the chart. The ride turns at the pass in the usual balloon
+  and comes back down the same road.
+- **Timed climb:** the 6.8 km of the pro race, from km 0.75 (`timedFromKm`) to the monument to the
+  Pasiega cow at km 7.55 (`timedToKm`). `ClimbDef.endFrac` ends the climb there; `Climb.roadEnd` is
+  where the road stops climbing for good, so the 1.3 km on to the pass still belongs to it.
+- **Profile:** the altimetrias chart's height at every kilometre; the shape inside each kilometre
+  from MDT05 5 m, as on the Gamoniteiro. The survey has the known ramps, so it is smoothed
+  lightly (`sigma` and `soften` 6 m) and limited at 28 %, the figure on the road's own sign.
+- **Narrow lane** (`SceneryDef.lane`): 4.8 m wide above the river, no lines. The real one is about
+  3.5 to 4 m; a group needs the rest. `Route.laneLat` presses every rider, car and painted name
+  into it, so the race code keeps its 7.6 m road.
+- **Concrete** (`concrete`): the two grooved ramps OpenStreetMap tags `surface=concrete` and the ford
+  the chart draws grey. Three cattle grids (`cattleGrids`) from the chart. Other short concrete
+  patches may exist; nothing published places them.
+- **Village and cabins:** OpenStreetMap has three houses in Bustablado, so the outlines come from
+  Spain's land registry (`catastro.mjs`). `places.huts` holds every building within 200 m at its
+  real outline: dwellings become houses, the rest stone cabins, ruins only walls
+  (`world/pasiega.ts`). A road with `house` outlines gets no invented village street.
+- **River:** Río Bustablado, 5 m wide, under the village in its mapped culvert (`places.culverts`:
+  a stone mouth at each end). The side streams are left out. Two bridges, no tunnels.
+- **No side roads** (`spurs: false`): only lanes and farm tracks meet it, which are not drawn, and
+  the generated spurs would be roads that do not exist.
+- **Edges:** wooden rails and earth banks, no masonry at the hairpins and no stone blocks
+  (`fixes.noWalls`, `roadBlocks: false`; route photos on altimetrias.net).
+- **Ground between hairpin legs on a lane** (`TerrainField.legElev`): without walls in front of it the
+  ground has to be right by itself. It starts from the leg it lies by, not from the mean of all legs
+  nearby (that was a ditch up to 6 m deep), and follows the survey from there. The shaped hairpin
+  bank stays only between legs closer than about 30 m (`LANE_STACK`). Test: "no ditch beside the
+  narrow lane" in `terrainField.test.ts`. Only roads with `lane` are touched.
+- **The cow** at its mapped point, after a photo; which way it faces is a guess.
+- **Rock:** ten faces, 0.58 km, where the 5 m survey is steep enough at the road, and three mapped
+  cliffs (`crags.mjs`).
+
 ## Monte Zoncolan from Ovaro
 
 Built with `node scripts/real-track/build.mjs zoncolan`. Same rules as Vršič, with these choices:

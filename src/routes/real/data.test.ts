@@ -34,12 +34,15 @@ describe('real climb data', () => {
       // The road carries the whole published profile, from the foot of section 1 to the summit.
       const foot = Math.round(climb.foot / ROUTE_DS);
       expect(climb.foot, `${c.id} foot`).toBe(route.sectionStart[1]);
-      expect(Math.abs((climb.end - climb.foot) / 1000 - c.lengthKm) / c.lengthKm, `${c.id} length`).toBeLessThan(LENGTH_TOLERANCE[c.id] ?? 0.04);
+      // Timed to the top, or to `timedToKm` with the road going on to the top.
+      const top = climb.roadEnd ?? climb.end;
+      expect(Math.abs((top - climb.foot) / 1000 - c.lengthKm) / c.lengthKm, `${c.id} length`).toBeLessThan(LENGTH_TOLERANCE[c.id] ?? 0.04);
       expect(Math.abs(route.y[foot] - c.startElevation), `${c.id} profile start`).toBeLessThan(8);
-      expect(Math.abs(climb.summitElevation - route.y[foot] - c.gain) / c.gain, `${c.id} gain`).toBeLessThan(0.06);
-      // The timed climb starts `timedFromKm` up that profile and ends at the same summit.
+      expect(Math.abs(route.elevationAt(top) - route.y[foot] - c.gain) / c.gain, `${c.id} gain`).toBeLessThan(0.06);
+      // The timed climb starts `timedFromKm` up that profile and ends at its summit or at `timedToKm`.
       const skipped = (c.timedFromKm ?? 0) / c.lengthKm;
-      expect(Math.abs(climb.start - climb.foot - skipped * (climb.end - climb.foot)), `${c.id} start line`).toBeLessThan(5);
+      expect(Math.abs(climb.start - climb.foot - skipped * (top - climb.foot)), `${c.id} start line`).toBeLessThan(5);
+      if (c.timedToKm) expect(Math.abs(climb.end - climb.foot - (c.timedToKm / c.lengthKm) * (top - climb.foot)), `${c.id} finish line`).toBeLessThan(5);
       expect(climb.length, `${c.id} timed length`).toBe(climb.end - climb.start);
       if (c.hairpinsKnown) {
         // A real road keeps its published signs on the sharpest bends. The plain

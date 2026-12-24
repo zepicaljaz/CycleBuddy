@@ -8,6 +8,7 @@ import { ensureLoop, isRealRoute, realLoopRoute } from '../routes/real/loops';
 import { splitGrids } from '../routes/real/terrain';
 import { getRoute, ROUTE_DS, type Route } from '../routes/route';
 import type { DemGrid } from '../routes/types';
+import { placeHuts } from './pasiega';
 import { Props } from './props';
 import { planTowns, type TownSpan } from './scenery';
 import { buildSettlements, REAL_VILLAGE } from './settlement';
@@ -55,6 +56,17 @@ function count(route: Route, field: TerrainField, towns: TownSpan[]): number[] {
   const site = new Site(route, field, new Props(), styleFor(route));
   const built: number[] = [];
   buildSettlements(site, towns, [], built);
+  // A road with every house at its own outline (Los Machucos) has them from pasiega.ts instead.
+  if (route.def.track?.places?.huts?.some((h) => h.house)) {
+    const houses = placeHuts(site).filter((h) => h.house);
+    return towns.map((t) => houses.filter((h) => {
+      const near = field.nearestRoad(h.x, h.z);
+      if (!near) return false;
+      const back = route.retraceOf ? route.retraceOf[near.i] : -1;
+      const s = (back >= 0 ? back : near.i) * ROUTE_DS;
+      return s > t.s0 - 60 && s < t.s1 + 60;
+    }).length);
+  }
   return built;
 }
 

@@ -1319,5 +1319,78 @@
     "famousFor": "Hotel Belvédère in its hairpin beside the Rhône Glacier; the car chase of Goldfinger (1964)",
     "sources": ["https://www.cols-cyclisme.com/saint-gothard/suisse/furkapass-depuis-oberwald-c469.htm", "https://profils.cols-cyclisme.com/469.gif", "Heights and gradients: swissALTI3D 0.5 m, ©swisstopo, https://www.swisstopo.admin.ch/en/height-model-swissalti3d"],
     "maxGradeNote": "steepest 100 m of the road in swisstopo's 0.5 m survey, just below the Hotel Belvédère (cols-cyclisme's chart gives 8.9 % for its steepest kilometre)"
-  }
+  },
+ {
+  "id": "los-machucos-bustablado",
+  "name": "Los Machucos",
+  "sceneryNote": "Scenery hints from the route photos on https://www.altimetrias.net/aspbk/verPuerto.asp?id=663 and the descriptions there (\"verdes praderas\", \"un magnífico hayedo\" with six hairpins, \"praderas rocosas\") and on https://pjammcycling.com/climb/1800.Alto-de-los-Machucos (\"open pasture, limestone outcrops, stone huts\"): fenced hay meadows with stone cabins, a beech wood from about 4.3 to 5.2 km, then grazed limestone. Every tree is broadleaf (beech stands for the others). Land cover, where the road has it, wins over these.",
+  "biome": "limestone",
+  "rockTone": "limestone",
+  "treeline": 1000,
+  "pasture": true,
+  "broadleaf": true,
+  "trees": {
+   "broadleaves": [
+    "beech"
+   ]
+  },
+  "tractors": false,
+  "tightVerge": true,
+  "cliffProps": false,
+  "crags": {"gates": []},
+  "lane": [
+   {"from": 174, "to": 700, "half": 3.1, "note": "the village street"},
+   {"from": 700, "to": 8960, "half": 2.4, "note": "one lane, no lines (route photos, altimetrias.net)"},
+   {"from": 8960, "to": 9250, "half": 3.8, "note": "the turning loop at the pass, no lines"}
+  ],
+  "concrete": [
+   {"from": 3554, "to": 3634, "note": "the ford, grey on the altimetrias chart"},
+   {"from": 4574, "to": 4674, "grooved": true, "note": "surface=concrete, OpenStreetMap way 236370422"},
+   {"from": 4818, "to": 5128, "grooved": true, "note": "surface=concrete, OpenStreetMap way 236370425"}
+  ],
+  "cattleGrids": [2225, 6116, 7350],
+  "roadBlocks": false,
+  "spurs": false,
+  "fixes": {"noWalls": [
+   {"from": 0, "to": 9100, "side": -1, "note": "earth and grass banks, no masonry at the hairpins (route photos, altimetrias.net)"},
+   {"from": 0, "to": 9100, "side": 1, "note": "the same on the other side"}
+  ]},
+  "roadside": [{"from": 1080, "to": 8960, "kind": "wood", "side": 0, "valley": true, "note": "wooden post fences along the lane (route photos, altimetrias.net)"}],
+  "side": "Bustablado",
+  "country": "Spain",
+  "region": "Cantabria",
+  "lengthKm": 8.87,
+  "startElevation": 229,
+  "summitElevation": 917,
+  "gain": 688,
+  "avgGrade": 7.8,
+  "maxGrade": 28,
+  "hairpins": null,
+  "hairpinsKnown": false,
+  "kmGrades": [
+   7.1,
+   12.5,
+   7.8,
+   8.9,
+   11.9,
+   11.3,
+   5.6,
+   -3.0,
+   7.7
+  ],
+  "lastKmLength": 0.87,
+  "timedFromKm": 0.75,
+  "timedToKm": 7.55,
+  "description": "From Bustablado a narrow farm lane drops to the river, then climbs straight up through meadows and a beech wood on ramps of up to 28 %, some of them grooved concrete. The timed climb is the 6.8 km of the pro race, up to the monument to the Pasiega cow; the road goes on over a dip to the Collado de la Espina at 917 m.",
+  "famousFor": "Vuelta summit finish in 2017 and 2019",
+  "sources": [
+   "https://www.altimetrias.net/aspbk/verPuerto.asp?id=663",
+   "https://www.altimetrias.net/Cantabria/CollaoEspina1.gif",
+   "https://rutasenbici.net/puerto/los-machucos/",
+   "https://www.cuandosalir.es/puertos/los-machucos/desde-bustablado",
+   "https://pjammcycling.com/climb/1800.Alto-de-los-Machucos",
+   "https://cyclingweekly.com/news/racing/vuelta-a-espana/everything-need-know-los-machucos-monster-summit-finish-vuelta-espana-stage-13-436765"
+  ],
+  "maxGradeNote": "The road sign on the climb says 28 %; the altimetrias chart prints 27 % as its steepest ramp"
+ }
 ]

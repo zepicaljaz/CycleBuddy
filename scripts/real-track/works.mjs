@@ -46,6 +46,7 @@ const ROADS = {
   'hautacam-ayros-arbouix': ['data/osm/hautacam-road.json'],
   'monte-grappa-semonzo': ['data/osm/grappa-road.json'],
   'furka-oberwald': ['data/osm/furka-road.json'],
+  'los-machucos-bustablado': ['data/osm/los-machucos-road.json'],
 };
 
 /**

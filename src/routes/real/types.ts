@@ -1,4 +1,4 @@
-import type { BikePath, Biome, CragSpec, RoadFixes, RoadsideRun, RockTone, TreeHints } from '../types';
+import type { BikePath, Biome, ConcreteSpan, CragSpec, LaneSpan, RoadFixes, RoadsideRun, RockTone, TreeHints } from '../types';
 
 /**
  * A real, named climb. The profile is the published average gradient of each
@@ -34,6 +34,8 @@ export interface RealClimb {
    * its gradients are unchanged. Omitted: timed from the foot.
    */
   timedFromKm?: number;
+  /** Km along the profile where the timed climb ends, for a finish before the road's top (Los Machucos: the race's line at the monument). Omitted: timed to the top. */
+  timedToKm?: number;
   /** A toll gate stands where the timed climb starts (generated roads; real roads take theirs from OpenStreetMap). */
   tollAtTimedStart?: boolean;
   /** Where along the climb the hairpins sit: 'top' (most in the upper part), 'bottom', 'even', 'steep'. */
@@ -72,6 +74,13 @@ export interface RealClimb {
   naturalBanks?: boolean;
   /** Rails above the drops, not stone blocks (SceneryDef.railOverDrops). */
   railOverDrops?: { woodFrom: number };
+  /** Narrow lanes and concrete ramps, metres along the route: see SceneryDef. */
+  lane?: LaneSpan[];
+  concrete?: ConcreteSpan[];
+  cattleGrids?: number[];
+  roadBlocks?: boolean;
+  /** `false`: no generated side spurs (the map has only lanes and farm tracks there). */
+  spurs?: boolean;
   cliffProps?: boolean;
   scrubSpans?: [number, number][];
   bushTint?: number;

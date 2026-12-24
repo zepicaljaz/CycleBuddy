@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ROUTE_DS } from '../routes/route';
+import { ROUTE_DS, type Route } from '../routes/route';
 import { lerp, smoothstep } from '../util/math';
 import { building, type Building, type BuildingKind } from './buildings';
 import { placement, v3 } from './geometry';
@@ -226,7 +226,7 @@ function board(site: Site, x: number, y: number, z: number, yaw: number, w: numb
 function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Lights, signals: Signal[], railGaps: Record<number, [number, number][]> = { [-1]: [], [1]: [] }): void {
   const { route, rng } = site;
   // A real hamlet or village is houses and yards, no lights, pavements or side street.
-  if (town.real && (town.real.rural || town.real.front.length < REAL_VILLAGE)) {
+  if (town.real && (outlined(site.route) || town.real.rural || town.real.front.length < REAL_VILLAGE)) {
     buildRealVillage(site, town);
     return;
   }
@@ -499,7 +499,14 @@ function realBackRow(site: Site, town: TownSpan, sc: number, kinds: Weights): vo
  * yard does not fit the slope), and the name boards. No lights, crossings, pavements,
  * car park or side street: Grad or Plan Lachat is a few houses along the road.
  */
+/** The road has every house at its real outline (pasiega.ts builds them): nothing invented here, only the name boards. */
+const outlined = (route: Route): boolean => !!route.def.track?.places?.huts?.some((h) => h.house);
+
 function buildRealVillage(site: Site, town: TownSpan): void {
+  if (outlined(site.route)) {
+    nameBoards(site, town);
+    return;
+  }
   const { rng, style } = site;
   const real = town.real!;
   const sc = town.mid ?? (town.s0 + town.s1) / 2;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { getRoute, ROUTE_DS, type Route } from '../route';
+import { getRoute, ROUTE_DS, SURFACE_CONCRETE, type Route } from '../route';
 import { REAL_CLIMB_MAP } from './data';
 import { ensureAllTracks, hasRealRoad, realClimbRoute } from './build';
 import { findHairpins } from '../../world/climbs';
@@ -51,6 +51,7 @@ describe('timed start lines on the real roads', () => {
     ['mortirolo-mazzo', 0],
     ['bonette-jausiers', 970],
     ['loze-brides-les-bains', 0],
+    ['los-machucos-bustablado', 750],
   ] as const) {
     it(`${id} is timed from ${past} m up its profile`, () => {
       const climb = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).climbs[0];
@@ -2244,5 +2245,60 @@ describe('Monte Grappa from Semonzo on its real road', () => {
     expect(def.towns?.map((t) => t.name)).toEqual(['Semonzo del Grappa']);
     expect(def.track!.places!.lakes).toHaveLength(3);
     expect(def.track!.places!.rivers ?? []).toHaveLength(0);
+  });
+});
+
+describe('Los Machucos from Bustablado on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('los-machucos-bustablado')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = route.climbs[0];
+  const places = def.track!.places!;
+
+  it('climbs 8.87 km from the village to the pass, every kilometre at its published height', () => {
+    const length = climb.roadEnd! - climb.foot;
+    expect(Math.abs(length - c.lengthKm * 1000)).toBeLessThan(60);
+    expect(route.elevationAt(climb.foot)).toBeCloseTo(c.startElevation, 0);
+    expect(route.elevationAt(climb.roadEnd!)).toBeCloseTo(c.summitElevation, 0);
+    let y = c.startElevation;
+    for (let k = 0; k < Math.floor(c.lengthKm); k++) {
+      y += c.kmGrades[k] * 10;
+      const s = climb.foot + ((k + 1) * 1000 * length) / (c.lengthKm * 1000);
+      expect(Math.abs(route.elevationAt(s) - y), `km ${k + 1}`).toBeLessThan(6);
+    }
+  });
+
+  it('times the 6.8 km to the cow, with road left to ride past the finish', () => {
+    expect(Math.abs(climb.length - 6800)).toBeLessThan(40);
+    expect(climb.gain).toBeGreaterThan(580);
+    expect(climb.roadEnd! - climb.end).toBeGreaterThan(1200);
+    const near = Math.hypot(places.cow!.x - route.x[Math.round(climb.end / ROUTE_DS)], places.cow!.z - route.z[Math.round(climb.end / ROUTE_DS)]);
+    expect(near).toBeLessThan(60);
+    // The ramps the climb is known for.
+    expect(climb.maxGrade).toBeGreaterThan(0.2);
+  });
+
+  it('is a narrow lane with grooved concrete, the same on the way down', () => {
+    const at = (s: number) => Math.round(s / ROUTE_DS);
+    const edge = (i: number) => {
+      const a = route.place(i * ROUTE_DS, -ROAD_HALF_WIDTH), b = route.place(i * ROUTE_DS, ROAD_HALF_WIDTH);
+      return Math.hypot(a.x - b.x, a.z - b.z);
+    };
+    expect(edge(at(5000))).toBeCloseTo(4.8, 1);
+    for (const span of def.scenery.concrete!) expect(route.surface![at((span.from + span.to) / 2)] & SURFACE_CONCRETE).toBeTruthy();
+    for (let i = 0; i < route.count; i += 25) {
+      const back = route.retraceOf![i];
+      if (back >= 0) expect(route.surface![i]).toBe(route.surface![Math.round(back)]);
+    }
+  });
+
+  it('has the mapped village, cabins, cow and river, and no invented road', () => {
+    expect(places.huts!.filter((h) => h.house).length).toBeGreaterThan(40);
+    expect(places.huts!.filter((h) => !h.house).length).toBeGreaterThan(80);
+    expect(places.culverts).toHaveLength(2);
+    for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+    expect(def.works?.filter((w) => w.kind === 'bridge')).toHaveLength(2);
+    expect(def.works?.filter((w) => w.kind === 'tunnel' || w.kind === 'gallery')).toHaveLength(0);
+    expect(def.sideRoads).toEqual([]);
   });
 });

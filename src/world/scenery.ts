@@ -16,6 +16,7 @@ import { placeBolaDelMundo } from './bolaDelMundo';
 import { placeBelvedere } from './belvedere';
 import { placeCovadonga } from './covadonga';
 import { placeGrappa } from './grappa';
+import { placePasiega } from './pasiega';
 import { placeMappedLandmarks } from './landmarks';
 import { buildFarms, placeMotorhomes } from './farms';
 import { fencePost, fenceSpan, guardrailBeam, guardrailPost, postLeg, stoneFooting, stoneWall, timberRailBeam, timberRailPost, woodPost, woodRails } from './fences';
@@ -181,6 +182,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     placeCovadonga(site);
     placeBolaDelMundo(site);
     ownVerge = placeBelvedere(site);
+    placePasiega(site);
     placeAlpineRestaurants(site);
     // After everything hand-placed, so a mapped hut never lands on a pass restaurant or hotel.
     placeMappedLandmarks(site);
