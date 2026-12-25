@@ -1499,6 +1499,8 @@ body:has(#hud:not(.hidden, .collapsed) #h-gaps:not(:empty)) #toasts { bottom: 20
 .team-row-meta, .team-row-stats { color: var(--muted); font-size: 13px; }
 .team-row-stats b { color: var(--text); font-weight: 700; }
 .kit-figure { width: 78px; height: 104px; display: block; object-fit: contain; }
+/* The jersey beside a name in a list: the top of the same picture, without the shorts. */
+.kit-mini { width: 40px; height: 25px; object-fit: cover; object-position: top; vertical-align: middle; margin: -3px 7px -3px -3px; }
 .stars { letter-spacing: 1px; font-size: 16px; white-space: nowrap; }
 .stars .on { color: #f2c14e; }
 .stars .off { color: rgba(255,255,255,0.28); }
@@ -2328,6 +2330,11 @@ html.site-reveal .site-nav-actions { opacity: 1; transition: opacity .55s ease .
 .rank-table .c-name { width: 40%; }
 .rank-table .c-name.wide { width: auto; }
 .rank-table .c-num { width: 9rem; }
+@media (max-width: 600px) {
+  .rank-table .c-pos { width: 2.2rem; }
+  .rank-table .c-name { width: 46%; }
+  .rank-table .c-num { width: 5rem; }
+}
 .rank-table td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-table .pos { width: 3rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .rank-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

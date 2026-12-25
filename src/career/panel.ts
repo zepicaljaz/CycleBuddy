@@ -3,7 +3,7 @@ import { RIDERS, riderById, riderName, riderTrait, ridersOf, teamBest, teamLeade
 import { careerTotals, contractProgress, racePayout, rankTop, seasonProgress, standingIn, type ContractProgress, type RankRow, type SeasonProgress, type SeasonRaceStatus, type SeasonUpdate } from './progress';
 import { teammatesFor, teamRanking, type Career } from './season';
 import { aiField, eligibleMates, favoursPunch, rate, startMateCount } from './squad';
-import { DIVISION_BLURB, DIVISION_LABEL, FOCUS_LABEL, ROSTER_SIZE, teamById, teamCode, teamsIn, type TeamDef } from './teams';
+import { DIVISION_BLURB, DIVISION_LABEL, FOCUS_LABEL, ROSTER_SIZE, teamById, teamCode, TEAMS, teamsIn, type TeamDef } from './teams';
 import type { CareerState, ClassRow } from './types';
 
 const NATIONS = ['SLO', 'DEN', 'BEL', 'FRA', 'ESP', 'ITA', 'GBR', 'NED', 'NOR', 'AUS', 'USA', 'GER', 'SUI', 'COL'];
@@ -19,7 +19,6 @@ const NATION_NAME: Record<string, string> = {
   MEX: 'Mexico', ECU: 'Ecuador', IRL: 'Ireland', CZE: 'Czechia', ISR: 'Israel',
 };
 
-/** Front of the kit the riders wear: helmet, jersey, chest band, sleeves, shorts. */
 /** Pictures of the drawn jerseys, front view (baked by scripts/kits/bake.mjs). */
 const FIGURES = import.meta.glob('../assets/kits/figures/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -41,6 +40,26 @@ function kitFigure(team: TeamDef): string {
     <path d="M35 34v22" stroke="${accent}" stroke-width="1.4" opacity="0.85"/>
   </svg>`;
 }
+
+const MINI = new Map<string, string>();
+
+/** A small jersey beside a name in a list: the drawn one where there is one, else a plain one in the team's colours. */
+function kitMini(teamId: string | undefined): string {
+  const team = teamById(teamId ?? '');
+  if (!team) return '';
+  let html = MINI.get(team.id);
+  if (html === undefined) {
+    const { jersey, accent } = team.kit;
+    // One image per team, not one drawing per row: All riders has 1 300 of them.
+    const plain = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 22 64 40"><path d="M26 24h20l8 4 12 15-8 6-6-6v18H20V43l-6 6-8-6 12-15z" fill="${jersey}"/><path d="M20 38h32v8H20z" fill="${accent}"/></svg>`;
+    const src = FIGURES[`../assets/kits/figures/${team.id}.webp`] ?? `data:image/svg+xml,${encodeURIComponent(plain)}`;
+    html = `<img class="kit-mini" src="${src}" alt="" width="40" height="25" decoding="async">`;
+    MINI.set(team.id, html);
+  }
+  return html;
+}
+
+const teamIdByName = (name: string): string | undefined => TEAMS.find((team) => team.name === name)?.id;
 
 function stars(count: number): string {
   const on = '★'.repeat(count);
@@ -587,7 +606,7 @@ function riderRankHtml(map: Record<string, number>, unit: string, playerName: st
     const rider = row.id === 'player' ? undefined : riderById(row.id);
     const name = row.id === 'player' ? playerName || 'You' : rider ? riderName(rider) : row.id;
     const teamName = row.id === 'player' ? playerTeam : teamById(rider?.teamId ?? '')?.name ?? '';
-    return `<tr class="${rowTone(row.id, rider?.teamId ?? '', myTeam)}"><td class="pos">${row.place}</td><td>${esc(name)}</td><td class="muted">${esc(teamName)}</td><td class="num">${row.value}${unit ? ` <small>${unit}</small>` : ''}</td></tr>`;
+    return `<tr class="${rowTone(row.id, rider?.teamId ?? '', myTeam)}"><td class="pos">${row.place}</td><td>${kitMini(row.id === 'player' ? myTeam : rider?.teamId)}${esc(name)}</td><td class="muted">${esc(teamName)}</td><td class="num">${row.value}${unit ? ` <small>${unit}</small>` : ''}</td></tr>`;
   };
   const gap = pinned ? `<tr class="gap" aria-hidden="true"><td colspan="4">⋮</td></tr>${line(pinned)}` : '';
   return `<table class="standings rank-table"><colgroup><col class="c-pos"/><col class="c-name"/><col class="c-team"/><col class="c-num"/></colgroup><thead><tr><th class="pos">#</th><th>Rider</th><th>Team</th><th class="num">${unit ? 'Points' : 'Wins'}</th></tr></thead><tbody>${top.map(line).join('')}${gap}</tbody></table>`;
@@ -600,7 +619,7 @@ function teamTableHtml(state: CareerState, book: 'cyb' | 'cont'): string {
   const body = rows.map((row, index) => {
     const gap = index > 0 && row.place > rows[index - 1].place + 1 ? '<tr class="gap" aria-hidden="true"><td colspan="3">⋮</td></tr>' : '';
     const division = divisions.length > 1 ? ` <span class="muted">${esc(DIVISION_LABEL[row.division])}</span>` : '';
-    return `${gap}<tr class="${row.id === state.teamId ? 'me' : ''}"><td class="pos">${row.place}</td><td>${esc(row.name)}${division}</td><td class="num">${row.value} <small>pts</small></td></tr>`;
+    return `${gap}<tr class="${row.id === state.teamId ? 'me' : ''}"><td class="pos">${row.place}</td><td>${kitMini(row.id)}${esc(row.name)}${division}</td><td class="num">${row.value} <small>pts</small></td></tr>`;
   }).join('');
   return `<table class="standings rank-table"><colgroup><col class="c-pos"/><col class="c-name wide"/><col class="c-num"/></colgroup><thead><tr><th class="pos">#</th><th>Team</th><th class="num">Points</th></tr></thead><tbody>${body}</tbody></table>`;
 }
@@ -679,7 +698,7 @@ function riderTable(riders: Rider[], sort: { key: string; dir: 1 | -1 }, withTea
     const blob = `${riderName(rider)} ${rider.country} ${rider.program} ${team?.name ?? ''} ${team?.division ?? ''}`.toLocaleLowerCase('en-US');
     const a = rider.attrs;
     const teamCells = withTeam ? `<td>${esc(team?.name ?? '')}</td><td>${esc(DIVISION_LABEL[team?.division ?? 'continental'])}</td>` : '';
-    return `<tr data-rider="${esc(blob)}"><td>${esc(riderName(rider))}</td><td><span class="flag" aria-hidden="true">${flagEmoji(rider.country)}</span> ${rider.country}</td><td>${rider.age}</td>${teamCells}${attrCell(a.flat)}${attrCell(a.hills)}${attrCell(a.medium)}${attrCell(a.mountain)}${attrCell(a.tt)}${attrCell(a.sprint)}${attrCell(a.endurance)}${attrCell(a.stamina)}${attrCell(a.recovery)}${attrCell(raceAvg(rider))}</tr>`;
+    return `<tr data-rider="${esc(blob)}"><td>${withTeam ? kitMini(rider.teamId) : ''}${esc(riderName(rider))}</td><td><span class="flag" aria-hidden="true">${flagEmoji(rider.country)}</span> ${rider.country}</td><td>${rider.age}</td>${teamCells}${attrCell(a.flat)}${attrCell(a.hills)}${attrCell(a.medium)}${attrCell(a.mountain)}${attrCell(a.tt)}${attrCell(a.sprint)}${attrCell(a.endurance)}${attrCell(a.stamina)}${attrCell(a.recovery)}${attrCell(raceAvg(rider))}</tr>`;
   }).join('');
   return `<table class="rider-table"><thead><tr>${head('name', 'Rider')}${head('country', 'Country')}${head('age', 'Age')}${teamHeads}${head('flat', 'Flat')}${head('hills', 'Hill')}${head('medium', 'Med')}${head('mountain', 'Mtn')}${head('tt', 'TT')}${head('sprint', 'Spr')}${head('endurance', 'End')}${head('stamina', 'Sta')}${head('recovery', 'Rec')}${head('avg', 'Average')}</tr></thead><tbody>${rows}</tbody></table>`;
 }
@@ -720,7 +739,7 @@ function resultTable(title: string, rows: { riderId: string; name: string; teamI
   if (!rows.length) return '';
   const body = rows.map((row, index) => {
     const value = unit === 'time' ? clock(row.value) : `${row.value} pts`;
-    return `<tr class="${rowTone(row.riderId, row.teamId, myTeam)}"><td>${index + 1}</td><td>${esc(row.name)}</td><td>${esc(teamCode(row.teamId))}</td><td>${value}</td></tr>`;
+    return `<tr class="${rowTone(row.riderId, row.teamId, myTeam)}"><td>${index + 1}</td><td>${kitMini(row.teamId)}${esc(row.name)}</td><td>${esc(teamCode(row.teamId))}</td><td>${value}</td></tr>`;
   }).join('');
   return `<section><h3>${title}</h3><table class="standings"><tbody>${body}</tbody></table></section>`;
 }
@@ -807,7 +826,7 @@ function recordHtml(career: Career): string {
       const level = !race ? '' : race.champ ? 'Championship' : DIVISION_LABEL[race.level === 'world' ? 'world' : race.level === 'pro' ? 'pro' : 'continental'];
       const rows = [...years].sort((a, b) => b.year - a.year).flatMap((item) => {
         const spots = item.podium?.length ? item.podium : [{ riderId: item.winnerId, name: item.winnerName, team: item.winnerTeam }];
-        return spots.map((spot, index) => `<tr class="${spot.riderId === 'player' ? 'me' : ''}"><td>${index === 0 ? item.year : ''}</td><td>${index + 1}</td><td>${esc(spot.name)}</td><td>${esc(spot.team)}</td></tr>`);
+        return spots.map((spot, index) => `<tr class="${spot.riderId === 'player' ? 'me' : ''}"><td>${index === 0 ? item.year : ''}</td><td>${index + 1}</td><td>${kitMini(teamIdByName(spot.team))}${esc(spot.name)}</td><td>${esc(spot.team)}</td></tr>`);
       }).join('');
       return `<article><h3>${esc(years[0].name)} <small>${esc(level)}</small></h3><table class="standings"><tbody>${rows}</tbody></table></article>`;
     }).join('');
@@ -853,7 +872,7 @@ function briefHtml(career: Career, playerName = 'You'): string {
   const stars = aiField(race, state.teamId, true, active.squad)
     .sort((a, b) => rate(b.rider, race.profile, favoursPunch(race)) - rate(a.rider, race.profile, favoursPunch(race)))
     .slice(0, 8)
-    .map((slot) => `<li><b>${esc(riderName(slot.rider))}</b><span>${esc(teamById(slot.rider.teamId)?.name ?? slot.rider.country)}</span></li>`)
+    .map((slot) => `<li><b>${kitMini(slot.rider.teamId)}${esc(riderName(slot.rider))}</b><span>${esc(teamById(slot.rider.teamId)?.name ?? slot.rider.country)}</span></li>`)
     .join('');
   const standing = (title: string, rows: ClassRow[], unit: 'time' | 'pts') => `<section><h3>${title}</h3>${raceStandingTable(rows, unit, state.teamId, playerName)}</section>`;
   const results = active.stageIndex > 0
@@ -954,7 +973,7 @@ function raceStandingTable(rows: ClassRow[], unit: 'time' | 'pts', myTeam: strin
     const value = unit === 'time'
       ? (place === 1 ? clock(row.value) : `+${clock(row.value - leader)}`)
       : `${row.value} pts`;
-    return `${skipped}<tr class="${rowTone(row.riderId, row.teamId, myTeam)}"><td class="pos">${place}</td><td>${esc(name)}</td><td class="muted">${esc(teamCode(row.teamId))}</td><td class="num">${value}</td></tr>`;
+    return `${skipped}<tr class="${rowTone(row.riderId, row.teamId, myTeam)}"><td class="pos">${place}</td><td>${kitMini(row.teamId)}${esc(name)}</td><td class="muted">${esc(teamCode(row.teamId))}</td><td class="num">${value}</td></tr>`;
   }).join('');
   return `<table class="standings brief-class"><colgroup><col class="c-pos"/><col class="c-name"/><col class="c-team"/><col class="c-num"/></colgroup><tbody>${body}</tbody></table>`;
 }

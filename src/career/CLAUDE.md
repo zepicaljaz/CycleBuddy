@@ -16,7 +16,7 @@ The season: calendar, teams, riders, entries, results, classifications, jerseys,
   - Change or add a kit: edit `kitArt.ts` or `kitArtMore.ts`, look at `/kits.html`, add a new team to `DRAWN_KITS` in `teams.ts` (and set its colours there: jersey = bottles, helmet = the main colour of the drawn jersey's top, frame, and shorts for the moment before the image is in), run `node scripts/kits/bake.mjs` on a Mac and open the address it prints, then check `/preview.html?scene=kits`. Commit the images with the drawing.
   - `teamKit` gives a drawn team's riders `kit: <team id>`. `coat` in `jerseys.ts` (leader's, champion's, national) removes it, and `same` compares it.
   - The real teams behind the kits in `kitArtMore.ts`: North Fuel, Gold Hour and Credit Rouge follow from `KITS` in `src/ai/climbers.ts` (same first colours); the other four were picked by country and theme.
-- `panel.ts`: every Career screen as an HTML string (`careerHtml`, `seasonUpdateHtml`).
+- `panel.ts`: every Career screen as an HTML string (`careerHtml`, `seasonUpdateHtml`). `kitFigure(team)` draws a team's jersey, `kitMini(teamId)` the small one beside a name; a new list of riders or teams uses it.
 
 Docs: [docs/CAREER_UI.md](../../docs/CAREER_UI.md) (screens and decisions), [docs/CAREER_RACING.md](../../docs/CAREER_RACING.md) (how a stage is raced).
 

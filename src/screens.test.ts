@@ -6,7 +6,8 @@ import { analyticsHtml, type AnalyticsPage, type AnalyticsState } from './analyt
 import { Career } from './career/season';
 import { ensureCareerRoads, RACES } from './career/calendar';
 import { buildOffers } from './career/classify';
-import { ridersOf } from './career/roster';
+import { RIDERS, ridersOf } from './career/roster';
+import { DRAWN_KITS, TEAMS } from './career/teams';
 import { careerHtml, seasonUpdateHtml } from './career/panel';
 import type { CareerTab } from './career/season';
 import { homeHtml, HOME_KEYS } from './game/homeView';
@@ -175,6 +176,17 @@ describe('career screens render', () => {
       career.tab = tab;
       expectClean(careerHtml(career, 'Test Rider'), `career ${tab}`);
     }
+  });
+
+  it('lists show jerseys: every team with its picture, every rider in All riders with a small one', () => {
+    const career = new Career();
+    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.tab = 'riders';
+    expect(careerHtml(career, 'Test Rider').match(/class="kit-figure"/g)).toHaveLength(TEAMS.length);
+    career.tab = 'field';
+    const field = careerHtml(career, 'Test Rider');
+    expect(field.match(/class="kit-mini"/g)).toHaveLength(RIDERS.length);
+    for (const id of DRAWN_KITS) expect(field, id).toMatch(new RegExp(`class="kit-mini" src="[^"]*${id}[^"]*\\.webp`));
   });
 
   it('the season page mid-season: next race, contract meter, season strip, a stage race in progress', () => {

@@ -97,6 +97,12 @@ Top to bottom:
   Continental rankings; contract points and which offers they unlocked or missed by how much.
 - Then the offers. Offers that move you up a division are marked **Move up**.
 
+### Jerseys on the screens
+- A team is shown with its jersey and shorts (`kitFigure`): team pick, season page, All teams, a team's own page, My team, offers.
+- A name in a list of several teams has a small jersey in front of it (`kitMini`): All riders, every ranking, full results,
+  podiums, Riders to watch and the standings on the race brief. A single team's roster has the big one at the top instead.
+- World Tour teams show the drawn kit, the same baked picture in both sizes. Pro and Continental teams show their plain colours.
+
 ### Layout on every screen
 - Career screens use the whole screen width (16 px each side) and lay themselves out for the
   space they get. Checked at 1920, 1280, 875 px and phone width; nothing scrolls sideways.
