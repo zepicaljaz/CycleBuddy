@@ -101,9 +101,9 @@ export interface RoadDetail {
   sources?: string[];
   /** A still of the loop, as the game draws it. */
   picture?: string;
-  /** Your best time and the like, HTML, under the line. */
+  /** Your best time and the like, HTML, on the line under the profile. */
   note?: string;
-  /** Controls under the panel, HTML ("Ride in reverse"). */
+  /** Controls on the same line, HTML ("Ride in reverse"). */
   controls?: string;
 }
 
@@ -123,17 +123,25 @@ function shapeOf(d: RoadDetail): ClimbShape | RouteShape | null {
 
 const isClimb = (shape: ClimbShape | RouteShape): shape is ClimbShape => 'kmGrades' in shape;
 
-function climbList(route: Route, reverse: boolean): string {
+/** More climbs than this go in two tables side by side, so the panel needs no scrolling (Wall Lanes has ten). */
+const ONE_TABLE = 3;
+
+/** The lap's climbs, in the order they are ridden: one table, or two halves. */
+function climbTables(route: Route, reverse: boolean): string[] {
   const rows = riddenClimbs(route, reverse);
-  if (!rows.length) return '';
+  if (!rows.length) return [];
   const origin = lapOrigin(route, reverse ? -1 : 1);
   const at = (c: Climb) => {
     const m = (((reverse ? origin - c.start : c.start - origin) % route.length) + route.length) % route.length;
     return f1(m / 1000);
   };
-  return `<table class="rd-climbs"><caption>Climbs on the way</caption><thead><tr><th scope="col">Climb</th><th scope="col">At km</th><th scope="col">Length</th><th scope="col">Climbing</th><th scope="col">Average</th><th scope="col">Steepest</th></tr></thead><tbody>${rows
-    .map((c) => `<tr><th scope="row">${esc(c.name)}</th><td>${at(c)}</td><td>${f1(c.length / 1000)} km</td><td>${f0(c.gain)} m</td><td>${f1(c.avgGrade * 100)} %</td><td>${f0(c.maxGrade * 100)} %</td></tr>`)
+  const half = rows.length > ONE_TABLE ? Math.ceil(rows.length / 2) : rows.length;
+  // The reverse sides without saying so in every row: the heading does.
+  const caption = reverse ? 'Climbs on the way, their reverse sides' : 'Climbs on the way';
+  const table = (part: Climb[], first: boolean) => `<table class="rd-climbs"><caption>${first ? caption : '&nbsp;'}</caption><thead><tr><th scope="col">Climb</th><th scope="col">At km</th><th scope="col">Length</th><th scope="col">Climbing</th><th scope="col">Average</th><th scope="col">Steepest</th></tr></thead><tbody>${part
+    .map((c) => `<tr><th scope="row">${esc(c.name.replace(REVERSE_SIDE_NAME, ''))}</th><td>${at(c)}</td><td>${f1(c.length / 1000)} km</td><td>${f0(c.gain)} m</td><td>${f1(c.avgGrade * 100)} %</td><td>${f0(c.maxGrade * 100)} %</td></tr>`)
     .join('')}</tbody></table>`;
+  return half < rows.length ? [table(rows.slice(0, half), true), table(rows.slice(half), false)] : [table(rows, true)];
 }
 
 /** The panel's HTML, its profile drawn `w` × `h`. */
@@ -151,9 +159,12 @@ export function roadDetailHtml(d: RoadDetail, w: number, h: number): string {
     figures.push(['Climbs', String(shape.climbs.length || '–')], ['Highest', unit(f0(Math.max(...shape.profile)), 'm')]);
   }
   if (d.estimate) figures.push([d.estimate.label, d.estimate.time]);
-  const list = d.route && !d.climb ? climbList(d.route, !!d.reverse) : '';
-  const picture = d.picture ? `<img class="rd-picture" src="${esc(d.picture)}" alt="" width="400" height="225" decoding="async" />` : '';
-  const side = list || picture ? `<div class="rd-more${picture ? '' : ' no-picture'}">${list || '<p class="rd-flat">No named climbs on this one.</p>'}${picture}</div>` : '';
+  const tables = d.route && !d.climb ? climbTables(d.route, !!d.reverse) : [];
+  // The still stands beside one table; two tables take the whole width.
+  const picture = d.picture && tables.length < 2 ? `<img class="rd-picture" src="${esc(d.picture)}" alt="" width="400" height="225" decoding="async" />` : '';
+  const side = tables.length || picture
+    ? `<div class="rd-more${tables.length > 1 ? ' two' : picture ? ' pictured' : ''}">${tables.join('') || '<p class="rd-flat">No named climbs on this one.</p>'}${picture}</div>`
+    : '';
   const loop = shape && !isClimb(shape);
   return roadPanel({
     where: esc(d.where),
@@ -164,8 +175,12 @@ export function roadDetailHtml(d: RoadDetail, w: number, h: number): string {
     outline: shape?.outline ?? [],
     mapLabel: `${d.name} from above`,
     mapCaption: loop ? 'The whole loop' : 'Foot to summit',
-    foot: d.sources?.length ? `<p class="cd-sources"><b>Profile rebuilt from</b> ${d.sources.map(esc).join(', ')}</p>` : '',
-    more: `${d.note ? `<p class="rd-note">${d.note}</p>` : ''}${d.controls ?? ''}${side}`,
+    foot: [
+      d.note ? `<p class="rd-note">${d.note}</p>` : '',
+      d.controls ?? '',
+      d.sources?.length ? `<p class="cd-sources"><b>Profile rebuilt from</b> ${d.sources.map(esc).join(', ')}</p>` : '',
+    ].join(''),
+    more: side,
   });
 }
 

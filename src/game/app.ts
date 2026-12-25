@@ -1232,7 +1232,7 @@ export class App {
       detail.estimate = { label: climb ? 'Est. climb' : 'Est. lap', time: formatDuration(seconds) };
     }
     detail.controls = `<label class="rd-reverse"><input type="checkbox" data-reverse ${reverse ? 'checked' : ''} /> Ride in reverse</label>`;
-    detail.note = `${category === REAL_RIDE.id ? 'The figures are for the way up. The road down is the same one, and you can ride it after the top. ' : ''}Estimated time at 72% of your FTP (${Math.round(ftp * 0.72)} W).`;
+    detail.note = `${category === REAL_RIDE.id ? 'Figures are for the way up. You can ride the same road back down. ' : ''}Time estimated at 72% of your FTP (${Math.round(ftp * 0.72)} W).`;
     return detail;
   }
 
@@ -1516,7 +1516,7 @@ export class App {
       hairpins: published?.hairpins,
       sources: published ? sourceHosts(published.sources ?? []) : undefined,
       estimate: { label: 'Your est.', time: formatDuration(estimateTime(route, climb.start, climb.end, ftp, weightKg, 1.0, this.profile.heightCm ?? null)) },
-      note: `${best ? `<b>Your best: ${formatDuration(best.timeSec)}</b> (${best.wkg.toFixed(2)} W/kg). ` : ''}Estimated time at your FTP (${Math.round(ftp)} W).`,
+      note: `${best ? `<b>Your best: ${formatDuration(best.timeSec)}</b> (${best.wkg.toFixed(2)} W/kg). ` : ''}Time estimated at your FTP (${Math.round(ftp)} W).`,
     };
   }
 

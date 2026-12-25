@@ -101,6 +101,21 @@ describe('road picker, the chosen road', () => {
     }
   });
 
+  it('splits a long list of climbs in two, so it needs no scrolling', async () => {
+    await ensureLoop('wall-lanes');
+    const base = { id: 'x', name: 'X', where: 'X', line: 'X', lengthM: 1, gainM: 1 };
+    const lanes = roadDetailHtml({ ...base, route: getRoute(realLoopRoute('wall-lanes')) }, 600, 150);
+    expect(lanes.match(/<table/g)).toHaveLength(2);
+    expect(lanes.match(/<tr><th scope="row">/g)).toHaveLength(10);
+    // Names on the profile never print over each other.
+    const names = [...lanes.matchAll(/<text x="([\d.]+)" y="([\d.]+)" class="pname" text-anchor="(\w+)">([^<]+)/g)].map((m) => {
+      const wide = m[4].length * 9;
+      return { x0: Number(m[1]) - (m[3] === 'middle' ? wide / 2 : m[3] === 'end' ? wide : 0), wide, y: Number(m[2]) };
+    });
+    expect(names.length).toBeGreaterThan(3);
+    names.forEach((a, i) => names.slice(i + 1).forEach((b) => expect(a.x0 < b.x0 + b.wide && b.x0 < a.x0 + a.wide && Math.abs(a.y - b.y) < 13).toBe(false)));
+  });
+
   it('renders without a broken value, before and after the road file is there', () => {
     const climb = giau.climbs[0];
     const base = { where: 'Veneto, Italy · Mountain', line: 'A line.', lengthM: 9700, gainM: 922 };

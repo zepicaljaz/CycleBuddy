@@ -190,15 +190,22 @@ export function routeProfileSvg(r: RouteShape, W = 720, H = Math.round(Math.max(
   for (let h = Math.ceil(lo / step) * step; h <= lo + span; h += step) {
     grid.push(`<line x1="${left}" x2="${W - right}" y1="${y(h).toFixed(1)}" y2="${y(h).toFixed(1)}" class="pgrid"/><text x="${left - 8}" y="${(y(h) + 4).toFixed(1)}" class="paxis" text-anchor="end">${f0(h)}</text>`);
   }
+  // Names stand on two or three levels over their tops. One with no free place is left out: its tick stays.
+  const taken: { x0: number; x1: number; y: number }[] = [];
   const tags = r.climbs.map((cl, k) => {
     const i = Math.min(n, Math.round(cl.to * n));
     // The top: the highest sample inside the climb.
     let best = i;
     for (let j = Math.round(cl.from * n); j <= i; j++) if (p[j] > p[best]) best = j;
     const tx = x(best);
-    const anchor = tx < 120 ? 'start' : tx > W - 120 ? 'end' : 'middle';
-    const ty = y(p[best]) - 12 - (k % 2) * 16;
     const name = W < 800 && r.climbs.length > 2 ? cl.name.replace(/^(Passo|Col de|Coll de|Côte de)\s+/, '') : cl.name;
+    const wide = name.length * 9.4 + 4;
+    const anchor = tx - wide / 2 < left ? 'start' : tx + wide / 2 > W ? 'end' : 'middle';
+    const x0 = anchor === 'start' ? tx : anchor === 'end' ? tx - wide : tx - wide / 2;
+    const levels = [k % 2, 1 - (k % 2), 2].map((level) => y(p[best]) - 12 - level * 16);
+    const ty = levels.find((at) => at > 11 && !taken.some((t) => x0 < t.x1 && x0 + wide > t.x0 && Math.abs(t.y - at) < 15));
+    if (ty === undefined) return `<line x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="${(y(p[best]) - 8).toFixed(1)}" y2="${y(p[best]).toFixed(1)}" class="ptick"/>`;
+    taken.push({ x0, x1: x0 + wide, y: ty });
     return `<line x1="${tx.toFixed(1)}" x2="${tx.toFixed(1)}" y1="${(ty + 4).toFixed(1)}" y2="${y(p[best]).toFixed(1)}" class="ptick"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" class="pname" text-anchor="${anchor}">${escapeHtml(name)}</text>`;
   });
   return `<svg class="route-profile" viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeAttr(`${r.name} height profile`)}">
@@ -307,7 +314,7 @@ export function mountRoadPanel<T>(el: HTMLElement, html: (item: T, w: number, h:
   // (up to 2000 px wide: the homepage's column is 2200 px on the widest screens).
   const frame = () => el.querySelector<HTMLElement>('.rp-profile .rp-body');
   const shownWidth = () => Math.round(Math.max(280, Math.min(2000, frame()?.clientWidth || 720)));
-  const shownHeight = () => Math.round(Math.max(150, Math.min(400, frame()?.clientHeight || 240)));
+  const shownHeight = () => Math.round(Math.max(120, Math.min(600, frame()?.clientHeight || 240)));
   const show = (item: T, animate: boolean) => {
     current = item;
     stopRide?.();
