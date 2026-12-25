@@ -98,6 +98,8 @@ export interface RoadFixes {
   flat?: (RoadSpan & { slope: number; reach: number })[];
   /** The ground beside the road as the real height grid has it: no ditch, mound or bank there that the slope does not have. */
   survey?: SurveySpan[];
+  /** Round places away from the road where the ground is the survey's own (centre in the route's metres, radius, fading over `fade` more). */
+  surveyAt?: { x: number; z: number; r: number; fade: number; note?: string }[];
   /** A stone wall at the road's edge, `height` metres, of `stone`. Its ground: a `survey` stretch with `bank`. */
   walls?: (RoadSpan & { height: number; stone: WallStone })[];
   /** A few bushes beside the road. */
@@ -400,6 +402,8 @@ export interface SideRoad {
   o?: number;
   /** 1: named in routes.mjs `keepRoads`, so it is drawn though it runs along a hillside. */
   keep?: 1;
+  /** A bridge on it, from x0, z0 to x1, z1 (points on `p`): a deck there, the ground under it left alone. */
+  bridge?: number[];
   /** Polyline in the route's metres: x0, z0, x1, z1, ... */
   p: number[];
 }

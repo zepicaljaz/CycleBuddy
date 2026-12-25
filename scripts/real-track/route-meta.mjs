@@ -43,6 +43,8 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
   for (let i = 1; i < t.x.length; i++) cum.push(cum[i - 1] + Math.hypot(t.x[i] - t.x[i - 1], t.z[i] - t.z[i - 1]));
   const end = cum.at(-1);
   loop.towns = cfg.towns.flatMap((town) => {
+    // Set metres instead of a centre: a second part of a town cut in two by the lap's start line.
+    if (town.span) return [{ name: town.name, part: town.part, fromM: town.span[0], toM: town.span[1] }];
     const q = toXZ({ lat: town.at[1], lon: town.at[0] });
     let best = Infinity, at = 0;
     for (let i = 0; i < t.x.length; i++) {

@@ -431,12 +431,12 @@ function nameBoards(site: Site, town: TownSpan): void {
     return NaN;
   };
   const sa = spot(town.s0, -1, EDGE + 1.3);
-  if (sa === sa) {
+  if (sa === sa && !(town.joined && town.s0 < 1)) {
     const a = site.at(sa, EDGE + 1.3);
     board(site, a.x, site.roadY(sa), a.z, Math.atan2(-a.tx, -a.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
   }
   const sb = spot(town.s1, 1, -EDGE - 1.3);
-  if (sb === sb) {
+  if (sb === sb && !(town.joined && town.s0 >= 1)) {
     const b = site.at(sb, -EDGE - 1.3);
     board(site, b.x, site.roadY(sb), b.z, Math.atan2(b.tx, b.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
   }

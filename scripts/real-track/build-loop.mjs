@@ -757,6 +757,7 @@ function villageSpot(c) {
   return best;
 }
 const towns = cfg.towns.flatMap((t) => {
+  if (t.span) return [{ name: t.name, part: t.part, fromM: t.span[0], toM: t.span[1] }];
   // `km` places a made-up village on a planned loop; `at` is a real village's centre.
   const { i, d } = t.km !== undefined ? { i: villageSpot(Math.round(t.km * 1000)), d: 0 } : nearestIndex(t.at[0], t.at[1]);
   if (d > 700) { console.log(`!! ${t.name} is ${Math.round(d)} m off the road: left out`); return []; }

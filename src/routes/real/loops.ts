@@ -218,7 +218,7 @@ export function realLoopRoute(id: string): RouteDef {
     scenery: { ...file.scenery, ...(file.flora ? { trees: flora(file.flora) } : {}) },
     towns: file.towns.map((place) => {
       // A real route's towns have their OpenStreetMap houses (towns/<id>.json, buildings.mjs).
-      const real = EXTRAS.get(id)?.towns?.towns.find((r) => r.name === place.name);
+      const real = EXTRAS.get(id)?.towns?.towns.find((r) => r.name === place.name && r.part === place.part);
       if (!real) return townOnTrack(t.sections, place);
       return townOnTrack(t.sections, real, { osm: real.osm.all, front: real.front, back: real.back });
     }),

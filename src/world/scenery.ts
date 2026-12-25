@@ -29,6 +29,7 @@ import { buildRetainingWalls, stoneOf } from './retainingWallMesh';
 import { planRetainingWalls, type RetainingWalls } from './retainingWalls';
 import { portalViews } from './roadWorks';
 import { Site, styleFor } from './site';
+import { buildSideBridges } from './sideBridges';
 import { buildSideRoads, keepPropsOff, occupySideRoads, planSideRoads } from './sideRoads';
 import type { RoadOpening } from './roadMarks';
 import { rightVector } from './road';
@@ -141,6 +142,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     group.add(buildJunctions(route, field, spurs));
     site = new Site(route, field, props, styleFor(route));
     if (sidePlan) occupySideRoads(site, sidePlan);
+    if (sidePlan) buildSideBridges(site, sidePlan);
     for (const run of crags?.runs ?? []) {
       for (const st of run.st) site.reserveStrip(st.i * ROUTE_DS, st.i * ROUTE_DS + 2, ROAD_HALF_WIDTH + st.gap - 0.2, ROAD_HALF_WIDTH + st.gap + 8, run.side);
     }
@@ -570,6 +572,8 @@ export interface TownSpan {
   real?: RealTownHouses;
   /** Where the real town's middle is on the route (its positions are measured from here). */
   mid?: number;
+  /** Goes on past the lap's start line as another span of the same name: no name board there. */
+  joined?: boolean;
   /** A mountain village (planned loops), see `TownDef.village`. */
   village?: boolean;
 }
@@ -582,7 +586,7 @@ function coversTown(towns: TownSpan[], s: number, pad = 0): boolean {
 
 function townSpans(route: Route, named: { section: number; along: number; length: number; name: string; real?: RealTownHouses; village?: boolean }[] | undefined): TownSpan[] {
   if (!named?.length) return [];
-  return named.map((t) => {
+  const spans: TownSpan[] = named.map((t) => {
     const centre = (route.sectionStart[t.section] ?? 0) + t.along;
     const half = t.length / 2;
     let s0 = centre - half;
@@ -597,6 +601,8 @@ function townSpans(route: Route, named: { section: number; along: number; length
     }
     return t.real ? { s0, s1, name: t.name, real: t.real, mid: centre } : { s0, s1, name: t.name, ...(t.village ? { village: true } : {}) };
   });
+  for (const a of spans) if (a.s0 < 1) for (const b of spans) if (b !== a && b.name === a.name && b.s1 > route.length - 1) a.joined = b.joined = true;
+  return spans;
 }
 
 /** Two or three valley streets the road actually passes through. Named extras are added on top. */

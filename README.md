@@ -207,6 +207,7 @@ cyclebuddy/
 | `riderPick.ts` | Which rider is under the mouse, found on screen without raycasting |
 | `spectators.ts`, `fences.ts` | Spectator figures; hairpin fences (metal or stone by region); road rails (steel, timber-clad, stone) |
 | `sideRoads.ts` | The OpenStreetMap roads a real route meets or passes (look only), from `routes/real/sideroads/`: a height profile per road, the ground levelled under it (`TerrainField.setSideRoads`), drawn like the ridden road with junctions at its height; splitter islands, give-way lines and the ridden road's markings at junctions |
+| `sideBridges.ts` | A long bridge on a side road: deck, railings, abutments (`SideRoad.bridge`) |
 | `roundabouts.ts` | A real route's roundabouts (`RouteDef.sideRings`): surface plane, ring, apron, island with planting, or a mini roundabout's painted dome |
 | `junctionSigns.ts` | Junction signs, low poly: give-way, roundabout warning, island chevrons, keep-right bollards, direction boards |
 | `roadSigns.ts` | European / Italian alpine traffic signs (canvas faces on posts): stop, yield, speed, steep %, S-curve, rocks, bike, pass boards, fingerposts; preview at `/preview.html?scene=signs` |

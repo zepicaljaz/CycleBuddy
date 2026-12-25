@@ -218,6 +218,8 @@ interface PlannedRoad {
   isle: Float64Array;
   merge: Int8Array;
   mergeTo: Float64Array;
+  /** Points between which it runs on a bridge (sideBridges.ts draws the deck). */
+  bridge?: [number, number];
 }
 
 export interface SideRoadPlan {
@@ -325,6 +327,20 @@ function pinned(base: Float64Array, pins: [number, number][]): Float64Array {
   return y;
 }
 
+/** How far back from a bridge's mapped ends the bank stands at the road's height, metres. */
+const BANK = 10;
+
+/** The points of a road nearest a bridge's two ends, in order. */
+function bridgeSpan(p: Float64Array, [x0, z0, x1, z1]: number[]): [number, number] {
+  const nearest = (x: number, z: number) => {
+    let best = 0;
+    for (let k = 1; k < p.length / 2; k++) if (Math.hypot(p[k * 2] - x, p[k * 2 + 1] - z) < Math.hypot(p[best * 2] - x, p[best * 2 + 1] - z)) best = k;
+    return best;
+  };
+  const a = nearest(x0, z0), b = nearest(x1, z1);
+  return a < b ? [a, b] : [b, a];
+}
+
 /** The roads profiled so far, by 32 m cell: where a later (narrower) road meets one. */
 class Profiled {
   private readonly cells = new Map<number, number[]>();
@@ -381,7 +397,7 @@ class Profiled {
 export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
   field.setSideRoads(new Float32Array(0));
   const rings = (route.def.sideRings ?? []).map((s) => planRing(route, field, s));
-  const runs: { w: number; gravel: boolean; oneway: number; pts: Float64Array; joins: [boolean, boolean]; atRing: [boolean, boolean] }[] = [];
+  const runs: { w: number; gravel: boolean; oneway: number; pts: Float64Array; joins: [boolean, boolean]; atRing: [boolean, boolean]; bridge?: number[] }[] = [];
   for (const r of route.def.sideRoads ?? []) {
     const flat = resample(r.p, STEP);
     // Split where the road would cross water (a ford, or a mapped lake the line skirts).
@@ -395,6 +411,7 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
         pts: Float64Array.from(flat.slice(a * 2, b * 2)),
         joins: [!!(r.j & 1) && a === 0, !!(r.j & 2) && b * 2 === flat.length],
         atRing: [!!(r.j & 4) && a === 0, !!(r.j & 8) && b * 2 === flat.length],
+        bridge: r.bridge,
       });
     };
     const count = flat.length / 2;
@@ -461,6 +478,12 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
     // The road a little proud of the ground it runs over, smoothed along its length.
     const ground = new Float64Array(n);
     for (let k = 0; k < n; k++) ground[k] = field.heightAt(p[k * 2], p[k * 2 + 1]) + SIDE_SINK;
+    // Over a bridge it goes straight from bank to bank.
+    const bridge = run.bridge ? bridgeSpan(p, run.bridge) : undefined;
+    if (bridge) {
+      const back = Math.round(BANK / STEP), a = Math.max(0, bridge[0] - back), b = Math.min(n - 1, bridge[1] + back);
+      for (let k = a + 1; k < b; k++) ground[k] = ground[a] + ((ground[b] - ground[a]) * (k - a)) / (b - a);
+    }
     const base = smooth(ground, SMOOTH[g], STEP);
     // Heights it must take: the ridden road at a junction end, an earlier road where it meets one.
     const pins: [number, number][] = [];
@@ -552,6 +575,7 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
       isle: new Float64Array(n),
       merge: new Int8Array(n),
       mergeTo: new Float64Array(n),
+      ...(bridge ? { bridge } : {}),
     };
     // A mouth on the ridden road: one surface with kerb returns, where one fits.
     const sec = sectionsOf(p, run.w);
@@ -681,22 +705,28 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
       }
     }
   }
+  // Under a bridge the ground keeps its own shape: the road's records stop at its ends.
+  const parts = (r: PlannedRoad): [number, number][] => {
+    const n = r.pts.length / 2;
+    return (r.bridge ? ([[0, r.bridge[0] + 1], [r.bridge[1], n]] as [number, number][]) : ([[0, n]] as [number, number][])).filter(([a, b]) => b - a >= 2);
+  };
   let size = extra.length;
-  for (const r of roads) if (!r.ring) size += 3 + (r.pts.length / 2) * 3;
+  for (const r of roads) if (!r.ring) for (const [a, b] of parts(r)) size += 3 + (b - a) * 3;
   const data = new Float32Array(size);
   let o = 0;
   for (const v of extra) data[o++] = v;
   for (const r of roads) {
     if (r.ring) continue;
-    const n = r.pts.length / 2;
     const g = r.gravel ? 1 : 0;
-    data[o++] = n;
-    data[o++] = r.w / 2 + BENCH[g];
-    data[o++] = FADE[g];
-    for (let k = 0; k < n; k++) {
-      data[o++] = r.pts[k * 2];
-      data[o++] = r.y[k];
-      data[o++] = r.pts[k * 2 + 1];
+    for (const [a, b] of parts(r)) {
+      data[o++] = b - a;
+      data[o++] = r.w / 2 + BENCH[g];
+      data[o++] = FADE[g];
+      for (let k = a; k < b; k++) {
+        data[o++] = r.pts[k * 2];
+        data[o++] = r.y[k];
+        data[o++] = r.pts[k * 2 + 1];
+      }
     }
   }
   field.setSideRoads(data);

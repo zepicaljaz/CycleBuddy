@@ -10,7 +10,9 @@ import { workInput } from './roadWorks';
 import { placeValleRestaurant, RESTAURANT } from './sanPellegrinoValles';
 import { planRoadsideFences, planTowns } from './scenery';
 import { Site, styleFor } from './site';
-import { inrunProfile, jumpLine, placeSkiJumps, SKI_JUMPS } from './skiJumps';
+import { buildSideBridges } from './sideBridges';
+import { planSideRoads } from './sideRoads';
+import { inrunProfile, jumpLine, OUTRUN, placeSkiJumps, SKI_JUMPS } from './skiJumps';
 import { ROAD_HALF_WIDTH, TerrainField } from './terrainField';
 
 vi.mock('./textures', async (importOriginal) => ({
@@ -54,7 +56,7 @@ const turn = (a: number, b: number) => {
 
 describe('San Pellegrino and Valles after the first ride', () => {
   it('has the rails on the sides the ride named', () => {
-    expect(rail(700, 5600, 1, METAL)).toBeGreaterThan(0.75);
+    expect(rail(1100, 5600, 1, METAL)).toBeGreaterThan(0.75);
     expect(rail(10420, 11080, -1, METAL)).toBeGreaterThan(0.9);
     expect(rail(11270, 11490, -1, METAL)).toBeGreaterThan(0.9);
     expect(rail(12260, 12400, 1, STONE)).toBeGreaterThan(0.9);
@@ -131,6 +133,50 @@ describe('San Pellegrino and Valles after the first ride', () => {
       });
       expect(at(L.end), j.osm).toBeLessThan(at(L.table) - j.k * 0.25);
     }
+  });
+
+  it('runs the big landings out into a flat bowl', () => {
+    const o = route.def.track!.origin!, rad = Math.PI / 180;
+    const xz = ([lon, lat]: readonly [number, number]) => [(lon - o.lon) * rad * Math.cos(o.lat * rad) * 6371000, -(lat - o.lat) * rad * 6371000];
+    const rim = OUTRUN.slice(0, 18).map((p) => field.heightAt(...(xz(p) as [number, number])));
+    expect(Math.max(...rim) - Math.min(...rim)).toBeLessThan(5);
+    for (const j of SKI_JUMPS.filter((j) => j.k > 90)) {
+      const foot = j.edges!.map((e) => e[e.length - 1]);
+      // Both edges end on the bowl's outline, and the landing widens all the way down to it.
+      for (const p of foot) expect(OUTRUN.some((q) => q[0] === p[0] && q[1] === p[1]), j.osm).toBe(true);
+      const wide = j.edges![0].map((p, k) => { const a = xz(p), b = xz(j.edges![1][k]); return Math.hypot(a[0] - b[0], a[1] - b[1]); });
+      wide.forEach((w, k) => { if (k) expect(w, j.osm).toBeGreaterThan(wide[k - 1]); });
+    }
+  });
+
+  it('is Predazzo from the start line to the roundabout at 0.95 km', () => {
+    const town = planTowns(route).find((t) => t.s0 < 1)!;
+    expect(town.name).toBe('Predazzo');
+    expect(town.s1).toBeGreaterThan(940);
+    // The end of the lap is the same town: no name board on the start line.
+    expect(town.joined).toBe(true);
+    for (let s = 0; s < 860; s += 100) expect(town.real!.front.filter(([rel]) => town.mid! + rel >= s && town.mid! + rel < s + 100).length, `${s} m`).toBeGreaterThan(5);
+  });
+
+  // Last: it levels the ground under the side roads.
+  it('bridges the Avisio on the road to the ski jumps at 2.06 km', () => {
+    const plan = planSideRoads(route, field);
+    const r = plan.roads.find((q) => q.bridge)!;
+    const [a, b] = r.bridge!;
+    expect(r.join[0]).toBe(true);
+    expect(plan.junctions.some((j) => j.side === 1 && Math.abs(j.idx * ROUTE_DS - 2060) < 15)).toBe(true);
+    let wet = 0;
+    for (let k = a + 1; k < b; k++) {
+      const [x, z] = [r.pts[k * 2], r.pts[k * 2 + 1]];
+      if (!field.overWater(x, z)) continue;
+      wet++;
+      expect(r.y[k] - field.riverLevel(x, z, 2)!).toBeGreaterThan(3);
+    }
+    expect(wet).toBeGreaterThan(2);
+    // On the ground at both ends, and never steep.
+    for (const k of [a, b]) expect(Math.abs(r.y[k] - field.heightAt(r.pts[k * 2], r.pts[k * 2 + 1]))).toBeLessThan(0.4);
+    for (let k = 1; k < r.y.length; k++) expect(Math.abs(r.y[k] - r.y[k - 1])).toBeLessThan(0.5);
+    expect(buildSideBridges(new Site(route, field, new Props(), styleFor(route)), plan)).toBe(1);
   });
 
   it('has the survey\'s own slope past Moena and beside the last descent', () => {

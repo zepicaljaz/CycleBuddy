@@ -1853,6 +1853,18 @@ Paneveggio and Bellamonte.
 - **Ski jumps** (`world/skiJumps.ts`): the stadium outside Predazzo, right of the road at 2.1-2.5 km,
   six jumps on their mapped outlines. The survey already holds the landing hills, so the mats are laid
   on it; inruns, judges' tower, stands and masts are models (heights judged from street photos).
+  The big hills' landings run between their two mapped edges down to the outrun, a flat bowl on its
+  mapped outline (way 257604380) with boards round it, open where the road comes in; stands, houses
+  and the roof (way 263403529) are on their mapped outlines too. `fixes.surveyAt` gives the whole
+  centre the survey's own ground: the usual ground beside a road tilted the outrun by 6 m. Mapped
+  but not built: the gondola station building, the metal footbridge, the path behind the stands.
+- **The road to the ski jumps** (`accessRoads`): off the SS48 at 2.06 km, right, over the Avisio on a
+  34 m bridge (way 25916989; `world/sideBridges.ts`) to the car park, and a second one under the roof
+  to the outrun.
+- **Predazzo in two parts:** the start line is in the middle of the town, so it is two entries, the
+  second with `part: 'north'` and `span: [0, 948]`, out to the roundabout. No name board stands on the
+  start line (`TownSpan.joined`). From about 720 m on the map has a few big buildings with gaps; ten
+  street-front houses there are **added by choice** (`ADDED` in `buildings.mjs`), not mapped.
   `meadows` in `routes.mjs`: the satellite reads the plastic mats as bare rock, so rock and scree
   inside that ring become grass (`cover.mjs`).
 - **Set places, from the first ride (2026-12-25); do not undo them on a rebuild.** All in the A12 entry

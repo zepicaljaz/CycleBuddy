@@ -561,6 +561,8 @@ export class TerrainField {
   private flats: Flat[] = [];
   /** Where the ground beside the road follows the survey (SceneryDef.fixes.survey). */
   private survey: SurveyGround | null = null;
+  /** Round places where it is the survey's own (SceneryDef.fixes.surveyAt). */
+  private readonly surveyAreas: NonNullable<NonNullable<SceneryDef['fixes']>['surveyAt']> | null;
   private crags: Float32Array | null = null;
   private readonly cragHash = new Map<number, number[]>();
   /** Side roads. See FieldInput.sideRoads. */
@@ -675,6 +677,7 @@ export class TerrainField {
     // is the mountain on top: there the offset is carried across from the open road at each
     // portal, so the mountain stands above the bench like the rest of the hillside.
     const offset = this.dem ? this.groundOffsets() : null;
+    this.surveyAreas = input.scenery.fixes?.surveyAt ?? null;
     const survey = input.scenery.fixes?.survey;
     if (offset && survey?.length) this.survey = new SurveyGround(survey, { x: this.rx, z: this.rz, y: this.ry, offset, retraced: input.retraced ?? null });
     // Fine sparse tiles: approximate distance + smoothed road elevation.
@@ -2296,6 +2299,13 @@ export class TerrainField {
     if (this.survey && this.dem) {
       const real = this.demAt(x, z);
       if (real.w > 0.99) h = this.survey.at(x, z, h, real.h);
+    }
+    if (this.surveyAreas && this.dem) for (const a of this.surveyAreas) {
+      const r = Math.hypot(x - a.x, z - a.z);
+      if (r >= a.r + a.fade) continue;
+      const real = this.demAt(x, z);
+      // Beside the ridden road its own verge and bank stay, whatever the circle reaches.
+      if (real.w > 0.99) h = lerp(h, real.h, (1 - smoothstep(a.r, a.r + a.fade, r)) * smoothstep(12, 40, d));
     }
     if (this.walls && roadI >= 0) h = this.underWall(x, z, h);
     if (this.work && roadI >= 0 && this.work[roadI]) h = this.overWork(x, z, h, d, roadI, roadElev);

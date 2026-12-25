@@ -152,6 +152,7 @@ export const ROUTES = {
           { from: 30860, to: 31120, side: 1 },
           { from: 42870, to: 43365, side: 1, bank: 2.5 }, { from: 44700, to: 44985, side: 1, bank: 2.5 },
         ],
+        surveyAt: [{ x: -10150, z: 1140, r: 175, fade: 25, note: 'the ski jumping centre: landings and a flat outrun' }],
         noWalls: [{ from: 9380, to: 9560, side: 1 }],
         walls: [
           { from: 42870, to: 43365, side: 1, height: 2.4, stone: 'brown', note: 'from the gallery on' },
@@ -219,6 +220,12 @@ export const ROUTES = {
       { from: 46950, to: 47180, side: 1, low: 4.5, high: 11 },
     ],
     // The SP346 goes on left to Piè Falcade where the ride turns up the Valles.
+    // The ski jumping centre at 2.06 km: the road off the SS48 with its bridge over the Avisio, up to
+    // the car park; and the way in under the roof of the stands to the outrun.
+    accessRoads: [
+      { ways: [263380194, 26821698, 25916989, 25916990, 26821697], width: 5 },
+      { ways: [663151865, 665532419, 665532418], width: 3.5 },
+    ],
     keepRoads: [975246141, 975246142, 975246140, 314782640],
     // The ski jumps' plastic mats and the building site round them read as bare rock from space.
     meadows: [{ note: 'ski jumping stadium', ring: [[11.601337, 46.329803], [11.60264, 46.330388], [11.603552, 46.331332], [11.606548, 46.331332], [11.607329, 46.330343], [11.606939, 46.329893], [11.605506, 46.329758], [11.604203, 46.329354], [11.603291, 46.328769], [11.602379, 46.328769], [11.601468, 46.329084], [11.601337, 46.329803]] }],
@@ -285,6 +292,8 @@ export const ROUTES = {
     ],
     towns: [
       { name: 'Predazzo', at: [11.6026938, 46.3123614], length: 1300 },
+      // The same town past the lap's start line, out to the roundabout north of the bridge (0.95 km).
+      { name: 'Predazzo', part: 'north', span: [0, 948] },
       { name: 'Forno', at: [11.6274407, 46.3492984], length: 400 },
       { name: 'Moena', at: [11.6592663, 46.3769434], length: 1500 },
       { name: 'Passo San Pellegrino', at: [11.7917199, 46.3783576], length: 700 },

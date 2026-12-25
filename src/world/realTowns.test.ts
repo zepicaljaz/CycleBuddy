@@ -92,7 +92,10 @@ describe('real towns from OpenStreetMap', () => {
       const before = count(route, field, configured(route));
       const after = count(route, field, towns);
       file.towns.forEach((real, k) => {
-        const town = towns.find((t) => t.name === real.name)!;
+        // A town the lap's start line cuts in two has two entries of one name: the nearer one is it.
+        const mid = (real.fromM + real.toM) / 2;
+        const named = towns.filter((t) => t.name === real.name);
+        const town = named.sort((a, b) => Math.abs((a.s0 + a.s1) / 2 - mid) - Math.abs((b.s0 + b.s1) / 2 - mid))[0];
         expect(town, real.name).toBeDefined();
         expect(town.real, real.name).toBeDefined();
         // The street is the real one: as long as the mapped houses reach (at least 60 m).

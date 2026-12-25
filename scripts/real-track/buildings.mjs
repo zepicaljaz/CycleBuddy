@@ -116,6 +116,10 @@ function project(line, x, z) {
   return best && !best.beyond ? best : null;
 }
 
+/** A town's name in the cache; a second part of it (routes.mjs `part`, `span`) has its own entry. */
+const keyOf = (t) => (t.part ? `${t.name} (${t.part})` : t.name);
+const settings = (id, town) => ROUTES[id]?.towns?.find((t) => keyOf(t) === keyOf(town));
+
 const r1 = (v) => Math.round(v * 10) / 10;
 
 /**
@@ -126,6 +130,11 @@ const ADDED = {
   'gamoniteiro-pola-de-lena': {
     'Palaciós': [[-110, 1], [-75, -1], [-40, 1], [15, -1], [55, 1], [95, 1]],
     'Piedracea': [[-90, -1], [-50, 1], [-15, -1], [30, 1], [70, -1]],
+  },
+  // Out to the roundabout Predazzo is a few big buildings on the map, each one house in the game:
+  // the gaps between them filled (Domen's brother, 2026-12-25: "add buildings up to 0.95 km").
+  'san-pellegrino-valles': {
+    'Predazzo (north)': [[251, 1], [255, -1], [288, -1], [330, -1], [332, 1], [350, 1], [368, -1], [387, 1], [398, -1], [462, 1]],
   },
 };
 const fetchAgain = process.argv.includes('--fetch');
@@ -157,7 +166,7 @@ for (const [id, file] of ids) {
   const cache = path.join(ROOT, `data/osm/buildings-${id}.json`);
   // A town added since the last fetch is fetched on its own; --fetch asks again for all.
   const cached = !fetchAgain && fs.existsSync(cache) ? JSON.parse(fs.readFileSync(cache, 'utf8')) : null;
-  const missing = cached ? towns.filter((t) => !cached.towns[t.name]) : towns;
+  const missing = cached ? towns.filter((t) => !cached.towns[keyOf(t)]) : towns;
   if (missing.length) {
     const raw = cached ?? { source: 'Buildings © OpenStreetMap contributors (ODbL), via Overpass. Centre and building=* value; only those within ' + BACK_M + ' m of the road.', towns: {} };
     for (const town of missing) {
@@ -183,7 +192,7 @@ for (const [id, file] of ids) {
         if (!at || at.d > BACK_M) continue;
         list.push([+c.lat.toFixed(6), +c.lon.toFixed(6), el.tags?.building ?? 'yes']);
       }
-      raw.towns[town.name] = { query: q, timestamp: json.osm3s?.timestamp_osm_base, buildings: list };
+      raw.towns[keyOf(town)] = { query: q, timestamp: json.osm3s?.timestamp_osm_base, buildings: list };
       console.log(`${id} ${town.name}: fetched ${json.elements.length}, kept ${list.length} within ${BACK_M} m`);
       await new Promise((r) => setTimeout(r, 2000));
     }
@@ -194,16 +203,16 @@ for (const [id, file] of ids) {
   const taken = new Set();
   const sorted = [...towns].sort((p, q) => p.fromM - q.fromM);
   for (const town of towns) {
-    const got = raw.towns[town.name];
+    const got = raw.towns[keyOf(town)];
     // A real route's town may keep only the houses nearest the road (routes.mjs `reach`, metres):
     // Celrà's back streets and warehouses, Bordils' few houses by the plain road.
-    const reach = ROUTES[id]?.towns?.find((t) => t.name === town.name)?.reach ?? BACK_M;
+    const reach = settings(id, town)?.reach ?? BACK_M;
     const frontM = Math.min(FRONT_M, reach);
     // Never reach into the next village: stop halfway to its configured street.
     const k = sorted.indexOf(town);
     const lo = k > 0 ? (sorted[k - 1].toM + town.fromM) / 2 : -Infinity;
     const hi = k < sorted.length - 1 ? (town.toM + sorted[k + 1].fromM) / 2 : Infinity;
-    if (!got) throw new Error(`${id}: no cached buildings for ${town.name}; run with --fetch`);
+    if (!got) throw new Error(`${id}: no cached buildings for ${keyOf(town)}; run with --fetch`);
     const all = [];
     for (const [lat, lon, kind] of got.buildings) {
       const key = `${lat},${lon}`;
@@ -245,8 +254,10 @@ for (const [id, file] of ids) {
       fromM = Math.max(0, Math.round(street[a].s - 10));
       toM = Math.round(street[z].s + 10);
     }
+    // Set metres (`span`): the whole stretch, however thinly built its end is.
+    if (settings(id, town)?.span) [fromM, toM] = [town.fromM, town.toM];
     // A set end (routes.mjs `until`, [lon, lat]): no house past that point of the road.
-    const until = ROUTES[id]?.towns?.find((t) => t.name === town.name)?.until;
+    const until = settings(id, town)?.until;
     let last = Infinity;
     if (until) {
       const q = toXZ({ lat: until[1], lon: until[0] });
@@ -259,15 +270,16 @@ for (const [id, file] of ids) {
     const houses = inTown.filter((b) => !b.minor);
     const entry = {
       name: town.name,
+      ...(town.part ? { part: town.part } : {}),
       fromM,
       toM,
       configured: [town.fromM, town.toM],
       osm: { all: inTown.length, houses: houses.length, front: houses.filter((b) => b.d <= frontM).length },
       // [metres from the street's middle, side] for houses on the street front, and
       // [metres from the middle, signed distance from the centre line] for the back row.
-      front: [...houses.filter((b) => b.d <= frontM).map((b) => [r1(b.s - mid), b.side]), ...(ADDED[id]?.[town.name] ?? [])].sort((p, q) => p[0] - q[0]),
+      front: [...houses.filter((b) => b.d <= frontM).map((b) => [r1(b.s - mid), b.side]), ...(ADDED[id]?.[keyOf(town)] ?? [])].sort((p, q) => p[0] - q[0]),
       // How many of the front ones are added, not mapped.
-      ...(ADDED[id]?.[town.name] ? { added: ADDED[id][town.name].length } : {}),
+      ...(ADDED[id]?.[keyOf(town)] ? { added: ADDED[id][keyOf(town)].length } : {}),
       back: houses.filter((b) => b.d > frontM).sort((p, q) => p.s - q.s).map((b) => [r1(b.s - mid), r1(b.side * b.d)]),
     };
     result.towns.push(entry);
