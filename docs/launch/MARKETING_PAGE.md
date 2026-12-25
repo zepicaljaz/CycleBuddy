@@ -195,7 +195,7 @@ The outlines and route profiles are `src/site/siteRoads.json` (`node scripts/sit
 from its foot to its summit, a route's the whole way round, with evenly spaced points, so the
 rider dot can sit at the same fraction of the way on the map and on the profile
 (`bindRide` in `src/ui/roadPanel.ts`). Climbs and routes share one panel (`roadPanel` in the same
-file; the game's road picker shows it too): a head with the name
+file; the game's road picker has its own panel since 2026-12-25): a head with the name
 on the left and the figures in one slim row on the right, one line about the road, then the
 profile and the road from above side by side in two frames of the same height, each with a
 caption bar (the profile's carries the readout), and the colour key and sources along the

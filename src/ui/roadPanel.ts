@@ -1,8 +1,10 @@
 /**
- * A road shown whole: its name and figures, one line about it, its profile in the game's gradient
- * colours (`gradeColour`, the roadbook scale) and the road from above, with a rider dot on both.
- * The homepage shows the real climbs and routes with it (site/homePage.ts, site/home.ts); the
- * game's road pickers show every road with it (game/roadPicker.ts, game/roadDetail.ts).
+ * A road shown whole: its name and figures, one line about it, its profile in the roadbook's gradient
+ * colours (`gradeColour`) and the road from above, with a rider dot on both. The homepage shows the
+ * real climbs and routes with it (site/homePage.ts, site/home.ts). The game's road pickers take the
+ * road from above, the dot (`bindRide`) and the host that keeps the drawing at its frame's size
+ * (`mountRoadPanel`) from here; their panel and their finer profile are game/roadDetail.ts and
+ * game/roadProfile.ts.
  * Styles: ui/roadPanel.css. No game imports here: the homepage loads without the game.
  */
 import { gradeColour } from './roadbook';
@@ -45,8 +47,6 @@ export interface RoadPanelParts {
   mapLabel: string;
   mapCaption: string;
   foot: string;
-  /** Under the panel: what a road picker adds (the climbs on the way, a picture). */
-  more?: string;
 }
 
 /** Host names of the sources, without www and without the profile image hosts of a site already listed. */
@@ -240,7 +240,6 @@ function escapeAttr(s: string): string {
  * An empty `profile` or `outline` is a road whose file is still on its way: the frame says so.
  */
 export function roadPanel(o: RoadPanelParts): string {
-  const waiting = '<p class="rp-wait">Loading the road…</p>';
   return `
     <div class="road-panel">
       <div class="rp-head">
@@ -251,15 +250,14 @@ export function roadPanel(o: RoadPanelParts): string {
       <div class="rp-views">
         <figure class="rp-frame rp-profile">
           <figcaption><span>Profile</span><span class="readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-value></span></span></figcaption>
-          <div class="rp-body">${o.profile || waiting}</div>
+          <div class="rp-body">${o.profile}</div>
         </figure>
         <figure class="rp-frame rp-map">
           <figcaption><span>From above</span><span>${o.mapCaption}</span></figcaption>
-          <div class="rp-body">${o.outline.length ? outlineSvg(o.outline, 'road-outline', o.mapLabel) : waiting}</div>
+          <div class="rp-body">${outlineSvg(o.outline, 'road-outline', o.mapLabel)}</div>
         </figure>
       </div>
       <div class="rp-foot">${gradeKey()}${o.foot}</div>
-      ${o.more ?? ''}
     </div>`;
 }
 
@@ -314,7 +312,7 @@ export function mountRoadPanel<T>(el: HTMLElement, html: (item: T, w: number, h:
   // (up to 2000 px wide: the homepage's column is 2200 px on the widest screens).
   const frame = () => el.querySelector<HTMLElement>('.rp-profile .rp-body');
   const shownWidth = () => Math.round(Math.max(280, Math.min(2000, frame()?.clientWidth || 720)));
-  const shownHeight = () => Math.round(Math.max(120, Math.min(600, frame()?.clientHeight || 240)));
+  const shownHeight = () => Math.round(Math.max(120, Math.min(900, frame()?.clientHeight || 240)));
   const show = (item: T, animate: boolean) => {
     current = item;
     stopRide?.();
@@ -364,8 +362,8 @@ function replay(panel: HTMLElement): void {
  * lights what goes with it. `frameMs`: the least time between two moves of the dot (the game's menus
  * draw at 30 fps, so the dot needs no more). Returns a stop function for when the road changes.
  */
-function bindRide(panel: HTMLElement, outline: number[], seconds: number, frameMs: number, read: (f: number) => [string, string]): () => void {
-  const svg = panel.querySelector<SVGSVGElement>('.climb-profile, .route-profile');
+export function bindRide(panel: HTMLElement, outline: number[], seconds: number, frameMs: number, read: (f: number) => [string, string]): () => void {
+  const svg = panel.querySelector<SVGSVGElement>('.climb-profile, .route-profile, .ride-profile');
   const line = svg?.querySelector<SVGPathElement>('.pline');
   const rider = svg?.querySelector<SVGGElement>('.prider');
   const map = panel.querySelector<SVGSVGElement>('.road-outline');

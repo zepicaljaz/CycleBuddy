@@ -48,5 +48,3 @@
 .grade-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 12.5px; }
 .grade-key li { display: flex; align-items: center; gap: 7px; }
 .grade-key span { display: block; width: 18px; height: 9px; }
-/* A road whose file is still being fetched. */
-.rp-wait { display: grid; place-items: center; height: 100%; margin: 0; color: var(--label); font-size: 14px; }

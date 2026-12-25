@@ -1210,12 +1210,31 @@ export class App {
       lengthM: row.lengthM,
       gainM: row.gainM,
       route,
+      kind: real ? 'climb' : 'lap',
       climb: real ? route?.climbs[0] : undefined,
+      best: (climb) => this.bestOn(climb),
       reverse,
       hairpins: published?.hairpins,
       sources: published ? sourceHosts(published.sources ?? []) : undefined,
       picture: real ? undefined : `/route-previews/${row.id}.jpg`,
     };
+  }
+
+  /** Your best time on a climb, at today's length (its start line can have moved). */
+  private bestOn(climb: Climb): ClimbEffort | undefined {
+    let best: ClimbEffort | undefined;
+    for (const e of this.climbEfforts) {
+      if (e.climbId === climb.id && sameClimbLength(e.lengthM, climb.length) && (!best || e.timeSec < best.timeSec)) best = e;
+    }
+    return best;
+  }
+
+  /** Your best times are read when a road list opens; the panel shows them once they are here. */
+  private loadBestTimes(picker: RoadPicker): void {
+    void this.storage.listClimbEfforts().then((efforts) => {
+      this.climbEfforts = efforts;
+      if (this.roadPicker === picker && efforts.length) picker.redraw();
+    });
   }
 
   private freeDetail(id: string): RoadDetail | null {
@@ -1227,12 +1246,13 @@ export class App {
     const { ftp, weightKg } = this.profile;
     const height = this.profile.heightCm ?? null;
     const { route, climb } = detail;
+    detail.estimate = { label: climb || detail.kind === 'climb' ? 'Est. climb' : 'Est. lap', time: '' };
     if (route) {
       const seconds = climb ? estimateTime(route, climb.start, climb.end, ftp, weightKg, 0.72, height) : estimateLap(route, ftp, weightKg, 0.72, reverse, height);
-      detail.estimate = { label: climb ? 'Est. climb' : 'Est. lap', time: formatDuration(seconds) };
+      detail.estimate.time = formatDuration(seconds);
     }
     detail.controls = `<label class="rd-reverse"><input type="checkbox" data-reverse ${reverse ? 'checked' : ''} /> Ride in reverse</label>`;
-    detail.note = `${category === REAL_RIDE.id ? 'Figures are for the way up. You can ride the same road back down. ' : ''}Time estimated at 72% of your FTP (${Math.round(ftp * 0.72)} W).`;
+    detail.note = `Time estimated at 72% of your FTP (${Math.round(ftp * 0.72)} W).`;
     return detail;
   }
 
@@ -1403,6 +1423,7 @@ export class App {
         this.paintStarts();
       },
     });
+    this.loadBestTimes(this.roadPicker);
     this.paintStarts();
     const buddyOn = $<HTMLInputElement>('#buddy-on', this.panel);
     const efforts = $('#buddy-efforts', this.panel);
@@ -1501,14 +1522,16 @@ export class App {
     const row = this.climbRow(item);
     const published = REAL_CLIMB_MAP.get(route.def.id);
     const { ftp, weightKg } = this.profile;
-    const place = [row.region, row.country].filter(Boolean).join(', ');
-    const best = this.climbEfforts.find((e) => e.climbId === id && sameClimbLength(e.lengthM, climb.length));
+    // On a route the route's name says where; its region would make the line too long.
+    const place = [row.loop ? undefined : row.region, row.country].filter(Boolean).join(', ');
     const about = climb.inspiredBy.replace(/\.?$/, '.');
     return {
       id,
+      kind: 'climb',
+      best: () => this.bestOn(climb),
       name: row.name,
       where: placeLine(row.loop ? `On ${row.loop}${place ? `, ${place}` : ''}` : place, row),
-      line: published ? published.description : `${about} On ${route.def.name}: ${route.def.description}`,
+      line: published ? published.description : about,
       lengthM: climb.length,
       gainM: climb.gain,
       route,
@@ -1516,7 +1539,7 @@ export class App {
       hairpins: published?.hairpins,
       sources: published ? sourceHosts(published.sources ?? []) : undefined,
       estimate: { label: 'Your est.', time: formatDuration(estimateTime(route, climb.start, climb.end, ftp, weightKg, 1.0, this.profile.heightCm ?? null)) },
-      note: `${best ? `<b>Your best: ${formatDuration(best.timeSec)}</b> (${best.wkg.toFixed(2)} W/kg). ` : ''}Time estimated at your FTP (${Math.round(ftp)} W).`,
+      note: `Time estimated at your FTP (${Math.round(ftp)} W).`,
     };
   }
 
@@ -1755,11 +1778,7 @@ export class App {
       paintEfforts();
     });
     $('#start-race', this.panel).addEventListener('click', () => void this.startRide('race'));
-    void this.storage.listClimbEfforts().then((efforts) => {
-      this.climbEfforts = efforts;
-      // Still this picker: its climb's best time can be shown now.
-      if (this.roadPicker === picker && efforts.some((e) => e.climbId === this.selectedClimb)) picker.redraw();
-    });
+    this.loadBestTimes(picker);
   }
 
   // ---- Training plans
@@ -2011,6 +2030,7 @@ export class App {
         if (start && row) start.textContent = `Start on ${row.name}`;
       },
     });
+    this.loadBestTimes(this.roadPicker);
     this.panel.querySelector<HTMLButtonElement>('#start-train')?.addEventListener('click', () => void this.startRide('train'));
   }
 

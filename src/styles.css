@@ -2301,78 +2301,103 @@ a.mode-card:hover { background: rgba(255,255,255,0.08); }
 .pick-none { margin: 0; padding: 18px 16px 18px var(--win-pad); color: var(--muted); }
 .road-picker :is(button, input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-.pick-detail { container: road / size; min-width: 0; min-height: 0; overflow-y: auto; padding: 16px var(--win-pad) 14px 28px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.28) transparent; }
-/* Everything about the road is seen without scrolling: the text and the table take the height they
-   need, the profile and the map take what is left. Only a very short window scrolls. */
-.pick-detail .road-panel { display: flex; flex-direction: column; height: 100%; }
-.pick-detail .road-panel > * { flex: none; }
-.pick-detail .rp-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px 32px; }
-.pick-detail .rp-where { margin-bottom: 6px; }
-.pick-detail .rp-title h3 { font-size: clamp(26px, 2.4vw, 42px); }
-.pick-detail .rp-figures { flex-wrap: wrap; row-gap: 10px; }
-.pick-detail .rp-figures dd { margin-top: 5px; font-size: 22px; }
-.pick-detail .rp-figures div { padding: 0 16px 0 12px; }
-.pick-detail .rp-figures div:last-child { padding-right: 0; }
-.pick-detail .rp-line { max-width: 130ch; margin-top: 12px; line-height: 1.45; }
-.pick-detail .rp-views { flex: 1 1 0; grid-template-columns: minmax(0, 1fr) clamp(256px, 28cqw, 440px); grid-template-rows: minmax(0, 1fr); min-height: 168px; max-height: 560px; margin-top: 14px; }
-.pick-detail .rp-frame { display: flex; flex-direction: column; min-height: 0; background: rgba(8, 12, 18, 0.6); }
-.pick-detail .rp-frame figcaption { flex: none; min-height: 32px; }
+.pick-detail { container: road / size; min-width: 0; min-height: 0; overflow-y: auto; padding: 16px var(--win-pad) 12px 28px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.28) transparent; }
+
+/* ---------------- The chosen road (game/roadDetail.ts): one layout for every road and every window.
+   Where it is, the name with the figures beside it, the description and the side profile on the left;
+   the road from above on the right of all of them; best time, estimate, colours, credits and a lap's
+   climbs under both. Every part has a fixed height in em (two lines of name, the longest description,
+   five climbs), and the em follows the window, so nothing moves with a name's length and the panel is
+   the same drawing on a small laptop and on a big screen. The profile takes the height that is left. */
+.rd {
+  --under: 3.5em;
+  --text-lines: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22em 17.5em;
+  grid-template-rows: 1.3em 4.9em calc(var(--text-lines) * 1.4em) minmax(9em, 1fr) var(--under);
+  grid-template-areas: 'where where map' 'name figures map' 'line line map' 'profile profile map' 'under under under';
+  gap: 0.55em 1.2em;
+  height: 100%;
+  font-size: clamp(12px, min(1.42cqw, 2.42cqh), 24px);
+  line-height: 1.4;
+}
+.rd-lap { --under: 12.5em; --text-lines: 3; }
+.rd p { margin: 0; }
+.rd-where { grid-area: where; overflow: hidden; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 0.76em; line-height: 1.7; letter-spacing: 0.1em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.rd-name { grid-area: name; margin: 0; overflow: hidden; font-size: 2.05em; line-height: 1.12; letter-spacing: 0; }
+.rd-figures { grid-area: figures; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 0.3em 0; margin: 0; }
+.rd-figures div { padding-left: 0.7em; border-left: 1px solid var(--rule); }
+.rd-figures dt { color: var(--label); font-size: 0.72em; line-height: 1.3; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.rd-figures dd { margin: 0.1em 0 0; font-family: var(--display); font-weight: 800; font-size: 1.24em; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rd-figures small { color: var(--muted); font-size: 0.6em; font-weight: 700; }
+.rd-line { grid-area: line; overflow: hidden; color: rgba(243,245,247,0.82); }
+.rd-frame { display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 0; background: rgba(8, 12, 18, 0.6); border: 1px solid var(--rule); }
+.rd-frame.rp-profile { grid-area: profile; }
+.rd-map { grid-area: map; }
+.rd-frame figcaption { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 1em; padding: 0.5em 1em; border-bottom: 1px solid var(--rule); color: var(--label); font-family: var(--display); font-weight: 700; font-size: 0.76em; letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; }
+.rd-frame .readout { gap: 1em; font-size: 1.05em; letter-spacing: 0.04em; }
 /* The drawing is laid over the frame, so its own size never pushes the frame's. */
-.pick-detail .rp-body { position: relative; flex: 1; height: auto; min-height: 0; }
-.pick-detail .rp-body > svg { position: absolute; inset: 0; }
-.pick-detail .rp-map .road-outline { padding: 14px; }
-.pick-detail .rp-foot { justify-content: flex-start; gap: 6px 28px; margin-top: 10px; }
-.rd-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
-.rd-note b { color: var(--accent); }
-.rd-reverse { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
-.rd-reverse input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
-.rd-more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 32px; align-items: start; margin-top: 14px; }
-.rd-more.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* The still is as high as the table beside it, 112 px at least. */
-.rd-more.pictured { grid-template-columns: minmax(0, 1fr) 200px; }
-.pictured .rd-picture { display: block; width: 100%; height: 0; min-height: max(112px, 100%); object-fit: cover; }
-.rd-flat { margin: 0; color: var(--muted); }
-.rd-climbs { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.rd-climbs caption { padding: 0 0 4px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-align: left; text-transform: uppercase; white-space: nowrap; }
-.rd-climbs th, .rd-climbs td { padding: 4px 0 4px 10px; border-top: 1px solid var(--rule); text-align: right; white-space: nowrap; }
-.rd-climbs th:first-child { padding-left: 0; text-align: left; white-space: normal; }
-.rd-climbs thead th { border-top: 0; padding-top: 0; color: var(--label); font-size: 12px; font-weight: 500; }
+.rd-frame .rp-body { position: relative; flex: 1; height: auto; min-height: 0; }
+.rd-frame .rp-body > svg { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; cursor: crosshair; touch-action: pan-y; }
+.rd-map .road-outline { padding: 0.8em; }
+/* The whole road shows from the start; the dot draws it over in orange. */
+.rd-map .o-under { stroke: rgba(255,255,255,0.3); stroke-width: 18; }
+.rp-wait { display: grid; place-items: center; height: 100%; color: var(--label); }
+.rd-under { grid-area: under; min-width: 0; overflow: hidden; }
+.rd-row { display: flex; align-items: center; gap: 0 1.6em; height: 1.75em; white-space: nowrap; }
+.rd-note, .rd-credits { color: var(--muted); font-size: 0.86em; }
+.rd-credits b { color: rgba(243,245,247,0.75); font-weight: 600; }
+.rd-credits { overflow: hidden; text-overflow: ellipsis; }
+.rd-best { color: var(--muted); font-variant-numeric: tabular-nums; }
+.rd-best b { margin: 0 0.2em; color: var(--accent); font-family: var(--display); font-weight: 800; font-size: 1.1em; }
+.rd-reverse { display: inline-flex; align-items: center; gap: 0.5em; font-weight: 700; cursor: pointer; }
+.rd-reverse input { width: 1.2em; height: 1.2em; margin: 0; accent-color: var(--accent); }
+.rd-key { display: flex; gap: 0 1.1em; margin: 0 0 0 auto; padding: 0; color: var(--muted); font-size: 0.86em; list-style: none; }
+.rd-key li { display: flex; align-items: center; gap: 0.45em; }
+.rd-key span { width: 1.3em; height: 0.7em; opacity: 0.85; }
+.rd-more { display: grid; grid-template-columns: minmax(0, 1fr) 17.5em; gap: 0 1.2em; height: 10.4em; margin-top: 0.3em; }
+.rd-more.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2em; }
+.rd-picture { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.rd-none { color: var(--muted); }
+.rd-climbs { align-self: start; width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.rd-climbs caption { height: 1.5em; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 0.76em; line-height: 1.5; letter-spacing: 0.1em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.rd-climbs th, .rd-climbs td { height: 1.55em; padding: 0; border-top: 1px solid var(--rule); font-size: 0.92em; line-height: 1.2; text-align: right; white-space: nowrap; }
+.rd-climbs th:first-child { width: 31%; overflow: hidden; text-align: left; text-overflow: ellipsis; }
+.rd-climbs thead th { height: 1.4em; border-top: 0; color: var(--label); font-size: 0.8em; font-weight: 500; }
 .rd-climbs tbody th { font-family: var(--display); font-weight: 700; }
-/* A short window: less air, so the profile keeps its height. */
-@container road (max-height: 520px) {
-  .pick-detail .rp-title h3 { font-size: 28px; }
-  .pick-detail .rp-where { margin-bottom: 4px; }
-  .pick-detail .rp-frame figcaption { min-height: 28px; }
-  .pick-detail .rp-views { min-height: 152px; }
-  .pick-detail .rp-foot { gap: 4px 16px; }
-  .pick-detail .grade-key { gap: 4px 11px; font-size: 12px; }
-  .pick-detail .rp-line { margin-top: 8px; font-size: 14px; line-height: 1.4; }
-  .pick-detail .rp-views { margin-top: 10px; }
-  .pick-detail .rp-foot { margin-top: 8px; }
-  .pick-detail .rd-more { margin-top: 8px; }
-  .rd-climbs { font-size: 12.5px; }
-  .rd-climbs th, .rd-climbs td { padding-top: 2px; padding-bottom: 2px; }
-  .pictured .rd-picture { min-height: max(84px, 100%); }
+.rd-climbs td b { color: var(--accent); }
+
+/* A narrow window beside the list: the same places, a smaller name, one more line of text and a line of its own for the estimate. */
+@container road (max-width: 800px) {
+  .rd { --under: 5.2em; --text-lines: 7; grid-template-columns: minmax(0, 1fr) 20em 13em; }
+  .rd-lap { --under: 14.25em; --text-lines: 4; }
+  .rd-name { font-size: 1.35em; }
+  .rd-climb .rd-row + .rd-row { flex-wrap: wrap; height: auto; }
+  .rd-climb .rd-credits { width: 100%; white-space: normal; }
+  .rd-figures div { padding-left: 0.5em; }
+  .rd-figures dd { font-size: 1.12em; }
+  .rd-key { gap: 0 0.8em; }
+  .rd-lap .rd-row { flex-wrap: wrap; height: auto; }
+  .rd-lap .rd-note { order: 3; width: 100%; line-height: 2.03; }
+  .rd-more { grid-template-columns: minmax(0, 1fr) 13em; }
+  .rd-more.two { gap: 0 1.2em; }
+  .rd-more.two th, .rd-more.two td { font-size: 0.78em; }
+  /* Two tables here have no room for the climbing of each climb. */
+  .rd-more.two th:nth-child(4), .rd-more.two td:nth-child(4) { display: none; }
+  .rd-climbs th, .rd-climbs td { font-size: 0.84em; }
 }
-@container road (max-width: 640px) {
-  .pick-detail .rp-views { grid-template-columns: minmax(0, 1fr) clamp(150px, 32cqw, 256px); }
-  .pick-detail .rp-map figcaption span + span { display: none; }
-  /* One list again: the second half goes on under the first without its headings. */
-  .pick-detail .rd-more { grid-template-columns: minmax(0, 1fr); }
-  .rd-climbs + .rd-climbs caption { display: none; }
-  .rd-climbs + .rd-climbs thead { visibility: collapse; }
-  .rd-climbs { table-layout: fixed; }
-  .rd-climbs th:first-child { width: 40%; }
-  .pick-detail .rd-picture { display: none; }
-  .pick-detail .rd-climbs th:nth-child(4), .pick-detail .rd-climbs td:nth-child(4) { display: none; }
-}
-@container road (max-width: 520px) {
-  .pick-detail .rp-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
-  .pick-detail .rp-figures div { padding-right: 8px; }
-  .pick-detail .rp-line { font-size: 15px; line-height: 1.4; }
-  .pick-detail .rp-foot { gap: 6px 18px; }
-  .pick-detail .grade-key { gap: 4px 12px; }
-}
+
+/* The profile's lettering, in em of the drawing (roadProfile.ts). */
+.ride-profile { font-family: var(--font); }
+.dp-fill { fill-opacity: 0.85; shape-rendering: crispEdges; }
+.dp-grid { fill: none; stroke: rgba(255,255,255,0.09); stroke-width: 1; }
+.dp-axis { fill: var(--label); font-variant-numeric: tabular-nums; }
+.dp-km { fill: #10151b; font-size: 0.94em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dp-km.light { fill: #fff; }
+.dp-end { fill: #fff; font-weight: 700; paint-order: stroke; stroke: #0c1218; stroke-width: 3px; }
+.dp-tick { stroke: rgba(255,255,255,0.55); stroke-width: 1; }
+.dp-name { fill: #fff; font-family: var(--display); font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; paint-order: stroke; stroke: #0c1218; stroke-width: 4px; }
+.ride-profile .pline { stroke-width: 1.8; stroke: rgba(255,255,255,0.92); }
 
 /* The foot in one row: what you set on the left, Start on the right. */
 @media (min-width: 1000px) {
@@ -2384,12 +2409,24 @@ a.mode-card:hover { background: rgba(255,255,255,0.08); }
 }
 .panel-foot.race-foot { padding-top: 12px; padding-bottom: 14px; }
 /* A short window (a 13-inch laptop's browser): the window's own head and foot take less, the road gets it. */
+@media (min-width: 1000px) {
+  /* The start points keep to one line (swipe or scroll for the rest), so the road above them keeps its height. */
+  .free-foot .starts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .free-foot .starts > * { flex: none; }
+}
 @media (min-width: 1000px) and (max-height: 780px) {
   #panel:has(.pick-body) { --win-top: 64px; --win-bottom: 10px; }
   #panel:has(.pick-body) .panel-head { padding-top: 10px; padding-bottom: 8px; }
   #panel:has(.pick-body) .panel-head h2 { font-size: 22px; }
   #panel:has(.pick-body) .panel-foot { padding-top: 8px; padding-bottom: 10px; }
   .pick-detail { padding-top: 10px; padding-bottom: 8px; }
+  /* The list's own tools stay small, so the names get the height. */
+  .pick-tools { gap: 6px; padding-top: 10px; padding-bottom: 6px; }
+  .pick-search { padding: 8px 12px; }
+  .pick-sorts { gap: 2px 11px; }
+  .pick-sorts button { font-size: 11px; letter-spacing: 0; }
+  .climb-kinds { gap: 0 12px; }
+  .climb-kinds button { font-size: 12px; }
   .race-foot .race-setup p { display: none; }
   /* The buddy, the start points and Start on one line, until the buddy's sliders are open. */
   .panel-foot.free-foot:has(.buddy-efforts[hidden]) { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -2403,23 +2440,37 @@ a.mode-card:hover { background: rgba(255,255,255,0.08); }
 .race-foot .btn { flex: none; }
 
 @media (max-width: 999px) {
-  /* A tablet or a phone: the height goes to the road. The starts are one line to swipe through. */
+  /* A tablet or a phone: the page scrolls, the list in a box over the chosen road. The starts are one line to swipe through. */
   #panel:has(.pick-body) .panel-head p { display: none; }
+  #panel .pick-body { display: block; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.28) transparent; }
+  .road-picker { display: block; }
+  .pick-side { border-right: 0; }
+  .pick-list { max-height: 30vh; border-bottom: 1px solid var(--line); }
+  .pick-detail { container-type: inline-size; overflow: visible; padding: 16px var(--win-pad) 20px; }
+  .rd { height: auto; grid-template-rows: 1.3em 4.9em calc(var(--text-lines) * 1.4em) 18em var(--under); font-size: clamp(11px, 1.56cqw, 24px); }
   .free-foot .starts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .free-foot .starts > * { flex: none; }
 }
 @media (max-width: 760px) {
-  /* A phone: the whole page scrolls, the list in a box over the chosen road. */
-  #panel .pick-body { display: block; overflow-y: auto; }
-  .road-picker { display: block; }
-  .pick-side { border-right: 0; }
-  .pick-list { max-height: 36vh; border-bottom: 1px solid var(--line); }
-  .pick-detail { container-type: inline-size; overflow: visible; padding: 18px var(--win-pad) 20px; }
-  .pick-detail .road-panel { height: auto; }
-  /* The profile, then the road from above as a strip the width of the window. */
-  .pick-detail .rp-views { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; max-height: none; }
-  .pick-detail .rp-map figcaption span + span { display: inline; }
-  .pick-detail .rp-body { flex: none; height: 200px; }
+  /* A phone: the same parts in the same order, one under the other. */
+  .pick-list { max-height: 36vh; }
+  .rd {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: 'where' 'name' 'figures' 'line' 'profile' 'map' 'under';
+    gap: 0.9em;
+    font-size: 14px;
+  }
+  .rd-name { font-size: 1.9em; }
+  .rd-frame.rp-profile { height: 17em; }
+  .rd-map { height: 17em; }
+  .rd-row { flex-wrap: wrap; gap: 0.5em 1.4em; height: auto; margin-bottom: 0.7em; white-space: normal; }
+  .rd-key { flex-wrap: wrap; gap: 0.3em 1.1em; margin: 0; }
+  .rd-more, .rd-more.two { display: block; height: auto; }
+  .rd-climbs + .rd-climbs caption { display: none; }
+  .rd-climbs th:nth-child(4), .rd-climbs td:nth-child(4), .rd-climbs th:nth-child(6), .rd-climbs td:nth-child(6) { display: none; }
+  .rd-climbs th:first-child { white-space: normal; }
+  .rd-picture { height: auto; margin-top: 0.8em; aspect-ratio: 16 / 9; }
   .race-foot .race-setup p { display: none; }
   .race-foot .effort-grid { gap: 10px; }
   .race-foot .effort-grid .field { font-size: 12px; }
