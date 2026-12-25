@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import { prepare, type Prepared } from './batch';
 import { merge, paint, placement } from './geometry';
-import type { Model } from './materials';
+import { keepShared, type Model } from './materials';
 import type { Site } from './site';
+import { ROAD_HALF_WIDTH } from './terrainField';
+import { textTexture } from './textures';
 
 /**
  * The buildings a rider knows on the San Pellegrino and Valles loop, modelled on photos and
@@ -254,4 +256,100 @@ export function placeSanPellegrinoValles(site: Site): number {
     n++;
   });
   return n;
+}
+
+/**
+ * The roadside restaurant on the climb to the Passo Valles, left of the road. OpenStreetMap has the
+ * Ristorante Dolomiti (way/199111225) at 27.85 km; it stands at 27.68 km, where a rider of the real
+ * road asked for it. No photo was found: a plain mountain inn, the gable to the road, a terrace on
+ * the uphill side. The slope falls away under it, so it stands on a stone foot.
+ */
+export const RESTAURANT = { s: 27680, side: -1, d: 16, w: 11, lat: 14.2 } as const;
+
+function restaurant(): Prepared {
+  const { d, w } = RESTAURANT, x1 = d / 2, z1 = w / 2, eaves = 6.4, rise = 3.4;
+  return parts((put) => {
+    put(box(-x1 - 0.15, x1 + 0.15, -13, 0.9, -z1 - 0.15, z1 + 0.15), 0x8d857a, 'rough');
+    put(box(-x1, x1, 0.9, 3.4, -z1, z1), PLASTER);
+    put(box(-x1, x1, 3.4, eaves, -z1, z1), WOOD);
+    put(gable(-z1, z1, eaves, rise, x1).rotateY(Math.PI / 2), WOOD);
+    for (const e of [-1, 1]) {
+      const a = Math.atan2(rise, x1), len = Math.hypot(rise, x1) + 1.3;
+      put(new THREE.BoxGeometry(len, 0.3, w + 3.2).translate((e * len) / 2, 0, 0).rotateZ(-e * a).translate(0, eaves + rise + 0.15, 0.3), 0x6a5a4e);
+    }
+    put(box(-3.4, -2.4, eaves + 1.5, eaves + rise + 1.6, -2.6, -1.6), 0x9c8d7c);
+    // Balcony across the front with flower boxes.
+    put(merge([box(-x1, x1, 3.35, 3.5, z1, z1 + 1.3), box(-x1, x1, 4.35, 4.5, z1 + 1.15, z1 + 1.3), ...Array.from({ length: 17 }, (_, k) => box(-x1 + 0.1 + k * 0.985, -x1 + 0.2 + k * 0.985, 3.5, 4.4, z1 + 1.18, z1 + 1.27))]), 0x5f3b22);
+    put(merge([-6, -2, 2, 6].map((x) => box(x - 1.4, x + 1.4, 4.4, 4.75, z1 + 1.25, z1 + 1.5))), 0xb23a3a);
+    const glass: Geo[] = [], shut: Geo[] = [];
+    for (const x of [-6, -3.2, 3.2, 6]) {
+      glass.push(box(x - 0.6, x + 0.6, 1.5, 2.8, z1, z1 + 0.06), box(x - 0.5, x + 0.5, 4.1, 5.6, z1, z1 + 0.06));
+      for (const e of [-1, 1]) shut.push(box(x + e * 0.78 - 0.24, x + e * 0.78 + 0.24, 4.1, 5.6, z1, z1 + 0.1));
+    }
+    for (const e of [-1, 1]) for (const z of [-3, 0, 3]) glass.push(box(e * x1 - 0.06, e * x1 + 0.06, 1.5, 2.8, z - 0.6, z + 0.6), box(e * x1 - 0.06, e * x1 + 0.06, 4.2, 5.5, z - 0.5, z + 0.5));
+    glass.push(box(-0.5, 0.5, 7, 8.1, z1, z1 + 0.06));
+    put(merge(glass), DARK);
+    put(merge(shut), 0x3f6b4a);
+    put(box(-0.9, 0.9, 0.05, 2.6, z1, z1 + 0.18), 0x4a2f1d);
+    // Terrace uphill of the house: stone foot, railing, tables under parasols.
+    put(box(x1, x1 + 8.5, -13, 0.9, -z1 + 1, z1), 0x8d857a, 'rough');
+    put(merge([box(x1, x1 + 8.5, 1.75, 1.85, -z1 + 1, -z1 + 1.1), box(x1 + 8.4, x1 + 8.5, 1.75, 1.85, -z1 + 1, z1), ...[0, 2, 4, 6, 8.2].map((k) => box(x1 + k, x1 + k + 0.1, 0.9, 1.8, -z1 + 1, -z1 + 1.1)), ...[-2, 0.5, 3, 5.4].map((z) => box(x1 + 8.4, x1 + 8.5, 0.9, 1.8, z - 0.05, z + 0.05))]), 0x5f3b22);
+    for (const [x, z] of [[2.2, -2], [6, -2], [2.2, 2.6], [6, 2.6]]) {
+      put(merge([box(x1 + x - 0.9, x1 + x + 0.9, 1.55, 1.63, z - 0.45, z + 0.45), box(x1 + x - 0.9, x1 + x + 0.9, 1.28, 1.35, z - 1, z - 0.7), box(x1 + x - 0.9, x1 + x + 0.9, 1.28, 1.35, z + 0.7, z + 1), box(x1 + x - 0.05, x1 + x + 0.05, 0.9, 3.3, z - 0.05, z + 0.05)]), WOOD);
+      put(new THREE.ConeGeometry(1.8, 0.7, 8).translate(x1 + x, 3.4, z), 0xe9dfc8);
+    }
+  });
+}
+
+let inn: Prepared | null = null;
+let innSign: THREE.MeshStandardMaterial | null = null;
+
+/** Places the restaurant with its paved forecourt; true when it stands. */
+export function placeValleRestaurant(site: Site): boolean {
+  if (site.route.def.id !== 'san-pellegrino-valles') return false;
+  const { s, side, d, w, lat } = RESTAURANT;
+  inn ??= restaurant();
+  const c = site.at(s, side * lat);
+  const yaw = Math.atan2(-c.tz, c.tx);
+  const y = site.roadY(s);
+  site.props.place(inn, placement(c.x, y, c.z, yaw));
+  // Its board over the door, readable from the saddle.
+  innSign ??= keepShared(new THREE.MeshStandardMaterial({ map: textTexture([{ text: 'RISTORANTE', size: 76, color: '#f3ead6', weight: '800' }], '#4a2f1d', 512, 96), roughness: 0.8 }));
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.86).translate(0, 5.2, w / 2 + 0.12), innSign);
+  board.position.set(c.x, y, c.z);
+  board.rotation.y = yaw;
+  board.updateMatrix();
+  board.matrixAutoUpdate = false;
+  site.props.group.add(board);
+
+  // Paving from the road's edge to the house, rising with the road, on a stone foot.
+  const pos: number[] = [], foot: number[] = [];
+  const from = s - d / 2 - 3, to = s + d / 2 + 8, n = 14;
+  const p = (k: number, out: number, up: number) => {
+    const at = from + ((to - from) * k) / n, q = site.at(at, side * out);
+    return [q.x, site.roadY(at) + up, q.z];
+  };
+  const quad = (into: number[], a: number[], b: number[], e: number[], f: number[]) => into.push(...a, ...b, ...e, ...a, ...e, ...f);
+  const inner = ROAD_HALF_WIDTH + 0.35, outer = lat - w / 2 + 0.3;
+  for (let k = 0; k < n; k++) {
+    quad(pos, p(k, outer, -0.05), p(k, inner, -0.05), p(k + 1, inner, -0.05), p(k + 1, outer, -0.05));
+    quad(foot, p(k, outer, -9), p(k, outer, -0.05), p(k + 1, outer, -0.05), p(k + 1, outer, -9));
+  }
+  for (const k of [0, n]) {
+    quad(foot, p(k, outer, -9), p(k, inner, -9), p(k, inner, -0.05), p(k, outer, -0.05));
+    quad(foot, p(k, outer, -0.05), p(k, inner, -0.05), p(k, inner, -9), p(k, outer, -9));
+  }
+  for (const [list, color] of [[pos, 0x8f8a82], [foot, 0x8d857a]] as const) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(list, 3));
+    g.computeVertexNormals();
+    site.props.addWorld(paint(g, color, { crease: 0, jitter: 0.03 }), 'rough');
+  }
+  const t = site.at(s + d / 2 + 4, side * lat);
+  site.occupy(c.x, c.z, yaw, d, w, 3);
+  site.occupy(t.x, t.z, yaw, 9, w, 2);
+  site.solid(c.x, c.z, yaw, d, w, y, 9.5);
+  // The way in: no rail across the forecourt.
+  site.openAt(side, s - 7, s + 7);
+  return true;
 }

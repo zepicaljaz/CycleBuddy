@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ROUTES } from './routes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const R = 6371000;
@@ -279,11 +280,25 @@ ${around(25, near).map((a) => `way["highway"]["maxspeed:forward"]${a};`).join('\
     const kv = Math.max(0, ...String(e.tags.voltage ?? '').split(';').map((v) => parseFloat(v) / 1000).filter(Number.isFinite));
     lineWays.push({ ids: [e.id], kv, nodes: e.nodes, pts: e.geometry });
   }
+  /** Metres along the road at the point of it nearest to (x, z). */
+  const alongAt = (x, z) => {
+    let best = Infinity, at = 0, s = 0;
+    const { x: tx, z: tz } = road.track;
+    for (let i = 0; i < tx.length; i++) {
+      if (i) s += Math.hypot(tx[i] - tx[i - 1], tz[i] - tz[i - 1]);
+      const d = Math.hypot(tx[i] - x, tz[i] - z);
+      if (d < best) { best = d; at = s; }
+    }
+    return at;
+  };
+  // A route's `dropPylons` (routes.mjs): a whole line, or its towers beside metres `from` to `to`.
   const powerLines = [];
   for (const c of chains(lineWays)) {
     // Runs of consecutive tower nodes; a pole or an unmapped vertex ends the run.
     let run = [];
     const flush = () => {
+      const drop = (ROUTES[road.id]?.dropPylons ?? []).filter((q) => q.osm === c.ids[0]);
+      if (drop.length) run = run.filter((p) => !drop.some((q) => q.from === undefined || (alongAt(p.x, p.z) >= q.from && alongAt(p.x, p.z) <= q.to)));
       const near = run.filter((p) => dist(p.x, p.z) < REACH.power);
       if (run.length >= 2 && near.length) {
         // Keep from one tower before the first near tower to one after the last.

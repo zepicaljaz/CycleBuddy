@@ -41,6 +41,14 @@
    "length": 31
   },
   {
+   "kind": "tunnel",
+   "from": 11120,
+   "to": 11142,
+   "length": 22,
+   "underpass": true,
+   "note": "Ski piste to Moena over the SS346, placed by hand: OSM maps the piste across the road (way 1473407863) but no tunnel."
+  },
+  {
    "kind": "bridge",
    "from": 11380.5,
    "to": 11389.6,
@@ -276,7 +284,7 @@
    "length": 18
   },
   {
-   "kind": "tunnel",
+   "kind": "gallery",
    "from": 42813.2,
    "to": 42852.2,
    "osm": [

@@ -1,3 +1,5 @@
+import type { WallStone } from './stone';
+
 /** One bend of a hand-traced road. Heading 0 follows the valley line. */
 export interface TraceStep {
   heading: number;
@@ -72,16 +74,32 @@ export interface RoadSpan {
   note?: string;
 }
 
+/** A stretch where the ground beside the road follows the survey (world/surveyGround.ts), raised as well as lowered. */
+export interface SurveySpan extends RoadSpan {
+  /** Metres out from the road it holds (then it fades); 60 when omitted. */
+  reach?: number;
+  /** The slope starts this much further out: behind a rock face. */
+  start?: number;
+  /** The ground stands at least this high over the road, behind a set wall. */
+  bank?: number;
+}
+
 /** Where the real road differs from what the rules build (seen on the road or in street imagery): set by hand. */
 export interface RoadFixes {
   /** No stone retaining wall: the bank is left a slope. */
   noWalls?: RoadSpan[];
   /** This barrier and no other: a wooden rail or the low stone blocks. */
   rails?: (RoadSpan & { kind: 'wood' | 'blocks' })[];
+  /** On the route's set barrier runs (`RouteDef.roadside`) the rail stands instead of the climb's stone blocks. */
+  railsFirst?: boolean;
   /** No parking sign. */
   noSigns?: RoadSpan[];
   /** The ground beside the road laid flat (no mound or bank there) out to `reach` metres, rising or falling `slope` metres per metre. */
   flat?: (RoadSpan & { slope: number; reach: number })[];
+  /** The ground beside the road as the real height grid has it: no ditch, mound or bank there that the slope does not have. */
+  survey?: SurveySpan[];
+  /** A stone wall at the road's edge, `height` metres, of `stone`. Its ground: a `survey` stretch with `bank`. */
+  walls?: (RoadSpan & { height: number; stone: WallStone })[];
   /** A few bushes beside the road. */
   bushes?: (RoadSpan & { count: number })[];
 }

@@ -374,7 +374,7 @@ function trackFile(id) {
  * OpenStreetMap draws residential land over whole wooded hillsides). There residential land
  * is built ground only where WorldCover sees no trees; under tree cover it stays forest.
  */
-export async function buildCover(id, { osm: useOsm = true, tries = 4, woodedHomes = false, heathByWorldCover = false, scrubByWorldCover = false } = {}) {
+export async function buildCover(id, { osm: useOsm = true, tries = 4, woodedHomes = false, heathByWorldCover = false, scrubByWorldCover = false, meadows = [] } = {}) {
   const { jsonFile, whole, track } = trackFile(id);
   if (!track.terrain?.grids?.length) throw new Error(`${id}: no terrain grids`);
   // The origin in the JSON is what the game uses to place everything, so the cover is
@@ -463,6 +463,13 @@ export async function buildCover(id, { osm: useOsm = true, tries = 4, woodedHome
         out[c] = v;
       }
     }
+    // `meadows` (routes.mjs): bare ground inside these rings is grass (a ski jump's plastic mats read
+    // as bare rock from space).
+    for (const m of meadows) {
+      for (const c of rasterPoly([m.ring.map(([lon, lat]) => toXZ({ lon, lat }))], g)) {
+        if (out[c] === COVER.rock || out[c] === COVER.scree || out[c] === COVER.cliff) out[c] = COVER.meadow;
+      }
+    }
     const pct = coverStats(out);
     console.log(
       `  ${g.cell} m grid ${g.w}×${g.h}: ` + pct.map((p, k) => (p >= 0.05 ? `${COVER_NAMES[k]} ${p.toFixed(1)}%` : null)).filter(Boolean).join(', ') +
@@ -515,6 +522,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     );
   } else {
     const { ROUTES } = await import('./routes.mjs');
-    for (const id of ids) await buildCover(id, { osm: !flags.includes('--no-osm'), woodedHomes: !!ROUTES[id]?.woodedHomes, heathByWorldCover: !!ROUTES[id]?.heathByWorldCover, scrubByWorldCover: !!ROUTES[id]?.scrubByWorldCover });
+    for (const id of ids) await buildCover(id, { osm: !flags.includes('--no-osm'), woodedHomes: !!ROUTES[id]?.woodedHomes, heathByWorldCover: !!ROUTES[id]?.heathByWorldCover, scrubByWorldCover: !!ROUTES[id]?.scrubByWorldCover, meadows: ROUTES[id]?.meadows });
   }
 }

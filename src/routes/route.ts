@@ -6,6 +6,8 @@ import { findRetraced, layOntoRoad } from './retrace';
 import { routeDefProblems } from './validate';
 
 export const ROUTE_DS = 2; // metres between route samples
+/** Half the drawn road's width, metres (world/terrainField.ts ROAD_HALF_WIDTH). */
+export const ROAD_HALF = 3.8;
 /** `Route.work` codes. */
 export const WORK_TUNNEL = 1;
 export const WORK_GALLERY = 2;

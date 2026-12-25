@@ -1842,11 +1842,33 @@ Paneveggio and Bellamonte.
   are left out.
 - **Forest:** OpenStreetMap's areas over the satellite land cover; where the map says scrub and the
   2021 satellite sees trees, forest (`scrubByWorldCover`).
-- **Tunnels:** 22 m on the SP25, 39 m and 534 m on the SS50 by the lake. **Not in:** a rockfall
+- **Tunnels:** 22 m on the SP25 and 534 m on the SS50 by the lake; the 39 m one at 42.82 km is a
+  gallery (`GALLERIES` in `works.mjs`: OpenStreetMap says tunnel, a rider of the road says gallery),
+  and the ski piste crosses over the road at 11.13 km (`EXTRA`, an underpass). **Not in:** a rockfall
   gallery of about 100 m was being built at the long tunnel's Rolle end in 2025; its completion was
   not confirmed and OpenStreetMap does not map it. Add it to `GALLERIES` in `works.mjs` once it is.
 - **Buildings:** `world/sanPellegrinoValles.ts`. The churches of Bellamonte and Paneveggio are plain
-  models of the mapped size; which side of Forte Buso faces the valley is a guess.
+  models of the mapped size; which side of Forte Buso faces the valley is a guess. The restaurant
+  stands on the left at 27.68 km as asked; OpenStreetMap has the Ristorante Dolomiti at 27.85 km.
+- **Ski jumps** (`world/skiJumps.ts`): the stadium outside Predazzo, right of the road at 2.1-2.5 km,
+  six jumps on their mapped outlines. The survey already holds the landing hills, so the mats are laid
+  on it; inruns, judges' tower, stands and masts are models (heights judged from street photos).
+  `meadows` in `routes.mjs`: the satellite reads the plastic mats as bare rock, so rock and scree
+  inside that ring become grass (`cover.mjs`).
+- **Set places, from the first ride (2026-12-25); do not undo them on a rebuild.** All in the A12 entry
+  of `routes.mjs`, written by `route-meta.mjs` (run it after a rebuild):
+  - `roadside`: every barrier with its side. On the Valles descent a corner's rail stands on the
+    **outside**: left of a right-hand bend, right of a left-hand one (the test checks the turn).
+    `fixes.railsFirst`: these rails stand instead of the climbs' own stone blocks and hairpin rail.
+  - `fixes.survey`: the survey's own slope at 9.40-9.54 (both sides), 9.64-9.76 (both) and 30.86-31.12
+    km (right). A longer span at Moena took houses away: they lose their level place. `noWalls`
+    9.38-9.56 right, where a stone wall would grow. `surveyGround` 49.2-53.7 km: the shaped banks
+    below Bellamonte; four hairpin walls went with the steep banks they held.
+  - `fixes.walls`: brick-brown stone walls, right, at 42.87-43.37 and 44.70-44.99 km.
+  - `rocks`: right, at 30.84-31.08, 44.20-44.69 and 46.95-47.18 km.
+  - `keepRoads`: the SP346 on toward Falcade at the foot of the Valles climb. `dropPylons`: one of the
+    two parallel lines at the entrance to Moena (by OSM way, whole or between two distances).
+  - Test: `src/world/sanPellegrinoVallesRide.test.ts`.
 
 ## Adding the next road
 

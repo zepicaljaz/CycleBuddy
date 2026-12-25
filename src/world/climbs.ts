@@ -325,7 +325,8 @@ export const ROAD_WORDS = [
 
 const CHEER_COUNT = 7;
 
-export function buildClimbFurniture(route: Route, field: TerrainField, writing?: RoadWriting): ClimbFurniture {
+/** `setRails`: samples per side with a set rail, where no stone blocks go (SceneryDef.fixes.railsFirst). */
+export function buildClimbFurniture(route: Route, field: TerrainField, writing?: RoadWriting, setRails?: Uint8Array[]): ClimbFurniture {
   const group = new THREE.Group();
   group.name = 'climb-furniture';
   const walls: [Uint8Array, Uint8Array] = [new Uint8Array(route.count), new Uint8Array(route.count)];
@@ -482,6 +483,7 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     }
   }
 
+  if (setRails) for (const side of [0, 1] as const) for (let i = 0; i < route.count; i++) if (setRails[side][i]) walls[side][i] = 0;
   // Barriers the real road has on set stretches: the stone blocks there, or none (a wooden rail stands).
   for (const rail of route.def.scenery.fixes?.rails ?? []) {
     const side = rail.side > 0 ? 1 : 0;

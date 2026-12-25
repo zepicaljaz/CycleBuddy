@@ -47,8 +47,9 @@ const ROADS = {
  * Passo Giau: the road from Selva di Cadore has "29 tornanti e 3 gallerie per la protezione
  * dalle valanghe" (https://it.wikipedia.org/wiki/Passo_Giau); "three short avalanche galleries"
  * (https://pjammcycling.com/climb/276.Passo%20Giau%20South).
+ * 621798230: the short one on the SS50 by Lago di Paneveggio, open to the lake (seen on the road, Dec 2026).
  */
-const GALLERIES = new Set([66363692, 66363702, 66363704]);
+const GALLERIES = new Set([66363692, 66363702, 66363704, 621798230]);
 
 /**
  * Bridges whose height over the valley floor and arch span are published. The 25 m terrain grid
@@ -83,10 +84,12 @@ const UNDERPASSES = new Map([
 /**
  * Structures OSM does not map, placed by hand (metres along the track's points on the way up),
  * each with the reason. Mangart: a barrier at the saddle parking at the top, just before the
- * climb ends (Domen's request, Dec 2026; OSM has no barrier there).
+ * climb ends (Domen's request, Dec 2026; OSM has no barrier there). San Pellegrino: the piste down to
+ * Moena passes over the road (seen on the road, Dec 2026).
  */
 const EXTRA = {
   'mangart-log-pod-mangartom': [{ kind: 'toll', from: 15240, to: 15240, length: 0, side: -1, off: 0, note: 'Barrier at the top parking (OSM lot at 15,206-15,232 m), placed by hand (not mapped in OSM).' }],
+  'san-pellegrino-valles': [{ kind: 'tunnel', from: 11120, to: 11142, length: 22, underpass: true, note: 'Ski piste to Moena over the SS346, placed by hand: OSM maps the piste across the road (way 1473407863) but no tunnel.' }],
 };
 
 /** A way end may sit this far off the built line (corner rounding moves the line a few metres). */

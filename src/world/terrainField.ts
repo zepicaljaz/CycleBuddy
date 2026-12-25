@@ -1,9 +1,10 @@
-import { ROUTE_DS } from '../routes/route';
+import { ROAD_HALF, ROUTE_DS } from '../routes/route';
 import { lerp, smoothstep } from '../util/math';
 import { Noise2D } from '../util/noise';
+import { SurveyGround } from './surveyGround';
 import type { CoverGrid, DemGrid, MapPolygon, SceneryDef, TrackPlaces } from '../routes/types';
 
-export const ROAD_HALF_WIDTH = 3.8;
+export const ROAD_HALF_WIDTH = ROAD_HALF;
 
 /** Plain-data description of a route, so the field can be rebuilt inside a worker. */
 export interface FieldInput {
@@ -558,6 +559,8 @@ export class TerrainField {
   private walls: Float32Array | null = null;
   private readonly wallHash = new Map<number, number[]>();
   private flats: Flat[] = [];
+  /** Where the ground beside the road follows the survey (SceneryDef.fixes.survey). */
+  private survey: SurveyGround | null = null;
   private crags: Float32Array | null = null;
   private readonly cragHash = new Map<number, number[]>();
   /** Side roads. See FieldInput.sideRoads. */
@@ -672,6 +675,8 @@ export class TerrainField {
     // is the mountain on top: there the offset is carried across from the open road at each
     // portal, so the mountain stands above the bench like the rest of the hillside.
     const offset = this.dem ? this.groundOffsets() : null;
+    const survey = input.scenery.fixes?.survey;
+    if (offset && survey?.length) this.survey = new SurveyGround(survey, { x: this.rx, z: this.rz, y: this.ry, offset, retraced: input.retraced ?? null });
     // Fine sparse tiles: approximate distance + smoothed road elevation.
     const r = Math.ceil(STAMP_RADIUS / CELL);
     const inv2s2 = 1 / (2 * IDW_SIGMA * IDW_SIGMA);
@@ -2288,6 +2293,10 @@ export class TerrainField {
         h = lerp(h, shoreH, cove);
       }
     }
+    if (this.survey && this.dem) {
+      const real = this.demAt(x, z);
+      if (real.w > 0.99) h = this.survey.at(x, z, h, real.h);
+    }
     if (this.walls && roadI >= 0) h = this.underWall(x, z, h);
     if (this.work && roadI >= 0 && this.work[roadI]) h = this.overWork(x, z, h, d, roadI, roadElev);
     if (this.banks.length) h = this.steepBank(x, z, h);
@@ -2840,6 +2849,18 @@ export class TerrainField {
     if (!work) return false;
     for (let i = 0; i < this.n; i++) {
       if (work[i] !== W_GALLERY) continue;
+      const x = this.rx[i], z = this.rz[i];
+      if (x > x0 - 16 && x < x0 + size + 16 && z > z0 - 16 && z < z0 + size + 16) return true;
+    }
+    return false;
+  }
+
+  /** True when a tunnel or gallery runs through or near the square [x0, x0 + size] × [z0, z0 + size]. */
+  structureNear(x0: number, z0: number, size: number): boolean {
+    const work = this.work;
+    if (!work) return false;
+    for (let i = 0; i < this.n; i++) {
+      if (work[i] !== W_GALLERY && work[i] !== W_TUNNEL) continue;
       const x = this.rx[i], z = this.rz[i];
       if (x > x0 - 16 && x < x0 + size + 16 && z > z0 - 16 && z < z0 + size + 16) return true;
     }

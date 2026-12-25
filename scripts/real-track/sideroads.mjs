@@ -703,7 +703,7 @@ async function build(id, fetchNew) {
         const b = toXZ(g[k]);
         len += Math.hypot(b.x - a.x, b.z - a.z);
       }
-      if (len > SHORT_BRIDGE) continue;
+      if (len > SHORT_BRIDGE && !named.has(w.id)) continue;
     } else if (Number(tags.layer ?? 0) !== 0) continue;
     if (tags.highway === 'service' && /^(parking_aisle|drive-through|emergency_access)$/.test(tags.service ?? '')) continue;
     if (tags.access === 'private' && tags.highway === 'service') continue;

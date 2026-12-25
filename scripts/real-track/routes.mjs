@@ -140,7 +140,90 @@ export const ROUTES = {
     // tower blocks, low houses in the villages. The road
     // lies on the porphyry of the Lagorai and Cima Bocche; the pale Dolomite walls (Pale di San
     // Martino, Marmolada group) stand behind.
-    scenery: { mountainHeight: 1700, treeline: 2050, snowline: 2950, waterLevel: null, forestDensity: 0.85, rockTone: 'pale', flora: 'dolomites', tightVerge: true, broadleafBelow: 1000, houses: { noLights: true, low: ['Forno', 'Bellamonte', 'Paneveggio', 'Passo San Pellegrino', 'Passo Valles'] } },
+    scenery: { mountainHeight: 1700, treeline: 2050, snowline: 2950, waterLevel: null, forestDensity: 0.85, rockTone: 'pale', flora: 'dolomites', tightVerge: true, broadleafBelow: 1000, houses: { noLights: true, low: ['Forno', 'Bellamonte', 'Paneveggio', 'Passo San Pellegrino', 'Passo Valles'] },
+      surveyGround: [[49200, 53700]],
+      // From the first ride (Dec 2026): the ground as the survey has it past Moena (only as far as no
+      // mapped house loses its level place), and the two stone walls that hold the slope beside Lago
+      // di Paneveggio. `railsFirst`: the set rails stand instead of the climbs' stone blocks.
+      fixes: {
+        railsFirst: true,
+        survey: [
+          { from: 9396, to: 9495, side: -1, reach: 24 }, { from: 9396, to: 9540, side: 1, reach: 24 }, { from: 9640, to: 9760, side: -1, reach: 24 }, { from: 9640, to: 9760, side: 1, reach: 24 },
+          { from: 30860, to: 31120, side: 1 },
+          { from: 42870, to: 43365, side: 1, bank: 2.5 }, { from: 44700, to: 44985, side: 1, bank: 2.5 },
+        ],
+        noWalls: [{ from: 9380, to: 9560, side: 1 }],
+        walls: [
+          { from: 42870, to: 43365, side: 1, height: 2.4, stone: 'brown', note: 'from the gallery on' },
+          { from: 44700, to: 44985, side: 1, height: 2.4, stone: 'brown', note: 'where the rock after the long tunnel ends' },
+        ],
+      } },
+    // Barriers as the rider who knows the road described them (first ride, Dec 2026). At a hairpin
+    // or corner the rail stands on the outside: right of a left-hand bend, left of a right-hand one.
+    roadside: [
+      { km: [0.35, 1.35], kind: 'metal', side: 'right', note: 'Predazzo to Forno: most of the way' },
+      { km: [1.42, 2.65], kind: 'metal', side: 'right' },
+      { km: [2.78, 3.9], kind: 'metal', side: 'right' },
+      { km: [3.98, 5.14], kind: 'metal', side: 'right' },
+      { km: [5.6, 5.85], kind: 'metal', side: 'right', note: 'Forno to Moena: here and there' },
+      { km: [6.55, 6.8], kind: 'metal', side: 'right' },
+      { km: [7.62, 7.95], kind: 'metal', side: 'right' },
+      { km: [10.4, 11.1], kind: 'metal', side: 'left', note: 'San Pellegrino' },
+      { km: [11.25, 11.51], kind: 'metal', side: 'left' },
+      { km: [12.25, 12.41], kind: 'stone', side: 'right', note: 'San Pellegrino: a stone parapet' },
+      { km: [12.41, 12.92], kind: 'metal', side: 'left', note: 'to the bridge' },
+      { km: [13.3, 13.6], kind: 'metal', side: 'right', note: 'on to the pass: steel and timber in turn, over the valley' },
+      { km: [14.4, 14.9], kind: 'metal', side: 'right' },
+      { km: [15.9, 16.15], kind: 'metal', side: 'right' },
+      { km: [17.7, 18.1], kind: 'metal', side: 'right' },
+      { km: [13.9, 14.2], kind: 'wood', side: 'right', note: 'the timber ones' },
+      { km: [15.2, 15.55], kind: 'wood', side: 'right' },
+      { km: [16.7, 17.1], kind: 'wood', side: 'right' },
+      { km: [18.65, 19.05], kind: 'wood', side: 'right' },
+      { km: [21.25, 24.44], kind: 'metal', side: 'left', note: 'San Pellegrino descent: on the left, but for the outside of the left-hand hairpins' },
+      { km: [24.52, 25.0], kind: 'metal', side: 'left' },
+      { km: [25.07, 25.37], kind: 'metal', side: 'left' },
+      { km: [25.47, 25.6], kind: 'metal', side: 'left' },
+      { km: [25.67, 25.94], kind: 'metal', side: 'left' },
+      { km: [26.1, 26.5], kind: 'metal', side: 'left' },
+      { km: [24.44, 24.52], kind: 'metal', side: 'right', note: 'the outside of those hairpins' },
+      { km: [25.0, 25.07], kind: 'metal', side: 'right' },
+      { km: [25.37, 25.47], kind: 'metal', side: 'right' },
+      { km: [25.6, 25.67], kind: 'metal', side: 'right' },
+      { km: [25.94, 26.1], kind: 'metal', side: 'right' },
+      { km: [26.56, 27.99], kind: 'metal', side: 'left', note: 'Valles: over the valley, changing sides at each hairpin' },
+      { km: [28.29, 30.22], kind: 'metal', side: 'left' },
+      { km: [30.82, 33.6], kind: 'metal', side: 'left' },
+      { km: [27.99, 28.29], kind: 'metal', side: 'right', note: 'and on the right between them' },
+      { km: [30.22, 30.82], kind: 'metal', side: 'right' },
+      { km: [33.76, 34.18], kind: 'metal', side: 'right', note: 'the top of the Valles descent' },
+      { km: [34.28, 34.37], kind: 'metal', side: 'right', note: 'then only outside the corners: left-hand ones' },
+      { km: [34.475, 34.54], kind: 'metal', side: 'right' },
+      { km: [34.6, 34.78], kind: 'metal', side: 'right' },
+      { km: [37.23, 37.31], kind: 'metal', side: 'right' },
+      { km: [39.24, 39.36], kind: 'metal', side: 'right' },
+      { km: [39.8, 39.9], kind: 'metal', side: 'right' },
+      { km: [34.18, 34.28], kind: 'metal', side: 'left', note: 'and right-hand ones' },
+      { km: [34.385, 34.475], kind: 'metal', side: 'left' },
+      { km: [34.95, 35.04], kind: 'metal', side: 'left' },
+      { km: [37.31, 37.43], kind: 'metal', side: 'left' },
+      { km: [38.38, 38.47], kind: 'metal', side: 'left' },
+      { km: [39.66, 39.77], kind: 'metal', side: 'left' },
+      { km: [40.3, 48.15], kind: 'wood', side: 'left', note: 'by the lake and down to Bellamonte' },
+      { km: [51.58, 54.58], kind: 'metal', side: 'left', note: 'the last 3 km' },
+    ],
+    // Rock at the road, from the same ride.
+    rocks: [
+      { from: 30835, to: 31080, side: 1, low: 4, high: 10 },
+      { from: 44200, to: 44690, side: 1, low: 4.5, high: 12 },
+      { from: 46950, to: 47180, side: 1, low: 4.5, high: 11 },
+    ],
+    // The SP346 goes on left to Piè Falcade where the ride turns up the Valles.
+    keepRoads: [975246141, 975246142, 975246140, 314782640],
+    // The ski jumps' plastic mats and the building site round them read as bare rock from space.
+    meadows: [{ note: 'ski jumping stadium', ring: [[11.601337, 46.329803], [11.60264, 46.330388], [11.603552, 46.331332], [11.606548, 46.331332], [11.607329, 46.330343], [11.606939, 46.329893], [11.605506, 46.329758], [11.604203, 46.329354], [11.603291, 46.328769], [11.602379, 46.328769], [11.601468, 46.329084], [11.601337, 46.329803]] }],
+    // Fewer pylons at the entrance to Moena, where three lines meet at one substation.
+    dropPylons: [{ osm: 1532765573 }, { osm: 263053341, from: 8100, to: 8450 }],
     // The two provinces' own laser surveys: Trento 0.5 m up to its border on the San Pellegrino
     // and the Valles, Veneto 5 m between them.
     lidar: ['trento-it', 'veneto-it'],

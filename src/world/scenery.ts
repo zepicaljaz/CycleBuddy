@@ -14,7 +14,8 @@ import { placePorchChapel } from './porchChapel';
 import { summitMastGroup } from './summitMasts';
 import { placeAlpineRestaurants } from './alpineRestaurant';
 import { placeCovadonga } from './covadonga';
-import { placeSanPellegrinoValles } from './sanPellegrinoValles';
+import { placeSanPellegrinoValles, placeValleRestaurant } from './sanPellegrinoValles';
+import { placeSkiJumps } from './skiJumps';
 import { placeMappedLandmarks } from './landmarks';
 import { buildFarms, placeMotorhomes } from './farms';
 import { fencePost, fenceSpan, guardrailBeam, guardrailPost, postLeg, stoneFooting, stoneWall, timberRailBeam, timberRailPost, woodPost, woodRails } from './fences';
@@ -165,6 +166,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     country.group.add(railways.group);
     country.update.push((dt, eye) => railways.update(dt, eye));
     placeSanPellegrinoValles(site);
+    placeValleRestaurant(site);
+    placeSkiJumps(site);
     const gaps = railways.roadGaps();
     // Before the towns: the street is built around a chapel that spans the road.
     const porch = placePorchChapel(site);
@@ -237,8 +240,19 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   // After the walls and pads: the ribbons lie on the ground as it will be drawn.
   const sideRoads = sidePlan ? buildSideRoads(route, field, sidePlan) : null;
   if (sideRoads) group.add(sideRoads.group);
-  const furniture = corridor ? null : buildClimbFurniture(route, field, writing);
   const roadside = planRoadsideFences(route, junctions, towns, field);
+  // The set runs win (SceneryDef.fixes.railsFirst): over a hairpin's own rail and the climb's stone blocks.
+  let setRails: Uint8Array[] | undefined;
+  if (route.def.scenery.fixes?.railsFirst) {
+    for (const run of roadsideRuns(route)) {
+      for (const si of [0, 1]) {
+        if (run.side && run.side > 0 !== si > 0) continue;
+        for (let i = run.a; i <= run.b; i++) if (roadside[si][i]) roadside[si][i] = run.kind | CONFIGURED;
+      }
+    }
+    setRails = roadside.map((m) => m.map((v) => (v & CONFIGURED ? 1 : 0)));
+  }
+  const furniture = corridor ? null : buildClimbFurniture(route, field, writing, setRails);
   // A bridge has its parapets and a tunnel its walls: no fence in them or in a portal's cutting.
   if (route.work) {
     for (let i = 0; i < route.count; i++) {

@@ -5,6 +5,7 @@ import { ensureLoop, isRealRoute, realLoopRoute } from '../routes/real/loops';
 import { splitGrids } from '../routes/real/terrain';
 import { getRoute, ROUTE_DS, Route } from '../routes/route';
 import { workInput } from './roadWorks';
+import { ChunkBuilder } from './terrainChunk';
 import { BORE_CROWN, BORE_HALF, ROOF, TerrainField } from './terrainField';
 
 // The ground over tunnels and galleries on every real road that has them. Rules in
@@ -73,8 +74,49 @@ describe('ground over tunnels and galleries', () => {
       }
     });
 
+    it(`${id}: no tile's edge hangs down into a tunnel or gallery`, () => {
+      const SIZE = 512;
+      const builder = new ChunkBuilder(field, route.def.seed);
+      // The upright triangles of each tile, built once: only the hanging edge is of interest.
+      const hanging = new Map<string, Float32Array>();
+      const tile = (cx: number, cz: number): Float32Array => {
+        const key = `${cx},${cz}`;
+        let out = hanging.get(key);
+        if (!out) {
+          const { positions: p } = builder.build({ id: 1, x0: cx * SIZE, z0: cz * SIZE, size: SIZE, segs: 32, treeSpacing: 0, propDetail: 1, treeScale: 1 });
+          const kept: number[] = [];
+          for (let t = 0; t < p.length; t += 9) {
+            const flatX = p[t] === p[t + 3] && p[t] === p[t + 6], flatZ = p[t + 2] === p[t + 5] && p[t + 2] === p[t + 8];
+            if (flatX || flatZ) for (let k = 0; k < 9; k++) kept.push(p[t + k]);
+          }
+          hanging.set(key, (out = Float32Array.from(kept)));
+        }
+        return out;
+      };
+      for (const w of [...tunnels, ...galleries]) {
+        for (let i = Math.ceil(w.from / ROUTE_DS); i < Math.floor(w.to / ROUTE_DS); i++) {
+          const a = [Math.floor(route.x[i] / SIZE), Math.floor(route.z[i] / SIZE)];
+          const b = [Math.floor(route.x[i + 1] / SIZE), Math.floor(route.z[i + 1] / SIZE)];
+          if (a[0] === b[0] && a[1] === b[1]) continue;
+          // The road crosses from one tile to the next in here: neither may hang into it.
+          for (const [cx, cz] of [a, b]) {
+            const p = tile(cx, cz);
+            for (let t = 0; t < p.length; t += 9) {
+              for (let u = 0; u <= 4; u++) for (let v = 0; v <= 4 - u; v++) {
+                const at = (k: number) => (p[t + k] * (4 - u - v) + p[t + 3 + k] * u + p[t + 6 + k] * v) / 4;
+                const off = Math.hypot(at(0) + cx * SIZE - route.x[i], at(2) + cz * SIZE - route.z[i]), y = at(1);
+                if (off < 2.5 && y > route.y[i] + 0.8 && y < route.y[i] + BORE_CROWN - 1) expect.fail(`${id}: a sheet across the bore at ${i * ROUTE_DS} m`);
+              }
+            }
+          }
+        }
+      }
+    }, 120_000);
+
     if (tunnels.length) it(`${id}: each tunnel goes through a mountain, not under a lid`, () => {
       for (const t of tunnels) {
+        // An underpass is only a bank of earth laid over the road.
+        if (t.underpass) continue;
         const i = Math.round((t.from + t.to) / 2 / ROUTE_DS);
         const [rx, rz] = [-route.tz[i], route.tx[i]];
         // Over the middle the rock is at least the roof's thickness above the crown.

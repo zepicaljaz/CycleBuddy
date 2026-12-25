@@ -292,7 +292,7 @@ export function buildRetainingWalls(walls: RetainingWalls, ground: GroundColor, 
     const rng = mulberry32(run.seed * 31 + 17);
     const face = new Face(run);
     const list = panels(face, rng);
-    const look = MASONRY[stone(run.bend)];
+    const look = MASONRY[run.stone ?? stone(run.bend)];
     for (const panel of list) {
       face.at((panel.s0 + panel.s1) / 2, P);
       entry(P.x, P.z).jobs.push({ face, panel, seed: Math.floor(rng() * 1e9), look });

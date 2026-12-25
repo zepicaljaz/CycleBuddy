@@ -63,7 +63,9 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
     }
   }
   if (!cfg.roadside?.length) delete out.roadside;
-  out.scenery = { ...loop.scenery, ...scenery };
+  // Hand-set stretches taken out of routes.mjs go from the built file too.
+  const { surveyGround, noHomes, fixes, ...kept } = loop.scenery;
+  out.scenery = { ...kept, ...scenery };
   if (cfg.rocks) out.scenery.crags = { open: true, tufts: 'green', step: 5, faces: rockFaces(loop.track, cfg.rocks, ROOT), gates: cfg.rockGates ?? [] };
   out.flora = flora;
   fs.writeFileSync(file, JSON.stringify(out));
