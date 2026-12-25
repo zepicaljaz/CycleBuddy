@@ -3252,9 +3252,8 @@ export class App {
           }
         : undefined;
       // Team kits come in with the road, so nobody changes jersey at the start.
-      if (mode === 'race') void loadKits(KIT_IDS);
+      if (mode === 'race') void loadKits(launch ? [launch.playerColors.kit, ...launch.field.map((r) => r.colors.kit)] : KIT_IDS);
       await this.presentRideLoad(route, climb, mode === 'free' && this.reverseRoutes.has(route.def.id), writing);
-      if (mode === 'race') await loadKits(KIT_IDS);
       const starts = routeStarts(route, mode === 'free' && this.reverseRoutes.has(route.def.id));
       const session = new RideSession({
         mode,
@@ -3272,6 +3271,7 @@ export class App {
           ? { flat: this.buddyFlat, hill: this.buddyHill, mountain: this.buddyMountain }
           : undefined,
       });
+      await loadKits(session.sim.racers.map((r) => r.colors.kit));
       this.quickRide = !!launch && 'quick' in launch;
       this.finishSting = false;
       this.afterRide = launch ? (this.quickRide ? 'pro' : 'career') : mode === 'train' ? 'plan' : mode === 'race' ? 'race' : 'home';

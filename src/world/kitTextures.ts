@@ -44,12 +44,16 @@ function load(id: string): Promise<void> {
   });
   const now = loading.get(id);
   if (now) return now;
-  const p = Promise.all([facetsReady, bitmap(id)])
-    .then(([, image]) => void waiting.push({ id, image }))
+  const p: Promise<void> = Promise.all([facetsReady, bitmap(id)])
+    .then(([, image]) => {
+      // Nobody wants it any more: the race was left while it loaded.
+      if (loading.get(id) !== p) image.close();
+      else waiting.push({ id, image });
+    })
     .catch(() => {
       // The rider keeps the plain colours. A later race tries again.
       facetsReady = facets.image ? facetsReady : null;
-      loading.delete(id);
+      if (loading.get(id) === p) loading.delete(id);
     });
   loading.set(id, p);
   return p;
@@ -107,13 +111,15 @@ export function uploadKits(renderer: THREE.WebGLRenderer): void {
 
 /** Nobody wears a kit any more: gives the memory back (about 90 MB with every team). */
 export function freeKits(): void {
+  loading.clear();
+  for (const w of waiting) w.image.close();
+  waiting.length = 0;
   if (!map.value) return;
   map.value.dispose();
   map.value = null;
   ready.clear();
   version++;
   arrived.length = 0;
-  for (const id of [...loading.keys()]) if (!waiting.some((w) => w.id === id)) loading.delete(id);
 }
 
 function cloth(): THREE.MeshStandardMaterial {
