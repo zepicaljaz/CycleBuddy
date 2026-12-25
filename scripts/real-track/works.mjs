@@ -93,6 +93,7 @@ const UNDERPASSES = new Map([
 /** Bridges the game draws another way, with the reason. */
 const NOT_BRIDGES = new Map([
   [1589936769, 'Half-bridge in the stone wall under the Hotel Belvédère: world/belvedere.ts draws that wall'],
+  [267078936, 'Loze, 1.0 km: the junction on the slab beside the D 915 underpass; the bridge is the way before it'],
 ]);
 
 /**

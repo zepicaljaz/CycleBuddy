@@ -4,13 +4,12 @@
   {
    "kind": "bridge",
    "from": 971.4,
-   "to": 1002.1,
+   "to": 988.4,
    "osm": [
-    267078935,
-    267078936
+    267078935
    ],
    "name": "Avenue du Comte Greyfié de Bellecombe",
-   "length": 31
+   "length": 17
   },
   {
    "kind": "bridge",

@@ -105,9 +105,6 @@ const C = {
   line: new THREE.Color(0xe9e6dc),
   verge: new THREE.Color(0x8d8064),
   skirt: new THREE.Color(0x6f6450),
-  /** Beside a bike path: the gravel at the asphalt's edge, then the rough grass out to the full road's shoulder. */
-  gravel: new THREE.Color(0x9a917f),
-  rough: new THREE.Color(0x869c4e),
   /** The grooved grey concrete of a narrow lane's ramps (`Route.surface`). */
   laneConcrete: new THREE.Color(0x9f9a8e),
   laneConcreteAlt: new THREE.Color(0x98938a),
@@ -125,8 +122,8 @@ export const ON_ROAD_DEPTH = { polygonOffset: true, polygonOffsetFactor: -4, pol
 /** The bank at the road's outer edge: this far out and this far down. */
 const SKIRT_OUT = 0.3;
 const SKIRT_DOWN = 1.2;
-/** The gravel strip beside a bike path's asphalt, metres. */
-const PATH_GRAVEL = 0.6;
+/** A bike path's verge takes the slope's colour this much further out: the land-cover map has the path itself as bare ground. */
+const PATH_LOOK = 5;
 /** Grooved concrete: one groove this often, metres, taking this share of it. */
 const GROOVE_EVERY = 0.5;
 const GROOVE_SHARE = 0.24;
@@ -150,20 +147,18 @@ function shoulderOf(route: Route): { left: Float32Array; right: Float32Array } {
 export function roadEdgeSection(route: Route, s: number, side: number): [number[], number[], number[]] {
   const L = route.length;
   const sw = ((s % L) + L) % L;
-  const stepM = STEP * ROUTE_DS;
-  const i = Math.min(route.count - 1, Math.floor(sw / stepM) * STEP);
-  const j = segmentEnd(route, i);
-  const long = ((j || route.count) - i) * ROUTE_DS;
-  const u = Math.max(0, Math.min(1, (sw - i * ROUTE_DS) / long));
+  const { i, j, from, long } = segmentAt(route, sw);
+  const u = Math.max(0, Math.min(1, (sw - from) / long));
   const reach = side < 0 ? shoulderOf(route).left : shoulderOf(route).right;
   const at = (idx: number, lat: number, dy: number) => {
     const [rx, rz] = rightVector(route, idx);
+    const [cx, cy, cz] = centreAt(route, idx);
     const out = drawnLat(route, idx, lat);
-    return [route.x[idx] + rx * out, route.y[idx] + LIFT + dy, route.z[idx] + rz * out];
+    return [cx + rx * out, cy + LIFT + dy, cz + rz * out];
   };
   const lerp = (a: number[], b: number[]) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
-  const ri = reach[i];
-  const rj = reach[j];
+  const ri = sampled(reach, i);
+  const rj = sampled(reach, j);
   return [
     lerp(at(i, side * H, 0), at(j, side * H, 0)),
     lerp(at(i, side * ri, drop(ri)), at(j, side * rj, drop(rj))),
@@ -201,6 +196,65 @@ function segmentEnd(route: Route, i: number): number {
   const piece = Math.round(PIECE_LENGTH / ROUTE_DS);
   const j = Math.min(i + STEP, (Math.floor(i / piece) + 1) * piece, route.count);
   return j >= route.count ? 0 : j;
+}
+
+/** A bike path turning more than this within one segment is drawn in shorter ones, radians. */
+const CUT_TURN = (8 * Math.PI) / 180;
+const cutCache = new WeakMap<Route, Uint8Array>();
+
+/**
+ * Into how many pieces each road segment is cut, by its first sample / STEP. One, except in the
+ * hairpins of a bike path: it turns on a 6 m radius, and in 4 m segments a whole hairpin was
+ * three straight pieces with a corner between them.
+ */
+function cutsOf(route: Route): Uint8Array {
+  let cuts = cutCache.get(route);
+  if (cuts) return cuts;
+  cuts = new Uint8Array(Math.ceil(route.count / STEP)).fill(1);
+  if (route.narrow) {
+    for (let i = 0; i < route.count; i += STEP) {
+      const j = segmentEnd(route, i);
+      if (j === 0 || route.halfWidth(i) > H - 0.05 || route.halfWidth(j) > H - 0.05) continue;
+      const mid = (i + j) >> 1;
+      const turn = (a: number, b: number) => Math.abs(Math.atan2(route.tx[a] * route.tz[b] - route.tz[a] * route.tx[b], route.tx[a] * route.tx[b] + route.tz[a] * route.tz[b]));
+      cuts[i / STEP] = Math.min(8, Math.max(1, Math.ceil((turn(i, mid) + turn(mid, j)) / CUT_TURN)));
+    }
+  }
+  cutCache.set(route, cuts);
+  return cuts;
+}
+
+/** The drawn piece of road at `s` (metres, within the lap): its two ends as sample positions (between samples in a cut segment, `j` 0 at the lap's end), and its start and length in metres. */
+function segmentAt(route: Route, s: number): { i: number; j: number; from: number; long: number } {
+  const a = Math.min(Math.ceil(route.count / STEP) - 1, Math.floor(s / ROAD_SEGMENT)) * STEP;
+  const b = segmentEnd(route, a);
+  const n = cutsOf(route)[a / STEP];
+  const span = (b || route.count) - a;
+  if (n === 1) return { i: a, j: b, from: a * ROUTE_DS, long: span * ROUTE_DS };
+  const k = Math.max(0, Math.min(n - 1, Math.floor(((s / ROUTE_DS - a) / span) * n)));
+  const i = a + (span * k) / n;
+  return { i, j: k + 1 === n ? b : a + (span * (k + 1)) / n, from: i * ROUTE_DS, long: (span / n) * ROUTE_DS };
+}
+
+/** A per-sample value at a sample position. */
+function sampled(arr: ArrayLike<number>, i: number): number {
+  const a = Math.floor(i);
+  return a === i ? arr[i] : arr[a] + (arr[a + 1] - arr[a]) * (i - a);
+}
+
+/** The centre line at a sample position: the sample itself, or on the curve its two neighbours' headings make between them. */
+function centreAt(route: Route, i: number): [number, number, number] {
+  const a = Math.floor(i);
+  if (a === i) return [route.x[i], route.y[i], route.z[i]];
+  const u = i - a;
+  const b = a + 1;
+  const d = Math.hypot(route.x[b] - route.x[a], route.z[b] - route.z[a]);
+  const h0 = (1 + 2 * u) * (1 - u) * (1 - u), h1 = u * (1 - u) * (1 - u) * d, h2 = u * u * (3 - 2 * u), h3 = u * u * (u - 1) * d;
+  return [
+    h0 * route.x[a] + h1 * route.tx[a] + h2 * route.x[b] + h3 * route.tx[b],
+    sampled(route.y, i),
+    h0 * route.z[a] + h1 * route.tz[a] + h2 * route.z[b] + h3 * route.tz[b],
+  ];
 }
 
 const reaches = new WeakMap<Route, { left: Float32Array; right: Float32Array }>();
@@ -256,12 +310,12 @@ function asphaltReach(route: Route): { left: Float32Array; right: Float32Array }
 /** A sideways offset as drawn at sample `i`: unchanged, or pressed in where the road is tight. */
 function drawnLat(route: Route, i: number, lat: number): number {
   const reach = asphaltReach(route);
-  const most = lat < 0 ? reach.left[i] : reach.right[i];
-  const half = route.halfWidth(i);
+  const most = sampled(lat < 0 ? reach.left : reach.right, i);
+  const half = route.narrow ? sampled(route.narrow, i) : route.halfWidth(i);
   // A bike path: what lies across the full asphalt lies across the narrow one; past it, unchanged.
   if (half < H) return Math.sign(lat) * (Math.abs(lat) <= H ? (Math.abs(lat) / H) * Math.min(half, most) : most >= H ? Math.abs(lat) : Math.max(half, most));
   // Past the edge of a narrow lane the offset is the real one, unless the bend folds there.
-  if (Math.abs(lat) > H && route.lane && most >= route.lane[i] - 1e-3) return lat;
+  if (Math.abs(lat) > H && route.lane && most >= sampled(route.lane, i) - 1e-3) return lat;
   return most >= H ? lat : Math.sign(lat) * Math.min(1, Math.abs(lat) / H) * most;
 }
 
@@ -283,14 +337,12 @@ export interface RoadPoint {
  */
 export function roadPatch(route: Route, s0: number, s1: number, lat0: number, lat1: number, lift: number): RoadPoint[][] {
   const out: RoadPoint[][] = [];
-  const stepM = STEP * ROUTE_DS;
-  // One road segment at a time. Distances may run past either end of the lap.
+  // One road segment at a time (a hair past the last one's end, which may not be a whole number).
+  // Distances may run past either end of the lap.
   for (let s = s0, next = s0; s < s1; s = next) {
-    const lap = Math.floor(s / route.length) * route.length;
-    const i = Math.floor((s - lap) / stepM) * STEP;
-    const j = segmentEnd(route, i);
-    const from = lap + i * ROUTE_DS;
-    const long = ((j || route.count) - i) * ROUTE_DS;
+    const lap = Math.floor((s + 1e-6) / route.length) * route.length;
+    const { i, j, from: start, long } = segmentAt(route, s + 1e-6 - lap);
+    const from = lap + start;
     next = from + long;
     const u0 = Math.max(0, (s0 - from) / long);
     const u1 = Math.min(1, (s1 - from) / long);
@@ -319,8 +371,9 @@ export function roadPatch(route: Route, s0: number, s1: number, lat0: number, la
           const across = (v - a) / (b - a);
           const corner = (idx: number, lat: number) => {
             const [rx, rz] = rightVector(route, idx);
+            const [cx, cy, cz] = centreAt(route, idx);
             const out = drawnLat(route, idx, lat);
-            return [route.x[idx] + rx * out, route.y[idx] + LIFT + lift, route.z[idx] + rz * out];
+            return [cx + rx * out, cy + LIFT + lift, cz + rz * out];
           };
           // Weights of the triangle's three corners.
           const tri = half > 0
@@ -344,16 +397,14 @@ export function roadPatch(route: Route, s0: number, s1: number, lat0: number, la
 export function roadPoint(route: Route, s: number, lat: number): [number, number, number] {
   const L = route.length;
   const sw = ((s % L) + L) % L;
-  const stepM = STEP * ROUTE_DS;
-  const i = Math.min(route.count - 1, Math.floor(sw / stepM) * STEP);
-  const j = segmentEnd(route, i);
-  const long = ((j || route.count) - i) * ROUTE_DS;
-  const u = Math.max(0, Math.min(1, (sw - i * ROUTE_DS) / long));
+  const { i, j, from, long } = segmentAt(route, sw);
+  const u = Math.max(0, Math.min(1, (sw - from) / long));
   const corner = (idx: number) => {
     const [rx, rz] = rightVector(route, idx);
+    const [cx, cy, cz] = centreAt(route, idx);
     const a = Math.abs(lat);
     const out = a <= H ? drawnLat(route, idx, lat) : Math.sign(lat) * (Math.abs(drawnLat(route, idx, Math.sign(lat) * H)) + a - H);
-    return [route.x[idx] + rx * out, route.y[idx] + LIFT, route.z[idx] + rz * out];
+    return [cx + rx * out, cy + LIFT, cz + rz * out];
   };
   const a = corner(i);
   const b = corner(j);
@@ -365,7 +416,7 @@ export function roadPoint(route: Route, s: number, lat: number): [number, number
  * The ridden road. `marks` (sideRoads.ts MARK_*, per sample) breaks an edge line across a side
  * road's mouth, and on a roundabout leaves out the centre line and the island side's edge line.
  * `openings` are the stretches where a side road's mouth takes over the shoulder and bank.
- * `hillside` is the hillside's colour at a point: along a narrow lane it runs right up to the asphalt.
+ * `hillside` is the hillside's colour at a point: along a narrow lane or a bike path it runs right up to the asphalt.
  */
 export function buildRoad(route: Route, marks: Uint8Array | null = null, openings: readonly RoadOpening[] = [], hillside: ((x: number, y: number, z: number) => ArrayLike<number>) | null = null): THREE.Group {
   const group = new THREE.Group();
@@ -400,8 +451,8 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
     }
   }
   /** The parts (0..1 along segment i to j) of a side's shoulder left to draw. */
-  const shoulderParts = (i: number, j: number, side: number): [number, number][] => {
-    const list = open.get(i);
+  const shoulderParts = (base: number, i: number, j: number, side: number): [number, number][] => {
+    const list = open.get(base);
     if (!list) return FULL;
     const a = i * ROUTE_DS;
     const long = ((j || route.count) - i) * ROUTE_DS;
@@ -436,57 +487,51 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
       for (let k = 0; k < 6; k++) col.push(c.r * shade, c.g * shade, c.b * shade);
     };
     let shade = 1;
-    for (let i = start; i < end; i += STEP) {
-      shade = tunnelShade(route, i);
-      let j = Math.min(i + STEP, end);
+    // `i0` to `j0` is a segment between two samples; `i` to `j` the piece of it being drawn (the
+    // whole of it but in a bike path's hairpins, `cutsOf`), positions between samples.
+    for (let i0 = start, cut = 0; i0 < end; cut + 1 < cutsOf(route)[i0 / STEP] ? cut++ : ((i0 += STEP), (cut = 0))) {
+      shade = tunnelShade(route, i0);
+      let j0 = Math.min(i0 + STEP, end);
       // A closed loop joins the last samples back to the start. An open excerpt must not,
       // or a road is drawn from one end of the valley to the other.
-      if (j >= route.count) {
-        j = 0;
-        if (Math.hypot(route.x[0] - route.x[i], route.z[0] - route.z[i]) > 24) continue;
+      if (j0 >= route.count) {
+        j0 = 0;
+        if (Math.hypot(route.x[0] - route.x[i0], route.z[0] - route.z[i0]) > 24) continue;
       }
       // The way back down is already drawn.
-      if (retraced(route, i) && retraced(route, j)) continue;
+      if (retraced(route, i0) && retraced(route, j0)) continue;
+      const cuts = cutsOf(route)[i0 / STEP];
+      const i = i0 + ((j0 - i0) * cut) / cuts;
+      const j = cut + 1 === cuts ? j0 : i0 + ((j0 - i0) * (cut + 1)) / cuts;
       const at = (idx: number, lat: number, dy: number) => {
         const [rx, rz] = rightVector(route, idx);
+        const [cx, cy, cz] = centreAt(route, idx);
         const out = drawnLat(route, idx, lat);
-        return [route.x[idx] + rx * out - ox, route.y[idx] + LIFT + dy, route.z[idx] + rz * out - oz];
+        return [cx + rx * out - ox, cy + LIFT + dy, cz + rz * out - oz];
       };
       // Where a turnaround loop crosses its own neck, nothing of one arm is painted
       // across the other's asphalt, and both are one grey so the overlap cannot show.
-      const path = route.halfWidth(i) < H - 0.05 || route.halfWidth(j) < H - 0.05;
+      const path = route.halfWidth(i0) < H - 0.05 || route.halfWidth(j0) < H - 0.05;
       /** A point `out` metres from the middle whatever the asphalt's width. */
       const flat = (idx: number, side: number, out: number, dy: number) => {
         const [rx, rz] = rightVector(route, idx);
-        return [route.x[idx] + rx * side * out - ox, route.y[idx] + LIFT + dy, route.z[idx] + rz * side * out - oz];
-      };
-      /** The ground between a bike path's asphalt and the full road's shoulder: gravel, then rough grass. */
-      const beside = (side: number, w0: number, w1: number) => {
-        const [h0, h1] = [i, j].map((k) => Math.abs(drawnLat(route, k, side * H)));
-        const g0 = Math.min(w0, h0 + PATH_GRAVEL);
-        const g1 = Math.min(w1, h1 + PATH_GRAVEL);
-        const strip = (a0: number, b0: number, a1: number, b1: number, ya0: number, yb0: number, ya1: number, yb1: number, c: THREE.Color) => {
-          const [p, q, r, t] = [flat(i, side, a0, ya0), flat(i, side, b0, yb0), flat(j, side, a1, ya1), flat(j, side, b1, yb1)];
-          if (side > 0) quad(p, q, r, t, c);
-          else quad(q, p, t, r, c);
-        };
-        strip(h0, g0, h1, g1, 0, -0.03, 0, -0.03, C.gravel);
-        strip(g0, w0, g1, w1, -0.03, drop(w0), -0.03, drop(w1), C.rough);
+        const [cx, cy, cz] = centreAt(route, idx);
+        return [cx + rx * side * out - ox, cy + LIFT + dy, cz + rz * side * out - oz];
       };
       const over = (lat: number, reach = H - 0.15) => {
         if (route.retraceOf == null) return false;
         const p = at(i, lat, 0);
         const q = at(j, lat, 0);
-        return onOtherRoad(route, cells, i, (p[0] + q[0]) / 2 + ox, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + oz, reach);
+        return onOtherRoad(route, cells, i0, (p[0] + q[0]) / 2 + ox, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + oz, reach);
       };
       const crossing = over(0, H * 2);
       // Concrete: no painted lines, slabs of one segment's length with a joint across each end.
-      const slab = route.concrete != null && route.concrete[i] === 1;
+      const slab = route.concrete != null && route.concrete[i0] === 1;
       const ground = slab ? C.concrete : C.asphalt;
-      const groundAlt = slab ? ((i / STEP) & 1 ? C.concrete : C.concreteAlt) : crossing ? C.asphalt : C.asphaltAlt;
+      const groundAlt = slab ? ((i0 / STEP) & 1 ? C.concrete : C.concreteAlt) : crossing ? C.asphalt : C.asphaltAlt;
       /** One sample's length of an edge line (a to b), painted, gapped or left as asphalt per `marks`. */
       const edgeLine = (a: number, b: number, l0: number, l1: number, c: THREE.Color, broken: number, off: number, dash: boolean) => {
-        const m = marks![a] | marks![b];
+        const m = marks![Math.floor(a)] | marks![Math.ceil(b)];
         const paint = m & off ? false : m & broken ? dash : true;
         if (a === b) return;
         quad(at(a, l0, 0), at(a, l1, 0), at(b, l0, 0), at(b, l1, 0), paint ? c : ground);
@@ -509,13 +554,14 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
           if (u1 - u0 > 1e-4) quad(lerp(p, r, u0), lerp(q, t, u0), lerp(p, r, u1), lerp(q, t, u1), c);
         }
       };
-      const narrow = !!route.lane && Math.min(route.lane[i], route.lane[j]) < H - 0.01;
-      /** Along a narrow lane: a hand's breadth of crumbled gravel, then the hillside's own ground out to `o0`, `o1`. */
+      const narrow = path || (!!route.lane && Math.min(route.lane[i0], route.lane[j0]) < H - 0.01);
+      /** Along a narrow lane or a bike path: a hand's breadth of crumbled gravel, then the hillside's own ground out to `o0`, `o1`. */
       const laneVerge = (side: number, o0: number, o1: number) => {
         const edge = (idx: number, out: number, dy: number) => {
           const [rx, rz] = rightVector(route, idx);
+          const [cx, cy, cz] = centreAt(route, idx);
           const lat = side * out;
-          return [route.x[idx] + rx * lat - ox, route.y[idx] + LIFT + dy, route.z[idx] + rz * lat - oz];
+          return [cx + rx * lat - ox, cy + LIFT + dy, cz + rz * lat - oz];
         };
         const in0 = Math.abs(drawnLat(route, i, side * H));
         const in1 = Math.abs(drawnLat(route, j, side * H));
@@ -528,12 +574,37 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
           if (side > 0) quad(p, q, r, t, c);
           else quad(q, p, t, r, c);
         };
-        const at0 = edge(i, (mid0 + o0) / 2, 0);
-        const own = deck ? null : hillside?.(at0[0] + ox, at0[1], at0[2] + oz);
+        const hillsideAt = (out0: number, out1: number) => {
+          const p = edge(i, out0, 0), q = edge(j, out1, 0);
+          return path ? hillside?.((p[0] + q[0]) / 2 + ox, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + oz) : hillside?.(p[0] + ox, p[1], p[2] + oz);
+        };
+        const own = deck || path ? null : hillsideAt((mid0 + o0) / 2, (mid0 + o0) / 2);
         strip(in0, in1, 0, mid0, mid1, -0.03, -0.03, C.verge);
         const turf = own ? grass.setRGB(own[0], own[1], own[2]) : C.verge;
         if (deck) {
           strip(mid0, mid1, -0.03, o0, o1, -0.03, -0.03, turf);
+          return;
+        }
+        if (path) {
+          // The strip is wide beside a bike path: in turf-sized triangles, each in the hillside's
+          // colour where it lies, so it is the same ground as the slope it runs into.
+          const [rx, rz] = rightVector(route, i);
+          for (let k = 0; k < 2; k++) {
+            const [u, v] = [k / 2, (k + 1) / 2];
+            const a0 = mid0 + (o0 - mid0) * u, b0 = mid0 + (o0 - mid0) * v, a1 = mid1 + (o1 - mid1) * u, b1 = mid1 + (o1 - mid1) * v;
+            const ya = -0.03 + (LANE_FOOT + 0.03) * u, yb = -0.03 + (LANE_FOOT + 0.03) * v;
+            const p = edge(i, a0, ya), q = edge(i, b0, yb), r = edge(j, a1, ya), t = edge(j, b1, yb);
+            const [near, far] = side > 0 ? [[p, q, r], [q, t, r]] : [[q, p, t], [p, r, t]];
+            for (const tri of [near, far]) {
+              const mx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3 + ox, my = (tri[0][1] + tri[1][1] + tri[2][1]) / 3, mz = (tri[0][2] + tri[1][2] + tri[2][2]) / 3 + oz;
+              const c = hillside?.(mx + rx * side * PATH_LOOK, my, mz + rz * side * PATH_LOOK);
+              const tone = c ? grass.setRGB(c[0], c[1], c[2]) : C.verge;
+              pos.push(...tri[0], ...tri[1], ...tri[2]);
+              for (let n = 0; n < 3; n++) col.push(tone.r * shade, tone.g * shade, tone.b * shade);
+            }
+          }
+          const foot = hillsideAt(o0, o1);
+          strip(o0, o1, LANE_FOOT, o0 + SKIRT_OUT, o1 + SKIRT_OUT, LANE_FOOT - SKIRT_DOWN, LANE_FOOT - SKIRT_DOWN, foot ? grass.setRGB(foot[0], foot[1], foot[2]) : C.verge);
           return;
         }
         // Down to the ground itself, which lies 0.3 m under the road there, and on into it.
@@ -555,7 +626,7 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
       };
       /** Concrete slabs across the road, each with a groove at its far edge on a steep ramp. */
       const concrete = (grooved: boolean) => {
-        const tone = (i >> 2) % 2 ? C.laneConcrete : C.laneConcreteAlt;
+        const tone = (i0 >> 2) % 2 ? C.laneConcrete : C.laneConcreteAlt;
         const slabs = grooved ? Math.max(1, Math.round((((j || route.count) - i) * ROUTE_DS) / GROOVE_EVERY)) : 0;
         if (!slabs) band(0, 1, tone);
         for (let k = 0; k < slabs; k++) {
@@ -571,10 +642,10 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
         for (let k = 0; k < bars * 2; k++) band(cut(k), cut(k + 1), k % 2 ? C.gridPit : C.gridBar);
         band(0.8, 1, C.laneConcrete);
       };
-      const l0 = shoulder.left[i];
-      const l1 = shoulder.left[j];
-      const r0 = shoulder.right[i];
-      const r1 = shoulder.right[j];
+      const l0 = sampled(shoulder.left, i);
+      const l1 = sampled(shoulder.left, j);
+      const r0 = sampled(shoulder.right, i);
+      const r1 = sampled(shoulder.right, j);
       // The edge of the road: a short bank from the outermost edge down into the ground.
       // Inside a hairpin there is no gravel strip (the other leg is too close) and the
       // ground falls ~0.7 m at the asphalt edge; without this the road was a slab you could
@@ -582,22 +653,21 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
       const [farLeft, leftLine, centre, rightLine, farRight] = STRIPS;
       // On a bridge over a drop the deck's kerb and parapets are the edge: a gravel shoulder
       // and an earth bank would hang in the air outside the parapet.
-      const deck = overDrop(route, i) && overDrop(route, j);
+      const deck = overDrop(route, i0) && overDrop(route, j0);
       // On a roundabout's island side the ring's asphalt runs on: no shoulder or bank there.
-      const ringLeft = marks ? (marks[i] | marks[j]) & MARK_LEFT_OFF : 0;
-      const ringRight = marks ? (marks[i] | marks[j]) & MARK_RIGHT_OFF : 0;
+      const ringLeft = marks ? (marks[i0] | marks[j0]) & MARK_LEFT_OFF : 0;
+      const ringRight = marks ? (marks[i0] | marks[j0]) & MARK_RIGHT_OFF : 0;
       if (!deck && !ringLeft && !(crossing && over((-l0 - H) / 2 - 0.2, H))) {
-        const parts = shoulderParts(i, j, -1);
+        const parts = shoulderParts(i0, i, j, -1);
         if (narrow) laneVerge(-1, l0, l1);
         else span(-l0 - SKIRT_OUT, -l0, -l1 - SKIRT_OUT, -l1, drop(l0) - SKIRT_DOWN, drop(l0), drop(l1) - SKIRT_DOWN, drop(l1), C.skirt, parts);
-        if (path) beside(-1, l0, l1);
-        else if (!narrow) span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge, parts);
+        if (!narrow) span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge, parts);
       }
       // The bike path has a dashed centre line and no edge lines; a concrete track has no lines at all.
       const left = slab ? ground : path || (crossing && over((farLeft + leftLine) / 2)) ? C.asphalt : C.line;
       const right = slab ? ground : path ? C.asphaltAlt : crossing && over((rightLine + farRight) / 2) ? C.asphalt : C.line;
-      const mk = marks ? marks[i] | marks[j] : 0;
-      const ground0 = route.surface ? route.surface[i] : 0;
+      const mk = marks ? marks[i0] | marks[j0] : 0;
+      const ground0 = route.surface ? route.surface[i0] : 0;
       if (deck && narrow) {
         laneVerge(-1, H, H);
         laneVerge(1, H, H);
@@ -625,14 +695,13 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
       }
       }
       if (!deck && !ringRight && !(crossing && over((r0 + H) / 2 + 0.2, H))) {
-        const parts = shoulderParts(i, j, 1);
+        const parts = shoulderParts(i0, i, j, 1);
         if (narrow) laneVerge(1, r0, r1);
-        else if (path) beside(1, r0, r1);
         else span(H, r0, H, r1, 0, drop(r0), 0, drop(r1), C.verge, parts);
         if (!narrow) span(r0, r0 + SKIRT_OUT, r1, r1 + SKIRT_OUT, drop(r0), drop(r0) - SKIRT_DOWN, drop(r1), drop(r1) - SKIRT_DOWN, C.skirt, parts);
       }
       // dashed centre line: 3 m dash every 9 m
-      const sMeters = i * ROUTE_DS;
+      const sMeters = i0 * ROUTE_DS;
       if (slab && !crossing) {
         // The joint: 6 cm across the end of the slab.
         const n = Math.min(1, 0.06 / (STEP * ROUTE_DS));
@@ -682,7 +751,13 @@ function tunnelShade(route: Route, i: number): number {
   return 1;
 }
 
-/** Right-hand lateral unit vector (forward x up) for a route sample. */
+/** Right-hand lateral unit vector (forward x up) for a route sample, or a position between two. */
 export function rightVector(route: Route, idx: number): [number, number] {
-  return [-route.tz[idx], route.tx[idx]];
+  const a = Math.floor(idx);
+  if (a === idx) return [-route.tz[idx], route.tx[idx]];
+  const u = idx - a;
+  const tx = route.tx[a] + (route.tx[a + 1] - route.tx[a]) * u;
+  const tz = route.tz[a] + (route.tz[a + 1] - route.tz[a]) * u;
+  const l = Math.hypot(tx, tz) || 1;
+  return [-tz / l, tx / l];
 }

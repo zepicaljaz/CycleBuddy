@@ -348,4 +348,16 @@ describe('a bike path', () => {
       expect(out(8000, side * ROAD_HALF_WIDTH)).toBeCloseTo(ROAD_HALF_WIDTH, 1);
     }
   });
+
+  it('draws its hairpins round: no two pieces of asphalt meet at a corner', () => {
+    // The outer edge of the drawn road, every half metre through the path's bends.
+    let sharpest = 0;
+    for (let s = route.narrowSpan!.from + 60; s < 22000; s += 1) {
+      const [a, b, c] = [s - 1, s, s + 1].map((q) => roadPoint(route, q, ROAD_HALF_WIDTH));
+      const t = Math.atan2((b[0] - a[0]) * (c[2] - b[2]) - (b[2] - a[2]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[2] - a[2]) * (c[2] - b[2]));
+      sharpest = Math.max(sharpest, Math.abs(t));
+    }
+    // In 4 m pieces the corners were 30-60 degrees.
+    expect((sharpest * 180) / Math.PI).toBeLessThan(17);
+  });
 });

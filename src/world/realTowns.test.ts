@@ -8,12 +8,13 @@ import { ensureLoop, isRealRoute, realLoopRoute } from '../routes/real/loops';
 import { splitGrids } from '../routes/real/terrain';
 import { getRoute, ROUTE_DS, type Route } from '../routes/route';
 import type { DemGrid } from '../routes/types';
+import { placeChalets } from './chalets';
 import { placeHuts } from './pasiega';
 import { Props } from './props';
 import { planTowns, type TownSpan } from './scenery';
 import { buildSettlements, REAL_VILLAGE } from './settlement';
 import { Site, styleFor } from './site';
-import { TerrainField } from './terrainField';
+import { ROAD_HALF_WIDTH, TerrainField } from './terrainField';
 
 // Name boards draw text on a canvas; Node has none. A blank texture stands in.
 vi.mock('./textures', async (importOriginal) => ({
@@ -112,6 +113,8 @@ describe('real towns from OpenStreetMap', () => {
         // The street is the real one: as long as the mapped houses reach (at least 60 m).
         expect(town.s1 - town.s0, real.name).toBeCloseTo(Math.max(60, real.toM - real.fromM), -1);
         const i = towns.indexOf(town);
+        // A town with every house at its outline (chalets.ts) is held to that list, in its own test below.
+        if (route.def.track?.places?.chalets?.some((t) => t.town === real.name)) return;
         // No more buildings than OpenStreetMap maps there (garages count), and most of its houses stand.
         expect(after[i], real.name).toBeLessThanOrEqual(Math.max(real.osm.all * 1.25, real.osm.all + (MAX_EXTRA[real.name] ?? 6)));
         // (A town thinned out after a ride, `FEWER` in buildings.mjs: most of the houses left on its list.)
@@ -122,6 +125,32 @@ describe('real towns from OpenStreetMap', () => {
       });
     }, 240_000);
   }
+
+  it('Méribel and Le Chandon: the mapped chalets stand, clear of the road, and Le Chandon is off it', () => {
+    const { route, field } = world('loze-brides-les-bains');
+    const site = new Site(route, field, new Props(), styleFor(route));
+    const lists = route.def.track!.places!.chalets!;
+    expect(lists.map((t) => t.town)).toEqual(['Chandon', 'Méribel']);
+    for (const t of lists) {
+      const before = site.boxes().length;
+      const stood = placeChalets(site, t.town);
+      console.log(`${t.town}: ${stood} of ${t.houses.length} mapped houses stand`);
+      expect(stood, t.town).toBeGreaterThan(t.houses.length * 0.85);
+      expect(stood).toBeLessThanOrEqual(t.houses.length);
+      const boxes = site.boxes().slice(before);
+      for (let k = 0; k < boxes.length; k += 8) {
+        const [x, z, c, s, hl, hw, y, h] = boxes.slice(k, k + 8);
+        let near = Infinity;
+        for (let a = -1; a <= 1.001; a += 0.1) for (let b = -1; b <= 1.001; b += 0.1) near = Math.min(near, field.roadDistance(x + c * a * hl + s * b * hw, z - s * a * hl + c * b * hw));
+        expect(near, `${t.town} at ${x.toFixed(0)}, ${z.toFixed(0)}`).toBeGreaterThan(t.town === 'Chandon' ? 20 : ROAD_HALF_WIDTH + 1);
+        // On the ground, not over it or under it.
+        expect(y).toBeLessThan(field.heightAt(x, z) + 0.3);
+        expect(y + h).toBeGreaterThan(field.heightAt(x, z) + 1.5);
+      }
+    }
+    const signs = site.props.group.children.filter((m) => m.name === 'hotel-sign');
+    expect(signs.length).toBeGreaterThanOrEqual(7);
+  });
 
   it('prints the table', () => {
     const table = ['| Town (road) | OSM buildings | OSM houses | in game before | after | built as |', '|---|---|---|---|---|---|', ...rows].join('\n');

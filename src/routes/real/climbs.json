@@ -1044,7 +1044,19 @@
       "half": 2
     },
     "treeline": 1900,
-    "sceneryNote": "Treeline measured, not published: in the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 4 km of the road) forest covers about three quarters of the ground up to 1,800 m, half of it from 1,800 to 1,900 m, a quarter to 2,000 m and almost none above: 1,900 m. Trees: the alpine set (spruce and larch over beech); fir, spruce and beech are the woods of the neighbouring commune, Villarlurin; no source read names the species along the road. Rock: no source found for the road itself, so the alpine default stands. Bike path: OpenStreetMap maps the road from Altiport to the col as a paved cycleway 4 m wide, two lanes, closed to motor vehicles. Land cover, where the road has it, wins over these.",
+    "fixes": {
+      "trees": [
+        {"from": 11500, "to": 12450, "side": 1, "count": 190, "bushes": 48, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 11500, "to": 12450, "side": -1, "count": 190, "bushes": 48, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 12450, "to": 13500, "side": 1, "count": 210, "bushes": 52, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 12450, "to": 13500, "side": -1, "count": 210, "bushes": 52, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 13500, "to": 14600, "side": 1, "count": 220, "bushes": 55, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 13500, "to": 14600, "side": -1, "count": 220, "bushes": 55, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 14600, "to": 15400, "side": 1, "count": 160, "bushes": 40, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 14600, "to": 15400, "side": -1, "count": 160, "bushes": 40, "near": 14, "far": 150, "broadleaf": 0.45}
+      ]
+    },
+    "sceneryNote": "Treeline measured, not published: in the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 4 km of the road) forest covers about three quarters of the ground up to 1,800 m, half of it from 1,800 to 1,900 m, a quarter to 2,000 m and almost none above: 1,900 m. Trees: the alpine set (spruce and larch over beech); fir, spruce and beech are the woods of the neighbouring commune, Villarlurin; no source read names the species along the road. Rock: no source found for the road itself, so the alpine default stands. Bike path: OpenStreetMap maps the road from Altiport to the col as a paved cycleway 4 m wide, two lanes, closed to motor vehicles. Trees between Méribel's chalets (`fixes.trees`): conifers and broadleaves stand all through the resort on IGN's aerial photo, about as many of each; their places are not mapped. Land cover, where the road has it, wins over these.",
     "name": "Col de la Loze",
     "side": "Brides-les-Bains",
     "country": "France",

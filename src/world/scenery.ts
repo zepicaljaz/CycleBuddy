@@ -43,6 +43,7 @@ import { buildCrags, planCrags } from './crags';
 import { DesertRocks, planDesertRocks } from './desertRocks';
 import { Fields, planFields } from './fields';
 import { Hayracks, planHayracks } from './hayracks';
+import { placePoleLines } from './poleLines';
 import { PowerLines, planPowerLines } from './powerLines';
 import { planRailways, Railways } from './railway';
 import { placeRealObjects } from './realObjects';
@@ -195,6 +196,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     const racks = new Hayracks(site);
     const vines = new Vineyards(site);
     const rocks = new DesertRocks(site);
+    // Before the fields and lifts, like the pylons: the poles keep their feet clear.
+    if (real?.poleLines) country.group.add(placePoleLines(site, real.poleLines.map((l) => l.poles)));
     if (real) placeRealObjects(real, { fields, vines, racks, lines, turbines, lifts });
     else if (!realRoad) {
       planPowerLines(site, lines, towns, cs);

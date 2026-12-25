@@ -15,6 +15,8 @@ export interface FieldInput {
   scenery: SceneryDef;
   /** 1 where a road sample runs through a town, so trees stay out of the streets. */
   town?: Uint8Array;
+  /** The stretch that is a bike path (`Route.narrowSpan`, metres): the hillside's ground comes right up to it. */
+  path?: { from: number; to: number } | null;
   /** Circles (x, z, radius) kept free of trees: yards, car parks, fields. */
   clear?: Float32Array;
   /** Real height grids around a real road, fine first. Outside them the terrain is generated. */
@@ -593,7 +595,10 @@ export class TerrainField {
   /** Tunnel portals (x, z pairs), so the chunk builder only looks for mouths near them. */
   readonly portals: Float32Array;
 
+  private readonly path: { from: number; to: number } | null;
+
   constructor(input: FieldInput) {
+    this.path = input.path ?? null;
     this.town = input.town ?? null;
     this.dem = input.dem?.length ? input.dem : null;
     this.cover = input.cover?.length ? input.cover : null;
@@ -1082,6 +1087,14 @@ export class TerrainField {
         for (let k = -2; k <= 2; k++) this.cut[(i + k + n) % n] *= 0.35;
       }
     }
+  }
+
+  /** True where the nearest road is the bike path (`FieldInput.path`). */
+  besidePath(x: number, z: number): boolean {
+    const path = this.path;
+    if (!path) return false;
+    const near = this.nearestRoad(x, z);
+    return !!near && near.i * ROUTE_DS >= path.from && near.i * ROUTE_DS <= path.to;
   }
 
   /** Inside the loop and off the asphalt, so trees and fences stay on the land side. */

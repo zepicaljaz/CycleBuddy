@@ -147,23 +147,30 @@ function solve3(m: number[], v: number[]): [number, number, number] {
 /** The field's records for a ring and its middle (count, flat half width, fade, then x, y, z). */
 export function ringFieldRecords(r: PlannedRing, bench: number, fade: number): number[] {
   const out: number[] = [];
-  const circle = (radius: number, half: number, fd: number) => {
+  const circle = (radius: number, half: number, fd: number, sink = 0) => {
     const N = Math.max(12, Math.ceil((2 * Math.PI * radius) / 4));
     out.push(N + 1, half, fd);
     for (let k = 0; k <= N; k++) {
       const a = (k / N) * Math.PI * 2;
       const x = r.x + Math.cos(a) * radius;
       const z = r.z + Math.sin(a) * radius;
-      out.push(x, ringHeight(r, x, z), z);
+      out.push(x, ringHeight(r, x, z) - sink, z);
     }
   };
   circle(r.r, r.w / 2 + bench, fade);
   // The middle (the island, or a mini roundabout's centre): two rings of the same plane, inner
   // and outer half, so the bench under it tilts with the ring.
-  const mid = r.island > 0 ? r.island + 0.3 : r.r - r.w / 2;
+  // An island drawn in off the ridden road leaves asphalt inside the ring: level out to the ring
+  // there too, and lower. The road round a small ring on a slope is higher on one side, the ground
+  // in the middle takes the nearer side's height and would come up through the asphalt (which
+  // covers all of it).
+  const inside = r.r - r.w / 2;
+  const drawnIn = r.island > 0 && r.island < inside - 0.5;
+  const mid = r.island > 0 ? (drawnIn ? inside : r.island + 0.3) : inside;
+  const sink = drawnIn ? 0.6 : 0;
   if (mid > 0.5) {
-    circle(mid / 4, mid / 4 + 0.05, 1);
-    circle((mid * 3) / 4, mid / 4 + 0.05, 3);
+    circle(mid / 4, mid / 4 + 0.05, 1, sink);
+    circle((mid * 3) / 4, mid / 4 + 0.05, 3, sink);
   }
   return out;
 }

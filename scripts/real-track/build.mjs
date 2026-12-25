@@ -28,6 +28,7 @@
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
 import fs from 'node:fs';
 import path from 'node:path';
+import { areaOf, centre, distanceTo, wings } from './outlines.mjs';
 import { fileURLToPath } from 'node:url';
 import { demSampler } from './dem.mjs';
 import { ROAD_HEIGHT_SOURCES, roadHeights } from './roadheight.mjs';
@@ -134,10 +135,20 @@ const CONFIGS = {
     // The bike path goes from flat to 20 % and back inside a few hundred metres: the road's shape
     // inside each published kilometre is IGN's survey. The height at every kilometre stays as
     // published, no slope is over the chart's 20 %.
-    lidar: { source: 'ign-fr-grid', dev: 14, max: 20 },
-    fine: { km: 2, cell: 10, lidar: 'ign-fr-grid' },
+    lidar: { source: 'ign-fr-2m', dev: 14, max: 20 },
+    fine: { km: 2, cell: 10, lidar: 'ign-fr-2m' },
     minRadius: 0,
     balloonAtEnd: true,
+    // The roundabout above Le Raffort (D 90 / D 98, 11.04 km): up, the first exit, as the ways
+    // run; down, three quarters of the way round. Ring from OSM's six ways and IGN's aerial photo.
+    ringsDown: [{
+      name: 'Route du Plantin', at: { lat: 45.4095436, lon: 6.5630479 }, r: 13,
+      // Leaves the way up here, meets the ring at the first angle and goes round to the second
+      // (degrees from east toward south; traffic runs the other way), then out by these points.
+      from: { lat: 45.4093660, lon: 6.5633600 }, enter: -22, leave: -186,
+      out: [{ lat: 45.4094450, lon: 6.5629100 }, { lat: 45.4093920, lon: 6.5629160 }, { lat: 45.4093100, lon: 6.5629080 }, { lat: 45.4092250, lon: 6.5628750 }],
+      to: { lat: 45.4091000, lon: 6.5627900 },
+    }],
     lotMaxDistance: 25,
     lotMaxSpread: 5,
     // No published numbered series. Signs count up from the foot, on the sharp bends only.
@@ -152,6 +163,17 @@ const CONFIGS = {
       { name: 'Le Raffort', fromM: 10080, toM: 10550 },
       { name: 'Méribel', fromM: 11450, toM: 15250 },
     ],
+    // Le Chandon and Méribel with every house at its own outline and height (IGN BD TOPO), drawn
+    // as Savoyard chalets (src/world/chalets.ts). `keep`: metres a house stands from the road at
+    // least; `minArea`, `dwellings`: only those (Le Chandon was too big a village to ride past).
+    chalets: {
+      file: 'data/ign/loze-brides-les-bains-buildings.json',
+      hotels: 'data/osm/loze-hotels.json',
+      towns: [
+        { name: 'Chandon', fromM: 8700, toM: 9200, reach: 170, keep: 32, minArea: 60, dwellings: true },
+        { name: 'Méribel', fromM: 11100, toM: 15850, reach: 280, keep: 0, minArea: 28 },
+      ],
+    },
   },
   vrsic: {
     id: 'vrsic-kranjska-gora',
@@ -1544,16 +1566,51 @@ const botLoop = balloon(line[0], headingAt(8, 8) + Math.PI, 1, 16);
 const err = (lp, at) => Math.hypot(lp.at(-1).x - at.x, lp.at(-1).z - at.z).toFixed(2);
 console.log(`balloon closure error: top ${back ? 'real loop' : err(topLoop, line[topEnd])} m, bottom ${err(botLoop, line[0])} m`);
 
+// `ringsDown`: a roundabout ridden the way the traffic runs. The way up takes its short side (the
+// mapped ways); the way down leaves it, goes round the ring and comes back to it. Its heights are
+// the survey's, off by what the road beside it is off, so the ring is one surface.
+const detours = [];
+for (const q of cfg.ringsDown ?? []) {
+  const nearest = (at) => { const p = toXZ(at); let bi = 0, bd = Infinity; line.forEach((r, i) => { const d = Math.hypot(r.x - p.x, r.z - p.z); if (d < bd) { bd = d; bi = i; } }); if (bd > 6) throw new Error(`${q.name}: ${bd.toFixed(0)} m off the road`); return bi; };
+  const a = nearest(q.from), b = nearest(q.to), c = toXZ(q.at);
+  if (!(a > b)) throw new Error(`${q.name}: \`from\` is above \`to\``);
+  const ring = [];
+  for (let deg = q.enter; deg > q.leave; deg -= 9) ring.push(deg);
+  const on = [...ring, q.leave].map((deg) => ({ x: c.x + Math.cos(rad(deg)) * q.r, z: c.z + Math.sin(rad(deg)) * q.r }));
+  let pts = spline([line[a + 8], line[a], ...on, ...(q.out ?? []).map(toXZ), line[b], line[b - 8]]);
+  pts = resample([...pts, line[b]], 1).slice(1);
+  const heights = async (list) => { const h = await roadHeights(cfg.lidar.source, list.map((p) => { const g = toLL(p.x, p.z); return [g.lon, g.lat]; }), cache); if (h.some((v) => !Number.isFinite(v))) throw new Error(`${q.name}: no survey`); return [...h]; };
+  const by = line.slice(b, a + 1);
+  const off = (await heights(by)).reduce((s, v, k) => s + y[b + k] - v, 0) / by.length;
+  const h = smooth(await heights(pts), 8).map((v) => v + off);
+  const ra = y[a] - h[0], rb = y[b] - h.at(-1), n = h.length - 1;
+  const yy = h.map((v, k) => v + ra * Math.max(0, 1 - k / 25) + rb * Math.max(0, 1 - (n - k) / 25));
+  let steep = 0;
+  for (let k = 5; k <= n; k++) steep = Math.max(steep, Math.abs(yy[k] - yy[k - 5]) / 5);
+  detours.push({ a, b, pts, y: yy });
+  console.log(`way down round ${q.name}: ${pts.length} m instead of ${a - b}, off the survey ${off.toFixed(1)} m, ends ${ra.toFixed(2)} / ${rb.toFixed(2)} m, steepest ${(steep * 100).toFixed(1)} %`);
+}
+/** The way back down the same line from index `from`, round the roundabouts on it. */
+const pushDown = (from) => {
+  for (let i = from; i >= 1; i--) {
+    push(line[i], y[i], 2);
+    const d = detours.find((q) => q.a === i);
+    if (!d) continue;
+    d.pts.slice(0, -1).forEach((p, k) => push(p, d.y[k], 2));
+    i = d.b + 1;
+  }
+};
+
 const loop = [];
 const push = (p, yy, sec) => loop.push({ x: p.x, z: p.z, y: yy, sec });
 for (let i = 0; i <= topEnd; i++) push(line[i], y[i], i < i0 ? 0 : i <= i1 || cfg.tailInClimb ? 1 : 2);
 if (back) {
   // Round the real loop to where it rejoins the road, then down the same road.
   for (let k = 1; k < back.pts.length - 1; k++) push(back.pts[k], back.y[k], 2);
-  for (let i = back.join; i >= 1; i--) push(line[i], y[i], 2);
+  pushDown(back.join);
 } else {
   for (const p of topLoop) push(p, y[topEnd], 2);
-  for (let i = topEnd - 1; i >= 1; i--) push(line[i], y[i], 2);
+  pushDown(topEnd - 1);
 }
 for (const p of botLoop.slice(0, -1)) push(p, y[0], 2);
 
@@ -1988,6 +2045,43 @@ if (cfg.huts) {
   }
   places.huts = huts;
   console.log(`huts: ${huts.length}, ${huts.filter((q) => q.house).length} houses, ${huts.filter((q) => q.ruin).length} ruins`);
+}
+
+// `chalets`: whole towns with each house at its outline and height, an L or a stepped block as
+// several wings (outlines.mjs). Sheds and churches are left out.
+if (cfg.chalets) {
+  if (!places) places = { lakes: [], lots: [] };
+  const { buildings } = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.chalets.file), 'utf8'));
+  const { hotels } = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.chalets.hotels), 'utf8'));
+  const spots = hotels.map((q) => toXZ(q));
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const taken = new Set();
+  places.chalets = cfg.chalets.towns.map((t) => {
+    const houses = [];
+    for (const b of buildings) {
+      if (taken.has(b.id) || b.light || b.use === 'Religieux') continue;
+      if (t.dwellings && b.use !== 'Résidentiel') continue;
+      const p = b.outline.slice(0, -1).map(([lat, lon]) => toXZ({ lat, lon }));
+      const c = centre(p);
+      let bd = Infinity, bi = 0;
+      for (let i = 0; i < line.length; i++) { const q = Math.hypot(line[i].x - c.x, line[i].z - c.z); if (q < bd) { bd = q; bi = i; } }
+      if (cum[bi] < t.fromM || cum[bi] > t.toM || bd > t.reach || bd < t.keep) continue;
+      // Far from the road only what shows: no garages.
+      if (areaOf(p) < (bd > 180 ? Math.max(70, t.minArea) : t.minArea)) continue;
+      const parts = wings(p);
+      if (!parts.length) continue;
+      taken.add(b.id);
+      houses.push({ id: b.id, p, area: areaOf(p), s: cum[bi], out: { h: r1(b.h ?? (b.floors ?? 2) * 3), parts: parts.map((q) => [r1(q.x), r1(q.z), r1(q.l), r1(q.w), Math.round(q.yaw * 1000) / 1000]) } });
+    }
+    // A hotel is the biggest building within 12 m of where the map has it.
+    for (const q of spots) {
+      const near = houses.filter((g) => distanceTo(g.p, q) < 12).sort((g, k) => k.area - g.area);
+      if (near.length) near[0].out.hotel = true;
+    }
+    houses.sort((g, k) => g.s - k.s || (g.id < k.id ? -1 : 1));
+    console.log(`chalets ${t.name}: ${houses.length} houses, ${houses.reduce((n, g) => n + g.out.parts.length, 0)} wings, ${houses.filter((g) => g.out.hotel).length} hotels`);
+    return { town: t.name, houses: houses.map((g) => g.out) };
+  });
 }
 
 // `cow`: the Pasiega cow statue and the fence round it (OpenStreetMap node and way).

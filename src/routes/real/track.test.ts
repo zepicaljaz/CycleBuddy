@@ -2170,6 +2170,41 @@ describe('Col de la Loze from Brides-les-Bains on its real road', () => {
     for (const r of rivers) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
   });
 
+  it('rides the roundabout at 11.04 km the way the traffic runs: a short hop up, three quarters round down', () => {
+    // The ring's middle, from OpenStreetMap's six ways.
+    const [cx, cz] = [-544.3, 680.2];
+    const on = { up: 0, down: 0 };
+    let turned = 0;
+    for (let i = 0; i < route.count; i++) {
+      if (Math.abs(Math.hypot(route.x[i] - cx, route.z[i] - cz) - 13) > 2.2) continue;
+      if (i * ROUTE_DS < climb.end) on.up += ROUTE_DS;
+      else {
+        on.down += ROUTE_DS;
+        const j = (i + 1) % route.count;
+        const [ax, az, bx, bz] = [route.x[i] - cx, route.z[i] - cz, route.x[j] - cx, route.z[j] - cz];
+        turned += Math.atan2(ax * bz - az * bx, ax * bx + az * bz);
+      }
+    }
+    expect(on.up).toBeLessThan(45);
+    expect(on.down).toBeGreaterThan(40);
+    // Anticlockwise seen from above (x east, z south): the angle falls.
+    expect(turned).toBeLessThan(-2.2);
+  });
+
+  it('has the mapped junctions, roundabouts, houses and hotels', () => {
+    expect(def.sideRoads!.length).toBeGreaterThan(20);
+    expect(def.sideRings).toHaveLength(3);
+    const [chandon, meribel] = def.track!.places!.chalets!;
+    expect(chandon.houses.length).toBeLessThan(35);
+    expect(meribel.houses.length).toBeGreaterThan(400);
+    expect(meribel.houses.filter((h) => h.hotel).length).toBeGreaterThanOrEqual(9);
+    // The biggest wing first, every wing a sane size.
+    for (const h of [...chandon.houses, ...meribel.houses]) for (const [, , l, w] of h.parts) {
+      expect(l).toBeGreaterThanOrEqual(w - 0.05);
+      expect(w).toBeGreaterThanOrEqual(3.4);
+    }
+  });
+
   it('narrows to the bike path above Méribel, up and down', () => {
     const at = (s: number) => route.halfWidth(Math.floor(route.wrap(s) / ROUTE_DS));
     const from = climb.foot + 15414;

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ROUTE_DS, type Route } from '../routes/route';
 import { lerp, smoothstep } from '../util/math';
 import { building, type Building, type BuildingKind } from './buildings';
+import { placeChalets } from './chalets';
 import { placement, v3 } from './geometry';
 import { bench, bin, fountain, gardenTree, hedge, picketFence, planter, railFence, roadStrip, roadWall, signPost, streetLamp, trafficPole, UPDATE_RANGE, type Props } from './props';
 import type { Junction, TownSpan } from './scenery';
@@ -285,6 +286,10 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
     }
   }
 
+  // A town with every house at its outline: those before anything made up takes their place.
+  const mappedHouses = chaletTown(site.route, town);
+  if (mappedHouses) placeChalets(site, town.name);
+
   // Car park near one end of town.
   for (const [a, side] of [[town.s0 + 6, cs], [town.s1 - 42, cs], [town.s0 + 6, ss], [town.s1 - 42, ss], [sc + 48, cs], [sc - 70, ss]] as [number, 1 | -1][]) {
     if (reserved[side].some(([r0, r1]) => a + 36 > r0 && a < r1)) continue;
@@ -357,7 +362,8 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
 
   // The street frontage, densest at the centre. A real town puts a house where each mapped one stands.
   const kinds = TOWN_KINDS[site.style];
-  if (town.real) realFrontage(site, town, sc, half, reserved);
+  if (mappedHouses) { /* standing already */ }
+  else if (town.real) realFrontage(site, town, sc, half, reserved);
   else for (const side of [-1, 1] as const) {
     let s = town.s0 + 2 + rng() * 3;
     let benches = 0;
@@ -392,7 +398,8 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
 
   // Apartment blocks behind, and a tower in the bigger towns.
   const back = BACK_ROW[site.style];
-  if (town.real) realBackRow(site, town, sc, back);
+  if (mappedHouses) { /* standing already */ }
+  else if (town.real) realBackRow(site, town, sc, back);
   else for (let i = 0; i < Math.round(half / 40) * 2; i++) {
     const side = i % 2 ? 1 : -1;
     const b = building(weighted(rng(), back), Math.floor(rng() * 6));
@@ -502,7 +509,15 @@ function realBackRow(site: Site, town: TownSpan, sc: number, kinds: Weights): vo
 /** The road has every house at its real outline (pasiega.ts builds them): nothing invented here, only the name boards. */
 const outlined = (route: Route): boolean => !!route.def.track?.places?.huts?.some((h) => h.house);
 
+/** Every house of this town is on the track at its outline (chalets.ts), the other towns on the road as before. */
+const chaletTown = (route: Route, town: TownSpan): boolean => !!route.def.track?.places?.chalets?.some((t) => t.town === town.name);
+
 function buildRealVillage(site: Site, town: TownSpan): void {
+  if (chaletTown(site.route, town)) {
+    placeChalets(site, town.name);
+    nameBoards(site, town);
+    return;
+  }
   if (outlined(site.route)) {
     nameBoards(site, town);
     return;

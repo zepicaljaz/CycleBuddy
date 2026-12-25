@@ -130,7 +130,7 @@ export class World {
   ) {
     const towns = options?.corridor ? [] : planTowns(route);
     const town = townMask(route, towns);
-    const input: FieldInput = { x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, town, dem: route.terrain, cover: route.cover, places: route.def.track?.places, ...workInput(route) };
+    const input: FieldInput = { x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, town, path: route.narrowSpan, dem: route.terrain, cover: route.cover, places: route.def.track?.places, ...workInput(route) };
     this.field = new TerrainField(input);
     // Buildings and yards first, so the terrain workers know where trees must not grow.
     this.roadWriting = options?.roadWriting;
@@ -150,8 +150,8 @@ export class World {
     this.terrain.shadowView.frustum = this.atmosphere.sun.shadow.getFrustum();
     this.scene.add(this.terrain.group);
 
-    // A narrow lane has the hillside's own grass up to its edge.
-    const tint = route.lane ? new ChunkBuilder(this.field, route.def.seed) : null;
+    // A narrow lane or a bike path has the hillside's own grass up to its edge.
+    const tint = route.lane || route.narrow ? new ChunkBuilder(this.field, route.def.seed) : null;
     this.routeGroup.add(buildRoad(route, this.scenery.roadMarks, this.scenery.roadOpenings, tint && ((x, y, z) => tint.faceColor(x, y, z, 1, 1, 0.5))));
     if (route.works.length) this.routeGroup.add(buildRoadWorks(route, this.field));
     this.routeGroup.add(this.scenery.group);

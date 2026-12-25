@@ -349,6 +349,8 @@ export interface TrackPlaces {
   houses?: { s: number; side: 1 | -1 }[];
   /** Stone cabins, barns and village houses at their real outlines: centre, length along `yaw`, width; `ruin`: only the walls stand. */
   huts?: { x: number; z: number; l: number; w: number; yaw: number; ruin?: boolean; house?: boolean }[];
+  /** Towns with every house at its outline: height to the eaves and its wings [x, z, length along yaw, width, yaw], the biggest first (chalets.ts). */
+  chalets?: { town: string; houses: { h: number; hotel?: boolean; parts: number[][] }[] }[];
   /** Where a mapped river goes under the village: each mouth's place, the way the water leaves it (`yaw` turns +z out along the open river) and the river's width. */
   culverts?: { x: number; z: number; yaw: number; w: number }[];
   /** The Pasiega cow, a stone statue (Los Machucos' summit), at its mapped place. */

@@ -358,29 +358,58 @@ Built with `node scripts/real-track/build.mjs loze`. Same rules as Vršič, with
   kilometre's average and to 20 %, the published maximum; 0.4 % of the metres are held. The two
   agree within about 11 m at every kilometre.
 - **Ground:** a 10 m grid within 2 km of the road from the same model (`fine`), Terrain Tiles
-  at 100 m beyond. Built from 2 m tiles of the model; `ign-fr-grid` now reads it at about 4 m,
-  so a rebuild may move heights by centimetres.
-- **Up and down the same road.** The ride turns in a balloon at the col and at Brides.
+  at 100 m beyond. Built from 2 m tiles of the model (`ign-fr-2m` in `roadheight.mjs`), so a
+  rebuild gives the same heights.
+- **Up and down the same road.** The ride turns in a balloon at the col and at Brides. The one
+  place where the two differ is the roundabout at 11.04 km (`ringsDown`): on the way up the ride
+  takes the first exit, on the way down it goes three quarters round, as the traffic does.
+- **Junctions:** 30 side roads and 3 roundabouts (`sideroads/loze-brides-les-bains.json`). The ways are
+  picked by hand (`PICKED` in `sideroads.mjs`), from the OSM ways that meet the ride. At 1 km the D 90c
+  joins from the right on the upper road and the ride turns hard left. `sideRoads.test.ts` checks them
+  like a real route's, without the hillside rule: these are real mountain roads.
 - **Bike path** (`bikePath` in climbs.json): from 15.41 km, where OpenStreetMap maps a paved
   cycleway 4 m wide closed to cars. See "Bike paths" below.
 - **Water:** the Doron de Bozel and the Doron des Allues. Smaller streams are not drawn: most run
   in pipes under the resort.
 - **No tunnel on the ride.** The Route du Belvédère's own tunnel passes under the path near 15.5 km
   and is not drawn, nor is the D 915 under the first bridge.
-- **Lifts:** 55 mapped ski lifts and 6 power lines (`objects/loze-brides-les-bains.json`).
+- **Lifts:** 55 mapped ski lifts (`objects/loze-brides-les-bains.json`).
+- **Power line:** only the 20 kV line on wooden poles and a few steel masts over the first hairpins
+  (`POLE_LINES` in `objects.mjs`, `docs/WORLD_OBJECTS.md` → "Pole lines"). The six big lattice lines the
+  map has in the valley were taken out after the first ride.
+- **Chandon and Méribel** stand house by house at their real outlines, as chalets (`chalets` in the
+  config, `world/chalets.ts`): see "Chalets" below. Chandon has 28 houses, none within 32 m of the road.
+  Méribel has 513 houses and 9 hotels.
 - **Towns** from OpenStreetMap's buildings. The churches of Brides, Les Allues and Méribel
   stand at their mapped place along the road (`CHURCHES` in `buildings.mjs`), the game's own model.
   Small chapels are left out: the only chapel model is the Russian one on Vršič.
 - No hut or shrine is mapped close enough to the road, so it is not in `landmarks.mjs`.
-- Treeline 1,900 m, measured on the land-cover grid (`sceneryNote`).
+- Treeline 1,900 m, measured on the land-cover grid (`sceneryNote`). The trees between Méribel's houses
+  (`fixes.trees`) follow the IGN aerial photo in number and kind; each tree's place is approximate.
+
+### Chalets
+
+- `node scripts/real-track/bdtopo.mjs loze-brides-les-bains 8700 15850` fetches the building outlines and
+  heights of IGN's BD TOPO into `data/ign/loze-brides-les-bains-buildings.json`. Hotels come from
+  OpenStreetMap (`data/osm/loze-hotels.json`).
+- `chalets: { file, hotels, towns: [{ name, fromM, toM, reach, keep, minArea }] }` in `build.mjs`: every
+  building within `reach` of that stretch, `keep` metres or more off the road, goes to `places.chalets`.
+  `outlines.mjs` cuts an outline into rectangles (a main wing and its side wings).
+- `world/chalets.ts` builds each from its wings and measured height: a stone ground floor, timber
+  boards above (some with a rendered storey), a low slate roof with wide eaves, balconies, shutters,
+  stone piers. A hotel gets a porch and a board that says HOTEL, no name. A house that would stand on the
+  road, a side road or water moves back up to 5 m or is left out.
+- Rebuild order: `build.mjs loze`, `works.mjs`, `buildings.mjs`, `objects.mjs`, `sideroads.mjs` (each with
+  `loze-brides-les-bains`), then `npm run track-index`.
 
 ### Bike paths
 
 `bikePath: { fromM, half }` narrows a road from `fromM` metres to its top and back down
 (`Route.narrow`, `Route.halfWidth`). The flat bench under the road keeps its full 7.6 m, so the
 ground, walls, rails and trees around it are placed as on every road; only the drawing changes
-(`world/road.ts`): asphalt `half` metres each side, dashed centre line, no edge lines, a strip of
-gravel, then grass out to the shoulder. It tapers over 24 m. The race still runs on the full
+(`world/road.ts`): asphalt `half` metres each side, dashed centre line, no edge lines, a narrow earth
+edge, then ground in the hillside's own colour out to the shoulder. It tapers over 24 m. A bend is cut
+into pieces that turn at most 8° each (`CUT_TURN`), on a curve through the samples, so a hairpin is round. The race still runs on the full
 width: `Route.rideLat` moves the files in when a rider is drawn, so gaps between riders stay.
 Cars turn round where it begins (`world/traffic.ts`). Its tight bends are rounded with a smaller arc
 where the usual one would squeeze the road (`PATH_MIN_ARC` in `routes/roundCorners.ts`).

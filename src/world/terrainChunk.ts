@@ -748,8 +748,8 @@ export class ChunkBuilder {
       // metres of the asphalt, and the tan, blended across flat-shaded faces several metres
       // wide, read as a see-through road with the hillside under it (Vršič, Nov 2026). The
       // road's own gravel strip still edges it. Fades with the bank, so a bend has no seam.
-      // On a narrow lane the grass comes right up to the road.
-      const near = smoothstep(ROAD_HALF_WIDTH + 3.5, ROAD_HALF_WIDTH + 1, d) * (sc.lane ? 0.2 : 0.8) * (1 - this.field.hairpinWeight(cx, cz));
+      // On a narrow lane or a bike path the grass comes right up to the road.
+      const near = smoothstep(ROAD_HALF_WIDTH + 3.5, ROAD_HALF_WIDTH + 1, d) * (sc.lane ? 0.2 : this.field.besidePath(cx, cz) ? 0.05 : 0.8) * (1 - this.field.hairpinWeight(cx, cz));
       if (sc.screeLine != null && cy > sc.screeLine + 15) mix(col, GRAVEL, near * 0.35, col);
       else mix(col, pal.verge, near, col);
     }

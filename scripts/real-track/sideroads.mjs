@@ -2,7 +2,7 @@
 // line, drawn in the world for the look only (nobody rides them).
 //   node scripts/real-track/sideroads.mjs              (every real route, cached answers)
 //   node scripts/real-track/sideroads.mjs <id> --fetch (ask Overpass again for this route)
-// In:  src/routes/real/routes/<id>.json (line + origin), highways round it from Overpass,
+// In:  src/routes/real/routes/<id>.json, or for a climb in PICKED tracks/<id>.json (line + origin), highways round it from Overpass,
 //      cached in data/osm/sideroads-<id>.json.
 // Out: src/routes/real/sideroads/<id>.json: each road as a polyline in the route's metres
 //      (x east, z south), with its width and surface. Rules: docs/REAL_ROADS.md → "Side roads".
@@ -43,6 +43,34 @@ const CLASSES = {
  * CLASSES for the query and for roundabout rings, but are not drawn.
  */
 const MAIN = new Set(['motorway', 'trunk', 'primary', 'secondary', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link']);
+/**
+ * A real climb (src/routes/real/tracks/<id>.json) draws no side roads by itself; one listed here
+ * gets exactly these ways and no others, whatever their class or the hillside they lie on (asked
+ * for after a ride: the junctions a rider sees). `width`: metres where the aerial photo shows
+ * another width than the class (the two ramps are drawn as one road); `rings`: the same for a
+ * roundabout, by one of its ways (`r` the ring's centre line).
+ */
+const PICKED = {
+  'loze-brides-les-bains': {
+    ways: [
+      // 1.0 km: the two one-way ramps up from the D 915, the main road the climb turns off.
+      72981667, 267078947,
+      // Le Chandon's own lane, off the D 90 below the village and back to it above.
+      184118102, 1204034758, 1204034754, 184118094,
+      // The roundabout at 11.04 km: its ring, and the D 98 (Route du Plantin) north.
+      329742758, 1252094109, 329742760, 150739209, 609755015, 329742761, 150739206, 4250554, 150739205,
+      // The small one at the Altiport junction, 14.75 km.
+      844924014,
+      // Méribel: the main street into the centre, then the streets off the ridden road, going up.
+      4250587, 1204034739, 1204034741, 183367325, 562569590, 459198958, 609755010, 562569593, 459197666, 562569595,
+      181240166, 997958951, 181247422, 181251811, 181102756, 43814293, 181252129, 43814294, 37718028,
+      181508714, 181288019, 181288004, 181288015, 1203296223, 37718788, 37718789, 181514002, 37718796,
+      1203296222, 181600481, 68615544, 183435443, 103081218,
+    ],
+    width: { 72981667: 7, 267078947: 7 },
+    rings: [{ way: 150739209, r: 13.7, w: 9 }],
+  },
+};
 /** A bridge this long or shorter (a brook, a ditch) is kept as road; longer ones are left out. */
 const SHORT_BRIDGE = 25;
 /** A way that comes within reach of the ridden road is followed this far (m) along its own path to the edge. */
@@ -557,13 +585,13 @@ function onSteepSlope(r, ground) {
  * the other carriageway beside the ridden road, no road on a steep slope, loose ends near the
  * ridden road carried on to it, and no stubs (short roads with a loose end).
  */
-function tidy(input, rings, dist, ground, id) {
+function tidy(input, rings, dist, ground, id, picked) {
   const { roads: paired, merged } = mergePairs(input, rings);
   // A small closed loop (a turning circle) is drawn as nothing, so it joins nothing either.
   let roads = paired.filter((r) => !((r.beside[0] || r.beside[1]) && lengthOf(r.pts) < STUB) && lengthOf(simplify(r.pts, 0.35)) >= 1);
   const besideCut = paired.length - roads.length;
   const before = roads.length;
-  roads = roads.filter((r) => lengthOf(r.pts) < 30 || !onSteepSlope(r, ground));
+  roads = roads.filter((r) => picked || lengthOf(r.pts) < 30 || !onSteepSlope(r, ground));
   const steep = before - roads.length;
   // Slips between the ridden road and a roundabout it rides through.
   const ridden = rings.filter((g) => dist(g.x, g.z, g.r + 60) < g.r + g.w / 2);
@@ -644,11 +672,19 @@ function resample(pts, step) {
 }
 
 async function build(id, fetchNew) {
-  const file = JSON.parse(fs.readFileSync(path.join(ROOT, `src/routes/real/routes/${id}.json`), 'utf8'));
+  const picked = PICKED[id];
+  const read = (dir) => JSON.parse(fs.readFileSync(path.join(ROOT, `src/routes/real/${dir}/${id}.json`), 'utf8'));
+  const file = picked ? { track: read('tracks') } : read('routes');
   const t = file.track;
   const { toXZ, toLL } = projection(t.origin.lat, t.origin.lon);
   const cache = path.join(ROOT, `data/osm/sideroads-${id}.json`);
-  if (fetchNew || !fs.existsSync(cache)) {
+  if (picked && (fetchNew || !fs.existsSync(cache))) {
+    const want = [...picked.ways, ...(picked.rings ?? []).map((r) => r.way)];
+    const json = await overpass(`[out:json][timeout:120];way(id:${want.join(',')});out tags geom;`);
+    const gone = want.filter((w) => !json.elements.some((e) => e.id === w));
+    if (gone.length) throw new Error(`${id}: ways no longer on OpenStreetMap: ${gone.join(', ')}`);
+    fs.writeFileSync(cache, JSON.stringify({ source: '© OpenStreetMap contributors (ODbL). Overpass, the ways picked in sideroads.mjs.', fetched: new Date().toISOString().slice(0, 10), elements: json.elements }));
+  } else if (fetchNew || !fs.existsSync(cache)) {
     // Points every ~120 m along the line, `around` the widest reach.
     const pts = [];
     let acc = Infinity;
@@ -668,6 +704,12 @@ async function build(id, fetchNew) {
   const ways = JSON.parse(fs.readFileSync(cache, 'utf8')).elements.filter((w) => w.type === 'way');
   const dist = lineIndex(t.x, t.z);
   const { rings, ringWays } = roundabouts(ways, toXZ, dist);
+  for (const { way, r, w } of picked?.rings ?? []) {
+    const g = ways.find((e) => e.id === way).geometry[0], q = toXZ(g);
+    const ring = rings.find((k) => Math.hypot(k.x - q.x, k.z - q.z) < k.r + 4);
+    if (!ring) throw new Error(`${id}: no roundabout at way ${way}`);
+    Object.assign(ring, { r, w });
+  }
   /** The roundabout whose ring (x, z) is on or inside, or -1. */
   const inRing = (x, z) => {
     for (let i = 0; i < rings.length; i++) if (Math.hypot(x - rings[i].x, z - rings[i].z) < rings[i].r + rings[i].w / 2 - RING_IN) return i;
@@ -687,7 +729,7 @@ async function build(id, fetchNew) {
   for (const w of ways) {
     const tags = w.tags ?? {};
     const cls = CLASSES[tags.highway];
-    if (!cls || !MAIN.has(tags.highway)) continue;
+    if (!cls || !(picked || MAIN.has(tags.highway))) continue;
     if (ringWays.has(w)) continue;
     if (tags.area === 'yes') continue;
     if ((tags.tunnel && tags.tunnel !== 'no') || tags.covered === 'yes') continue;
@@ -708,8 +750,10 @@ async function build(id, fetchNew) {
     // One way: 1 along the way's points, -1 against them (a slip road off the ridden one has no give-way line).
     const oneway = /^(yes|1|true)$/.test(tags.oneway ?? '') ? 1 : tags.oneway === '-1' ? -1 : 0;
     // An unpaved service or track is a field way; draw it as gravel only close to the road.
-    const [fallback, reach] = cls;
-    const width = paved ? widthOf(tags, fallback) : Math.min(4, widthOf(tags, fallback));
+    const [fallback, classReach] = cls;
+    // A picked street is drawn as far as it is in view.
+    const reach = picked ? Math.max(classReach, 300) : classReach;
+    const width = picked?.width?.[w.id] ?? (paved ? widthOf(tags, fallback) : Math.min(4, widthOf(tags, fallback)));
     const half = width / 2;
     // Off the ridden road's asphalt and its verge: the side road's own edge stays 0.6 m clear.
     const clear = ROAD_HALF + half + 0.6;
@@ -742,7 +786,12 @@ async function build(id, fetchNew) {
       const pts = [];
       for (let j = from; j >= 0 && j < line.length && Math.abs(j - from) * 2 <= APPROACH; j += dir) {
         // Through a roundabout first: it meets the ring, not the road.
-        if (rg[j] >= 0) return null;
+        if (rg[j] >= 0) {
+          if (!picked || j === from) return null;
+          pts.push(ringEdge(line[j], line[j - dir], rg[j]));
+          pts.ring = true;
+          return pts;
+        }
         if (d[j] < edge) {
           const e = edgePoint(line[j], line[j - dir], dist, edge);
           return e ? [...pts, e] : null;
@@ -768,7 +817,7 @@ async function build(id, fetchNew) {
             const back = approach(k - 1, -1);
             if (back) {
               run.push(...back.reverse());
-              startJoin = 1;
+              startJoin = back.ring ? 4 : 1;
             }
           }
         }
@@ -784,7 +833,7 @@ async function build(id, fetchNew) {
           const on = approach(k, 1);
           if (on) {
             run.push(...on);
-            flush(startJoin | 2);
+            flush(startJoin | (on.ring ? 8 : 2));
           } else flush(startJoin);
         } else flush(startJoin);
       }
@@ -792,7 +841,7 @@ async function build(id, fetchNew) {
     flush(startJoin);
   }
   const ground = terrainOf(file);
-  const kept = tidy(roads, rings, dist, ground, id);
+  const kept = tidy(roads, rings, dist, ground, id, !!picked);
   // `o`: one way (1 in the order of `p`, -1 against it).
   // `j`: bit 1 the first point is a junction with the ridden road, bit 2 the last one; bit 4 the
   // first point is at a roundabout's edge, bit 8 the last one.
@@ -874,4 +923,4 @@ const args = process.argv.slice(2);
 const fetchNew = args.includes('--fetch');
 const ids = args.filter((a) => !a.startsWith('--'));
 const all = fs.readdirSync(path.join(ROOT, 'src/routes/real/routes')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
-for (const id of ids.length ? ids : all) await build(id, fetchNew);
+for (const id of ids.length ? ids : [...all, ...Object.keys(PICKED)]) await build(id, fetchNew);

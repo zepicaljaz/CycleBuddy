@@ -63,7 +63,9 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   bike path, streams, car parks, buildings, churches, bridges, ski lifts and power lines from
   Brides-les-Bains © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*loze*`). The road's shape
   within each published kilometre and the ground within 2 km of the road from RGE ALTI, © IGN,
-  Licence Ouverte 2.0. Profile read from the cols-cyclisme chart.
+  Licence Ouverte 2.0. The houses of Le Chandon and Méribel (outlines and heights)
+  from BD TOPO, © IGN, Licence Ouverte 2.0; side roads, roundabouts, hotels and the pole line from
+  OpenStreetMap. Profile read from the cols-cyclisme chart.
 - **Bola del Mundo** (`tracks/bola-del-mundo-navacerrada.json`, its `.bin`, `towns/`, `objects/`): the
   road, car parks, reservoirs, houses, ski lifts, power lines, railway and the summit station's
   outlines, © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*bola-del-mundo*`). The road's
