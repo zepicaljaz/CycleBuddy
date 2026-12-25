@@ -272,12 +272,12 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     for (const si of [0, 1]) for (let i = 0; i < route.count; i++) if (crags.covered[si][i]) roadside[si][i] = 0;
     group.add(buildCrags(route, field, crags));
   }
-  // Set stretches (SceneryDef.fixes.rails): a wooden rail and no other, or only the stone blocks
+  // Set stretches (SceneryDef.fixes.rails): a wooden or metal rail and no other, or only the stone blocks
   // the climb furniture has already put there.
   for (const rail of route.def.scenery.fixes?.rails ?? []) {
     const si = rail.side > 0 ? 1 : 0;
     for (let i = Math.round(rail.from / ROUTE_DS); i < Math.round(rail.to / ROUTE_DS) && i < route.count; i++) {
-      roadside[si][i] = rail.kind === 'wood' ? FENCE_WOOD | CONFIGURED | SET : 0;
+      roadside[si][i] = rail.kind === 'wood' || rail.kind === 'metal' ? (rail.kind === 'wood' ? FENCE_WOOD : FENCE_METAL) | CONFIGURED | SET : 0;
     }
   }
   const fences = buildFences(route, field, junctions, towns, roadside);

@@ -146,6 +146,10 @@ const CHURCHES = {
  * along a country road, seen on street-level imagery: no pavement, lights or blocks of flats.
  */
 const RURAL = { 'hautacam-ayros-arbouix': ['Arbouix', 'Artalens'] };
+/** Where a village begins further down the road than its dense street does: metres, asked for after riding it. */
+const STARTS = {
+  'bola-del-mundo-navacerrada': { 'Puerto de Navacerrada': 8300 },
+};
 /**
  * Fewer houses than the map has, asked for after riding the road: the map counts every building
  * within 60 m, and one a street away drawn at the roadside reads as a full street (la Bonette,
@@ -288,6 +292,7 @@ for (const [id, file] of ids) {
       fromM = Math.max(0, Math.round(street[a].s - 10));
       toM = Math.round(street[z].s + 10);
     }
+    fromM = Math.min(fromM, STARTS[id]?.[town.name] ?? fromM);
     const inTown = all.filter((b) => b.s >= fromM - 20 && b.s <= toM + 20 && !taken.has(b.key));
     for (const b of inTown) taken.add(b.key);
     const mid = (fromM + toM) / 2;

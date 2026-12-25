@@ -93,8 +93,8 @@ export interface SurveySpan extends RoadSpan {
 export interface RoadFixes {
   /** No stone retaining wall: the bank is left a slope. */
   noWalls?: RoadSpan[];
-  /** This barrier and no other: a wooden rail, the low stone blocks, or none at all. */
-  rails?: (RoadSpan & { kind: 'wood' | 'blocks' | 'none' })[];
+  /** This barrier and no other: a wooden rail, a steel or aluminium guardrail, the low stone blocks, or none at all. */
+  rails?: (RoadSpan & { kind: 'wood' | 'metal' | 'blocks' | 'none' })[];
   /** No names or cheers painted on the road there. */
   noPaint?: RoadSpan[];
   /** No numbered hairpin plate there. */

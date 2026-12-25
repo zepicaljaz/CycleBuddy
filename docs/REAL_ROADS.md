@@ -948,6 +948,15 @@ Built with `node scripts/real-track/build.mjs boladelmundo`. Same rules as Vrši
   cross stand too far off the track (98 m and 54 m; the limit is 30 m).
 - Scenery: `mediterranean` ground (dry grass) with grey rock, Scots pine to about 1,950 m, low bushes
   above (`sceneryNote`). The road is drawn 7.6 m wide like every road; the real track is narrower.
+- **After the first ride (25 Dec 2026)**, in `climbs.json` → `fixes`, tested in `world/bolaDelMundo.test.ts`:
+  - `rails` from 1.80 to 8.15 km as listed after the ride. Where the right side has one "half the time",
+    it stands outside the left-hand bends. Nothing was named between 6.03 and 6.11 km.
+  - `survey` at the four broken spots: `naturalBanks` had left a flat shelf of changing width that ended
+    in a step of up to 9 m. `noWalls` and the `none` / `blocks` rails from 9.9 km up keep walls and stone
+    blocks as they were before the smoothing.
+  - Puerto de Navacerrada starts at 8.3 km (`STARTS` in `buildings.mjs`); its dense street starts at 8.7.
+  - The summit hall's west side stands 7 m back from the map and its wing is smaller: the real track is
+    3 m wide and squeezes past the corner, the game's road is 7.6 m. The masts are where the map has them.
 
 ## Monte Grappa from Semonzo
 

@@ -14,12 +14,18 @@ import type { Site } from './site';
 const TALL = { lat: 40.7852109, lon: -3.9793444 };
 const SLIM = { lat: 40.7849012, lon: -3.9791851 };
 const STONE_TOWER = { lat: 40.7844747, lon: -3.979869 };
-/** The hall's west side: north and south corner. */
+/** The hall's west side as mapped: north and south corner. */
 const HALL = [{ lat: 40.785181, lon: -3.979552 }, { lat: 40.784709, lon: -3.979732 }] as const;
-/** The hall's depth away from that side, from the outline. */
-const HALL_DEPTH = 28.4;
-/** The wing on the hall's south end, and the low sheds west of it: centre and size (east, north). */
-const WING = { lat: 40.784647, lon: -3.979545, e: 20, n: 11 };
+/**
+ * The real track is 3 m wide and squeezes past the hall's corner; the game's road is 7.6 m. So the
+ * west side stands this far back from the mapped one, and the hall is a little less deep than the
+ * outline's 28.4 m (the masts behind it stay at their mapped places).
+ */
+const HALL_BACK = 7;
+const HALL_DEPTH = 24.4;
+/** The wing on the hall's south end: along that end, and out from it. Smaller than mapped, clear of the turn. */
+const WING = { along: 17, out: 9.5 };
+/** The low sheds west of the hall: centre and size (east, north). */
 const SHEDS = { lat: 40.785072, lon: -3.97975, e: 14, n: 19 };
 
 const WHITE = 0xf1efe9;
@@ -161,16 +167,39 @@ const sheds = (w: number, d: number): Prepared => parts((put) => {
   }
 });
 
-export function placeBolaDelMundo(site: Site): void {
-  const { route, field } = site;
-  const origin = route.def.track?.origin;
-  if (!origin || !route.climbs.some((c) => c.id === 'bola-del-mundo-navacerrada')) return;
+interface Footprint { x: number; z: number; yaw: number; d: number; w: number }
+
+/** Where the station's buildings stand: middle, yaw, and size along the model's x (`d`) and z (`w`). */
+export function bolaBuildings(origin: { lat: number; lon: number }): Record<'tall' | 'slim' | 'tower' | 'hall' | 'wing' | 'sheds', Footprint> {
   const toXZ = (p: { lat: number; lon: number }) => ({
     x: ((p.lon - origin.lon) * Math.PI / 180) * Math.cos((origin.lat * Math.PI) / 180) * 6371000,
     z: -((p.lat - origin.lat) * Math.PI / 180) * 6371000,
   });
-  /** Stands a model of footprint d (its x) by w (its z) on the middle height of the ground under it. */
-  const stand = (model: Prepared, x: number, z: number, yaw: number, d: number, w: number) => {
+  const n = toXZ(HALL[0]);
+  const s = toXZ(HALL[1]);
+  const len = Math.hypot(s.x - n.x, s.z - n.z);
+  const ux = (s.x - n.x) / len;
+  const uz = (s.z - n.z) / len;
+  // The hall lies east of its west side: (uz, -ux) points that way.
+  const back = HALL_BACK + HALL_DEPTH / 2;
+  const hall = { x: (n.x + s.x) / 2 + uz * back, z: (n.z + s.z) / 2 - ux * back, yaw: Math.atan2(-uz, ux), d: len, w: HALL_DEPTH };
+  const south = len / 2 + WING.out / 2 - 0.6;
+  return {
+    tall: { ...toXZ(TALL), yaw: 0, d: 7, w: 7 },
+    slim: { ...toXZ(SLIM), yaw: Math.PI, d: 6, w: 6 },
+    tower: { ...toXZ(STONE_TOWER), yaw: 0, d: 9, w: 9 },
+    hall,
+    wing: { x: hall.x + ux * south, z: hall.z + uz * south, yaw: hall.yaw + Math.PI / 2, d: WING.along, w: WING.out },
+    sheds: { ...toXZ(SHEDS), yaw: 0, d: SHEDS.e, w: SHEDS.n },
+  };
+}
+
+export function placeBolaDelMundo(site: Site): void {
+  const { route, field } = site;
+  const origin = route.def.track?.origin;
+  if (!origin || !route.climbs.some((c) => c.id === 'bola-del-mundo-navacerrada')) return;
+  /** Stands a model on the highest ground under its footprint. */
+  const stand = (model: Prepared, { x, z, yaw, d, w }: Footprint) => {
     const c = Math.cos(yaw);
     const s = Math.sin(yaw);
     let y = -Infinity;
@@ -178,22 +207,11 @@ export function placeBolaDelMundo(site: Site): void {
     site.props.place(model, placement(x, y, z, yaw));
     site.occupy(x, z, yaw, d, w);
   };
-  const t = toXZ(TALL);
-  stand(tallRocket(), t.x, t.z, 0, 7, 7);
-  const b = toXZ(SLIM);
-  stand(slimRocket(), b.x, b.z, Math.PI, 6, 6);
-  const c = toXZ(STONE_TOWER);
-  stand(stoneTower(), c.x, c.z, 0, 9, 9);
-
-  const n = toXZ(HALL[0]);
-  const s = toXZ(HALL[1]);
-  const len = Math.hypot(s.x - n.x, s.z - n.z);
-  const ux = (s.x - n.x) / len;
-  const uz = (s.z - n.z) / len;
-  // The hall lies east of its west side: (uz, -ux) points that way.
-  stand(hall(len, HALL_DEPTH), (n.x + s.x) / 2 + (uz * HALL_DEPTH) / 2, (n.z + s.z) / 2 - (ux * HALL_DEPTH) / 2, Math.atan2(-uz, ux), len, HALL_DEPTH);
-  const w = toXZ(WING);
-  stand(wing(WING.e, WING.n), w.x, w.z, Math.atan2(-uz, ux) + Math.PI / 2, WING.e, WING.n);
-  const h = toXZ(SHEDS);
-  stand(sheds(SHEDS.e, SHEDS.n), h.x, h.z, 0, SHEDS.e, SHEDS.n);
+  const at = bolaBuildings(origin);
+  stand(tallRocket(), at.tall);
+  stand(slimRocket(), at.slim);
+  stand(stoneTower(), at.tower);
+  stand(hall(at.hall.d, at.hall.w), at.hall);
+  stand(wing(at.wing.d, at.wing.w), at.wing);
+  stand(sheds(at.sheds.d, at.sheds.w), at.sheds);
 }

@@ -1112,6 +1112,46 @@
     "sceneryNote": "Scenery hints: Scots pine covers these slopes from about 1,200 to 1,900-2,100 m (https://en.wikipedia.org/wiki/Valsain_Mountains ; https://www.mdpi.com/1999-4907/10/7/532/html on Navafría), and near the tops, from about 2,000 m, the forest gives way to low, prostrate shrubs among rock outcrops (https://www.comunidad.madrid/medio-ambiente/ecosistemas-forestales). Summit photos show dry tan grass, dark low bushes and grey stone (Wikimedia Commons, Antenas de la Bola del Mundo 01 and 02). Bedrock: granite and gneiss. Land cover, where the road has it, wins over these.",
     "biome": "mediterranean",
     "rockTone": "grey",
+    "fixes": {
+     "noWalls": [
+      {"from": 10076, "to": 10114, "side": 1, "note": "keeps a wall from growing beside the smoothed ground"}
+     ],
+     "rails": [
+      {"from": 1800, "to": 3930, "side": -1, "kind": "metal", "note": "asked for after riding it"},
+      {"from": 1800, "to": 1910, "side": 1, "kind": "metal", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 2580, "to": 2980, "side": 1, "kind": "metal", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 3200, "to": 3350, "side": 1, "kind": "metal", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 3430, "to": 3540, "side": 1, "kind": "metal", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 3640, "to": 3920, "side": 1, "kind": "metal", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 3930, "to": 5540, "side": -1, "kind": "wood", "note": "asked for after riding it"},
+      {"from": 3940, "to": 4010, "side": 1, "kind": "wood", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 4140, "to": 4400, "side": 1, "kind": "wood", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 4940, "to": 5420, "side": 1, "kind": "wood", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 5540, "to": 5870, "side": -1, "kind": "metal", "note": "asked for after riding it"},
+      {"from": 5870, "to": 6030, "side": 1, "kind": "metal", "note": "asked for after riding it"},
+      {"from": 5870, "to": 6030, "side": -1, "kind": "wood", "note": "asked for after riding it"},
+      {"from": 6110, "to": 6240, "side": -1, "kind": "metal", "note": "asked for after riding it"},
+      {"from": 6110, "to": 6240, "side": 1, "kind": "metal", "note": "asked for after riding it"},
+      {"from": 6240, "to": 8150, "side": -1, "kind": "wood", "note": "asked for after riding it"},
+      {"from": 7870, "to": 8150, "side": 1, "kind": "wood", "note": "asked for after riding it"},
+      {"from": 9938, "to": 9980, "side": -1, "kind": "none", "note": "as before the ground there was smoothed"},
+      {"from": 10044, "to": 10056, "side": -1, "kind": "none", "note": "as before the ground there was smoothed"},
+      {"from": 10196, "to": 10202, "side": -1, "kind": "blocks", "note": "as before the ground there was smoothed"},
+      {"from": 10848, "to": 10874, "side": -1, "kind": "blocks", "note": "as before the ground there was smoothed"},
+      {"from": 10218, "to": 10296, "side": 1, "kind": "none", "note": "as before the ground there was smoothed"},
+      {"from": 10810, "to": 10816, "side": 1, "kind": "none", "note": "as before the ground there was smoothed"},
+      {"from": 10896, "to": 11006, "side": 1, "kind": "none", "note": "as before the ground there was smoothed"},
+      {"from": 11196, "to": 11230, "side": 1, "kind": "none", "note": "as before the ground there was smoothed"},
+      {"from": 11310, "to": 11324, "side": 1, "kind": "none", "note": "as before the ground there was smoothed"}
+     ],
+     "survey": [
+      {"from": 9930, "to": 10040, "side": -1, "note": "no shelf ending in a step beside the road (9.99 km)"},
+      {"from": 10050, "to": 10340, "side": 1, "note": "the same (10.24 km)"},
+      {"from": 10700, "to": 11000, "side": -1, "note": "the same (10.86 km)"},
+      {"from": 10820, "to": 11000, "side": 1, "note": "the other side of the same bend"},
+      {"from": 11200, "to": 11300, "side": 1, "note": "the same (11.24 km)"}
+     ]
+    },
     "tightVerge": true,
     "naturalBanks": true,
     "treeline": 1950,
