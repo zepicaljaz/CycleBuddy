@@ -13,6 +13,7 @@ import { preloadPropAssets } from '../world/propAssets';
 import { DEFAULT_COLORS, type RiderPose } from '../world/riders';
 import { planTowns } from '../world/scenery';
 import { World, type CameraMode } from '../world/world';
+import { DRAWN_KITS, TEAMS, teamKit } from '../career/teams';
 
 // Dev-only: a real world with a small group riding through it. /preview.html?scene=world&route=lake&s=800
 
@@ -33,8 +34,10 @@ world.cameraMode = (params.get('cam') as CameraMode) || 'chase';
 world.graphicsRef.adaptive = params.has('adaptive');
 const count = Number(params.get('riders') ?? 6);
 const jerseys = ['#e94e1b', '#1f5fbf', '#2fa84f', '#ffcd1f', '#ffffff', '#c8102e', '#7b3fbf', '#18191c'];
+const teams = TEAMS.filter((t) => DRAWN_KITS.has(t.id));
 world.setRiderColors(
-  Array.from({ length: count }, (_, i) => ({ ...DEFAULT_COLORS, jersey: jerseys[i % jerseys.length], helmet: jerseys[(i + 3) % jerseys.length], bike: BRAND_IDS[i % BRAND_IDS.length] })),
+  // `&kits`: the drawn World Tour kits, as in a career race.
+  Array.from({ length: count }, (_, i) => params.has('kits') ? teamKit(teams[i % teams.length]) : ({ ...DEFAULT_COLORS, jersey: jerseys[i % jerseys.length], helmet: jerseys[(i + 3) % jerseys.length], bike: BRAND_IDS[i % BRAND_IDS.length] })),
 );
 let s = Number(params.get('s') ?? 400);
 let speed = Number(params.get('v') ?? 9);

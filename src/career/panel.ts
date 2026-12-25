@@ -3,7 +3,7 @@ import { RIDERS, riderById, riderName, riderTrait, ridersOf, teamBest, teamLeade
 import { careerTotals, contractProgress, racePayout, rankTop, seasonProgress, standingIn, type ContractProgress, type RankRow, type SeasonProgress, type SeasonRaceStatus, type SeasonUpdate } from './progress';
 import { teammatesFor, teamRanking, type Career } from './season';
 import { aiField, eligibleMates, favoursPunch, rate, startMateCount } from './squad';
-import { DIVISION_BLURB, DIVISION_LABEL, FOCUS_LABEL, ROSTER_SIZE, teamById, teamCode, teamsIn } from './teams';
+import { DIVISION_BLURB, DIVISION_LABEL, FOCUS_LABEL, ROSTER_SIZE, teamById, teamCode, teamsIn, type TeamDef } from './teams';
 import type { CareerState, ClassRow } from './types';
 
 const NATIONS = ['SLO', 'DEN', 'BEL', 'FRA', 'ESP', 'ITA', 'GBR', 'NED', 'NOR', 'AUS', 'USA', 'GER', 'SUI', 'COL'];
@@ -20,7 +20,14 @@ const NATION_NAME: Record<string, string> = {
 };
 
 /** Front of the kit the riders wear: helmet, jersey, chest band, sleeves, shorts. */
-function jerseyFigure(jersey: string, accent: string, shorts: string, helmet: string): string {
+/** Pictures of the drawn jerseys, front view (baked by scripts/kits/bake.mjs). */
+const FIGURES = import.meta.glob('../assets/kits/figures/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+
+/** The team's jersey and shorts: the drawn one where there is one, else a sketch in the team's colours. */
+function kitFigure(team: TeamDef): string {
+  const { jersey, accent, shorts, helmet } = team.kit;
+  const picture = FIGURES[`../assets/kits/figures/${team.id}.webp`];
+  if (picture) return `<img class="kit-figure" src="${picture}" alt="" width="72" height="96" loading="lazy">`;
   return `<svg class="kit-figure" viewBox="0 0 72 96" aria-hidden="true">
     <ellipse cx="36" cy="16" rx="12" ry="11" fill="${helmet}"/>
     <path d="M24 24h24l-2 7H26z" fill="${accent}"/>
@@ -54,7 +61,7 @@ function teamRow(teamId: string, selected: boolean, action = 'draft-team'): stri
       ? 'The squad is built for short, steep hills.'
       : 'The squad is built for stage races and the mountains.';
   return `<button type="button" class="team-row ${selected ? 'selected' : ''}" data-career="${action}" data-team="${team.id}">
-    ${jerseyFigure(team.kit.jersey, team.kit.accent, team.kit.shorts, team.kit.helmet)}
+    ${kitFigure(team)}
     <span class="team-row-body">
       <span class="team-row-top"><b>${esc(team.name)}</b>${stars(rating)}</span>
       <span class="team-row-meta">${esc(DIVISION_LABEL[team.division])} · ${esc(FOCUS_LABEL[team.focus])} · ${esc(NATION_NAME[team.nation] ?? team.nation)} · ${ROSTER_SIZE[team.division]} riders · ${countries} countries</span>
@@ -165,7 +172,7 @@ function hubHtml(career: Career): string {
   const division = team?.division ?? 'continental';
   const season = seasonProgress(state);
   const current = season.current ? ` · ${MONTHS[season.current]}` : '';
-  const kit = team ? jerseyFigure(team.kit.jersey, team.kit.accent, team.kit.shorts, team.kit.helmet) : '';
+  const kit = team ? kitFigure(team) : '';
   const simulate = !state.active && career.nextOpen() && !career.nextEntered()
     ? '<button type="button" data-career="advance">Simulate the rest</button>'
     : '';
@@ -682,7 +689,7 @@ function teamRosterHtml(career: Career): string {
   if (!team) return teamsListHtml();
   const riders = ridersOf(team.id).slice().sort((a, b) => compareRiders(a, b, career.riderSort.key, career.riderSort.dir));
   return `<div>
-    <p class="team-open">${jerseyFigure(team.kit.jersey, team.kit.accent, team.kit.shorts, team.kit.helmet)}<span><b>${esc(team.name)}</b> · ${esc(DIVISION_LABEL[team.division])} · ${esc(team.sponsors)}</span></p>
+    <p class="team-open">${kitFigure(team)}<span><b>${esc(team.name)}</b> · ${esc(DIVISION_LABEL[team.division])} · ${esc(team.sponsors)}</span></p>
     <div class="rider-tools"><input data-career="rider-search" type="search" placeholder="Search this team" /></div>
     ${riderTable(riders, career.riderSort, false)}
   </div>`;
@@ -812,7 +819,7 @@ function teamHtml(career: Career): string {
   const team = teamById(state.teamId)!;
   const riders = ridersOf(team.id).slice().sort((a, b) => compareRiders(a, b, career.riderSort.key, career.riderSort.dir));
   return `<div>
-    <p class="team-open">${jerseyFigure(team.kit.jersey, team.kit.accent, team.kit.shorts, team.kit.helmet)}<span><b>${esc(team.name)}</b> · ${esc(team.sponsors)}. ${ROSTER_SIZE[team.division]} riders on the books. You are the leader, so these ratings are theirs, not yours.</span></p>
+    <p class="team-open">${kitFigure(team)}<span><b>${esc(team.name)}</b> · ${esc(team.sponsors)}. ${ROSTER_SIZE[team.division]} riders on the books. You are the leader, so these ratings are theirs, not yours.</span></p>
     ${riderTable(riders, career.riderSort, false)}
     <button class="btn ghost danger" type="button" data-career="reset">Delete this career</button>
   </div>`;
@@ -974,7 +981,7 @@ function offersHtml(career: Career): string {
     if (!offered) return '';
     const up = offered.division !== team?.division && (offered.division === 'world' || (offered.division === 'pro' && team?.division === 'continental'));
     return `<article class="team-row offer${up ? ' up' : ''}">
-      ${jerseyFigure(offered.kit.jersey, offered.kit.accent, offered.kit.shorts, offered.kit.helmet)}
+      ${kitFigure(offered)}
       <span class="team-row-body">
         <span class="team-row-top"><b>${esc(offered.name)}</b>${stars(teamStars(offered.id))}</span>
         <span class="team-row-meta">${up ? '<strong>Move up</strong> · ' : ''}${esc(DIVISION_LABEL[offered.division])} · ${esc(FOCUS_LABEL[offered.focus])}</span>

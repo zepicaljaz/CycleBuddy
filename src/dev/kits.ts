@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { WORLD_KITS, type KitArt } from '../career/kitArt';
 import { facetNormals, KitPens } from '../career/kitPen';
 import { teamById } from '../career/teams';
+import { KIT_SIZE } from '../world/kitTextures';
 import { garment, hanger } from './kitGarment';
 import { KitRider } from './kitRider';
 
@@ -32,6 +33,7 @@ const normalCanvas = document.createElement('canvas');
 facetNormals(normalCanvas);
 const normalMap = new THREE.CanvasTexture(normalCanvas);
 normalMap.anisotropy = 4;
+normalMap.flipY = false;
 
 const materials = new Map<string, THREE.Material>();
 function cloth(kit: KitArt): THREE.Material {
@@ -42,7 +44,8 @@ function cloth(kit: KitArt): THREE.Material {
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
-    m = new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.78 });
+    map.flipY = false;
+    m = new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.78, normalScale: new THREE.Vector2(1, -1) });
     materials.set(kit.team, m);
   }
   return m;
@@ -236,6 +239,48 @@ dialog.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') open(shown + 1);
 });
 dialog.addEventListener('close', () => (document.documentElement.style.overflow = ''));
+
+// Baking (scripts/kits/bake.mjs opens this page and listens): the images the game uses.
+async function bake(): Promise<void> {
+  const send = async (name: string, canvas: HTMLCanvasElement, quality: number) => {
+    const blob = await new Promise<Blob>((done) => canvas.toBlob((b) => done(b!), 'image/webp', quality));
+    await fetch(`/kits-bake?name=${name}`, { method: 'POST', body: blob });
+  };
+  const smaller = (from: HTMLCanvasElement, w: number, h: number) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(from, 0, 0, w, h);
+    return c;
+  };
+  // Quality 1 is lossless: blocks in the normals would show as dents in the cloth.
+  await send('facets', smaller(normalCanvas, KIT_SIZE.w, KIT_SIZE.h), 1);
+  const figure = document.createElement('canvas');
+  figure.style.cssText = 'position:fixed;left:0;top:0;width:216px;height:288px';
+  document.body.append(figure);
+  for (const kit of WORLD_KITS) {
+    const canvas = document.createElement('canvas');
+    kit.draw(new KitPens(canvas));
+    await send(kit.team, smaller(canvas, KIT_SIZE.w, KIT_SIZE.h), 0.94);
+    turntable.children[2].visible = false;
+    outside.material = cloth(kit);
+    turntable.rotation.y = 0;
+    // Just the cloth, hem to collar, filling the picture.
+    const far = 53.5 / Math.tan(THREE.MathUtils.degToRad(10));
+    hang.camera.position.set(0, 10.5, far);
+    hang.camera.lookAt(0, 10.5, 0);
+    present({ canvas: figure } as View, hang.scene, hang.camera);
+    turntable.children[2].visible = true;
+    await send(`figures/${kit.team}`, figure, 0.92);
+  }
+  figure.remove();
+  document.title = 'Baked';
+  await fetch('/kits-bake?name=done', { method: 'POST' });
+}
+if (new URLSearchParams(location.search).has('bake')) void bake();
+
 addEventListener('resize', () => {
   for (const v of views) v.dirty = true;
   wake();

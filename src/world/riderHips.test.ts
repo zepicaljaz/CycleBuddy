@@ -64,8 +64,9 @@ function jersey(p: THREE.Vector3): { t: number; e: number } {
 }
 
 function shorts(detail: Detail) {
-  const model = buildHips(detail);
-  const part = model.find((p) => p.tint === 'shorts')!;
+  const { shorts, thighs } = buildHips(detail);
+  const model = [...shorts, ...thighs];
+  const part = shorts[0];
   const pos = part.geom.getAttribute('position');
   const w = part.geom.getAttribute('hipW');
   const pts: THREE.Vector3[] = [];

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { InstancedModel, markRange, prepare } from './batch';
 import { BB, BRANDS, brandAtlas, brandSpec, buildBike, crankModel, CRANK, decalColor, FRONT_AXLE, REAR_AXLE, type BikeBrand } from './bikes';
+import { freeKits, kitLayer, kitMaterials, kitVersion, loadKits } from './kitTextures';
 import { ANKLE, buildBody, FOOT_Z, HIP, LEG_Z, SHIN, THIGH } from './riderBody';
+import { buildKitJersey, buildKitShorts } from './riderCloth';
 import { buildHips, hipMaterials, HipPose, THIGH_REST } from './riderHips';
 
 export interface RiderColors {
@@ -13,6 +15,8 @@ export interface RiderColors {
   wheels: string;
   shoes: string;
   skin: string;
+  /** Drawn team kit (a team id, kitTextures.ts) over jersey, stripe and shorts. Those stay as the colours until it has loaded. */
+  kit?: string;
   /** Mountains jersey dots. Absent on every other kit. */
   polka?: string;
   /** Frame brand. Cosmetic only. */
@@ -71,6 +75,8 @@ const MID = 70;
 interface Look {
   brand: number;
   wheel: number;
+  /** Wears a drawn kit; its layer is in `tint.kit`. */
+  kit: boolean;
   tint: Record<string, THREE.Color>;
   decal: THREE.Color;
 }
@@ -79,7 +85,9 @@ function lookFor(rc: RiderColors): Look {
   const spec = brandSpec(rc.bike);
   const wheels = brandSpec(rc.wheelBrand ?? rc.bike);
   const c = (hex: string) => new THREE.Color(hex);
+  const layer = kitLayer(rc.kit);
   return {
+    kit: layer >= 0,
     brand: Math.max(0, BRANDS.indexOf(spec)),
     wheel: Math.max(0, BRANDS.indexOf(wheels)),
     tint: {
@@ -94,6 +102,7 @@ function lookFor(rc: RiderColors): Look {
       wheels: c(rc.wheels),
       bottle: c(rc.jersey),
       crank: c(spec.crank),
+      kit: new THREE.Color(Math.max(0, layer), 0, 0),
     },
     decal: c(decalColor(rc.frame, rc.jerseyAccent)),
   };
@@ -193,17 +202,25 @@ class DecalLayer {
 }
 
 interface LodSet {
+  /** All of the upper body but the jersey. */
   body: Layer;
+  /** Plain jersey and shorts, and the drawn team kits. A rider wears one or the other. */
+  jersey: Layer;
+  shorts: HipLayer;
+  kitJersey: Layer;
+  kitShorts: HipLayer;
   /** Red circles, only for the mountains jersey. */
   polka: Layer;
-  /** Shorts and thighs to the knee. */
-  hips: HipLayer;
+  /** Bare thighs to the knee. */
+  thighs: HipLayer;
   shin: Layer;
   foot: Layer;
   crank: Layer;
   /** Per brand. */
   frame: Layer[];
   wheel: Layer[];
+  /** Every layer above. */
+  all: Layer[];
 }
 
 /**
@@ -216,6 +233,7 @@ export class RiderRenderer {
   private decals: DecalLayer[] = [];
   private looks: Look[] = [];
   private colors: RiderColors[] = [];
+  private kitsSeen = 0;
   private readonly capacity: number;
   private marker: THREE.Mesh;
   private teamRings: THREE.Mesh[] = [];
@@ -240,21 +258,25 @@ export class RiderRenderer {
       const body = buildBody(detail);
       const near = detail === 0;
       const cap = near ? Math.min(capacity, NEAR_MAX) : capacity;
-      const layer = (model: Parameters<typeof prepare>[0], n = cap) => {
+      const kits = kitMaterials();
+      type Surfaces = ReturnType<typeof hipMaterials>['surfaces'];
+      const instanced = (model: Parameters<typeof prepare>[0], n: number, materials?: Surfaces) => {
         // Sun shadows are too coarse for a person; they only show as blotches on the body.
-        const im = new InstancedModel(prepare(model), n, { shadows: true, receive: false });
+        const im = new InstancedModel(prepare(model), n, { shadows: true, receive: false, materials });
         this.group.add(im.group);
-        return new Layer(im);
+        return im;
       };
-      const hipLayer = (d: 0 | 1 | 2, n: number) => {
-        const im = new InstancedModel(prepare(buildHips(d)), n, { shadows: true, receive: false, materials: hipMaterials().surfaces });
-        this.group.add(im.group);
-        return new HipLayer(im);
-      };
-      const set: LodSet = {
+      const layer = (model: Parameters<typeof prepare>[0], n = cap, materials?: Surfaces) => new Layer(instanced(model, n, materials));
+      const hipLayer = (model: Parameters<typeof prepare>[0], materials = hipMaterials().surfaces) => new HipLayer(instanced(model, cap, materials));
+      const hips = buildHips(detail);
+      const set: Omit<LodSet, 'all'> = {
         body: layer(body.body),
+        jersey: layer(body.jersey),
+        shorts: hipLayer(hips.shorts),
+        kitJersey: layer(buildKitJersey(detail), cap, { cloth: kits.jersey }),
+        kitShorts: hipLayer(buildKitShorts(detail), { cloth: kits.shorts }),
         polka: layer(body.polka),
-        hips: hipLayer(detail, cap),
+        thighs: hipLayer(hips.thighs),
         shin: layer(body.shin, cap * 2),
         foot: layer(body.foot, cap * 2),
         crank: layer(crankModel(detail)),
@@ -271,7 +293,7 @@ export class RiderRenderer {
           this.group.add(d.mesh);
         }
       });
-      this.lods.push(set);
+      this.lods.push({ ...set, all: [set.body, set.jersey, set.shorts, set.kitJersey, set.kitShorts, set.polka, set.thighs, set.shin, set.foot, set.crank, ...set.frame, ...set.wheel] });
     }
 
     const ringGeom = new THREE.TorusGeometry(0.95, 0.07, 8, 40);
@@ -337,10 +359,15 @@ export class RiderRenderer {
   setColors(list: RiderColors[]): void {
     this.colors = list.slice(0, this.capacity);
     this.count = this.colors.length;
+    if (this.colors.some((c) => c.kit)) void loadKits(this.colors.map((c) => c.kit));
+    else freeKits();
+    this.dress();
+  }
+
+  private dress(): void {
+    this.kitsSeen = kitVersion();
     this.looks = this.colors.map(lookFor);
-    for (const set of this.lods) {
-      for (const l of [set.body, set.polka, set.hips, set.shin, set.foot, set.crank, ...set.frame, ...set.wheel]) l.invalidate();
-    }
+    for (const set of this.lods) for (const l of set.all) l.invalidate();
     for (const d of this.decals) d.invalidate();
   }
 
@@ -367,6 +394,7 @@ export class RiderRenderer {
 
   /** @param eye camera position, for picking the level of detail */
   update(poses: RiderPose[], eye?: THREE.Vector3): void {
+    if (this.kitsSeen !== kitVersion()) this.dress();
     const n = Math.min(poses.length, this.count);
     this.marker.visible = false;
     for (const ring of this.teamRings) ring.visible = false;
@@ -412,6 +440,7 @@ export class RiderRenderer {
       }
       if (!cockpit) {
         set.body.put(i, this.base, look);
+        (look.kit ? set.kitJersey : set.jersey).put(i, this.base, look);
         if (this.colors[i].polka) set.polka.put(i, this.base, look);
       }
       set.frame[look.brand].put(i, this.base, look);
@@ -444,11 +473,10 @@ export class RiderRenderer {
         this.local.makeRotationZ(-phi).setPosition(this.pedal);
         set.foot.put(i, this.tmp.multiplyMatrices(this.base, this.local), look);
       }
-      set.hips.putHips(i, this.base, look, this.thighTurn[0], this.thighTurn[1]);
+      set.thighs.putHips(i, this.base, look, this.thighTurn[0], this.thighTurn[1]);
+      (look.kit ? set.kitShorts : set.shorts).putHips(i, this.base, look, this.thighTurn[0], this.thighTurn[1]);
     }
-    for (const set of this.lods) {
-      for (const l of [set.body, set.polka, set.hips, set.shin, set.foot, set.crank, ...set.frame, ...set.wheel]) l.finish();
-    }
+    for (const set of this.lods) for (const l of set.all) l.finish();
     for (const d of this.decals) d.finish();
   }
 }

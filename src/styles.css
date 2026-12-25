@@ -1318,7 +1318,7 @@ body:has(#hud:not(.hidden, .collapsed) #h-gaps:not(:empty)) #toasts { bottom: 20
 .team-row-stats b.attr-red, .team-row-stats b.attr-orange, .team-row-stats b.attr-yellow, .team-row-stats b.attr-green { color: var(--attr); font-weight: 800; }
 .flag { font-size: 16px; }
 .team-open { display: flex; align-items: center; gap: 14px; }
-.team-open .kit-figure { width: 72px; height: 96px; flex: 0 0 auto; }
+.team-open .kit-figure { width: 96px; height: 128px; flex: 0 0 auto; }
 .podiums { display: flex; flex-direction: column; gap: 16px; }
 .podiums article h3 small { margin-left: 8px; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; }
 .rider-tools { display: flex; gap: 12px; align-items: center; }
@@ -1333,7 +1333,7 @@ body:has(#hud:not(.hidden, .collapsed) #h-gaps:not(:empty)) #toasts { bottom: 20
 .career-home.season { flex: none; width: 100%; margin: 0 auto; padding: 18px 26px 22px; gap: 0; background: rgba(8, 12, 18, 0.84); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 3px solid var(--accent); border-radius: 3px; }
 .season > section { padding: 16px 0; border-top: 1px solid var(--line); }
 .season-head { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; }
-.season-head .kit-figure { width: 46px; height: 62px; flex: none; }
+.season-head .kit-figure { width: 60px; height: 80px; flex: none; }
 .season-head h2 { margin: 0; font-size: 26px; line-height: 1.1; }
 .season-head p { margin: 2px 0 0; color: var(--muted); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; }
 .season-label { margin: 0 0 4px; color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; }
@@ -1498,7 +1498,7 @@ body:has(#hud:not(.hidden, .collapsed) #h-gaps:not(:empty)) #toasts { bottom: 20
 .team-row-top b { font-family: var(--display); font-style: normal; font-weight: 800; font-size: 18px; letter-spacing: 0.03em; text-transform: uppercase; }
 .team-row-meta, .team-row-stats { color: var(--muted); font-size: 13px; }
 .team-row-stats b { color: var(--text); font-weight: 700; }
-.kit-figure { width: 64px; height: 84px; display: block; }
+.kit-figure { width: 78px; height: 104px; display: block; object-fit: contain; }
 .stars { letter-spacing: 1px; font-size: 16px; white-space: nowrap; }
 .stars .on { color: #f2c14e; }
 .stars .off { color: rgba(255,255,255,0.28); }

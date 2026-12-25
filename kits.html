@@ -29,6 +29,7 @@
       .big h2 { font-size: 38px; line-height: 1.05; margin: 0 0 4px; font-weight: 800; }
       .big p { margin: 0 0 12px; color: var(--soft); }
       .big img { width: 100%; max-height: 46vh; object-fit: contain; object-position: left; display: block; margin-top: 8px; }
+      .big img[hidden] { display: none; }
       .big .foot { margin-top: auto; display: flex; flex-wrap: wrap; margin-left: -14px; }
       .big small { font-size: 14px; color: var(--soft); text-align: center; }
       @media (max-width: 1000px) { #wall { grid-template-columns: repeat(3, minmax(0, 1fr)); } .big { grid-template-columns: 1fr 1fr; grid-template-rows: minmax(0, 1fr) auto; } .big .info { grid-column: 1 / -1; } .big img { max-height: 24vh; } }

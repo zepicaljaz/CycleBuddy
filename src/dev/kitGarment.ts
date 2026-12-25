@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clip, isosurface, smin, soup, type Sdf, type Soup } from '../world/isosurface';
-import { arc, ATLAS, BODY, LEG, quarter, SLEEVE, table, torsoD, torsoW, type Region } from '../career/kitPen';
+import { arc, ATLAS, BODY, Garment, LEG, quarter, SLEEVE, table, torsoD, torsoW, type Cloth } from '../world/kitAtlas';
 
 /*
  * The empty jersey and shorts for the kit preview, hung upright. Centimetres, hem of the jersey
@@ -66,47 +66,6 @@ function legCloth(x: number, y: number, z: number): number {
   const onPelvis = Math.sign(z || 1) * (quarter(w, d) - Math.abs(arc(ax, Math.abs(z), w, d)));
   const f = THREE.MathUtils.smoothstep(y, CROTCH - 4, CROTCH + 10);
   return onLeg * (1 - f) + onPelvis * f;
-}
-
-function uv(region: Region, u: number, v: number, out: number[]): void {
-  const side = region.flip ? -u : u;
-  const cu = Math.max(0.006, Math.min(0.994, (side + region.half) / (region.half * 2)));
-  // The margin keeps the next panel's colours out of the edge at small sizes.
-  const cv = Math.max(0.014, Math.min(0.988, v / region.long));
-  out.push((region.x + cu * region.w) / ATLAS.w, 1 - (region.y + cv * region.h) / ATLAS.h);
-}
-
-export type Cloth = (x: number, y: number, z: number) => [number, number];
-
-/** One panel of cloth: drops into the shared buffers with its texture coordinates. */
-export class Garment {
-  private pos: number[] = [];
-  private nor: number[] = [];
-  private tex: number[] = [];
-
-  add(s: Soup, region: Region, cloth: Cloth, wrap = 0): void {
-    for (let t = 0; t < s.pos.length; t += 9) {
-      const c = [0, 1, 2].map((k) => cloth(s.pos[t + k * 3], s.pos[t + k * 3 + 1], s.pos[t + k * 3 + 2]));
-      // A triangle across the inner seam: bring its corners to the same end of the panel.
-      if (wrap && Math.max(c[0][0], c[1][0], c[2][0]) - Math.min(c[0][0], c[1][0], c[2][0]) > wrap) {
-        const front = c.filter((p) => p[0] > 0).length >= 2;
-        for (const p of c) if (front !== p[0] > 0) p[0] = (front ? 1 : -1) * region.half;
-      }
-      for (let k = 0; k < 3; k++) {
-        this.pos.push(s.pos[t + k * 3], s.pos[t + k * 3 + 1], s.pos[t + k * 3 + 2]);
-        this.nor.push(s.nor[t + k * 3], s.nor[t + k * 3 + 1], s.nor[t + k * 3 + 2]);
-        uv(region, c[k][0], c[k][1], this.tex);
-      }
-    }
-  }
-
-  build(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.tex, 2));
-    return g;
-  }
 }
 
 /** Jersey (with collar) and shorts as one geometry with atlas coordinates. */

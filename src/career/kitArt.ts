@@ -1,4 +1,5 @@
-import { ATLAS, type KitPens, type Pen, seamAt, type WordStyle } from './kitPen';
+import { ATLAS, seamAt } from '../world/kitAtlas';
+import type { KitPens, Pen, WordStyle } from './kitPen';
 
 /*
  * The World Tour kits. Each one keeps the layout and colours that make the real jersey readable
@@ -11,8 +12,6 @@ export interface KitArt {
   /** The jersey it was modelled on. For the preview only, never shown in the game. */
   modelledOn: string;
   draw(k: KitPens): void;
-  /** Helmet, bottle and frame colours that have to change with the new jersey. Otherwise the team's own. */
-  gear?: { bottle?: string; helmet?: string; frame?: string };
 }
 
 type Pt = [number, number];
@@ -378,7 +377,6 @@ export const WORLD_KITS: KitArt[] = [
   {
     team: 'crimson',
     modelledOn: 'Lidl-Trek',
-    gear: { bottle: '#1b67b5' },
     draw(k) {
       const B = '#174f92';
       const R = '#e8302a';
@@ -410,7 +408,6 @@ export const WORLD_KITS: KitArt[] = [
   {
     team: 'grenat',
     modelledOn: 'INEOS Grenadiers',
-    gear: { bottle: '#ee5a28', helmet: '#e2301d' },
     draw(k) {
       const tone = (x: number, v: number, r: number) => ramp([[0, '#f08a34'], [0.42, '#f0662c'], [0.68, '#e83a22'], [1, '#d32a20']], (x + 21 + (r - 0.5) * 13 + (v - 30) * -0.08) / 42);
       for (const pen of k.body) pen.fill('#ee5a28').mosaic(tone).facets(0.09).collar('#e2301d');
@@ -510,7 +507,6 @@ export const WORLD_KITS: KitArt[] = [
   {
     team: 'ivory',
     modelledOn: 'Alpecin-Deceuninck',
-    gear: { bottle: '#3c5790', helmet: '#3c5790' },
     draw(k) {
       const B = '#3c5790';
       const W = '#f1ede2';
@@ -539,7 +535,6 @@ export const WORLD_KITS: KitArt[] = [
   {
     team: 'marine',
     modelledOn: 'Decathlon AG2R / CMA',
-    gear: { bottle: '#22c4b4', helmet: '#22c4b4' },
     draw(k) {
       const T = '#22c4b4';
       const N = '#232a55';
@@ -642,7 +637,6 @@ export const WORLD_KITS: KitArt[] = [
   {
     team: 'loire',
     modelledOn: 'Groupama-FDJ',
-    gear: { bottle: '#2348ae' },
     draw(k) {
       const B = '#2348ae';
       const N = '#1e3474';
@@ -680,7 +674,6 @@ export const WORLD_KITS: KitArt[] = [
   {
     team: 'jayline',
     modelledOn: 'Team Jayco AlUla',
-    gear: { bottle: '#35b2dc', helmet: '#2a2bb0' },
     draw(k) {
       const I = '#2a2bb0';
       const sky = (x: number, v: number, r: number) =>
@@ -706,7 +699,6 @@ export const WORLD_KITS: KitArt[] = [
   {
     team: 'lottosun',
     modelledOn: 'Intermarché-Wanty',
-    gear: { bottle: '#c6ec1c', helmet: '#c6ec1c', frame: '#262c5a' },
     draw(k) {
       const W = '#f2f4f5';
       const Y = '#c6ec1c';

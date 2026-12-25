@@ -34,22 +34,22 @@ const k = (
 export const TEAMS: TeamDef[] = [
   k('atlas', 'Atlas Emirates', 'world', 'stage', 'SLO', '#f4f4f4', '#e10600', '#16171a', '#f4f4f4', '#111111', 'falcora', 'Atlas Air · Novara Steel'),
   k('hive', 'Yellow Hive', 'world', 'stage', 'DEN', '#ffe100', '#111111', '#111111', '#ffe100', '#111111', 'montvar', 'Hive Bank · Lease Line'),
-  k('bullion', 'Red Bullion', 'world', 'stage', 'BEL', '#1a2744', '#e10600', '#10141c', '#e10600', '#1a2744', 'nordvik', 'Bullion · Red Rail'),
-  k('marine', 'Marine Deca', 'world', 'stage', 'FRA', '#0b4ea2', '#ffffff', '#0a2e66', '#0b4ea2', '#ffffff', 'corsano', 'Marine Deck · Deca Shop'),
+  k('bullion', 'Red Bullion', 'world', 'stage', 'BEL', '#1a2744', '#e10600', '#1a2c35', '#e10600', '#1a2744', 'nordvik', 'Bullion · Red Rail'),
+  k('marine', 'Marine Deca', 'world', 'stage', 'FRA', '#22c4b4', '#ffffff', '#1f2447', '#22c4b4', '#ffffff', 'corsano', 'Marine Deck · Deca Shop'),
   k('northfuel', 'North Fuel', 'world', 'stage', 'NOR', '#111111', '#f5c400', '#111111', '#f5c400', '#111111', 'zentra', 'North Fuel · Fjord Oil'),
-  k('crimson', 'Crimson Trek', 'world', 'sprint', 'USA', '#ee2a2a', '#ffd100', '#1b1f27', '#ffd100', '#1b1f27', 'falcora', 'Crimson · Trek Rail'),
+  k('crimson', 'Crimson Trek', 'world', 'sprint', 'USA', '#1b67b5', '#ffd100', '#17294f', '#ffd100', '#1b1f27', 'falcora', 'Crimson · Trek Rail'),
   k('pinkedu', 'Pink Education', 'world', 'classics', 'COL', '#f4a3c7', '#1b1f27', '#1b1f27', '#f4a3c7', '#1b1f27', 'montvar', 'Pink Fund · Campus'),
   k('astera', 'Azure Astera', 'world', 'stage', 'ESP', '#3ec3ff', '#0a3d66', '#0a3d66', '#3ec3ff', '#0a3d66', 'corsano', 'Astera · Steppe Air'),
-  k('movara', 'Movara', 'world', 'stage', 'ESP', '#0a4ea3', '#7ec8e3', '#062a5c', '#0a4ea3', '#0a4ea3', 'nordvik', 'Movara · Blue Phone'),
-  k('ivory', 'Ivory Hunt', 'world', 'classics', 'BEL', '#f2f2f2', '#222222', '#1b1f27', '#222222', '#f2f2f2', 'zentra', 'Ivory · Hunt Coffee'),
-  k('jayline', 'Jayline', 'world', 'stage', 'AUS', '#f7f7f7', '#0b7a3b', '#123524', '#0b7a3b', '#f7f7f7', 'falcora', 'Jayline · Green Ore'),
-  k('grenat', 'Grenat', 'world', 'stage', 'GBR', '#c8102e', '#111111', '#111111', '#c8102e', '#111111', 'montvar', 'Grenat · Black Salt'),
-  k('loire', 'Bleu Loire', 'world', 'stage', 'FRA', '#ffffff', '#0033a0', '#0033a0', '#0033a0', '#ffffff', 'corsano', 'Loire Mutual · Blue Grain'),
-  k('cobalt', 'Cobalt Step', 'world', 'classics', 'BEL', '#123a8f', '#ffffff', '#0c245c', '#123a8f', '#ffffff', 'nordvik', 'Cobalt · Quick Floor'),
+  k('movara', 'Movara', 'world', 'stage', 'ESP', '#0a4ea3', '#7ec8e3', '#1c2350', '#0a4ea3', '#0a4ea3', 'nordvik', 'Movara · Blue Phone'),
+  k('ivory', 'Ivory Hunt', 'world', 'classics', 'BEL', '#3c5790', '#ffffff', '#31487a', '#3c5790', '#f2f2f2', 'zentra', 'Ivory · Hunt Coffee'),
+  k('jayline', 'Jayline', 'world', 'stage', 'AUS', '#35b2dc', '#2a2bb0', '#22285c', '#2a2bb0', '#f7f7f7', 'falcora', 'Jayline · Green Ore'),
+  k('grenat', 'Grenat', 'world', 'stage', 'GBR', '#ee5a28', '#1b2650', '#1b2650', '#e2301d', '#111111', 'montvar', 'Grenat · Black Salt'),
+  k('loire', 'Bleu Loire', 'world', 'stage', 'FRA', '#2348ae', '#ffffff', '#223a75', '#0033a0', '#ffffff', 'corsano', 'Loire Mutual · Blue Grain'),
+  k('cobalt', 'Cobalt Step', 'world', 'classics', 'BEL', '#123a8f', '#ffffff', '#2158c0', '#123a8f', '#ffffff', 'nordvik', 'Cobalt · Quick Floor'),
   k('pearl', 'Pearl Victors', 'world', 'stage', 'SLO', '#d0121a', '#f2c14e', '#2a0a0e', '#d0121a', '#1a1a1a', 'zentra', 'Pearl · Victor Gold'),
   k('goldhour', 'Gold Hour', 'world', 'stage', 'SUI', '#1a1a1a', '#c4a35a', '#111111', '#1a1a1a', '#c4a35a', 'falcora', 'Gold Hour · Watch Co'),
   k('creditrouge', 'Credit Rouge', 'world', 'sprint', 'FRA', '#e10600', '#ffffff', '#ffffff', '#e10600', '#1b1f27', 'montvar', 'Credit Rouge · Bank'),
-  k('lottosun', 'Lotto Sun', 'world', 'sprint', 'BEL', '#e23b2f', '#f2c14e', '#2a1210', '#e23b2f', '#1b1f27', 'corsano', 'Lotto Sun · Ticket'),
+  k('lottosun', 'Lotto Sun', 'world', 'sprint', 'BEL', '#c6ec1c', '#262c5a', '#23284f', '#c6ec1c', '#262c5a', 'corsano', 'Lotto Sun · Ticket'),
   k('nordicjet', 'Nordic Jet', 'world', 'stage', 'NOR', '#00205b', '#ba0c2f', '#ffffff', '#ba0c2f', '#00205b', 'nordvik', 'Nordic Jet · Fjord'),
   k('iberiasun', 'Iberia Sun', 'world', 'sprint', 'ESP', '#f4c400', '#c60b1e', '#1b1f27', '#c60b1e', '#f4c400', 'zentra', 'Iberia Sun · Orange'),
   k('alpinepost', 'Alpine Post', 'world', 'classics', 'SUI', '#d52b1e', '#ffffff', '#d52b1e', '#ffffff', '#111111', 'falcora', 'Alpine Post · Stamp'),
@@ -115,8 +115,14 @@ export function teamsIn(division: Division): TeamDef[] {
   return TEAMS.filter((t) => t.division === division);
 }
 
+/** Teams whose jersey is drawn (kitArt.ts). On the road the drawing covers the jersey, stripe and shorts colours above. */
+export const DRAWN_KITS: ReadonlySet<string> = new Set([
+  'atlas', 'hive', 'bullion', 'marine', 'crimson', 'pinkedu', 'astera', 'movara', 'ivory', 'jayline', 'grenat', 'loire', 'cobalt', 'pearl', 'lottosun',
+]);
+
 export function teamKit(team: TeamDef, skin = '#e0b48f'): RiderColors {
   return {
+    ...(DRAWN_KITS.has(team.id) && { kit: team.id }),
     jersey: team.kit.jersey,
     jerseyAccent: team.kit.accent,
     shorts: team.kit.shorts,

@@ -25,6 +25,7 @@ import { BRANDS, type BikeBrand } from '../world/bikes';
 import { fetchAccountProfile, mergeAccountProfile, pushAccountProfile, riderRecordKey } from './accountProfile';
 import { coinWord, coinsForDistance, settleEquipment, shopCost, takeFromShop, wheelLabel, type ShopKind } from './coins';
 import { Graphics, QUALITY, type GraphicsQuality } from '../world/graphics';
+import { KIT_IDS, loadKits } from '../world/kitTextures';
 import { DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/riders';
 import type { RoadWriting } from '../world/climbs';
 import { CAMERA_LABEL, RIDE_CAMERAS, World, type CameraMode } from '../world/world';
@@ -3250,7 +3251,10 @@ export class App {
             side: !launch && climb?.reverse ? climb : undefined,
           }
         : undefined;
+      // Team kits come in with the road, so nobody changes jersey at the start.
+      if (mode === 'race') void loadKits(KIT_IDS);
       await this.presentRideLoad(route, climb, mode === 'free' && this.reverseRoutes.has(route.def.id), writing);
+      if (mode === 'race') await loadKits(KIT_IDS);
       const starts = routeStarts(route, mode === 'free' && this.reverseRoutes.has(route.def.id));
       const session = new RideSession({
         mode,
