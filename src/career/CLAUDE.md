@@ -12,6 +12,7 @@ The season: calendar, teams, riders, entries, results, classifications, jerseys,
 - `classify.ts`: points tables (`FINISH_POINTS`, CYB / continental points) and contract offer marks.
 - `progress.ts`: read-only numbers for the screens (contract meter, season strip, standings). Never changes state.
 - `jerseys.ts`: kit colours, leader's jerseys, national champion kits.
+- `kitArt.ts`, `kitPen.ts`: the 15 World Tour kits drawn in detail on a cloth atlas (front, back, sleeves, legs, in cm). Shown only on `/kits.html` so far; the game still uses the flat colours in `teams.ts`. Our own names, sponsors and emblems only, never a real team's marks. Fonts are the Mac's own, so bake the atlases to images before the game uses them.
 - `panel.ts`: every Career screen as an HTML string (`careerHtml`, `seasonUpdateHtml`).
 
 Docs: [docs/CAREER_UI.md](../../docs/CAREER_UI.md) (screens and decisions), [docs/CAREER_RACING.md](../../docs/CAREER_RACING.md) (how a stage is raced).

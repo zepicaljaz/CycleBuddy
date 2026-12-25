@@ -1,0 +1,243 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { WORLD_KITS, type KitArt } from '../career/kitArt';
+import { facetNormals, KitPens } from '../career/kitPen';
+import { teamById } from '../career/teams';
+import { garment, hanger } from './kitGarment';
+import { KitRider } from './kitRider';
+
+// Dev-only page: the drawn World Tour kits on a hanger and on the game's rider. /kits.html
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+/** Crops of the reference picture, put in when the page is packed into one file. Never in the repo. */
+const refs = (window as unknown as { KIT_REFS?: string[] }).KIT_REFS ?? [];
+
+const gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+gl.setClearColor(0, 0);
+const env = new THREE.PMREMGenerator(gl).fromScene(new RoomEnvironment(), 0.04).texture;
+
+function stage(): { scene: THREE.Scene; camera: THREE.PerspectiveCamera } {
+  const scene = new THREE.Scene();
+  scene.environment = env;
+  scene.environmentIntensity = 0.36;
+  const key = new THREE.DirectionalLight(0xffffff, 1.6);
+  key.position.set(-0.7, 0.9, 1.5);
+  const rim = new THREE.DirectionalLight(0xdfe8ff, 0.9);
+  rim.position.set(1.4, 0.5, -0.8);
+  scene.add(key, rim, new THREE.HemisphereLight(0xffffff, 0x777777, 0.6));
+  return { scene, camera: new THREE.PerspectiveCamera(20, 1, 0.1, 2000) };
+}
+
+const normalCanvas = document.createElement('canvas');
+facetNormals(normalCanvas);
+const normalMap = new THREE.CanvasTexture(normalCanvas);
+normalMap.anisotropy = 4;
+
+const materials = new Map<string, THREE.Material>();
+function cloth(kit: KitArt): THREE.Material {
+  let m = materials.get(kit.team);
+  if (!m) {
+    const canvas = document.createElement('canvas');
+    kit.draw(new KitPens(canvas));
+    const map = new THREE.CanvasTexture(canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+    m = new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.78 });
+    materials.set(kit.team, m);
+  }
+  return m;
+}
+
+// Hanger view.
+const hang = stage();
+const turntable = new THREE.Group();
+const shell = garment();
+const outside = new THREE.Mesh(shell);
+const inside = new THREE.Mesh(shell, new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.95, side: THREE.BackSide }));
+turntable.add(outside, inside, hanger());
+hang.scene.add(turntable);
+
+// Rider view, built the first time a kit is opened.
+let road: ({ rider: KitRider } & ReturnType<typeof stage>) | null = null;
+function roadView(kit: KitArt) {
+  if (!road) {
+    const s = stage();
+    const rider = new KitRider(cloth(kit));
+    s.scene.add(rider.group);
+    road = { ...s, rider };
+  }
+  road.rider.dress(kit);
+  road.rider.material = cloth(kit);
+  return road;
+}
+
+interface View {
+  canvas: HTMLCanvasElement;
+  yaw: number;
+  pitch: number;
+  goal: number;
+  dirty: boolean;
+  draw(): void;
+}
+
+function present(v: View, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
+  const ratio = Math.min(2, devicePixelRatio);
+  const w = Math.max(2, Math.round(v.canvas.clientWidth * ratio));
+  const h = Math.max(2, Math.round(v.canvas.clientHeight * ratio));
+  if (v.canvas.width !== w) v.canvas.width = w;
+  if (v.canvas.height !== h) v.canvas.height = h;
+  const size = gl.getSize(new THREE.Vector2());
+  if (size.x !== w || size.y !== h) gl.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  gl.render(scene, camera);
+  const c = v.canvas.getContext('2d')!;
+  c.clearRect(0, 0, w, h);
+  c.drawImage(gl.domElement, 0, 0);
+}
+
+function hangView(canvas: HTMLCanvasElement, kit: () => KitArt): View {
+  const v: View = {
+    canvas, yaw: 0, pitch: 0, goal: 0, dirty: true,
+    draw() {
+      outside.material = cloth(kit());
+      turntable.rotation.y = v.yaw;
+      const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+      const dist = Math.max(121 / 2, 90 / 2 / aspect) / Math.tan(THREE.MathUtils.degToRad(10));
+      hang.camera.position.set(0, 16 + Math.sin(v.pitch) * dist, Math.cos(v.pitch) * dist);
+      hang.camera.lookAt(0, 16, 0);
+      present(v, hang.scene, hang.camera);
+    },
+  };
+  return v;
+}
+
+function bikeView(canvas: HTMLCanvasElement, kit: () => KitArt): View {
+  const v: View = {
+    canvas, yaw: 2.45, pitch: 0.22, goal: 2.45, dirty: true,
+    draw() {
+      const r = roadView(kit());
+      const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+      const dist = Math.max(1.72 / 2, 1.62 / 2 / aspect) / Math.tan(THREE.MathUtils.degToRad(10));
+      const p = Math.max(-0.1, v.pitch);
+      // At yaw 0 the camera looks at the rider head on; drag turns the rider like the hanger.
+      r.camera.position.set(0.04 + Math.cos(v.yaw) * Math.cos(p) * dist, 0.86 + Math.sin(p) * dist, Math.sin(v.yaw) * Math.cos(p) * dist);
+      r.camera.lookAt(0.04, 0.86, 0);
+      present(v, r.scene, r.camera);
+    },
+  };
+  return v;
+}
+
+const views: View[] = [];
+function dragging(v: View, tap?: () => void): void {
+  let from: { x: number; y: number; yaw: number; pitch: number; moved: boolean } | null = null;
+  v.canvas.addEventListener('pointerdown', (e) => {
+    from = { x: e.clientX, y: e.clientY, yaw: v.yaw, pitch: v.pitch, moved: false };
+    v.canvas.setPointerCapture(e.pointerId);
+  });
+  v.canvas.addEventListener('pointermove', (e) => {
+    if (!from) return;
+    const dx = e.clientX - from.x;
+    const dy = e.clientY - from.y;
+    if (Math.hypot(dx, dy) > 5) from.moved = true;
+    if (!from.moved) return;
+    v.yaw = v.goal = from.yaw + (dx / v.canvas.clientWidth) * 4;
+    v.pitch = Math.max(-0.5, Math.min(1.1, from.pitch + (dy / v.canvas.clientHeight) * 2));
+    wake(v);
+  });
+  const end = (e: PointerEvent) => {
+    if (from && !from.moved && e.type === 'pointerup') tap?.();
+    from = null;
+  };
+  v.canvas.addEventListener('pointerup', end);
+  v.canvas.addEventListener('pointercancel', end);
+}
+
+// Nothing is drawn unless something moved, so the page costs nothing while you look at it.
+let running = false;
+function wake(v?: View): void {
+  if (v) v.dirty = true;
+  if (running) return;
+  running = true;
+  requestAnimationFrame(tick);
+}
+function tick(): void {
+  let more = false;
+  for (const v of views) {
+    if (Math.abs(v.goal - v.yaw) > 0.002) {
+      v.yaw += (v.goal - v.yaw) * 0.2;
+      v.dirty = more = true;
+    }
+    if (v.dirty && v.canvas.offsetParent) {
+      v.dirty = false;
+      v.draw();
+    }
+  }
+  running = more;
+  if (more) requestAnimationFrame(tick);
+}
+
+const wall = $('wall');
+WORLD_KITS.forEach((kit, i) => {
+  const team = teamById(kit.team)!;
+  const el = document.createElement('button');
+  el.className = 'kit';
+  el.setAttribute('aria-label', `${team.name}, open large`);
+  const canvas = document.createElement('canvas');
+  const name = document.createElement('b');
+  name.textContent = team.name;
+  const after = document.createElement('span');
+  after.textContent = kit.modelledOn;
+  el.append(canvas, name, after);
+  wall.append(el);
+  const v = hangView(canvas, () => kit);
+  views.push(v);
+  dragging(v, () => open(i));
+  el.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') e.preventDefault(), open(i);
+  });
+});
+
+const turns = [...document.querySelectorAll<HTMLButtonElement>('#views button')];
+for (const b of turns) {
+  b.addEventListener('click', () => {
+    for (const o of turns) o.setAttribute('aria-pressed', String(o === b));
+    for (const v of views.slice(0, WORLD_KITS.length)) (v.goal = Number(b.dataset.turn)), (v.pitch = 0), (v.dirty = true);
+    wake();
+  });
+}
+
+let shown = 0;
+const dialog = $<HTMLDialogElement>('dialog');
+const big = hangView($<HTMLCanvasElement>('kitBig'), () => WORLD_KITS[shown]);
+const bike = bikeView($<HTMLCanvasElement>('bikeBig'), () => WORLD_KITS[shown]);
+views.push(big, bike);
+dragging(big);
+dragging(bike);
+function open(i: number): void {
+  shown = (i + WORLD_KITS.length) % WORLD_KITS.length;
+  const kit = WORLD_KITS[shown];
+  $('name').textContent = teamById(kit.team)!.name;
+  $('after').textContent = `Modelled on ${kit.modelledOn}`;
+  const ref = $<HTMLImageElement>('ref');
+  ref.hidden = !refs[shown];
+  if (refs[shown]) ref.src = refs[shown];
+  if (!dialog.open) dialog.showModal();
+  document.documentElement.style.overflow = 'hidden';
+  big.dirty = bike.dirty = true;
+  wake();
+}
+$('prev').addEventListener('click', () => open(shown - 1));
+$('next').addEventListener('click', () => open(shown + 1));
+$('close').addEventListener('click', () => dialog.close());
+dialog.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') open(shown - 1);
+  if (e.key === 'ArrowRight') open(shown + 1);
+});
+dialog.addEventListener('close', () => (document.documentElement.style.overflow = ''));
+addEventListener('resize', () => {
+  for (const v of views) v.dirty = true;
+  wake();
+});
+wake();
