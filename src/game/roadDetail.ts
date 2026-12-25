@@ -1,10 +1,9 @@
 // What the road pickers show on the right: one climb or one whole lap, with every part in its own
 // fixed place, so nothing moves from road to road (styles.css, "The chosen road"):
 //
-//   where it is
-//   name (up to two lines) | figures (four by two)  | the road from above
-//   description                                     |
-//   side profile                                    |
+//   where it is, name (up to two lines) | figures (four by two)
+//   description                         | the road from above
+//   side profile                        |
 //   best time, estimate, way round, colours, sources; a lap's climbs and a picture
 import { lapOrigin, REVERSE_SIDE_NAME, riddenClimbs, type Climb, type Route } from '../routes/route';
 import type { Difficulty } from '../routes/types';
