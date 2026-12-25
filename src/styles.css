@@ -1080,7 +1080,6 @@ input[type=color] { width: 100%; height: 38px; padding: 2px; cursor: pointer; }
 .race-results-main { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding: clamp(8px, 1.2vh, 14px) clamp(10px, 1.2vw, 16px) 6px; }
 .race-results.has-classes .race-results-main {
   display: grid;
-  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.7fr);
   gap: 8px 18px;
   align-items: stretch;
 }
@@ -1142,6 +1141,14 @@ input[type=color] { width: 100%; height: 38px; padding: 2px; cursor: pointer; }
 .race-results .standings tr.me td { background: rgba(255, 127, 42, 0.18); font-weight: 700; }
 .race-results .standings tr.me td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .race-results .standings td.empty { max-width: none; width: auto; white-space: normal; color: var(--label); }
+@media (min-width: 1241px) {
+  /* Four tables side by side, each with a jersey before the name: tight, so the longest names fit from 1440 px. */
+  .race-results.has-classes .race-results-main { grid-template-columns: minmax(0, 0.68fr) minmax(0, 1.84fr); }
+  .race-results.has-classes .finish-classes { grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .race-results.has-classes .standings th, .race-results.has-classes .standings td { padding-left: 6px; padding-right: 6px; }
+  .race-results.has-classes .standings .pos { width: 2.3rem; }
+  .race-results.has-classes .kit-mini { width: 34px; height: 21px; margin: -1px 5px -1px -2px; }
+}
 @media (max-width: 1240px) {
   .race-results.has-classes .race-results-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 0.4fr) minmax(0, 1fr); }
   .race-results.has-classes .race-classes { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); padding-top: 8px; }

@@ -43,23 +43,29 @@ function kitFigure(team: TeamDef): string {
 
 const MINI = new Map<string, string>();
 
+const miniImg = (src: string): string => `<img class="kit-mini" src="${src}" alt="" width="40" height="25" decoding="async">`;
+
+/** A small plain jersey in two colours, for a rider or team without a drawn kit. */
+export function plainMini(jersey: string, accent: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 22 64 40"><path d="M26 24h20l8 4 12 15-8 6-6-6v18H20V43l-6 6-8-6 12-15z" fill="${jersey}"/><path d="M20 38h32v8H20z" fill="${accent}"/></svg>`;
+  return miniImg(`data:image/svg+xml,${encodeURIComponent(svg)}`);
+}
+
 /** A small jersey beside a name in a list: the drawn one where there is one, else a plain one in the team's colours. */
-function kitMini(teamId: string | undefined): string {
+export function kitMini(teamId: string | undefined): string {
   const team = teamById(teamId ?? '');
   if (!team) return '';
   let html = MINI.get(team.id);
   if (html === undefined) {
-    const { jersey, accent } = team.kit;
     // One image per team, not one drawing per row: All riders has 1 300 of them.
-    const plain = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 22 64 40"><path d="M26 24h20l8 4 12 15-8 6-6-6v18H20V43l-6 6-8-6 12-15z" fill="${jersey}"/><path d="M20 38h32v8H20z" fill="${accent}"/></svg>`;
-    const src = FIGURES[`../assets/kits/figures/${team.id}.webp`] ?? `data:image/svg+xml,${encodeURIComponent(plain)}`;
-    html = `<img class="kit-mini" src="${src}" alt="" width="40" height="25" decoding="async">`;
+    const drawn = FIGURES[`../assets/kits/figures/${team.id}.webp`];
+    html = drawn ? miniImg(drawn) : plainMini(team.kit.jersey, team.kit.accent);
     MINI.set(team.id, html);
   }
   return html;
 }
 
-const teamIdByName = (name: string): string | undefined => TEAMS.find((team) => team.name === name)?.id;
+export const teamIdByName = (name: string): string | undefined => TEAMS.find((team) => team.name === name)?.id;
 
 function stars(count: number): string {
   const on = '★'.repeat(count);
