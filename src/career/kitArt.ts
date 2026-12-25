@@ -10,9 +10,7 @@ export interface KitArt {
   /** Team id in teams.ts. */
   team: string;
   /** The jersey it was modelled on. For the preview only, never shown in the game. */
-  modelledOn?: string;
-  /** What our own design shows, for a kit with no model. For the preview only. */
-  idea?: string;
+  modelledOn: string;
   draw(k: KitPens): void;
 }
 

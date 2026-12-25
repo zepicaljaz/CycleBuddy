@@ -195,7 +195,7 @@ WORLD_KITS.forEach((kit, i) => {
   const name = document.createElement('b');
   name.textContent = team.name;
   const after = document.createElement('span');
-  after.textContent = kit.modelledOn ?? 'New design';
+  after.textContent = kit.modelledOn;
   el.append(canvas, name, after);
   wall.append(el);
   const v = hangView(canvas, () => kit);
@@ -226,9 +226,9 @@ function open(i: number): void {
   shown = (i + WORLD_KITS.length) % WORLD_KITS.length;
   const kit = WORLD_KITS[shown];
   $('name').textContent = teamById(kit.team)!.name;
-  $('after').textContent = kit.idea ?? `Modelled on ${kit.modelledOn}`;
+  $('after').textContent = `Modelled on ${kit.modelledOn}`;
   const ref = $<HTMLImageElement>('ref');
-  const crop = refs[shown - OWN_KITS.length];
+  const crop = refs[shown];
   ref.hidden = !crop;
   if (crop) ref.src = crop;
   if (!dialog.open) dialog.showModal();
