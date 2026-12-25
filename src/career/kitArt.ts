@@ -10,60 +10,62 @@ export interface KitArt {
   /** Team id in teams.ts. */
   team: string;
   /** The jersey it was modelled on. For the preview only, never shown in the game. */
-  modelledOn: string;
+  modelledOn?: string;
+  /** What our own design shows, for a kit with no model. For the preview only. */
+  idea?: string;
   draw(k: KitPens): void;
 }
 
-type Pt = [number, number];
+export type Pt = [number, number];
 /** A point measured on the reference picture (420 px wide crop of one kit) in front-view cm. */
 const P = (px: number, py: number): Pt => [(px - 210) / 5.7, 2 + (py - 38) / 5.75];
 const at = (...pts: [number, number][]): Pt[] => pts.map(([x, y]) => P(x, y));
 
-const HEAVY: WordStyle = { font: '"Avenir Next"', weight: 900 };
-const NARROW: WordStyle = { font: '"Avenir Next Condensed"', weight: 800 };
-const SLAB: WordStyle = { font: 'Rockwell', weight: 700 };
-const GEO: WordStyle = { font: 'Futura', weight: 700 };
+export const HEAVY: WordStyle = { font: '"Avenir Next"', weight: 900 };
+export const NARROW: WordStyle = { font: '"Avenir Next Condensed"', weight: 800 };
+export const SLAB: WordStyle = { font: 'Rockwell', weight: 700 };
+export const GEO: WordStyle = { font: 'Futura', weight: 700 };
 
 const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
-function mix(a: string, b: string, t: number): string {
+export function mix(a: string, b: string, t: number): string {
   const k = Math.max(0, Math.min(1, t));
   const A = hex(a);
   const B = hex(b);
   return `#${A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('')}`;
 }
-function ramp(stops: [number, string][], t: number): string {
+export function ramp(stops: [number, string][], t: number): string {
   for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) return mix(stops[i - 1][1], stops[i][1], (t - stops[i - 1][0]) / (stops[i][0] - stops[i - 1][0]));
   return stops[stops.length - 1][1];
 }
 
 /** Zip down the front, and the hem's shadow where the jersey ends over the shorts. */
-function zip(k: KitPens, color: string, teeth = 'rgba(0,0,0,.35)'): void {
+export function zip(k: KitPens, color: string, teeth = 'rgba(0,0,0,.35)'): void {
   for (const pen of k.body) pen.band('rgba(0,0,0,.16)', 60.4, 60.7).band('rgba(0,0,0,.3)', 61.5, 63);
   for (const leg of k.legs) leg.band('rgba(0,0,0,.22)', -1, 2.6);
   k.front.line(color, 0.55, [[0, 2], [0, 62.2]]).line(teeth, 0.14, [[0, 2], [0, 62.2]]);
 }
 
 /** Three back pockets: the hem fold, two seams and the openings. */
-function pockets(k: KitPens, color = 'rgba(0,0,0,.28)'): void {
+export function pockets(k: KitPens, color = 'rgba(0,0,0,.28)'): void {
   k.back.line(color, 0.28, [[-17, 44.5], [-6, 43.4], [6, 43.4], [17, 44.5]]);
   for (const x of [-6, 6]) k.back.line(color, 0.22, [[x, 43.4], [x, 61]]);
   k.back.line(color, 0.22, [[-17, 44.5], [-17, 61]]).line(color, 0.22, [[17, 44.5], [17, 61]]);
 }
 
 /** Words up both side seams of the jersey, readable on a rider who leans forward. */
-function seamText(k: KitPens, text: string, color: string, size: number, from: number, o: WordStyle = {}): void {
+export function seamText(k: KitPens, text: string, color: string, size: number, from: number, o: WordStyle = {}): void {
   const s = seamAt(from) - 2.4;
   k.front.word(text, -s, from, size, color, { ...NARROW, rot: -Math.PI / 2, ...o });
   k.front.word(text, s, from, size, color, { ...NARROW, rot: Math.PI / 2, ...o });
 }
 
 /** A word along the outside of a thigh, from hip to knee on the right leg so it reads on the bike. */
-function thigh(pen: Pen, text: string, color: string, size: number, v: number, s = 1.5, o: WordStyle = {}): void {
+export function thigh(pen: Pen, text: string, color: string, size: number, v: number, s = 1.5, o: WordStyle = {}): void {
   pen.word(text, s, v, size, color, { ...HEAVY, rot: (pen.region.flip ? -1 : 1) * (Math.PI / 2), ...o });
 }
 
 /** Hem band on a leg or sleeve, measured up from the hem. */
-const hem = (pen: Pen, color: string, height: number, up = 0) => {
+export const hem = (pen: Pen, color: string, height: number, up = 0) => {
   const end = pen.region === ATLAS.legL || pen.region === ATLAS.legR ? 43 : 29.5;
   pen.band(color, end - up - height, end - up + (up ? 0 : 4));
 };
@@ -73,17 +75,17 @@ function pad(k: KitPens, color: string): void {
   for (const leg of k.legs) leg.poly(color, [[40, -2], [15, -2], [14, 7], [17, 18], [22, 25], [40, 27]]);
 }
 
-const seat = (k: KitPens) => {
+export const seat = (k: KitPens) => {
   for (const leg of k.legs) leg.poly('rgba(0,0,0,.28)', [[40, 11], [23, 12], [20.5, 17], [23.5, 21.5], [40, 23]]);
 };
 
-const circle = (c: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) => {
+export const circle = (c: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) => {
   c.fillStyle = color;
   c.beginPath();
   c.arc(x, y, r, 0, Math.PI * 2);
   c.fill();
 };
-const shape = (c: CanvasRenderingContext2D, color: string, pts: Pt[]) => {
+export const shape = (c: CanvasRenderingContext2D, color: string, pts: Pt[]) => {
   c.fillStyle = color;
   c.beginPath();
   pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));

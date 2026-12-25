@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { WORLD_KITS, type KitArt } from '../career/kitArt';
+import { WORLD_KITS as MODELLED, type KitArt } from '../career/kitArt';
+import { OWN_KITS } from '../career/kitArtOwn';
 import { facetNormals, KitPens } from '../career/kitPen';
 import { teamById } from '../career/teams';
 import { KIT_SIZE } from '../world/kitTextures';
@@ -8,6 +9,9 @@ import { garment, hanger } from './kitGarment';
 import { KitRider } from './kitRider';
 
 // Dev-only page: the drawn World Tour kits on a hanger and on the game's rider. /kits.html
+
+/** Our own designs first, then the ones modelled on a reference. */
+const WORLD_KITS = [...OWN_KITS, ...MODELLED];
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** Crops of the reference picture, put in when the page is packed into one file. Never in the repo. */
@@ -191,7 +195,7 @@ WORLD_KITS.forEach((kit, i) => {
   const name = document.createElement('b');
   name.textContent = team.name;
   const after = document.createElement('span');
-  after.textContent = kit.modelledOn;
+  after.textContent = kit.modelledOn ?? 'New design';
   el.append(canvas, name, after);
   wall.append(el);
   const v = hangView(canvas, () => kit);
@@ -222,10 +226,11 @@ function open(i: number): void {
   shown = (i + WORLD_KITS.length) % WORLD_KITS.length;
   const kit = WORLD_KITS[shown];
   $('name').textContent = teamById(kit.team)!.name;
-  $('after').textContent = `Modelled on ${kit.modelledOn}`;
+  $('after').textContent = kit.idea ?? `Modelled on ${kit.modelledOn}`;
   const ref = $<HTMLImageElement>('ref');
-  ref.hidden = !refs[shown];
-  if (refs[shown]) ref.src = refs[shown];
+  const crop = refs[shown - OWN_KITS.length];
+  ref.hidden = !crop;
+  if (crop) ref.src = crop;
   if (!dialog.open) dialog.showModal();
   document.documentElement.style.overflow = 'hidden';
   big.dirty = bike.dirty = true;
