@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { WORLD_KITS as MODELLED, type KitArt } from '../career/kitArt';
-import { OWN_KITS } from '../career/kitArtOwn';
+import { WORLD_KITS as FIRST_KITS, type KitArt } from '../career/kitArt';
+import { MORE_KITS } from '../career/kitArtMore';
 import { facetNormals, KitPens } from '../career/kitPen';
 import { teamById } from '../career/teams';
 import { KIT_SIZE } from '../world/kitTextures';
@@ -10,8 +10,7 @@ import { KitRider } from './kitRider';
 
 // Dev-only page: the drawn World Tour kits on a hanger and on the game's rider. /kits.html
 
-/** Our own designs first, then the ones modelled on a reference. */
-const WORLD_KITS = [...OWN_KITS, ...MODELLED];
+const WORLD_KITS = [...MORE_KITS, ...FIRST_KITS];
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** Crops of the reference picture, put in when the page is packed into one file. Never in the repo. */

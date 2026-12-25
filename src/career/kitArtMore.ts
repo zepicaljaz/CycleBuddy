@@ -2,7 +2,7 @@ import { circle, GEO, HEAVY, hem, type KitArt, mix, NARROW, pockets, type Pt, se
 import type { Pen, WordStyle } from './kitPen';
 
 /*
- * The seven World Tour kits that were not on the first reference picture. Same rule as kitArt.ts:
+ * Seven more World Tour kits (the other fifteen: kitArt.ts). Same rule as there:
  * the layout and colours that make the real jersey readable from a distance, on our own team
  * with our own name, sponsors and emblem. No real marks.
  */
@@ -208,7 +208,7 @@ function thighs(pen: Pen, first: string, second: string, color: string, o: WordS
   thigh(pen, second, color, 4.4, 25.6, -1.2, { ...o, fit: 16 });
 }
 
-export const OWN_KITS: KitArt[] = [
+export const MORE_KITS: KitArt[] = [
   {
     team: 'northfuel',
     modelledOn: 'Uno-X Mobility',

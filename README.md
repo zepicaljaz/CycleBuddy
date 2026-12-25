@@ -53,7 +53,7 @@ npm start               # production server (after a build)
 | URL | Shows |
 |---|---|
 | `/play?perf` | fps, frame and CPU time, draw calls, triangles, render resolution, memory |
-| `/kits.html` | The 15 drawn World Tour kits, on a hanger and on the game's rider |
+| `/kits.html` | The 22 drawn World Tour kits, on a hanger and on the game's rider |
 | `/preview.html?scene=kits` | The same kits as the game draws them, from the baked images: `&team=hive` one team, `&lod=1` or `2` the far models |
 | `/preview.html?scene=riders` | Models up close (riders, bikes, cars, buildings…) |
 | `/preview.html?scene=world&route=alpine&s=800` | A whole world with a small group at road position `s` (metres). `window.preview.goto(s)` moves it |

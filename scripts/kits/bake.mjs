@@ -1,4 +1,4 @@
-// Bakes the drawn team kits (src/career/kitArt.ts) to the images the game loads.
+// Bakes the drawn team kits (src/career/kitArt.ts, kitArtMore.ts) to the images the game loads.
 //
 //   node scripts/kits/bake.mjs      then open the address it prints, on a Mac
 //

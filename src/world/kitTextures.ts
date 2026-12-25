@@ -5,7 +5,7 @@ import { bent } from './riderHips';
 
 /*
  * The drawn team kits on the riders. Each kit is one image (src/assets/kits/<team>.webp, baked
- * from src/career/kitArt.ts by scripts/kits/bake.mjs), and all of them sit in one texture array,
+ * from src/career/kitArt.ts and kitArtMore.ts by scripts/kits/bake.mjs), and all of them sit in one texture array,
  * so riders of every team are drawn in one call: the instance's `kit` tint holds the layer.
  * Nothing is fetched or put on the GPU until a rider wears a kit, and it is freed when none does.
  */
@@ -109,7 +109,7 @@ export function uploadKits(renderer: THREE.WebGLRenderer): void {
   version++;
 }
 
-/** Nobody wears a kit any more: gives the memory back (about 90 MB with every team). */
+/** Nobody wears a kit any more: gives the memory back (about 140 MB, whatever the number of teams in the race). */
 export function freeKits(): void {
   loading.clear();
   for (const w of waiting) w.image.close();

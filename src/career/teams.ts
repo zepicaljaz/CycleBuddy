@@ -115,9 +115,10 @@ export function teamsIn(division: Division): TeamDef[] {
   return TEAMS.filter((t) => t.division === division);
 }
 
-/** Teams whose jersey is drawn (kitArt.ts). On the road the drawing covers the jersey, stripe and shorts colours above. */
+/** Teams whose jersey is drawn (kitArt.ts, kitArtMore.ts): all of the World Tour. On the road the drawing covers the jersey, stripe and shorts colours above. */
 export const DRAWN_KITS: ReadonlySet<string> = new Set([
   'atlas', 'hive', 'bullion', 'marine', 'crimson', 'pinkedu', 'astera', 'movara', 'ivory', 'jayline', 'grenat', 'loire', 'cobalt', 'pearl', 'lottosun',
+  'northfuel', 'goldhour', 'creditrouge', 'nordicjet', 'iberiasun', 'alpinepost', 'dutchwind',
 ]);
 
 export function teamKit(team: TeamDef, skin = '#e0b48f'): RiderColors {

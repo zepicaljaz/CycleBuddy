@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD_KITS } from '../career/kitArt';
+import { MORE_KITS } from '../career/kitArtMore';
 import { nationColors, paintKits, type Paintable } from '../career/jerseys';
 import { DRAWN_KITS, TEAMS, teamById, teamKit } from '../career/teams';
 import type { Detail } from './geometry';
@@ -16,7 +17,7 @@ const panelOf = (u: number, v: number) =>
 describe('drawn team kits', () => {
   it('has a drawing, a baked cloth and a picture for the same teams', () => {
     const drawn = [...DRAWN_KITS].sort();
-    expect(WORLD_KITS.map((k) => k.team).sort()).toEqual(drawn);
+    expect([...WORLD_KITS, ...MORE_KITS].map((k) => k.team).sort()).toEqual(drawn);
     expect([...KIT_IDS]).toEqual(drawn);
     expect(FIGURES.sort()).toEqual(drawn);
     for (const team of TEAMS) expect(teamKit(team).kit).toBe(DRAWN_KITS.has(team.id) ? team.id : undefined);
