@@ -48,6 +48,7 @@ function kitKey(profile: Profile): string {
       skin: colors.skin,
       bike: colors.bike,
       wheelBrand: colors.wheelBrand ?? colors.bike,
+      kit: colors.kit ?? null,
     },
     coins: profile.coins,
     ownedFrames: [...profile.ownedFrames].sort(),

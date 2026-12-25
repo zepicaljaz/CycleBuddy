@@ -1,9 +1,7 @@
 import * as THREE from 'three';
-import type { KitArt } from '../career/kitArt';
-import { teamById, teamKit } from '../career/teams';
 import { HIP, LEG_Z } from '../world/riderBody';
 import { buildKitJersey, buildKitShorts } from '../world/riderCloth';
-import { RiderRenderer, type RiderPose } from '../world/riders';
+import { DEFAULT_COLORS, RiderRenderer, type RiderColors, type RiderPose } from '../world/riders';
 import { setSkyLight } from '../world/skyLight';
 
 /*
@@ -35,7 +33,7 @@ function bentShorts(turn: [THREE.Quaternion, THREE.Quaternion]): THREE.BufferGeo
 
 type Lod = Record<'jersey' | 'shorts', { model: { meshes: { mesh: THREE.InstancedMesh; tint?: string }[] } }>;
 
-/** One rider and bike per team, sharing the cloth meshes. */
+/** One rider and bike, dressed in one kit after the other. */
 export class KitRider {
   readonly group = new THREE.Group();
   private readonly renderer = new RiderRenderer(1);
@@ -43,7 +41,7 @@ export class KitRider {
 
   constructor(material: THREE.Material) {
     setSkyLight((d, out) => out.setScalar(0.62 + 0.3 * d.y), 1);
-    this.dress({ team: 'hive' });
+    this.dress(DEFAULT_COLORS);
     const lod = (this.renderer as unknown as { lods: Lod[] }).lods[0];
     const hidden = new THREE.MeshBasicMaterial({ visible: false });
     for (const layer of [lod.jersey, lod.shorts]) for (const m of layer.model.meshes) m.mesh.material = hidden;
@@ -56,9 +54,9 @@ export class KitRider {
     this.group.add(this.renderer.group, ...this.cloth);
   }
 
-  dress(kit: Pick<KitArt, 'team'>): void {
+  dress(colors: RiderColors): void {
     // Without `kit`, so the plain cloth is there to take the pose from; it is hidden under the drawn one.
-    this.renderer.setColors([{ ...teamKit(teamById(kit.team)!), kit: undefined }]);
+    this.renderer.setColors([{ ...colors, kit: undefined }]);
     const pose: RiderPose = { x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0, crank: Math.PI, wheel: 0.3, effort: 0, visible: true };
     this.renderer.update([pose], new THREE.Vector3(1, 1, 1));
   }

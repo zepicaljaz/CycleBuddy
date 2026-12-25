@@ -96,7 +96,7 @@ export const HELP_SECTIONS: HelpSection[] = [
 </ul>
 
 <h3>Garage</h3>
-<p>Customise the colours of your jersey, shorts, helmet, bike frame, wheels and shoes. Your look is saved in your profile.</p>
+<p>Choose one of ten drawn jerseys, or customise the colours of your jersey, shorts, helmet, bike frame, wheels and shoes. You wear your own jersey in every mode except Career, where you ride in your team's. Your look is saved in your profile.</p>
 <p>Every full kilometre earns 1 Coin. Coins are spent in Equipment, and a frame is bought separately from its wheels. The balance is shown there. Coins, the bikes you have bought, and the kit you have equipped are saved with your account, so they are there when you sign in on another computer.</p>
 `,
   },

@@ -1,16 +1,33 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { WORLD_KITS as FIRST_KITS, type KitArt } from '../career/kitArt';
+import { WORLD_KITS } from '../career/kitArt';
 import { MORE_KITS } from '../career/kitArtMore';
 import { facetNormals, KitPens } from '../career/kitPen';
-import { teamById } from '../career/teams';
+import { teamById, teamKit } from '../career/teams';
+import { NATURE_KITS } from '../game/playerKitArt';
+import { PATTERN_KITS } from '../game/playerKitArtMore';
+import { PLAYER_KITS, wearPlayerKit } from '../game/playerKits';
 import { KIT_SIZE } from '../world/kitTextures';
+import { DEFAULT_COLORS, type RiderColors } from '../world/riders';
 import { garment, hanger } from './kitGarment';
 import { KitRider } from './kitRider';
 
-// Dev-only page: the drawn World Tour kits on a hanger and on the game's rider. /kits.html
+// Dev-only page: the drawn kits on a hanger and on the game's rider.
+// /kits.html the 22 World Tour teams, /kits.html?own the player's own ten.
 
-const WORLD_KITS = [...MORE_KITS, ...FIRST_KITS];
+interface Shown {
+  id: string;
+  name: string;
+  /** Under the name: the jersey it was modelled on, or who sponsors it. */
+  after: string;
+  colors: RiderColors;
+  draw(k: KitPens): void;
+}
+const own = new URLSearchParams(location.search).has('own');
+const OWN_ART = [...NATURE_KITS, ...PATTERN_KITS];
+const KITS: Shown[] = own
+  ? PLAYER_KITS.map((k) => ({ id: k.id, name: k.name, after: k.sponsors, colors: wearPlayerKit(DEFAULT_COLORS, k.id), draw: OWN_ART.find((a) => a.id === k.id)!.draw }))
+  : [...MORE_KITS, ...WORLD_KITS].map((k) => ({ id: k.team, name: teamById(k.team)!.name, after: k.modelledOn, colors: teamKit(teamById(k.team)!), draw: k.draw }));
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 /** Crops of the reference picture, put in when the page is packed into one file. Never in the repo. */
@@ -39,8 +56,8 @@ normalMap.anisotropy = 4;
 normalMap.flipY = false;
 
 const materials = new Map<string, THREE.Material>();
-function cloth(kit: KitArt): THREE.Material {
-  let m = materials.get(kit.team);
+function cloth(kit: Shown): THREE.Material {
+  let m = materials.get(kit.id);
   if (!m) {
     const canvas = document.createElement('canvas');
     kit.draw(new KitPens(canvas));
@@ -49,7 +66,7 @@ function cloth(kit: KitArt): THREE.Material {
     map.anisotropy = 8;
     map.flipY = false;
     m = new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.78, normalScale: new THREE.Vector2(1, -1) });
-    materials.set(kit.team, m);
+    materials.set(kit.id, m);
   }
   return m;
 }
@@ -65,14 +82,14 @@ hang.scene.add(turntable);
 
 // Rider view, built the first time a kit is opened.
 let road: ({ rider: KitRider } & ReturnType<typeof stage>) | null = null;
-function roadView(kit: KitArt) {
+function roadView(kit: Shown) {
   if (!road) {
     const s = stage();
     const rider = new KitRider(cloth(kit));
     s.scene.add(rider.group);
     road = { ...s, rider };
   }
-  road.rider.dress(kit);
+  road.rider.dress(kit.colors);
   road.rider.material = cloth(kit);
   return road;
 }
@@ -102,7 +119,7 @@ function present(v: View, scene: THREE.Scene, camera: THREE.PerspectiveCamera): 
   c.drawImage(gl.domElement, 0, 0);
 }
 
-function hangView(canvas: HTMLCanvasElement, kit: () => KitArt): View {
+function hangView(canvas: HTMLCanvasElement, kit: () => Shown): View {
   const v: View = {
     canvas, yaw: 0, pitch: 0, goal: 0, dirty: true,
     draw() {
@@ -118,7 +135,7 @@ function hangView(canvas: HTMLCanvasElement, kit: () => KitArt): View {
   return v;
 }
 
-function bikeView(canvas: HTMLCanvasElement, kit: () => KitArt): View {
+function bikeView(canvas: HTMLCanvasElement, kit: () => Shown): View {
   const v: View = {
     canvas, yaw: 2.45, pitch: 0.22, goal: 2.45, dirty: true,
     draw() {
@@ -184,17 +201,17 @@ function tick(): void {
   if (more) requestAnimationFrame(tick);
 }
 
+if (own) document.title = document.querySelector('h1')!.textContent = 'Your jerseys';
 const wall = $('wall');
-WORLD_KITS.forEach((kit, i) => {
-  const team = teamById(kit.team)!;
+KITS.forEach((kit, i) => {
   const el = document.createElement('button');
   el.className = 'kit';
-  el.setAttribute('aria-label', `${team.name}, open large`);
+  el.setAttribute('aria-label', `${kit.name}, open large`);
   const canvas = document.createElement('canvas');
   const name = document.createElement('b');
-  name.textContent = team.name;
+  name.textContent = kit.name;
   const after = document.createElement('span');
-  after.textContent = kit.modelledOn;
+  after.textContent = kit.after;
   el.append(canvas, name, after);
   wall.append(el);
   const v = hangView(canvas, () => kit);
@@ -209,23 +226,23 @@ const turns = [...document.querySelectorAll<HTMLButtonElement>('#views button')]
 for (const b of turns) {
   b.addEventListener('click', () => {
     for (const o of turns) o.setAttribute('aria-pressed', String(o === b));
-    for (const v of views.slice(0, WORLD_KITS.length)) (v.goal = Number(b.dataset.turn)), (v.pitch = 0), (v.dirty = true);
+    for (const v of views.slice(0, KITS.length)) (v.goal = Number(b.dataset.turn)), (v.pitch = 0), (v.dirty = true);
     wake();
   });
 }
 
 let shown = 0;
 const dialog = $<HTMLDialogElement>('dialog');
-const big = hangView($<HTMLCanvasElement>('kitBig'), () => WORLD_KITS[shown]);
-const bike = bikeView($<HTMLCanvasElement>('bikeBig'), () => WORLD_KITS[shown]);
+const big = hangView($<HTMLCanvasElement>('kitBig'), () => KITS[shown]);
+const bike = bikeView($<HTMLCanvasElement>('bikeBig'), () => KITS[shown]);
 views.push(big, bike);
 dragging(big);
 dragging(bike);
 function open(i: number): void {
-  shown = (i + WORLD_KITS.length) % WORLD_KITS.length;
-  const kit = WORLD_KITS[shown];
-  $('name').textContent = teamById(kit.team)!.name;
-  $('after').textContent = `Modelled on ${kit.modelledOn}`;
+  shown = (i + KITS.length) % KITS.length;
+  const kit = KITS[shown];
+  $('name').textContent = kit.name;
+  $('after').textContent = own ? kit.after : `Modelled on ${kit.after}`;
   const ref = $<HTMLImageElement>('ref');
   const crop = refs[shown];
   ref.hidden = !crop;
@@ -259,15 +276,17 @@ async function bake(): Promise<void> {
     ctx.drawImage(from, 0, 0, w, h);
     return c;
   };
+  // The team kits and the player's own go to their own folders; the light they share goes with the teams'.
+  const dir = own ? 'own/' : '';
   // Quality 1 is lossless: blocks in the normals would show as dents in the cloth.
-  await send('facets', smaller(normalCanvas, KIT_SIZE.w, KIT_SIZE.h), 1);
+  if (!own) await send('facets', smaller(normalCanvas, KIT_SIZE.w, KIT_SIZE.h), 1);
   const figure = document.createElement('canvas');
   figure.style.cssText = 'position:fixed;left:0;top:0;width:216px;height:288px';
   document.body.append(figure);
-  for (const kit of WORLD_KITS) {
+  for (const kit of KITS) {
     const canvas = document.createElement('canvas');
     kit.draw(new KitPens(canvas));
-    await send(kit.team, smaller(canvas, KIT_SIZE.w, KIT_SIZE.h), 0.94);
+    await send(dir + kit.id, smaller(canvas, KIT_SIZE.w, KIT_SIZE.h), 0.94);
     turntable.children[2].visible = false;
     outside.material = cloth(kit);
     turntable.rotation.y = 0;
@@ -277,7 +296,7 @@ async function bake(): Promise<void> {
     hang.camera.lookAt(0, 10.5, 0);
     present({ canvas: figure } as View, hang.scene, hang.camera);
     turntable.children[2].visible = true;
-    await send(`figures/${kit.team}`, figure, 0.92);
+    await send(`${dir}figures/${kit.id}`, figure, 0.92);
   }
   figure.remove();
   document.title = 'Baked';

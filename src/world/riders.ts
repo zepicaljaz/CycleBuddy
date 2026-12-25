@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { InstancedModel, markRange, prepare } from './batch';
 import { BB, BRANDS, brandAtlas, brandSpec, buildBike, crankModel, CRANK, decalColor, FRONT_AXLE, REAR_AXLE, type BikeBrand } from './bikes';
-import { freeKits, kitLayer, kitMaterials, kitVersion, loadKits } from './kitTextures';
+import { kitLayer, kitMaterials, kitVersion, wearKits } from './kitTextures';
 import { ANKLE, buildBody, FOOT_Z, HIP, LEG_Z, SHIN, THIGH } from './riderBody';
 import { buildKitJersey, buildKitShorts } from './riderCloth';
 import { buildHips, hipMaterials, HipPose, THIGH_REST } from './riderHips';
@@ -15,7 +15,7 @@ export interface RiderColors {
   wheels: string;
   shoes: string;
   skin: string;
-  /** Drawn team kit (a team id, kitTextures.ts) over jersey, stripe and shorts. Those stay as the colours until it has loaded. */
+  /** Drawn kit (a team id, or one of the player's own in game/playerKits.ts) over jersey, stripe and shorts. Those stay as the colours until it has loaded. */
   kit?: string;
   /** Mountains jersey dots. Absent on every other kit. */
   polka?: string;
@@ -359,8 +359,7 @@ export class RiderRenderer {
   setColors(list: RiderColors[]): void {
     this.colors = list.slice(0, this.capacity);
     this.count = this.colors.length;
-    if (this.colors.some((c) => c.kit)) void loadKits(this.colors.map((c) => c.kit));
-    else freeKits();
+    wearKits(this.colors.map((c) => c.kit));
     this.dress();
   }
 

@@ -26,6 +26,7 @@ import { fetchAccountProfile, mergeAccountProfile, pushAccountProfile, riderReco
 import { coinWord, coinsForDistance, settleEquipment, shopCost, takeFromShop, wheelLabel, type ShopKind } from './coins';
 import { Graphics, QUALITY, type GraphicsQuality } from '../world/graphics';
 import { KIT_IDS, loadKits } from '../world/kitTextures';
+import { jerseyNote, paintColors, playerKitPicture, playerKitsHtml, takeOffPlayerKit, wearPlayerKit } from './playerKits';
 import { DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/riders';
 import type { RoadWriting } from '../world/climbs';
 import { CAMERA_LABEL, RIDE_CAMERAS, World, type CameraMode } from '../world/world';
@@ -45,7 +46,7 @@ import { RideSession, type SessionMode } from './session';
 import { careerRoadsReady, ensureCareerRoads, formatDate, raceById, raceDays, stageRoute, stageWindow } from '../career/calendar';
 import { startMateCount } from '../career/squad';
 import { teamCode } from '../career/teams';
-import { calendarChipClass, careerHtml, kitMini, plainMini, seasonUpdateHtml, teamIdByName } from '../career/panel';
+import { calendarChipClass, careerHtml, kitMini, miniImg, plainMini, seasonUpdateHtml, teamIdByName } from '../career/panel';
 import type { SeasonUpdate } from '../career/progress';
 import { Career, stagePrimes, type CareerLaunch } from '../career/season';
 import type { RaceClassifications, StageResultRow } from '../career/season';
@@ -367,6 +368,8 @@ export class App {
   private careerSeason: SeasonUpdate | null = null;
   private careerListening = false;
   private garagePose: RiderPose = { x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0, crank: 0, wheel: 0, effort: 0, visible: true };
+  /** The look from before a drawn jersey went on, for taking it off again. */
+  private plainLook: RiderColors | null = null;
   /** Part the rider is looking at in Equipment. It is not owned until they buy it. */
   private shopFocus: { kind: ShopKind; id: BikeBrand } | null = null;
   private shopPreview: { frame: BikeBrand | null; wheels: BikeBrand | null } = { frame: null, wheels: null };
@@ -2296,6 +2299,8 @@ export class App {
     return `
       ${this.header('Equipment', 'Make the rider yours. Changes show live on the bike.')}
       <div class="panel-body">
+        <h3>Jerseys</h3>
+        ${playerKitsHtml(c.kit)}
         <div class="coin-balance"><b>${this.profile.coins}</b><span>Coins</span></div>
         <p class="muted small">One Coin for every full kilometre. Choose a frame or a wheelset to see it on the bike. Buy confirms before the Coins are spent.</p>
         <h3>Frame</h3>
@@ -2324,11 +2329,38 @@ export class App {
     this.paintBike();
   }
 
+  /** Brings the colour fields and the row of jerseys in line with the look. */
+  private syncLook() {
+    const colors = this.profile.colors;
+    $$<HTMLInputElement>('[data-color]', this.panel).forEach((input) => {
+      const value = colors[input.dataset.color as keyof RiderColors];
+      if (typeof value === 'string' && input.value !== value) input.value = value;
+    });
+    $$('[data-jersey]', this.panel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.jersey === colors.kit)));
+    $('#jersey-note', this.panel).textContent = jerseyNote(colors.kit);
+  }
+
   private bindGarage() {
     $$<HTMLInputElement>('[data-color]', this.panel).forEach((input) =>
       input.addEventListener('input', () => {
-        this.profile.colors = { ...this.profile.colors, [input.dataset.color!]: input.value };
+        this.profile.colors = paintColors(this.profile.colors, { [input.dataset.color!]: input.value });
         this.paintBike();
+        this.syncLook();
+      }),
+    );
+    $$('[data-jersey]', this.panel).forEach((b) =>
+      b.addEventListener('click', () => {
+        const id = b.dataset.jersey!;
+        const now = this.profile.colors;
+        if (!now.kit) this.plainLook = now;
+        const off = now.kit === id;
+        this.profile.colors = off ? takeOffPlayerKit(now, this.plainLook) : wearPlayerKit(now, id);
+        this.syncLook();
+        if (off) this.paintBike();
+        // The old jersey stays on until the new one can be drawn. A ride that started meanwhile has its own riders.
+        else void loadKits([id]).then(() => {
+          if (this.profile.colors.kit === id && !this.session) this.paintBike();
+        });
       }),
     );
     $$('[data-shop]', this.panel).forEach((b) =>
@@ -2360,15 +2392,12 @@ export class App {
         const id = b.dataset.preset!;
         if (id === 'random') {
           const rnd = () => `#${Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0')}`;
-          this.profile.colors = { ...this.profile.colors, jersey: rnd(), jerseyAccent: rnd(), shorts: '#1b1f27', helmet: rnd(), frame: rnd(), shoes: rnd() };
+          this.profile.colors = paintColors(this.profile.colors, { jersey: rnd(), jerseyAccent: rnd(), shorts: '#1b1f27', helmet: rnd(), frame: rnd(), shoes: rnd() });
         } else {
-          this.profile.colors = { ...this.profile.colors, ...KIT_PRESETS[Number(id)].colors };
+          this.profile.colors = paintColors(this.profile.colors, KIT_PRESETS[Number(id)].colors);
         }
         this.paintBike();
-        $$<HTMLInputElement>('[data-color]', this.panel).forEach((input) => {
-          const value = this.profile.colors[input.dataset.color as keyof RiderColors];
-          if (typeof value === 'string') input.value = value;
-        });
+        this.syncLook();
       }),
     );
     $('#save-garage', this.panel).addEventListener('click', async () => {
@@ -3714,8 +3743,9 @@ export class App {
           const name = r.isPlayer ? (this.profile.name || r.name) : r.name;
           const teamId = r.isPlayer ? myTeam : r.road?.teamId ?? teamIdByName(r.team);
           const mate = !!myTeam && !r.isPlayer && teamId === myTeam;
-          // Outside a career you have no team: your own colours.
-          const kit = kitMini(teamId) || plainMini(r.colors.jersey, r.colors.jerseyAccent);
+          // Outside a career you have no team: your own jersey or colours.
+          const own = playerKitPicture(r.colors.kit);
+          const kit = own ? miniImg(own) : kitMini(teamId) || plainMini(r.colors.jersey, r.colors.jerseyAccent);
           return `<tr class="${r === s.player ? 'me' : mate ? 'teammate' : ''}"><td class="pos">${i + 1}</td><td class="rider" title="${esc(name)}">${kit}${esc(name)}</td><td>${esc(side)}</td><td class="num">${time}</td><td class="num">${gap}</td></tr>`;
         })
         .join('');

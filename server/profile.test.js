@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { PLAYER_KITS } from '../src/game/playerKits';
 import { DEFAULT_COLORS } from '../src/world/riders';
 import { cleanProfile, mergeProfiles } from './profile.js';
 
@@ -29,6 +30,14 @@ describe('account profile record', () => {
     expect(saved.colors.wheelBrand).toBe('nordvik');
     expect(saved.ownedFrames).toEqual(['montvar', 'corsano']);
     expect(saved.name).toBe('Aljaz');
+  });
+
+  it('keeps every drawn jersey the game has, and drops an unknown one', () => {
+    const wearing = (kit) => cleanProfile(body({ colors: { ...body().colors, kit } })).colors;
+    for (const { id } of PLAYER_KITS) expect(wearing(id).kit).toBe(id);
+    expect(wearing('hive')).not.toHaveProperty('kit');
+    expect(wearing(undefined)).not.toHaveProperty('kit');
+    expect(mergeProfiles(cleanProfile(body()), body({ coins: 20, colors: { ...body().colors, kit: 'koi' } })).colors.kit).toBe('koi');
   });
 
   it('keeps an optional height and stores a missing or impossible one as unset', () => {

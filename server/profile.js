@@ -5,6 +5,8 @@ const TIMES = ['morning', 'noon', 'golden', 'overcast'];
 const CAMERAS = ['chase', 'close', 'aerial', 'heli', 'first'];
 const MAPS = ['ahead', 'wide', 'loop'];
 const PAINT = ['jersey', 'jerseyAccent', 'shorts', 'helmet', 'frame', 'wheels', 'shoes', 'skin'];
+/** The player's drawn jerseys (src/game/playerKits.ts). */
+const JERSEYS = ['melon', 'koi', 'seventies', 'contour', 'mintchip', 'azulejo', 'terrazzo', 'sunset', 'dazzle', 'aurora'];
 
 function hex(value) {
   const text = String(value ?? '').trim();
@@ -68,6 +70,8 @@ export function cleanProfile(body) {
   if (!ownedFrames || !ownedWheels) return null;
   colors.bike = ownedFrames.includes(colorsIn.bike) ? colorsIn.bike : 'montvar';
   colors.wheelBrand = ownedWheels.includes(wheel) ? wheel : 'montvar';
+  // Optional. An unknown one is dropped, and the rider keeps the plain colours.
+  if (JERSEYS.includes(colorsIn.kit)) colors.kit = colorsIn.kit;
   const weight = Number(body.weightKg);
   // Optional. Anything outside 120-220 cm is stored as unset, so an old client never loses its save.
   const heightIn = body.heightCm == null || body.heightCm === '' ? NaN : Number(body.heightCm);

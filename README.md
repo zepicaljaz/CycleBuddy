@@ -54,7 +54,8 @@ npm start               # production server (after a build)
 |---|---|
 | `/play?perf` | fps, frame and CPU time, draw calls, triangles, render resolution, memory |
 | `/kits.html` | The 22 drawn World Tour kits, on a hanger and on the game's rider |
-| `/preview.html?scene=kits` | The same kits as the game draws them, from the baked images: `&team=hive` one team, `&lod=1` or `2` the far models |
+| `/kits.html?own` | The player's own ten drawn jerseys, the same way |
+| `/preview.html?scene=kits` | The team kits as the game draws them, from the baked images: `&team=hive` one team, `&lod=1` or `2` the far models, `&own` the player's own jerseys |
 | `/preview.html?scene=riders` | Models up close (riders, bikes, cars, buildings…) |
 | `/preview.html?scene=world&route=alpine&s=800` | A whole world with a small group at road position `s` (metres). `window.preview.goto(s)` moves it |
 | `/preview.html?scene=road&id=vrsic-kranjska-gora&km=4.5&look=left` | A fixed camera on a real road (High preset, pixel ratio 1, noon, no traffic): `look` = ahead, back, left, right, up-slope, down-slope; `h` camera height (1.7 m), `off` metres right of the centre, `pitch` degrees, `t` time of day. Sets `window.__viewReady` when the terrain is complete |
@@ -100,7 +101,7 @@ Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs,
 ```
 cyclebuddy/
 ├── index.html, preview.html   Entry pages: site + game, and the dev model preview
-├── kits.html                  Dev page: the drawn World Tour kits in 3D
+├── kits.html                  Dev page: the drawn World Tour kits, and the player's own jerseys (`?own`), in 3D
 ├── .gitignore                 Leaves out dependencies, secrets, the local database and build output
 ├── .env.example               Blank settings. Copy to .env on each computer; .env stays off GitHub
 ├── .github/CODEOWNERS         Asks DomenZepic to review every pull request
@@ -110,7 +111,7 @@ cyclebuddy/
 ├── vercel.json                Vercel: build, page routes, asset caching
 ├── scripts/real-track/        Offline builder for real roads (OSM + elevation) and their mapped landmarks (landmarks.mjs), town houses (buildings.mjs), tunnels, bridges and toll booths (works.mjs); real loops: build-loop.mjs + loops.mjs (planned height profiles in design/); real routes (list A): routes.mjs configs, roadheight.mjs (national 1-10 m terrain models), sea.mjs (coastline to sea), check-loop.mjs (turn-by-turn check), sideroads.mjs (the OSM roads beside a route, look only), objects.mjs (power lines, railways, wind turbines, vineyards, farmland, hayracks and speed limits beside every real road), route-meta.mjs (region, towns, barrier runs and scenery from the config into a built route without routing it again)
 ├── scripts/blender/           Blender scripts that build the low-poly tree, rock, landmark, desert rock, vineyard, field crop, farm-building, pylon, railway and wind turbine models (GLB)
-├── scripts/kits/bake.mjs      Bakes the drawn team kits to the images the riders wear (opens a page, needs a Mac's fonts)
+├── scripts/kits/bake.mjs      Bakes the drawn team kits, or with `own` the player's jerseys, to the images the riders wear (opens a page, needs a Mac's fonts)
 ├── scripts/smoke.mjs          After a build: checks the production server serves the game
 ├── scripts/track-index.mjs    `npm run track-index`: regenerates the real-road length/climbing index
 ├── scripts/loop-index.mjs     `npm run loop-index`: regenerates the real loops' index (name, landscape, length, climbing)
@@ -163,6 +164,7 @@ cyclebuddy/
 | `game/quickRace.ts`, `game/proRaceView.ts` | Pro race: builds a stage launch, and its setup page |
 | `game/recorder.ts` | One sample per second of riding, ride statistics |
 | `game/coins.ts`, `accountProfile.ts`, `climbRecord.ts`, `estimates.ts` | Coins and kit, the rider record on the account, climb segments, lap-time estimates |
+| `game/playerKits.ts`, `playerKitArt.ts`, `playerKitArtMore.ts`, `playerKitTools.ts` | The player's ten drawn jerseys, for every mode but Career: the list and the choice in Bike and kit, the drawings, and the drawing tools |
 | `game/descentEfforts.ts` | Finds climb times that were ridden downhill (old reversed Career stages) and deletes them, here and on the account |
 
 **Riding: devices, physics, AI**
@@ -205,7 +207,7 @@ cyclebuddy/
 | `scenery.ts` | Roadside: towns, fences (culled per 500 m cell), race crowd (culled per 400 m cell), finish, signs, climb arches (`planArches`, both directions) |
 | `climbs.ts` | Climb furniture: km bornes, hairpin numbers, stone walls, graffiti, on climbs and their reverse sides |
 | `riders.ts`, `riderBody.ts`, `riderHips.ts`, `riderArms.ts`, `riderTorso.ts`, `bikes.ts` | Instanced riders with three levels of detail; body and bike; the skinned shorts and thighs (one piece, bent at the hips in the vertex shader); sleeves grown out of the jersey and each bare arm one piece to the fingertips; the torso the jersey is lofted from, as a distance field to blend into |
-| `kitAtlas.ts`, `riderCloth.ts`, `kitTextures.ts` | The drawn World Tour kits on the riders: the cloth's panels, the jersey and shorts that wear them, and the images on the GPU |
+| `kitAtlas.ts`, `riderCloth.ts`, `kitTextures.ts` | The drawn World Tour kits and the player's own jerseys on the riders: the cloth's panels, the jersey and shorts that wear them, and the images on the GPU |
 | `riderHead.ts` | The rider's head: face, ears, hair, vented helmet with straps and cradle, wraparound glasses (fit checked by `riderHead.test.ts`) |
 | `riderPick.ts` | Which rider is under the mouse, found on screen without raycasting |
 | `spectators.ts`, `fences.ts` | Spectator figures; hairpin fences (metal or stone by region); road rails (steel, timber-clad, stone) |
@@ -250,13 +252,13 @@ cyclebuddy/
 
 | Folder | What it does |
 |---|---|
-| `career/` | `season.ts` (career state, classifications), `calendar.ts` (races, stages, terrain bands), `panel.ts` (career screens incl. the season page and the race brief), `progress.ts` (contract meter and season strip numbers), `simulate.ts` (races you don't ride), `squad.ts`, `roster.ts`, `teams.ts`, `jerseys.ts`, `kitArt.ts` + `kitPen.ts` (drawn World Tour kits, preview only so far), `classify.ts` |
+| `career/` | `season.ts` (career state, classifications), `calendar.ts` (races, stages, terrain bands), `panel.ts` (career screens incl. the season page and the race brief), `progress.ts` (contract meter and season strip numbers), `simulate.ts` (races you don't ride), `squad.ts`, `roster.ts`, `teams.ts`, `jerseys.ts`, `kitArt.ts` + `kitArtMore.ts` + `kitPen.ts` (drawn World Tour kits), `classify.ts` |
 | `training/` | Plans, workouts, FTP test, progress ticks |
 | `analytics/` | The Analytics page, loaded only when opened: `metrics.ts` (load, fitness/fatigue/form, power curve, zones), `model.ts` (ride lists and totals), `view.ts` (the six pages), `charts.ts` (responsive charts), `shape.ts` (ride profile and power bars), `icons.ts` (line icons: ride kinds, units, actions). See `docs/ANALYTICS.md` |
 | `storage/` | IndexedDB with a memory fallback, account ride sync, FIT import/export, backups |
 | `site/` | Public homepage, sign-in, training-plans page |
 | `audio/sound.ts` | Wind, freewheel, crowds, music (from `assets/audio/`) |
-| `assets/` | Music, real-road terrain grids, tree, rock, landmark, desert rock, vine, crop, farm-building, pylon and wind turbine models (`models/`, built by `scripts/blender/`), the drawn team kits (`kits/`, built by `scripts/kits/bake.mjs`) |
+| `assets/` | Music, real-road terrain grids, tree, rock, landmark, desert rock, vine, crop, farm-building, pylon and wind turbine models (`models/`, built by `scripts/blender/`), the drawn team kits and the player's own jerseys (`kits/`, `kits/own/`, built by `scripts/kits/bake.mjs`) |
 | `dev/` | The `preview.html` model and world viewer (`entry.ts` picks the scene; `preview.ts` models, `previewWorld.ts` a world with riders, `previewRoad.ts` a fixed camera on a real road for screenshots), and the `kits.html` kit viewer (`kits.ts`, `kitGarment.ts` the empty jersey and shorts, `kitRider.ts` the game's rider wearing a kit). Dev only: not in the game build |
 | `util/` | Seeded random numbers, noise, rolling windows |
 | `types/` | Type declarations: the build stamp |

@@ -8,6 +8,7 @@ import { BRANDS } from '../world/bikes';
 import { buildCar, buildCarWheel, CAR_SPECS, ESTATE_SPEC, wheelMatrices } from '../world/cars';
 import { RiderRenderer, DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/riders';
 import { DRAWN_KITS, TEAMS, teamKit } from '../career/teams';
+import { PLAYER_KITS, wearPlayerKit } from '../game/playerKits';
 import { uploadKits } from '../world/kitTextures';
 import { material } from '../world/materials';
 import { boat, BOAT_KINDS, pier } from '../world/boats';
@@ -91,12 +92,15 @@ const scenes: Record<string, () => Updater> = {
   },
 };
 
-/** Every drawn team kit, baked images on the game's riders. `&lod=1|2` far models, `&team=<id>` one team. */
+/** Every drawn team kit, baked images on the game's riders. `&lod=1|2` far models, `&team=<id>` one team, `&own` the player's own jerseys instead. */
 scenes.kits = () => {
   const only = params.get('team');
-  const teams = TEAMS.filter((t) => DRAWN_KITS.has(t.id) && (!only || t.id === only));
+  const looks: { id: string; colors: () => RiderColors }[] = params.has('own')
+    ? PLAYER_KITS.map((k) => ({ id: k.id, colors: () => wearPlayerKit(DEFAULT_COLORS, k.id) }))
+    : TEAMS.filter((t) => DRAWN_KITS.has(t.id)).map((t) => ({ id: t.id, colors: () => teamKit(t) }));
+  const teams = looks.filter((l) => !only || l.id === only);
   const riders = new RiderRenderer(teams.length);
-  riders.setColors(teams.map((t) => teamKit(t)));
+  riders.setColors(teams.map((t) => t.colors()));
   scene.add(riders.group);
   const poses: RiderPose[] = teams.map((_, i) => ({
     x: only ? 0 : -Math.floor(i / 5) * 2.4, y: 0, z: only ? 0 : ((i % 5) - 2) * 1.1, tx: 1, tz: 0, grade: 0, crank: i, wheel: 0, effort: 0, visible: true,

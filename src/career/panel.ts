@@ -43,7 +43,8 @@ function kitFigure(team: TeamDef): string {
 
 const MINI = new Map<string, string>();
 
-const miniImg = (src: string): string => `<img class="kit-mini" src="${src}" alt="" width="40" height="25" decoding="async">`;
+/** A picture of a jersey at the size of a line of text. */
+export const miniImg = (src: string): string => `<img class="kit-mini" src="${src}" alt="" width="40" height="25" decoding="async">`;
 
 /** A small plain jersey in two colours, for a rider or team without a drawn kit. */
 export function plainMini(jersey: string, accent: string): string {

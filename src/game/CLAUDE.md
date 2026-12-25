@@ -10,6 +10,10 @@
 - `hillClimbs.ts`: `hillClimbs()` is every Hill climb race: each climb of `HILL_CLIMB_MIN` (3 km) or more on the generated loops, every real-road loop, every Real route and the real climbs, original side and far side (a real climb on one road ridden both ways is one race). `climbKindOf`: real climbs and Real routes are "Real climbs", the rest "CycleBuddy climbs". `hillRoadsReady`/`ensureHillClimbRoads`: the list waits for every track and loop file. `app.ts` caches the list once they are in. `hillClimbs.test.ts` checks it.
 - `homeView.ts`: home menu HTML (`homeHtml`, `HOME_KEYS`). `proRaceView.ts` + `quickRace.ts`: Pro race setup page and its stage launch.
 - `recorder.ts`: one sample per second, ride stats. `coins.ts`, `accountProfile.ts`, `climbRecord.ts`, `estimates.ts`: coins/kit, the rider record on the account, climb segments, lap-time estimates.
+- `playerKits.ts`: the player's ten drawn jerseys (`PLAYER_KITS`: id, name, sponsors, the colours that go with it), putting one on and taking it off, and their row on the Equipment screen (`playerKitsHtml`). Worn through `profile.colors.kit` in every mode but Career. Drawn in `playerKitArt.ts` and `playerKitArtMore.ts` with the pens of `career/kitPen.ts` and the tools in `playerKitTools.ts` (patterns that meet at the seams, level lines, scattered pieces); the game loads only the images baked from them.
+  - All names on them are invented, and none is a Career team's sponsor. `playerKits.test.ts` checks that against the teams; a web search checks it against real companies.
+  - Change or add one: edit the drawing, look at `/kits.html?own`, run `node scripts/kits/bake.mjs own` on a Mac and open the address it prints, check `/preview.html?scene=kits&own`, commit the images with the drawing. A new one also goes in `PLAYER_KITS` and in `JERSEYS` in `server/profile.js` (else the account drops it).
+  - Lettering on the thigh starts below 13 cm from the waist, or it smears over the hip; text above 10 cm on the chest disappears over the shoulder.
 - `descentEfforts.ts`: `isDescentEffort` (a climb time faster than the flat speed for its W/kg in a full draft, +10 %, was ridden downhill) and `removeDescentEfforts`. `App.dropDescentEffortsOnce` runs it once per computer after the first sync (`cb-descent-efforts-cleared`) and saves the rides it touched to the account again; sync and the ride save skip such times too.
 
 ## What runs when
@@ -44,6 +48,7 @@
 ## Tests
 - `npx vitest run src/screens.test.ts` (every menu screen renders; slow, the pro race case has a 60 s timeout)
 - `npx vitest run src/game/quickRace.test.ts src/game/recorder.test.ts src/game/climbRecord.test.ts src/game/coins.test.ts src/game/accountProfile.test.ts`
+- `npx vitest run src/game/playerKits.test.ts`: the drawn jerseys (drawing, images and list agree, sponsors, on and off, the row on the screen).
 - `npx vitest run src/game/playPath.test.ts`: every path builds, reads back, and an unknown one opens home or the nearest list.
 - `npx vitest run src/game/hillClimbs.test.ts`: the Hill climb list (3 km, both sides, categories, one race per real climb).
 - `npx vitest run src/game/session.test.ts`: Free ride climb timing against the hill climb start line, and the hill climb clock.

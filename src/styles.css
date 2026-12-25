@@ -435,6 +435,12 @@ input[type=range] { padding: 0; accent-color: var(--accent); width: 100%; }
 input[type=color] { width: 100%; height: 38px; padding: 2px; cursor: pointer; }
 
 /* Garage */
+.jersey-rail { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 6px; }
+.jersey-pick { appearance: none; margin: 0; padding: 0 0 5px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.jersey-pick img { display: block; width: 100%; height: auto; }
+.jersey-pick:hover, .jersey-pick[aria-pressed="true"] { color: var(--text); }
+.jersey-pick[aria-pressed="true"] { border-bottom-color: var(--accent-2); }
+.jersey-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .color-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .color-field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
 .presets { display: flex; flex-wrap: wrap; gap: 8px; }

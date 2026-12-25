@@ -55,6 +55,15 @@ describe('account profile', () => {
     expect(merged.profile.colors.bike).toBe('corsano');
   });
 
+  it('carries a drawn jersey to the account and to the next computer', () => {
+    const local = profile({ colors: { kit: 'koi' }, updatedAt: '2026-02-01T00:00:00.000Z' });
+    expect(accountProfileBody(local).colors.kit).toBe('koi');
+    const up = mergeAccountProfile(local, account(), true);
+    expect(up.upload).toBe(true);
+    expect(up.profile.colors.kit).toBe('koi');
+    expect(mergeAccountProfile(profile(), account({ colors: { kit: 'koi' } }), false).profile.colors.kit).toBe('koi');
+  });
+
   it('does not upload a brand new computer over an empty account', () => {
     const merged = mergeAccountProfile(profile(), null, false);
     expect(merged.upload).toBe(false);

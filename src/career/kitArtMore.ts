@@ -182,7 +182,7 @@ const halfSun = (color: string): Draw => (c) => {
 // ---- Cloth. ----
 
 /** Fine vertical ribs, the knit the light catches. `color` gets the strength at that x. */
-function ribs(pen: Pen, step: number, width: number, from: number, to: number, color: (x: number) => string): void {
+export function ribs(pen: Pen, step: number, width: number, from: number, to: number, color: (x: number) => string): void {
   pen.mark(0, 0, (c) => {
     for (let x = -30; x <= 30; x += step) {
       c.fillStyle = color(x);
@@ -192,7 +192,7 @@ function ribs(pen: Pen, step: number, width: number, from: number, to: number, c
 }
 
 /** Draws inside a rectangle of cloth, with 0, 0 at its middle. */
-function patch(pen: Pen, x0: number, v0: number, x1: number, v1: number, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void): void {
+export function patch(pen: Pen, x0: number, v0: number, x1: number, v1: number, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void): void {
   const [w, h] = [x1 - x0, v1 - v0];
   pen.mark((x0 + x1) / 2, (v0 + v1) / 2, (c) => {
     c.beginPath();
@@ -203,7 +203,7 @@ function patch(pen: Pen, x0: number, v0: number, x1: number, v1: number, draw: (
 }
 
 /** The team's name along the outside of a thigh, one word above the other, clear of the hip's fold. */
-function thighs(pen: Pen, first: string, second: string, color: string, o: WordStyle): void {
+export function thighs(pen: Pen, first: string, second: string, color: string, o: WordStyle): void {
   thigh(pen, first, color, 4.4, 25.6, 3.2, { ...o, fit: 16 });
   thigh(pen, second, color, 4.4, 25.6, -1.2, { ...o, fit: 16 });
 }

@@ -36,7 +36,7 @@ Plain Node `http`, no framework. Accounts (email + scrypt password, Google sign-
 
 ## Traps
 - `index.js` awaits `connectMongo()` at import. Without `MONGODB_URI` or `SESSION_SECRET` the server still starts: `auth/config` and `auth/me` report `ready: false` and every other endpoint answers 503 with the "add it to .env" message. A failed connect retries every 10 s.
-- `profile.js` keeps its own lists of brands, graphics presets, times of day, cameras, map modes and paint slots. A new value added in the game is silently dropped on save until it is added here too.
+- `profile.js` keeps its own lists of brands, graphics presets, times of day, cameras, map modes, paint slots and the drawn jerseys (`JERSEYS`). A new value added in the game is silently dropped on save until it is added here too.
 - Rate limits live in process memory. On Vercel each function instance has its own count.
 - Ride upload allows a 12 MB body (`readBody(req, 12_000_000)`), but Vercel functions accept about 4.5 MB of request body, so a very long ride with a FIT file can fail there and not locally.
 - `GOOGLE_CLIENT_SECRET` is in `.env.example` but nothing in the server reads it.
