@@ -8,6 +8,7 @@
 - `session.ts` (`RideSession`): state (`countdown` → `riding` ↔ `paused` → `finished`), physics steps, distance/energy/climbing, trainer commands, climb segments, workout following, FTP test.
 - `boot.ts`, `playBoot.ts`: startup (which account owns local data) and the loading screen. `main.ts` (one level up) lazy-loads the game or the site.
 - `hillClimbs.ts`: `hillClimbs()` is every Hill climb race: each climb of `HILL_CLIMB_MIN` (3 km) or more on the generated loops, every real-road loop, every Real route and the real climbs, original side and far side (a real climb on one road ridden both ways is one race). `climbKindOf`: real climbs and Real routes are "Real climbs", the rest "CycleBuddy climbs". `hillRoadsReady`/`ensureHillClimbRoads`: the list waits for every track and loop file. `app.ts` caches the list once they are in. `hillClimbs.test.ts` checks it.
+- `roadPicker.ts` + `roadDetail.ts`: the step where the rider chooses the road, one for Free ride, Hill climb race and Training (`freeView`, `climbView`, `trainView` in `app.ts` give it rows, sorts and the detail to show). List with search and sorting on the left, the chosen road on the right (`ui/roadPanel.ts`). `roadDetail.ts` measures the profile, map and climbs on the ridden road, so figures can differ a little from the published ones the homepage shows. Each screen keeps its `PickState` (sort, search) in `app.ts`. Only the chosen road's file is fetched (`loadRoad`); until then the index figures show alone. `render()` stops the last picker. A new climb, loop or route shows up by itself.
 - `homeView.ts`: home menu HTML (`homeHtml`, `HOME_KEYS`). `proRaceView.ts` + `quickRace.ts`: Pro race setup page and its stage launch.
 - `recorder.ts`: one sample per second, ride stats. `coins.ts`, `accountProfile.ts`, `climbRecord.ts`, `estimates.ts`: coins/kit, the rider record on the account, climb segments, lap-time estimates.
 - `descentEfforts.ts`: `isDescentEffort` (a climb time faster than the flat speed for its W/kg in a full draft, +10 %, was ridden downhill) and `removeDescentEfforts`. `App.dropDescentEffortsOnce` runs it once per computer after the first sync (`cb-descent-efforts-cleared`) and saves the rides it touched to the account again; sync and the ride save skip such times too.
@@ -46,6 +47,7 @@
 - `npx vitest run src/game/quickRace.test.ts src/game/recorder.test.ts src/game/climbRecord.test.ts src/game/coins.test.ts src/game/accountProfile.test.ts`
 - `npx vitest run src/game/playPath.test.ts`: every path builds, reads back, and an unknown one opens home or the nearest list.
 - `npx vitest run src/game/hillClimbs.test.ts`: the Hill climb list (3 km, both sides, categories, one race per real climb).
+- `npx vitest run src/game/roadPicker.test.ts`: search, sorting, headings, and the panel for a climb and a route both ways round.
 - `npx vitest run src/game/session.test.ts`: Free ride climb timing against the hill climb start line, and the hill climb clock.
 - `app.ts` has no direct tests, and `session.ts` only that one: start a ride and look.
 

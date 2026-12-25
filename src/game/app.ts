@@ -2,12 +2,12 @@ import { brandLogo } from '../brand';
 import { bluetoothSupported, DeviceManager, type DeviceStatus } from '../ble/devices';
 import { ROUTES, getRouteDef } from '../routes/definitions';
 import { parsePlayPath, playPath, type PlayView } from './playPath';
-import { listedRoutes, REAL_RIDE, REAL_ROUTES, RETIRED_ROUTES, RIDE_REGIONS, rideRegion } from '../routes/regions';
-import { getRoute, riddenClimbs, routeStarts, type Climb, type Route } from '../routes/route';
+import { listedRoutes, REAL_RIDE, REAL_ROUTES, RIDE_REGIONS, rideRegion } from '../routes/regions';
+import { getRoute, routeStarts, type Climb, type Route } from '../routes/route';
 import { loadRouteTerrain, prefetchTerrain } from '../routes/real/terrain';
 import { loadRealObjects } from '../routes/real/objects';
 import { preloadPropAssets } from '../world/propAssets';
-import type { Difficulty, RouteDef } from '../routes/types';
+import type { RouteDef } from '../routes/types';
 import { deleteAccountRide, publishRide, syncAccountRides } from '../storage/accountRides';
 import { isDescentEffort, removeDescentEfforts } from './descentEfforts';
 import { clearLocalAccountData } from '../storage/localOwner';
@@ -32,7 +32,7 @@ import type { LaneUser } from '../world/traffic';
 import { $, $$, climbToast, personalBestPopup, esc, toast } from '../ui/dom';
 import { HELP_SECTIONS } from '../ui/helpContent';
 import { Hud } from '../ui/hud';
-import { drawClimbCard, drawLoadProfile, drawRouteCard, primeUnder } from '../ui/profileChart';
+import { drawClimbCard, drawLoadProfile, primeUnder } from '../ui/profileChart';
 import { hidePlayBoot } from './playBoot';
 import { activateWorkout, FTP_TEST_PLAN, GROUPS, nextWorkout, planById, planStats, PLANS, workoutPeakWatts, type PlanGroup, type TrainingPlan } from '../training/plans';
 import type { ActiveWorkout, Workout } from '../training/workout';
@@ -53,10 +53,13 @@ import { sound } from '../audio/sound';
 import { REAL_CLIMB_MAP, REAL_CLIMBS } from '../routes/real/data';
 import type { RealClimb } from '../routes/real/types';
 import { bestSplits, type ClimbEnds, type ClimbSplits } from '../ui/climbPace';
-import { allTracksReady, ensureAllTracks, ensureTrack, hasRealRoad, realClimbRoute, realRoadClimbs, realRoadDifficulty, realRoadStats, trackReady } from '../routes/real/build';
+import { climbDifficulty, ensureTrack, hasRealRoad, realClimbRoute, realRoadClimbs, realRoadDifficulty, realRoadStats, trackReady } from '../routes/real/build';
 import { ensureLoop, isRealLoop, loopReady, loopStats, loopsInRegion, realLoopRoute, realRouteIds, routeStats } from '../routes/real/loops';
 import { climbKindOf, ensureHillClimbRoads, hillClimbs, hillRoadsReady, type ClimbKind, type HillClimb } from './hillClimbs';
 import { drawRoadbook } from '../ui/roadbook';
+import { sourceHosts } from '../ui/roadPanel';
+import { DIFFICULTY_LABEL, type RoadDetail } from './roadDetail';
+import { bindRoadPicker, matchesQuery, roadPickerHtml, sortRows, type PickerView, type PickRow, type PickSort, type PickState, type RoadPicker } from './roadPicker';
 import { sameClimbLength } from './climbRecord';
 import { HOME_KEYS, homeHtml, paintTodayFacts } from './homeView';
 import { bindProRace, loadChoice, proRaceHtml } from './proRaceView';
@@ -66,6 +69,7 @@ import { RoadAhead } from '../ui/roadAhead';
 import { RiderTag, tagLines, type TagMode } from '../ui/riderTag';
 import { pickRider } from '../world/riderPick';
 import '../ui/menus.css';
+import '../ui/roadPanel.css';
 
 type Screen = 'home' | 'free' | 'race' | 'pro' | 'plans' | 'plan' | 'train-route' | 'garage' | 'history' | 'settings' | 'help' | 'credits' | 'career';
 type PlanFilter = PlanGroup | 'all';
@@ -95,36 +99,18 @@ const SETTLED_RADIUS = 1500;
 /** A generated world (no file to fetch) for when `MENU_WORLD`'s loop file cannot be fetched. */
 const MENU_WORLD_FALLBACK = 'lake';
 
-const DIFFICULTY_LABEL: Record<Difficulty, string> = { flat: 'Flat', hilly: 'Hilly', medium: 'Medium mountain', mountain: 'Mountain', epic: 'Epic' };
-
 function cssEscape(value: string): string {
   if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(value);
   return value.replace(/[^a-zA-Z0-9_-]/g, (char) => `\\${char}`);
 }
-const DIFFICULTY_RANK: Record<Difficulty, number> = { flat: 0, hilly: 1, medium: 2, mountain: 3, epic: 4 };
+/** A road of a Free ride or Training list, with its line. */
+type RoadRow = PickRow & { description: string };
 
-type FreeSort = 'distance' | 'climbing' | 'type';
-/** One Free ride card; `route` is null while a real road's track is still being fetched. */
-type FreeRow = { id: string; name: string; description: string; difficulty: Difficulty; length: number; ascent: number; route: Route | null; region?: string };
-const FREE_SORTS: { id: FreeSort; label: string }[] = [
-  { id: 'distance', label: 'Distance' },
-  { id: 'climbing', label: 'Climbing' },
-  { id: 'type', label: 'Type' },
-];
-
-type ClimbSort = 'length' | 'grade' | 'elevation' | 'route';
 /** Hill climb setup lists real mountain roads apart from the climbs on our generated loops. */
 const CLIMB_KINDS: { id: ClimbKind; label: string }[] = [
   { id: 'ours', label: 'CycleBuddy climbs' },
   { id: 'real', label: 'Real climbs' },
 ];
-const CLIMB_SORTS: { id: ClimbSort; label: string }[] = [
-  { id: 'length', label: 'Length' },
-  { id: 'grade', label: 'Avg. grade' },
-  { id: 'elevation', label: 'Elevation' },
-  { id: 'route', label: 'Route' },
-];
-
 const DEVICE_STATE: Record<string, string> = {
   disconnected: 'Not connected',
   connecting: 'Connecting…',
@@ -186,23 +172,6 @@ async function encodeFitLazy(summary: RideSummary, samples: RideSample[]): Promi
   }
 }
 
-function climbSortHint(id: ClimbSort, desc: boolean): string {
-  if (id === 'length') return desc ? 'Longest first' : 'Shortest first';
-  if (id === 'grade') return desc ? 'Steepest first' : 'Shallowest first';
-  if (id === 'elevation') return desc ? 'Most elevation first' : 'Least elevation first';
-  return desc ? 'Z to A' : 'A to Z';
-}
-
-function freeSortHint(id: FreeSort, desc: boolean): string {
-  if (id === 'distance') return desc ? 'Longest first' : 'Shortest first';
-  if (id === 'climbing') return desc ? 'Most climbing first' : 'Least climbing first';
-  return desc ? 'Epic first' : 'Flat first';
-}
-
-function fold(value: string): string {
-  return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
-}
-
 const COLOR_FIELDS: { key: keyof RiderColors; label: string }[] = [
   { key: 'jersey', label: 'Jersey' },
   { key: 'jerseyAccent', label: 'Jersey stripe' },
@@ -251,6 +220,17 @@ function defaultProfile(): Profile {
     createdAt: now,
     updatedAt: now,
   };
+}
+
+/** "Tre Cime di Lavaredo (Rifugio Auronzo)": the list shows the name without the note, and the search still finds it. */
+function shortName(full: string): { name: string; also?: string } {
+  const note = /^(.*?)\s*\((.*)\)$/.exec(full);
+  return note ? { name: note[1], also: note[2] } : { name: full };
+}
+
+/** The small line over a road's name: where it is, then its type. */
+function placeLine(place: string | undefined, row: PickRow): string {
+  return [place, DIFFICULTY_LABEL[row.difficulty]].filter(Boolean).join(' · ');
 }
 
 function sameRoadWriting(a: RoadWriting | undefined, b: RoadWriting | undefined): boolean {
@@ -317,18 +297,19 @@ export class App {
   private pendingPlan = '';
   private afterRide: Screen = 'home';
   private finishing = false;
-  private freeSort: FreeSort = 'climbing';
-  /** Climbing opens with the least first. Distance starts with the longest. Type starts with flat. Clicking the active sort reverses it. */
-  private freeSortDesc = false;
+  /** Sort and search of the Free ride list. It opens with the least climbing first. */
+  private freePick: PickState = { sort: 'elevation', desc: false, query: '' };
+  /** The same for the Training road list, flattest first so a steady ERG lap is easy to find. */
+  private trainPick: PickState = { sort: 'type', desc: false, query: '' };
+  /** The road picker on the open screen (Free ride, Hill climb race, Training). */
+  private roadPicker: RoadPicker | null = null;
+  private prefetchTimer = 0;
   /** World chosen on the Free Ride picker. Null shows the world cards. */
   private freeRegion: string | null = null;
-  /** Ride it now opens on one climb. Scroll that card into view once, then stop. */
-  private scrollFreeSelection = false;
   /** Loops the rider chose to ride backwards. Each loop has its own tick. */
   private reverseRoutes = new Set<string>();
-  private climbSort: ClimbSort = 'length';
-  /** Biggest first for length, grade and elevation. A to Z for route. */
-  private climbSortDesc = true;
+  /** Sort and search of the Hill climb list, longest first. */
+  private climbPick: PickState = { sort: 'distance', desc: true, query: '' };
   private climbRoute = '';
   /** The Hill climb races, built once every road is fetched (`allClimbs`). */
   private climbList: HillClimb[] | null = null;
@@ -336,8 +317,9 @@ export class App {
   private climbKind: ClimbKind | null = null;
   /** The climb last picked in each list, so switching back and forth keeps it. */
   private climbPicks: Partial<Record<ClimbKind, string>> = {};
-  private climbQuery = '';
   private selectedClimb = '';
+  /** Every saved climb time, for the best on the climb shown. */
+  private climbEfforts: ClimbEffort[] = [];
   private startIndex = 0;
   private segmentBests = new Map<string, number>();
   /**
@@ -976,6 +958,8 @@ export class App {
 
   private render() {
     this.syncNavBack();
+    this.roadPicker?.stop();
+    this.roadPicker = null;
     if (this.session) {
       this.panel.innerHTML = '';
       return;
@@ -1115,7 +1099,6 @@ export class App {
       if (climb) {
         this.selectedRoute = climb.id;
         this.startIndex = 0;
-        this.scrollFreeSelection = true;
       }
       this.go('free', REAL_RIDE.id);
     });
@@ -1145,47 +1128,36 @@ export class App {
   }
 
   /**
-   * One Free ride card. A real road whose track is not fetched yet has no `route`: its
-   * length and climbing come from the generated track index (equal to what the route
-   * measures, `trackIndex.test.ts`), so the list sorts the same before and after.
+   * A generated loop's row. The rows of real roads come from the generated indexes, equal to what
+   * the built road measures (`trackIndex.test.ts`, `loops.test.ts`), so a list needs no files.
    */
-  private freeRow(def: RouteDef): FreeRow {
+  private generatedRow(def: RouteDef): RoadRow {
     const r = getRoute(def);
-    return { id: def.id, name: def.name, description: def.description, difficulty: def.difficulty, length: r.length, ascent: r.totalAscent, route: r };
+    return { id: def.id, name: def.name, description: def.description, difficulty: def.difficulty, lengthM: r.length, gainM: r.totalAscent };
   }
 
-  private realFreeRow(c: RealClimb): FreeRow {
-    // A real road comes back down the way it went up, so the list gives the figures of the climb alone.
-    if (trackReady(c.id)) {
-      const row = this.freeRow(realClimbRoute(c));
-      const climb = row.route?.climbs[0];
-      return climb ? { ...row, length: climb.length, ascent: climb.gain } : row;
-    }
+  /** A real road comes back down the way it went up, so its row gives the figures of the climb alone. */
+  private realClimbRow(c: RealClimb): RoadRow {
     const stats = realRoadStats(c.id);
-    return { id: c.id, name: c.name, description: c.description, difficulty: realRoadDifficulty(c), length: stats?.climbLength ?? 0, ascent: stats?.climbGain ?? 0, route: null };
+    const climb = stats ? undefined : getRoute(realClimbRoute(c)).climbs[0];
+    return {
+      id: c.id,
+      ...shortName(c.name),
+      description: c.description,
+      difficulty: realRoadDifficulty(c),
+      lengthM: stats?.climbLength ?? climb?.length ?? 0,
+      gainM: stats?.climbGain ?? climb?.gain ?? 0,
+      country: c.country,
+      region: c.region,
+    };
   }
 
-  /** The stretch a Real climbs card describes: the way up. Loops are described whole. */
-  private cardSpan(route: Route): Climb | undefined {
-    return this.freeRegion === REAL_RIDE.id ? route.climbs[0] : undefined;
-  }
-
-  /** Estimated time, climb list and profile stretch of one free-ride card. */
-  private cardFigures(route: Route, reverse: boolean): { time: string; climbs: string; span: Climb | undefined } {
-    const { ftp, weightKg } = this.profile;
-    const span = this.cardSpan(route);
-    const height = this.profile.heightCm ?? null;
-    const seconds = span ? estimateTime(route, span.start, span.end, ftp, weightKg, 0.72, height) : estimateLap(route, ftp, weightKg, 0.72, reverse, height);
-    return { time: formatDuration(seconds), climbs: this.climbRows(route, reverse && !span), span };
-  }
-
-  /** A real loop's card; before its file arrives, from the loop index (equal to what it builds, `loops.test.ts`). */
-  private loopFreeRow(id: string): FreeRow {
-    // A real route shows where it is (Dolomites, Mallorca...) and its country under its name.
-    const place = routeStats(id) ? [routeStats(id)!.region, routeStats(id)!.country].filter(Boolean).join(' · ') : undefined;
-    if (loopReady(id)) return { ...this.freeRow(realLoopRoute(id)), region: place };
-    const stats = loopStats(id) ?? routeStats(id)!;
-    return { id, name: stats.name, description: stats.description, difficulty: stats.difficulty, length: stats.length, ascent: stats.ascent, route: null, region: place };
+  private loopRow(id: string): RoadRow {
+    const place = routeStats(id);
+    const stats = loopStats(id) ?? place!;
+    return {
+      id, name: stats.name, description: stats.description, difficulty: stats.difficulty, lengthM: stats.length, gainM: stats.ascent, country: place?.country, region: place?.region,
+    };
   }
 
   /** The road behind this id can be built now (its real track or real loop is fetched, or it needs none). */
@@ -1193,35 +1165,80 @@ export class App {
     return trackReady(id) && loopReady(id);
   }
 
-  private sortedFreeRoutes(): FreeRow[] {
-    const real = this.freeRegion === REAL_RIDE.id;
-    const routesCat = this.freeRegion === REAL_ROUTES.id;
-    const region = !real && !routesCat && this.freeRegion ? rideRegion(this.freeRegion) : undefined;
-    const allowed = region ? new Set(listedRoutes(region)) : null;
-    let list: FreeRow[];
-    if (routesCat) {
-      // Real routes: famous loops on their real roads (src/routes/real/loops.ts, routes/).
-      list = realRouteIds().map((id) => this.loopFreeRow(id));
-    } else if (real) {
-      const climbs = realRoadClimbs();
-      // Ride it now can pick a published climb that has no 1:1 road yet. Show that one here so the rider can start it.
-      const chosen = REAL_CLIMB_MAP.get(this.selectedRoute);
-      if (chosen && !climbs.some((c) => c.id === chosen.id)) climbs.push(chosen);
-      list = climbs.map((c) => this.realFreeRow(c));
-    } else {
-      list = ROUTES.filter((def) => (allowed ? allowed.has(def.id) : !RETIRED_ROUTES.has(def.id))).map((def) => this.freeRow(def));
-      // Real loops: real roads in this landscape's nature (src/routes/real/loops.ts).
-      if (region) for (const id of loopsInRegion(region)) list.push(this.loopFreeRow(id));
+  /** The roads of a Free ride or Training list: Real climbs, Real routes or a landscape. */
+  private roadsIn(category: string): RoadRow[] {
+    if (category === REAL_RIDE.id) return realRoadClimbs().map((c) => this.realClimbRow(c));
+    // Real routes: famous loops on their real roads (src/routes/real/loops.ts, routes/).
+    if (category === REAL_ROUTES.id) return realRouteIds().map((id) => this.loopRow(id));
+    const region = rideRegion(category);
+    if (!region) return [];
+    const listed = new Set(listedRoutes(region));
+    // Real loops: real roads in this landscape's nature (src/routes/real/loops.ts).
+    return [...ROUTES.filter((def) => listed.has(def.id)).map((def) => this.generatedRow(def)), ...loopsInRegion(region).map((id) => this.loopRow(id))];
+  }
+
+  private freeRoads(): RoadRow[] {
+    const rows = this.roadsIn(this.freeRegion ?? '');
+    // Ride it now can pick a published climb that has no 1:1 road yet. Show that one here so the rider can start it.
+    const chosen = this.freeRegion === REAL_RIDE.id ? REAL_CLIMB_MAP.get(this.selectedRoute) : undefined;
+    if (chosen && !rows.some((row) => row.id === chosen.id)) rows.push(this.realClimbRow(chosen));
+    return rows;
+  }
+
+  /** A landscape's loops have no country: they show no real places. */
+  private roadSorts(category: string): PickSort[] {
+    return this.specialRegion(category) ? ['distance', 'elevation', 'type', 'country'] : ['distance', 'elevation', 'type'];
+  }
+
+  private roadNoun(category: string): [string, string] {
+    return category === REAL_RIDE.id ? ['climb', 'climbs'] : category === REAL_ROUTES.id ? ['route', 'routes'] : ['loop', 'loops'];
+  }
+
+  /**
+   * The right side of a Free ride or Training list for one road: the way up of a real climb, the
+   * whole lap of anything else. Before the road's file is here, its name and index figures.
+   */
+  private roadDetail(row: RoadRow, category: string, reverse = false): RoadDetail {
+    const real = category === REAL_RIDE.id;
+    const route = this.roadReady(row.id) ? getRoute(this.defById(row.id)) : null;
+    const published = REAL_CLIMB_MAP.get(row.id);
+    return {
+      id: row.id,
+      name: row.name,
+      where: placeLine([row.region, row.country].filter(Boolean).join(', ') || rideRegion(category)?.name, row),
+      line: row.description,
+      lengthM: row.lengthM,
+      gainM: row.gainM,
+      route,
+      climb: real ? route?.climbs[0] : undefined,
+      reverse,
+      hairpins: published?.hairpins,
+      sources: published ? sourceHosts(published.sources ?? []) : undefined,
+      picture: real ? undefined : `/route-previews/${row.id}.jpg`,
+    };
+  }
+
+  private freeDetail(id: string): RoadDetail | null {
+    const category = this.freeRegion ?? '';
+    const row = this.freeRoads().find((item) => item.id === id);
+    if (!row) return null;
+    const reverse = this.reverseRoutes.has(id);
+    const detail = this.roadDetail(row, category, reverse);
+    const { ftp, weightKg } = this.profile;
+    const height = this.profile.heightCm ?? null;
+    const { route, climb } = detail;
+    if (route) {
+      const seconds = climb ? estimateTime(route, climb.start, climb.end, ftp, weightKg, 0.72, height) : estimateLap(route, ftp, weightKg, 0.72, reverse, height);
+      detail.estimate = { label: climb ? 'Est. climb' : 'Est. lap', time: formatDuration(seconds) };
     }
-    const byName = (a: FreeRow, b: FreeRow) => a.name.localeCompare(b.name);
-    const byType = (a: FreeRow, b: FreeRow) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || byName(a, b);
-    const dir = this.freeSortDesc ? -1 : 1;
-    if (this.freeSort === 'type') {
-      return list.sort((a, b) => dir * (DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty]) || byName(a, b));
-    }
-    // Perf: the sort key is read once per route (into the row) before sorting, not twice per comparison.
-    const metric = this.freeSort === 'distance' ? (row: FreeRow) => row.length : (row: FreeRow) => row.ascent;
-    return list.sort((a, b) => dir * (metric(a) - metric(b)) || byType(a, b));
+    detail.controls = `<label class="rd-reverse"><input type="checkbox" data-reverse ${reverse ? 'checked' : ''} /> Ride in reverse</label>`;
+    detail.note = `${category === REAL_RIDE.id ? 'The figures are for the way up. The road down is the same one, and you can ride it after the top. ' : ''}Estimated time at 72% of your FTP (${Math.round(ftp * 0.72)} W).`;
+    return detail;
+  }
+
+  private freeView(): PickerView {
+    const category = this.freeRegion ?? '';
+    return { rows: this.freeRoads(), sorts: this.roadSorts(category), state: this.freePick, selected: this.selectedRoute, noun: this.roadNoun(category) };
   }
 
   private viewFree(): string {
@@ -1277,70 +1294,11 @@ export class App {
   }
 
   private viewFreeRoutes(): string {
-    const real = this.freeRegion === REAL_RIDE.id;
-    const routesCat = this.freeRegion === REAL_ROUTES.id;
-    const region = real || routesCat ? undefined : rideRegion(this.freeRegion ?? '');
-    const p = this.profile;
-    const routes = this.sortedFreeRoutes();
-    const parts: string[] = [];
-    let lastType: Difficulty | '' = '';
-    for (const def of routes) {
-      if (this.freeSort === 'type' && def.difficulty !== lastType) {
-        lastType = def.difficulty;
-        const count = routes.filter((item) => item.difficulty === def.difficulty).length;
-        const noun = real ? 'climb' : routesCat ? 'route' : 'loop';
-        parts.push(`<h3 class="route-group">${DIFFICULTY_LABEL[def.difficulty]} <span>${count === 1 ? `1 ${noun}` : `${count} ${noun}s`}</span></h3>`);
-      }
-      const r = def.route;
-      const reverse = this.reverseRoutes.has(def.id);
-      // A real road still being fetched shows its numbers from the index; time, climbs and profile follow (bindFree).
-      const figures = r ? this.cardFigures(r, reverse) : null;
-      const climbs = figures?.climbs ?? '';
-      parts.push(`
-        <div class="route-card ${real ? 'no-shot' : ''} ${def.id === this.selectedRoute ? 'selected' : ''}" data-route="${def.id}">
-          <div class="route-side">
-            <canvas class="route-profile" data-profile="${def.id}"></canvas>
-            ${real ? '' : `<img class="route-shot" src="/route-previews/${def.id}.jpg" alt="" width="400" height="225" decoding="async" loading="lazy" />`}
-            <div class="stats">
-              <span><small>Distance</small>${(def.length / 1000).toFixed(1)} km</span>
-              <span><small>Climbing</small>${Math.round(def.ascent)} m</span>
-              <span><small>${real ? 'Est. climb' : 'Est. lap'}</small><span data-lap>${figures?.time ?? '…'}</span></span>
-            </div>
-          </div>
-          <div class="route-card-head"><span class="route-title"><b>${esc(def.name)}</b>${def.region ? `<small class="route-region">${esc(def.region)}</small>` : ''}</span><span class="badge ${def.difficulty}">${DIFFICULTY_LABEL[def.difficulty]}</span></div>
-          <p class="route-blurb">${esc(def.description)}</p>
-          <div class="climbs" ${climbs ? '' : 'hidden'}>${climbs}</div>
-          <label class="route-reverse" data-reverse>
-            <input type="checkbox" ${reverse ? 'checked' : ''} />
-            Ride in reverse
-          </label>
-        </div>`);
-    }
-    const sorts = FREE_SORTS.map((item) => {
-      const on = item.id === this.freeSort;
-      const desc = on ? this.freeSortDesc : item.id !== 'type';
-      const arrow = on ? (desc ? '↓' : '↑') : '';
-      return `<button class="chip ${on ? 'selected' : ''}" data-sort="${item.id}" title="${esc(freeSortHint(item.id, desc))}">${item.label}${arrow ? `<span class="sort-dir">${arrow}</span>` : ''}</button>`;
-    }).join('');
-    const title = real ? REAL_RIDE.name : routesCat ? REAL_ROUTES.name : region?.name ?? 'Free Ride';
-    const subtitle = real ? REAL_RIDE.line : routesCat ? REAL_ROUTES.line : region?.line ?? 'Choose a loop and where to start.';
+    const category = this.trainCategory(this.freeRegion);
     return `
-      ${this.header(title, subtitle)}
-      <div class="panel-body">
-        <div class="route-tools">
-          <div class="route-sort">
-            <span class="muted">Sort</span>
-            ${sorts}
-          </div>
-          <p class="muted small route-note">${
-            real
-              ? 'Profile, distance, climbing and time are for the way up. The road down is the same one, and you can ride it after the top. The profile is coloured by steepness. Estimated climb time'
-              : 'The profile is coloured by steepness. Climbs are the bright line. Tick Ride in reverse on a loop to ride that one the other way; its profile, climbs and lap estimate follow. Estimated lap time'
-          } is at 72% of your FTP (${Math.round(p.ftp * 0.72)} W).</p>
-        </div>
-        <div class="route-list">${parts.join('')}</div>
-      </div>
-      <div class="panel-foot stack">
+      ${this.header(category?.name ?? 'Free Ride', category?.line ?? 'Choose a loop and where to start.')}
+      <div class="panel-body pick-body">${roadPickerHtml(this.freeView())}</div>
+      <div class="panel-foot stack free-foot">
         <div class="buddy-setup">
           <label class="check"><input type="checkbox" id="buddy-on" ${this.buddyOn ? 'checked' : ''} /> Ride with a buddy</label>
           <div class="buddy-efforts" id="buddy-efforts" ${this.buddyOn ? '' : 'hidden'}>
@@ -1386,11 +1344,27 @@ export class App {
       .catch(() => undefined);
   }
 
+  /** The same, once the rider has stopped on a road: going down the list by key fetches nothing big. */
+  private prefetchSoon(id: string): void {
+    clearTimeout(this.prefetchTimer);
+    this.prefetchTimer = window.setTimeout(() => {
+      if (!this.session) this.prefetchRide(id);
+    }, 500);
+  }
+
+  private loadRoad(id: string): Promise<void> {
+    return Promise.all([ensureTrack(id), ensureLoop(id)]).then(() => undefined);
+  }
+
+  private roadLoadFailed(): void {
+    toast('Could not load that road. Check the connection.', 'error');
+  }
+
   /** Keeps the selected road in the open Free ride list: the first road of it when the selection is elsewhere. */
   private pickFreeRoute(): void {
-    const routes = this.sortedFreeRoutes();
-    if (routes.some((def) => def.id === this.selectedRoute)) return;
-    const first = routes[0];
+    const routes = this.freeRoads();
+    if (routes.some((row) => row.id === this.selectedRoute)) return;
+    const first = sortRows(routes, this.freePick.sort, this.freePick.desc)[0];
     if (!first) return;
     this.selectedRoute = first.id;
     this.startIndex = 0;
@@ -1403,61 +1377,31 @@ export class App {
         const id = el.dataset.region;
         if (!id || (!this.specialRegion(id) && !rideRegion(id))) return;
         this.freeRegion = id;
+        this.freePick.query = '';
         this.pickFreeRoute();
         this.syncPlayPath();
         this.render();
       }),
     );
     if (!this.freeRegion) return;
-    $$('[data-sort]', this.panel).forEach((el) =>
-      el.addEventListener('click', () => {
-        const sort = el.dataset.sort as FreeSort;
-        if (sort !== 'distance' && sort !== 'climbing' && sort !== 'type') return;
-        if (this.freeSort === sort) this.freeSortDesc = !this.freeSortDesc;
-        else {
-          this.freeSort = sort;
-          this.freeSortDesc = sort !== 'type';
-        }
-        this.render();
-      }),
-    );
-    $$('[data-route]', this.panel).forEach((el) => {
-      const id = el.dataset.route!;
-      const canvas = el.querySelector<HTMLCanvasElement>('canvas.route-profile');
-      if (canvas && this.roadReady(id)) {
-        const route = getRoute(this.defById(id));
-        drawRouteCard(canvas, route, this.reverseRoutes.has(id), this.cardSpan(route));
-      }
-      // Focusing a partly visible card scrolls the list. Keep the position the rider left it at.
-      el.addEventListener('mousedown', () => {
-        const body = $('.panel-body', this.panel);
-        const scroll = body.scrollTop;
-        requestAnimationFrame(() => {
-          body.scrollTop = scroll;
-        });
-      });
-      el.addEventListener('click', (ev) => {
-        if ((ev.target as HTMLElement).closest('[data-reverse]')) return;
-        if (this.selectedRoute === id) return;
+    this.roadPicker = bindRoadPicker($('.road-picker', this.panel), this.freeView(), {
+      detail: (id) => this.freeDetail(id),
+      load: (id) => this.loadRoad(id),
+      onLoaded: () => this.paintStarts(),
+      onLoadError: () => this.roadLoadFailed(),
+      onSelect: (id) => {
         this.selectedRoute = id;
-        this.prefetchRide(id);
         this.startIndex = 0;
-        $$('[data-route]', this.panel).forEach((x) => x.classList.toggle('selected', x.dataset.route === id));
+        this.prefetchSoon(id);
         this.paintStarts();
-      });
-      const box = el.querySelector<HTMLInputElement>('input[type="checkbox"]');
-      box?.addEventListener('change', () => {
-        if (box.checked) this.reverseRoutes.add(id);
+      },
+      onReverse: (id, reverse) => {
+        if (reverse) this.reverseRoutes.add(id);
         else this.reverseRoutes.delete(id);
         // The other way round the starts are the feet and summits of the reverse sides.
-        if (this.selectedRoute !== id) {
-          this.selectedRoute = id;
-          $$('[data-route]', this.panel).forEach((x) => x.classList.toggle('selected', x.dataset.route === id));
-        }
         this.startIndex = 0;
         this.paintStarts();
-        this.paintFreeCard(el, id);
-      });
+      },
     });
     this.paintStarts();
     const buddyOn = $<HTMLInputElement>('#buddy-on', this.panel);
@@ -1478,71 +1422,13 @@ export class App {
     bindBuddy('#buddy-hill', '#buddy-hill-label', (n) => (this.buddyHill = n));
     bindBuddy('#buddy-mountain', '#buddy-mountain-label', (n) => (this.buddyMountain = n));
     $('#start-free', this.panel).addEventListener('click', () => void this.startRide('free'));
-    if (this.scrollFreeSelection) {
-      this.scrollFreeSelection = false;
-      this.panel.querySelector<HTMLElement>(`[data-route="${cssEscape(this.selectedRoute)}"]`)?.scrollIntoView({ block: 'center' });
-    }
-    const waiting = !this.freeRegion || this.freeRegion === REAL_RIDE.id ? [] : (this.freeRegion === REAL_ROUTES.id ? realRouteIds() : loopsInRegion(rideRegion(this.freeRegion))).filter((id) => !loopReady(id));
-    if (waiting.length) {
-      // Perf: the landscape's real loops list from the loop index first; profiles and starts fill in when their files arrive.
-      const region = this.freeRegion;
-      void Promise.all(waiting.map(ensureLoop))
-        .then(() => {
-          if (this.session || this.screen !== 'free' || this.freeRegion !== region) return;
-          const scroll = this.panel.querySelector<HTMLElement>('.panel-body')?.scrollTop ?? 0;
-          this.render();
-          const body = this.panel.querySelector<HTMLElement>('.panel-body');
-          if (body) body.scrollTop = scroll;
-        })
-        .catch(() => toast('Could not load the real roads. Check the connection.', 'error'));
-    }
-    if (this.freeRegion === REAL_RIDE.id && !allTracksReady()) {
-      // Perf: the Real climbs list opens at once from the track index; profiles, laps and
-      // starts fill in when the tracks arrive. Rebuild keeps the rider's scroll position.
-      void ensureAllTracks()
-        .then(() => {
-          if (this.session || this.screen !== 'free' || this.freeRegion !== REAL_RIDE.id) return;
-          const scroll = this.panel.querySelector<HTMLElement>('.panel-body')?.scrollTop ?? 0;
-          this.render();
-          const body = this.panel.querySelector<HTMLElement>('.panel-body');
-          if (body) body.scrollTop = scroll;
-        })
-        .catch(() => toast('Could not load the real roads. Check the connection.', 'error'));
-    }
   }
 
-  /** Named climbs as the rider will meet them, forward or backwards. */
-  private climbRows(route: Route, reverse: boolean): string {
-    return riddenClimbs(route, reverse)
-      .map(
-        (c) =>
-          `<div class="climb-row"><b>${esc(c.name)}</b><span>${(c.length / 1000).toFixed(1)} km · ${(c.avgGrade * 100).toFixed(1)}% · max ${(c.maxGrade * 100).toFixed(0)}%</span></div>`,
-      )
-      .join('');
-  }
-
-  /** Redraw one free-ride card. Rebuilding the list would jump the scroll position. */
-  private paintFreeCard(card: HTMLElement, id: string) {
-    if (!this.roadReady(id)) return; // the rebuild when the tracks arrive paints it
-    const route = getRoute(this.defById(id));
-    const reverse = this.reverseRoutes.has(id);
-    const figures = this.cardFigures(route, reverse);
-    const canvas = card.querySelector<HTMLCanvasElement>('canvas.route-profile');
-    if (canvas) drawRouteCard(canvas, route, reverse, figures.span);
-    const climbs = card.querySelector<HTMLElement>('.climbs');
-    if (climbs) {
-      climbs.innerHTML = figures.climbs;
-      climbs.hidden = figures.climbs.length === 0;
-    }
-    const lap = card.querySelector<HTMLElement>('[data-lap]');
-    if (lap) lap.textContent = figures.time;
-  }
-
-  /** Swap the start chips without rebuilding the route list, so the scroll position stays. */
+  /** Swap the start chips on their own; the list and the road beside it stay. */
   private paintStarts() {
     const host = $('.starts', this.panel);
     if (!this.roadReady(this.selectedRoute)) {
-      host.innerHTML = ''; // filled by the rebuild when the track arrives
+      host.innerHTML = ''; // filled when the road's file arrives (onLoaded)
       return;
     }
     const starts = routeStarts(getRoute(this.defById(this.selectedRoute)), this.reverseRoutes.has(this.selectedRoute));
@@ -1584,41 +1470,89 @@ export class App {
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  /** Length, grade and elevation start with the biggest. Route starts A to Z. Clicking the active sort reverses it. */
-  private raceClimbs(): { route: Route; climb: Climb }[] {
+  /** The climbs of the open kind (and loop, when one is picked). */
+  private raceClimbs(): HillClimb[] {
     if (this.climbRoute && !this.climbLoops().some((loop) => loop.id === this.climbRoute)) this.climbRoute = '';
     const kind = this.climbKind ?? 'ours';
     const loop = this.climbRoute;
-    const list = this.allClimbs().filter((item) => climbKindOf(item.route) === kind && (!loop || item.route.def.id === loop));
-    const byName = (a: { route: Route; climb: Climb }, b: { route: Route; climb: Climb }) =>
-      a.route.def.name.localeCompare(b.route.def.name) || a.climb.start - b.climb.start || a.climb.name.localeCompare(b.climb.name);
-    if (this.climbSort === 'route') {
-      const dir = this.climbSortDesc ? -1 : 1;
-      return list.sort((a, b) => dir * (a.route.def.name.localeCompare(b.route.def.name)) || a.climb.start - b.climb.start || a.climb.name.localeCompare(b.climb.name));
-    }
-    const value = (item: { route: Route; climb: Climb }) =>
-      this.climbSort === 'length' ? item.climb.length : this.climbSort === 'grade' ? item.climb.avgGrade : item.climb.gain;
-    const dir = this.climbSortDesc ? -1 : 1;
-    return list.sort((a, b) => dir * (value(a) - value(b)) || byName(a, b));
+    return this.allClimbs().filter((item) => climbKindOf(item.route) === kind && (!loop || item.route.def.id === loop));
   }
 
-  private climbCard(route: Route, climb: Climb): string {
-    const t = estimateTime(route, climb.start, climb.end, this.profile.ftp, this.profile.weightKg, 1.0, this.profile.heightCm ?? null);
-    return `
-        <button class="route-card ${climb.id === this.selectedClimb ? 'selected' : ''}" data-climb="${climb.id}" data-climb-name="${esc(climb.name)}" data-loop-name="${esc(route.def.name)}">
-          <div class="route-card-head"><b>${esc(climb.name)}</b><span class="badge ${route.def.difficulty}">${DIFFICULTY_LABEL[route.def.difficulty]}</span></div>
-          ${REAL_CLIMB_MAP.has(route.def.id) ? '' : `<p class="climb-where"><span>${climbKindOf(route) === 'ours' ? 'Loop' : 'Route'}</span> ${esc(route.def.name)}</p>`}
-          <p class="muted climb-note">${esc(climb.inspiredBy)}</p>
-          <canvas class="route-profile climb-profile" data-climb-profile="${climb.id}"></canvas>
-          <div class="stats">
-            <span><small>Length</small>${(climb.length / 1000).toFixed(1)} km</span>
-            <span><small>Avg grade</small>${(climb.avgGrade * 100).toFixed(1)}%</span>
-            <span><small>Max</small>${(climb.maxGrade * 100).toFixed(1)}%</span>
-            <span><small>Elevation</small>+${Math.round(climb.gain)} m</span>
-            <span><small>Your est.</small>${formatDuration(t)}</span>
-          </div>
-          <div class="pb" data-pb="${climb.id}"></div>
-        </button>`;
+  private climbRow({ route, climb }: HillClimb): PickRow {
+    const published = REAL_CLIMB_MAP.get(route.def.id);
+    const place = published ?? routeStats(route.def.id);
+    return {
+      id: climb.id,
+      ...(published ? shortName(climb.name) : { name: climb.name }),
+      lengthM: climb.length,
+      gainM: climb.gain,
+      grade: climb.avgGrade,
+      difficulty: published ? realRoadDifficulty(published) : climbDifficulty(climb.gain),
+      country: place?.country,
+      region: place?.region,
+      loop: published ? undefined : route.def.name,
+    };
+  }
+
+  private climbDetail(id: string): RoadDetail | null {
+    const item = this.allClimbs().find((entry) => entry.climb.id === id);
+    if (!item) return null;
+    const { route, climb } = item;
+    const row = this.climbRow(item);
+    const published = REAL_CLIMB_MAP.get(route.def.id);
+    const { ftp, weightKg } = this.profile;
+    const place = [row.region, row.country].filter(Boolean).join(', ');
+    const best = this.climbEfforts.find((e) => e.climbId === id && sameClimbLength(e.lengthM, climb.length));
+    const about = climb.inspiredBy.replace(/\.?$/, '.');
+    return {
+      id,
+      name: row.name,
+      where: placeLine(row.loop ? `On ${row.loop}${place ? `, ${place}` : ''}` : place, row),
+      line: published ? published.description : `${about} On ${route.def.name}: ${route.def.description}`,
+      lengthM: climb.length,
+      gainM: climb.gain,
+      route,
+      climb,
+      hairpins: published?.hairpins,
+      sources: published ? sourceHosts(published.sources ?? []) : undefined,
+      estimate: { label: 'Your est.', time: formatDuration(estimateTime(route, climb.start, climb.end, ftp, weightKg, 1.0, this.profile.heightCm ?? null)) },
+      note: `${best ? `<b>Your best: ${formatDuration(best.timeSec)}</b> (${best.wkg.toFixed(2)} W/kg). ` : ''}Estimated time at your FTP (${Math.round(ftp)} W).`,
+    };
+  }
+
+  /** The switch between the two kinds of climb. Its counts follow the search, so a match in the other list is not missed. */
+  private climbKindsHtml(): string {
+    const all = this.allClimbs();
+    return CLIMB_KINDS.map((item) => {
+      const on = item.id === this.climbKind;
+      const count = all.filter((entry) => climbKindOf(entry.route) === item.id && matchesQuery(this.climbRow(entry), this.climbPick.query)).length;
+      return `<button type="button"${on ? ' class="active"' : ''} aria-pressed="${on}" data-climb-kind="${item.id}">${item.label}<span>${count}</span></button>`;
+    }).join('');
+  }
+
+  private climbView(): PickerView {
+    const ours = this.climbKind === 'ours';
+    const loops = this.climbLoops();
+    const total = loops.reduce((sum, loop) => sum + loop.count, 0);
+    const options = loops
+      .map((loop) => `<option value="${esc(loop.id)}"${loop.id === this.climbRoute ? ' selected' : ''}>${esc(loop.name)} (${loop.count})</option>`)
+      .join('');
+    return {
+      rows: this.raceClimbs().map((item) => this.climbRow(item)),
+      sorts: ['distance', 'elevation', 'grade', 'type', ours ? 'loop' : 'country'],
+      state: this.climbPick,
+      selected: this.selectedClimb,
+      noun: ['climb', 'climbs'],
+      above: `<div class="climb-kinds" role="group" aria-label="Which climbs">${this.climbKindsHtml()}</div>`,
+      below: loops.length
+        ? `<label class="climb-loop">${ours ? 'Loop' : 'Route'}
+            <select id="climb-route">
+              <option value=""${this.climbRoute === '' ? ' selected' : ''}>${ours ? 'All loops' : 'All routes'} (${total})</option>
+              ${options}
+            </select>
+          </label>`
+        : '',
+    };
   }
 
   private raceTabsHtml(): string {
@@ -1725,116 +1659,35 @@ export class App {
       this.selectedClimb = all.find((item) => item.climb.id === 'alpe-du-geant-1')?.climb.id ?? all[0]?.climb.id ?? '';
     }
     const picked = all.find((item) => item.climb.id === this.selectedClimb);
-    const kind = (this.climbKind ??= picked ? climbKindOf(picked.route) : 'ours');
+    this.climbKind ??= picked ? climbKindOf(picked.route) : 'ours';
     const climbs = this.raceClimbs();
-    if (climbs.length && !climbs.some((item) => item.climb.id === this.selectedClimb)) this.selectedClimb = climbs[0].climb.id;
-    const loops = this.climbLoops();
-    const total = loops.reduce((sum, loop) => sum + loop.count, 0);
-    const parts: string[] = [];
-    let lastLoop = '';
-    for (const { route, climb } of climbs) {
-      if (this.climbSort === 'route' && !REAL_CLIMB_MAP.has(route.def.id) && route.def.id !== lastLoop) {
-        lastLoop = route.def.id;
-        const count = climbs.filter((item) => item.route.def.id === route.def.id).length;
-        parts.push(`<h3 class="climb-group">${esc(route.def.name)} <span>${count === 1 ? '1 climb' : `${count} climbs`}</span></h3>`);
-      }
-      parts.push(this.climbCard(route, climb));
-    }
-    const sorts = CLIMB_SORTS.map((item) => {
-      const on = item.id === this.climbSort;
-      const desc = on ? this.climbSortDesc : item.id !== 'route';
-      const arrow = on ? (desc ? '↓' : '↑') : '';
-      return `<button class="chip ${on ? 'selected' : ''}" data-climb-sort="${item.id}" title="${esc(climbSortHint(item.id, desc))}">${kind === 'real' && item.id === 'route' ? 'Name' : item.label}${arrow ? `<span class="sort-dir">${arrow}</span>` : ''}</button>`;
-    }).join('');
-    const kinds = CLIMB_KINDS.map((item) => {
-      const on = item.id === kind;
-      const count = all.filter((entry) => climbKindOf(entry.route) === item.id).length;
-      return `<button type="button"${on ? ' class="active"' : ''} aria-pressed="${on}" data-climb-kind="${item.id}">${item.label}<span>${count}</span></button>`;
-    }).join('');
-    const loopOptions = loops
-      .map((loop) => `<option value="${esc(loop.id)}"${loop.id === this.climbRoute ? ' selected' : ''}>${esc(loop.name)} (${loop.count})</option>`)
-      .join('');
+    if (climbs.length && !climbs.some((item) => item.climb.id === this.selectedClimb)) this.selectedClimb = this.firstClimb();
     return `
       ${this.header('Hill-Climb Race', 'Mass start at the bottom, finish at the summit. The best climber holds your strongest W/kg. Everyone else is spread in even steps down to your slowest.')}
       ${this.raceTabsHtml()}
-      <div class="panel-body hill-body">
-      <div class="race-setup">
-        <div class="effort-grid">
-          <label class="field">AI riders <b id="ai-count-label">${this.aiCount}</b>
-            <input type="range" min="50" max="100" step="5" value="${this.aiCount}" id="ai-count" />
-          </label>
-          <label class="field">Strongest <b id="ai-top-label">${this.aiTop.toFixed(1)}</b> W/kg
-            <input type="range" min="1.5" max="6.5" step="0.1" value="${this.aiTop}" id="ai-top" />
-          </label>
-          <label class="field">Slowest <b id="ai-bot-label">${this.aiBottom.toFixed(1)}</b> W/kg
-            <input type="range" min="1" max="6" step="0.1" value="${this.aiBottom}" id="ai-bot" />
-          </label>
-        </div>
-        <p class="muted small">Riders are the best climbers from Career, named like T. Novarik, who holds the strongest W/kg and never blows up. Between a quarter and a third of the field lose power in the last 30% of the climb. A shorter field leaves out the weaker climbers, and riders with a similar rating can change places.</p>
-      </div>
-        <div class="climb-tools">
-          <div class="climb-kinds" role="group" aria-label="Which climbs">${kinds}</div>
-          <div class="route-sort">
-            <span class="muted">Sort</span>
-            ${sorts}
-            <div class="climb-filters">
-              <input id="climb-find" type="search" placeholder="Find a climb" value="${esc(this.climbQuery)}" />
-              ${loops.length ? `<label class="climb-loop">${kind === 'ours' ? 'Loop' : 'Route'}
-                <select id="climb-route">
-                  <option value=""${this.climbRoute === '' ? ' selected' : ''}>${kind === 'ours' ? 'All loops' : 'All routes'} (${total})</option>
-                  ${loopOptions}
-                </select>
-              </label>` : ''}
-            </div>
+      <div class="panel-body pick-body">${roadPickerHtml(this.climbView())}</div>
+      <div class="panel-foot race-foot">
+        <div class="race-setup">
+          <div class="effort-grid">
+            <label class="field">AI riders <b id="ai-count-label">${this.aiCount}</b>
+              <input type="range" min="50" max="100" step="5" value="${this.aiCount}" id="ai-count" />
+            </label>
+            <label class="field">Strongest <b id="ai-top-label">${this.aiTop.toFixed(1)}</b> W/kg
+              <input type="range" min="1.5" max="6.5" step="0.1" value="${this.aiTop}" id="ai-top" />
+            </label>
+            <label class="field">Slowest <b id="ai-bot-label">${this.aiBottom.toFixed(1)}</b> W/kg
+              <input type="range" min="1" max="6" step="0.1" value="${this.aiBottom}" id="ai-bot" />
+            </label>
           </div>
-          <p class="muted small climb-scale-note">The profiles use one scale. A longer climb is wider, and more elevation is taller.</p>
+          <p class="muted small">Riders are the best climbers from Career, named like T. Novarik, who holds the strongest W/kg and never blows up. Between a quarter and a third of the field lose power in the last 30% of the climb. A shorter field leaves out the weaker climbers, and riders with a similar rating can change places.</p>
         </div>
-        <div class="climb-grid">${parts.join('')}</div>
-        <p class="muted climb-none" hidden>No climb matches that.</p>
-      </div>
-      <div class="panel-foot">
-        <p class="climb-picked" id="climb-picked"></p>
         <button class="btn primary big" id="start-race">Start race</button>
       </div>`;
   }
 
-  private paintClimbPick(): void {
-    const card = this.panel.querySelector<HTMLElement>(`[data-climb="${CSS.escape(this.selectedClimb)}"]`);
-    const host = this.panel.querySelector<HTMLElement>('#climb-picked');
-    if (!host) return;
-    const name = card?.dataset.climbName ?? '';
-    const loop = card?.dataset.loopName ?? '';
-    const where = loop && loop !== name ? ` <span>· ${esc(loop)}</span>` : '';
-    host.innerHTML = name ? `<span>Selected</span> <b>${esc(name)}</b>${where}` : '';
-  }
-
-  private applyClimbQuery(): void {
-    const q = fold(this.climbQuery.trim());
-    const cards = $$<HTMLElement>('[data-climb]', this.panel);
-    for (const card of cards) {
-      const hay = fold(`${card.dataset.climbName ?? ''} ${card.dataset.loopName ?? ''}`);
-      card.hidden = q.length > 0 && !hay.includes(q);
-    }
-    // The counts on the switch follow the search, so a match in the other list is not missed.
-    const all = this.allClimbs();
-    for (const button of $$<HTMLElement>('[data-climb-kind]', this.panel)) {
-      const count = all.filter(
-        (item) => climbKindOf(item.route) === button.dataset.climbKind && (!q || fold(`${item.climb.name} ${item.route.def.name}`).includes(q)),
-      ).length;
-      const out = button.querySelector('span');
-      if (out) out.textContent = String(count);
-    }
-    for (const group of $$<HTMLElement>('.climb-group', this.panel)) {
-      let any = false;
-      let next = group.nextElementSibling;
-      while (next && !next.classList.contains('climb-group')) {
-        if (next.matches('[data-climb]') && !(next as HTMLElement).hidden) any = true;
-        next = next.nextElementSibling;
-      }
-      group.hidden = !any;
-    }
-    const none = this.panel.querySelector<HTMLElement>('.climb-none');
-    if (none) none.hidden = cards.some((card) => !card.hidden);
+  /** The top climb of the open list as it is sorted now. */
+  private firstClimb(): string {
+    return sortRows(this.raceClimbs().map((item) => this.climbRow(item)), this.climbPick.sort, this.climbPick.desc)[0]?.id ?? '';
   }
 
   private bindRace() {
@@ -1852,52 +1705,32 @@ export class App {
       this.bindRaceHistory();
       return;
     }
-    const all = this.allClimbs();
-    const longest = Math.max(1, ...all.map((item) => item.climb.length));
-    $$<HTMLCanvasElement>('canvas.climb-profile', this.panel).forEach((canvas) => {
-      const found = all.find((c) => c.climb.id === canvas.dataset.climbProfile);
-      if (found) drawClimbCard(canvas, found.route, found.climb.start, found.climb.end, [], longest, found.climb.end < found.climb.start);
+    const picker = bindRoadPicker($('.road-picker', this.panel), this.climbView(), {
+      detail: (id) => this.climbDetail(id),
+      load: () => ensureHillClimbRoads(),
+      onSelect: (id) => (this.selectedClimb = id),
+      onQuery: () => {
+        const kinds = this.panel.querySelector('.climb-kinds');
+        if (kinds) kinds.innerHTML = this.climbKindsHtml();
+      },
     });
-    $$('[data-climb]', this.panel).forEach((el) =>
-      el.addEventListener('click', () => {
-        this.selectedClimb = el.dataset.climb!;
-        $$('[data-climb]', this.panel).forEach((x) => x.classList.toggle('selected', x === el));
-        this.paintClimbPick();
-      }),
-    );
-    $$('[data-climb-sort]', this.panel).forEach((el) =>
-      el.addEventListener('click', () => {
-        const sort = el.dataset.climbSort;
-        if (sort !== 'length' && sort !== 'grade' && sort !== 'elevation' && sort !== 'route') return;
-        if (this.climbSort === sort) this.climbSortDesc = !this.climbSortDesc;
-        else {
-          this.climbSort = sort;
-          this.climbSortDesc = sort !== 'route';
-        }
-        this.render();
-      }),
-    );
-    $$('[data-climb-kind]', this.panel).forEach((el) =>
-      el.addEventListener('click', () => {
-        const kind: ClimbKind = el.dataset.climbKind === 'real' ? 'real' : 'ours';
-        if (kind === this.climbKind) return;
-        if (this.climbKind) this.climbPicks[this.climbKind] = this.selectedClimb;
-        this.climbKind = kind;
-        // An empty pick would fall back to the default climb, which is one of ours.
-        this.selectedClimb = this.climbPicks[kind] ?? this.raceClimbs()[0]?.climb.id ?? '';
-        this.render();
-      }),
-    );
+    this.roadPicker = picker;
+    // The switch is drawn again as you search, so its clicks are caught on the row.
+    this.panel.querySelector('.climb-kinds')?.addEventListener('click', (event) => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-climb-kind]') : null;
+      if (!button) return;
+      const kind: ClimbKind = button.dataset.climbKind === 'real' ? 'real' : 'ours';
+      if (kind === this.climbKind) return;
+      if (this.climbKind) this.climbPicks[this.climbKind] = this.selectedClimb;
+      this.climbKind = kind;
+      // An empty pick would fall back to the default climb, which is one of ours.
+      this.selectedClimb = this.climbPicks[kind] ?? this.firstClimb();
+      this.render();
+    });
     this.panel.querySelector<HTMLSelectElement>('#climb-route')?.addEventListener('change', () => {
       this.climbRoute = $<HTMLSelectElement>('#climb-route', this.panel).value;
       this.render();
     });
-    $<HTMLInputElement>('#climb-find', this.panel).addEventListener('input', () => {
-      this.climbQuery = $<HTMLInputElement>('#climb-find', this.panel).value;
-      this.applyClimbQuery();
-    });
-    this.applyClimbQuery();
-    this.paintClimbPick();
     const slider = $<HTMLInputElement>('#ai-count', this.panel);
     slider.addEventListener('input', () => {
       this.aiCount = Number(slider.value);
@@ -1922,13 +1755,10 @@ export class App {
       paintEfforts();
     });
     $('#start-race', this.panel).addEventListener('click', () => void this.startRide('race'));
-    const lengths = new Map(all.map((item) => [item.climb.id, item.climb.length]));
     void this.storage.listClimbEfforts().then((efforts) => {
-      for (const el of $$('[data-pb]', this.panel)) {
-        const length = lengths.get(el.dataset.pb ?? '') ?? 0;
-        const best = efforts.find((e) => e.climbId === el.dataset.pb && sameClimbLength(e.lengthM, length));
-        if (best) el.innerHTML = `Your best: <b>${formatDuration(best.timeSec)}</b> (${best.wkg.toFixed(2)} W/kg)`;
-      }
+      this.climbEfforts = efforts;
+      // Still this picker: its climb's best time can be shown now.
+      if (this.roadPicker === picker && efforts.some((e) => e.climbId === this.selectedClimb)) picker.redraw();
     });
   }
 
@@ -2105,29 +1935,7 @@ export class App {
     return `${plan.name} · ${focus}${time} · up to ${workoutPeakWatts(workout, this.profile.ftp)} W`;
   }
 
-  /**
-   * The roads of a landscape for a workout: its generated loops still on offer and its real-road
-   * loops, flattest first so a steady ERG lap is easy to find. A real loop whose file has not
-   * arrived yet is listed from the loop index.
-   */
-  private trainRoads(category: string): FreeRow[] {
-    let rows: FreeRow[];
-    if (category === REAL_RIDE.id) {
-      // A real climb is ridden from its foot, up and back down the same road (the workout is not timed on it).
-      rows = realRoadClimbs().map((c) => this.realFreeRow(c));
-    } else if (category === REAL_ROUTES.id) {
-      rows = realRouteIds().map((id) => this.loopFreeRow(id));
-    } else {
-      const region = rideRegion(category);
-      if (!region) return [];
-      const listed = new Set(listedRoutes(region));
-      rows = ROUTES.filter((def) => listed.has(def.id)).map((def) => this.freeRow(def));
-      for (const id of loopsInRegion(region)) rows.push(this.loopFreeRow(id));
-    }
-    return rows.sort((a, b) => DIFFICULTY_RANK[a.difficulty] - DIFFICULTY_RANK[b.difficulty] || a.name.localeCompare(b.name));
-  }
-
-  /** Name and line of a Training list: a landscape, Real climbs or Real routes. */
+  /** Name and line of a Free ride or Training list: a landscape, Real climbs or Real routes. */
   private trainCategory(id: string | null): { id: string; name: string; line: string } | undefined {
     if (id === REAL_RIDE.id) return REAL_RIDE;
     if (id === REAL_ROUTES.id) return REAL_ROUTES;
@@ -2137,23 +1945,12 @@ export class App {
   /** Keeps the training road in the open landscape: the first road of it when the choice is elsewhere. */
   private pickTrainRoad(): void {
     if (!this.trainCategory(this.trainRegion)) return;
-    const roads = this.trainRoads(this.trainRegion!);
-    if (!roads.some((row) => row.id === this.trainRoute)) this.trainRoute = roads[0]?.id ?? this.trainRoute;
+    const roads = this.roadsIn(this.trainRegion!);
+    if (!roads.some((row) => row.id === this.trainRoute)) this.trainRoute = sortRows(roads, this.trainPick.sort, this.trainPick.desc)[0]?.id ?? this.trainRoute;
   }
 
-  private trainRoadCard(row: FreeRow): string {
-    const on = row.id === this.trainRoute;
-    return `
-      <button type="button" class="train-road${on ? ' selected' : ''}" data-train-route="${row.id}">
-        <span class="route-card-head"><b>${esc(row.name)}</b><span class="badge ${row.difficulty}">${DIFFICULTY_LABEL[row.difficulty]}</span></span>
-        <span class="train-road-body">
-          <span class="stats">
-            <span><small>Distance</small>${(row.length / 1000).toFixed(1)} km</span>
-            <span><small>Climbing</small>${Math.round(row.ascent)} m</span>
-          </span>
-          <canvas class="train-profile" data-train-profile="${row.id}"></canvas>
-        </span>
-      </button>`;
+  private trainView(category: string): PickerView {
+    return { rows: this.roadsIn(category), sorts: this.roadSorts(category), state: this.trainPick, selected: this.trainRoute, noun: this.roadNoun(category) };
   }
 
   private viewTrainRoute(): string {
@@ -2173,38 +1970,13 @@ export class App {
           <div class="region-grid free-worlds">${this.realClimbCard()}${this.realRoutesCard()}${this.regionCards()}</div>
         </div>`;
     }
-    const roads = this.trainRoads(region.id);
-    const road = roads.find((row) => row.id === this.trainRoute) ?? roads[0];
+    const road = this.roadsIn(region.id).find((row) => row.id === this.trainRoute);
     return `
       ${this.header(workout.name, `${line} · ${region.name}`)}
-      <div class="panel-body">
-        <p>${esc(region.line)}</p>
-        <div class="train-roads">
-          ${roads.map((row) => this.trainRoadCard(row)).join('')}
-        </div>
-      </div>
-      <div class="panel-foot stack">
+      <div class="panel-body pick-body">${roadPickerHtml(this.trainView(region.id))}</div>
+      <div class="panel-foot stack train-foot">
         <button class="btn primary big" id="start-train" type="button" ${road ? '' : 'disabled'}>${road ? `Start on ${esc(road.name)}` : 'No road here yet'}</button>
       </div>`;
-  }
-
-  /**
-   * The small side profile on each road card. A road whose file has not arrived draws when it does
-   * (the card shows its figures from the index meanwhile), and only if that list is still open.
-   */
-  private paintTrainProfiles(): void {
-    const category = this.trainRegion;
-    const climbs = category === REAL_RIDE.id;
-    $$<HTMLCanvasElement>('canvas[data-train-profile]', this.panel).forEach((canvas) => {
-      const id = canvas.dataset.trainProfile!;
-      const draw = () => {
-        if (!canvas.isConnected || this.screen !== 'train-route' || this.trainRegion !== category) return;
-        const route = getRoute(this.defById(id));
-        drawRouteCard(canvas, route, false, climbs ? route.climbs[0] : undefined);
-      };
-      if (this.roadReady(id)) draw();
-      else void Promise.all([ensureTrack(id), ensureLoop(id)]).then(draw).catch(() => undefined);
-    });
   }
 
   private bindTrainRoute() {
@@ -2213,28 +1985,32 @@ export class App {
         const region = this.trainCategory(el.dataset.region ?? '');
         if (!region) return;
         this.trainRegion = region.id;
+        this.trainPick.query = '';
         this.pickTrainRoad();
         this.syncPlayPath();
         this.render();
       }),
     );
-    // Perf: the list shows from the road index; only the chosen road's files are fetched before Start.
-    if (this.trainCategory(this.trainRegion)) {
-      this.prefetchRide(this.trainRoute);
-      this.paintTrainProfiles();
-    }
-    $$('[data-train-route]', this.panel).forEach((el) =>
-      el.addEventListener('click', () => {
-        const id = el.dataset.trainRoute;
-        if (!id) return;
+    const region = this.trainCategory(this.trainRegion);
+    if (!region || !this.selectedTrainWorkout()) return;
+    // Perf: the list shows from the road indexes; only the chosen road's files are fetched before Start.
+    this.prefetchRide(this.trainRoute);
+    const view = this.trainView(region.id);
+    this.roadPicker = bindRoadPicker($('.road-picker', this.panel), view, {
+      detail: (id) => {
+        const row = this.roadsIn(region.id).find((item) => item.id === id);
+        return row ? this.roadDetail(row, region.id) : null;
+      },
+      load: (id) => this.loadRoad(id),
+      onLoadError: () => this.roadLoadFailed(),
+      onSelect: (id) => {
         this.trainRoute = id;
-        this.prefetchRide(id);
-        $$('[data-train-route]', this.panel).forEach((card) => card.classList.toggle('selected', card.dataset.trainRoute === id));
+        this.prefetchSoon(id);
         const start = this.panel.querySelector<HTMLButtonElement>('#start-train');
-        const name = el.querySelector('b')?.textContent ?? '';
-        if (start) start.textContent = `Start on ${name}`;
-      }),
-    );
+        const row = view.rows.find((item) => item.id === id);
+        if (start && row) start.textContent = `Start on ${row.name}`;
+      },
+    });
     this.panel.querySelector<HTMLButtonElement>('#start-train')?.addEventListener('click', () => void this.startRide('train'));
   }
 

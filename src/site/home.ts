@@ -6,8 +6,10 @@ import { climbDetail, homeMain, HERO_CLIMB, HERO_STILL_WIDTHS, routeDetail, seas
 import { LEGAL_PAGES, legalMain, type LegalPage } from './legal';
 import { BUSINESS } from './offer';
 import { pricingMain } from './pricingPage';
-import { fmtInt, siteClimbs, siteRoutes, type SiteClimb, type SiteRoute } from './roadsView';
+import { mountRoadPanel, rideClimb, rideRoute, type RoadRide } from '../ui/roadPanel';
+import { siteClimbs, siteRoutes } from './roadsView';
 import { bindTrainingCatalog, trainingMain } from './trainingPage';
+import '../ui/roadPanel.css';
 import './site.css';
 
 interface GoogleIdentity {
@@ -441,71 +443,23 @@ function bindHome(root: HTMLElement): void {
     });
   };
 
-  // A climb's rider takes about 12 s from foot to summit; a route's about 24 s round the loop.
-  const rideClimb = (panel: HTMLElement, c: SiteClimb) => {
-    const total = c.kmGrades.length - 1 + c.lastKmLength;
-    const pieces = [...panel.querySelectorAll<SVGPathElement>('.climb-profile [data-km]')];
-    return bindRide(panel, c.outline, 12, reduce, (f) => {
-      const km = f * total;
-      const i = Math.min(c.kmGrades.length - 1, Math.floor(km));
-      pieces.forEach((piece, k) => piece.classList.toggle('on', k === i));
-      return [`km ${km.toFixed(1)}`, `${c.kmGrades[i].toFixed(1)} %`];
-    });
-  };
-  const rideRoute = (panel: HTMLElement, r: SiteRoute) =>
-    bindRide(panel, r.outline, 24, reduce, (f) => {
-      const p = r.profile;
-      const at = f * (p.length - 1);
-      const i = Math.min(p.length - 2, Math.floor(at));
-      const h = p[i] + (p[i + 1] - p[i]) * (at - i);
-      return [`km ${(f * r.lengthKm).toFixed(1)}`, `${fmtInt(h)} m`];
-    });
-
-  // One panel (climbs or routes): draws the chosen road, its profile at the width it is shown at,
-  // and draws it again when that width changes by more than a little (a window resized, a phone turned).
-  const panel = <T extends { id: string }>(el: HTMLElement | null, list: T[], tabPrefix: string, html: (item: T, w: number, h: number) => string, ride: (el: HTMLElement, item: T) => () => void) => {
+  // One panel each for the climbs and the routes (ui/roadPanel.ts); the arrows and tabs pick its road.
+  const roads = <T extends { id: string }>(el: HTMLElement | null, list: T[], tabPrefix: string, html: (item: T, w: number, h: number) => string, ride: RoadRide<T>) => {
     if (!el || !list[0]) return (_id: string) => {};
-    let current = list[0];
-    let width = 720;
-    let height = 240;
-    let stop: (() => void) | null = null;
-    // The profile's frame: its size comes from the page's layout, not from the drawing in it
-    // (up to 2000 px wide: the page's column is 2200 px on the widest screens).
-    const frame = () => el.querySelector<HTMLElement>('.rp-profile .rp-body');
-    const shownWidth = () => Math.round(Math.max(280, Math.min(2000, frame()?.clientWidth || 720)));
-    const shownHeight = () => Math.round(Math.max(150, Math.min(400, frame()?.clientHeight || 240)));
+    const host = mountRoadPanel(el, html, ride);
     const draw = (item: T, animate: boolean) => {
-      current = item;
-      stop?.();
-      width = shownWidth();
-      height = shownHeight();
-      el.innerHTML = html(item, width, height);
-      // The frame can change once the new panel is laid out (the first draw): measure again.
-      if (Math.abs(shownWidth() - width) > 4 || Math.abs(shownHeight() - height) > 4) {
-        width = shownWidth();
-        height = shownHeight();
-        el.innerHTML = html(item, width, height);
-      }
+      host.show(item, animate);
       el.setAttribute('aria-labelledby', `${tabPrefix}${item.id}`);
-      if (animate) replay(el);
-      stop = ride(el, item);
     };
-    draw(current, false);
-    let timer = 0;
-    new ResizeObserver(() => {
-      clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        if (Math.abs(shownWidth() - width) / width > 0.04 || Math.abs(shownHeight() - height) > 6) draw(current, false);
-      }, 150);
-    }).observe(el);
+    draw(list[0], false);
     return (id: string) => {
       const item = list.find((entry) => entry.id === id);
       if (item) draw(item, true);
     };
   };
-  const showClimb = panel(climbPanel, climbs, 'climb-tab-', climbDetail, rideClimb);
+  const showClimb = roads(climbPanel, climbs, 'climb-tab-', climbDetail, rideClimb);
   tabs(root.querySelector('#climbs .picker-strip'), 'data-climb', showClimb);
-  const showRoute = panel(routePanel, routes, 'route-tab-', routeDetail, rideRoute);
+  const showRoute = roads(routePanel, routes, 'route-tab-', routeDetail, rideRoute);
   tabs(root.querySelector('#routes .picker-strip'), 'data-route', showRoute);
 
   for (const el of root.querySelectorAll<HTMLElement>('.picker')) bindPicker(el, reduce);
@@ -553,123 +507,6 @@ function bindPicker(el: HTMLElement, reduce: boolean): void {
   strip.addEventListener('scroll', update, { passive: true });
   new ResizeObserver(update).observe(strip);
   update();
-}
-
-/** Plays the panel's swap animation again (the new road draws itself). */
-function replay(panel: HTMLElement): void {
-  panel.classList.remove('swap');
-  void panel.offsetWidth;
-  panel.classList.add('swap');
-}
-
-/**
- * A road's profile and its outline from above, tied together: a rider dot rides both while the
- * panel is on screen, and pointing at the profile or the map moves it there. The profile's x is
- * distance (read off its `.pline`), and the outline's points are evenly spaced along the road, so
- * one fraction of the way places the dot on both. `read` fills the readout for a fraction and
- * lights what goes with it. Returns a stop function for when the road changes.
- */
-function bindRide(panel: HTMLElement, outline: number[], seconds: number, reduce: boolean, read: (f: number) => [string, string]): () => void {
-  const svg = panel.querySelector<SVGSVGElement>('.climb-profile, .route-profile');
-  const line = svg?.querySelector<SVGPathElement>('.pline');
-  const rider = svg?.querySelector<SVGGElement>('.prider');
-  const map = panel.querySelector<SVGSVGElement>('.road-outline');
-  const mapRider = map?.querySelector<SVGGElement>('.o-rider');
-  const kmLabel = panel.querySelector<HTMLElement>('[data-readout-km]');
-  const valueLabel = panel.querySelector<HTMLElement>('[data-readout-value]');
-  if (!svg || !line || !rider) return () => {};
-  const nums = (line.getAttribute('d')?.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
-  const xs = nums.filter((_, i) => i % 2 === 0);
-  const ys = nums.filter((_, i) => i % 2 === 1);
-  const x0 = xs[0];
-  const span = xs[xs.length - 1] - x0;
-  const lineY = (x: number) => {
-    let i = 1;
-    while (i < xs.length - 1 && xs[i] < x) i++;
-    const t = xs[i] === xs[i - 1] ? 0 : (x - xs[i - 1]) / (xs[i] - xs[i - 1]);
-    return ys[i - 1] + (ys[i] - ys[i - 1]) * Math.max(0, Math.min(1, t));
-  };
-  const n = outline.length / 2 - 1;
-  const show = (fraction: number) => {
-    const f = Math.max(0, Math.min(1, fraction));
-    const x = x0 + f * span;
-    rider.setAttribute('transform', `translate(${x.toFixed(1)} ${lineY(x).toFixed(1)})`);
-    if (mapRider && n > 0) {
-      const at = f * n;
-      const i = Math.min(n - 1, Math.floor(at));
-      const t = at - i;
-      const mx = outline[2 * i] + (outline[2 * i + 2] - outline[2 * i]) * t;
-      const my = outline[2 * i + 1] + (outline[2 * i + 3] - outline[2 * i + 1]) * t;
-      mapRider.setAttribute('transform', `translate(${mx.toFixed(1)} ${my.toFixed(1)})`);
-    }
-    const [km, value] = read(f);
-    if (kmLabel) kmLabel.textContent = km;
-    if (valueLabel) valueLabel.textContent = value;
-  };
-  let pointer: number | null = null;
-  let fraction = 0;
-  const point = (f: number) => {
-    pointer = f;
-    show(f);
-  };
-  const leave = () => {
-    if (pointer !== null) fraction = pointer;
-    pointer = null;
-  };
-  const onProfile = (event: PointerEvent) => {
-    const b = svg.getBoundingClientRect();
-    const x = ((event.clientX - b.left) / b.width) * svg.viewBox.baseVal.width;
-    point(Math.max(0, Math.min(1, (x - x0) / span)));
-  };
-  svg.addEventListener('pointermove', onProfile);
-  svg.addEventListener('pointerdown', onProfile);
-  svg.addEventListener('pointerleave', leave);
-  if (map && n > 0) {
-    // On the map: the nearest point of the road to the pointer.
-    const onMap = (event: PointerEvent) => {
-      const m = map.getScreenCTM();
-      if (!m) return;
-      const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(m.inverse());
-      let best = 0;
-      let bestD = Infinity;
-      for (let i = 0; i <= n; i++) {
-        const d = (outline[2 * i] - p.x) ** 2 + (outline[2 * i + 1] - p.y) ** 2;
-        if (d < bestD) {
-          bestD = d;
-          best = i;
-        }
-      }
-      point(best / n);
-    };
-    map.addEventListener('pointermove', onMap);
-    map.addEventListener('pointerdown', onMap);
-    map.addEventListener('pointerleave', leave);
-  }
-  show(0);
-  if (reduce) return () => {};
-  let visible = false;
-  const observer = new IntersectionObserver(([entry]) => {
-    visible = entry?.isIntersecting ?? false;
-  });
-  observer.observe(panel);
-  let raf = 0;
-  let last = performance.now();
-  // Then a short pause at the finish before it starts again.
-  const tick = (now: number) => {
-    const dt = Math.min(0.1, (now - last) / 1000);
-    last = now;
-    if (visible && pointer === null) {
-      fraction += dt / seconds;
-      if (fraction > 1.12) fraction = 0;
-      show(Math.min(1, fraction));
-    }
-    raf = requestAnimationFrame(tick);
-  };
-  raf = requestAnimationFrame(tick);
-  return () => {
-    cancelAnimationFrame(raf);
-    observer.disconnect();
-  };
 }
 
 function pageHtml(kind: SiteKind, legal?: LegalPage, careerHtml?: string): string {

@@ -223,44 +223,12 @@ kbd { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2
 .route-card .stats { display: flex; gap: 22px; flex-wrap: wrap; font-weight: 700; font-size: 14px; }
 .route-card .stats small { display: block; font-weight: 500; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
 .route-profile { width: 100%; height: 84px; display: block; background: rgba(0,0,0,0.28); border-radius: 3px; }
-.climb-profile { height: 96px; }
-.route-card .climbs { display: flex; flex-direction: column; gap: 6px; }
-.climb-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12.5px; }
-.climb-row b { color: var(--text); font-weight: 700; }
-.climb-row span { color: #ff7f2a; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.route-card .pb { font-size: 12.5px; color: var(--accent-2); }
 .badge { font-family: var(--display); font-style: normal; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 2px; text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; color: #fff; }
 .badge.flat { background: #3d8b5a; }
 .badge.hilly { background: #c58b1a; }
 .badge.medium { background: #e07018; }
 .badge.mountain { background: #c8442e; }
 .badge.epic { background: #7a2c8f; }
-.climb-tools, .route-tools {
-  position: sticky;
-  top: -8px;
-  z-index: 2;
-  margin: -8px -24px 12px;
-  padding: 10px 24px 8px;
-  background: rgba(14, 20, 28, 0.96);
-  border-bottom: 1px solid var(--line);
-}
-.climb-tools .route-sort, .route-tools .route-sort { margin-bottom: 6px; }
-.climb-tools .climb-scale-note, .route-tools .route-note { margin: 0; }
-.climb-kinds { display: flex; flex-wrap: wrap; gap: 0 28px; margin-bottom: 10px; }
-.climb-kinds button { appearance: none; padding: 4px 0 6px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); font-family: var(--display); font-weight: 800; font-size: 22px; text-transform: uppercase; cursor: pointer; }
-.climb-kinds button:hover, .climb-kinds button.active { color: var(--text); }
-.climb-kinds button.active { border-bottom-color: var(--accent); }
-.climb-kinds button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.climb-kinds span { margin-left: 8px; opacity: 0.7; font-variant-numeric: tabular-nums; }
-.climb-filters { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.climb-filters input[type='search'] { width: 160px; padding: 6px 8px; border-radius: 3px; }
-.climb-loop { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
-.climb-loop select { width: 210px; max-width: 42vw; padding: 6px 8px; border-radius: 3px; }
-.climb-grid { display: flex; flex-direction: column; gap: 8px; }
-.climb-group, .route-group { display: flex; align-items: baseline; gap: 10px; margin: 16px 0 0; font-size: 15px; }
-.climb-group:first-child, .route-group:first-child { margin-top: 0; }
-.climb-group[hidden], .climb-grid .route-card[hidden] { display: none; }
-.climb-group span, .route-group span { font-family: var(--font); font-weight: 600; font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .region-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .region-card {
   appearance: none;
@@ -311,120 +279,6 @@ kbd { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2
 .free-worlds .region-real .region-copy { padding: 36px 18px 16px; }
 .free-worlds .region-real b { font-size: 30px; }
 .free-worlds .region-real small { font-size: 16px; }
-.train-roads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.train-road {
-  appearance: none;
-  text-align: left;
-  font-family: inherit;
-  color: var(--text);
-  background: rgba(255,255,255,0.05);
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
-  padding: 12px 14px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.train-road:hover { background: rgba(255,255,255,0.09); }
-.train-road.selected { border-color: var(--accent); background: rgba(255, 127, 42, 0.14); }
-.train-road.selected .route-card-head b::after {
-  content: 'Selected';
-  display: block;
-  margin-top: 4px;
-  color: var(--accent);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-}
-.train-road:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.train-road .stats { display: flex; gap: 18px; font-weight: 700; font-size: 14px; }
-.train-road-body { display: flex; align-items: flex-end; gap: 14px; }
-.train-road-body .stats { flex: none; }
-.train-profile { flex: 1 1 auto; min-width: 0; width: 100%; height: 52px; display: block; background: rgba(0,0,0,0.28); border-radius: 3px; }
-.train-road .stats small { display: block; font-weight: 500; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
-.route-list { display: flex; flex-direction: column; gap: 8px; }
-.route-list .route-card {
-  display: grid;
-  grid-template-columns: 230px minmax(0, 1fr);
-  grid-template-areas:
-    "side head"
-    "side blurb"
-    "side climbs"
-    "side reverse";
-  column-gap: 14px;
-  row-gap: 4px;
-  align-items: start;
-  padding: 10px 12px;
-}
-.route-list .route-side { grid-area: side; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.route-list .route-profile { width: 100%; height: 80px; }
-.route-list .route-card.no-shot .route-profile { height: 168px; }
-.route-list .route-shot { width: 100%; height: 128px; object-fit: cover; object-position: center 62%; border-radius: 3px; background: rgba(0, 0, 0, 0.35); display: block; }
-.route-list .route-card-head { grid-area: head; min-width: 0; }
-.route-list .route-card-head b { font-size: 18px; }
-.route-title { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.route-region { color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-.route-list .route-blurb { grid-area: blurb; margin: 0; font-size: 13px; }
-.route-list .stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px 8px;
-  width: 100%;
-}
-.route-list .climbs { grid-area: climbs; min-width: 0; }
-.route-list .route-card .climbs {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(4, auto);
-  grid-auto-columns: max-content;
-  justify-content: start;
-  align-content: start;
-  gap: 3px 16px;
-  max-width: 100%;
-}
-.route-list .route-card .climbs[hidden] { display: none; }
-.route-list .climb-row { justify-content: flex-start; gap: 8px; }
-.route-list .route-reverse {
-  grid-area: reverse;
-  justify-self: start;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 2px 0 0;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.route-list .route-reverse input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); flex: none; }
-.climb-grid .route-card {
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  grid-template-areas:
-    "profile head"
-    "profile where"
-    "profile note"
-    "profile stats"
-    "profile pb";
-  column-gap: 14px;
-  row-gap: 3px;
-  align-items: center;
-  padding: 10px 12px;
-}
-.climb-grid .climb-profile { grid-area: profile; height: 80px; align-self: center; }
-.climb-grid .route-card-head { grid-area: head; min-width: 0; }
-.climb-grid .route-card-head b { font-size: 18px; }
-.climb-where { grid-area: where; margin: 0; font-size: 13.5px; font-weight: 700; }
-.climb-where span { margin-right: 6px; color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
-.climb-grid .climb-note { grid-area: note; margin: 0; font-size: 12.5px; }
-.climb-grid .stats { grid-area: stats; gap: 14px 18px; }
-.climb-grid .pb { grid-area: pb; }
-.climb-grid .pb:empty { display: none; }
-.climb-none { margin: 8px 0 0; }
-.screen-race .panel-foot { justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
-.climb-picked { margin: 0; min-width: 0; font-weight: 700; }
-.climb-picked span { color: var(--muted); font-weight: 600; }
-.climb-picked b { font-weight: 800; }
 
 /* Forms */
 .form label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); margin-top: 10px; }
@@ -1775,7 +1629,7 @@ a.mode-card:hover { background: rgba(255,255,255,0.08); }
   .hud-side .row .ctry { display: block; }
 }
 @media (max-width: 760px) {
-  .region-grid, .train-roads { grid-template-columns: 1fr; }
+  .region-grid { grid-template-columns: 1fr; }
   .region-grid.free-worlds { grid-template-columns: 1fr; }
   .free-worlds .region-real { grid-column: auto; aspect-ratio: 16 / 10; }
   #topbar { flex-wrap: nowrap; align-items: center; gap: 8px; }
@@ -1812,27 +1666,6 @@ a.mode-card:hover { background: rgba(255,255,255,0.08); }
   .site-nav { padding: 14px 16px; }
   .lede { font-size: 17px; }
   .feature-grid, .world-grid, .need-row, .timeline { grid-template-columns: 1fr; }
-  .climb-filters { margin-left: 0; flex-wrap: wrap; }
-  .climb-filters input[type='search'], .climb-loop select { width: 100%; max-width: none; }
-  .climb-grid .route-card {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "head"
-      "where"
-      "profile"
-      "stats"
-      "note"
-      "pb";
-  }
-  .route-list .route-card {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "head"
-      "blurb"
-      "side"
-      "climbs"
-      "reverse";
-  }
 }
 @media (max-height: 760px) {
   .hud-map { width: 210px; height: 128px; bottom: 112px; }
@@ -2382,10 +2215,6 @@ a.mode-card:hover { background: rgba(255,255,255,0.08); }
 #panel.screen-race .race-tabs { flex: none; margin: 0; padding: 0 24px; background: none; }
 .race-tabs span { margin-left: 6px; opacity: 0.7; font-variant-numeric: tabular-nums; }
 #panel.screen-race .hill-body { min-height: 0; padding-top: 14px; }
-#panel.screen-race .race-setup { padding: 0 0 14px; }
-#panel.screen-race .climb-tools { top: -14px; margin-top: 0; }
-#panel.screen-race .climb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); align-content: start; }
-#panel.screen-race .climb-group { grid-column: 1 / -1; }
 
 .race-empty { margin: 12px 0; font-size: 15px; }
 .race-list { list-style: none; margin: 0; padding: 0; }
@@ -2424,17 +2253,123 @@ a.mode-card:hover { background: rgba(255,255,255,0.08); }
 @media (max-width: 760px) {
   #panel.screen-race .race-tabs { padding: 0 4px; }
   #panel.screen-race .hill-body { padding: 10px 12px 18px; }
-  #panel.screen-race .effort-grid { grid-template-columns: minmax(0, 1fr); }
-  /* The sort and search rows scroll away: stuck to the top they would cover the climbs. */
-  #panel.screen-race .climb-tools { position: static; margin: 0 -12px 12px; padding: 10px 12px 8px; }
-  #panel.screen-race .climb-scale-note { display: none; }
-  #panel.screen-race .climb-filters { width: 100%; }
-  #panel.screen-race .climb-kinds { gap: 0 16px; }
-  #panel.screen-race .climb-kinds button { font-size: 15px; }
+
   .race-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .race-cell b { font-size: 20px; }
   .race-cols { height: 170px; }
   .race-road { height: 76px; }
+}
+
+/* ---------------- The road picker: Free ride, Hill climb race, Training (game/roadPicker.ts).
+   The names on the left, the chosen climb or route whole on the right (ui/roadPanel.css), each
+   scrolling on its own under the window's head and over its foot. */
+/* The title and its line side by side: the height goes to the road. */
+@media (min-width: 1000px) {
+  #panel:has(.pick-body) .panel-head { flex-direction: row; align-items: baseline; gap: 28px; padding-top: 16px; padding-bottom: 12px; }
+  #panel:has(.pick-body) .panel-head h2 { flex: none; }
+}
+#panel .pick-body { display: flex; min-height: 0; overflow: hidden; padding: 0; border-top: 1px solid var(--line); }
+.road-picker { flex: 1; display: grid; grid-template-columns: clamp(300px, 27%, 440px) minmax(0, 1fr); min-width: 0; min-height: 0; }
+.pick-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-right: 1px solid var(--line); }
+.pick-tools { flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 10px var(--win-pad); border-bottom: 1px solid var(--line); }
+.pick-search { width: 100%; padding: 11px 12px; border-radius: 3px; font-size: 16px; }
+.pick-sorts { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.pick-sorts button { appearance: none; padding: 4px 0 5px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.pick-sorts button:hover, .pick-sorts button[aria-pressed='true'] { color: var(--text); }
+.pick-sorts button[aria-pressed='true'] { border-bottom-color: var(--accent); }
+.pick-sorts span { margin-left: 4px; color: var(--accent); }
+.pick-count { margin: 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.climb-kinds { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.climb-kinds button { appearance: none; padding: 2px 0 6px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); font-family: var(--display); font-weight: 800; font-size: 14px; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.climb-kinds button:hover, .climb-kinds button.active { color: var(--text); }
+.climb-kinds button.active { border-bottom-color: var(--accent); }
+.climb-kinds span { margin-left: 6px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.climb-loop { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.climb-loop select { flex: 1; min-width: 0; padding: 8px; border-radius: 3px; }
+.pick-list { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.28) transparent; }
+.pick-group { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; margin: 0; padding: 10px 16px 7px var(--win-pad); background: #131a22; color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+.pick-group span { color: var(--label); font-variant-numeric: tabular-nums; }
+.pick-row { appearance: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; width: 100%; padding: 11px 16px 11px calc(var(--win-pad) - 4px); background: none; border: 0; border-left: 4px solid transparent; border-bottom: 1px solid var(--rule); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pick-row:hover { background: rgba(255,255,255,0.06); }
+.pick-row[aria-selected='true'] { background: rgba(255, 127, 42, 0.16); border-left-color: var(--accent); }
+.pick-row b { display: block; font-family: var(--display); font-weight: 700; line-height: 1.2; }
+.pick-row small { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; }
+.pick-name { min-width: 0; }
+.pick-name b { font-size: 16px; letter-spacing: 0.01em; }
+.pick-nums { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pick-nums b { font-size: 16px; }
+.pick-none { margin: 0; padding: 18px 16px 18px var(--win-pad); color: var(--muted); }
+.road-picker :is(button, input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.pick-detail { container: road / size; min-width: 0; min-height: 0; overflow-y: auto; padding: 22px var(--win-pad) 24px 28px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.28) transparent; }
+/* The frames take the height the name, the line and the colour key leave, so the whole profile is seen without scrolling. */
+.pick-detail .road-panel { --map: clamp(210px, calc(100cqh - 350px), 440px); }
+/* The map is square, but never too narrow for its caption. */
+.pick-detail .rp-views { grid-template-columns: minmax(0, 1fr) max(var(--map), 256px); }
+.pick-detail .rp-frame { background: rgba(8, 12, 18, 0.6); }
+.pick-detail .rp-title h3 { font-size: clamp(28px, 2.6vw, 42px); }
+.pick-detail .rp-line { font-size: 16px; }
+.pick-detail .rp-figures dd { font-size: 24px; }
+.rd-note { margin: 14px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.rd-note b { color: var(--accent); }
+.rd-reverse { display: inline-flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 16px; font-weight: 700; cursor: pointer; }
+.rd-reverse input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.rd-more { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 32%); gap: 14px 28px; align-items: start; margin-top: 20px; }
+.rd-more.no-picture { grid-template-columns: minmax(0, 1fr); }
+.rd-picture { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.rd-flat { margin: 0; color: var(--muted); }
+.rd-climbs { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.rd-climbs caption { padding: 0 0 6px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-align: left; text-transform: uppercase; }
+.rd-climbs th, .rd-climbs td { padding: 7px 0 7px 12px; border-top: 1px solid var(--rule); text-align: right; white-space: nowrap; }
+.rd-climbs th:first-child { padding-left: 0; text-align: left; white-space: normal; }
+.rd-climbs thead th { border-top: 0; padding-top: 0; color: var(--label); font-size: 12px; font-weight: 500; }
+.rd-climbs tbody th { font-family: var(--display); font-weight: 700; }
+/* The name over the figures when they do not fit side by side. */
+@container road (max-width: 1150px) {
+  .pick-detail .rp-head { grid-template-columns: minmax(0, 1fr); }
+}
+@container road (max-width: 640px) {
+  .pick-detail .rp-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; }
+  .pick-detail .rp-figures div { padding-right: 8px; }
+  .pick-detail .rp-map figcaption span + span { display: none; }
+  .pick-detail .rd-more { grid-template-columns: minmax(0, 1fr); }
+  .pick-detail .rd-climbs th:nth-child(4), .pick-detail .rd-climbs td:nth-child(4) { display: none; }
+}
+@container road (max-width: 520px) {
+  /* The profile, then the road from above as a strip the width of the window. */
+  .pick-detail .rp-views { grid-template-columns: minmax(0, 1fr); }
+  .pick-detail .rp-map figcaption span + span { display: inline; }
+  .pick-detail .rp-map .road-outline { padding: 14px; }
+  .pick-detail .rp-foot { flex-direction: column; align-items: flex-start; }
+}
+
+/* The foot in one row: what you set on the left, Start on the right. */
+@media (min-width: 1000px) {
+  .panel-foot.free-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 32px; align-items: center; }
+  .free-foot .starts { min-height: 28px; }
+  .free-foot .btn.big { grid-column: 2; grid-row: 1 / span 2; min-width: 240px; }
+  .panel-foot.train-foot { flex-direction: row; justify-content: flex-end; }
+  .train-foot .btn.big { min-width: 240px; }
+}
+.race-foot { align-items: center; gap: 12px 32px; }
+.race-foot .race-setup { flex: 1; min-width: 0; padding: 0; }
+.race-foot .race-setup p { margin: 8px 0 0; }
+.race-foot .btn { flex: none; }
+
+@media (max-width: 760px) {
+  /* A phone: the whole page scrolls, the list in a box over the chosen road. */
+  #panel .pick-body { display: block; overflow-y: auto; }
+  .road-picker { display: block; }
+  .pick-side { border-right: 0; }
+  .pick-list { max-height: 36vh; border-bottom: 1px solid var(--line); }
+  .pick-detail { container-type: inline-size; overflow: visible; padding: 18px var(--win-pad) 20px; }
+  .pick-detail .road-panel { --map: 200px; }
+  /* One line to swipe through: wrapped, the starts of a loop with a few climbs fill half the screen. */
+  .free-foot .starts { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .free-foot .starts > * { flex: none; }
+  .race-foot .race-setup p { display: none; }
+  .race-foot .effort-grid { gap: 10px; }
+  .race-foot .effort-grid .field { font-size: 12px; }
 }
 
 /* ---------------- The four play menus: one window on every screen size. Tablet, phone, short windows.

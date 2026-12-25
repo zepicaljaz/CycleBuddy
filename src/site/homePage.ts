@@ -15,10 +15,8 @@ import { loopsInRegion } from '../routes/real/loops';
 import { PLANS, planById } from '../training/plans';
 import { barsHtml, expandBlocks, formatSession } from '../training/workout';
 import { BUSINESS, FREE_CAREER_MONTHS, PLAN_HIGHLIGHTS, PRICE, money } from './offer';
-import {
-  GRADE_KEY, climbProfileSvg, escapeHtml as esc, fmtInt, fmtOne, outlineSvg, routeProfileSvg, siteClimbs, siteRoutes,
-  type SiteClimb, type SiteRoute,
-} from './roadsView';
+import { roadPanel } from '../ui/roadPanel';
+import { climbProfileSvg, escapeHtml as esc, fmtInt, fmtOne, routeProfileSvg, siteClimbs, siteRoutes, type SiteClimb, type SiteRoute } from './roadsView';
 
 const CLIMBS = siteClimbs();
 const ROUTES = siteRoutes();
@@ -134,35 +132,6 @@ function chevron(dir: -1 | 1): string {
   return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dir < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
 }
 
-/**
- * A climb's or a route's panel, laid out the same way: a head with the name on the left and the
- * figures in one slim row on the right, one line about the road, then the profile and the road
- * from above side by side in two frames of the same height, each with its caption bar, and the
- * colour key (and the sources) along the bottom. `w` and `h`: the size the profile is drawn at;
- * home.ts passes the size its frame is shown at, so the profile's text keeps its size.
- */
-function roadPanel(o: { where: string; name: string; figures: [string, string][]; line: string; profile: string; outline: number[]; mapLabel: string; mapCaption: string; foot: string }): string {
-  return `
-    <div class="road-panel">
-      <div class="rp-head">
-        <div class="rp-title"><p class="rp-where">${o.where}</p><h3>${esc(o.name)}</h3></div>
-        <dl class="rp-figures">${o.figures.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-      </div>
-      <p class="rp-line">${esc(o.line)}</p>
-      <div class="rp-views">
-        <figure class="rp-frame rp-profile">
-          <figcaption><span>Profile</span><span class="readout" aria-live="off"><span data-readout-km>km 0</span><span data-readout-value></span></span></figcaption>
-          <div class="rp-body">${o.profile}</div>
-        </figure>
-        <figure class="rp-frame rp-map">
-          <figcaption><span>From above</span><span>${o.mapCaption}</span></figcaption>
-          <div class="rp-body">${outlineSvg(o.outline, 'road-outline', o.mapLabel)}</div>
-        </figure>
-      </div>
-      <div class="rp-foot">${gradeKey()}${o.foot}</div>
-    </div>`;
-}
-
 export function climbDetail(c: SiteClimb, w = 720, h?: number): string {
   return roadPanel({
     where: esc([c.region, c.country].filter(Boolean).join(', ')),
@@ -182,11 +151,6 @@ export function climbDetail(c: SiteClimb, w = 720, h?: number): string {
     mapCaption: 'Foot to summit',
     foot: `<p class="cd-sources"><b>Profile rebuilt from</b> ${c.sources.map(esc).join(', ')}</p>`,
   });
-}
-
-/** What the profile colours mean: the game's roadbook scale. */
-function gradeKey(): string {
-  return `<ul class="grade-key" aria-label="Gradient colours">${GRADE_KEY.map((k) => `<li><span style="background:${k.colour}"></span>${k.label}</li>`).join('')}</ul>`;
 }
 
 function climbsSection(): string {

@@ -1,0 +1,52 @@
+/* A climb's or a route's panel (ui/roadPanel.ts): the homepage and the game's road pickers.
+   The size rules for a narrow page are in site/site.css, for the game's window in styles.css. */
+/* --map: the frames' height, and the width of the square map; taller on a wide screen (333 px at 2560),
+   so the profile does not turn into a thin strip. */
+.road-panel { --map: clamp(220px, 19vw, max(264px, 13vw)); }
+/* Two columns, so a long region (Vršič's) wraps beside the figures instead of pushing them under the name. */
+.rp-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 18px 48px; }
+.rp-where { margin: 0 0 8px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.rp-title h3 { margin: 0; font-size: clamp(26px, 2.4vw, 34px); line-height: 0.95; }
+.rp-figures { display: flex; margin: 0; }
+.rp-figures div { padding: 0 18px 0 14px; border-left: 1px solid var(--rule); }
+.rp-figures div:last-child { padding-right: 0; }
+.rp-figures dt { color: var(--label); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+.rp-figures small { font-size: 0.55em; font-weight: 700; color: var(--muted); }
+.rp-figures dd { margin: 6px 0 0; font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rp-line { max-width: 80ch; margin: 18px 0 0; font-size: 15px; line-height: 1.55; color: rgba(243,245,247,0.8); }
+/* The profile and the road from above: two frames of one height, each with its caption bar. */
+.rp-views { display: grid; grid-template-columns: minmax(0, 1fr) var(--map); gap: 14px; margin-top: 22px; }
+.rp-frame { min-width: 0; margin: 0; border: 1px solid var(--rule); }
+.rp-frame figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 36px; padding: 0 14px; border-bottom: 1px solid var(--rule); color: var(--label); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+.rp-body { height: var(--map); }
+.rp-body > svg { display: block; width: 100%; height: 100%; }
+.rp-body > .climb-profile, .rp-body > .route-profile { overflow: visible; cursor: crosshair; touch-action: pan-y; }
+.rp-map .road-outline { padding: 9%; box-sizing: border-box; cursor: crosshair; touch-action: pan-y; }
+.readout { display: flex; gap: 12px; margin: 0; font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(243,245,247,0.6); font-variant-numeric: tabular-nums; }
+.readout [data-readout-value] { color: #fff; }
+.rp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 28px; margin-top: 14px; }
+.pgrid { stroke: rgba(255,255,255,0.08); stroke-width: 1; }
+.paxis { fill: var(--label); font-size: 13px; font-family: var(--font); }
+.pg { fill: #fff; font-size: 14px; font-weight: 700; text-anchor: middle; font-family: var(--font); paint-order: stroke; stroke: rgba(0,0,0,0.45); stroke-width: 3px; }
+.pkm path { transition: filter .2s, opacity .2s; }
+.pkm path.on { filter: brightness(1.22) saturate(1.1); }
+.pline { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; }
+.pend { fill: #fff; font-size: 14px; font-weight: 700; font-family: var(--font); }
+.prider circle { fill: #fff; stroke: var(--accent); stroke-width: 4; }
+.ptick { stroke: rgba(255,255,255,0.5); stroke-width: 1; }
+.pname { fill: #fff; font-size: 13px; font-weight: 700; font-family: var(--display); letter-spacing: 0.04em; text-transform: uppercase; paint-order: stroke; stroke: #0c1218; stroke-width: 4px; }
+.o-under { fill: none; stroke: rgba(0,0,0,0.55); stroke-width: 30; stroke-linejoin: round; stroke-linecap: round; }
+.o-road { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.swap .o-road, .reveal.in .o-road { animation: draw-road 1.8s ease-out; }
+@keyframes draw-road { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .swap .o-road, .reveal.in .o-road { animation: none; } }
+.o-start { fill: var(--ok); stroke: #0c1218; stroke-width: 6; }
+.o-end { fill: #0c1218; stroke: #fff; stroke-width: 8; }
+.o-rider circle { fill: #fff; stroke: var(--accent); stroke-width: 12; }
+.cd-sources { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.cd-sources b { color: rgba(243,245,247,0.75); font-weight: 600; margin-right: 4px; }
+.grade-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 12.5px; }
+.grade-key li { display: flex; align-items: center; gap: 7px; }
+.grade-key span { display: block; width: 18px; height: 9px; }
+/* A road whose file is still being fetched. */
+.rp-wait { display: grid; place-items: center; height: 100%; margin: 0; color: var(--label); font-size: 14px; }
