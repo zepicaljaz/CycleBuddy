@@ -11,6 +11,7 @@ import type { CropKind } from '../routes/countryside';
 import type { Fields } from './fields';
 import { parkedTractor, TractorRig } from './tractor';
 import { parkedMotorhome } from './motorhome';
+import { noHomes } from './settlement';
 
 const GRAVEL = 0x9a8c78;
 /** The farm's own field starts this far behind the front of its yard. */
@@ -54,7 +55,7 @@ export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[],
     for (let k = -40; k <= 40 && flat; k += 10) {
       if (Math.abs(route.grade[(idx + k + route.count) % route.count]) > 0.05) flat = false;
     }
-    if (!flat || inTown(towns, next, 180) || junctions.some((j) => Math.abs(j.idx * ROUTE_DS - next) < 80)) {
+    if (!flat || noHomes(route.def.scenery, next) || inTown(towns, next, 180) || junctions.some((j) => Math.abs(j.idx * ROUTE_DS - next) < 80)) {
       next += 380;
       continue;
     }

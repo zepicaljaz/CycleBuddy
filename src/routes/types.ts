@@ -50,6 +50,10 @@ export interface TreeHints {
 
 /** Rock faces beside the road (world/crags.ts). */
 export interface CragSpec {
+  /** The road is open but for these faces (not walled in, as Sa Calobra is): motorhomes and the summits' barriers stay. */
+  open?: boolean;
+  /** Fresh green tufts on the ledges (a wet range) instead of Mallorca's rosemary and dry grass. */
+  tufts?: 'green';
   /**
    * Faces where the survey and the map say rock stands (scripts/real-track/crags.mjs, routes/real/crags.json):
    * from `from` metres along the route, on `side` (-1 left of travel, 1 right), a height every `step` metres.
@@ -85,6 +89,11 @@ export interface RoadFixes {
 export interface SceneryDef {
   /** The ground falls away from just past the verge as the real ground does, not from a wide flat shelf. */
   tightVerge?: boolean;
+  /**
+   * Stretches (metres along the route) where the ground beside the road is the survey's own slope,
+   * also between hairpin legs. For a route with a fine near grid (`fine` in routes.mjs) and `tightVerge`.
+   */
+  surveyGround?: [number, number][];
   /** Rock faces at the road's edge. */
   crags?: CragSpec;
   /** False: no generic cliff models or scree patches (the road has its own rock faces). */
@@ -113,6 +122,8 @@ export interface SceneryDef {
    * houses only (villages of a few hundred people), `noLights` no traffic lights or apartment blocks.
    */
   houses?: { slate?: boolean; low?: string[]; noLights?: boolean };
+  /** Stretches (metres along the route) of open country: no lone house, yard or farm beside the road. */
+  noHomes?: [number, number][];
   treeline: number;
   snowline: number;
   /** Metres. Above this the ground is loose gravel. Omitted on routes that stay grass or rock. */
@@ -369,6 +380,8 @@ export interface SideRoad {
   j: number;
   /** One way: 1 in the order of `p`, -1 against it; absent for two-way roads. */
   o?: number;
+  /** 1: named in routes.mjs `keepRoads`, so it is drawn though it runs along a hillside. */
+  keep?: 1;
   /** Polyline in the route's metres: x0, z0, x1, z1, ... */
   p: number[];
 }

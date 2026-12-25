@@ -173,7 +173,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     const fields = new Fields(site);
     buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
     // A road walled in by rock has no room to park a motorhome beside it.
-    if (!route.def.scenery.crags) placeMotorhomes(site, route.climbs);
+    if (!spec || spec.open) placeMotorhomes(site, route.climbs);
     buildWaterfront(site);
     placeMappedLakeBoats(site);
     placeLakeIsland(site);
@@ -269,7 +269,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     group.add(furniture.group);
     group.add(buildArches(route, field));
     // No crowd barriers where the summit is a narrow rock cutting.
-    if (!crags) group.add(buildCrowds(route, junctions));
+    if (!crags || spec?.open) group.add(buildCrowds(route, junctions, crags?.covered));
   }
   group.add(buildMappedPlaces(route, field, site));
   const antenna = ventouxAntennaGroup(route, field);
@@ -1109,7 +1109,7 @@ export interface Spectator {
 }
 
 /** Small summit rails, open where a road joins. Spectators and flags are added only for a hill-climb race. */
-function buildCrowds(route: Route, junctions: Junction[]): THREE.Group {
+function buildCrowds(route: Route, junctions: Junction[], rock?: [Uint8Array, Uint8Array]): THREE.Group {
   const rails: { x: number; y: number; z: number; yaw: number; color: number }[] = [];
 
   for (const climb of route.climbs) {
@@ -1117,7 +1117,7 @@ function buildCrowds(route: Route, junctions: Junction[]): THREE.Group {
     for (const side of [-1, 1]) {
       for (let d = 1.5; d < chute; d += 1.8) {
         const idx = Math.floor(route.wrap(climb.end - d) / ROUTE_DS) % route.count;
-        if (nearJunction(junctions, idx, side, 1)) continue;
+        if (nearJunction(junctions, idx, side, 1) || rock?.[side > 0 ? 1 : 0][idx]) continue;
         const p = placeOnRoute(route, idx, side * (ROAD_HALF_WIDTH + 0.95));
         rails.push({
           x: p.x,

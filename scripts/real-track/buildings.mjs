@@ -245,7 +245,15 @@ for (const [id, file] of ids) {
       fromM = Math.max(0, Math.round(street[a].s - 10));
       toM = Math.round(street[z].s + 10);
     }
-    const inTown = all.filter((b) => b.s >= fromM - 20 && b.s <= toM + 20 && !taken.has(b.key));
+    // A set end (routes.mjs `until`, [lon, lat]): no house past that point of the road.
+    const until = ROUTES[id]?.towns?.find((t) => t.name === town.name)?.until;
+    let last = Infinity;
+    if (until) {
+      const q = toXZ({ lat: until[1], lon: until[0] });
+      last = project(line, q.x, q.z).s;
+      toM = Math.min(toM, Math.round(last));
+    }
+    const inTown = all.filter((b) => b.s >= fromM - 20 && b.s <= Math.min(last, toM + 20) && !taken.has(b.key));
     for (const b of inTown) taken.add(b.key);
     const mid = (fromM + toM) / 2;
     const houses = inTown.filter((b) => !b.minor);

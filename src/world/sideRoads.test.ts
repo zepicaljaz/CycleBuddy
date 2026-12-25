@@ -251,6 +251,8 @@ describe.each(ROUTES)('side roads: %s', (id) => {
     const { route, dem } = world(id);
     const H = (x: number, z: number) => demHeight(dem, x, z);
     for (const r of route.def.sideRoads ?? []) {
+      // Named by hand (routes.mjs `keepRoads`): the real road runs there.
+      if (r.keep) continue;
       let len = 0;
       let hill = 0;
       for (let k = 2; k < r.p.length; k += 2) {

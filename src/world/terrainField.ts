@@ -128,6 +128,10 @@ function massFade(d: number): number {
 
 /** The blur around tunnels (TerrainField.heightAt): neighbours this far each way. */
 const SMOOTH_STEP = 6;
+/** Metres over which surveyed ground (SceneryDef.surveyGround) starts and stops along the road. */
+const SURVEY_FADE = 80;
+/** Hairpin legs closer than this (metres) keep the made bank between them on surveyed ground. */
+const SURVEY_PAIR = 24;
 /** Before a portal the rock face on the uphill side of the road runs back this far (metres)... */
 const APPROACH_ROCK = 65;
 /** ...standing at this many metres up per metre out from the verge. */
@@ -1991,6 +1995,16 @@ export class TerrainField {
     return h + (avg - h) * w;
   }
 
+  /** How far the ground beside road sample `i` is the survey's own (SceneryDef.surveyGround), 0..1. */
+  private surveyAt(i: number): number {
+    const spans = this.scenery.surveyGround;
+    if (!spans) return 0;
+    const s = i * ROUTE_DS;
+    let w = 0;
+    for (const [from, to] of spans) w = Math.max(w, smoothstep(from - SURVEY_FADE, from, s) * (1 - smoothstep(to, to + SURVEY_FADE, s)));
+    return w;
+  }
+
   private findFlats(spans: NonNullable<NonNullable<SceneryDef['fixes']>['flat']>): Flat[] {
     return spans.map((q) => {
       const pts: number[] = [];
@@ -2071,6 +2085,7 @@ export class TerrainField {
       }
     }
     if (roadI < 0 && d < 180) roadI = this.stampedNear(x, z);
+    const survey = tight && roadI >= 0 ? this.surveyAt(roadI) : 0;
     const coarse = this.coarseAt(x, z);
     const med = this.medAt(x, z);
     const local = f.w > 1e-6 ? f.elev : med;
@@ -2115,6 +2130,10 @@ export class TerrainField {
           ground += rel * fall * (1 - far);
         }
         else if (rel > 0) ground += rel * smoothstep(ROAD_HALF_WIDTH + 4, 45, d) * (1 - far);
+        // A survey fine enough to be the ground itself (SceneryDef.surveyGround): the slope as
+        // measured, in place of the sum above. `local` is the mean of every leg nearby, metres off
+        // each of them beside a hairpin, which left a ditch along one leg and a mound along the other.
+        if (survey > 0) ground = lerp(ground, real.h + (local - f.under) * (1 - far), survey * (1 - Math.min(1, f.town * 4)));
         const facets = noise.fbm(x / 160, z / 160, 2) * 4 * smoothstep(20, 140, d);
         natural = lerp(natural, ground + facets + bumps, real.w);
         // The same ground with the whole of the DEM's rise over the road's own ground, at any
@@ -3347,12 +3366,13 @@ export class TerrainField {
   private pairBank(x: number, z: number, d: number, roadI: number, roadElev: number, under = roadElev): { h: number; w: number } | null {
     if (d > 70 || roadI < 0) return null;
     const legs = this.otherLegs(roadI, x, z);
-    const one = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[0]));
+    const survey = this.surveyAt(roadI);
+    const one = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[0]), survey);
     const gap = legs[3] - legs[1];
     if (legs[2] < 0 || !(gap < 3)) return one;
     // Two legs nearly tie: blend them, the better one more as its lead grows. Only where the
     // two would put the bank metres apart (a step); elsewhere the best leg alone, as before.
-    const two = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[2]));
+    const two = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[2]), survey);
     const dh = Math.abs((one?.w ?? 0) * ((one?.h ?? under) - under) - (two?.w ?? 0) * ((two?.h ?? under) - under));
     const mix = smoothstep(3, 5, dh);
     if (mix <= 0) return one;
@@ -3364,7 +3384,7 @@ export class TerrainField {
     return { h: ((one?.h ?? 0) * w1 + (two?.h ?? 0) * w2) / w, w };
   }
 
-  private pairBankWith(d: number, roadElev: number, pair: ReturnType<TerrainField['legPair']>): { h: number; w: number } | null {
+  private pairBankWith(d: number, roadElev: number, pair: ReturnType<TerrainField['legPair']>, survey = 0): { h: number; w: number } | null {
     if (!pair) return null;
     // A few metres of slack is the bend sitting off the straight line between
     // its feet. Fading there lets the nearest-road shelf show through, and that
@@ -3384,7 +3404,9 @@ export class TerrainField {
     // switched on in one metre where two legs differ by about that much (outside
     // Ventoux's summit loop, an 8 m step).
     const low = smoothstep(PAIR_FADE_RISE, PAIR_MIN_RISE + 1, pair.rise);
-    const w = (1 - far) * low * (1 - smoothstep(slack0, slack1, pair.slack));
+    // On surveyed ground only legs too close for the survey's cells need a made bank.
+    const measured = 1 - survey * smoothstep(SURVEY_PAIR, SURVEY_PAIR + 10, pair.sep);
+    const w = (1 - far) * low * (1 - smoothstep(slack0, slack1, pair.slack)) * measured;
     if (w < 0.02) return null;
     const toeEnd = Math.min(pair.sep - pair.shelf, pair.shelf + pair.rise / 0.9);
     const crest = Math.max(pair.shelf + 0.8, toeEnd);

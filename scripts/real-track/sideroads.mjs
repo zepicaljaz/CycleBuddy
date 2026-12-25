@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { projection } from './geo.mjs';
+import { ROUTES } from './routes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ENDPOINTS = [
@@ -563,7 +564,7 @@ function tidy(input, rings, dist, ground, id) {
   let roads = paired.filter((r) => !((r.beside[0] || r.beside[1]) && lengthOf(r.pts) < STUB) && lengthOf(simplify(r.pts, 0.35)) >= 1);
   const besideCut = paired.length - roads.length;
   const before = roads.length;
-  roads = roads.filter((r) => lengthOf(r.pts) < 30 || !onSteepSlope(r, ground));
+  roads = roads.filter((r) => r.keep || lengthOf(r.pts) < 30 || !onSteepSlope(r, ground));
   const steep = before - roads.length;
   // Slips between the ridden road and a roundabout it rides through.
   const ridden = rings.filter((g) => dist(g.x, g.z, g.r + 60) < g.r + g.w / 2);
@@ -682,6 +683,8 @@ async function build(id, fetchNew) {
     }
     return hi;
   };
+  // Ways the route names (routes.mjs `keepRoads`): drawn even where the hillside rule drops them.
+  const named = new Set(ROUTES[id]?.keepRoads ?? []);
   const roads = [];
   let total = 0;
   for (const w of ways) {
@@ -731,7 +734,7 @@ async function build(id, fetchNew) {
     let run = [];
     let startBeside = false;
     const flush = (endJoin, endBeside = false) => {
-      if (run.length >= 2 && lengthOf(run) >= 12) roads.push({ w: width, s: paved ? 0 : 1, j: endJoin, o: oneway, cls: tags.highway, pts: run, beside: [startBeside, endBeside] });
+      if (run.length >= 2 && lengthOf(run) >= 12) roads.push({ w: width, s: paved ? 0 : 1, keep: named.has(w.id), j: endJoin, o: oneway, cls: tags.highway, pts: run, beside: [startBeside, endBeside] });
       run = [];
     };
     let startJoin = 0;
@@ -798,7 +801,7 @@ async function build(id, fetchNew) {
   // first point is at a roundabout's edge, bit 8 the last one.
   // A road with no length left (a small closed loop simplifies to one point) is not written.
   const outRoads = kept
-    .map((r) => ({ w: r.w, s: r.s, j: r.j, ...(r.o ? { o: r.o } : {}), pts: simplify(r.pts, 0.35) }))
+    .map((r) => ({ w: r.w, s: r.s, j: r.j, ...(r.o ? { o: r.o } : {}), ...(r.keep ? { keep: 1 } : {}), pts: simplify(r.pts, 0.35) }))
     .filter((r) => lengthOf(r.pts) >= 1)
     .map(({ pts, ...r }) => ({ ...r, p: pts.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]) }));
   const keptLen = kept.reduce((a, r) => a + lengthOf(r.pts), 0);

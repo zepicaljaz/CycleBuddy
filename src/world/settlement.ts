@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ROUTE_DS } from '../routes/route';
+import type { SceneryDef } from '../routes/types';
 import { lerp, smoothstep } from '../util/math';
 import { building, type Building, type BuildingKind } from './buildings';
 import { placement, v3 } from './geometry';
@@ -1101,6 +1102,11 @@ function placedHouses(site: Site): void {
   }
 }
 
+/** Whether metre `s` lies on a stretch kept free of houses and farms (SceneryDef.noHomes), with a plot's length to spare. */
+export function noHomes(scenery: SceneryDef, s: number): boolean {
+  return (scenery.noHomes ?? []).some(([from, to]) => s > from - 30 && s < to + 30);
+}
+
 function inTown(towns: TownSpan[], s: number, pad: number): boolean {
   return towns.some((t) => s >= t.s0 - pad && s <= t.s1 + pad);
 }
@@ -1111,7 +1117,7 @@ function buildYards(site: Site, towns: TownSpan[], junctions: Junction[]): void 
   const treeline = route.def.scenery.treeline;
   const nearSpur = (s: number, side: number) => junctions.some((j) => j.side === side && Math.abs(j.idx * ROUTE_DS - s) < 26);
   const tryYard = (s: number, side: 1 | -1, front: number) => {
-    if (s < 60 || s > route.length - 60 || nearSpur(s, side) || inTown(towns, s, 40)) return false;
+    if (s < 60 || s > route.length - 60 || nearSpur(s, side) || inTown(towns, s, 40) || noHomes(route.def.scenery, s)) return false;
     return yard(site, s, side, front);
   };
 

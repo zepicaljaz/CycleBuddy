@@ -615,7 +615,7 @@ export const ROUTES = {
     // (OSM building_passage; shape from the culture ministry's record IA65000114).
     porch: [0.3485942, 42.8885268],
     // `tightVerge`: the 10 m ground is the real slope from the verge on, no rock cutting invented beside the climbs.
-    scenery: { mountainHeight: 1600, treeline: 1850, snowline: 3200, waterLevel: null, forestDensity: 0.75, houses: { slate: true, noLights: true, low: ['Cadéac', 'Ancizan', 'Payolle', 'Espiadet'] }, broadleafBelow: 1500, openPasture: 1150, tightVerge: true, fixes: { noWalls: [-1, 1].map((side) => ({ from: 0, to: 43000, side, note: 'grass and wooded banks at every bend (IGN aerial photos)' })) }, rockTone: 'grey', flora: 'pyrenees' },
+    scenery: { mountainHeight: 1600, treeline: 1850, snowline: 3200, waterLevel: null, forestDensity: 0.75, houses: { slate: true, noLights: true, low: ['Cadéac', 'Ancizan', 'Payolle', 'Espiadet'] }, broadleafBelow: 1500, openPasture: 1150, tightVerge: true, noHomes: [[1650, 3200]], surveyGround: [[4500, 5180], [7600, 9040], [13850, 13920], [29850, 41400]], fixes: { noWalls: [-1, 1].map((side) => ({ from: 0, to: 43000, side, note: 'grass and wooded banks at every bend (IGN aerial photos)' })) }, rockTone: 'grey', flora: 'pyrenees' },
     // OSM's `natural=heath` here is grazed grass with a shrub now and then (IGN aerial photo at the
     // Aspin and the Hourquette): the 10 m satellite classes decide those areas instead.
     heathByWorldCover: true,
@@ -637,6 +637,18 @@ export const ROUTES = {
         'Ruisseau de Camoudiet': 2.8, 'Ruisseau de Soubirou': 2.4, 'Ruisseau du Hourc': 3, "Ruisseau d'Erabat": 3,
       },
     },
+    // Rock beside the road at the distances of the owner's ride (2026-12-25), metres of the lap; its
+    // height is the survey's own rise there (rockfaces.mjs). `rockGates`: both sides, at the
+    // Hourquette's cutting (4 m deep in the survey), as at the Coll dels Reis (Sa Calobra).
+    rocks: [
+      { from: 4550, to: 4700, side: 1, low: 4, high: 11 },
+      { from: 5000, to: 5120, side: -1, low: 3.5, high: 8 },
+      { from: 7650, to: 8990, side: -1, low: 2.6, high: 13 },
+      { from: 37600, to: 37900, side: -1, low: 3.5, high: 8 },
+    ],
+    rockGates: [{ from: 13856, to: 13920, height: 5.5, gap: 1.5, taper: true, note: "the cutting at the Hourquette d'Ancizan" }],
+    // The D918 from Sainte-Marie-de-Campan, joined at km 23.92 (OSM way 266666301): the hillside rule left it out.
+    keepRoads: [266666301],
     // Start on the D929 at the southern edge of Arreau, so the lap ends through the town. The old
     // road through Cadéac (under the chapel), Ancizan's Rue Salcédo, the D30 and D113 over the
     // Hourquette to Payolle, the D918 over the Aspin, the D929 through Arreau.
@@ -690,7 +702,8 @@ export const ROUTES = {
       },
     ],
     towns: [
-      { name: 'Cadéac', at: [0.3490604, 42.8892929], length: 700 },
+      // The houses stop at the chapel over the road (owner's ride, 2026-12-25): open road to Ancizan.
+      { name: 'Cadéac', at: [0.3490604, 42.8892929], length: 700, until: [0.3485942, 42.8885268] },
       { name: 'Ancizan', at: [0.3387246, 42.872596], length: 700 },
       { name: 'Payolle', at: [0.2851182, 42.942531], length: 260 },
       { name: 'Espiadet', at: [0.2879953, 42.9446397], length: 260 },

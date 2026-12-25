@@ -1557,6 +1557,25 @@ Arreau and ends through the town, not through the Grande Rue.
 - **The chapel over the road at Cadéac** (`porch` in the config, `world/porchChapel.ts`): the passage is
   3.8 m wide in reality; the game's road has one width, so the porch is widened to 8.6 m.
 
+Changed after the first ride (2026-12-25, all at the ride's distances):
+
+- **Open country from the chapel to Ancizan:** Cadéac's houses stop at the chapel (`until` on the town,
+  `buildings.mjs`), and `scenery.noHomes` keeps the game's own lone houses and farms out of 1.65-3.2 km.
+- **Rock** (`rocks`, `rockGates`; `rockfaces.mjs`, written by `route-meta.mjs`, drawn by `world/crags.ts`):
+  right 4.55-4.70 km, left 5.00-5.12, left 7.65-8.99, left 37.60-37.90, and both sides at the
+  Hourquette's cutting (4 m deep in the survey), as at Sa Calobra's pass. Where it stands is the ride's
+  word; its height is the ground's own rise 11 m out in the LiDAR grid, so the long stretch runs
+  between about 2.5 and 12.5 m. `crags.open` keeps motorhomes and summit barriers on a road that is not
+  walled in; `crags.tufts: 'green'` is a wet range's grass.
+- **The D918 from the west at 23.92 km** (`keepRoads`, OSM way 266666301): the side road rule "nothing on
+  a hillside" had dropped it.
+- **Ground beside the Aspin descent** (`scenery.surveyGround`): beside hairpins the ground was built on the
+  mean height of every leg nearby, up to 9 m off either road, with a made 0.9 bank between the legs. That
+  drew a ditch along one leg and a mound along the other (31.1 and 31.7 km). On a `surveyGround` stretch
+  the ground is the survey's own slope, and only legs under about 30 m apart keep the made bank. Set for
+  the rock stretches and 29.85-41.4 km. Over the whole lap it would take the 20 m spots more than 4 m off
+  the survey from 2,462 to 477 (of 4,280); the rest of the lap is left as ridden.
+
 ### Side roads (look only)
 
 The roads the route meets or passes, from OpenStreetMap, drawn so a real route is not a lone
