@@ -118,7 +118,7 @@ describe('road picker, the chosen road', () => {
     const base = { id: 'x', kind: 'climb' as const, name: 'X', where: 'X', line: 'X', lengthM: 1, gainM: 1, estimate: { label: 'Est. climb', time: '' } };
     const labels = (html: string) => [...html.matchAll(/<dt>([^<]+)/g)].map((m) => m[1]);
     const before = labels(roadDetailHtml({ ...base, route: null }, 600, 200));
-    expect(before).toEqual(['Length', 'Climbing', 'Average', 'Steepest', 'Summit', 'Hairpins', 'Est. climb']);
+    expect(before).toEqual(['Length', 'Climbing', 'Average', 'Steepest', 'Hairpins', 'Summit', 'Est. climb']);
     expect(labels(roadDetailHtml({ ...base, route: giau, climb: giau.climbs[0], hairpins: 29 }, 600, 200))).toEqual(before);
   });
 

@@ -1,10 +1,12 @@
 // What the road pickers show on the right: one climb or one whole lap, with every part in its own
 // fixed place, so nothing moves from road to road (styles.css, "The chosen road"):
 //
-//   where it is, name (up to two lines) | figures (four by two)
-//   description                         | the road from above
-//   side profile                        |
-//   best time, estimate, way round, colours, sources; a lap's climbs and a picture
+//   where it is, name (up to two lines)     figures, one row
+//   description
+//   side profile                          | the road from above
+//   colours, estimate; best time, way round, sources; a lap's climbs and a picture
+//
+// The same arrangement as the homepage's panel (ui/roadPanel.ts).
 import { lapOrigin, REVERSE_SIDE_NAME, riddenClimbs, type Climb, type Route } from '../routes/route';
 import type { Difficulty } from '../routes/types';
 import { gradeColor } from '../ui/dom';
@@ -60,7 +62,7 @@ function shapeOf(d: RoadDetail): RoadShape | null {
   return shape;
 }
 
-/** Eight places, always the same ones for a climb and for a lap. A figure that is not known yet, or that a road does not have, is a dash. */
+/** One row, always the same places for a climb and for a lap. A figure that is not known yet, or that a road does not have, is a dash. */
 function figures(d: RoadDetail, shape: RoadShape | null): [string, string][] {
   const all: [string, string][] = [['Length', unit(f1(d.lengthM / 1000), 'km')], ['Climbing', unit(f0(d.gainM), 'm')]];
   const highest = shape ? unit(f0(Math.max(...shape.heights)), 'm') : NONE;
@@ -68,8 +70,8 @@ function figures(d: RoadDetail, shape: RoadShape | null): [string, string][] {
     all.push(
       ['Average', d.climb ? unit(f1(d.climb.avgGrade * 100), '%') : NONE],
       ['Steepest', d.climb ? unit(f1(d.climb.maxGrade * 100), '%') : NONE],
-      ['Summit', highest],
       ['Hairpins', d.hairpins ? String(d.hairpins) : NONE],
+      ['Summit', highest],
     );
   } else {
     const climbs = d.route ? riddenClimbs(d.route, !!d.reverse) : [];
@@ -114,6 +116,14 @@ function climbsBlock(d: RoadDetail): string {
 const WAITING = '<p class="rp-wait">Loading the road…</p>';
 const KEY = `<ul class="rd-key" aria-label="Gradient colours">${RIDE_GRADE_KEY.map((k) => `<li><span style="background:${gradeColor(k.at)}"></span>${k.label}</li>`).join('')}</ul>`;
 
+function mapCaption(d: RoadDetail, shape: RoadShape | null): string {
+  if (d.kind === 'climb') return 'Foot to summit';
+  if (!shape) return '';
+  const o = shape.outline;
+  // As the drawing decides it (`outlineSvg`): both ends in one place is a loop.
+  return Math.hypot(o[o.length - 2] - o[0], o[o.length - 1] - o[1]) < 30 ? 'The whole loop' : 'Start to finish';
+}
+
 /** The panel's HTML, its profile drawn `w` × `h`. */
 export function roadDetailHtml(d: RoadDetail, w: number, h: number): string {
   const shape = shapeOf(d);
@@ -123,21 +133,21 @@ export function roadDetailHtml(d: RoadDetail, w: number, h: number): string {
   const credits = d.sources?.length ? `<p class="rd-credits"><b>Profile rebuilt from</b> ${d.sources.map(esc).join(', ')}</p>` : '';
   return `
     <div class="rd rd-${d.kind}">
-      <p class="rd-where">${esc(d.where)}</p>
-      <h3 class="rd-name">${esc(d.name)}</h3>
-      <dl class="rd-figures">${figures(d, shape).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      <header class="rd-head">
+        <div class="rd-title"><p class="rd-where">${esc(d.where)}</p><h3 class="rd-name">${esc(d.name)}</h3></div>
+        <dl class="rd-figures">${figures(d, shape).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      </header>
       <p class="rd-line">${esc(d.line)}</p>
       <figure class="rd-frame rp-profile">
         <figcaption><span>Profile</span><span class="readout" aria-live="off"><span data-readout-km>km 0.0</span><span data-readout-value></span></span></figcaption>
         <div class="rp-body">${shape ? roadProfileSvg(shape, w, h) : WAITING}</div>
       </figure>
       <figure class="rd-frame rd-map">
-        <figcaption><span>From above</span></figcaption>
+        <figcaption><span>From above</span><span>${mapCaption(d, shape)}</span></figcaption>
         <div class="rp-body">${shape ? outlineSvg(shape.outline, 'road-outline', `${d.name} from above`) : WAITING}</div>
       </figure>
       <div class="rd-under">
-        <div class="rd-row">${yours}${d.controls ?? ''}${d.kind === 'lap' ? note : ''}${KEY}</div>
-        ${d.kind === 'lap' ? climbsBlock(d) : `<div class="rd-row">${note}${credits}</div>`}
+        ${d.kind === 'lap' ? `<div class="rd-row">${KEY}${d.controls ?? ''}${note}</div>${climbsBlock(d)}` : `<div class="rd-row">${KEY}${note}</div><div class="rd-row">${yours}${d.controls ?? ''}${credits}</div>`}
       </div>
     </div>`;
 }
