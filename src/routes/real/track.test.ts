@@ -2119,10 +2119,11 @@ describe('Cime de la Bonette from Jausiers on its real road', () => {
     expect(route.length).toBeGreaterThan(2 * 23191);
   });
 
-  it('has Jausiers, Lans and La Chalannette, the lake and streams that run downhill', () => {
+  it('has Jausiers, Lans and La Chalannette, both lakes and streams that run downhill', () => {
     expect(def.towns?.map((t) => t.name)).toEqual(['Jausiers', 'Lans', 'La Chalannette']);
     const places = def.track!.places!;
-    expect(places.lakes).toHaveLength(1);
+    expect(places.lakes!.map((l) => l.name)).toContain("Plan d'eau de Siguret");
+    expect(places.lakes).toHaveLength(2);
     expect(places.rivers!.length).toBeGreaterThan(25);
     for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
   });

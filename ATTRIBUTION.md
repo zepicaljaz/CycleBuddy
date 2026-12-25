@@ -55,7 +55,7 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   © Instituto Geográfico Nacional de España (CNIG), CC BY 4.0. Profile read from the
   altimetrias.net chart, checked against altigraphs.com.
 - **Cime de la Bonette** (`tracks/bonette-jausiers.json`, its `.bin`, `objects/bonette-jausiers.json`): the
-  road, streams, lake, car parks, villages, bridges, barracks, bunkers and power line from Jausiers,
+  road, streams, lakes, car parks, villages, restaurant, bridges, barracks, bunkers and power line from Jausiers,
   © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*bonette*`). The road's shape within each
   published kilometre, the ring round the Cime, the ground within 1.5 km of the road and the rock
   beside it from RGE ALTI, © IGN, Licence Ouverte 2.0. The profile's sources are in `climbs.json`.

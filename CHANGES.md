@@ -6,6 +6,7 @@ releases.
 
 ## Unreleased
 
+- **Cime de la Bonette after the first ride** (`world/surveyGround.ts`, `world/bonette.ts`, `world/crags.ts`, `world/roadWorks.ts`, `routes/real/climbs.json`). No more ditches or mounds beside the road at the nine named places: the ground there follows the survey from the road's own edge. Rock faces at 8.27, 11.9 and 14.9 km, stone walls at 1.7 and 6.9 km and none at 7.9, 9.0 and 11.3 km, a stone arch under the bridge at 12.5 km, the lake at Jausiers, a restaurant with a terrace at 18.7 km, two car parks that reach the road, fewer houses in the three villages, more trees after Lans, and more grass up to 21.5 km. See `docs/REAL_ROADS.md`.
 - **Passo Fedaia from Caprile** on its real road (`scripts/real-track/build.mjs`, `routes/real/tracks/fedaia-caprile.json`): 14 km, 1,002 to 2,057 m on the CyclingCols profile, under the Marmolada, with eight villages, the bridge 54 m over the Sottoguda gorge into its tunnel, the 273 m gallery at Malga Ciapela, the ski lifts and Lago di Fedaia. The top is a real loop: out through the short tunnel, back on the old road round the rock. Ground from the Veneto's 5 m survey and TINITALY.
 - **Summit barriers leave a gap where a loop at the top rejoins the road** (`world/scenery.ts`).
 - **No verge colour on the hillside over a tunnel** (`world/terrainChunk.ts`), on every road with one.

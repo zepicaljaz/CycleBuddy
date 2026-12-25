@@ -530,6 +530,11 @@ function buildGalleryHead(route: Route, field: TerrainField, end: number, outwar
 function buildBridge(route: Route, field: TerrainField, w: RoadWork, out: THREE.Object3D[]): void {
   const len = w.to - w.from;
   const open = len >= BRIDGE_MIN_SPAN;
+  const stone = route.def.scenery.fixes?.arches?.find((q) => q.at >= w.from && q.at <= w.to);
+  if (stone) {
+    buildStoneArch(route, field, w, stone.at, out);
+    return;
+  }
   const conc = new THREE.Color(CONCRETE);
   const shade = new THREE.Color(CONCRETE).multiplyScalar(0.7);
   // A side road coming in at the bridge's end (its surface at the deck's height, not a road
@@ -758,6 +763,112 @@ function buildKnotArch(route: Route, field: TerrainField, w: RoadWork, under: nu
     m.quad(a[k - 1], a[k], other[k], other[k - 1], inward, rubble[k % rubble.length]);
   }
   if (!m.empty) out.push(m.mesh(material('rough')));
+}
+
+/**
+ * A short masonry bridge (SceneryDef.fixes.arches, la Bonette's at 12.47 km): a coursed grey wall on
+ * each side down into the gully with one round arch over the stream at `mid`, buttresses beside it,
+ * a ring of cut stones, the vault through, a stone kerb and a thin metal railing on top.
+ */
+function buildStoneArch(route: Route, field: TerrainField, w: RoadWork, mid: number, out: THREE.Object3D[]): void {
+  const c0 = at(route, mid, 0, 0);
+  const m = new Mesher(c0[0], c0[2]);
+  const rail = new Mesher(c0[0], c0[2]);
+  const rubble = [0x8b8a84, 0x7b7a76, 0x9a978e, 0x6e6e6b, 0x918c80].map((c) => new THREE.Color(c));
+  const cut = [0xaaa69b, 0x9b978d].map((c) => new THREE.Color(c));
+  const steel = new THREE.Color(0x7d8388);
+  const from = w.from - 1.5, to = w.to + 1.5;
+  const FACE = DECK_HALF + 0.05;
+  const KERB = 0.35;
+  const ground = (s: number, lat: number) => {
+    const p = at(route, s, lat, 0);
+    return field.heightAt(p[0], p[2]) - p[1];
+  };
+  const bed = Math.min(ground(mid, -FACE), ground(mid, FACE), ground(mid, 0));
+  // Round, as wide as the height leaves it, its crown a little under the deck.
+  const crown = -DECK - 0.55;
+  const R = Math.max(1.6, Math.min(4, (crown - bed) * 0.52));
+  const spring = crown - R;
+  const arch = (d: number) => spring + Math.sqrt(Math.max(0, R * R - d * d));
+  // Stations at the jambs too, so the opening is cut clean.
+  const st = [...new Set([...stations(from, to, 0.7), mid - R, mid + R])].sort((a, b) => a - b);
+  for (const side of [-1, 1]) {
+    const p = (s: number, y: number, proud = 0) => at(route, s, side * (FACE + proud), y);
+    const outward = (s: number): V => {
+      const a = at(route, s, 0, 0), b = at(route, s, side, 0);
+      return [b[0] - a[0], 0, b[2] - a[2]];
+    };
+    for (let i = 1; i < st.length; i++) {
+      const a = st[i - 1], b = st[i];
+      if (b - a < 1e-3) continue;
+      const over = Math.abs((a + b) / 2 - mid) < R;
+      const fa = over ? arch(a - mid) : Math.min(ground(a, side * FACE), ground(a, side * (FACE + 1))) - 1.2;
+      const fb = over ? arch(b - mid) : Math.min(ground(b, side * FACE), ground(b, side * (FACE + 1))) - 1.2;
+      // Level courses, clipped to the foot or the arch.
+      const COURSE = 0.55;
+      for (let k = 0, y = KERB; y > Math.min(fa, fb); y -= COURSE, k++) {
+        const lo = y - COURSE;
+        const color = rubble[Math.floor(hash((i >> (k % 2)) * 11 + k * 5, side + 3) * rubble.length)];
+        if (y <= fa && y <= fb) break;
+        m.quad(p(a, Math.max(lo, Math.min(fa, y))), p(a, Math.max(y, fa)), p(b, Math.max(y, fb)), p(b, Math.max(lo, Math.min(fb, y))), outward((a + b) / 2), color);
+      }
+      // Kerb: top, inner side and the strip out from the road's edge.
+      const t = (s: number, lat: number, y: number) => at(route, s, side * lat, y);
+      const inner = DECK_HALF - PARAPET_T;
+      m.quad(t(a, inner, KERB), p(a, KERB, 0.12), p(b, KERB, 0.12), t(b, inner, KERB), [0, 1, 0], cut[i % 2]);
+      m.quad(p(a, KERB - 0.2, 0.12), p(a, KERB, 0.12), p(b, KERB, 0.12), p(b, KERB - 0.2, 0.12), outward(a), cut[i % 2]);
+      const inw = outward(a);
+      m.quad(t(a, inner, 0), t(a, inner, KERB), t(b, inner, KERB), t(b, inner, 0), [-inw[0], 0, -inw[2]], cut[i % 2]);
+      m.quad(t(a, ROAD_HALF_WIDTH, 0.04), t(a, inner, 0.04), t(b, inner, 0.04), t(b, ROAD_HALF_WIDTH, 0.04), [0, 1, 0], cut[1]);
+    }
+    const box = (to3: Mesher, s0: number, s1: number, y0: number, y1: number, proud: number, back: number, color: THREE.Color) => {
+      const o = outward((s0 + s1) / 2), along = at(route, s1, 0, 0), start = at(route, s0, 0, 0);
+      const f: V = [along[0] - start[0], 0, along[2] - start[2]];
+      to3.quad(p(s0, y0, proud), p(s0, y1, proud), p(s1, y1, proud), p(s1, y0, proud), o, color);
+      to3.quad(p(s0, y0, back), p(s0, y1, back), p(s1, y1, back), p(s1, y0, back), [-o[0], 0, -o[2]], color);
+      to3.quad(p(s0, y0, back), p(s0, y1, back), p(s0, y1, proud), p(s0, y0, proud), [-f[0], 0, -f[2]], color);
+      to3.quad(p(s1, y0, back), p(s1, y1, back), p(s1, y1, proud), p(s1, y0, proud), f, color);
+      to3.quad(p(s0, y1, back), p(s0, y1, proud), p(s1, y1, proud), p(s1, y1, back), [0, 1, 0], color);
+    };
+    // Buttresses either side of the arch.
+    for (const s of [mid - R - 1.9, mid + R + 1.9]) {
+      if (s < from + 1 || s > to - 1) continue;
+      const foot = ground(s, side * (FACE + 0.6)) - 1;
+      for (let y = foot, k = 0; y < KERB - 0.3; y += 0.6, k++) box(m, s - 0.55, s + 0.55, y, Math.min(KERB - 0.25, y + 0.57), 0.45, 0, cut[k % 2]);
+    }
+    // The ring of cut stones and its jambs.
+    const STONES = 17;
+    const ring = (th: number, r: number) => p(mid - Math.cos(th) * r, spring + Math.sin(th) * r, 0.1);
+    for (let k = 0; k < STONES; k++) {
+      const a = (k / STONES) * Math.PI + 0.012, b = ((k + 1) / STONES) * Math.PI - 0.012;
+      m.quad(ring(a, R), ring(a, R + 0.6), ring(b, R + 0.6), ring(b, R), outward(mid), cut[k % 2]);
+    }
+    for (const e of [-1, 1]) {
+      const a = mid + e * R, b = mid + e * (R + 0.6);
+      m.quad(p(a, bed - 1.2, 0.1), p(a, spring, 0.1), p(b, spring, 0.1), p(b, bed - 1.2, 0.1), outward(mid), cut[1]);
+    }
+    // The railing: posts and two rails.
+    const posts = Math.max(2, Math.round((to - from) / 2));
+    for (let k = 0; k <= posts; k++) {
+      const s = Math.min(to - 0.05, Math.max(from + 0.05, from + ((to - from) * k) / posts));
+      box(rail, s - 0.035, s + 0.035, KERB, 1.15, -0.12, -0.19, steel);
+    }
+    const rs = stations(from, to, 2);
+    for (let i = 1; i < rs.length; i++) for (const y of [0.72, 1.1]) box(rail, rs[i - 1], rs[i], y, y + 0.05, -0.13, -0.18, steel);
+  }
+  // The vault and its side walls, from face to face.
+  const line: [number, number][] = [[mid - R, bed - 1.2]];
+  const ARC = 14;
+  for (let k = 0; k <= ARC; k++) line.push([mid - Math.cos((k / ARC) * Math.PI) * R, spring + Math.sin((k / ARC) * Math.PI) * R]);
+  line.push([mid + R, bed - 1.2]);
+  const axis = at(route, mid, 0, spring);
+  for (let k = 1; k < line.length; k++) {
+    const [sa, ya] = line[k - 1], [sb, yb] = line[k];
+    const q = at(route, (sa + sb) / 2, 0, (ya + yb) / 2);
+    const inward: V = [axis[0] - q[0], k === 1 || k === line.length - 1 ? 0 : axis[1] - q[1], axis[2] - q[2]];
+    m.quad(at(route, sa, -FACE, ya), at(route, sb, -FACE, yb), at(route, sb, FACE, yb), at(route, sa, FACE, ya), inward, rubble[k % rubble.length]);
+  }
+  out.push(m.mesh(material('rough')), rail.mesh(material('metal')));
 }
 
 /** The lowest ground under a pier's footprint. */

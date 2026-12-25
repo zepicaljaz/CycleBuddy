@@ -13,6 +13,7 @@ import { ventouxAntennaGroup } from './ventouxAntenna';
 import { summitMastGroup } from './summitMasts';
 import { placeAlpineRestaurants } from './alpineRestaurant';
 import { placeBolaDelMundo } from './bolaDelMundo';
+import { placeBonette } from './bonette';
 import { placeBelvedere } from './belvedere';
 import { placeCovadonga } from './covadonga';
 import { placeGrappa } from './grappa';
@@ -181,6 +182,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     placeModernHotel(site);
     placeCovadonga(site);
     placeBolaDelMundo(site);
+    placeBonette(site);
     ownVerge = placeBelvedere(site);
     placePasiega(site);
     placeAlpineRestaurants(site);

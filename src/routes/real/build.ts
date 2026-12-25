@@ -329,6 +329,7 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
       scrubSpans: c.scrubSpans,
       bushTint: c.bushTint,
       closedTurf: c.closedTurf,
+      greenTo: c.greenTo,
       fixes: c.fixes,
       underpassArch: c.underpassArch,
       trees: c.trees,

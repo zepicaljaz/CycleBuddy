@@ -85,6 +85,8 @@ export interface RealClimb {
   scrubSpans?: [number, number][];
   bushTint?: number;
   closedTurf?: boolean;
+  /** More grass than rock below this height (SceneryDef.greenTo). */
+  greenTo?: number;
   fixes?: RoadFixes;
   underpassArch?: boolean;
   roadside?: RoadsideRun[];

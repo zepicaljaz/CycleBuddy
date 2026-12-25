@@ -931,7 +931,63 @@
     "tightVerge": true,
     "crags": {
       "bare": true,
-      "gates": []
+      "gates": [
+        {"from": 8240, "to": 8345, "side": -1, "height": 16, "gap": 1.6, "taper": true, "strata": true, "ends": 22, "note": "layered cliff beside the road (street photos)"},
+        {"from": 11858, "to": 12022, "side": -1, "height": 7, "gap": 1.6, "taper": true, "ends": 20, "note": "grey rock face (street photos)"},
+        {"from": 14885, "to": 15005, "side": -1, "height": 4.6, "gap": 1.6, "taper": true, "ends": 18, "note": "rounded rock, turf on top (street photos)"}
+      ]
+    },
+    "greenTo": 2677,
+    "fixes": {
+      "noWalls": [
+        {"from": 7830, "to": 7985, "side": 1, "note": "no wall on the real road"},
+        {"from": 8940, "to": 9025, "side": -1, "note": "no wall on the real road"},
+        {"from": 11270, "to": 11425, "side": 1, "note": "no wall on the real road"},
+        {"from": 14830, "to": 15050, "side": -1, "note": "rock there, not a wall"},
+        {"from": 19140, "to": 19190, "side": -1, "note": "keeps a wall from growing beside the smoothed ground at 19.3 km"},
+        {"from": 19140, "to": 19190, "side": 1, "note": "keeps a wall from growing beside the smoothed ground at 19.3 km"}
+      ],
+      "walls": [
+        {"from": 1685, "to": 1780, "side": -1, "height": 2.5, "stone": "grey", "note": "stone wall holding the garden above the road (street photos)"},
+        {"from": 6880, "to": 7010, "side": -1, "height": 2.2, "stone": "grey", "note": "asked for after riding it; the 2024 street photos show an earth bank"}
+      ],
+      "survey": [
+        {"from": 1665, "to": 1800, "side": -1, "bank": 2.5, "note": "the garden behind the wall"},
+        {"from": 6865, "to": 7015, "side": -1, "bank": 2.2, "note": "the bank behind the wall"},
+        {"from": 7830, "to": 7985, "side": 1},
+        {"from": 8190, "to": 8246, "side": -1, "note": "up to the cliff"},
+        {"from": 8246, "to": 8340, "side": -1, "start": 6, "note": "behind the cliff"},
+        {"from": 8340, "to": 8390, "side": -1, "note": "past the cliff"},
+        {"from": 8940, "to": 9025, "side": -1},
+        {"from": 9235, "to": 9375, "side": -1, "note": "no ditch beside the road"},
+        {"from": 9235, "to": 9375, "side": 1, "note": "no ditch beside the road"},
+        {"from": 10785, "to": 11015, "side": 1, "note": "no mound"},
+        {"from": 11270, "to": 11635, "side": -1, "note": "no ditch beside the road"},
+        {"from": 11270, "to": 11635, "side": 1, "note": "no ditch beside the road"},
+        {"from": 11810, "to": 11864, "side": -1, "note": "up to the rock"},
+        {"from": 11864, "to": 11994, "side": -1, "start": 3, "note": "behind the rock"},
+        {"from": 11994, "to": 12050, "side": -1, "note": "past the rock"},
+        {"from": 14850, "to": 14891, "side": -1, "note": "up to the rock"},
+        {"from": 14891, "to": 14999, "side": -1, "start": 3, "note": "behind the rock"},
+        {"from": 14999, "to": 15035, "side": -1, "note": "past the rock"},
+        {"from": 17135, "to": 17465, "side": -1, "note": "no mound"},
+        {"from": 17585, "to": 17815, "side": -1, "note": "no ditch beside the road"},
+        {"from": 17585, "to": 17815, "side": 1, "note": "no ditch beside the road"},
+        {"from": 18480, "to": 18620, "side": 1, "note": "smooth slope"},
+        {"from": 19235, "to": 19365, "side": -1, "note": "no ditch beside the road"},
+        {"from": 19235, "to": 19365, "side": 1, "note": "no ditch beside the road"}
+      ],
+      "rails": [
+        {"from": 1672, "to": 1792, "side": -1, "kind": "none", "note": "the wall stands there"}
+      ],
+      "joinLots": true,
+      "arches": [
+        {"at": 12482, "clear": 8.5, "note": "stone bridge with one round arch (street photos); height from the stream in the terrain grid"}
+      ],
+      "trees": [
+        {"from": 4600, "to": 4900, "side": -1, "count": 16, "bushes": 26, "near": 8, "far": 42, "broadleaf": 0.6, "note": "dry bank with bushes and a few trees (street photos)"},
+        {"from": 4900, "to": 5350, "side": -1, "count": 46, "bushes": 34, "near": 8, "far": 42, "broadleaf": 0.5, "note": "open wood (street photos)"}
+      ]
     },
     "lengthKm": 24.0,
     "startElevation": 1213,

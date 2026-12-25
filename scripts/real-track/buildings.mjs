@@ -146,6 +146,20 @@ const CHURCHES = {
  * along a country road, seen on street-level imagery: no pavement, lights or blocks of flats.
  */
 const RURAL = { 'hautacam-ayros-arbouix': ['Arbouix', 'Artalens'] };
+/**
+ * Fewer houses than the map has, asked for after riding the road: the map counts every building
+ * within 60 m, and one a street away drawn at the roadside reads as a full street (la Bonette,
+ * 25 Dec 2026, checked against the IGN aerial photo and Panoramax street photos).
+ * `thin`: between `from` and `to` (metres along the road) houses on one side stand at least `gap`
+ * metres apart. `toM`: the village ends there. `only`: these houses and no others, [metres, side].
+ */
+const FEWER = {
+  'bonette-jausiers': {
+    Jausiers: { thin: [{ from: 290, to: 910, gap: 60 }] },
+    Lans: { toM: 4240, thin: [{ from: 3700, to: 4240, gap: 45 }] },
+    'La Chalannette': { only: [[5730, 1], [5925, 1], [5962, 1]] },
+  },
+};
 const fetchAgain = process.argv.includes('--fetch');
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const trackDir = path.join(ROOT, 'src/routes/real/tracks');
@@ -292,6 +306,26 @@ for (const [id, file] of ids) {
       ...(RURAL[id]?.includes(town.name) ? { rural: true } : {}),
       back: houses.filter((b) => b.d > frontM).sort((p, q) => p.s - q.s).map((b) => [r1(b.s - mid), r1(b.side * b.d)]),
     };
+    const fewer = FEWER[id]?.[town.name];
+    if (fewer) {
+      // Middles move with the ends: positions are measured from the new one.
+      const end = Math.min(entry.toM, fewer.toM ?? Infinity), shift = (entry.toM - end) / 2;
+      const last = {};
+      const pick = (row) => (h) => {
+        const s = h[0] + mid, side = Math.sign(h[1]);
+        if (fewer.only || s > end) return false;
+        const t = fewer.thin?.find((q) => s >= q.from && s <= q.to);
+        if (!t) return true;
+        const k = `${row}${side}`;
+        if (s - (last[k] ?? -Infinity) < t.gap) return false;
+        last[k] = s;
+        return true;
+      };
+      entry.toM = end;
+      entry.front = (fewer.only ? fewer.only.map(([s, side]) => [s - mid, side]) : entry.front.filter(pick('f'))).map(([m, side]) => [r1(m + shift), side]);
+      entry.back = entry.back.filter(pick('b')).map(([m, d]) => [r1(m + shift), d]);
+      entry.fewer = true;
+    }
     const church = CHURCHES[id]?.[town.name];
     if (church) {
       const p = toXZ({ lat: church[0], lon: church[1] });

@@ -1,3 +1,4 @@
+import type { WallStone } from './stone';
 /** One bend of a hand-traced road. Heading 0 follows the valley line. */
 export interface TraceStep {
   heading: number;
@@ -60,8 +61,8 @@ export interface CragSpec {
    */
   faces?: { from: number; side: number; h: number[] }[];
   step?: number;
-  /** Set places with rock, on both sides unless `side` says one: metres along the route, face height, gap from the asphalt, overhang. */
-  gates?: { from: number; to: number; side?: -1 | 1; height: number; gap: number; overhang?: number; taper?: boolean; note?: string }[];
+  /** Set places with rock, on both sides unless `side` says one: metres along the route, face height, gap from the asphalt, overhang. `strata`: level beds of stone, some standing out over others (sandstone). `ends`: metres over which each end rises out of the bank. */
+  gates?: { from: number; to: number; side?: -1 | 1; height: number; gap: number; overhang?: number; taper?: boolean; strata?: boolean; ends?: number; note?: string }[];
 }
 
 /** The upper end of a road closed to cars: asphalt `half` metres wide each side of the middle, dashed centre line, no edge lines. */
@@ -76,6 +77,16 @@ export interface RoadSpan {
   to: number;
   side: -1 | 1;
   note?: string;
+}
+
+/** A stretch where the ground beside the road follows the survey (world/surveyGround.ts), raised as well as lowered. */
+export interface SurveySpan extends RoadSpan {
+  /** Metres out from the road it holds (then it fades); 60 when omitted. */
+  reach?: number;
+  /** The slope starts this much further out: behind a rock face. */
+  start?: number;
+  /** The ground stands at least this high over the road, behind a set wall. */
+  bank?: number;
 }
 
 /** Where the real road differs from what the rules build (seen on the road or in street imagery): set by hand. */
@@ -94,8 +105,18 @@ export interface RoadFixes {
   noSigns?: RoadSpan[];
   /** The ground beside the road laid flat (no mound or bank there) out to `reach` metres, rising or falling `slope` metres per metre. */
   flat?: (RoadSpan & { slope: number; reach: number })[];
+  /** The ground beside the road as the real height grid has it: no ditch, mound or bank there that the slope does not have. */
+  survey?: SurveySpan[];
+  /** A stone wall at the road's edge, `height` metres, of `stone`. Its ground: a `survey` stretch with `bank`. */
+  walls?: (RoadSpan & { height: number; stone: WallStone })[];
+  /** Car parks open onto the road: gravel right up to the asphalt, no car in the way in. */
+  joinLots?: boolean;
+  /** The bridge over `at` (metres along the route) is a stone wall with one round arch, its stream `clear` metres under the deck. */
+  arches?: { at: number; clear: number; note?: string }[];
   /** A few bushes beside the road. */
   bushes?: (RoadSpan & { count: number })[];
+  /** Scattered trees and bushes between `near` and `far` metres from the road; `broadleaf` the share of the trees that are. */
+  trees?: (RoadSpan & { count: number; bushes: number; near: number; far: number; broadleaf: number })[];
 }
 
 /** A stretch of narrow lane without painted lines: metres along the route and half the asphalt's width there. */
@@ -139,6 +160,8 @@ export interface SceneryDef {
   bushTint?: number;
   /** Rock knolls break through the turf only from 150 m above the treeline, not from just below it (Passo Fedaia; goes with `turfSlopes`). */
   closedTurf?: boolean;
+  /** Below this height (metres) there is more grass than rock on the open slopes, whatever the map's bare ground says (la Bonette). */
+  greenTo?: number;
   /** Set places that differ from what the rules build. */
   fixes?: RoadFixes;
   /** A road passing under its own bridge goes through a masonry arch. */

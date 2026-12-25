@@ -852,8 +852,38 @@ Built with `node scripts/real-track/build.mjs bonette`. Same rules as Vršič, w
   The barracks stand 7 m back and at 94 % of their size, because the game's road is wider than the real
   one, on their terrace with the front walls running 6.5 m down (`BARRACKS_SINK`).
 - Rock colour is `dark`, read off the IGN aerial photo; treeline and trees in the climb's `sceneryNote`.
-- Not checked against street imagery: which side has a rail or a retaining wall follows the game's
-  general rules. The stele at the top is not modelled (the cross at the col is).
+- The stele at the top is not modelled (the cross at the col is).
+
+### After the first ride (2026-12-25)
+
+Panoramax street photos (2024 and 2026) and the IGN aerial cover the whole road; both were looked at
+only as a reference. Distances are metres from the start, left and right going up. All of it is data in the
+climb's `fixes`, `crags.gates` and `greenTo` (`climbs.json`), so other roads can use the same options.
+
+- **Ground as surveyed** (`fixes.survey`, `world/surveyGround.ts`). Between stacked hairpin legs the
+  height field starts from the mean height of the legs, which left a ditch above the road and a mound
+  below it. On the named stretches the height grid is laid along the road instead, each leg shifting it to
+  its own height. `start`: the slope begins further out (behind a rock face); `bank`: the ground stands at
+  least that high behind a set wall. Use this, not `flat`, for a "dip beside the road".
+- **Walls** (`fixes.walls`, `fixes.noWalls`): built at 1.69-1.78 km and 6.88-7.01 km, left; none at
+  7.84-7.98 right, 8.95-9.02 left, 11.28-11.42 right. The one at 6.88 km was asked for after the ride: the
+  2024 photos show an earth bank there.
+- **Rock** (`crags.gates`): 8.24-8.34 km (level beds, `strata`), 11.86-12.02 and 14.89-15.00 km, all left.
+  `ends` lets a face rise out of the bank over that many metres. A gate must cover any measured face it
+  touches (`crags.json`), or the measured part starts again at full height where the gate stops.
+- **Bridge at 12.48 km** (`fixes.arches`): one round stone arch with the stream under it. The game's gully is
+  8.5 m deep there so that the arch fits.
+- **Places**: the Plan d'eau de Siguret (OSM way 93926829) at the start; the car parks at 1.38 and 15.67 km
+  are drawn up to the road, larger than mapped (`note` in `data/osm/bonette-places.json`, `fixes.joinLots`).
+  `world/bonette.ts` has the first one's tables, bins and fence, and the restaurant at 18.70 km: two stone
+  buildings at their mapped place and size, everything else about them drawn freely.
+- **Fewer houses** (`FEWER` in `buildings.mjs`): Jausiers thinned from 0.29 to 0.91 km, Lans ends at 4.24 km,
+  La Chalannette is three houses.
+- **Greener** (`greenTo: 2677`, the road's height at 21.5 km): grass over most of the rock and scree below
+  it, fading over 50 m. Above it nothing changed.
+- **Rebuilding changes the summit.** `build.mjs` has since learned to fit the ground to the way down too, so a
+  rebuild moves about 15,000 cells of the grid above 22 km by up to 20 m. The committed `.bin` is the one that was
+  ridden; look at the summit again after a rebuild.
 
 ## Bola del Mundo from Navacerrada
 

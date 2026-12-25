@@ -86,6 +86,7 @@ export function buildMappedPlaces(route: Route, field: TerrainField, site: Site 
   if (places.monument) group.add(monument(route, field, site, places.monument));
 
   const paved = route.def.scenery.fixes?.pavedLots;
+  const join = route.def.scenery.fixes?.joinLots;
   for (const lot of places.lots) {
     // Cut into small triangles: a few big ones between the outline's corners let the ground
     // show through the gravel in green patches.
@@ -94,6 +95,12 @@ export function buildMappedPlaces(route: Route, field: TerrainField, site: Site 
       : polygonGeometry(lot.x, lot.z, (x, z) => {
           const p = clearOfRoad(route, field, x, z, ROAD_HALF_WIDTH + 0.5);
           let y = field.heightAt(p.x, p.z) + 0.1;
+          // Beside the road the drawn ground's triangles stand over a gravel edge laid on the true height.
+          if (join && field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 9) {
+            for (const [ox, oz] of [[0, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) y = Math.max(y, field.groundMesh(p.x + ox, p.z + oz, 4).y + 0.05);
+            const near = field.nearestRoad(p.x, p.z);
+            if (near && field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 2) y = Math.min(y, route.y[near.i] - 0.02);
+          }
           // Asphalt meets the road at its own height; the verge there dips, and grass came through.
           if (paved && field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 3) {
             const near = field.nearestRoad(p.x, p.z);
@@ -320,6 +327,7 @@ function parkCars(site: Site, field: TerrainField, lot: MapPolygon): void {
   if (spanL < insetL * 2 + 4 || spanW < insetW * 2 + 1.8) return;
   const rows = Math.min(4, Math.max(1, Math.floor((spanL - insetL * 2) / 5.6)));
   const cols = Math.min(4, Math.max(1, Math.floor((spanW - insetW * 2) / 2.7)));
+  const setBack = field.scenery.fixes?.joinLots && field.roadDistance(cx, cz) > ROAD_HALF_WIDTH + 14;
   let placed = 0;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -337,6 +345,8 @@ function parkCars(site: Site, field: TerrainField, lot: MapPolygon): void {
         if (field.roadDistance(x + Math.cos(a) * 2.5, z + Math.sin(a) * 2.5) < ROAD_HALF_WIDTH + 0.6) onRoad = true;
       }
       if (onRoad) continue;
+      // The way in from the road stays free.
+      if (setBack && field.roadDistance(x, z) < ROAD_HALF_WIDTH + 12) continue;
       const yaw = Math.atan2(-(lz * face), lx * face);
       const ahead = field.heightAt(x + lx * face * 1.6, z + lz * face * 1.6);
       const behind = field.heightAt(x - lx * face * 1.6, z - lz * face * 1.6);

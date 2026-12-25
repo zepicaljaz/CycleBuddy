@@ -338,6 +338,7 @@ export class ChunkBuilder {
     col[0] = col[1] = col[2] = 0;
     let best = 0;
     let kind = 0;
+    const green = this.greenAt(cy);
     for (let k = 1; k < 10; k++) {
       const wk = w[k];
       if (wk <= 0) continue;
@@ -393,6 +394,13 @@ export class ChunkBuilder {
           part[0] = grass[0];
           part[1] = grass[1];
           part[2] = grass[2];
+      }
+      // La Bonette's open slopes: the map says bare, the photos say grass with stones in it.
+      if (green > 0 && (k === LandCover.scree || k === LandCover.rock)) {
+        const from = k === LandCover.scree ? 0.26 : 0.4;
+        const tn = clamp(n.fbm(cx / 50 - 9, cz / 50 + 23, 3) * 0.85 + 0.5, 0, 1);
+        const t = green * smoothstep(from, from + 0.2, tn) * smoothstep(0.62, 0.8, nyC);
+        mix(part, grass, t, part);
       }
       col[0] += part[0] * wk;
       col[1] += part[1] * wk;
@@ -531,7 +539,7 @@ export class ChunkBuilder {
     }
     // High alpine grass is thin and dry by late summer: from 150 m above the treeline it fades
     // towards an olive brown, up to 70 % 600 m up.
-    mix(grass, ALPINE_DRY, 0.7 * smoothstep(sc.treeline + 50, sc.treeline + 600, cy) + 0.08 * Math.max(0, -north), grass);
+    mix(grass, ALPINE_DRY, 0.7 * (1 - 0.55 * this.greenAt(cy)) * smoothstep(sc.treeline + 50, sc.treeline + 600, cy) + 0.08 * Math.max(0, -north), grass);
     // Meadow patchiness at 70 m: lusher swales and drier knolls, so a lawn is not one flat green.
     const lush = this.noise.noise(cx / 70 + 13, cz / 70 - 5) * 0.5 + 0.5;
     const k = 0.93 + 0.12 * lush + 0.05 * Math.max(0, north);
@@ -559,11 +567,14 @@ export class ChunkBuilder {
     const tl = sc.treeline + n.noise(cx / 700, cz / 700) * 120;
     const yEff = cy + 180 * shape.north - clamp(shape.curv * 900, -220, 220) + n.fbm(cx / 120, cz / 120, 2) * 140;
     let high = wood ? 1 : 1 - smoothstep(tl + 200, tl + 800, yEff);
+    // Up to `greenTo` the turf holds as it does low down, but for the odd knoll and what is really steep.
+    const green = this.greenAt(cy);
+    if (green > 0 && !wood) high = lerp(high, 1, green);
     // Rock outcrops break through the turf from just below the treeline up: knolls and steps where
     // the soil is thin, more of them on convex ground.
     if (!wood) {
       const knoll = smoothstep(0.6, 0.82, n.fbm(cx / 90 + 31, cz / 90 - 17, 2) * 0.5 + 0.5 + Math.max(0, -shape.curv) * 0.8);
-      high *= 1 - 0.7 * knoll * (sc.closedTurf ? smoothstep(tl + 150, tl + 500, cy) : smoothstep(tl - 50, tl + 400, cy));
+      high *= 1 - 0.7 * (1 - 0.6 * green) * knoll * (sc.closedTurf ? smoothstep(tl + 150, tl + 500, cy) : smoothstep(tl - 50, tl + 400, cy));
     }
     // Lower down (valley and forest belt) vegetation holds on steeper ground.
     // A road with turfSlopes (grazed limestone pasture) keeps its turf as steep as a wood, at any height.
@@ -571,13 +582,19 @@ export class ChunkBuilder {
     const steepTurf = wood || sc.turfSlopes;
     const lo = steepTurf ? 0.5 : lerp(0.66, 0.58, low);
     const hi = steepTurf ? 0.7 : lerp(0.86, 0.78, low);
-    const steepKeep = smoothstep(lo, hi, nyC);
+    const steepKeep = smoothstep(lerp(lo, 0.52, green), lerp(hi, 0.74, green), nyC);
     const keep = high * steepKeep;
     if (keep >= 1 || keep <= 0) return keep;
     // Patches, not a blend: broken turf is green turf and grey stone side by side, not one
     // olive-grey. A 50 m noise field against the fraction kept, with a soft edge.
     const tn = clamp(n.fbm(cx / 50 - 9, cz / 50 + 23, 3) * 0.85 + 0.5, 0, 1);
     return 1 - smoothstep(keep - 0.12, keep + 0.12, tn);
+  }
+
+  /** 1 below the scenery's `greenTo`, easing to 0 over the 50 m above it. */
+  private greenAt(cy: number): number {
+    const to = this.field.scenery.greenTo;
+    return to === undefined ? 0 : 1 - smoothstep(to, to + 50, cy);
   }
 
   /**
@@ -1225,6 +1242,7 @@ export class ChunkBuilder {
     }
     if (field.hasCover && (sc.biome ?? 'alpine') !== 'desert' && sc.cliffProps !== false) this.cliffs(out, req);
     this.setBushes(out, req);
+    this.setTrees(out, req);
     return new Float32Array(out);
   }
 
@@ -1244,6 +1262,29 @@ export class ChunkBuilder {
         if (field.roadDistance(x, z) < ROAD_HALF_WIDTH + 2) continue;
         const ground = field.groundMesh(x, z, req.size / req.segs);
         out.push(x - req.x0, ground.y - 0.15, z - req.z0, (0.8 + r1 * 0.7) * req.treeScale, r2 * Math.PI * 2, PROP_SCRUB);
+      }
+    }
+  }
+
+  /** Scattered trees and bushes set by hand (SceneryDef.fixes.trees), where nothing else stands. */
+  private setTrees(out: number[], req: ChunkRequest): void {
+    const field = this.field;
+    for (const q of field.scenery.fixes?.trees ?? []) {
+      const all = q.count + q.bushes;
+      for (let k = 0; k < all; k++) {
+        const r1 = hash2(k * 7 + 3, Math.round(q.from) + 11), r2 = hash2(k * 13 + 1, Math.round(q.from) + 5), r3 = hash2(k * 5 + 9, Math.round(q.from) + 23);
+        const i = Math.round((q.from + r1 * (q.to - q.from)) / ROUTE_DS);
+        const a = field.roadPoint(i - 1), p = field.roadPoint(i), b = field.roadPoint(i + 1);
+        const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+        const lat = q.side * (q.near + r2 * (q.far - q.near));
+        const x = p.x - ((b.z - a.z) / l) * lat;
+        const z = p.z + ((b.x - a.x) / l) * lat;
+        if (x < req.x0 || x >= req.x0 + req.size || z < req.z0 || z >= req.z0 + req.size) continue;
+        if (field.roadDistance(x, z) < q.near - 0.5 || field.blocksProp(x, z) || field.cleared(x, z) || field.onLake(x, z)) continue;
+        const ground = field.groundMesh(x, z, req.size / req.segs);
+        const bush = k >= q.count;
+        const scale = (bush ? 0.8 + r3 * 0.8 : 0.65 + r3 * 0.55) * req.treeScale;
+        out.push(x - req.x0, ground.y - (bush ? 0.15 : 0.35) - Math.min(ground.slope, 1.5) * 0.3, z - req.z0, scale, r3 * 40, bush ? PROP_SCRUB : hash2(k, 3) < q.broadleaf ? 1 : 0);
       }
     }
   }

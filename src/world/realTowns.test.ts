@@ -28,7 +28,7 @@ const FS = 'node:fs';
 const fs = await import(/* @vite-ignore */ FS);
 const TOWN_FILES = import.meta.glob('../routes/real/towns/*.json', { eager: true, import: 'default' }) as Record<
   string,
-  { towns: { name: string; fromM: number; toM: number; osm: { all: number; houses: number; front: number } }[] }
+  { towns: { name: string; fromM: number; toM: number; osm: { all: number; houses: number; front: number }; front: unknown[]; back: unknown[]; fewer?: boolean }[] }
 >;
 const ROADS = Object.keys(TOWN_FILES).map((p) => p.slice(p.lastIndexOf('/') + 1, -'.json'.length)).sort();
 // Real routes (list A) have their towns here too; they load like the loops.
@@ -114,7 +114,10 @@ describe('real towns from OpenStreetMap', () => {
         const i = towns.indexOf(town);
         // No more buildings than OpenStreetMap maps there (garages count), and most of its houses stand.
         expect(after[i], real.name).toBeLessThanOrEqual(Math.max(real.osm.all * 1.25, real.osm.all + (MAX_EXTRA[real.name] ?? 6)));
-        expect(after[i], real.name).toBeGreaterThanOrEqual(Math.floor(real.osm.houses * (MIN_SHARE[real.name] ?? 0.4)));
+        // (A town thinned out after a ride, `FEWER` in buildings.mjs: most of the houses left on its list.)
+        const asked = real.fewer ? real.front.length + real.back.length : real.osm.houses;
+        expect(after[i], real.name).toBeGreaterThanOrEqual(Math.floor(asked * (MIN_SHARE[real.name] ?? 0.4)));
+        if (real.fewer) expect(after[i], real.name).toBeLessThan(real.osm.houses * 0.6);
         rows.push(`| ${real.name} (${id}) | ${real.osm.all} | ${real.osm.houses} | ${before[k] ?? '–'} | ${after[i]} | ${real.osm.front < REAL_VILLAGE ? 'village' : 'town'} |`);
       });
     }, 240_000);
