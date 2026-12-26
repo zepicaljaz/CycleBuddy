@@ -1,5 +1,6 @@
 // Bakes the drawn kits to the images the game loads: the World Tour teams' (src/career/kitArt.ts,
-// kitArtMore.ts), or the player's own jerseys (src/game/playerKitArt.ts, playerKitArtMore.ts).
+// kitArtMore.ts), or the player's own jerseys (src/game/playerKitArt.ts, playerKitArtMore.ts,
+// playerKitArtCraft.ts).
 //
 //   node scripts/kits/bake.mjs          the teams: then open the address it prints, on a Mac
 //   node scripts/kits/bake.mjs own      the player's own

@@ -2,7 +2,7 @@ import type { KitPens, Pen } from '../career/kitPen';
 import { mulberry32 } from '../util/math';
 
 /*
- * Tools for the player's drawn jerseys (playerKitArt.ts, playerKitArtMore.ts), on top of the
+ * Tools for the player's drawn jerseys (playerKitArt.ts, playerKitArtMore.ts, playerKitArtCraft.ts), on top of the
  * cloth pens in career/kitPen.ts: patterns that run round the body without a break at the side
  * seams, areas and level lines of a field, and scattered pieces that never overlap.
  * Inside `pen.mark(0, 0, ...)` u and v are the panel's own cm; `design` turns u into front-view x.
@@ -108,7 +108,22 @@ export class Relief {
   fill(level: number, color: string): this {
     whole(this.pen, (c) => {
       c.beginPath();
+      // Cells that lie wholly inside are painted as one strip per row.
+      let strip: { x0: number; x1: number; v0: number; v1: number } | null = null;
+      const flush = () => {
+        if (strip) c.rect(strip.x0, strip.v0, strip.x1 - strip.x0, strip.v1 - strip.v0);
+        strip = null;
+      };
       this.cells(level, (p) => {
+        if (p.every((q) => q[2] > 0)) {
+          if (strip && strip.v0 === p[0][1]) strip.x1 = p[1][0];
+          else {
+            flush();
+            strip = { x0: p[0][0], x1: p[1][0], v0: p[0][1], v1: p[2][1] };
+          }
+          return;
+        }
+        flush();
         const out: Pt[] = [];
         for (let k = 0; k < 4; k++) {
           const [a, b] = [p[k], p[(k + 1) % 4]];
@@ -119,6 +134,7 @@ export class Relief {
         out.forEach(([x, v], n) => (n ? c.lineTo(x, v) : c.moveTo(x, v)));
         c.closePath();
       });
+      flush();
       c.fillStyle = c.strokeStyle = color;
       // Closes the hairlines between the cells.
       c.lineWidth = 0.06;

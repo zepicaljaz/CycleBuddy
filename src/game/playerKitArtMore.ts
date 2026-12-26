@@ -5,8 +5,8 @@ import { seamAt } from '../world/kitAtlas';
 import { design, inBox, scatter, shard, whole, type Ctx, type PlayerKitArt, type Pt } from './playerKitTools';
 
 /*
- * The other five of the player's ten jerseys, the ones built on a pattern: Seventies, Azulejo,
- * Terrazzo, Sunset and Dazzle (the first five: playerKitArt.ts). All sponsors and emblems are invented.
+ * Five of the player's jerseys, the ones built on a pattern: Seventies, Azulejo,
+ * Terrazzo, Sunset and Dazzle (more: playerKitArt.ts, playerKitArtCraft.ts). All sponsors and emblems are invented.
  */
 
 const SIGN: WordStyle = { font: 'SignPainter', weight: 600 };

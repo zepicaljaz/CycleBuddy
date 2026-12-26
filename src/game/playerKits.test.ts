@@ -5,15 +5,16 @@ import { MORE_KITS } from '../career/kitArtMore';
 import { KIT_IDS, OWN_KIT_IDS } from '../world/kitTextures';
 import { DEFAULT_COLORS } from '../world/riders';
 import { NATURE_KITS } from './playerKitArt';
+import { CRAFT_KITS } from './playerKitArtCraft';
 import { PATTERN_KITS } from './playerKitArtMore';
 import { jerseyNote, paintColors, PLAYER_KITS, playerKitPicture, playerKitsHtml, takeOffPlayerKit, wearPlayerKit } from './playerKits';
 
 const ids = PLAYER_KITS.map((k) => k.id);
 
 describe('the player\'s drawn jerseys', () => {
-  it('has a drawing, a baked cloth and a picture for the same ten', () => {
-    expect(new Set(ids).size).toBe(10);
-    expect([...NATURE_KITS, ...PATTERN_KITS].map((k) => k.id).sort()).toEqual([...ids].sort());
+  it('has a drawing, a baked cloth and a picture for the same fifteen', () => {
+    expect(new Set(ids).size).toBe(15);
+    expect([...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS].map((k) => k.id).sort()).toEqual([...ids].sort());
     expect([...OWN_KIT_IDS]).toEqual([...ids].sort());
     for (const id of ids) expect(playerKitPicture(id)).toContain(id);
   });
@@ -34,7 +35,7 @@ describe('the player\'s drawn jerseys', () => {
   });
 
   it('gives every jersey its own colours', () => {
-    expect(new Set(PLAYER_KITS.map((k) => k.outfit.jersey)).size).toBe(10);
+    expect(new Set(PLAYER_KITS.map((k) => k.outfit.jersey)).size).toBe(15);
     for (const kit of PLAYER_KITS) for (const color of Object.values(kit.outfit)) expect(color).toMatch(/^#[0-9a-f]{6}$/);
   });
 
@@ -61,9 +62,9 @@ describe('the player\'s drawn jerseys', () => {
     for (const key of ['jersey', 'jerseyAccent', 'shorts'] as const) expect(paintColors(on, { [key]: '#ffffff' })).not.toHaveProperty('kit');
   });
 
-  it('shows all ten to choose from, with the worn one marked', () => {
+  it('shows all fifteen to choose from, with the worn one marked', () => {
     const html = playerKitsHtml('dazzle');
-    expect(html.match(/data-jersey=/g)).toHaveLength(10);
+    expect(html.match(/data-jersey=/g)).toHaveLength(15);
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(html).toContain('data-jersey="dazzle" aria-pressed="true"');
     expect(html).toContain(jerseyNote('dazzle'));

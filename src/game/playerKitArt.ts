@@ -3,8 +3,8 @@ import type { Pen, WordStyle } from '../career/kitPen';
 import { above, below, design, fromRound, inBox, noise, onCloth, Relief, round, scatter, spot, whole, type Ctx, type PlayerKitArt, type Pt } from './playerKitTools';
 
 /*
- * Five of the player's ten jerseys, the ones from nature: Melon, Koi, Contour, Mint chip and
- * Aurora (the other five: playerKitArtMore.ts). All sponsors and emblems are invented.
+ * Five of the player's jerseys, the ones from nature: Melon, Koi, Contour, Mint chip and
+ * Aurora (more: playerKitArtMore.ts, playerKitArtCraft.ts). All sponsors and emblems are invented.
  */
 
 const ROUND: WordStyle = { font: '"Arial Rounded MT Bold"', weight: 400 };

@@ -2,8 +2,8 @@ import type { RiderColors } from '../world/riders';
 
 /*
  * The player's own drawn jerseys, for every mode but Career (there you ride in your team's kit).
- * Picked in Bike and kit. The drawings are in playerKitArt.ts and playerKitArtMore.ts; the game
- * loads the images baked from them (src/assets/kits/own/, scripts/kits/bake.mjs).
+ * Picked in Bike and kit. The drawings are in playerKitArt.ts, playerKitArtMore.ts and
+ * playerKitArtCraft.ts; the game loads the images baked from them (src/assets/kits/own/, scripts/kits/bake.mjs).
  * Every name on them is invented, and none is a sponsor of a Career team.
  */
 
@@ -35,6 +35,11 @@ export const PLAYER_KITS: readonly PlayerKit[] = [
   kit('sunset', 'Sunset', 'Voltamar synths · Palmatron', '#f0447a', '#ffc23d', '#1c1040', '#5a1f86', '#f0447a', '#1c1040', '#ffb13d'),
   kit('dazzle', 'Dazzle', 'Flimmra · Skewlab', '#17181b', '#e4ff2b', '#101114', '#e4ff2b', '#17181b', '#17181b', '#f6f7f8'),
   kit('aurora', 'Aurora', 'Nattsken lamps · Frostlinja', '#132343', '#4ff0a8', '#0b1122', '#16264a', '#3fdc9c', '#141a2c', '#e9f6f4'),
+  kit('comic', 'Comic', 'Blimzap fizz · Inkwhomp comics', '#ffd21f', '#ee2f2a', '#15141a', '#ffd21f', '#1fb5ea', '#15141a', '#fffdf3'),
+  kit('octopus', 'Octopus', 'Octavello diving gear · Brinwhistle', '#22b5b3', '#ff6f4d', '#07323f', '#ff6f4d', '#118093', '#0a2a35', '#ffe0cc'),
+  kit('glass', 'Stained glass', 'Vetralune windows · Leadwyn', '#1f3fc4', '#ffb01f', '#1d1733', '#7a2ea8', '#d3173a', '#17131f', '#ffb01f'),
+  kit('knit', 'Knit', 'Garnvika yarn · Vottelund mittens', '#c5202e', '#f7eeda', '#14503f', '#c5202e', '#14503f', '#1c2622', '#f7eeda'),
+  kit('kintsugi', 'Kintsugi', 'Mendoro tableware · Glazewick', '#15181f', '#dba83c', '#101319', '#15181f', '#dba83c', '#15181f', '#f1e8d6'),
 ];
 
 export const playerKitById = (id: string | undefined): PlayerKit | undefined => (id ? PLAYER_KITS.find((k) => k.id === id) : undefined);

@@ -5,6 +5,7 @@ import { MORE_KITS } from '../career/kitArtMore';
 import { facetNormals, KitPens } from '../career/kitPen';
 import { teamById, teamKit } from '../career/teams';
 import { NATURE_KITS } from '../game/playerKitArt';
+import { CRAFT_KITS } from '../game/playerKitArtCraft';
 import { PATTERN_KITS } from '../game/playerKitArtMore';
 import { PLAYER_KITS, wearPlayerKit } from '../game/playerKits';
 import { KIT_SIZE } from '../world/kitTextures';
@@ -13,7 +14,7 @@ import { garment, hanger } from './kitGarment';
 import { KitRider } from './kitRider';
 
 // Dev-only page: the drawn kits on a hanger and on the game's rider.
-// /kits.html the 22 World Tour teams, /kits.html?own the player's own ten.
+// /kits.html the 22 World Tour teams, /kits.html?own the player's own.
 
 interface Shown {
   id: string;
@@ -24,7 +25,7 @@ interface Shown {
   draw(k: KitPens): void;
 }
 const own = new URLSearchParams(location.search).has('own');
-const OWN_ART = [...NATURE_KITS, ...PATTERN_KITS];
+const OWN_ART = [...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS];
 const KITS: Shown[] = own
   ? PLAYER_KITS.map((k) => ({ id: k.id, name: k.name, after: k.sponsors, colors: wearPlayerKit(DEFAULT_COLORS, k.id), draw: OWN_ART.find((a) => a.id === k.id)!.draw }))
   : [...MORE_KITS, ...WORLD_KITS].map((k) => ({ id: k.team, name: teamById(k.team)!.name, after: k.modelledOn, colors: teamKit(teamById(k.team)!), draw: k.draw }));
