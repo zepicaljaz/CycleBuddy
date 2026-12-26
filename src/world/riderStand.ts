@@ -32,7 +32,7 @@ const BONES = 9;
 // ---------------------------------------------------------------- the movement
 
 /** How far the bike leans to each side, radians, and how long after a pedal is level in front (radians of crank). */
-const LEAN = 0.2;
+const LEAN = 0.12;
 const LEAN_LAG = 0.35;
 /** Share of the bike's lean the body takes back: 1 would hold it dead upright over the road. */
 const HIPS_UPRIGHT = 0.68;
@@ -152,8 +152,8 @@ export class StandPose {
     const push = Math.cos(crank - 0.6);
 
     // Hips: over the pedals, held up while the bike leans, dropping onto the foot that pushes.
-    turn[PELVIS].setFromAxisAngle(X, -HIPS_UPRIGHT * lean - 0.06 * s * push);
-    turn[PELVIS].multiply(_q.setFromAxisAngle(Y, 0.07 * s * Math.cos(crank - 1.2)));
+    turn[PELVIS].setFromAxisAngle(X, -HIPS_UPRIGHT * lean - 0.036 * s * push);
+    turn[PELVIS].multiply(_q.setFromAxisAngle(Y, 0.042 * s * Math.cos(crank - 1.2)));
     turn[PELVIS].multiply(_q.setFromAxisAngle(Z, HIPS_PITCH * s));
     at.set(HIP.x, HIP.y, 0);
     this.at2.copy(HIPS_AT).sub(at).multiplyScalar(s).add(at);
@@ -164,8 +164,8 @@ export class StandPose {
 
     // Back: bends up at the waist, shoulders nearly level over the road, turned against the hips.
     this.carry(PELVIS, WAIST, this.at2);
-    turn[CHEST].setFromAxisAngle(X, -CHEST_UPRIGHT * lean + 0.04 * s * push);
-    turn[CHEST].multiply(_q.setFromAxisAngle(Y, -0.05 * s * Math.cos(crank - 0.9)));
+    turn[CHEST].setFromAxisAngle(X, -CHEST_UPRIGHT * lean + 0.024 * s * push);
+    turn[CHEST].multiply(_q.setFromAxisAngle(Y, -0.03 * s * Math.cos(crank - 0.9)));
     turn[CHEST].multiply(_q.setFromAxisAngle(Z, (HIPS_PITCH + BACK_PITCH) * s));
     this.pin(CHEST, WAIST, this.at2);
 
