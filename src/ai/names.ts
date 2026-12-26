@@ -46,7 +46,7 @@ export const TEAMS: TeamKit[] = [
   { name: 'Lime Rocket', jersey: '#b5e61d', accent: '#1d1d1f', shorts: '#1d1d1f', helmet: '#b5e61d', frame: '#1d1d1f', bike: 'zentra' },
 ];
 
-const SKINS = ['#f1c7a5', '#e0b48f', '#c99470', '#a8724f', '#7d5236', '#f5d5bd'];
+export const SKINS = ['#f1c7a5', '#e0b48f', '#c99470', '#a8724f', '#7d5236', '#f5d5bd'];
 
 /** Every rider on a team rides the same brand. */
 function teamBike(name: string): BikeBrand {

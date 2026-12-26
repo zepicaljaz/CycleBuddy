@@ -26,6 +26,8 @@ export interface PaintContext {
 
 function coat(base: RiderColors, jersey: string, accent: string, shorts: string, helmet: string, frame: string): RiderColors {
   const next = { ...base, jersey, jerseyAccent: accent, shorts, helmet, frame, wheels: frame };
+  // A leader's, champion's or national jersey covers the team's drawn one.
+  delete next.kit;
   delete next.polka;
   return next;
 }
@@ -45,7 +47,7 @@ function leaderKit(base: RiderColors, kind: 'gc' | 'sprint' | 'kom' | 'youth' | 
 }
 
 function same(a: RiderColors, b: RiderColors): boolean {
-  return a.jersey === b.jersey && a.jerseyAccent === b.jerseyAccent && a.shorts === b.shorts && a.frame === b.frame && a.helmet === b.helmet && a.polka === b.polka;
+  return a.jersey === b.jersey && a.jerseyAccent === b.jerseyAccent && a.shorts === b.shorts && a.frame === b.frame && a.helmet === b.helmet && a.polka === b.polka && a.kit === b.kit;
 }
 
 function bestId(rows: { id: string; pts: number }[], taken: Set<string>): string | null {

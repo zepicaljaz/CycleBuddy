@@ -16,7 +16,7 @@ File-by-file map: `README.md` → Where everything is.
 | `routes/real/tracks/`, `assets/terrain/` | Real roads (Vršič, Alpe d'Huez, Stelvio from Prato, Mont Ventoux from Bédoin, Tourmalet from Luz, Angliru from La Vega, Galibier from Valloire, Passo Giau from Selva): OSM line + profile per point, and height grids loaded on ride start (`routes/real/terrain.ts`). Built by `scripts/real-track/`; see `docs/REAL_ROADS.md` |
 | `ai/` | The peloton: pacing, drafting, lanes, attacks, road-race plans (`road.ts`) |
 | `career/` | Calendar, teams, riders, season state, simulated races, classifications, jerseys |
-| `game/` | `app.ts` (screens and the ride loop), `session.ts` (one ride), recorder, coins, the pro-race builder (`quickRace.ts`) and its page (`proRaceView.ts`), the home menu (`homeView.ts`) |
+| `game/` | `app.ts` (screens and the ride loop), `session.ts` (one ride), recorder, the Bike and kit screen (`garageView.ts`), the pro-race builder (`quickRace.ts`) and its page (`proRaceView.ts`), the home menu (`homeView.ts`) |
 | `world/` | The 3D world: terrain chunks in a worker, instanced riders and props, traffic, climb furniture (`climbs.ts`), graphics presets and post-processing |
 | `ui/` | HUD, minimap, profile charts, the roadbook profile (`roadbook.ts`), the road-ahead panel (`roadAhead.ts`), menu styles (`menus.css`) |
 | `audio/` | Sound: wind and freewheel made from noise and tied to speed; crowds, horn, summit sting and music from `assets/audio` (loaded after the first click) |

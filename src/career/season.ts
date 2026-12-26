@@ -54,7 +54,7 @@ export interface RiderProfile {
   name: string;
   weightKg: number;
   skin: string;
-  /** The bike the player bought. Frame and wheels stay theirs in a career race. */
+  /** The player's own bike. Frame and wheels stay theirs in a career race. */
   bike?: RiderColors;
 }
 
@@ -592,6 +592,7 @@ export class Career {
       dressed[0].colors = {
         ...dressed[0].colors,
         frame: profile.bike.frame,
+        frameText: profile.bike.frameText,
         wheels: profile.bike.wheels,
         bike: profile.bike.bike,
         wheelBrand: profile.bike.wheelBrand ?? profile.bike.bike,
