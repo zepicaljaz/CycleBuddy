@@ -249,6 +249,14 @@ interface LodSet {
 }
 
 /**
+ * One frame is not enough: the shadow pass of a world's first frame runs before three.js has counted the
+ * lights, and compiles its shaders again on the next. A weak computer draws shadows every other frame.
+ */
+const WARM_FRAMES = 4;
+/** Shrinks a model to nothing. */
+const NOWHERE = new THREE.Matrix4().makeScale(0, 0, 0);
+
+/**
  * All riders (AI + player). Each brand and level of detail is a set of InstancedMeshes,
  * filled each frame with only the riders that use it.
  */
@@ -409,6 +417,17 @@ export class RiderRenderer {
     this.setColors(this.colors);
   }
 
+  private toWarm = WARM_FRAMES;
+
+  /**
+   * Perf: nobody stands when a ride starts, so the first attack would compile the standing shaders in the
+   * middle of the race and stutter. The first frames draw each of them once, shrunk to nothing.
+   */
+  private warmStanding(): void {
+    this.toWarm--;
+    for (const layer of Object.values(this.lods[0].standing)) layer.putStanding(0, NOWHERE, this.looks[0], 0);
+  }
+
   private base = new THREE.Matrix4();
   private local = new THREE.Matrix4();
   private tmp = new THREE.Matrix4();
@@ -527,6 +546,7 @@ export class RiderRenderer {
       set.thighs.putHips(i, hips, look, this.thighTurn[0], this.thighTurn[1]);
       (look.kit ? set.kitShorts : set.shorts).putHips(i, hips, look, this.thighTurn[0], this.thighTurn[1]);
     }
+    if (this.toWarm > 0 && n > 0) this.warmStanding();
     commitBones(rows);
     for (const set of this.lods) for (const l of set.all) l.finish();
     for (const d of this.decals) d.finish();
