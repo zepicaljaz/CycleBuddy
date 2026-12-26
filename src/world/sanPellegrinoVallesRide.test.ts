@@ -12,7 +12,7 @@ import { planRoadsideFences, planTowns } from './scenery';
 import { Site, styleFor } from './site';
 import { buildSideBridges } from './sideBridges';
 import { planSideRoads } from './sideRoads';
-import { inrunProfile, jumpLine, OUTRUN, placeSkiJumps, SKI_JUMPS } from './skiJumps';
+import { inrunProfile, jumpLine, landingLines, OUTRUN, placeSkiJumps, SKI_JUMPS } from './skiJumps';
 import { ROAD_HALF_WIDTH, TerrainField } from './terrainField';
 
 vi.mock('./textures', async (importOriginal) => ({
@@ -146,6 +146,20 @@ describe('San Pellegrino and Valles after the first ride', () => {
       for (const p of foot) expect(OUTRUN.some((q) => q[0] === p[0] && q[1] === p[1]), j.osm).toBe(true);
       const wide = j.edges![0].map((p, k) => { const a = xz(p), b = xz(j.edges![1][k]); return Math.hypot(a[0] - b[0], a[1] - b[1]); });
       wide.forEach((w, k) => { if (k) expect(w, j.osm).toBeGreaterThan(wide[k - 1]); });
+    }
+  });
+
+  it('draws the red lines level across the big hills, square to the way down', () => {
+    const site = new Site(route, field, new Props(), styleFor(route));
+    for (const j of SKI_JUMPS.filter((j) => j.inrun > 1.4)) {
+      const L = jumpLine(site, j), lines = landingLines(site, j);
+      expect(lines.length).toBe(2);
+      for (const line of lines) {
+        const up = line.map(([a]) => a), a = up[0], b = up[up.length - 1];
+        expect(Math.max(...up.map((q) => q[1])) - Math.min(...up.map((q) => q[1])), j.osm).toBeLessThan(0.05);
+        const wide = Math.hypot(b[0] - a[0], b[2] - a[2]), skew = Math.asin(Math.abs((b[0] - a[0]) * L.ux + (b[2] - a[2]) * L.uz) / wide) * (180 / Math.PI);
+        expect(skew, j.osm).toBeLessThan(12);
+      }
     }
   });
 

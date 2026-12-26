@@ -274,8 +274,8 @@ function along(pts: { x: number; z: number }[], n: number): { x: number; z: numb
   });
 }
 
-/** The landing: a sheet of mats between the mapped edges, flat from edge to edge and just over the slope, boards down both sides. */
-function buildLanding(site: Site, j: Jump, seed: number): void {
+/** A landing's surface: `v(k, t)` on step k of m (they follow the edges, so a step runs aslant), t from edge to edge. */
+function landingSurface(site: Site, j: Jump) {
   const at = project(site), big = j.inrun > 1.4;
   const m = Math.round(j.landing / 5), [A, B] = j.edges!.map((e) => along(e.map(at), m));
   const p = (k: number, t: number) => ({ x: A[k].x + (B[k].x - A[k].x) * t, z: A[k].z + (B[k].z - A[k].z) * t });
@@ -299,7 +299,37 @@ function buildLanding(site: Site, j: Jump, seed: number): void {
     const q = p(k, t), flat = ys[k][0] + (ys[k][1] - ys[k][0]) * t, w = run ? Math.max(0, k - (m - run)) / run : 0;
     return [q.x, up + (w ? flat + (drawn(site, q.x, q.z) + 0.27 - flat) * w * w * (3 - 2 * w) : flat), q.z];
   };
-  const bowl = OUTRUN.map(at);
+  return { big, m, A, B, p, v, right };
+}
+
+/**
+ * The red lines across a big hill, each from edge to edge as points of its upper and lower side:
+ * level, as they look on the real hill, not along the landing's own aslant steps.
+ */
+export function landingLines(site: Site, j: Jump): [V, V][][] {
+  const { big, m, v } = landingSurface(site, j), N = 24;
+  return (big ? [j.k * 0.72, j.k * 0.84] : []).map((down) => {
+    const mid = (down / j.landing) * m, k0 = Math.floor(mid);
+    const on = (k: number, t: number): V => {
+      const i = Math.min(m - 1, Math.max(0, Math.floor(k))), a = v(i, t, 0.1), b = v(i + 1, t, 0.1);
+      return [0, 1, 2].map((e) => a[e] + (b[e] - a[e]) * (k - i)) as V;
+    };
+    const y = on(mid, 0.5)[1];
+    return Array.from({ length: N + 1 }, (_, q): [V, V] => {
+      const t = q / N;
+      // The step nearest the middle's where this column of the hill comes down through that height.
+      let i = 0;
+      for (let k = 0; k < m; k++) if (v(k, t, 0.1)[1] >= y && v(k + 1, t, 0.1)[1] < y && (!i || Math.abs(k - k0) < Math.abs(i - k0))) i = k;
+      const a = v(i, t, 0.1), b = v(i + 1, t, 0.1), k = i + (a[1] - y) / (a[1] - b[1]);
+      return [on(k, t), on(k + 0.7 / Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), t)];
+    });
+  });
+}
+
+/** The landing: a sheet of mats between the mapped edges, flat from edge to edge and just over the slope, boards down both sides. */
+function buildLanding(site: Site, j: Jump, seed: number): void {
+  const { big, m, A, B, p, v, right } = landingSurface(site, j);
+  const bowl = OUTRUN.map(project(site));
   const inBowl = (q: { x: number; z: number }) => bowl.reduce((on, a, i) => {
     const b = bowl[(i + 1) % bowl.length];
     return a.z > q.z !== b.z > q.z && q.x < ((b.x - a.x) * (q.z - a.z)) / (b.z - a.z) + a.x ? !on : on;
@@ -316,11 +346,7 @@ function buildLanding(site: Site, j: Jump, seed: number): void {
   for (let k = 1; k <= m; k += 3) site.props.clearing(p(k, 0.5).x, p(k, 0.5).z, Math.hypot(A[k].x - B[k].x, A[k].z - B[k].z) / 2 + 3);
   // The foot, down onto the outrun.
   for (let q = 0; q < cols; q++) mats.both(low(m, q / cols), low(m, (q + 1) / cols), v(m, (q + 1) / cols), v(m, q / cols));
-  for (const down of big ? [j.k * 0.72, j.k * 0.84] : []) {
-    const k = Math.min(m - 1, Math.floor((down / j.landing) * m)), w = 0.7 / (j.landing / m);
-    const f = (t: number, u: number): V => { const a = v(k, t, 0.06), b = v(k + 1, t, 0.06); return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; };
-    face(lines, f(0, 0.3), f(0, 0.3 + w), f(1, 0.3 + w), f(1, 0.3));
-  }
+  for (const line of landingLines(site, j)) for (let q = 1; q < line.length; q++) face(lines, line[q - 1][0], line[q - 1][1], line[q][1], line[q][0]);
   site.props.addWorld(mats.geom(MATS, seed, 0.05), 'matte');
   site.props.addWorld(boards.geom(j.board, seed, 0.04), 'matte');
   if (big) site.props.addWorld(lines.geom(0xb5322c, seed), 'matte');
