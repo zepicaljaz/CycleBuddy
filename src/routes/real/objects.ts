@@ -7,7 +7,8 @@ import type { Route } from '../route';
  * A real road gets these and nothing invented: no file, or an empty list, means none.
  * Rules: docs/WORLD_OBJECTS.md → "Real roads".
  */
-export type LiftKind = 'cable' | 'gondola' | 'chair' | 'drag';
+/** `tricable`: a gondola on three ropes (3S): big cabins that circulate, a few very tall towers. */
+export type LiftKind = 'cable' | 'tricable' | 'gondola' | 'chair' | 'drag';
 
 export interface RealObjects {
   id: string;

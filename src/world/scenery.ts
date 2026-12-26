@@ -48,7 +48,7 @@ import { placeRealObjects } from './realObjects';
 import { buildRouteSigns, planRouteSigns, signRules, type RouteSigns } from './routeSigns';
 import { planVineyards, Vineyards } from './vineyards';
 import { planWindFarm, WindTurbines } from './windTurbines';
-import { SkiLifts } from './skiLifts';
+import { keepOffStations, SkiLifts } from './skiLifts';
 
 function placeOnRoute(route: Route, idx: number, lateral: number) {
   const [rx, rz] = rightVector(route, idx);
@@ -170,6 +170,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     placeSanPellegrinoValles(site);
     placeValleRestaurant(site);
     placeSkiJumps(site);
+    if (real?.lifts) keepOffStations(props, real.lifts);
     const gaps = railways.roadGaps();
     // Before the towns: the street is built around a chapel that spans the road.
     const porch = placePorchChapel(site);
