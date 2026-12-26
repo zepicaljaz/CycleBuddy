@@ -151,7 +151,6 @@ function blank(teamId: string, nation: string, flat: number, hill: number, mount
     history: [],
     cyb: {},
     cont: {},
-    jerseyWear: {},
     wins: {},
     teamPoints: {},
     palmares: [],
@@ -326,7 +325,6 @@ export class Career {
       parsed.history = parsed.history ?? [];
       parsed.champions = parsed.champions ?? {};
       parsed.cont = parsed.cont ?? {};
-      parsed.jerseyWear = parsed.jerseyWear ?? {};
       parsed.ttWkg = parsed.ttWkg || 4.6;
       parsed.declined = parsed.declined ?? [];
       parsed.stageNotes = parsed.stageNotes ?? [];
@@ -704,9 +702,6 @@ export class Career {
       if (race.champ === 'euro-road') state.champions.euroRoad = gcWinner.riderId;
       if (race.champ === 'euro-tt') state.champions.euroTt = gcWinner.riderId;
     }
-    if (gcWinner && (race.jerseys === 'yellow' || race.jerseys === 'pink' || race.jerseys === 'red')) {
-      state.jerseyWear = { ...(state.jerseyWear ?? {}), [race.jerseys]: gcWinner.riderId === 'player' ? 'player' : gcWinner.riderId };
-    }
     const podium = podiumOf(overall);
     state.races.push({
       raceId: race.id,
@@ -750,7 +745,6 @@ export class Career {
     state.races = [];
     state.cyb = {};
     state.cont = {};
-    state.jerseyWear = {};
     state.wins = {};
     state.teamPoints = {};
     state.offers = null;
@@ -803,7 +797,6 @@ function paintContext(state: CareerState, race: RaceDef, active: ActiveRace): Pa
     komBase: overnight ? Object.fromEntries(active.kom.map((row) => [row.riderId, row.value])) : {},
     jersey,
     champions: state.champions,
-    tour: state.jerseyWear ?? {},
   };
 }
 

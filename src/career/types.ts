@@ -123,8 +123,6 @@ export interface CareerState {
   cyb: Record<string, number>;
   /** Points from Pro and Continental races. */
   cont?: Record<string, number>;
-  /** Yellow, pink and red, worn only after that tour has finished. */
-  jerseyWear?: Partial<Record<'yellow' | 'pink' | 'red', string>>;
   wins: Record<string, number>;
   teamPoints: Record<string, number>;
   palmares: PalmaresEntry[];

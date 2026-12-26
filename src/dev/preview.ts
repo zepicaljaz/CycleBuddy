@@ -7,6 +7,7 @@ import { building, PALETTES, type BuildingKind } from '../world/buildings';
 import { BRANDS } from '../world/bikes';
 import { buildCar, buildCarWheel, CAR_SPECS, ESTATE_SPEC, wheelMatrices } from '../world/cars';
 import { RiderRenderer, DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/riders';
+import { LEAD_COLORS, wearLead, type LeadId } from '../career/jerseys';
 import { DRAWN_KITS, TEAMS, teamKit } from '../career/teams';
 import { PLAYER_KITS, wearPlayerKit } from '../game/playerKits';
 import { uploadKits } from '../world/kitTextures';
@@ -92,11 +93,13 @@ const scenes: Record<string, () => Updater> = {
   },
 };
 
-/** Every drawn team kit, baked images on the game's riders. `&lod=1|2` far models, `&team=<id>` one team, `&own` the player's own jerseys instead. */
+/** Every drawn team kit, baked images on the game's riders. `&lod=1|2` far models, `&team=<id>` one team, `&own` the player's own jerseys instead, `&leaders` the leaders'. */
 scenes.kits = () => {
   const only = params.get('team');
   const looks: { id: string; colors: () => RiderColors }[] = params.has('own')
     ? PLAYER_KITS.map((k) => ({ id: k.id, colors: () => wearPlayerKit(DEFAULT_COLORS, k.id) }))
+    : params.has('leaders')
+    ? (Object.keys(LEAD_COLORS) as LeadId[]).map((id) => ({ id, colors: () => wearLead(DEFAULT_COLORS, id) }))
     : TEAMS.filter((t) => DRAWN_KITS.has(t.id)).map((t) => ({ id: t.id, colors: () => teamKit(t) }));
   const teams = looks.filter((l) => !only || l.id === only);
   const riders = new RiderRenderer(teams.length);

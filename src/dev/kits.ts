@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { WORLD_KITS } from '../career/kitArt';
+import { wearLead } from '../career/jerseys';
 import { LEADER_KITS } from '../career/kitArtLeaders';
 import { MORE_KITS } from '../career/kitArtMore';
 import { facetNormals, KitPens } from '../career/kitPen';
@@ -30,11 +31,9 @@ interface Shown {
 const page = new URLSearchParams((window as unknown as { KIT_PAGE?: string }).KIT_PAGE ?? location.search);
 const own = page.has('own');
 const leaders = page.has('leaders');
-/** Helmet and frame that go with each leader's jersey. */
-const LEAD_COLOR: Record<string, string> = { leadyellow: '#f8d714', leadpink: '#ee8b9c', leadred: '#dc1f2b', leadgreen: '#22a84f', leadpolka: '#f5f4f1' };
 const OWN_ART = [...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS, ...CLUB_KITS];
 const KITS: Shown[] = leaders
-  ? LEADER_KITS.map((k) => ({ id: k.id, name: k.name, after: k.worn, colors: { ...DEFAULT_COLORS, helmet: LEAD_COLOR[k.id], frame: LEAD_COLOR[k.id], wheels: LEAD_COLOR[k.id] }, draw: k.draw }))
+  ? LEADER_KITS.map((k) => ({ id: k.id, name: k.name, after: k.worn, colors: wearLead(DEFAULT_COLORS, k.id), draw: k.draw }))
   : own
   ? PLAYER_KITS.map((k) => ({ id: k.id, name: k.name, after: k.sponsors, colors: wearPlayerKit(DEFAULT_COLORS, k.id), draw: OWN_ART.find((a) => a.id === k.id)!.draw }))
   : [...MORE_KITS, ...WORLD_KITS].map((k) => ({ id: k.team, name: teamById(k.team)!.name, after: k.modelledOn, colors: teamKit(teamById(k.team)!), draw: k.draw }));
@@ -286,10 +285,10 @@ async function bake(): Promise<void> {
     ctx.drawImage(from, 0, 0, w, h);
     return c;
   };
-  // The team kits and the player's own go to their own folders; the light they share goes with the teams'.
-  const dir = own ? 'own/' : '';
+  // The team kits, the leaders' jerseys and the player's own go to their own folders; the light they share goes with the teams'.
+  const dir = own ? 'own/' : leaders ? 'lead/' : '';
   // Quality 1 is lossless: blocks in the normals would show as dents in the cloth.
-  if (!own) await send('facets', smaller(normalCanvas, KIT_SIZE.w, KIT_SIZE.h), 1);
+  if (!dir) await send('facets', smaller(normalCanvas, KIT_SIZE.w, KIT_SIZE.h), 1);
   const figure = document.createElement('canvas');
   figure.style.cssText = 'position:fixed;left:0;top:0;width:216px;height:288px';
   document.body.append(figure);
@@ -297,6 +296,8 @@ async function bake(): Promise<void> {
     const canvas = document.createElement('canvas');
     kit.draw(new KitPens(canvas));
     await send(dir + kit.id, smaller(canvas, KIT_SIZE.w, KIT_SIZE.h), 0.94);
+    // No screen shows a picture of a leader's jersey.
+    if (leaders) continue;
     turntable.children[2].visible = false;
     outside.material = cloth(kit);
     turntable.rotation.y = 0;

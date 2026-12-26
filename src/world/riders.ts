@@ -15,9 +15,9 @@ export interface RiderColors {
   wheels: string;
   shoes: string;
   skin: string;
-  /** Drawn kit (a team id, or one of the player's own in game/playerKits.ts) over jersey, stripe and shorts. Those stay as the colours until it has loaded. */
+  /** Drawn kit (a team id, a leader's jersey, or one of the player's own in game/playerKits.ts) over jersey, stripe and shorts. Those stay as the colours until it has loaded. */
   kit?: string;
-  /** Mountains jersey dots. Absent on every other kit. */
+  /** Mountains jersey dots, for the plain jersey. Absent on every other kit. */
   polka?: string;
   /** Frame brand. Cosmetic only. */
   bike: BikeBrand;
@@ -440,7 +440,7 @@ export class RiderRenderer {
       if (!cockpit) {
         set.body.put(i, this.base, look);
         (look.kit ? set.kitJersey : set.jersey).put(i, this.base, look);
-        if (this.colors[i].polka) set.polka.put(i, this.base, look);
+        if (this.colors[i].polka && !look.kit) set.polka.put(i, this.base, look);
       }
       set.frame[look.brand].put(i, this.base, look);
       if (lod === 0) this.decals[look.brand].put(i, this.base, look);

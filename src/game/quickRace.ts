@@ -206,7 +206,7 @@ export function launchQuickRace(input: QuickRaceInput): QuickLaunch | null {
     field,
     playerBody,
     playerColors: input.colors,
-    paint: { gcId: null, youthIds: [], sprintBase: {}, komBase: {}, jersey: 'none', champions: {}, tour: {} },
+    paint: { gcId: null, youthIds: [], sprintBase: {}, komBase: {}, jersey: 'none', champions: {} },
     quick: { stageId: stage.id, length: input.length, level: input.level },
   };
 }
