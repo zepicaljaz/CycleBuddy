@@ -5,6 +5,7 @@ import { MORE_KITS } from '../career/kitArtMore';
 import { facetNormals, KitPens } from '../career/kitPen';
 import { teamById, teamKit } from '../career/teams';
 import { NATURE_KITS } from '../game/playerKitArt';
+import { CLUB_KITS } from '../game/playerKitArtClub';
 import { CRAFT_KITS } from '../game/playerKitArtCraft';
 import { PATTERN_KITS } from '../game/playerKitArtMore';
 import { PLAYER_KITS, wearPlayerKit } from '../game/playerKits';
@@ -25,7 +26,7 @@ interface Shown {
   draw(k: KitPens): void;
 }
 const own = new URLSearchParams(location.search).has('own');
-const OWN_ART = [...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS];
+const OWN_ART = [...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS, ...CLUB_KITS];
 const KITS: Shown[] = own
   ? PLAYER_KITS.map((k) => ({ id: k.id, name: k.name, after: k.sponsors, colors: wearPlayerKit(DEFAULT_COLORS, k.id), draw: OWN_ART.find((a) => a.id === k.id)!.draw }))
   : [...MORE_KITS, ...WORLD_KITS].map((k) => ({ id: k.team, name: teamById(k.team)!.name, after: k.modelledOn, colors: teamKit(teamById(k.team)!), draw: k.draw }));

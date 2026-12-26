@@ -6,7 +6,7 @@ import { design, inBox, scatter, shard, whole, type Ctx, type PlayerKitArt, type
 
 /*
  * Five of the player's jerseys, the ones built on a pattern: Seventies, Azulejo,
- * Terrazzo, Sunset and Dazzle (more: playerKitArt.ts, playerKitArtCraft.ts). All sponsors and emblems are invented.
+ * Terrazzo, Sunset and Dazzle (more: playerKitArt.ts, playerKitArtCraft.ts, playerKitArtClub.ts). All sponsors and emblems are invented.
  */
 
 const SIGN: WordStyle = { font: 'SignPainter', weight: 600 };

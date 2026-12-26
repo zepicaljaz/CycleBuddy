@@ -4,7 +4,7 @@ import { above, below, design, fromRound, inBox, noise, onCloth, Relief, round, 
 
 /*
  * Five of the player's jerseys, the ones from nature: Melon, Koi, Contour, Mint chip and
- * Aurora (more: playerKitArtMore.ts, playerKitArtCraft.ts). All sponsors and emblems are invented.
+ * Aurora (more: playerKitArtMore.ts, playerKitArtCraft.ts, playerKitArtClub.ts). All sponsors and emblems are invented.
  */
 
 const ROUND: WordStyle = { font: '"Arial Rounded MT Bold"', weight: 400 };

@@ -2,9 +2,10 @@ import type { KitPens, Pen } from '../career/kitPen';
 import { mulberry32 } from '../util/math';
 
 /*
- * Tools for the player's drawn jerseys (playerKitArt.ts, playerKitArtMore.ts, playerKitArtCraft.ts), on top of the
- * cloth pens in career/kitPen.ts: patterns that run round the body without a break at the side
- * seams, areas and level lines of a field, and scattered pieces that never overlap.
+ * Tools for the player's drawn jerseys (playerKitArt.ts, playerKitArtMore.ts, playerKitArtCraft.ts,
+ * playerKitArtClub.ts), on top of the cloth pens in career/kitPen.ts: patterns that run round the
+ * body without a break at the side seams, areas and level lines of a field, and scattered pieces
+ * that never overlap.
  * Inside `pen.mark(0, 0, ...)` u and v are the panel's own cm; `design` turns u into front-view x.
  */
 

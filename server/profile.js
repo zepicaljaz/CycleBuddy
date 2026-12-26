@@ -6,7 +6,8 @@ const CAMERAS = ['chase', 'close', 'aerial', 'heli', 'first'];
 const MAPS = ['ahead', 'wide', 'loop'];
 const PAINT = ['jersey', 'jerseyAccent', 'shorts', 'helmet', 'frame', 'wheels', 'shoes', 'skin'];
 /** The player's drawn jerseys (src/game/playerKits.ts). */
-const JERSEYS = ['melon', 'koi', 'seventies', 'contour', 'mintchip', 'azulejo', 'terrazzo', 'sunset', 'dazzle', 'aurora', 'comic', 'octopus', 'glass', 'knit', 'kintsugi'];
+const JERSEYS = ['melon', 'koi', 'seventies', 'contour', 'mintchip', 'azulejo', 'terrazzo', 'sunset', 'dazzle', 'aurora', 'kintsugi',
+  'roast', 'nordic', 'aero', 'summit', 'metro', 'coastal', 'strada'];
 
 function hex(value) {
   const text = String(value ?? '').trim();

@@ -5,6 +5,7 @@ import { MORE_KITS } from '../career/kitArtMore';
 import { KIT_IDS, OWN_KIT_IDS } from '../world/kitTextures';
 import { DEFAULT_COLORS } from '../world/riders';
 import { NATURE_KITS } from './playerKitArt';
+import { CLUB_KITS } from './playerKitArtClub';
 import { CRAFT_KITS } from './playerKitArtCraft';
 import { PATTERN_KITS } from './playerKitArtMore';
 import { jerseyNote, paintColors, PLAYER_KITS, playerKitPicture, playerKitsHtml, takeOffPlayerKit, wearPlayerKit } from './playerKits';
@@ -12,9 +13,9 @@ import { jerseyNote, paintColors, PLAYER_KITS, playerKitPicture, playerKitsHtml,
 const ids = PLAYER_KITS.map((k) => k.id);
 
 describe('the player\'s drawn jerseys', () => {
-  it('has a drawing, a baked cloth and a picture for the same fifteen', () => {
-    expect(new Set(ids).size).toBe(15);
-    expect([...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS].map((k) => k.id).sort()).toEqual([...ids].sort());
+  it('has a drawing, a baked cloth and a picture for the same eighteen', () => {
+    expect(new Set(ids).size).toBe(18);
+    expect([...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS, ...CLUB_KITS].map((k) => k.id).sort()).toEqual([...ids].sort());
     expect([...OWN_KIT_IDS]).toEqual([...ids].sort());
     for (const id of ids) expect(playerKitPicture(id)).toContain(id);
   });
@@ -30,12 +31,14 @@ describe('the player\'s drawn jerseys', () => {
   it('uses no sponsor or name of a Career team', () => {
     const career = JSON.stringify(TEAMS).toLowerCase() + [...WORLD_KITS, ...MORE_KITS].map((k) => k.draw.toString()).join(' ').toLowerCase();
     for (const kit of PLAYER_KITS) {
-      for (const sponsor of kit.sponsors.split(' · ')) expect(career).not.toContain(sponsor.split(' ')[0].toLowerCase());
+      // A club kit carries the club's own name, which is the jersey's.
+      const names = CLUB_KITS.some((c) => c.id === kit.id) ? [kit.name] : kit.sponsors.split(' · ').map((s) => s.split(' ')[0]);
+      for (const name of names) expect(career).not.toContain(name.toLowerCase());
     }
   });
 
   it('gives every jersey its own colours', () => {
-    expect(new Set(PLAYER_KITS.map((k) => k.outfit.jersey)).size).toBe(15);
+    expect(new Set(PLAYER_KITS.map((k) => k.outfit.jersey)).size).toBe(18);
     for (const kit of PLAYER_KITS) for (const color of Object.values(kit.outfit)) expect(color).toMatch(/^#[0-9a-f]{6}$/);
   });
 
@@ -62,13 +65,16 @@ describe('the player\'s drawn jerseys', () => {
     for (const key of ['jersey', 'jerseyAccent', 'shorts'] as const) expect(paintColors(on, { [key]: '#ffffff' })).not.toHaveProperty('kit');
   });
 
-  it('shows all fifteen to choose from, with the worn one marked', () => {
+  it('shows all eighteen to choose from, with the worn one marked', () => {
     const html = playerKitsHtml('dazzle');
-    expect(html.match(/data-jersey=/g)).toHaveLength(15);
+    expect(html.match(/data-jersey=/g)).toHaveLength(18);
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(html).toContain('data-jersey="dazzle" aria-pressed="true"');
     expect(html).toContain(jerseyNote('dazzle'));
     expect(playerKitsHtml(undefined)).not.toContain('aria-pressed="true"');
     expect(html).not.toMatch(/undefined|NaN/);
+    // The note is plain text: the screen sets it as text when another jersey is picked.
+    expect(jerseyNote('roast')).toContain('Roast & Ride');
+    expect(playerKitsHtml('roast')).not.toMatch(/&(?!amp;|#39;)/);
   });
 });

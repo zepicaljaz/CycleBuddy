@@ -1,9 +1,10 @@
+import { esc } from '../ui/dom';
 import type { RiderColors } from '../world/riders';
 
 /*
  * The player's own drawn jerseys, for every mode but Career (there you ride in your team's kit).
- * Picked in Bike and kit. The drawings are in playerKitArt.ts, playerKitArtMore.ts and
- * playerKitArtCraft.ts; the game loads the images baked from them (src/assets/kits/own/, scripts/kits/bake.mjs).
+ * Picked in Bike and kit. The drawings are in playerKitArt.ts, playerKitArtMore.ts,
+ * playerKitArtCraft.ts and playerKitArtClub.ts; the game loads the images baked from them (src/assets/kits/own/, scripts/kits/bake.mjs).
  * Every name on them is invented, and none is a sponsor of a Career team.
  */
 
@@ -13,7 +14,7 @@ type Outfit = Pick<RiderColors, 'jersey' | 'jerseyAccent' | 'shorts' | 'helmet' 
 export interface PlayerKit {
   id: string;
   name: string;
-  /** Who is on the jersey, main sponsor first. */
+  /** Who is on the jersey, main sponsor first. For a club kit, what the club is. */
   sponsors: string;
   outfit: Outfit;
 }
@@ -35,11 +36,15 @@ export const PLAYER_KITS: readonly PlayerKit[] = [
   kit('sunset', 'Sunset', 'Voltamar synths · Palmatron', '#f0447a', '#ffc23d', '#1c1040', '#5a1f86', '#f0447a', '#1c1040', '#ffb13d'),
   kit('dazzle', 'Dazzle', 'Flimmra · Skewlab', '#17181b', '#e4ff2b', '#101114', '#e4ff2b', '#17181b', '#17181b', '#f6f7f8'),
   kit('aurora', 'Aurora', 'Nattsken lamps · Frostlinja', '#132343', '#4ff0a8', '#0b1122', '#16264a', '#3fdc9c', '#141a2c', '#e9f6f4'),
-  kit('comic', 'Comic', 'Blimzap fizz · Inkwhomp comics', '#ffd21f', '#ee2f2a', '#15141a', '#ffd21f', '#1fb5ea', '#15141a', '#fffdf3'),
-  kit('octopus', 'Octopus', 'Octavello diving gear · Brinwhistle', '#22b5b3', '#ff6f4d', '#07323f', '#ff6f4d', '#118093', '#0a2a35', '#ffe0cc'),
-  kit('glass', 'Stained glass', 'Vetralune windows · Leadwyn', '#1f3fc4', '#ffb01f', '#1d1733', '#7a2ea8', '#d3173a', '#17131f', '#ffb01f'),
-  kit('knit', 'Knit', 'Garnvika yarn · Vottelund mittens', '#c5202e', '#f7eeda', '#14503f', '#c5202e', '#14503f', '#1c2622', '#f7eeda'),
   kit('kintsugi', 'Kintsugi', 'Mendoro tableware · Glazewick', '#15181f', '#dba83c', '#101319', '#15181f', '#dba83c', '#15181f', '#f1e8d6'),
+  // The club kits: the name of the jersey is the club's, and it is the only name on it.
+  kit('roast', 'Roast & Ride', 'Masters club', '#20304a', '#c0663f', '#19273d', '#20304a', '#c0663f', '#1a2233', '#f2efe8'),
+  kit('nordic', 'Vélo Nordic', 'Cycling club', '#566268', '#245f4c', '#303d44', '#e4e3de', '#245f4c', '#1e2528', '#e4e3de'),
+  kit('aero', 'Aero Club', 'Monochrome', '#e5e4df', '#18191b', '#151617', '#e5e4df', '#18191b', '#17181a', '#f6f6f3'),
+  kit('summit', 'Summit Amateurs', 'Climbing club', '#1a4e38', '#c6a77b', '#151617', '#1a4e38', '#c6a77b', '#1a1c1b', '#f1e9da'),
+  kit('metro', 'Metro Crit Club', 'City bakers', '#5b2125', '#eab033', '#141416', '#5b2125', '#eab033', '#18181a', '#f3efe6'),
+  kit('coastal', 'Coastal Velo', 'Seaside club', '#1b546e', '#8dbfd4', '#172840', '#8dbfd4', '#1b546e', '#172033', '#eef2f3'),
+  kit('strada', 'Strada Club', 'Cycling club', '#caaf86', '#5a2340', '#491d2b', '#5a2340', '#caaf86', '#26151b', '#f4ecdd'),
 ];
 
 export const playerKitById = (id: string | undefined): PlayerKit | undefined => (id ? PLAYER_KITS.find((k) => k.id === id) : undefined);
@@ -76,11 +81,12 @@ export function playerKitsHtml(worn: string | undefined): string {
   const now = playerKitById(worn);
   return `
     <div class="jersey-rail">
-      ${PLAYER_KITS.map((k) => `<button type="button" class="jersey-pick" data-jersey="${k.id}" aria-pressed="${k === now}"><img src="${playerKitPicture(k.id) ?? ''}" alt="" width="216" height="288" decoding="async"><span>${k.name}</span></button>`).join('')}
+      ${PLAYER_KITS.map((k) => `<button type="button" class="jersey-pick" data-jersey="${k.id}" aria-pressed="${k === now}"><img src="${playerKitPicture(k.id) ?? ''}" alt="" width="216" height="288" decoding="async"><span>${esc(k.name)}</span></button>`).join('')}
     </div>
-    <p class="muted small" id="jersey-note">${jerseyNote(worn)}</p>`;
+    <p class="muted small" id="jersey-note">${esc(jerseyNote(worn))}</p>`;
 }
 
+/** The line under the jerseys, as plain text. */
 export function jerseyNote(worn: string | undefined): string {
   const now = playerKitById(worn);
   return now
