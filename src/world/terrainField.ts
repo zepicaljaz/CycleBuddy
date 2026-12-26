@@ -196,6 +196,8 @@ const CRAG_BROW = 3.2;
 const CRAG_LOOK = [10, 14, 20, 28, 38, 48];
 const CRAG_CELL = 32;
 
+/** Metres over which a set open side (SceneryDef.fixes.openSides) takes over at each end. */
+const OPEN_END = 30;
 /** A set stretch of flat ground (SceneryDef.fixes.flat). */
 interface Flat {
   /** x, z, outward x, outward z, road height and strength (0..1) every 2 m. */
@@ -563,6 +565,8 @@ export class TerrainField {
   private walls: Float32Array | null = null;
   private readonly wallHash = new Map<number, number[]>();
   private flats: Flat[] = [];
+  /** Per sample, left and right: 1 where a village's level ground is left out on that side (SceneryDef.fixes.openSides). */
+  private openSide: Float32Array | null = null;
   /** Where the ground beside the road follows the survey (SceneryDef.fixes.survey). */
   private survey: SurveyGround | null = null;
   private crags: Float32Array | null = null;
@@ -684,6 +688,19 @@ export class TerrainField {
     const offset = this.dem ? this.groundOffsets() : null;
     const survey = input.scenery.fixes?.survey;
     if (offset && survey?.length) this.survey = new SurveyGround(survey, { x: this.rx, z: this.rz, y: this.ry, offset, retraced: input.retraced ?? null });
+    const open = input.scenery.fixes?.openSides;
+    if (open?.length) {
+      this.openSide = new Float32Array(this.n * 2);
+      for (let i = 0; i < this.n; i++) {
+        // The way back down is the same road: its sides are the way up's, the other way round.
+        const up = input.retraced && input.retraced[i] >= 0 ? Math.round(input.retraced[i]) : -1;
+        const s = (up >= 0 ? up : i) * ROUTE_DS;
+        for (const q of open) {
+          const k = i * 2 + (q.side > 0 === up < 0 ? 1 : 0);
+          this.openSide[k] = Math.max(this.openSide[k], smoothstep(q.from - OPEN_END, q.from, s) * (1 - smoothstep(q.to, q.to + OPEN_END, s)));
+        }
+      }
+    }
     // Fine sparse tiles: approximate distance + smoothed road elevation.
     const r = Math.ceil(STAMP_RADIUS / CELL);
     const inv2s2 = 1 / (2 * IDW_SIGMA * IDW_SIGMA);
@@ -2172,8 +2189,9 @@ export class TerrainField {
         // for 40 m (a tunnel then stood in the middle of nowhere). Over a tunnel `under` is
         // carried across from the portals, so the mountain the bore goes through is the DEM's.
         // Not in a town: its houses stand on the bench. The town's share of the nearby road
-        // (any leg of it) turns both off smoothly.
-        const rel = (real.h - f.under - shift) * (1 - Math.min(1, f.town * 4));
+        // (any leg of it) turns both off smoothly, but for a side set open (Souin's valley side).
+        const open = this.openSide && roadI >= 0 ? this.openSide[roadI * 2 + (this.lateral(roadI, x, z) > 0 ? 1 : 0)] : 0;
+        const rel = (real.h - f.under - shift) * (1 - Math.min(1, f.town * 4) * (1 - open));
         if (rel < 0) {
           const fall = tight ? smoothstep(ROAD_HALF_WIDTH + 1.5, ROAD_HALF_WIDTH + 18, d) : smoothstep(ROAD_HALF_WIDTH + 8, 60, d);
           ground += rel * fall * (1 - far);

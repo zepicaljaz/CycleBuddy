@@ -438,8 +438,13 @@ function nameBoards(site: Site, town: TownSpan): void {
   };
   const sa = spot(town.s0, -1, EDGE + 1.3);
   if (sa === sa) {
-    const a = site.at(sa, EDGE + 1.3);
-    board(site, a.x, site.roadY(sa), a.z, Math.atan2(-a.tx, -a.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
+    // Behind a set parapet, not through it, its posts down to the falling ground.
+    const wall = site.route.def.scenery.fixes?.rails?.some((q) => q.kind === 'stone' && q.side > 0 && sa >= q.from - 2 && sa <= q.to + 2);
+    const lat = EDGE + (wall ? 2.3 : 1.3);
+    const a = site.at(sa, lat);
+    const outer = site.at(sa, lat + 1.2);
+    const leg = wall ? Math.max(0, site.roadY(sa) - site.ground(outer.x, outer.z)) + 0.2 : 0;
+    board(site, a.x, site.roadY(sa) - leg, a.z, Math.atan2(-a.tx, -a.tz), 2.4, 0.76, mat, 2.4 + leg, 0xf4efe4);
   }
   const sb = spot(town.s1, 1, -EDGE - 1.3);
   if (sb === sb) {
@@ -527,10 +532,21 @@ function buildRealVillage(site: Site, town: TownSpan): void {
   const sc = town.mid ?? (town.s0 + town.s1) / 2;
   // Never more buildings than the map has there: a garage only while the houses still to come
   // leave room for it (a 38-house Bordils was 64 buildings with every yard's garage).
-  const start = site.buildings;
+  let start = site.buildings;
   let left = real.front.length + real.back.length;
   const place = (s: number, side: 1 | -1, front: number) => {
     left--;
+    // A house the real street does not have (SceneryDef.fixes.noBuildings): its neighbours stay as they are.
+    const gone = site.keptEmpty(s, side);
+    const own = site;
+    if (gone) site = own.ghost(front < EDGE + 16 ? 'fits' : 'no room');
+    build(s, side, front);
+    if (gone) {
+      start -= site.buildings - own.buildings;
+      site = own;
+    }
+  };
+  const build = (s: number, side: 1 | -1, front: number) => {
     const garage = site.buildings - start + left + 2 <= real.osm;
     for (const n of NUDGE) {
       if (yard(site, s + n, side, front, garage)) return;
@@ -1113,8 +1129,9 @@ function yard(site: Site, s: number, side: 1 | -1, front: number, withGarage = t
  * A real road's hand-placed houses (TrackPlaces.houses), each with its yard. Where the yard
  * does not fit, the house stands alone, a little further along.
  */
-function placedHouses(site: Site): void {
-  for (const { s, side } of site.route.def.track?.places?.houses ?? []) {
+function placedHouses(own: Site): void {
+  for (const { s, side } of own.route.def.track?.places?.houses ?? []) {
+    const site = own.keptEmpty(s, side) ? own.ghost() : own;
     const front = EDGE + 7;
     if (NUDGE.some((n) => yard(site, s + n, side, front, false))) continue;
     const b = building(weighted(site.rng(), YARD_KINDS[site.style]), Math.floor(site.rng() * 6));

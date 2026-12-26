@@ -440,6 +440,21 @@ these choices:
   seven places above km 8.7; street imagery (Sept 2024) shows grass, bracken or heather banks at
   the five that could be seen, so `fixes.noWalls` takes them all out. At km 12.1 and 13.2 the
   imagery did not load: not checked. One low stone parapet at km 9.6.
+- **After the first ride (26 Dec 2026)**, in `climbs.json`, tested in `world/hautacam.test.ts` (street
+  imagery of Sept 2024 agrees with all four):
+  - Rock on the left (`crags.gates`): a low bank at 1.04-1.23 km, about 3 m, and a cut face at
+    2.55-2.68 km, 4-5 m. `crags.openRoad`: rock at a few set places does not take the summit crowd
+    and the parked motorhomes off the road, as a `crags` entry otherwise does.
+  - The 2.15 km bend is in the woods: the invented farm's windmill and the farmhouse mapped there
+    are out (`fixes.noBuildings`, which also takes out Souin's one house on the right). A building left out
+    still draws its random numbers (`Site.ghost`), so every other house on the climb is the one that
+    stood there before.
+  - Souin's right side: a village's ground is held level about 90 m out on both sides, which hid the
+    valley. `fixes.openSides` leaves that out on one side, and `survey` takes the slope up to the
+    road's edge: 4 m down at 10 m out, 10 m at 25 m, 34 m at 90 m.
+  - A stone parapet (`rails` of kind `stone`, `stoneParapet`) runs 3.20-3.51 km. The real one is
+    solid masonry in parts (3.24 and 3.36 km), stone posts with rails in others (3.30, 3.42 and
+    3.48 km), and a wooden rail before the village (3.16-3.20 km).
 
 ## Passo Fedaia from Caprile
 

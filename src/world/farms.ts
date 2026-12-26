@@ -42,15 +42,15 @@ export function gravelLane(site: Site, s: number, side: 1 | -1, end: number): vo
  * with a crop field beside it (fields.ts). The old flat-coloured plots under the mill are gone
  * (Domen, 2026-12-16): the farm's land is drawn by `Fields` where the world has crops.
  */
-export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[], fields?: Fields, crops?: readonly CropKind[], real = false): void {
-  const { route, rng } = site;
+export function buildFarms(home: Site, towns: TownSpan[], junctions: Junction[], fields?: Fields, crops?: readonly CropKind[], real = false): void {
+  const { route, rng } = home;
   const treeline = route.def.scenery.treeline;
   const tractors = route.def.scenery.tractors !== false;
   let next = 1400;
   let farms = 0;
   while (next < route.length - 1200 && farms < 5) {
     const idx = Math.floor(next / ROUTE_DS);
-    let flat = Math.abs(route.grade[idx]) < 0.035 && !route.hairpin[idx] && route.y[idx] < treeline - 140 && !site.field.isOpenRoad(idx);
+    let flat = Math.abs(route.grade[idx]) < 0.035 && !route.hairpin[idx] && route.y[idx] < treeline - 140 && !home.field.isOpenRoad(idx);
     for (let k = -40; k <= 40 && flat; k += 10) {
       if (Math.abs(route.grade[(idx + k + route.count) % route.count]) > 0.05) flat = false;
     }
@@ -59,6 +59,8 @@ export function buildFarms(site: Site, towns: TownSpan[], junctions: Junction[],
       continue;
     }
     const side: 1 | -1 = rng() < 0.5 ? 1 : -1;
+    // A farm the real road does not have (SceneryDef.fixes.noBuildings) is left out whole.
+    const site = home.keptEmpty(next, side) ? home.ghost() : home;
     const lat0 = FRONT + 8;
     const lat1 = lat0 + 28 + rng() * 18;
     const along = 42 + rng() * 28;

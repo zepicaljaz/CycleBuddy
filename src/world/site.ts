@@ -6,7 +6,7 @@ import { PALETTES, type Building, type BuildingKind, type BuildingPalette } from
 import { parkedCar, pickPaint, type CarKind } from './cars';
 import { paint, placement, surface } from './geometry';
 import type { MatKind } from './materials';
-import { faceUp, type Props } from './props';
+import { faceUp, Props } from './props';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 
 export type Style = keyof typeof PALETTES;
@@ -91,6 +91,26 @@ export class Site {
     this.rng = mulberry32(route.def.seed + 313);
     this.pal = PALETTES[style];
     this.water = route.def.scenery.waterLevel;
+  }
+
+  /** True where the road is set to have no building on `side` (SceneryDef.fixes.noBuildings). */
+  keptEmpty(s: number, side: number): boolean {
+    return !!this.route.def.scenery.fixes?.noBuildings?.some((q) => q.side === side && s >= q.from && s <= q.to);
+  }
+
+  /**
+   * A stand-in for a building that is left out: it draws the same random numbers as this site and
+   * puts nothing down, so every building after it is the one that stood there before. `room`: the
+   * answer to "does it fit here" where the hillside now falls away (fixes.openSides): a roadside
+   * house fitted on the village's level ground, one far down the slope did not. Else the ground tells.
+   */
+  ghost(room?: 'fits' | 'no room'): Site {
+    const nothing = () => {};
+    const flat = room ? { free: () => room === 'fits', survey: () => ({ lo: 0, hi: 0 }) } : {};
+    return Object.assign(Object.create(this) as Site, {
+      ...flat,
+      props: new Props(), openings: [], solids: [], takenStamp: new Uint32Array(this.takenStamp.length), occupy: nothing, solid: nothing,
+    });
   }
 
   pick<T>(list: readonly T[]): T {

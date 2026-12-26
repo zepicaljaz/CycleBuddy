@@ -20,7 +20,7 @@ import { placeGrappa } from './grappa';
 import { placePasiega } from './pasiega';
 import { placeMappedLandmarks } from './landmarks';
 import { buildFarms, placeMotorhomes } from './farms';
-import { fencePost, fenceSpan, guardrailBeam, guardrailPost, postLeg, stoneFooting, stoneWall, timberRailBeam, timberRailPost, woodPost, woodRails } from './fences';
+import { fencePost, fenceSpan, guardrailBeam, guardrailPost, postLeg, stoneFooting, stoneParapet, stoneWall, timberRailBeam, timberRailPost, woodPost, woodRails } from './fences';
 import { addCrowdMotion, colored, flagPole, nationFlag } from './models';
 import { buildSpectator, pickSpectator, type SpectatorKind } from './spectators';
 import { Props } from './props';
@@ -175,7 +175,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     const fields = new Fields(site);
     buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
     // A road walled in by rock has no room to park a motorhome beside it.
-    if (!route.def.scenery.crags) placeMotorhomes(site, route.climbs);
+    if (!spec || spec.openRoad) placeMotorhomes(site, route.climbs);
     buildWaterfront(site);
     placeMappedLakeBoats(site);
     placeLakeIsland(site);
@@ -272,12 +272,12 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     for (const si of [0, 1]) for (let i = 0; i < route.count; i++) if (crags.covered[si][i]) roadside[si][i] = 0;
     group.add(buildCrags(route, field, crags));
   }
-  // Set stretches (SceneryDef.fixes.rails): a wooden or metal rail and no other, or only the stone blocks
+  // Set stretches (SceneryDef.fixes.rails): a wooden or metal rail or a stone parapet and no other, or only the stone blocks
   // the climb furniture has already put there.
   for (const rail of route.def.scenery.fixes?.rails ?? []) {
     const si = rail.side > 0 ? 1 : 0;
     for (let i = Math.round(rail.from / ROUTE_DS); i < Math.round(rail.to / ROUTE_DS) && i < route.count; i++) {
-      roadside[si][i] = rail.kind === 'wood' || rail.kind === 'metal' ? (rail.kind === 'wood' ? FENCE_WOOD : FENCE_METAL) | CONFIGURED | SET : 0;
+      roadside[si][i] = rail.kind === 'blocks' || rail.kind === 'none' ? 0 : RUN_KIND[rail.kind] | CONFIGURED | SET;
     }
   }
   const fences = buildFences(route, field, junctions, towns, roadside);
@@ -288,7 +288,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     group.add(furniture.group);
     group.add(buildArches(route, field));
     // No crowd barriers where the summit is a narrow rock cutting.
-    if (!crags) group.add(buildCrowds(route, junctions, field));
+    if (!crags || spec?.openRoad) group.add(buildCrowds(route, junctions, field));
   }
   group.add(buildMappedPlaces(route, field, site));
   const antenna = ventouxAntennaGroup(route, field);
@@ -1026,6 +1026,8 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
   const woodBeams: THREE.Matrix4[] = [];
   const woodLegs: THREE.Matrix4[] = [];
   const stones: THREE.Matrix4[][] = [[], [], [], []];
+  // A set stretch's own parapet (fixes.rails `stone`): masonry, not the dry-stone blocks.
+  const parapets: THREE.Matrix4[][] = [[], [], [], []];
   const footings: THREE.Matrix4[] = [];
   for (const side of [-1, 1] as const) {
     const mark = marks[side > 0 ? 1 : 0];
@@ -1038,7 +1040,9 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
         continue;
       }
       const s = i * ROUTE_DS;
-      if (coversTown(towns, s, 18) || nearJunction(junctions, i, side, configured ? 4 : 5) || nearFinish(route, s) || opened(s, side)) {
+      // (A set parapet guards a village street above a drop: Souin on Hautacam.)
+      const parapet = kind === FENCE_STONE && (mark[i] & SET) !== 0;
+      if ((!parapet && coversTown(towns, s, 18)) || nearJunction(junctions, i, side, configured ? 4 : 5) || nearFinish(route, s) || opened(s, side)) {
         prev = null;
         continue;
       }
@@ -1090,7 +1094,7 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
           else if (kind === FENCE_WOOD) woodBeams.push(fenceSpan(mid, along, toward, dist));
           else {
             const span = fenceSpan(mid, along, toward, dist / 2);
-            stones[(i + (side > 0 ? 1 : 0)) % 4].push(span);
+            (parapet ? parapets : stones)[(i + (side > 0 ? 1 : 0)) % 4].push(span);
             // A parapet on a falling verge stands on a masonry footing down to the ground.
             const under = mid.y - Math.min(field.heightAt(p.x, p.z), field.heightAt(prev.x, prev.z));
             if (configured && under > 0.08) footings.push(span.clone().multiply(new THREE.Matrix4().makeScale(1, under + 0.3, 1)));
@@ -1113,6 +1117,7 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
   addInstances(group, timberRailBeam(), wood, woodBeams);
   addInstances(group, postLeg(0.15, 0.15, 0x7b5b39), wood, woodLegs);
   stones.forEach((list, variant) => addInstances(group, stoneWall(variant), stone, list));
+  parapets.forEach((list, variant) => addInstances(group, stoneParapet(variant), stone, list));
   addInstances(group, stoneFooting(), stone, footings);
   return group;
 }

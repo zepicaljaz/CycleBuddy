@@ -55,6 +55,8 @@ export interface TreeHints {
 export interface CragSpec {
   /** Bare high-mountain rock: no ochre scars and no bushes on the faces. */
   bare?: boolean;
+  /** Rock at a few set places beside an open road: the summit crowd and the parked motorhomes stay (Hautacam). */
+  openRoad?: boolean;
   /**
    * Faces where the survey and the map say rock stands (scripts/real-track/crags.mjs, routes/real/crags.json):
    * from `from` metres along the route, on `side` (-1 left of travel, 1 right), a height every `step` metres.
@@ -93,8 +95,10 @@ export interface SurveySpan extends RoadSpan {
 export interface RoadFixes {
   /** No stone retaining wall: the bank is left a slope. */
   noWalls?: RoadSpan[];
-  /** This barrier and no other: a wooden rail, a steel or aluminium guardrail, the low stone blocks, or none at all. */
-  rails?: (RoadSpan & { kind: 'wood' | 'metal' | 'blocks' | 'none' })[];
+  /** This barrier and no other: a wooden rail, a steel or aluminium guardrail, a stone parapet, the low stone blocks, or none at all. It stands in a village too when it is a parapet. */
+  rails?: (RoadSpan & { kind: 'wood' | 'metal' | 'stone' | 'blocks' | 'none' })[];
+  /** No house, farm or mill there; every other building on the road stays as it was. */
+  noBuildings?: RoadSpan[];
   /** No names or cheers painted on the road there. */
   noPaint?: RoadSpan[];
   /** No numbered hairpin plate there. */
@@ -107,6 +111,8 @@ export interface RoadFixes {
   flat?: (RoadSpan & { slope: number; reach: number })[];
   /** The ground beside the road as the real height grid has it: no ditch, mound or bank there that the slope does not have. */
   survey?: SurveySpan[];
+  /** A village's level ground is left out on this side: the hillside falls (or rises) there as the real one does. */
+  openSides?: RoadSpan[];
   /** A stone wall at the road's edge, `height` metres, of `stone`. Its ground: a `survey` stretch with `bank`. */
   walls?: (RoadSpan & { height: number; stone: WallStone })[];
   /** Car parks open onto the road: gravel right up to the asphalt, no car in the way in. */
