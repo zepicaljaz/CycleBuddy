@@ -1,4 +1,5 @@
 import { canEnter, formatDate, MONTHS, monthsFor, raceDays, RACES, stageWindow, terrainBadge, terrainBand, terrainLabel, type RaceDef } from './calendar';
+import { teamPicture } from './kitPictures';
 import { TEAM_ORDERS } from './teamOrders';
 import { RIDERS, riderById, riderName, riderTrait, ridersOf, teamBest, teamLeader, teamStars, type Rider } from './roster';
 import { careerTotals, contractProgress, racePayout, rankTop, seasonProgress, standingIn, type ContractProgress, type RankRow, type SeasonProgress, type SeasonRaceStatus, type SeasonUpdate } from './progress';
@@ -20,13 +21,10 @@ const NATION_NAME: Record<string, string> = {
   MEX: 'Mexico', ECU: 'Ecuador', IRL: 'Ireland', CZE: 'Czechia', ISR: 'Israel',
 };
 
-/** Pictures of the drawn jerseys, front view (baked by scripts/kits/bake.mjs). */
-const FIGURES = import.meta.glob('../assets/kits/figures/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-
 /** The team's jersey and shorts: the drawn one where there is one, else a sketch in the team's colours. */
 function kitFigure(team: TeamDef): string {
   const { jersey, accent, shorts, helmet } = team.kit;
-  const picture = FIGURES[`../assets/kits/figures/${team.id}.webp`];
+  const picture = teamPicture(team.id);
   if (picture) return `<img class="kit-figure" src="${picture}" alt="" width="72" height="96" loading="lazy">`;
   return `<svg class="kit-figure" viewBox="0 0 72 96" aria-hidden="true">
     <ellipse cx="36" cy="16" rx="12" ry="11" fill="${helmet}"/>
@@ -60,7 +58,7 @@ export function kitMini(teamId: string | undefined): string {
   let html = MINI.get(team.id);
   if (html === undefined) {
     // One image per team, not one drawing per row: All riders has 1 300 of them.
-    const drawn = FIGURES[`../assets/kits/figures/${team.id}.webp`];
+    const drawn = teamPicture(team.id);
     html = drawn ? miniImg(drawn) : plainMini(team.kit.jersey, team.kit.accent);
     MINI.set(team.id, html);
   }

@@ -4,10 +4,11 @@
  * before a race, and the points that bring contract offers (career/classify.ts).
  *
  * Loaded only on /career (home.ts, startSite): the calendar pulls in the route builder, which the
- * other pages don't need. Team names stay off this page; the kits show the teams.
+ * other pages don't need. The page writes no team names; the kits show the teams.
  */
 import { canEnter, MONTHS, raceKm, RACES, type RaceDef } from '../career/calendar';
 import { CONT_OFFER_WEIGHT, cybPoints, offerPoints, PRO_OFFER, WORLD_OFFER, WORLD_OFFER_SECOND } from '../career/classify';
+import { teamPicture } from '../career/kitPictures';
 import { TEAM_ORDERS } from '../career/teamOrders';
 import { DIVISION_LABEL, FOCUS_LABEL, ROSTER_SIZE, TEAMS, teamsIn, type TeamDef } from '../career/teams';
 import type { CareerState, Division, Focus, RaceLevel, RaceProfile } from '../career/types';
@@ -49,8 +50,10 @@ const RESULTS: ResultKind[] = [
   { id: 'worlds', label: 'World road race title', book: 'cyb', points: cybPoints(sample('champ', 1, 'world-road'), 'overall', 1), start: 0 },
 ];
 
-/** A team's jersey: body in its colour, a band in the accent, shorts below. */
+/** A team's jersey: the game's own picture where the kit is drawn (World Tour), else body in its colour, a band in the accent, shorts below. */
 function kit(team: TeamDef): string {
+  const picture = teamPicture(team.id);
+  if (picture) return `<img class="cr-kit drawn" src="${esc(picture)}" alt="" width="66" height="88" loading="lazy">`;
   const { jersey, accent, shorts } = team.kit;
   return `<svg class="cr-kit" viewBox="0 0 40 44" aria-hidden="true">
     <path d="M13 3 L5 7 L1 17 L8 20 L10 15 L10 31 L30 31 L30 15 L32 20 L39 17 L35 7 L27 3 Q20 8 13 3 Z" fill="${esc(jersey)}"/>

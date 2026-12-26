@@ -220,7 +220,8 @@ How a season works, in four steps, each one something to try. Every number comes
 
 1. **Pick a team.** The three divisions as a ladder (Continental at the bottom). Picking one shows
    its teams, riders a team, the races it can start, what it takes to get there, and every team's
-   kit. No team names on the page.
+   kit: the World Tour's as the game draws them, the others as simple sketches in their colours.
+   The page writes no team names; the drawn kits have theirs on the chest.
 2. **Choose your races.** The season by month, each race a mark in its level's colour; pick a
    month to see its races (date, level, one day or stages, profile, distance, the grand tours'
    leader's jersey). The division switch greys out the races that division can't start; it and

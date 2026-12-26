@@ -18,9 +18,10 @@ The season: calendar, teams, riders, entries, results, classifications, jerseys,
   - The real teams behind the kits in `kitArtMore.ts`: North Fuel, Gold Hour and Credit Rouge follow from `KITS` in `src/ai/climbers.ts` (same first colours); the other four were picked by country and theme.
   - The player's own jerseys for the other modes are drawn with the same pens (`src/game/playerKitArt.ts`, `playerKitArtMore.ts`, `playerKitArtCraft.ts`, `playerKitArtClub.ts`): a change to a helper in `kitArt.ts`, `kitArtMore.ts` or `kitPen.ts` changes both sets, so bake both.
 - `panel.ts`: every Career screen as an HTML string (`careerHtml`, `seasonUpdateHtml`). `kitFigure(team)` draws a team's jersey, `kitMini(teamId)` the small one beside a name; a new list of riders or teams uses it. The results screen after a race (`showResults` in `game/app.ts`) uses it too.
+- `kitPictures.ts`: `teamPicture(teamId)`, the baked front view of a drawn kit (`src/assets/kits/figures/`), for these screens and the site's `/career` page.
 - `teamOrders.ts`: the three team orders and what the teammates do. The race brief and the site's `/career` page both show them.
 
-The public `/career` page (`src/site/careerPage.ts`) reads `RACES`, `TEAMS`, `cybPoints`/`offerPoints` and the offer marks straight from here, so it changes with the game. It shows kits, never team names.
+The public `/career` page (`src/site/careerPage.ts`) reads `RACES`, `TEAMS`, `cybPoints`/`offerPoints` and the offer marks straight from here, so it changes with the game. It shows kits (the drawn World Tour ones as pictures, the others as sketches in the team's colours) and writes no team names; the drawn kits carry their own lettering.
 
 Docs: [docs/CAREER_UI.md](../../docs/CAREER_UI.md) (screens and decisions), [docs/CAREER_RACING.md](../../docs/CAREER_RACING.md) (how a stage is raced).
 

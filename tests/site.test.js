@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { REAL_CLIMBS } from '../src/routes/real/data';
 import { realRouteIds } from '../src/routes/real/loops';
 import { RACES } from '../src/career/calendar';
-import { TEAMS } from '../src/career/teams';
+import { TEAMS, teamsIn } from '../src/career/teams';
 import { playerKitById } from '../src/game/playerKits';
 import { careerMain } from '../src/site/careerPage';
 import { HERO_JERSEYS, HERO_STILL_WIDTHS, homeMain } from '../src/site/homePage';
@@ -174,8 +174,16 @@ describe('career page', () => {
     const html = careerMain();
     expect((html.match(/<li class="cr-race /g) ?? []).length).toBe(RACES.length);
     for (const race of RACES) expect(html, race.id).toContain(race.name);
-    expect((html.match(/class="cr-kit"/g) ?? []).length).toBe(TEAMS.length);
+    expect((html.match(/class="cr-kit( drawn)?"/g) ?? []).length).toBe(TEAMS.length);
     for (const team of TEAMS) expect(html, team.id).not.toContain(`>${team.name}<`);
+  });
+
+  it('shows the World Tour in its drawn kits, loaded only when they come into view', () => {
+    const html = careerMain();
+    const drawn = html.match(/<img class="cr-kit drawn"[^>]*>/g) ?? [];
+    expect(drawn).toHaveLength(teamsIn('world').length);
+    for (const img of drawn) expect(img).toMatch(/alt="".*loading="lazy"/);
+    for (const team of teamsIn('world')) expect(html, team.id).toContain(`/${team.id}.webp`);
   });
 });
 
