@@ -38,13 +38,16 @@ interface Road {
   retraced: Float32Array | null;
 }
 
+/** Floats per sample: per side its share, reach, start, bank and pitch. */
+const STRIDE = 10;
+
 const key = (ix: number, iz: number) => (ix + 32768) * 65536 + (iz + 32768);
 
 export class SurveyGround {
   private readonly cells = new Map<number, number[]>();
   private readonly boxes: { minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
 
-  /** Per sample and side (left, right): how much of it is a stretch, and its reach, start and bank. */
+  /** Per sample and side (left, right): how much of it is a stretch, and its reach, start, bank and pitch. */
   private readonly at4: Float32Array;
 
   constructor(spans: readonly SurveySpan[], private readonly road: Road) {
@@ -60,13 +63,13 @@ export class SurveyGround {
       }
       this.boxes.push(box);
     }
-    this.at4 = new Float32Array(n * 8);
+    this.at4 = new Float32Array(n * STRIDE);
     for (const q of spans) {
       for (let i = Math.max(0, Math.floor((q.from - END) / ROUTE_DS)); i <= Math.min(n - 1, Math.ceil((q.to + END) / ROUTE_DS)); i++) {
         const s = i * ROUTE_DS;
         const v = smoothstep(q.from - END, q.from, s) * (1 - smoothstep(q.to, q.to + END, s));
-        const o = i * 8 + (q.side > 0 ? 4 : 0);
-        if (v > this.at4[o]) this.at4.set([v, q.reach ?? SURVEY_REACH, q.start ?? 0, q.bank ?? 0], o);
+        const o = i * STRIDE + (q.side > 0 ? 5 : 0);
+        if (v > this.at4[o]) this.at4.set([v, q.reach ?? SURVEY_REACH, q.start ?? 0, q.bank ?? 0, q.pitch ?? 0], o);
       }
     }
     // Only the road near a stretch, and each piece of it once (not again on the way down).
@@ -88,7 +91,7 @@ export class SurveyGround {
     if (!inside) return h;
     const { x: rx, z: rz, y: ry, offset } = this.road;
     const n = rx.length;
-    let sum = 0, on = 0, elev = 0, off = 0, offSum = 0, near = Infinity, reach = 0, full = 0, bank = 0;
+    let sum = 0, on = 0, elev = 0, off = 0, offSum = 0, near = Infinity, reach = 0, full = 0, bank = 0, pitch = 0;
     const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), r = Math.ceil(LOOK / CELL);
     for (let iz = cz - r; iz <= cz + r; iz++) {
       for (let ix = cx - r; ix <= cx + r; ix++) {
@@ -110,11 +113,12 @@ export class SurveyGround {
             offSum += w;
           }
           const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
-          const o = i * 8 + (dx * -(rz[b] - rz[a]) + dz * (rx[b] - rx[a]) < 0 ? 0 : 4);
+          const o = i * STRIDE + (dx * -(rz[b] - rz[a]) + dz * (rx[b] - rx[a]) < 0 ? 0 : 5);
           const v = this.at4[o] * w;
           reach += this.at4[o + 1] * v;
           full += this.at4[o + 2] * v;
           bank += this.at4[o + 3] * v;
+          pitch += this.at4[o + 4] * v;
           on += v;
         }
       }
@@ -125,7 +129,14 @@ export class SurveyGround {
     const keep = Math.min(1, on / sum) * (1 - smoothstep(reach, reach + FADE, near));
     if (keep <= 0) return h;
     const shelf = elev / sum - 0.3;
-    let ground = shelf + (real - off / offSum - shelf) * smoothstep(from, from + FULL, near);
+    const rise = real - off / offSum - shelf;
+    let ground = shelf + rise * smoothstep(from, from + FULL, near);
+    // With a `pitch` the bank leaves the verge no steeper than that until it meets the slope: over
+    // FULL metres a 40 degree hillside was caught up with in a 60 degree band of bare grey.
+    if (pitch > 0) {
+      const most = (pitch / on) * (near - from);
+      ground = shelf + Math.max(-most, Math.min(most, rise));
+    }
     // Behind a set wall the ground is at least level with its top.
     if (bank > 0) {
       const held = shelf + (bank / on) * smoothstep(ROAD_HALF + BANK_FROM, ROAD_HALF + BANK_FULL, near) * (1 - smoothstep(24, 40, near));

@@ -70,6 +70,12 @@ const PICKED = {
     width: { 72981667: 7, 267078947: 7 },
     rings: [{ way: 150739209, r: 13.7, w: 9 }],
   },
+  'monte-grappa-semonzo': {
+    // 18.28 km: the SP 149 up from Caupo, which runs straight through where the climb's road joins it.
+    ways: [1251928710, 135636609],
+    // Two lanes with edge lines, as wide as the part of the SP 149 that is ridden.
+    width: { 1251928710: 7.6, 135636609: 7 },
+  },
 };
 /** A bridge this long or shorter (a brook, a ditch) is kept as road; longer ones are left out. */
 const SHORT_BRIDGE = 25;

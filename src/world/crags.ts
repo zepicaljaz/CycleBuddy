@@ -147,7 +147,8 @@ export function planCrags(route: Route, field: TerrainField, spec: CragSpec, ski
       }
       if (st) {
         const face = at(i, side * (ROAD_HALF_WIDTH + st.gap));
-        const depth = DEPTHS.find((d) => {
+        // With `cutGround` a face also stands close under the road's next level: a skin over the bank.
+        const depth = (spec.cutGround ? [...DEPTHS, 2] : DEPTHS).find((d) => {
           const back = at(i, side * (ROAD_HALF_WIDTH + st!.gap + d));
           const half = at(i, side * (ROAD_HALF_WIDTH + st!.gap + d / 2));
           return !onRoad(i, back.x, back.z) && !onRoad(i, half.x, half.z);

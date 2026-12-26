@@ -601,16 +601,6 @@
   },
   {
    "kind": "hut",
-   "name": "Baita Camol",
-   "osm": "node/305334099",
-   "lat": 45.8422069,
-   "lon": 11.7836233,
-   "x": 99.2,
-   "z": -368.1,
-   "road": 30.2
-  },
-  {
-   "kind": "hut",
    "name": "Rifugio Bassano",
    "osm": "way/59385049",
    "lat": 45.8733685,
@@ -623,6 +613,16 @@
    "road": 12.1
   },
   {
+   "kind": "hut",
+   "name": "Baita Camol",
+   "osm": "node/305334099",
+   "lat": 45.8422069,
+   "lon": 11.7836233,
+   "x": 99.2,
+   "z": -368.1,
+   "road": 30.2
+  },
+  {
    "kind": "shrine",
    "name": "Wayside shrine",
    "osm": "node/12430331048",
@@ -630,7 +630,7 @@
    "lon": 11.7689314,
    "x": -1038.9,
    "z": 1292,
-   "road": 11.7
+   "road": 11.6
   }
  ],
  "fedaia-caprile": [

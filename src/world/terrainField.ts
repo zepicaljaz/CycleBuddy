@@ -193,6 +193,8 @@ export const CRAG_STRIDE = 8;
 const CRAG_REACH = 60;
 /** Where the slope behind a face starts (metres behind its foot), and where the mountain is read. */
 const CRAG_BROW = 3.2;
+/** Metres behind a face's foot over which ground cut back for it climbs to the crest. */
+const CRAG_CUT = [1.4, 3.6];
 const CRAG_LOOK = [10, 14, 20, 28, 38, 48];
 const CRAG_CELL = 32;
 
@@ -1606,6 +1608,28 @@ export class TerrainField {
   }
 
   /**
+   * Where the bank is as steep as the rock (two levels of a hairpin close together), the ground
+   * came up through the face and hid it. It stays at the road's level to the foot of the face and
+   * climbs behind it (`CragSpec.cutGround`).
+   */
+  private cutToCrag(list: number[], x: number, z: number, h: number): number {
+    const c = this.crags!;
+    let top = -Infinity;
+    for (const i of list) {
+      const dx = x - c[i], dz = z - c[i + 1];
+      if (dx * dx + dz * dz > 64 || Math.abs(dx * c[i + 3] - dz * c[i + 2]) > 1.6) continue;
+      const lat = dx * c[i + 2] + dz * c[i + 3];
+      if (lat < -3) continue;
+      if (lat >= CRAG_CUT[1]) return h;
+      top = Math.max(top, c[i + 4] + (c[i + 5] - c[i + 4]) * smoothstep(CRAG_CUT[0], CRAG_CUT[1], lat));
+    }
+    if (top === -Infinity || top >= h) return h;
+    // Never from under the road above.
+    const near = this.nearestRoad(x, z);
+    return near && near.d < ROAD_HALF_WIDTH + 0.6 ? h : top;
+  }
+
+  /**
    * The hillside a rock face belongs to: behind it the ground climbs to the crest (under the
    * face's own draped top) and runs on in one straight slope up to where it meets the mountain
    * (cragSlope), or gently down where the mountain falls away. It only raises, never in front of
@@ -1615,7 +1639,11 @@ export class TerrainField {
     const list = this.cragHash.get(key(Math.floor(x / CRAG_CELL), Math.floor(z / CRAG_CELL)));
     if (!list) return h;
     const c = this.crags!;
+    if (this.scenery.crags?.cutGround) h = this.cutToCrag(list, x, z, h);
     let best = h;
+    // With `cutGround` a face reaching up to the road above does not lift the ground beyond that road.
+    const cut = this.scenery.crags?.cutGround;
+    let own: ReturnType<TerrainField['nearestRoad']> | undefined;
     for (const i of list) {
       const dx = x - c[i], dz = z - c[i + 1];
       const lat = dx * c[i + 2] + dz * c[i + 3];
@@ -1628,6 +1656,10 @@ export class TerrainField {
       t -= past * 0.9;
       // Beyond the meeting point the mountain is its own again.
       if (t > h) t = h + (t - h) * (1 - smoothstep(join, join + 12, lat));
+      if (cut && t > best) {
+        if (own === undefined) own = this.nearestRoad(x, z);
+        if (own && own.elev > c[i + 4] + 3) continue;
+      }
       if (t > best) best = t;
     }
     if (best <= h) return h;
@@ -1642,10 +1674,16 @@ export class TerrainField {
     const list = this.cragHash.get(key(Math.floor(x / CRAG_CELL), Math.floor(z / CRAG_CELL)));
     if (!list) return false;
     const c = this.crags!;
+    // The verge of the road above a face that reaches up to it is that road's, and keeps its rail.
+    const cut = this.scenery.crags?.cutGround;
+    let own: ReturnType<TerrainField['nearestRoad']> | undefined;
     return list.some((i) => {
       const dx = x - c[i], dz = z - c[i + 1];
       const lat = dx * c[i + 2] + dz * c[i + 3];
-      return lat > -0.3 && lat < 8 && Math.abs(dx * c[i + 3] - dz * c[i + 2]) < 1.5;
+      if (lat <= -0.3 || lat >= 8 || Math.abs(dx * c[i + 3] - dz * c[i + 2]) >= 1.5) return false;
+      if (!cut) return true;
+      if (own === undefined) own = this.nearestRoad(x, z);
+      return !own || own.elev <= c[i + 4] + 3;
     });
   }
 

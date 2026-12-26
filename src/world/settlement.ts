@@ -257,8 +257,10 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   // Side street at the centre, on whichever side has room.
   let ss: 1 | -1 = rng() < 0.5 ? 1 : -1;
   // A real route draws its real streets (side roads): no made-up one.
-  let street = site.route.def.sideRoads?.length ? 0 : streetFits(site, sc, ss);
-  if (!street && !site.route.def.sideRoads?.length) {
+  // (Monte Grappa's one mapped road joins 18 km further up: Semonzo keeps its street.)
+  const realStreets = streetsMapped(site, sc);
+  let street = realStreets ? 0 : streetFits(site, sc, ss);
+  if (!street && !realStreets) {
     ss = -ss as 1 | -1;
     street = streetFits(site, sc, ss);
   }
@@ -313,7 +315,7 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
     return !site.field.onSideRoad(p.x, p.z, 0.6) && !inGap(Math.sign(lat), s, 1);
   };
   let cross: number = sc;
-  if (site.route.def.sideRoads?.length) {
+  if (realStreets) {
     cross = NaN;
     for (const d of [0, 6, -6, 12, -12, 18, -18, 24, -24, 30, -30, 36, -36]) {
       const c = sc + d;
@@ -569,6 +571,18 @@ function buildRealVillage(site: Site, town: TownSpan): void {
     for (const n of VILLAGE_NUDGE) if (site.put(b, sc + rel + n, d > 0 ? 1 : -1, front, { bury: 1.8 })) break;
   }
   nameBoards(site, town);
+}
+
+/** A mapped side road this near a town (m) means the map has its streets too. */
+const STREETS_NEAR = 2000;
+
+/** Whether the real roads drawn beside the route (`sideRoads`) are the ones round the town at `s`. */
+function streetsMapped(site: Site, s: number): boolean {
+  const c = site.at(s, 0);
+  return !!site.route.def.sideRoads?.some((r) => {
+    for (let i = 0; i < r.p.length; i += 2) if (Math.hypot(r.p[i] - c.x, r.p[i + 1] - c.z) < STREETS_NEAR) return true;
+    return false;
+  });
 }
 
 /** Length of a side street that fits at s, or 0. */

@@ -2301,8 +2301,8 @@ describe('Monte Grappa from Semonzo on its real road', () => {
   const route = getRoute(def);
   const climb = publishedClimb(route);
 
-  it('climbs 19.05 km from the village street to Rifugio Bassano', () => {
-    expect(Math.abs(climb.length - 19050)).toBeLessThan(60);
+  it('climbs 19.04 km from the village street to Rifugio Bassano', () => {
+    expect(Math.abs(climb.length - 19040)).toBeLessThan(60);
     expect(climb.startElevation).toBeCloseTo(185, 0);
     expect(Math.abs(climb.summitElevation - 1731)).toBeLessThan(1);
     // The published profile's foot (215 m, 0.44 km in) and its end at the SP 149 (1,675 m, 18.36 km);

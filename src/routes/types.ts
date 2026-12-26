@@ -57,6 +57,8 @@ export interface CragSpec {
   bare?: boolean;
   /** Rock at a few set places beside an open road: the summit crowd and the parked motorhomes stay (Hautacam). */
   openRoad?: boolean;
+  /** The ground in front of a face is cut back to its foot, where the bank itself is as steep as the rock (Monte Grappa). */
+  cutGround?: boolean;
   /**
    * Faces where the survey and the map say rock stands (scripts/real-track/crags.mjs, routes/real/crags.json):
    * from `from` metres along the route, on `side` (-1 left of travel, 1 right), a height every `step` metres.
@@ -89,6 +91,8 @@ export interface SurveySpan extends RoadSpan {
   start?: number;
   /** The ground stands at least this high over the road, behind a set wall. */
   bank?: number;
+  /** The bank leaves the verge at most this steep (metres per metre) until it meets the survey's slope, not within 6 m. */
+  pitch?: number;
 }
 
 /** Where the real road differs from what the rules build (seen on the road or in street imagery): set by hand. */
@@ -198,6 +202,8 @@ export interface SceneryDef {
   pasture?: boolean;
   /** Steep mapped turf stays green at every height, as it does low down: grazed limestone pasture (Monte Grappa). */
   turfSlopes?: boolean;
+  /** Steep banks beside the road stay green up to about 65 degrees, no grey facets: the rock is set by `crags` (Monte Grappa). */
+  greenBanks?: boolean;
   /**
    * Unmapped ground from this elevation up is grazed: no trees, and the grass
    * is not tinted as forest. A mapped wood still stands. The ordinary treeline

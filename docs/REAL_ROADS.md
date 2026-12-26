@@ -978,12 +978,12 @@ Built with `node scripts/real-track/build.mjs boladelmundo`. Same rules as Vrši
 Built with `node scripts/real-track/build.mjs grappa`. Same rules as Vršič, with these choices:
 
 - The line is the SP 140 (Strada Generale Giardino) from the centre of Semonzo to the SP 149, then
-  the SP 149 to Rifugio Bassano: 19.05 km, 185 to 1,731 m, the usual 19.1 km and 1,540 m. The
+  the SP 149 to Rifugio Bassano: 19.04 km, 185 to 1,731 m, the usual 19.1 km and 1,540 m. The
   turn at the top is the real one-way lane round the hut (`loopBack`), the one in Semonzo a small
   balloon. The way down is the way up.
 - The profile is the cols-cyclisme chart (18.1 km, 215 to 1,675 m; 17.84 km on the map), lined up at
   its ends and at its two dips (`anchors`). It covers the road from 0.44 km to the SP 149. The village street before
-  it and the last 0.77 km take their height from the Regione del Veneto's 5 m LiDAR model
+  it and the last 0.76 km take their height from the Regione del Veneto's 5 m LiDAR model
   (`runIn`, `lidarTail`). The chart sits up to about 15 m above that survey near 10 km; the chart
   was kept, as on every road.
 - The mountain within 1.5 km is the same survey on a 10 m grid (`fine`), and `tightVerge` lets it
@@ -996,8 +996,7 @@ Built with `node scripts/real-track/build.mjs grappa`. Same rules as Vršič, wi
   imagery shows (`EXTRA` in `works.mjs`).
 - **Rock** (`crags.mjs monte-grappa-semonzo`): measured on the survey like Sa Calobra's, with a
   highest face per stretch (`cap`) after the photos: 2-3 m banks low down and in the pastures, up to 12 m on the
-  shelf at 9.3-10.7 km. Three banks the survey misses are `set` from photos (3.25, 15.57 and
-  16.21 km).
+  shelf at 9.3-10.7 km. Two banks the survey misses are `set` from photos (15.57 and 16.21 km).
 - **Walls and rails, from street-level imagery of 2025 and older:** no tiered stone walls
   (`fixes.noWalls` on the whole climb: OSM maps one retaining wall and no photo shows any), no stone blocks above the drops but a guardrail (`railOverDrops`: steel, and
   timber from 16.4 km), and `roadside` runs where a photo shows one. A run's ends are
@@ -1010,8 +1009,29 @@ Built with `node scripts/real-track/build.mjs grappa`. Same rules as Vršič, wi
   tower, low-poly, on their OSM outlines. Fronts are simplified. The partisan monument in its cave
   below the road (18.49 km) is not drawn.
 - **Water:** three mapped ponds. There is no river or stream beside the road.
-- Known: a bank about 2 m high stands in the smooth pasture on the right at 17.02 km (the field's
-  blend of two hairpin legs; `fixes.flat` lowers it from 6 m).
+
+### After the first ride (2026-12-26)
+
+- **Ditches, mounds and torn ground** had one cause: beside stacked hairpins the ground started from the mean
+  height of the legs near it, a false bank toward the valley and a false ditch toward the hill. At 12 m
+  out, 68 % (left) and 54 % (right) of the ground was over 3 m off the survey. `fixes.survey` now
+  runs from 0.76 to 18.9 km on both sides, but for the tunnels (9.66-10.13 km): 9 % and 8 %, most
+  of it at the tunnels. Its new `pitch` (1.05) lets the bank leave the verge at most that steep, where
+  it used to catch up with a 40° hillside in a 60° band.
+- **`greenBanks`**: a steep bank beside the road is rock only where it is a wall by its slope over
+  8 m, not facet by facet: grey teeth in the grass read as torn ground.
+- **Rock where the ride named it**, all along the uphill side: 0.76-1.18, 1.24-2.00, 2.05-2.62, 2.67-2.99,
+  3.05-3.40, 3.45-3.84, 4.29-4.55, 5.44-5.80, 5.89-6.11, 11.83-12.21 and 15.02-15.16 km (`set` with
+  `height`). The heights (2.4-4.4 m low down) are estimates, not measured. Where the next level of the
+  road stands within 15 m, the face reaches up to it.
+- **`crags.cutGround`** (Grappa only): the ground stays at the road's level up to the foot of a face
+  and climbs behind it, a face may be a 2 m skin under the road above, and it neither lifts the ground
+  beyond that road nor takes its rail.
+- **Hairpins:** 5 (3.43 km) and the bend at the SP 149 (18.28 km) are redrawn through points off the
+  aerial photo (`reshape`). At 1, 2, 3, 4, 6 and 8 the map has the two levels 6.9 to 11.1 m
+  apart, for a road 7.6 m wide: `legGap` eases them to 12.8 m, at most about 5 m of shift.
+- **SP 149 from Caupo** passes the bend at 18.28 km (`PICKED` in `sideroads.mjs`), look only.
+- Between hairpins 6 and 7 the rock is as it was; only the ground was smoothed with the rest.
 
 ## Corners: no elbows
 

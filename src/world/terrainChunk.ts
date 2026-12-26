@@ -425,7 +425,12 @@ export class ChunkBuilder {
       const turfKeep = this.alpineCover(cx, cy, cz, nyC, shape, false);
       const woodKeep = this.alpineCover(cx, cy, cz, nyC, shape, true);
       const cutFrom = sc.turfSlopes ? 0.62 : 0.78;
-      const cut = ny < cutFrom && this.field.roadDistance(cx, cz) < 40 ? smoothstep(cutFrom, cutFrom - 0.23, ny) * (0.7 + 0.6 * patch) : 0;
+      let cut = 0;
+      if (sc.greenBanks) {
+        // Only a real wall between two levels of road is rock, by its slope over 8 m and not each
+        // facet's own: rock and grass by turns, triangle by triangle, read as torn ground.
+        if (ny < 0.62 && this.field.roadDistance(cx, cz) < 40) cut = 1.6 * smoothstep(0.52, 0.42, this.wideNy(cx, cz));
+      } else if (ny < cutFrom && this.field.roadDistance(cx, cz) < 40) cut = smoothstep(cutFrom, cutFrom - 0.23, ny) * (0.7 + 0.6 * patch);
       const lose = Math.min(0.95, Math.max(1 - turfKeep, cut)) * open + Math.min(0.95, Math.max(1 - woodKeep, cut * 0.6)) * w[LandCover.forest];
       rocky = lose * (1 - gravel);
       if (rocky > 0) mix(col, bare, rocky, col);
@@ -589,6 +594,14 @@ export class ChunkBuilder {
     // olive-grey. A 50 m noise field against the fraction kept, with a soft edge.
     const tn = clamp(n.fbm(cx / 50 - 9, cz / 50 + 23, 3) * 0.85 + 0.5, 0, 1);
     return 1 - smoothstep(keep - 0.12, keep + 0.12, tn);
+  }
+
+  /** How level the ground is over 8 m (the y of its normal). */
+  private wideNy(x: number, z: number): number {
+    const f = this.field;
+    const gx = (f.heightAt(x + 4, z) - f.heightAt(x - 4, z)) / 8;
+    const gz = (f.heightAt(x, z + 4) - f.heightAt(x, z - 4)) / 8;
+    return 1 / Math.sqrt(1 + gx * gx + gz * gz);
   }
 
   /** 1 below the scenery's `greenTo`, easing to 0 over the 50 m above it. */

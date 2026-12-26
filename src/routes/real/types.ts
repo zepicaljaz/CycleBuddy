@@ -54,6 +54,8 @@ export interface RealClimb {
   pasture?: boolean;
   /** Steep turf stays green up high too (SceneryDef.turfSlopes). */
   turfSlopes?: boolean;
+  /** Steep banks beside the road stay green (SceneryDef.greenBanks). */
+  greenBanks?: boolean;
   /** Unmapped ground from this elevation up is grazed and grows no trees. */
   pastureAbove?: number;
   /** Valley trees are broadleaf. */

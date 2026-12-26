@@ -1263,6 +1263,7 @@
     "treeline": 1850,
     "snowline": 3000,
     "pasture": true,
+    "greenBanks": true,
     "turfSlopes": true,
     "tightVerge": true,
     "railOverDrops": {"woodFrom": 16400},
@@ -1271,8 +1272,11 @@
         {"from": 440, "to": 18950, "side": -1, "note": "no tiered stone walls: natural rock and wooded banks at every point seen in street-level imagery; OpenStreetMap maps one retaining wall on the whole climb"},
         {"from": 440, "to": 18950, "side": 1, "note": "the same"}
       ],
-      "flat": [
-        {"from": 16985, "to": 17075, "side": 1, "slope": 0.02, "reach": 60, "note": "smooth pasture in the region's survey"}
+      "survey": [
+        {"from": 760, "to": 9660, "side": -1, "pitch": 1.05, "note": "no false bank on the valley side and no ditch on the uphill side: the slope is the survey's (first ride, 26 Dec 2026)"},
+        {"from": 760, "to": 9660, "side": 1, "pitch": 1.05, "note": "no false bank on the valley side and no ditch on the uphill side: the slope is the survey's (first ride, 26 Dec 2026)"},
+        {"from": 10130, "to": 18900, "side": -1, "pitch": 1.05, "note": "the same, past the two tunnels"},
+        {"from": 10130, "to": 18900, "side": 1, "pitch": 1.05, "note": "the same, past the two tunnels"}
       ]
     },
     "broadleaf": true,
@@ -1287,7 +1291,7 @@
         "beech"
       ]
     },
-    "crags": {},
+    "crags": {"cutGround": true},
     "roadside": [
       {
         "from": 6380,

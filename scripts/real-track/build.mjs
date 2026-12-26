@@ -74,7 +74,50 @@ const CONFIGS = {
     tailInClimb: true,
     // The mountain near the road from the same survey.
     fine: { km: 1.5, cell: 10, lidar: 'veneto' },
+    reshape: [
+      {
+        // Hairpin 5 (3.42 km): the mapped legs run 6.6 m apart, narrower than the road. Opened to the
+        // 16 m turn the aerial photo shows.
+        from: { lat: 45.8136322, lon: 11.7624495 },
+        via: [
+          { lat: 45.8135353, lon: 11.7622242 },
+          { lat: 45.8134539, lon: 11.7620694 },
+          { lat: 45.8133695, lon: 11.7619176 },
+          { lat: 45.8132918, lon: 11.7617592 },
+          { lat: 45.8132797, lon: 11.7617087 },
+          { lat: 45.8132868, lon: 11.7616562 },
+          { lat: 45.8133112, lon: 11.7616159 },
+          { lat: 45.8133464, lon: 11.7615985 },
+          { lat: 45.8133830, lon: 11.7616087 },
+          { lat: 45.8134111, lon: 11.7616437 },
+          { lat: 45.8134828, lon: 11.7618078 },
+          { lat: 45.8135493, lon: 11.7619770 },
+          { lat: 45.8136211, lon: 11.7621411 },
+        ],
+        to: { lat: 45.8137253, lon: 11.7623297 },
+      },
+      {
+        // The SP 149 junction (18.28 km): two mapped ways meet in one node at 22 degrees. The ride turns
+        // in a 14.5 m half circle on the wide junction, then lies on the SP 149.
+        from: { lat: 45.8686101, lon: 11.8010192 },
+        via: [
+          { lat: 45.8685591, lon: 11.8009030 },
+          { lat: 45.8684989, lon: 11.8008252 },
+          { lat: 45.8684815, lon: 11.8007837 },
+          { lat: 45.8684809, lon: 11.8007353 },
+          { lat: 45.8684972, lon: 11.8006929 },
+          { lat: 45.8685261, lon: 11.8006679 },
+          { lat: 45.8685598, lon: 11.8006670 },
+          { lat: 45.8685894, lon: 11.8006904 },
+          { lat: 45.8686563, lon: 11.8007954 },
+        ],
+        to: { lat: 45.8687376, lon: 11.8009212 },
+      },
+    ],
     minRadius: 0,
+    // Hairpins 1, 2, 3, 4, 6 and 8: mapped 6.9 to 11.1 m apart for a road 7.6 m wide and up to 8 m between
+    // the levels, which left a wall between them (or one road over the other, at 8) and no room for the rock.
+    legGap: { at: [1210, 2020, 2638, 3017, 3868, 4655], min: 12.8 },
     lotMaxDistance: 25,
     lotMaxSpread: 8,
     // The road's own 28 numbered hairpins, counted up from Semonzo.
@@ -1104,6 +1147,52 @@ for (const r of cfg.reshape ?? []) {
   if (!(j > i)) throw new Error('reshape runs from `from` to `to` in riding order');
   const piece = spline([line[i - 10], line[i], ...r.via.map(toXZ), line[j], line[j + 10]]);
   line = [...line.slice(0, i), ...piece, ...line.slice(j)];
+}
+// `legGap`: hairpins whose two legs the map squeezes together (`at`, metres along the road; `min`
+// metres between their centre lines). The legs are eased apart, most where they are closest, over
+// 90 m either side of the bend; the road beyond stays as mapped.
+if (cfg.legGap) {
+  line = resample(line, 1);
+  for (const at of cfg.legGap.at) {
+    const REACH = 90, TURN = 12, first = at - REACH, count = REACH * 2 + 1;
+    let moved = 0;
+    for (let round = 0; round < 80; round++) {
+      const push = Array.from({ length: count }, () => ({ x: 0, z: 0 }));
+      let worst = Infinity;
+      for (let a = 0; a < REACH - TURN; a++) {
+        const p = line[first + a];
+        let q = -1, best = Infinity;
+        for (let b = REACH + TURN; b < count; b++) {
+          const d = Math.hypot(line[first + b].x - p.x, line[first + b].z - p.z);
+          if (d < best) { best = d; q = b; }
+        }
+        worst = Math.min(worst, best);
+        if (best >= cfg.legGap.min) continue;
+        const o = line[first + q], k = (cfg.legGap.min - best) / 2 / (best || 1);
+        push[a] = { x: (p.x - o.x) * k, z: (p.z - o.z) * k };
+        if (Math.hypot(push[q].x, push[q].z) < Math.hypot(push[a].x, push[a].z)) push[q] = { x: -push[a].x, z: -push[a].z };
+      }
+      if (worst >= cfg.legGap.min - 0.1) break;
+      // Eased along the road, so the line stays as smooth as it was, and nothing at the ends.
+      const eased = push.map((_, i) => {
+        let x = 0, z = 0, w = 0;
+        for (let k = -24; k <= 24; k++) {
+          const v = push[i + k];
+          if (!v) continue;
+          const g = Math.exp(-(k * k) / 128);
+          x += v.x * g; z += v.z * g; w += g;
+        }
+        const end = Math.min(1, Math.min(i, count - 1 - i) / 25);
+        return { x: (x / w) * end, z: (z / w) * end };
+      });
+      for (let i = 0; i < count; i++) {
+        const v = eased[i];
+        line[first + i] = { ...line[first + i], x: line[first + i].x + v.x, z: line[first + i].z + v.z };
+      }
+      moved = Math.max(moved, ...eased.map((v) => Math.hypot(v.x, v.z)));
+    }
+    console.log(`legs eased apart at ${at} m (steps of at most ${moved.toFixed(1)} m)`);
+  }
 }
 line = resample(line, 1);
 const cum = [0];
