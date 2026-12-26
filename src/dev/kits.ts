@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { WORLD_KITS } from '../career/kitArt';
+import { LEADER_KITS } from '../career/kitArtLeaders';
 import { MORE_KITS } from '../career/kitArtMore';
 import { facetNormals, KitPens } from '../career/kitPen';
 import { teamById, teamKit } from '../career/teams';
@@ -15,7 +16,7 @@ import { garment, hanger } from './kitGarment';
 import { KitRider } from './kitRider';
 
 // Dev-only page: the drawn kits on a hanger and on the game's rider.
-// /kits.html the 22 World Tour teams, /kits.html?own the player's own.
+// /kits.html the 22 World Tour teams, /kits.html?own the player's own, /kits.html?leaders the leaders' jerseys.
 
 interface Shown {
   id: string;
@@ -25,9 +26,16 @@ interface Shown {
   colors: RiderColors;
   draw(k: KitPens): void;
 }
-const own = new URLSearchParams(location.search).has('own');
+/** The page packed into one file has no address to ask, so it brings its own. */
+const page = new URLSearchParams((window as unknown as { KIT_PAGE?: string }).KIT_PAGE ?? location.search);
+const own = page.has('own');
+const leaders = page.has('leaders');
+/** Helmet and frame that go with each leader's jersey. */
+const LEAD_COLOR: Record<string, string> = { leadyellow: '#f8d714', leadpink: '#ee8b9c', leadred: '#dc1f2b', leadgreen: '#22a84f', leadpolka: '#f5f4f1' };
 const OWN_ART = [...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS, ...CLUB_KITS];
-const KITS: Shown[] = own
+const KITS: Shown[] = leaders
+  ? LEADER_KITS.map((k) => ({ id: k.id, name: k.name, after: k.worn, colors: { ...DEFAULT_COLORS, helmet: LEAD_COLOR[k.id], frame: LEAD_COLOR[k.id], wheels: LEAD_COLOR[k.id] }, draw: k.draw }))
+  : own
   ? PLAYER_KITS.map((k) => ({ id: k.id, name: k.name, after: k.sponsors, colors: wearPlayerKit(DEFAULT_COLORS, k.id), draw: OWN_ART.find((a) => a.id === k.id)!.draw }))
   : [...MORE_KITS, ...WORLD_KITS].map((k) => ({ id: k.team, name: teamById(k.team)!.name, after: k.modelledOn, colors: teamKit(teamById(k.team)!), draw: k.draw }));
 
@@ -203,7 +211,7 @@ function tick(): void {
   if (more) requestAnimationFrame(tick);
 }
 
-if (own) document.title = document.querySelector('h1')!.textContent = 'Your jerseys';
+if (own || leaders) document.title = document.querySelector('h1')!.textContent = own ? 'Your jerseys' : "Leaders' jerseys";
 const wall = $('wall');
 KITS.forEach((kit, i) => {
   const el = document.createElement('button');
@@ -244,7 +252,7 @@ function open(i: number): void {
   shown = (i + KITS.length) % KITS.length;
   const kit = KITS[shown];
   $('name').textContent = kit.name;
-  $('after').textContent = own ? kit.after : `Modelled on ${kit.after}`;
+  $('after').textContent = own || leaders ? kit.after : `Modelled on ${kit.after}`;
   const ref = $<HTMLImageElement>('ref');
   const crop = refs[shown];
   ref.hidden = !crop;
