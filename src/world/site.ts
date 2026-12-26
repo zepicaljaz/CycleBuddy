@@ -1,3 +1,4 @@
+import keptDraws from '../routes/real/keptDraws.json';
 import * as THREE from 'three';
 import type { Route, RouteSample } from '../routes/route';
 import { mulberry32 } from '../util/math';
@@ -62,6 +63,9 @@ function apartBoxes(dx: number, dz: number, c: number, s: number, hd: number, hw
   return false;
 }
 
+/** Per real road: [random numbers drawn, buildings of the town standing] at each `mark`, from before its first fixes. */
+const KEPT_DRAWS = keptDraws as unknown as Record<string, Record<string, number[]>>;
+
 /** Shared state while laying out houses: the route, what is taken, and helpers to put things down. */
 export class Site {
   readonly rng: () => number;
@@ -77,6 +81,12 @@ export class Site {
   private solids: number[] = [];
   private tmp: RouteSample = { x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0 };
   private seed = 1;
+  /** Random numbers drawn so far, and a jump to another place in the same row of them. */
+  private drawn = 0;
+  private readonly jump: (to: number) => void;
+  private readonly kept: Record<string, number[]> | undefined;
+  /** Every `mark` passed, in the form of keptDraws.json. */
+  readonly marks: Record<string, number[]> = {};
   /** Buildings put down so far (houses, garages, churches...). */
   buildings = 0;
   /** Where a drive, lane or path leaves the road: roadside rails stay open there. Metres along the route. */
@@ -88,14 +98,41 @@ export class Site {
     readonly props: Props,
     readonly style: Style,
   ) {
-    this.rng = mulberry32(route.def.seed + 313);
+    let next = mulberry32(route.def.seed + 313);
+    this.rng = () => {
+      this.drawn++;
+      return next();
+    };
+    this.jump = (to) => {
+      this.drawn = to;
+      next = mulberry32(route.def.seed + 313 + Math.imul(to, 0x6d2b79f5));
+    };
+    this.kept = KEPT_DRAWS[route.def.id];
     this.pal = PALETTES[style];
     this.water = route.def.scenery.waterLevel;
+  }
+
+  /**
+   * A place in the building plan. On a road in keptDraws.json the random numbers go on from where they
+   * stood at this place before the road's fixes, so a park, an opened slope or a house set back changes
+   * nothing but itself. Returns how many of its town's buildings stood by then, if the file has it.
+   */
+  mark(key: string, built = 0): number | undefined {
+    this.marks[key] = [this.drawn, built];
+    const was = this.kept?.[key];
+    if (!was) return undefined;
+    this.jump(was[0]);
+    return was[1];
   }
 
   /** True where the road is set to have no building on `side` (SceneryDef.fixes.noBuildings). */
   keptEmpty(s: number, side: number): boolean {
     return !!this.route.def.scenery.fixes?.noBuildings?.some((q) => q.side === side && s >= q.from && s <= q.to);
+  }
+
+  /** How far from the road a real town's houses stand at least on `side` (SceneryDef.fixes.setBack), 0 where nothing is set. */
+  setBack(s: number, side: number): number {
+    return this.route.def.scenery.fixes?.setBack?.find((q) => q.side === side && s >= q.from && s <= q.to)?.front ?? 0;
   }
 
   /**

@@ -814,7 +814,9 @@ const CONFIGS = {
     lidar: { source: 'veneto-it', beyond: 'tinitaly', dev: 8, max: 15 },
     // The mountains from the same survey: a 10 m grid within 3 km of the road (the Marmolada's
     // summits). It stops at the regional border on the pass; TINITALY goes on from there.
-    fine: { km: 3, cell: 10, lidar: ['veneto-it', 'tinitaly'], realHill: true },
+    // `mend`: two false pits in the survey 180 m right of the first bridge, 976 and 993 m in the bed of
+    // the Cordevole at 1,009 m. A river never rises, so they sank it 12 to 17 m all the way through Caprile.
+    fine: { km: 3, cell: 10, lidar: ['veneto-it', 'tinitaly'], realHill: true, mend: [[4330, -630], [4330, -620]] },
     lotMaxDistance: 25,
     lotMaxSpread: 6,
     minRadius: 0,
@@ -1799,6 +1801,12 @@ async function grid(dem, km, cell, lidar) {
     }
     console.log(`grid ${cell} m: ${((got / (w * h)) * 100).toFixed(1)} % from ${Array.isArray(lidar) ? lidar[0] : lidar}`);
     if (own) await fillFrom(lidar[1], own, { x0, z0, cell, w, h, data });
+    // Cells the survey has wrong (`fine.mend`, [x, z] in metres): the mean of the good cells round each.
+    const bad = new Set((cfg.fine?.mend ?? []).map(([x, z]) => Math.round((z - z0) / cell) * w + Math.round((x - x0) / cell)));
+    for (const k of bad) {
+      const round = [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1].map((d) => k + d).filter((q) => !bad.has(q));
+      data[k] = round.reduce((a, q) => a + data[q], 0) / round.length;
+    }
   }
   return { x0, z0, cell, w, h, data };
 }

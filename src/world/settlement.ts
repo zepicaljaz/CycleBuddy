@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { ROUTE_DS, type Route } from '../routes/route';
-import { lerp, smoothstep } from '../util/math';
+import type { RoadSpan } from '../routes/types';
+import { lerp, mulberry32, smoothstep } from '../util/math';
 import { building, type Building, type BuildingKind } from './buildings';
 import { placeChalets } from './chalets';
 import { placement, v3 } from './geometry';
-import { bench, bin, fountain, gardenTree, hedge, picketFence, planter, railFence, roadStrip, roadWall, signPost, streetLamp, trafficPole, UPDATE_RANGE, type Props } from './props';
+import { bench, bin, climbingFrame, fountain, gardenTree, hedge, picketFence, planter, railFence, roadStrip, roadWall, signPost, streetLamp, swings, trafficPole, UPDATE_RANGE, type Props } from './props';
 import type { Junction, TownSpan } from './scenery';
 import { curtain, EDGE, FRONT, Frame, KERB, patch, Site, weighted, type Style, type Weights } from './site';
 import { keepShared } from './materials';
@@ -442,11 +443,13 @@ function nameBoards(site: Site, town: TownSpan): void {
   if (sa === sa) {
     // Behind a set parapet, not through it, its posts down to the falling ground.
     const wall = site.route.def.scenery.fixes?.rails?.some((q) => q.kind === 'stone' && q.side > 0 && sa >= q.from - 2 && sa <= q.to + 2);
-    const lat = EDGE + (wall ? 2.3 : 1.3);
+    // On top of a set retaining wall, not in it.
+    const held = site.route.def.scenery.fixes?.walls?.find((q) => q.side > 0 && sa >= q.from - 2 && sa <= q.to + 2);
+    const lat = EDGE + (held ? 3 : wall ? 2.3 : 1.3);
     const a = site.at(sa, lat);
     const outer = site.at(sa, lat + 1.2);
     const leg = wall ? Math.max(0, site.roadY(sa) - site.ground(outer.x, outer.z)) + 0.2 : 0;
-    board(site, a.x, site.roadY(sa) - leg, a.z, Math.atan2(-a.tx, -a.tz), 2.4, 0.76, mat, 2.4 + leg, 0xf4efe4);
+    board(site, a.x, held ? site.ground(a.x, a.z) : site.roadY(sa) - leg, a.z, Math.atan2(-a.tx, -a.tz), 2.4, 0.76, mat, 2.4 + leg, 0xf4efe4);
   }
   const sb = spot(town.s1, 1, -EDGE - 1.3);
   if (sb === sb) {
@@ -473,7 +476,13 @@ function realFrontage(site: Site, town: TownSpan, sc: number, half: number, rese
   const { rng } = site;
   const kinds = TOWN_KINDS[site.style];
   const top = (s: number) => site.roadY(s) + KERB;
-  for (const [rel, side] of town.real!.front) {
+  const town0 = site;
+  for (const [k, [rel, side]] of town.real!.front.entries()) {
+    town0.mark(`${town.name} front ${k}`);
+    // Set further back (SceneryDef.fixes.setBack): not in the street, its neighbours as they were.
+    const far = town0.setBack(sc + rel, side);
+    site = far ? town0.ghost('fits') : town0;
+    if (far) loneHouse(town0, sc + rel, side as 1 | -1, far);
     const dc = Math.abs(rel) / Math.max(half, 1);
     const kind = weighted(rng(), kinds[dc < 0.45 ? 0 : dc < 0.8 ? 1 : 2]);
     const b = building(kind, Math.floor(rng() * 6));
@@ -494,8 +503,13 @@ function realFrontage(site: Site, town: TownSpan, sc: number, half: number, rese
 /** Houses behind the street front, at their mapped place and distance from the road. */
 function realBackRow(site: Site, town: TownSpan, sc: number, kinds: Weights): void {
   const { rng } = site;
-  for (const [rel, d] of town.real!.back) {
+  const town0 = site;
+  for (const [k, [rel, d]] of town.real!.back.entries()) {
+    town0.mark(`${town.name} back ${k}`);
     const side = d > 0 ? 1 : -1;
+    const far = town0.setBack(sc + rel, side);
+    site = far ? town0.ghost() : town0;
+    if (far) loneHouse(town0, sc + rel, side, Math.max(far, Math.abs(d) - 6));
     const b = building(weighted(rng(), kinds), Math.floor(rng() * 6));
     const front = Math.max(FRONT + 14, Math.abs(d) - (b.front + b.back) / 2);
     for (const n of NUDGE) {
@@ -506,6 +520,18 @@ function realBackRow(site: Site, town: TownSpan, sc: number, kinds: Weights): vo
       }
     }
   }
+}
+
+/**
+ * A house on its own at least `front` metres from the road (SceneryDef.fixes.setBack), as near to that as the
+ * slope lets it stand. It draws its own random numbers, so no other house on the road changes.
+ */
+function loneHouse(site: Site, s: number, side: 1 | -1, front: number): void {
+  const rng = mulberry32(site.route.def.seed + Math.round(s) * 7 + Math.round(front));
+  const own = Object.assign(Object.create(site) as Site, { rng });
+  const b = building(weighted(rng(), YARD_KINDS[site.style]), Math.floor(rng() * 6));
+  const tints = own.tints();
+  for (const back of [0, 6, 12, 20, 30]) for (const n of VILLAGE_NUDGE) if (site.put(b, s + n, side, front + back, { bury: 1.8, minRoad: front - 2, tints })) return;
 }
 
 /**
@@ -539,13 +565,18 @@ function buildRealVillage(site: Site, town: TownSpan): void {
   const place = (s: number, side: 1 | -1, front: number) => {
     left--;
     // A house the real street does not have (SceneryDef.fixes.noBuildings): its neighbours stay as they are.
-    const gone = site.keptEmpty(s, side);
+    const far = site.setBack(s, side);
+    const gone = far > 0 || site.keptEmpty(s, side);
     const own = site;
     if (gone) site = own.ghost(front < EDGE + 16 ? 'fits' : 'no room');
     build(s, side, front);
     if (gone) {
       start -= site.buildings - own.buildings;
       site = own;
+      // Set back instead (SceneryDef.fixes.setBack): the house stands alone, no yard down to the road.
+      const before = site.buildings;
+      if (far) loneHouse(site, s, side, Math.max(far, front));
+      start += site.buildings - before;
     }
   };
   const build = (s: number, side: 1 | -1, front: number) => {
@@ -557,9 +588,18 @@ function buildRealVillage(site: Site, town: TownSpan): void {
     const b = building(weighted(rng(), YARD_KINDS[style]), Math.floor(rng() * 6));
     for (const back of [0, 5]) for (const n of VILLAGE_NUDGE) if (site.put(b, s + n, side, front + back, { bury: 1.8 })) return;
   };
-  for (const [rel, side] of real.front) place(sc + rel, side > 0 ? 1 : -1, EDGE + 6 + rng() * 6);
+  /** Where the plan stands at house `key`: the same as before the road's fixes (Site.mark). */
+  const mark = (key: string) => {
+    const built = site.mark(`${town.name} ${key}`, site.buildings - start);
+    if (built !== undefined) start = site.buildings - built;
+  };
+  for (const [k, [rel, side]] of real.front.entries()) {
+    mark(`front ${k}`);
+    place(sc + rel, side > 0 ? 1 : -1, EDGE + 6 + rng() * 6);
+  }
   const gardens = site.route.def.scenery.backGardens !== false;
-  for (const [rel, d] of real.back) {
+  for (const [k, [rel, d]] of real.back.entries()) {
+    mark(`back ${k}`);
     const front = Math.max(EDGE + 16, Math.abs(d) - 6);
     if (gardens || front < EDGE + 26) {
       place(sc + rel, d > 0 ? 1 : -1, front);
@@ -953,6 +993,73 @@ function villagePark(site: Site, a: number, side: 1 | -1): boolean {
   return true;
 }
 
+/**
+ * A real road's public park (SceneryDef.fixes.parks), from the road back to where the ground falls to the
+ * water: lawn, a gravel walk, big trees, benches, swings and a climbing frame, a wooden rail round it.
+ */
+function publicPark(site: Site, q: RoadSpan): void {
+  const rng = mulberry32(site.route.def.seed + Math.round(q.from) + 31);
+  const { side } = q;
+  const front = EDGE + 2.4;
+  const mid = (q.from + q.to) / 2;
+  const yAt = (s: number, lat: number) => {
+    const p = site.at(s, side * lat);
+    return site.ground(p.x, p.z);
+  };
+  /** The far edge at `s`: a step short of where the bank starts down. */
+  const edge = (s: number) => {
+    let lat = front + 6;
+    while (lat < 40 && yAt(s, lat + 1.5) > site.roadY(s) - 1.1) lat += 0.5;
+    return lat - 1;
+  };
+  const back: number[] = [];
+  for (let s = q.from; s <= q.to; s += 2) back.push(edge(s));
+  const deep = (s: number) => {
+    const k = Math.max(0, Math.min(back.length - 1, Math.round((s - q.from) / 2)));
+    return Math.min(...back.slice(Math.max(0, k - 3), k + 4));
+  };
+  for (let s = q.from; s < q.to; s += 12) site.occupyStrip(s, Math.min(q.to, s + 12), EDGE + 0.6, deep(s + 6) + 1, side, 0.5);
+  const strip = (s0: number, s1: number, lat: (s: number) => number, w: number) =>
+    site.add(patch(Math.ceil((s1 - s0) / 1.5), 2, (u, v) => {
+      const s = s0 + u * (s1 - s0);
+      const l = lat(s) + (v - 0.5) * w;
+      const p = site.at(s, side * l);
+      return v3(p.x, Math.max(site.ground(p.x, p.z), site.field.surfaceHeight(p.x, p.z)) + 0.05, p.z);
+    }), PATH, 'ground', 0.05);
+  // The walk runs the length of the park, and a short one comes in from the road.
+  const walk = (s: number) => front + (deep(s) - front) * 0.62;
+  strip(q.from + 2, q.to - 2, walk, 1.9);
+  site.add(patch(6, 1, (u, v) => {
+    const l = EDGE + u * (walk(mid) - EDGE);
+    const p = site.at(mid + (v - 0.5) * 1.9, side * l);
+    return v3(p.x, Math.max(site.ground(p.x, p.z), site.field.surfaceHeight(p.x, p.z)) + 0.05, p.z);
+  }), PATH, 'ground', 0.05);
+  site.openAt(side, mid - 1.4, mid + 1.4);
+  const spot = (s: number, lat: number, turn = 0, scale = 1) => {
+    const p = site.at(s, side * lat);
+    return placement(p.x, site.ground(p.x, p.z) - 0.02, p.z, site.facing(s, side) + turn, scale);
+  };
+  const play = (s: number) => front + (walk(s) - front) * 0.5;
+  site.props.place(swings(), spot(mid - 16, play(mid - 16)));
+  site.props.place(climbingFrame(), spot(mid - 24, play(mid - 24)));
+  site.props.place(fountain(), spot(mid + 28, walk(mid + 28) - 4, 0, 0.7));
+  for (const d of [-34, -8, 12, 38]) if (Math.abs(d) < mid - q.from - 4) site.props.place(bench(), spot(mid + d, walk(mid + d) + 1.7));
+  // Big broadleaf trees, off the walk and the playground.
+  for (let s = q.from + 5; s < q.to - 4; s += 8 + rng() * 3) {
+    const far = deep(s) - 2;
+    if (walk(s) + 3 < far) site.props.place(gardenTree(Math.floor(rng() * 4)), spot(s, walk(s) + 3 + rng() * Math.max(0, far - walk(s) - 3), rng() * 6, 1.5 + rng() * 0.5));
+    if (Math.abs(s - mid + 20) > 14 && Math.abs(s - mid) > 5 && Math.abs(s - mid - 28) > 6 && rng() < 0.7) site.props.place(gardenTree(Math.floor(rng() * 4)), spot(s + 3, front + 2.5, rng() * 6, 1.3 + rng() * 0.4));
+  }
+  for (const [a, b] of [[q.from, mid - 1.4], [mid + 1.4, q.to]]) site.run(railFence(), 2, site.line(a, b, side * front, 2), false);
+  const pts: THREE.Vector3[] = [];
+  for (let s = q.from; s <= q.to; s += 2) {
+    const p = site.at(s, side * deep(s));
+    pts.push(new THREE.Vector3(p.x, site.ground(p.x, p.z), p.z));
+  }
+  site.run(railFence(), 2, pts, false);
+  for (const e of [q.from, q.to]) site.run(railFence(), 2, site.across(e, side * front, side * deep(e), 2), false);
+}
+
 /** A car park behind the pavement: entrance, two rows of bays, lamps, a sign and cars. */
 export function carPark(site: Site, a: number, side: 1 | -1): boolean {
   const { route, rng } = site;
@@ -1202,11 +1309,14 @@ function buildYards(site: Site, towns: TownSpan[], junctions: Junction[]): void 
 export function buildSettlements(site: Site, towns: TownSpan[], junctions: Junction[], built?: number[], railGaps: Record<number, [number, number][]> = { [-1]: [], [1]: [] }): Signal[] {
   const lights = new Lights();
   const signals: Signal[] = [];
+  for (const park of site.route.def.scenery.fixes?.parks ?? []) publicPark(site, park);
   for (const town of towns) {
     const before = site.buildings;
+    site.mark(town.name);
     buildTown(site, town, junctions, lights, signals, railGaps);
     built?.push(site.buildings - before);
   }
+  site.mark('country');
   placedHouses(site);
   buildYards(site, towns, junctions);
   lights.finish(site.props);

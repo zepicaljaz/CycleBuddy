@@ -174,6 +174,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     signals = buildSettlements(site, towns, junctions, undefined, railways.roadGaps());
     const fields = new Fields(site);
     buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
+    site.mark('after farms');
     // A road walled in by rock has no room to park a motorhome beside it.
     if (!spec || spec.openRoad) placeMotorhomes(site, route.climbs);
     buildWaterfront(site);
@@ -600,6 +601,9 @@ function townSpans(route: Route, named: { section: number; along: number; length
       s0 = Math.max(0, s0 - (s1 - route.length));
       s1 = route.length;
     }
+    // A village set to start further up (SceneryDef.fixes.townFrom): its houses keep their places round the same middle.
+    const from = route.def.scenery.fixes?.townFrom?.[t.name];
+    if (from !== undefined && from > s0 && from < s1) s0 = from;
     return t.real ? { s0, s1, name: t.name, real: t.real, mid: centre } : { s0, s1, name: t.name, ...(t.village ? { village: true } : {}) };
   });
 }
@@ -1040,8 +1044,8 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
         continue;
       }
       const s = i * ROUTE_DS;
-      // (A set parapet guards a village street above a drop: Souin on Hautacam.)
-      const parapet = kind === FENCE_STONE && (mark[i] & SET) !== 0;
+      // (A set barrier stands in a village too: Souin's parapet on Hautacam, the steel rail in Malga Ciapela.)
+      const parapet = (mark[i] & SET) !== 0;
       if ((!parapet && coversTown(towns, s, 18)) || nearJunction(junctions, i, side, configured ? 4 : 5) || nearFinish(route, s) || opened(s, side)) {
         prev = null;
         continue;
@@ -1142,6 +1146,9 @@ function buildCrowds(route: Route, junctions: Junction[], field: TerrainField): 
       for (let d = 1.5; d < chute; d += 1.8) {
         const idx = Math.floor(route.wrap(climb.end - d) / ROUTE_DS) % route.count;
         if (nearJunction(junctions, idx, side, 1)) continue;
+        // A set retaining wall stands there (Fedaia's low wall up to the pass).
+        const at = idx * ROUTE_DS;
+        if (route.def.scenery.fixes?.walls?.some((q) => q.side === side && at >= q.from - 2 && at <= q.to + 2)) continue;
         const p = placeOnRoute(route, idx, side * (ROAD_HALF_WIDTH + 0.95));
         // Open where the ride comes back onto its own road (Fedaia's loop joins below the summit).
         if (field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.3) continue;

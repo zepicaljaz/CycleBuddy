@@ -1714,14 +1714,60 @@
     "note": "steel guard rail where the ground falls away; seen at every such spot checked on street-level images, the stretches between are assumed"
    }
   ],
+  "crags": {
+   "openRoad": true,
+   "gates": [
+    {"from": 2794, "to": 2906, "side": 1, "height": 5, "gap": 1.6, "taper": true, "ends": 14, "note": "rock beside the road (first ride, 26 Dec 2026)"}
+   ]
+  },
   "fixes": {
+   "parks": [
+    {"from": 112, "to": 220, "side": -1, "note": "Caprile's park and playground between the road and the Cordevole (OpenStreetMap, street-level images)"}
+   ],
+   "setBack": [
+    {"from": 0, "to": 378, "side": -1, "front": 74, "note": "the houses stand across the river: no plot or drive over the water"},
+    {"from": 1640, "to": 1846, "side": 1, "front": 22, "note": "Rocca Pietore's houses stand up the slope behind the wall"}
+   ],
+   "noBuildings": [
+    {"from": 3100, "to": 3500, "side": -1, "note": "open valley side: the village starts at 3.5 km"},
+    {"from": 3100, "to": 3500, "side": 1, "note": "the same"},
+    {"from": 7700, "to": 8000, "side": 1, "note": "no farm or mill on the real road"},
+    {"from": 7700, "to": 8000, "side": -1, "note": "no farm or mill on the real road"}
+   ],
+   "townFrom": {"Col di Rocca": 3500},
+   "openSides": [
+    {"from": 1640, "to": 1826, "side": 1, "note": "the slope above the wall, not the village's level ground"},
+    {"from": 3100, "to": 3500, "side": -1, "note": "the drop to the valley floor"}
+   ],
    "noWalls": [
-    {
-     "from": 13340,
-     "to": 13620,
-     "side": 1,
-     "note": "only a low white wall on the real road, street-level images"
-    }
+    {"from": 13340, "to": 13620, "side": 1, "note": "only a low white wall on the real road, street-level images"}
+   ],
+   "walls": [
+    {"from": 1170, "to": 1640, "side": 1, "height": 3.6, "stone": "grey", "note": "tall rough stone wall (street-level images, Aug 2025)"},
+    {"from": 1640, "to": 1830, "side": 1, "height": 1.6, "stone": "grey", "note": "low wall under the grass bank (street-level images)"},
+    {"from": 6430, "to": 6480, "side": -1, "height": 2.2, "stone": "grey", "note": "rough grey stone wall (street-level images)"},
+    {"from": 13360, "to": 13970, "side": 1, "height": 1.4, "stone": "limestone", "note": "low white stone wall to the pass (street-level images)"}
+   ],
+   "survey": [
+    {"from": 1168, "to": 1640, "side": 1, "bank": 3.6, "pitch": 1.05, "note": "the slope behind the tall wall"},
+    {"from": 1640, "to": 1826, "side": 1, "bank": 1.6, "pitch": 1.05, "note": "the bank behind the low wall"},
+    {"from": 2770, "to": 2800, "side": 1, "pitch": 1.05, "note": "up to the rock"},
+    {"from": 2800, "to": 2900, "side": 1, "start": 4, "pitch": 1.05, "note": "behind the rock"},
+    {"from": 2900, "to": 2930, "side": 1, "pitch": 1.05, "note": "past the rock"},
+    {"from": 3110, "to": 3490, "side": -1, "note": "falls from the road's edge to the valley floor"},
+    {"from": 6428, "to": 6482, "side": -1, "bank": 2.2, "note": "the bank behind the wall"},
+    {"from": 13358, "to": 13972, "side": 1, "bank": 1.4, "pitch": 1.05, "note": "the meadow behind the wall"}
+   ],
+   "rails": [
+    {"from": 1168, "to": 1832, "side": 1, "kind": "none", "note": "the wall stands there"},
+    {"from": 3110, "to": 3490, "side": -1, "kind": "metal", "note": "steel rail above the drop (street-level images)"},
+    {"from": 6426, "to": 6484, "side": -1, "kind": "none", "note": "the wall stands there"},
+    {"from": 8700, "to": 8770, "side": -1, "kind": "metal", "note": "first ride, 26 Dec 2026"},
+    {"from": 8700, "to": 8770, "side": 1, "kind": "metal", "note": "first ride, 26 Dec 2026"},
+    {"from": 10100, "to": 11140, "side": -1, "kind": "metal", "note": "first ride, 26 Dec 2026"},
+    {"from": 12800, "to": 13240, "side": -1, "kind": "metal", "note": "first ride, 26 Dec 2026"},
+    {"from": 12800, "to": 13240, "side": 1, "kind": "metal", "note": "first ride, 26 Dec 2026"},
+    {"from": 13356, "to": 13974, "side": 1, "kind": "none", "note": "the wall stands there"}
    ]
   },
   "turfSlopes": true,

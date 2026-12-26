@@ -9,6 +9,8 @@ import { ROAD_HALF_WIDTH, ROOF, crossSplit, type TerrainField } from './terrainF
  * portal wall's top (ROOF + 1 in roadWorks), so the rock over the portal meets the wall.
  */
 const MOUTH_TOP = ROOF + 0.4;
+/** ...and, where a bridge ends at the portal, below this depth under the road: the gorge's side. */
+const MOUTH_SILL = 0.6;
 
 export interface ChunkRequest {
   id: number;
@@ -839,7 +841,7 @@ export class ChunkBuilder {
       }
       return false;
     };
-    // Clip a triangle to y >= top and push what is left (0, 1 or 2 triangles, same winding).
+    // Clip a triangle to y >= top (`up` -1: to y <= top) and push what is left (0, 1 or 2 triangles, same winding).
     let clipping = false;
     const poly: number[] = [];
     const clipAbove = (
@@ -847,13 +849,13 @@ export class ChunkBuilder {
       bx: number, by: number, bz: number,
       cx: number, cy: number, cz: number,
       top: number, aoV: number, jitter: number,
-      col: RGB | null = null,
+      col: RGB | null = null, up = 1,
     ) => {
       poly.length = 0;
       const vs = [ax, ay, az, bx, by, bz, cx, cy, cz];
       for (let k = 0; k < 3; k++) {
         const p = k * 3, q = ((k + 1) % 3) * 3;
-        const pIn = vs[p + 1] >= top, qIn = vs[q + 1] >= top;
+        const pIn = (vs[p + 1] - top) * up >= 0, qIn = (vs[q + 1] - top) * up >= 0;
         if (pIn) poly.push(vs[p], vs[p + 1], vs[p + 2]);
         if (pIn !== qIn) {
           const t = (top - vs[p + 1]) / (vs[q + 1] - vs[p + 1]);
@@ -885,6 +887,8 @@ export class ChunkBuilder {
           // A triangle at a tunnel's mouth would cut across the bore: keep only its part above
           // the portal wall's top, so the rock face over the portal has no hole in it.
           clipAbove(ax, ay, az, bx, by, bz, cx, cy, cz, road + MOUTH_TOP, aoV, jitter, col);
+          // Where a bridge ends at the portal the same triangles are the gorge's side: that part stays, under the deck.
+          if (field.mouthOverGorge(ax + x0, az + z0)) clipAbove(ax, ay, az, bx, by, bz, cx, cy, cz, road - MOUTH_SILL, aoV, jitter, col, -1);
           return;
         }
       }

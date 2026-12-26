@@ -29,7 +29,7 @@ const FS = 'node:fs';
 const fs = await import(/* @vite-ignore */ FS);
 const TOWN_FILES = import.meta.glob('../routes/real/towns/*.json', { eager: true, import: 'default' }) as Record<
   string,
-  { towns: { name: string; fromM: number; toM: number; osm: { all: number; houses: number; front: number }; front: unknown[]; back: unknown[]; fewer?: boolean }[] }
+  { towns: { name: string; fromM: number; toM: number; osm: { all: number; houses: number; front: number }; front: [number, number][]; back: [number, number][]; fewer?: boolean }[] }
 >;
 const ROADS = Object.keys(TOWN_FILES).map((p) => p.slice(p.lastIndexOf('/') + 1, -'.json'.length)).sort();
 // Real routes (list A) have their towns here too; they load like the loops.
@@ -111,14 +111,18 @@ describe('real towns from OpenStreetMap', () => {
         expect(town, real.name).toBeDefined();
         expect(town.real, real.name).toBeDefined();
         // The street is the real one: as long as the mapped houses reach (at least 60 m).
-        expect(town.s1 - town.s0, real.name).toBeCloseTo(Math.max(60, real.toM - real.fromM), -1);
+        // (`fixes.townFrom`, asked for after a ride: from there on, with the houses mapped from there on.)
+        const start = route.def.scenery.fixes?.townFrom?.[real.name] ?? real.fromM;
+        expect(town.s1 - town.s0, real.name).toBeCloseTo(Math.max(60, real.toM - start), -1);
+        const listed = [...real.front, ...real.back].map(([rel]) => rel + (real.fromM + real.toM) / 2);
+        const past = start === real.fromM ? 1 : listed.filter((m) => m >= start).length / listed.length;
         const i = towns.indexOf(town);
         // A town with every house at its outline (chalets.ts) is held to that list, in its own test below.
         if (route.def.track?.places?.chalets?.some((t) => t.town === real.name)) return;
         // No more buildings than OpenStreetMap maps there (garages count), and most of its houses stand.
-        expect(after[i], real.name).toBeLessThanOrEqual(Math.max(real.osm.all * 1.25, real.osm.all + (MAX_EXTRA[real.name] ?? 6)));
+        expect(after[i], real.name).toBeLessThanOrEqual(Math.max(real.osm.all * past * 1.25, real.osm.all * past + (MAX_EXTRA[real.name] ?? 6)));
         // (A town thinned out after a ride, `FEWER` in buildings.mjs: most of the houses left on its list.)
-        const asked = real.fewer ? real.front.length + real.back.length : real.osm.houses;
+        const asked = real.fewer ? real.front.length + real.back.length : real.osm.houses * past;
         expect(after[i], real.name).toBeGreaterThanOrEqual(Math.floor(asked * (MIN_SHARE[real.name] ?? 0.4)));
         if (real.fewer) expect(after[i], real.name).toBeLessThan(real.osm.houses * 0.6);
         rows.push(`| ${real.name} (${id}) | ${real.osm.all} | ${real.osm.houses} | ${before[k] ?? '–'} | ${after[i]} | ${real.osm.front < REAL_VILLAGE ? 'village' : 'town'} |`);

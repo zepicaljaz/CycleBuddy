@@ -99,10 +99,16 @@ export interface SurveySpan extends RoadSpan {
 export interface RoadFixes {
   /** No stone retaining wall: the bank is left a slope. */
   noWalls?: RoadSpan[];
-  /** This barrier and no other: a wooden rail, a steel or aluminium guardrail, a stone parapet, the low stone blocks, or none at all. It stands in a village too when it is a parapet. */
+  /** This barrier and no other: a wooden rail, a steel or aluminium guardrail, a stone parapet, the low stone blocks, or none at all. It stands in a village too. */
   rails?: (RoadSpan & { kind: 'wood' | 'metal' | 'stone' | 'blocks' | 'none' })[];
   /** No house, farm or mill there; every other building on the road stays as it was. */
   noBuildings?: RoadSpan[];
+  /** Houses of a real town stand alone there, at least `front` metres from the road (past a river, behind a wall): no plot, drive or hedge down to it. Every other building stays as it was. */
+  setBack?: (RoadSpan & { front: number })[];
+  /** A real town starts only at this metre: its name, how far up. Its houses before that go with `noBuildings`. */
+  townFrom?: Record<string, number>;
+  /** A public park between the road and the water or slope behind it: lawn, big trees, a walk, a playground, a wooden rail. */
+  parks?: RoadSpan[];
   /** No names or cheers painted on the road there. */
   noPaint?: RoadSpan[];
   /** No numbered hairpin plate there. */

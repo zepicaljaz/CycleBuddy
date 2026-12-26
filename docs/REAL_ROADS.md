@@ -486,6 +486,34 @@ Built with `node scripts/real-track/build.mjs fedaia`. Same rules as Vršič, wi
 - `turfSlopes` (as on Monte Grappa) keeps the steep mapped meadows green, and `closedTurf` keeps the
   generated rock knolls 150 m above the treeline: they made the green slopes under the pass grey.
 - Left out, on a slope in the survey: five car parks (listed in `data/osm/fedaia-places.json`).
+- **After the first ride (26 Dec 2026)**, in `climbs.json`, tested in `world/fedaia.test.ts` (street
+  images checked for each):
+  - Start: Caprile's park between the road and the Cordevole, 112-220 m left (`fixes.parks`). Up to
+    378 m the houses on that side stand across the river, alone (`fixes.setBack`): their plots and drives
+    ran over the water to the road.
+  - The river: two false cells in the survey (976 and 993 m, 180 m right of the first bridge) had sunk
+    it 12-17 m all through Caprile, since a river never rises. `fine.mend` in the build config gives such
+    cells the mean of their neighbours.
+  - Stone walls (`fixes.walls`) with the survey's slope behind them (`fixes.survey` with `bank`): right
+    1.17-1.83 km (3.6 m, then 1.6 m under Rocca Pietore, whose houses on that side stand up the slope),
+    left 6.43-6.48 km, right 13.36-13.97 km. No crowd rails where a set wall stands.
+  - Rock right 2.80-2.90 km (`crags.gates`, `openRoad`). A `survey` stretch behind rock needs the same
+    `pitch` as the stretches it meets: `pitch` is averaged along the road, and one without it lay flat.
+  - Col di Rocca starts at 3.5 km (`fixes.townFrom`, its houses before that in `noBuildings`); the left
+    side falls away from 3.1 km (`openSides`, `survey`) behind a steel rail.
+  - The tunnel at 7.06 km: a bridge runs straight into it, so no sample of the approach lay between the
+    two, `findPortals` found no portal and the ground stood across the opening. The portal is now also
+    where a bridge meets a tunnel; the gorge's side under the deck stays (`mouthOverGorge`).
+  - No farm and mill at 7.89 km. Steel rails at 8.70-8.77 (both), 10.10-11.14 (left), 12.80-13.24 (both).
+  - Every other house is the one that stood there on the ride: `routes/real/keptDraws.json`, below.
+
+**`keptDraws.json`: a road's houses stay the same when its fixes change.** Towns, yards and farms draw
+from one row of random numbers, so a park, a slope or a house moved early on changed every house after
+it, all the way up. `Site.mark(name)` names a place in the building plan (each town, each mapped house,
+the country houses, the farms). For a road in this file the numbers go on from where they stood at that
+place before its fixes. To add a road: run `buildScenery` on the version that was ridden, before any
+edit, and save `site.marks` under the route's id. If its towns are mapped again
+(`buildings.mjs --fetch`), take the road out or record it anew.
 
 ## Col du Galibier from Valloire
 

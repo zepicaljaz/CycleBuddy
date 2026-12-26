@@ -47,6 +47,7 @@ export function buildFarms(home: Site, towns: TownSpan[], junctions: Junction[],
   const treeline = route.def.scenery.treeline;
   const tractors = route.def.scenery.tractors !== false;
   let next = 1400;
+  home.mark('farms');
   let farms = 0;
   while (next < route.length - 1200 && farms < 5) {
     const idx = Math.floor(next / ROUTE_DS);

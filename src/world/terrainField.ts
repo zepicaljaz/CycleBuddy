@@ -93,6 +93,8 @@ export function crossSplit(gx: number, gz: number, h00: number, h10: number, h01
 /** The hole the ground mesh leaves at a portal, metres in front of it and behind it. */
 const MOUTH_OUT = 0.35;
 const MOUTH_IN = 6;
+/** The same in front of a portal a bridge ends at: the gorge's side climbs to the rock over it there. */
+const MOUTH_BRIDGE = 1.4;
 /** The rock over one tunnel, or the slope over one gallery, on its own line (TerrainField.overStructure). */
 interface Mass {
   gallery: boolean;
@@ -2818,7 +2820,7 @@ export class TerrainField {
     return h;
   }
 
-  /** Portals of the tunnels: the samples where the depth into a tunnel crosses zero. */
+  /** Portals of the tunnels: where the depth into a tunnel crosses zero, or a bridge ends and the tunnel starts. */
   private findPortals(): Float32Array {
     const out: number[] = [];
     const work = this.work;
@@ -2826,9 +2828,14 @@ export class TerrainField {
     if (!work || !depth) return new Float32Array(0);
     for (let i = 0; i < this.n; i++) {
       const j = (i + 1) % this.n;
-      if (work[i] !== W_TUNNEL || work[j] !== W_TUNNEL) continue;
-      if ((depth[i] <= 0) === (depth[j] <= 0)) continue;
-      const t = depth[i] / (depth[i] - depth[j]);
+      // A bridge straight into a tunnel (Fedaia, 7.06 km): the samples go from one structure to the
+      // other with no approach between, each deep in its own, and the portal is where they meet.
+      const met = (work[i] === W_BRIDGE && work[j] === W_TUNNEL) || (work[i] === W_TUNNEL && work[j] === W_BRIDGE);
+      if (!met) {
+        if (work[i] !== W_TUNNEL || work[j] !== W_TUNNEL) continue;
+        if ((depth[i] <= 0) === (depth[j] <= 0)) continue;
+      }
+      const t = met ? depth[i] / (depth[i] + depth[j] || 1) : depth[i] / (depth[i] - depth[j]);
       const x = this.rx[i] + (this.rx[j] - this.rx[i]) * t;
       const z = this.rz[i] + (this.rz[j] - this.rz[i]) * t;
       // The way back down passes the same portal: keep one.
@@ -2905,9 +2912,34 @@ export class TerrainField {
     }
     if (!near) return NaN;
     const n = this.nearestRoad(x, z);
-    if (!n || n.d > BORE_HALF + 0.7 || this.work![n.i] !== W_TUNNEL) return NaN;
+    if (!n || n.d > BORE_HALF + 0.7) return NaN;
+    if (this.work![n.i] === W_BRIDGE) return this.bridgeMouth(n.i, x, z) ? n.elev : NaN;
+    if (this.work![n.i] !== W_TUNNEL) return NaN;
     const depth = this.depthAt(n.i, x, z);
     return depth > -MOUTH_OUT && depth < MOUTH_IN ? n.elev : NaN;
+  }
+
+  /** True on the last metres of a bridge that ends at a tunnel's portal (Fedaia's, over the gorge at 7.06 km). */
+  private bridgeMouth(i: number, x: number, z: number): boolean {
+    for (const j of [i - 1, i + 1]) {
+      if (j < 0 || j >= this.n || this.work![j] !== W_TUNNEL) continue;
+      const dx = this.rx[j] - this.rx[i], dz = this.rz[j] - this.rz[i];
+      const step = Math.hypot(dx, dz) || 1;
+      const left = step - ((x - this.rx[i]) * dx + (z - this.rz[i]) * dz) / step;
+      if (this.workDepth![j] - left > -MOUTH_BRIDGE) return true;
+    }
+    return false;
+  }
+
+  /** True where a mouth's ground has a gorge under it: what lies below the bridge's deck stays. */
+  mouthOverGorge(x: number, z: number): boolean {
+    for (let k = 0; k < this.portals.length; k += 2) {
+      if (Math.hypot(this.portals[k] - x, this.portals[k + 1] - z) >= 12) continue;
+      const n = this.nearestRoad(this.portals[k], this.portals[k + 1]);
+      if (!n) continue;
+      for (const i of [n.i - 2, n.i - 1, n.i, n.i + 1, n.i + 2]) if (this.work![i] === W_BRIDGE) return true;
+    }
+    return false;
   }
 
   /**
