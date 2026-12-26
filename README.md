@@ -56,6 +56,7 @@ npm start               # production server (after a build)
 | `/kits.html` | The 22 drawn World Tour kits, on a hanger and on the game's rider |
 | `/kits.html?own` | The player's own eighteen drawn jerseys, the same way |
 | `/preview.html?scene=kits` | The team kits as the game draws them, from the baked images: `&team=hive` one team, `&lod=1` or `2` the far models, `&own` the player's own jerseys |
+| `/preview.html?scene=stand` | The seated ride and the ride out of the saddle side by side, with buttons for the view and the speed |
 | `/preview.html?scene=riders` | Models up close (riders, bikes, cars, buildings…) |
 | `/preview.html?scene=world&route=alpine&s=800` | A whole world with a small group at road position `s` (metres). `window.preview.goto(s)` moves it |
 | `/preview.html?scene=road&id=vrsic-kranjska-gora&km=4.5&look=left` | A fixed camera on a real road (High preset, pixel ratio 1, noon, no traffic): `look` = ahead, back, left, right, up-slope, down-slope; `h` camera height (1.7 m), `off` metres right of the centre, `pitch` degrees, `t` time of day. Sets `window.__viewReady` when the terrain is complete |
@@ -206,7 +207,7 @@ cyclebuddy/
 | `terrain.ts`, `terrainChunk.ts`, `terrainWorker.ts`, `terrainField.ts` | Terrain tiles built in workers with levels of detail and trees; the height field (with real elevation and land cover for real roads; colour and props from the cover map, see `docs/REAL_ROADS.md` → Land cover at runtime, tests in `terrainCover.test.ts`) |
 | `scenery.ts` | Roadside: towns, fences (culled per 500 m cell), race crowd (culled per 400 m cell), finish, signs, climb arches (`planArches`, both directions) |
 | `climbs.ts` | Climb furniture: km bornes, hairpin numbers, stone walls, graffiti, on climbs and their reverse sides |
-| `riders.ts`, `riderBody.ts`, `riderHips.ts`, `riderArms.ts`, `riderTorso.ts`, `bikes.ts` | Instanced riders with three levels of detail; body and bike; the skinned shorts and thighs (one piece, bent at the hips in the vertex shader); sleeves grown out of the jersey and each bare arm one piece to the fingertips; the torso the jersey is lofted from, as a distance field to blend into |
+| `riders.ts`, `riderBody.ts`, `riderHips.ts`, `riderArms.ts`, `riderTorso.ts`, `riderStand.ts`, `bikes.ts` | Instanced riders with three levels of detail; riding out of the saddle (`riderStand.ts`, preview only so far); body and bike; the skinned shorts and thighs (one piece, bent at the hips in the vertex shader); sleeves grown out of the jersey and each bare arm one piece to the fingertips; the torso the jersey is lofted from, as a distance field to blend into |
 | `kitAtlas.ts`, `riderCloth.ts`, `kitTextures.ts` | The drawn World Tour kits and the player's own jerseys on the riders: the cloth's panels, the jersey and shorts that wear them, and the images on the GPU |
 | `riderHead.ts` | The rider's head: face, ears, hair, vented helmet with straps and cradle, wraparound glasses (fit checked by `riderHead.test.ts`) |
 | `riderPick.ts` | Which rider is under the mouse, found on screen without raycasting |
@@ -259,7 +260,7 @@ cyclebuddy/
 | `site/` | Public homepage, sign-in, training-plans page |
 | `audio/sound.ts` | Wind, freewheel, crowds, music (from `assets/audio/`) |
 | `assets/` | Music, real-road terrain grids, tree, rock, landmark, desert rock, vine, crop, farm-building, pylon and wind turbine models (`models/`, built by `scripts/blender/`), the drawn team kits and the player's own jerseys (`kits/`, `kits/own/`, built by `scripts/kits/bake.mjs`) |
-| `dev/` | The `preview.html` model and world viewer (`entry.ts` picks the scene; `preview.ts` models, `previewWorld.ts` a world with riders, `previewRoad.ts` a fixed camera on a real road for screenshots), and the `kits.html` kit viewer (`kits.ts`, `kitGarment.ts` the empty jersey and shorts, `kitRider.ts` the game's rider wearing a kit). Dev only: not in the game build |
+| `dev/` | The `preview.html` model and world viewer (`entry.ts` picks the scene; `preview.ts` models, `standScene.ts` seated and out of the saddle side by side, `previewWorld.ts` a world with riders, `previewRoad.ts` a fixed camera on a real road for screenshots), and the `kits.html` kit viewer (`kits.ts`, `kitGarment.ts` the empty jersey and shorts, `kitRider.ts` the game's rider wearing a kit). Dev only: not in the game build |
 | `util/` | Seeded random numbers, noise, rolling windows |
 | `types/` | Type declarations: the build stamp |
 
