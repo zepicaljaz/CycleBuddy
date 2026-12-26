@@ -31,6 +31,12 @@ export const HERO_CLIMB = 'giau-selva';
  * 2.7 times as wide as it is high, made with `/?hero-still=` (home.ts, loadWorld).
  */
 export const HERO_STILL_WIDTHS = [1900, 2800, 3780];
+/**
+ * The jerseys on the hero's riders (game/playerKits.ts), in the order they come up the road; the first
+ * four are on it in the still. Eight that differ from far off and are small files (0.8 MB together):
+ * the riders are a few pixels high.
+ */
+export const HERO_JERSEYS = ['aero', 'melon', 'koi', 'sunset', 'strada', 'coastal', 'metro', 'roast'];
 
 export function homeMain(): string {
   return [intro(hero() + numbers()), modes(), climbsSection(), routesSection(), career(), training(), setup(), pricing(), faq(), finalCall(), newsletter()].join('');

@@ -80,10 +80,10 @@ export function settleLook(colors: RiderColors): RiderColors {
   return { ...look, jersey, jerseyAccent, shorts, kit: DEFAULT_KIT.id };
 }
 
-/** Another rider out on the road: one of the same jerseys, on any bike. */
-export function strangerLook(rng: () => number): RiderColors {
+/** Another rider out on the road: one of the same jerseys (any, or the one given), on any bike. */
+export function strangerLook(rng: () => number, jersey?: PlayerKit): RiderColors {
   const pick = <T>(list: readonly T[]): T => list[Math.floor(rng() * list.length)];
-  const kit = pick(PLAYER_KITS);
+  const kit = jersey ?? pick(PLAYER_KITS);
   return { ...kit.outfit, kit: kit.id, bike: pick(BRAND_IDS), wheelBrand: pick(BRAND_IDS), skin: pick(SKINS) };
 }
 

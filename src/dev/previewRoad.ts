@@ -7,7 +7,7 @@ import { loadRouteTerrain } from '../routes/real/terrain';
 import { loadRealObjects } from '../routes/real/objects';
 import type { TimeOfDay } from '../world/atmosphere';
 import { QUALITY } from '../world/graphics';
-import { TEAMS, teamColors } from '../ai/names';
+import { strangerLook } from '../game/playerKits';
 import { mulberry32 } from '../util/math';
 import { preloadPropAssets } from '../world/propAssets';
 import type { RiderPose } from '../world/riders';
@@ -76,11 +76,11 @@ world.setTrafficEnabled(false);
 world.resize();
 const buildMs = performance.now() - t0;
 
-// Riders on the road for the homepage pictures, in team kits, mid pedal stroke.
+// Riders on the road for pictures, in the drawn jerseys of a Free ride, mid pedal stroke.
 const riderPoses: RiderPose[] = [];
 if (riderKm.length) {
   const rng = mulberry32(2026);
-  world.setRiderColors(riderKm.map(() => teamColors(TEAMS[Math.floor(rng() * TEAMS.length)], rng)));
+  world.setRiderColors(riderKm.map(() => strangerLook(rng)));
   riderKm.forEach((rk, i) => {
     const pose: RiderPose = { x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0, crank: 0, wheel: 0, effort: 0.6, visible: true };
     world.poseAt(route.wrap(rk * 1000), i % 2 ? -0.5 : 0.45, pose);

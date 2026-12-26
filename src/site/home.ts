@@ -1,8 +1,8 @@
 import { BRAND_LOGO_URL, brandLogo } from '../brand';
 import { mulberry32 } from '../util/math';
-import type { RiderColors, RiderPose } from '../world/riders';
+import type { RiderPose } from '../world/riders';
 import { authConfig, currentUser, joinNewsletter, signIn, signInWithGoogle, signOut, signUp, type AccountUser, type AuthConfig } from './auth';
-import { climbDetail, homeMain, HERO_CLIMB, HERO_STILL_WIDTHS, routeDetail, seasonStripHtml, TICK } from './homePage';
+import { climbDetail, homeMain, HERO_CLIMB, HERO_JERSEYS, HERO_STILL_WIDTHS, routeDetail, seasonStripHtml, TICK } from './homePage';
 import { LEGAL_PAGES, legalMain, type LegalPage } from './legal';
 import { BUSINESS } from './offer';
 import { pricingMain } from './pricingPage';
@@ -865,7 +865,7 @@ const HERO_FADE_S = 1.6;
  * still whenever the world's look or the hero's camera changes.
  */
 async function loadWorld(canvas: HTMLCanvasElement, stillTo: string | null = null, buildWhen: Promise<unknown> = Promise.resolve()): Promise<void> {
-  const [{ World }, { getRoute }, { ensureTrack, realClimbRoute }, { REAL_CLIMB_MAP }, { loadRouteTerrain }, { loadRealObjects }, { preloadPropAssets }, { TEAMS, teamColors }, { BRAND_IDS }] = await Promise.all([
+  const [{ World }, { getRoute }, { ensureTrack, realClimbRoute }, { REAL_CLIMB_MAP }, { loadRouteTerrain }, { loadRealObjects }, { preloadPropAssets }, { playerKitById, strangerLook }, { loadKits }] = await Promise.all([
     import('../world/world'),
     import('../routes/route'),
     import('../routes/real/build'),
@@ -873,14 +873,14 @@ async function loadWorld(canvas: HTMLCanvasElement, stillTo: string | null = nul
     import('../routes/real/terrain'),
     import('../routes/real/objects'),
     import('../world/propAssets'),
-    import('../ai/names'),
-    import('../world/bikes'),
+    import('../game/playerKits'),
+    import('../world/kitTextures'),
   ]);
   const climb = REAL_CLIMB_MAP.get(HERO_CLIMB);
   if (!climb) return;
   await ensureTrack(climb.id);
   const route = getRoute(realClimbRoute(climb));
-  await Promise.all([loadRouteTerrain(route), preloadPropAssets(), loadRealObjects(route)]);
+  await Promise.all([loadRouteTerrain(route), preloadPropAssets(), loadRealObjects(route), loadKits(HERO_JERSEYS)]);
   // Everything is loaded; building it holds the page (see startSite).
   await buildWhen;
   const anchor = route.wrap(HERO_KM * 1000);
@@ -900,17 +900,11 @@ async function loadWorld(canvas: HTMLCanvasElement, stillTo: string | null = nul
   };
   frame(0);
   const rng = mulberry32(5505);
-  const pool = 12;
   // Riders are born just below the frame and dropped above the bends it looks at.
   const bornAt = anchor - 45;
   const hideAt = route.wrap(HERO_LOOK_KM * 1000 + 260);
-  const dress = (): RiderColors => {
-    const team = TEAMS[Math.floor(rng() * TEAMS.length)];
-    const colors = teamColors(team, rng);
-    if (rng() < 0.6) colors.wheelBrand = BRAND_IDS[Math.floor(rng() * BRAND_IDS.length)];
-    return colors;
-  };
-  const kits = Array.from({ length: pool }, dress);
+  // Everybody keeps their jersey for the whole visit: a new one would come in over plain colours, in view.
+  const kits = Array.from({ length: 12 }, (_, i) => strangerLook(rng, playerKitById(HERO_JERSEYS[i % HERO_JERSEYS.length])));
   world.setRiderColors(kits);
   world.resize();
   const poses: RiderPose[] = kits.map(() => ({ ...blankPose() }));
@@ -931,7 +925,6 @@ async function loadWorld(canvas: HTMLCanvasElement, stillTo: string | null = nul
       slot.lat = lane + (k - (count - 1) / 2) * (0.7 + rng() * 0.3);
       slot.s = lead - k * (2.6 + rng() * 1.6);
       slot.phase = rng() * Math.PI * 2;
-      world.riders.setRiderColors(i, dress());
     }
   };
   const open = (i: number, s: number, lat: number) => {

@@ -7,8 +7,9 @@ import { REAL_CLIMBS } from '../src/routes/real/data';
 import { realRouteIds } from '../src/routes/real/loops';
 import { RACES } from '../src/career/calendar';
 import { TEAMS } from '../src/career/teams';
+import { playerKitById } from '../src/game/playerKits';
 import { careerMain } from '../src/site/careerPage';
-import { HERO_STILL_WIDTHS, homeMain } from '../src/site/homePage';
+import { HERO_JERSEYS, HERO_STILL_WIDTHS, homeMain } from '../src/site/homePage';
 import { logoOutline, LOGO_OUTLINE } from '../src/site/logoOutline';
 import { LEGAL_PAGES } from '../src/site/legal';
 import { FREE_CLIMBS, PLAN_FEATURES, PRICE_NOTES } from '../src/site/offer';
@@ -103,6 +104,11 @@ describe('hero still', () => {
       expect(existsSync(path.join(root, `public/site/hero-giau-${w}.webp`)), String(w)).toBe(true);
       expect(html).toContain(`/site/hero-giau-${w}.webp ${w}w`);
     }
+  });
+
+  it('its riders wear jerseys the game has, each once', () => {
+    expect(new Set(HERO_JERSEYS).size).toBe(HERO_JERSEYS.length);
+    for (const id of HERO_JERSEYS) expect(playerKitById(id), id).toBeDefined();
   });
 
   it('the climbs list shows every climb the same way, with no Free tag', () => {
