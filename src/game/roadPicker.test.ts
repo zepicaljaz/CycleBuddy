@@ -128,6 +128,12 @@ describe('road picker, the chosen road', () => {
     expect(roadDetailHtml({ ...base, kind: 'lap', route: loop }, 600, 200)).toContain('<td><b>12:34</b></td>');
   });
 
+  it('offers the other way round on a lap only, never on a real climb', () => {
+    const base = { id: 'x', name: 'X', where: 'X', line: 'X', lengthM: 1, gainM: 1, controls: '<input data-reverse>' };
+    expect(roadDetailHtml({ ...base, kind: 'lap', route: loop }, 600, 200)).toContain('data-reverse');
+    expect(roadDetailHtml({ ...base, kind: 'climb', route: giau, climb: giau.climbs[0] }, 600, 200)).not.toContain('data-reverse');
+  });
+
   it('splits a long list of climbs in two, so it needs no scrolling', async () => {
     await ensureLoop('wall-lanes');
     const base = { id: 'x', kind: 'lap' as const, name: 'X', where: 'X', line: 'X', lengthM: 1, gainM: 1 };

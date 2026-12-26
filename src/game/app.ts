@@ -1251,7 +1251,8 @@ export class App {
       const seconds = climb ? estimateTime(route, climb.start, climb.end, ftp, weightKg, 0.72, height) : estimateLap(route, ftp, weightKg, 0.72, reverse, height);
       detail.estimate.time = formatDuration(seconds);
     }
-    detail.controls = `<label class="rd-reverse"><input type="checkbox" data-reverse ${reverse ? 'checked' : ''} /> Ride in reverse</label>`;
+    // A real climb is ridden up: no other way round to choose.
+    if (detail.kind === 'lap') detail.controls = `<label class="rd-reverse"><input type="checkbox" data-reverse ${reverse ? 'checked' : ''} /> Ride in reverse</label>`;
     detail.note = `Time estimated at 72% of your FTP (${Math.round(ftp * 0.72)} W).`;
     return detail;
   }

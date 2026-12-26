@@ -45,7 +45,7 @@ the metres ridden up either kind of climb, across the start line too.
 
 ## Where it shows
 
-- **Free ride, Ride in reverse:** the session times the reverse sides (`climbTrackersBack`);
+- **Free ride, Ride in reverse** (loops and Real routes; Real climbs have no such option)**:** the session times the reverse sides (`climbTrackersBack`);
   turning around (R) drops an open timing and switches to the other direction's climbs. The climb
   banner, the top bar, the ride profile, the route card's profile and climb list, and the start
   points (Below / Top of) all use the reverse sides.

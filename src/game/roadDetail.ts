@@ -43,7 +43,7 @@ export interface RoadDetail {
   picture?: string;
   /** What the figures and the estimate mean, text. */
   note?: string;
-  /** Controls, HTML ("Ride in reverse"). */
+  /** Controls on a lap, HTML ("Ride in reverse"); a climb has none. */
   controls?: string;
 }
 
@@ -147,7 +147,7 @@ export function roadDetailHtml(d: RoadDetail, w: number, h: number): string {
         <div class="rp-body">${shape ? outlineSvg(shape.outline, 'road-outline', `${d.name} from above`) : WAITING}</div>
       </figure>
       <div class="rd-under">
-        ${d.kind === 'lap' ? `<div class="rd-row">${KEY}${d.controls ?? ''}${note}</div>${climbsBlock(d)}` : `<div class="rd-row">${KEY}${note}</div><div class="rd-row">${yours}${d.controls ?? ''}${credits}</div>`}
+        ${d.kind === 'lap' ? `<div class="rd-row">${KEY}${d.controls ?? ''}${note}</div>${climbsBlock(d)}` : `<div class="rd-row">${KEY}${note}</div><div class="rd-row">${yours}${credits}</div>`}
       </div>
     </div>`;
 }
