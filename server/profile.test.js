@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PLAYER_KITS } from '../src/game/playerKits';
+import { BRAND_IDS } from '../src/world/bikes';
 import { DEFAULT_COLORS } from '../src/world/riders';
 import { cleanProfile, mergeProfiles } from './profile.js';
 
@@ -10,9 +11,6 @@ function body(over = {}) {
     ftp: 230,
     difficulty: 50,
     colors: { ...DEFAULT_COLORS, bike: 'corsano', wheelBrand: 'nordvik' },
-    coins: 12,
-    ownedFrames: ['montvar', 'corsano'],
-    ownedWheels: ['montvar', 'nordvik'],
     graphics: 'high',
     timeOfDay: 'golden',
     camera: 'chase',
@@ -23,13 +21,15 @@ function body(over = {}) {
 }
 
 describe('account profile record', () => {
-  it('keeps coins and the equipped kit', () => {
-    const saved = cleanProfile(body());
-    expect(saved.coins).toBe(12);
-    expect(saved.colors.bike).toBe('corsano');
-    expect(saved.colors.wheelBrand).toBe('nordvik');
-    expect(saved.ownedFrames).toEqual(['montvar', 'corsano']);
+  it('keeps the bike, the wheels and the text on the frame', () => {
+    const saved = cleanProfile(body({ colors: { ...body().colors, frameText: '#ABCDEF' } }));
+    expect(saved.colors).toMatchObject({ bike: 'corsano', wheelBrand: 'nordvik', frameText: '#abcdef' });
     expect(saved.name).toBe('Aljaz');
+    for (const frameText of [undefined, null, 'red', '#12345']) expect(cleanProfile(body({ colors: { ...body().colors, frameText } })).colors).not.toHaveProperty('frameText');
+  });
+
+  it('lets every rider have every bike', () => {
+    for (const bike of BRAND_IDS) expect(cleanProfile(body({ colors: { ...DEFAULT_COLORS, bike, wheelBrand: bike } })).colors).toMatchObject({ bike, wheelBrand: bike });
   });
 
   it('keeps every drawn jersey the game has, and drops an unknown one', () => {
@@ -37,7 +37,7 @@ describe('account profile record', () => {
     for (const { id } of PLAYER_KITS) expect(wearing(id).kit).toBe(id);
     expect(wearing('hive')).not.toHaveProperty('kit');
     expect(wearing(undefined)).not.toHaveProperty('kit');
-    expect(mergeProfiles(cleanProfile(body()), body({ coins: 20, colors: { ...body().colors, kit: 'koi' } })).colors.kit).toBe('koi');
+    expect(mergeProfiles(cleanProfile(body()), body({ updatedAt: '2026-04-02T00:00:00.000Z', colors: { ...body().colors, kit: 'koi' } })).colors.kit).toBe('koi');
   });
 
   it('keeps an optional height and stores a missing or impossible one as unset', () => {
@@ -56,12 +56,9 @@ describe('account profile record', () => {
 
   it('rejects a profile that is not a rider record', () => {
     expect(cleanProfile(null)).toBeNull();
-    expect(cleanProfile(body({ coins: -1 }))).toBeNull();
-    expect(cleanProfile(body({ coins: 1.5 }))).toBeNull();
     expect(cleanProfile(body({ weightKg: 10 }))).toBeNull();
     expect(cleanProfile(body({ graphics: 'cinematic' }))).toBeNull();
     expect(cleanProfile(body({ colors: { ...DEFAULT_COLORS, bike: 'made-up' } }))).toBeNull();
-    expect(cleanProfile(body({ ownedFrames: 'montvar' }))).toBeNull();
     expect(cleanProfile(body({ map: 'satellite' }))).toBeNull();
   });
 
@@ -69,57 +66,44 @@ describe('account profile record', () => {
     expect(cleanProfile(body({ map: 'wide' })).map).toBe('wide');
   });
 
-  it('keeps saved Coins when a new computer sends the starter kit', () => {
-    const saved = mergeProfiles(
-      body({ coins: 25, ownedFrames: ['montvar', 'zentra'], ownedWheels: ['montvar'], colors: { ...DEFAULT_COLORS, bike: 'zentra', wheelBrand: 'montvar' } }),
-      body({ coins: 0, ownedFrames: ['montvar'], ownedWheels: ['montvar'], colors: { ...DEFAULT_COLORS }, updatedAt: '2026-08-01T00:00:00.000Z' }),
-    );
-    expect(saved.coins).toBe(25);
-    expect(saved.colors.bike).toBe('zentra');
-    expect(saved.ownedFrames).toContain('zentra');
+  it('has no Coins, but leaves what an account had from them as it was', () => {
+    expect(Object.keys(cleanProfile(body({ coins: 12, ownedFrames: ['montvar'] })))).not.toEqual(expect.arrayContaining(['coins']));
+    const old = { ...body(), coins: 25, ownedFrames: ['montvar', 'zentra'], ownedWheels: ['montvar'] };
+    // A newer save, and one that loses to what is stored.
+    for (const updatedAt of ['2026-08-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z']) {
+      const saved = mergeProfiles(old, body({ ftp: 240, updatedAt, coins: 0, ownedFrames: ['montvar'] }));
+      expect(saved).toMatchObject({ coins: 25, ownedFrames: ['montvar', 'zentra'], ownedWheels: ['montvar'], colors: { bike: 'corsano' } });
+    }
+    expect(mergeProfiles(null, body({ coins: 3 }))).not.toHaveProperty('coins');
   });
 
   it('keeps the saved weight and FTP when a new computer sends the starter rider', () => {
     const saved = mergeProfiles(
-      body({ weightKg: 56, ftp: 200, coins: 35, ownedWheels: ['montvar', 'nordvik'] }),
+      body({ weightKg: 56, ftp: 200 }),
       body({
         weightKg: 72,
         ftp: 230,
-        coins: 0,
-        ownedFrames: ['montvar'],
-        ownedWheels: ['montvar'],
         colors: { ...DEFAULT_COLORS },
         updatedAt: '2026-08-01T00:00:00.000Z',
       }),
     );
     expect(saved.weightKg).toBe(56);
     expect(saved.ftp).toBe(200);
-    expect(saved.coins).toBe(35);
+    expect(saved.colors.bike).toBe('corsano');
+    // The other way round, the real rider replaces a starter saved later.
+    const real = body({ weightKg: 56, ftp: 200 });
+    expect(mergeProfiles(body({ colors: { ...DEFAULT_COLORS }, updatedAt: '2026-08-01T00:00:00.000Z' }), real).weightKg).toBe(56);
+    // One number changed to the starter's is a change like any other.
+    expect(mergeProfiles(body({ ftp: 225, colors: { ...DEFAULT_COLORS } }), body({ colors: { ...DEFAULT_COLORS }, updatedAt: '2026-08-01T00:00:00.000Z' })).ftp).toBe(230);
   });
 
   it('stores a newer weight and FTP from Settings', () => {
     const saved = mergeProfiles(
-      body({ weightKg: 56, ftp: 200, coins: 35 }),
-      body({ weightKg: 58, ftp: 210, coins: 35, updatedAt: '2026-08-01T00:00:00.000Z' }),
+      body({ weightKg: 56, ftp: 200 }),
+      body({ weightKg: 58, ftp: 210, updatedAt: '2026-08-01T00:00:00.000Z' }),
     );
     expect(saved.weightKg).toBe(58);
     expect(saved.ftp).toBe(210);
-  });
-
-  it('keeps bikes bought on either computer', () => {
-    const saved = mergeProfiles(
-      body({ ownedFrames: ['montvar', 'corsano'], ownedWheels: ['montvar'], coins: 10 }),
-      body({ ownedFrames: ['montvar'], ownedWheels: ['montvar', 'nordvik'], colors: { ...DEFAULT_COLORS }, coins: 10, updatedAt: '2026-05-01T00:00:00.000Z' }),
-    );
-    expect(saved.ownedFrames).toContain('corsano');
-    expect(saved.ownedWheels).toContain('nordvik');
-  });
-
-  it('does not equip a brand the rider does not own', () => {
-    const saved = cleanProfile(body({ colors: { ...DEFAULT_COLORS, bike: 'zentra', wheelBrand: 'zentra' } }));
-    expect(saved.colors.bike).toBe('montvar');
-    expect(saved.colors.wheelBrand).toBe('montvar');
-    expect(saved.ownedFrames).toContain('montvar');
   });
 });
 

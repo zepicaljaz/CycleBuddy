@@ -19,9 +19,11 @@ export interface RiderColors {
   kit?: string;
   /** Mountains jersey dots. Absent on every other kit. */
   polka?: string;
+  /** The brand's name on the frame. Unset: a colour that reads on the frame. */
+  frameText?: string;
   /** Frame brand. Cosmetic only. */
   bike: BikeBrand;
-  /** Wheel brand. Cosmetic only, and bought separately from the frame. Defaults to the frame. */
+  /** Wheel brand. Cosmetic only, chosen apart from the frame. Defaults to the frame. */
   wheelBrand?: BikeBrand;
 }
 
@@ -104,7 +106,7 @@ function lookFor(rc: RiderColors): Look {
       crank: c(spec.crank),
       kit: new THREE.Color(Math.max(0, layer), 0, 0),
     },
-    decal: c(decalColor(rc.frame, rc.jerseyAccent)),
+    decal: c(rc.frameText ?? decalColor(rc.frame, rc.jerseyAccent)),
   };
 }
 

@@ -21,12 +21,12 @@ import type { RouteProfile } from '../analytics/shape';
 import type { ClimbEffort, Profile, RideCamera, RideSample, RideSummary, StorageProvider } from '../storage/types';
 import { formatDuration, uuid } from '../util/math';
 import { ATMOSPHERES, type TimeOfDay } from '../world/atmosphere';
-import { BRANDS, type BikeBrand } from '../world/bikes';
+import type { BikeBrand } from '../world/bikes';
 import { fetchAccountProfile, mergeAccountProfile, pushAccountProfile, riderRecordKey } from './accountProfile';
-import { coinWord, coinsForDistance, settleEquipment, shopCost, takeFromShop, wheelLabel, type ShopKind } from './coins';
+import { garageHtml, paintOf, type BikePart, type PaintKey } from './garageView';
 import { Graphics, QUALITY, type GraphicsQuality } from '../world/graphics';
-import { KIT_IDS, loadKits } from '../world/kitTextures';
-import { jerseyNote, paintColors, playerKitPicture, playerKitsHtml, takeOffPlayerKit, wearPlayerKit } from './playerKits';
+import { KIT_IDS, loadKits, OWN_KIT_IDS } from '../world/kitTextures';
+import { DEFAULT_KIT, jerseyNote, playerKitPicture, settleLook, wearPlayerKit } from './playerKits';
 import { DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/riders';
 import type { RoadWriting } from '../world/climbs';
 import { CAMERA_LABEL, RIDE_CAMERAS, World, type CameraMode } from '../world/world';
@@ -205,26 +205,6 @@ function fold(value: string): string {
   return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 }
 
-const COLOR_FIELDS: { key: keyof RiderColors; label: string }[] = [
-  { key: 'jersey', label: 'Jersey' },
-  { key: 'jerseyAccent', label: 'Jersey stripe' },
-  { key: 'shorts', label: 'Shorts' },
-  { key: 'helmet', label: 'Helmet' },
-  { key: 'frame', label: 'Bike frame' },
-  { key: 'wheels', label: 'Wheels' },
-  { key: 'shoes', label: 'Shoes' },
-  { key: 'skin', label: 'Skin tone' },
-];
-
-const KIT_PRESETS: { name: string; colors: Partial<RiderColors> }[] = [
-  { name: 'Teal classic', colors: { jersey: '#1fa39a', jerseyAccent: '#ffffff', shorts: '#1b1f27', helmet: '#f4f4f4', frame: '#e2412e', shoes: '#f4f4f4' } },
-  { name: 'Polka climber', colors: { jersey: '#ffffff', jerseyAccent: '#d0021b', shorts: '#1b1f27', helmet: '#d0021b', frame: '#ffffff', shoes: '#ffffff' } },
-  { name: 'Yellow leader', colors: { jersey: '#ffd200', jerseyAccent: '#1b1f27', shorts: '#1b1f27', helmet: '#ffd200', frame: '#1b1f27', shoes: '#1b1f27' } },
-  { name: 'Slovenia', colors: { jersey: '#ffffff', jerseyAccent: '#005ce6', shorts: '#d40000', helmet: '#005ce6', frame: '#ffffff', shoes: '#ffffff' } },
-  { name: 'Stealth', colors: { jersey: '#24262b', jerseyAccent: '#ff5f1f', shorts: '#16171a', helmet: '#24262b', frame: '#24262b', wheels: '#16171a', shoes: '#24262b' } },
-  { name: 'Pink panther', colors: { jersey: '#ff6fae', jerseyAccent: '#1b1f27', shorts: '#1b1f27', helmet: '#ffffff', frame: '#ff6fae', shoes: '#ffffff' } },
-];
-
 /** A saved look that is still the old Falcora starter kit has not chosen a bike. */
 function withCurrentDefaultBike(profile: Profile, saved: Profile | null): Profile {
   if (saved?.colors?.bike !== 'falcora') return profile;
@@ -241,10 +221,7 @@ function defaultProfile(): Profile {
     weightKg: 72,
     ftp: 230,
     difficulty: 50,
-    colors: { ...DEFAULT_COLORS },
-    coins: 0,
-    ownedFrames: ['montvar'],
-    ownedWheels: ['montvar'],
+    colors: wearPlayerKit(DEFAULT_COLORS, DEFAULT_KIT.id),
     // New installs start on Medium (laptops run hot on High); saved profiles keep their own choice.
     graphics: 'medium',
     timeOfDay: 'golden',
@@ -368,11 +345,8 @@ export class App {
   private careerSeason: SeasonUpdate | null = null;
   private careerListening = false;
   private garagePose: RiderPose = { x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0, crank: 0, wheel: 0, effort: 0, visible: true };
-  /** The look from before a drawn jersey went on, for taking it off again. */
-  private plainLook: RiderColors | null = null;
-  /** Part the rider is looking at in Equipment. It is not owned until they buy it. */
-  private shopFocus: { kind: ShopKind; id: BikeBrand } | null = null;
-  private shopPreview: { frame: BikeBrand | null; wheels: BikeBrand | null } = { frame: null, wheels: null };
+  /** The part of the bike changed last in Bike and kit: the screen says what it is. */
+  private pickedPart: BikePart | null = null;
   private loading = false;
   /** Hill climb screen: set up a race, or look back at the ones ridden. */
   private raceTab: 'new' | 'history' = 'new';
@@ -984,9 +958,8 @@ export class App {
       this.panel.innerHTML = '';
       return;
     }
-    if (this.screen !== 'garage' && this.shopFocus) {
-      this.shopFocus = null;
-      this.shopPreview = { frame: null, wheels: null };
+    if (this.screen !== 'garage') {
+      this.pickedPart = null;
       this.world?.setRiderColors([this.profile.colors]);
     }
     if (this.world) this.world.cameraMode = this.screen === 'garage' ? 'garage' : 'flyover';
@@ -2244,80 +2217,13 @@ export class App {
 
   // ---- Garage
 
-  private shownColors(): RiderColors {
-    const colors = this.profile.colors;
-    return {
-      ...colors,
-      bike: this.shopPreview.frame ?? colors.bike,
-      wheelBrand: this.shopPreview.wheels ?? colors.wheelBrand ?? colors.bike,
-    };
-  }
-
   private paintBike() {
-    this.world?.setRiderColors([this.shownColors()]);
-  }
-
-  private shopRows(kind: ShopKind): string {
-    const p = this.profile;
-    const equipped = kind === 'frame' ? p.colors.bike : (p.colors.wheelBrand ?? p.colors.bike);
-    const owned = new Set(kind === 'frame' ? p.ownedFrames : p.ownedWheels);
-    return BRANDS.map((b) => {
-      const mine = owned.has(b.id);
-      const on = equipped === b.id;
-      const looking = this.shopFocus?.kind === kind && this.shopFocus.id === b.id;
-      const status = on ? 'Equipped' : mine ? 'Owned' : `${shopCost(kind, b.id)} Coins`;
-      const detail = kind === 'frame' ? b.model : wheelLabel(b);
-      return `<button type="button" class="shop-row${looking ? ' previewing' : ''}${mine ? '' : ' locked'}" data-shop="${kind}" data-id="${b.id}"><b style="font:${b.font.replace(/\d+px/, '18px')};letter-spacing:${(b.spacing / 48).toFixed(2)}px">${esc(b.name)}</b><span>${esc(detail)}</span><em>${status}</em></button>`;
-    }).join('');
-  }
-
-  private shopShowcase(): string {
-    const focus = this.shopFocus;
-    if (!focus) return `<div class="shop-showcase" id="shop-showcase" hidden></div><div class="shop-actions"><button class="btn primary" id="save-garage" type="button">Save look</button></div>`;
-    const brand = BRANDS.find((b) => b.id === focus.id)!;
-    const owned = (focus.kind === 'frame' ? this.profile.ownedFrames : this.profile.ownedWheels).includes(focus.id);
-    const equipped = focus.kind === 'frame'
-      ? this.profile.colors.bike === focus.id
-      : (this.profile.colors.wheelBrand ?? this.profile.colors.bike) === focus.id;
-    const cost = shopCost(focus.kind, focus.id);
-    const part = focus.kind === 'frame' ? 'frame' : 'wheels';
-    let copy = focus.kind === 'frame' ? `${brand.model}. ${brand.blurb}` : `${wheelLabel(brand)}. These wheels fit any frame.`;
-    let action = '';
-    if (!owned && this.profile.coins >= cost) action = `<button class="btn primary" id="shop-buy" type="button">Buy</button>`;
-    else if (!owned) copy += ` You need ${coinWord(cost - this.profile.coins)} more.`;
-    else if (!equipped) action = `<button class="btn primary" id="shop-equip" type="button">Equip</button>`;
-    return `
-      <div class="shop-showcase" id="shop-showcase">
-        <b>${esc(brand.name)} ${part}</b>
-        <span class="muted small">${esc(copy)}</span>
-      </div>
-      <div class="shop-actions">${action}<button class="btn ${action ? '' : 'primary'}" id="save-garage" type="button">Save look</button></div>`;
+    this.world?.setRiderColors([this.profile.colors]);
   }
 
   private viewGarage(): string {
-    const c = this.profile.colors;
     return `
-      ${this.header('Equipment', 'Make the rider yours. Changes show live on the bike.')}
-      <div class="panel-body">
-        <h3>Jerseys</h3>
-        ${playerKitsHtml(c.kit)}
-        <div class="coin-balance"><b>${this.profile.coins}</b><span>Coins</span></div>
-        <p class="muted small">One Coin for every full kilometre. Choose a frame or a wheelset to see it on the bike. Buy confirms before the Coins are spent.</p>
-        <h3>Frame</h3>
-        <div class="shop-list">${this.shopRows('frame')}</div>
-        <h3>Wheels</h3>
-        <div class="shop-list">${this.shopRows('wheels')}</div>
-        <h3>Colours</h3>
-        <div class="color-grid">
-          ${COLOR_FIELDS.map((f) => `<label class="color-field"><span>${f.label}</span><input type="color" data-color="${f.key}" value="${c[f.key]}" /></label>`).join('')}
-        </div>
-        <h3>Kit presets</h3>
-        <div class="presets">
-          ${KIT_PRESETS.map((k, i) => `<button class="preset" data-preset="${i}"><span style="background:${k.colors.jersey}"></span><span style="background:${k.colors.jerseyAccent}"></span><span style="background:${k.colors.frame}"></span>${esc(k.name)}</button>`).join('')}
-          <button class="preset" data-preset="random">Random</button>
-        </div>
-      </div>
-      <div class="panel-foot stack">${this.shopShowcase()}</div>`;
+      ${this.header('Equipment', 'Make the rider yours. Changes show live on the bike.')}${garageHtml(this.profile.colors, this.pickedPart)}`;
   }
 
   private refreshGarage() {
@@ -2333,8 +2239,8 @@ export class App {
   private syncLook() {
     const colors = this.profile.colors;
     $$<HTMLInputElement>('[data-color]', this.panel).forEach((input) => {
-      const value = colors[input.dataset.color as keyof RiderColors];
-      if (typeof value === 'string' && input.value !== value) input.value = value;
+      const value = paintOf(colors, input.dataset.color as PaintKey);
+      if (input.value !== value) input.value = value;
     });
     $$('[data-jersey]', this.panel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.jersey === colors.kit)));
     $('#jersey-note', this.panel).textContent = jerseyNote(colors.kit);
@@ -2343,7 +2249,7 @@ export class App {
   private bindGarage() {
     $$<HTMLInputElement>('[data-color]', this.panel).forEach((input) =>
       input.addEventListener('input', () => {
-        this.profile.colors = paintColors(this.profile.colors, { [input.dataset.color!]: input.value });
+        this.profile.colors = { ...this.profile.colors, [input.dataset.color as PaintKey]: input.value };
         this.paintBike();
         this.syncLook();
       }),
@@ -2351,99 +2257,35 @@ export class App {
     $$('[data-jersey]', this.panel).forEach((b) =>
       b.addEventListener('click', () => {
         const id = b.dataset.jersey!;
-        const now = this.profile.colors;
-        if (!now.kit) this.plainLook = now;
-        const off = now.kit === id;
-        this.profile.colors = off ? takeOffPlayerKit(now, this.plainLook) : wearPlayerKit(now, id);
+        this.profile.colors = wearPlayerKit(this.profile.colors, id);
         this.syncLook();
-        if (off) this.paintBike();
         // The old jersey stays on until the new one can be drawn. A ride that started meanwhile has its own riders.
-        else void loadKits([id]).then(() => {
+        void loadKits([id]).then(() => {
           if (this.profile.colors.kit === id && !this.session) this.paintBike();
         });
       }),
     );
-    $$('[data-shop]', this.panel).forEach((b) =>
+    $$('[data-part]', this.panel).forEach((b) =>
       b.addEventListener('click', () => {
-        const kind = b.dataset.shop as ShopKind;
+        const part = b.dataset.part as BikePart;
         const id = b.dataset.id as BikeBrand;
-        this.shopFocus = { kind, id };
-        if (kind === 'frame') this.shopPreview.frame = id;
-        else this.shopPreview.wheels = id;
+        // Wheels nobody chose follow the frame, so name them before the frame changes.
+        const { bike, wheelBrand = bike } = this.profile.colors;
+        this.profile.colors = { ...this.profile.colors, ...(part === 'frame' ? { bike: id, wheelBrand } : { wheelBrand: id }) };
+        this.pickedPart = part;
         this.refreshGarage();
       }),
     );
-    const equip = this.panel.querySelector<HTMLButtonElement>('#shop-equip');
-    equip?.addEventListener('click', () => {
-      const focus = this.shopFocus;
-      if (!focus) return;
-      const result = takeFromShop(this.profile, focus.kind, focus.id);
-      if (!result.ok) return;
-      this.profile = result.profile;
-      if (focus.kind === 'frame') this.shopPreview.frame = null;
-      else this.shopPreview.wheels = null;
-      void this.saveProfile();
-      this.refreshGarage();
+    $('#random-colors', this.panel).addEventListener('click', () => {
+      const rnd = () => `#${Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0')}`;
+      const { frameText: _, ...look } = this.profile.colors;
+      this.profile.colors = { ...look, helmet: rnd(), frame: rnd(), shoes: rnd() };
+      this.paintBike();
+      this.syncLook();
     });
-    const buy = this.panel.querySelector<HTMLButtonElement>('#shop-buy');
-    buy?.addEventListener('click', () => this.askToBuy());
-    $$('[data-preset]', this.panel).forEach((b) =>
-      b.addEventListener('click', () => {
-        const id = b.dataset.preset!;
-        if (id === 'random') {
-          const rnd = () => `#${Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0')}`;
-          this.profile.colors = paintColors(this.profile.colors, { jersey: rnd(), jerseyAccent: rnd(), shorts: '#1b1f27', helmet: rnd(), frame: rnd(), shoes: rnd() });
-        } else {
-          this.profile.colors = paintColors(this.profile.colors, KIT_PRESETS[Number(id)].colors);
-        }
-        this.paintBike();
-        this.syncLook();
-      }),
-    );
     $('#save-garage', this.panel).addEventListener('click', async () => {
       await this.saveProfile();
       toast('Your look has been saved.', 'success');
-    });
-  }
-
-  /** Ask before spending Coins. The bike is already showing this part. */
-  private askToBuy() {
-    const focus = this.shopFocus;
-    if (!focus) return;
-    const brand = BRANDS.find((b) => b.id === focus.id);
-    if (!brand) return;
-    const cost = shopCost(focus.kind, focus.id);
-    const noun = focus.kind === 'frame' ? 'frame' : 'wheels';
-    const part = focus.kind === 'frame' ? 'this frame' : 'these wheels';
-    this.overlay.innerHTML = `
-      <div class="modal glass">
-        <h2>Buy ${esc(brand.name)}?</h2>
-        <p>Are you sure you want to buy ${part} for <b>${coinWord(cost)}</b>?</p>
-        <div class="modal-actions">
-          <button class="btn ghost" id="buy-cancel" type="button">Cancel</button>
-          <button class="btn primary" id="buy-confirm" type="button">Buy</button>
-        </div>
-      </div>`;
-    this.syncOverlayPointer();
-    this.bindOverlayButton('#buy-cancel', () => {
-      this.overlay.innerHTML = '';
-      this.syncOverlayPointer();
-    });
-    this.bindOverlayButton('#buy-confirm', () => {
-      const result = takeFromShop(this.profile, focus.kind, focus.id);
-      this.overlay.innerHTML = '';
-      this.syncOverlayPointer();
-      if (!result.ok) {
-        toast(`You need ${coinWord(result.need)} more.`, 'info');
-        this.refreshGarage();
-        return;
-      }
-      this.profile = result.profile;
-      if (focus.kind === 'frame') this.shopPreview.frame = null;
-      else this.shopPreview.wheels = null;
-      void this.saveProfile();
-      toast(`You bought the ${brand.name} ${noun}.`, 'success');
-      this.refreshGarage();
     });
   }
 
@@ -3046,13 +2888,7 @@ export class App {
   private async checkRecovery() {
     const snap = await this.storage.getActiveRide();
     if (!snap || snap.samples.length < 60) {
-      if (snap) {
-        const distanceM = snap.samples.at(-1)?.distance ?? snap.summary.distanceM;
-        // Clear first: a reload between the two must not pay the same ride twice.
-        await this.storage.clearActiveRide();
-        const earned = await this.grantCoins(distanceM);
-        if (earned > 0) toast(`That ride was not saved. You earned ${coinWord(earned)}.`, 'info');
-      }
+      if (snap) await this.storage.clearActiveRide();
       return;
     }
     this.overlay.innerHTML = `
@@ -3065,11 +2901,8 @@ export class App {
         </div>
       </div>`;
     $('#r-discard', this.overlay).addEventListener('click', async () => {
-      const distanceM = snap.samples.at(-1)?.distance ?? snap.summary.distanceM;
       await this.storage.clearActiveRide();
-      const earned = await this.grantCoins(distanceM);
       this.overlay.innerHTML = '';
-      if (earned > 0) toast(`Ride discarded. You earned ${coinWord(earned)}.`, 'success');
     });
     $('#r-save', this.overlay).addEventListener('click', async () => {
       const s = snap.summary;
@@ -3083,9 +2916,8 @@ export class App {
         console.error(err);
       }
       await this.storage.clearActiveRide();
-      const earned = await this.grantCoins(summary.distanceM);
       this.overlay.innerHTML = '';
-      toast(earned > 0 ? `Ride recovered and saved. You earned ${coinWord(earned)}.` : 'Ride recovered and saved.', 'success');
+      toast('Ride recovered and saved.', 'success');
     });
   }
 
@@ -3096,7 +2928,7 @@ export class App {
     await this.publishProfile();
   }
 
-  /** Send the local profile, then keep whatever the account decided was the fuller garage. */
+  /** Send the local profile, then keep whatever the account decided was the latest. */
   private async publishProfile(): Promise<void> {
     const stored = await pushAccountProfile(this.profile);
     if (!stored) return;
@@ -3110,9 +2942,9 @@ export class App {
   }
 
   /**
-   * Coins and the equipped kit live on the account.
-   * A computer that already has them uploads. A new computer downloads.
-   * A fresh default does not replace a garage that is already saved.
+   * The rider and the look live on the account.
+   * A computer with a later save uploads it. A new computer downloads.
+   * A fresh default does not replace a rider that is already saved.
    */
   private async syncAccountProfile(hadLocal: boolean): Promise<boolean> {
     const remote = await fetchAccountProfile();
@@ -3126,19 +2958,17 @@ export class App {
     return remote.profile != null;
   }
 
-  /** Merge a stored profile. A save from before Coins keeps the bike it already used. */
+  /** Merge a stored profile. A look from before the drawn jerseys gets the first one. */
   private profileFromSave(saved: Profile | null): Profile {
-    if (!saved) return settleEquipment(defaultProfile());
+    if (!saved) return defaultProfile();
     const merged = { ...defaultProfile(), ...saved, colors: { ...DEFAULT_COLORS, ...saved.colors } };
     // A save without a quality was drawn at the old default, High; keep it there.
     if (!saved.graphics) merged.graphics = 'high';
-    if (!Array.isArray(saved.ownedFrames)) delete (merged as Partial<Profile>).ownedFrames;
-    if (!Array.isArray(saved.ownedWheels)) delete (merged as Partial<Profile>).ownedWheels;
-    if (typeof saved.coins !== 'number') delete (merged as Partial<Profile>).coins;
     if (!saved.colors?.wheelBrand) delete merged.colors.wheelBrand;
     if (!RIDE_CAMERAS.includes(merged.camera)) merged.camera = 'chase';
     if (merged.map !== 'ahead' && merged.map !== 'wide' && merged.map !== 'loop') merged.map = 'ahead';
-    return settleEquipment(withCurrentDefaultBike(merged as Profile, saved));
+    const profile = withCurrentDefaultBike(merged, saved);
+    return { ...profile, colors: settleLook(profile.colors) };
   }
 
   /** Brake while B is held or the Brake row is pressed, and only during a ride. */
@@ -3280,8 +3110,8 @@ export class App {
             side: !launch && climb?.reverse ? climb : undefined,
           }
         : undefined;
-      // Team kits come in with the road, so nobody changes jersey at the start.
-      if (mode === 'race') void loadKits(launch ? [launch.playerColors.kit, ...launch.field.map((r) => r.colors.kit)] : KIT_IDS);
+      // The jerseys come in with the road, so nobody changes theirs at the start.
+      void loadKits(mode !== 'race' ? OWN_KIT_IDS : launch ? [launch.playerColors.kit, ...launch.field.map((r) => r.colors.kit)] : KIT_IDS);
       await this.presentRideLoad(route, climb, mode === 'free' && this.reverseRoutes.has(route.def.id), writing);
       const starts = routeStarts(route, mode === 'free' && this.reverseRoutes.has(route.def.id));
       const session = new RideSession({
@@ -3422,9 +3252,8 @@ export class App {
     this.bindOverlayButton('#p-resume', () => this.resume());
     this.bindOverlayButton('#p-finish', () => void this.finishRide());
     this.bindOverlayButton('#p-discard', () => {
-      if (!confirm('Discard this ride? It will not be saved. Coins for each full kilometre are kept.')) return;
-      const distance = this.session?.distance ?? 0;
-      void this.discardRide(distance);
+      if (!confirm('Discard this ride? It will not be saved.')) return;
+      void this.discardRide();
     });
     this.syncOverlayPointer();
   }
@@ -3677,25 +3506,12 @@ export class App {
       }
     }
     await this.storage.clearActiveRide();
-    const earned = await this.grantCoins(summary.distanceM);
-    this.showResults(s, summary, saved, earned);
+    this.showResults(s, summary, saved);
   }
 
-  /** One Coin per full kilometre, whether or not the ride is saved. */
-  private async grantCoins(distanceM: number): Promise<number> {
-    const earned = coinsForDistance(distanceM);
-    if (earned > 0) {
-      this.profile.coins += earned;
-      await this.saveProfile();
-    }
-    return earned;
-  }
-
-  private async discardRide(distanceM: number) {
+  private async discardRide() {
     await this.storage.clearActiveRide();
-    const earned = await this.grantCoins(distanceM);
     this.endSession();
-    if (earned > 0) toast(`Ride discarded. You earned ${coinWord(earned)}.`, 'success');
   }
 
   private ftpResultNote(workout: RideSummary['workout'], saved: boolean, stoppedRamp = false): string {
@@ -3716,7 +3532,7 @@ export class App {
     return `<p>${how} Estimated FTP is 75% of your best minute of power: <b>${workout.ftpEstimate} W</b>.</p>`;
   }
 
-  private showResults(s: RideSession, summary: RideSummary, saved: 'account' | 'local' | false, earned = 0) {
+  private showResults(s: RideSession, summary: RideSummary, saved: 'account' | 'local' | false) {
     this.releaseLook();
     this.overlay.classList.remove('finish-splash');
     this.hud.show(true);
@@ -3775,12 +3591,11 @@ export class App {
     // A hill climb race is all climb, so its average power already says it.
     const climbLine = race && !hill && climbW != null ? `<p>Average power on climbs: <b>${climbPower}</b> (${(climbW / s.config.profile.weightKg).toFixed(1)} W/kg).</p>` : '';
     const stat = (label: string, value: string, unit = '') => `<div><small>${label}</small><b>${value}${unit ? `<small>${unit}</small>` : ''}</b></div>`;
-    const raceStats = `<div class="race-stats">${stat('Time', formatDuration(summary.durationSec))}${stat('Distance', km, 'km')}${stat('Elevation', `+${Math.round(summary.ascentM)}`, 'm')}${stat('Avg power', String(Math.round(summary.avgPower)), 'W')}${stat('Avg speed', summary.avgSpeedKmh.toFixed(1), 'km/h')}${stat('Norm. power', summary.normalizedPower > 0 ? String(Math.round(summary.normalizedPower)) : '--', summary.normalizedPower > 0 ? 'W' : '')}${stat('Avg HR', summary.avgHeartRate ? String(Math.round(summary.avgHeartRate)) : '--', summary.avgHeartRate ? 'bpm' : '')}${stat('Coins', String(earned))}</div>`;
+    const raceStats = `<div class="race-stats">${stat('Time', formatDuration(summary.durationSec))}${stat('Distance', km, 'km')}${stat('Elevation', `+${Math.round(summary.ascentM)}`, 'm')}${stat('Avg power', String(Math.round(summary.avgPower)), 'W')}${stat('Avg speed', summary.avgSpeedKmh.toFixed(1), 'km/h')}${stat('Norm. power', summary.normalizedPower > 0 ? String(Math.round(summary.normalizedPower)) : '--', summary.normalizedPower > 0 ? 'W' : '')}${stat('Avg HR', summary.avgHeartRate ? String(Math.round(summary.avgHeartRate)) : '--', summary.avgHeartRate ? 'bpm' : '')}</div>`;
     const newPbs = s.newEfforts.length ? `<p>Segments: ${s.newEfforts.map((e) => `${esc(e.climbName)} ${formatDuration(e.timeSec)}`).join(', ')}</p>` : '';
-    const earnedLine = `<p>You earned <b>${coinWord(earned)}</b>.</p>`;
     const workoutLine = train && workout ? `<p>${workout.compliance == null ? 'Workout saved.' : `You held the target on <b>${Math.round(workout.compliance)}%</b> of the steady efforts.`} ${workout.completed ? 'It is ticked off on the plan.' : 'It stays unticked, because the ride ended early.'}</p>` : '';
     const savedLine = saved === 'account' ? 'Saved to your account.' : saved === 'local' ? 'Saved on this computer. It will be added to your account the next time you open the game online.' : 'Ride too short to save.';
-    const notes = `${climbLine}${earnedLine}${workoutLine}${this.ftpResultNote(workout, saved !== false, s.stoppedTheRamp)}${newPbs}<p class="muted small">${savedLine}</p>`;
+    const notes = `${climbLine}${workoutLine}${this.ftpResultNote(workout, saved !== false, s.stoppedTheRamp)}${newPbs}<p class="muted small">${savedLine}</p>`;
     const body = `
         <div class="summary-grid">
           <div><small>Time</small><b>${formatDuration(summary.durationSec)}</b></div>
@@ -3790,7 +3605,6 @@ export class App {
           <div><small>Avg speed</small><b>${summary.avgSpeedKmh.toFixed(1)} km/h</b></div>
           <div><small>Norm. power</small><b>${summary.normalizedPower > 0 ? `${Math.round(summary.normalizedPower)} W` : '--'}</b></div>
           <div><small>Avg HR</small><b>${summary.avgHeartRate ? Math.round(summary.avgHeartRate) : '--'}</b></div>
-          <div><small>Coins earned</small><b>${earned}</b></div>
           <div><small>Climb power</small><b>${climbPower}</b></div>
         </div>
         ${notes}`;

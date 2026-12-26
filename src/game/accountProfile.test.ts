@@ -15,9 +15,6 @@ function profile(over: Partial<Omit<Profile, 'colors'>> & { colors?: Partial<Rid
     timeOfDay: 'golden',
     camera: 'chase',
     map: 'ahead',
-    coins: 0,
-    ownedFrames: ['montvar'],
-    ownedWheels: ['montvar'],
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...rest,
@@ -33,9 +30,6 @@ function account(over: Partial<Omit<AccountProfile, 'colors'>> & { colors?: Part
     weightKg: base.weightKg,
     ftp: base.ftp,
     difficulty: base.difficulty,
-    coins: base.coins,
-    ownedFrames: base.ownedFrames,
-    ownedWheels: base.ownedWheels,
     graphics: base.graphics,
     timeOfDay: base.timeOfDay,
     camera: base.camera,
@@ -47,11 +41,10 @@ function account(over: Partial<Omit<AccountProfile, 'colors'>> & { colors?: Part
 }
 
 describe('account profile', () => {
-  it('uploads a local garage when the account has none yet', () => {
-    const local = profile({ coins: 12, ownedFrames: ['montvar', 'corsano'], colors: { bike: 'corsano' } });
+  it('uploads a local rider when the account has none yet', () => {
+    const local = profile({ colors: { bike: 'corsano' } });
     const merged = mergeAccountProfile(local, null, true);
     expect(merged.upload).toBe(true);
-    expect(merged.profile.coins).toBe(12);
     expect(merged.profile.colors.bike).toBe('corsano');
   });
 
@@ -69,54 +62,36 @@ describe('account profile', () => {
     expect(merged.upload).toBe(false);
   });
 
-  it('loads coins and the equipped kit from the account onto a new computer', () => {
+  it('loads the look from the account onto a new computer, whatever the bike', () => {
     const remote = account({
-      coins: 40,
-      ownedFrames: ['montvar', 'falcora'],
-      ownedWheels: ['montvar', 'nordvik'],
-      colors: { bike: 'falcora', wheelBrand: 'nordvik', jersey: '#112233' },
+      colors: { bike: 'falcora', wheelBrand: 'nordvik', kit: 'koi', helmet: '#112233', frameText: '#445566' },
       updatedAt: '2026-02-01T00:00:00.000Z',
     });
     const merged = mergeAccountProfile(profile({ updatedAt: '2026-06-01T00:00:00.000Z' }), remote, false);
     expect(merged.upload).toBe(false);
-    expect(merged.profile.coins).toBe(40);
-    expect(merged.profile.ownedFrames).toEqual(['montvar', 'falcora']);
-    expect(merged.profile.ownedWheels).toEqual(['montvar', 'nordvik']);
-    expect(merged.profile.colors.bike).toBe('falcora');
-    expect(merged.profile.colors.wheelBrand).toBe('nordvik');
-    expect(merged.profile.colors.jersey).toBe('#112233');
+    expect(merged.profile.colors).toMatchObject({ bike: 'falcora', wheelBrand: 'nordvik', kit: 'koi', helmet: '#112233', frameText: '#445566' });
   });
 
-  it('keeps the fuller local garage when the account is still the starter kit', () => {
-    const local = profile({
-      coins: 15,
-      ownedFrames: ['montvar', 'zentra'],
-      colors: { bike: 'zentra', frame: '#abcdef' },
-      updatedAt: '2026-01-02T00:00:00.000Z',
-    });
-    const merged = mergeAccountProfile(local, account({ updatedAt: '2026-03-01T00:00:00.000Z' }), true);
-    expect(merged.upload).toBe(true);
-    expect(merged.profile.coins).toBe(15);
-    expect(merged.profile.colors.bike).toBe('zentra');
-    expect(merged.profile.colors.frame).toBe('#abcdef');
-  });
-
-  it('does not let a newer computer with no Coins replace the account garage', () => {
-    const local = profile({ coins: 0, updatedAt: '2026-08-01T00:00:00.000Z' });
-    const remote = account({
-      coins: 25,
-      ownedFrames: ['montvar', 'zentra'],
-      colors: { bike: 'zentra' },
-      updatedAt: '2026-02-01T00:00:00.000Z',
-    });
-    const merged = mergeAccountProfile(local, remote, true);
+  it('puts the first jersey on an account from before the drawn ones, without saving it unasked', () => {
+    const remote = account({ colors: { frame: '#abcdef' }, updatedAt: '2026-02-01T00:00:00.000Z' });
+    const merged = mergeAccountProfile(profile({ colors: { frame: '#abcdef' } }), remote, true);
+    expect(merged.profile.colors).toMatchObject({ kit: 'aero', frame: '#abcdef' });
     expect(merged.upload).toBe(false);
-    expect(merged.profile.coins).toBe(25);
-    expect(merged.profile.colors.bike).toBe('zentra');
+  });
+
+  it('keeps the latest look, and uploads a change of the text on the frame', () => {
+    const look = { kit: 'melon', bike: 'zentra' } as const;
+    const remote = account({ colors: look, updatedAt: '2026-02-01T00:00:00.000Z' });
+    const newer = mergeAccountProfile(profile({ colors: { ...look, frameText: '#ffffff' }, updatedAt: '2026-03-01T00:00:00.000Z' }), remote, true);
+    expect(newer.upload).toBe(true);
+    expect(newer.profile.colors.frameText).toBe('#ffffff');
+    const older = mergeAccountProfile(profile({ colors: { kit: 'koi' }, updatedAt: '2026-01-01T00:00:00.000Z' }), remote, true);
+    expect(older.upload).toBe(false);
+    expect(older.profile.colors.kit).toBe('melon');
   });
 
   it('loads weight and FTP from the account onto a new computer', () => {
-    const remote = account({ name: 'AljazZ', weightKg: 56, ftp: 200, coins: 35, updatedAt: '2026-02-01T00:00:00.000Z' });
+    const remote = account({ name: 'AljazZ', weightKg: 56, ftp: 200, updatedAt: '2026-02-01T00:00:00.000Z' });
     const merged = mergeAccountProfile(profile({ weightKg: 72, ftp: 230, updatedAt: '2026-08-01T00:00:00.000Z' }), remote, false);
     expect(merged.upload).toBe(false);
     expect(merged.profile.weightKg).toBe(56);
@@ -125,20 +100,18 @@ describe('account profile', () => {
   });
 
   it('loads height from the account with weight, and sends it back', () => {
-    const remote = account({ weightKg: 56, heightCm: 169, ftp: 200, coins: 35, updatedAt: '2026-02-01T00:00:00.000Z' });
+    const remote = account({ weightKg: 56, heightCm: 169, ftp: 200, updatedAt: '2026-02-01T00:00:00.000Z' });
     const merged = mergeAccountProfile(profile({ updatedAt: '2026-08-01T00:00:00.000Z' }), remote, false);
     expect(merged.profile.heightCm).toBe(169);
     expect(accountProfileBody(merged.profile).heightCm).toBe(169);
   });
 
   it('does not let the starter weight and FTP replace the saved rider', () => {
-    const local = profile({ name: 'Aljaz', weightKg: 72, ftp: 230, coins: 0, updatedAt: '2026-08-01T00:00:00.000Z' });
+    const local = profile({ name: 'Aljaz', weightKg: 72, ftp: 230, updatedAt: '2026-08-01T00:00:00.000Z' });
     const remote = account({
       name: 'AljazZ',
       weightKg: 56,
       ftp: 200,
-      coins: 35,
-      ownedWheels: ['montvar', 'nordvik'],
       updatedAt: '2026-02-01T00:00:00.000Z',
     });
     const merged = mergeAccountProfile(local, remote, true);
@@ -149,31 +122,18 @@ describe('account profile', () => {
   });
 
   it('uploads a newer weight and FTP from Settings', () => {
-    const local = profile({ weightKg: 58, ftp: 210, coins: 35, updatedAt: '2026-08-01T00:00:00.000Z' });
-    const remote = account({ weightKg: 56, ftp: 200, coins: 35, updatedAt: '2026-02-01T00:00:00.000Z' });
+    const local = profile({ weightKg: 58, ftp: 210, updatedAt: '2026-08-01T00:00:00.000Z' });
+    const remote = account({ weightKg: 56, ftp: 200, updatedAt: '2026-02-01T00:00:00.000Z' });
     const merged = mergeAccountProfile(local, remote, true);
     expect(merged.upload).toBe(true);
     expect(merged.profile.weightKg).toBe(58);
     expect(merged.profile.ftp).toBe(210);
   });
 
-  it('keeps purchases from both computers', () => {
-    const local = profile({
-      coins: 10,
-      ownedFrames: ['montvar', 'corsano'],
-      colors: { bike: 'corsano' },
-      updatedAt: '2026-04-01T00:00:00.000Z',
-    });
-    const remote = account({
-      coins: 10,
-      ownedWheels: ['montvar', 'nordvik'],
-      colors: { wheelBrand: 'nordvik' },
-      updatedAt: '2026-03-01T00:00:00.000Z',
-    });
-    const merged = mergeAccountProfile(local, remote, true);
-    expect(merged.profile.ownedFrames).toEqual(['montvar', 'corsano']);
-    expect(merged.profile.ownedWheels).toEqual(['montvar', 'nordvik']);
-    expect(merged.profile.colors.bike).toBe('corsano');
+  it('takes a rider who really is 72 kg or 230 W at their word', () => {
+    const remote = account({ weightKg: 72, ftp: 225, updatedAt: '2026-02-01T00:00:00.000Z' });
+    const merged = mergeAccountProfile(profile({ weightKg: 72, ftp: 230, updatedAt: '2026-03-01T00:00:00.000Z' }), remote, true);
     expect(merged.upload).toBe(true);
+    expect(merged.profile.ftp).toBe(230);
   });
 });

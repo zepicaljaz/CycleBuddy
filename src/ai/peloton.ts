@@ -5,9 +5,10 @@ import { clamp, mulberry32, randRange, smoothstep } from '../util/math';
 import type { RiderColors } from '../world/riders';
 import { assignWindSlots, awardRoadFeatures, climbDrain, climbPeers, climbRating, decideRoad, descentEffortShare, FILE_SPACING, FILE_WIDTH, isProtectedRider, overTheTop, prepareCrests, ROAD_GROUP_M, sealGroupTimes, shapeRoad, stageStrength, staminaPlace, teamTempoRank, terrainWkg, tickEnergy, tickRoadReserve, trialFactor, TT_GAP, ttStartOrder, type EnergyPlace, type RoadBody, type RoadOrders, type RoadPlan, type RoadStarter, type WindSlot } from './road';
 import { climbEffortWatts, fadeFactor, hillClimbFades, hillClimbWattsPerKilo, type Fade } from './climbers';
-import { NATIONS, TEAMS, teamColors } from './names';
+import { NATIONS } from './names';
 import { bestClimbers, riderName } from '../career/roster';
 import { teamById, teamKit } from '../career/teams';
+import { playerKitById, strangerLook } from '../game/playerKits';
 
 export type RacerMode = 'steady' | 'follow' | 'attack' | 'cracked' | 'sprint' | 'finished' | 'pace';
 
@@ -416,8 +417,8 @@ export class RideSim {
       const group = size > 1 ? nextGroup++ : 0;
       for (let g = 0; g < size; g++) {
         const { name, nation } = this.pickRider(rng, used);
-        const team = TEAMS[Math.floor(rng() * TEAMS.length)];
-        const racer = this.makeRacer(made + 1, name, nation.code, team.name, ftp / mass, mass, ftp, 20000, teamColors(team, rng), false);
+        const look = strangerLook(rng);
+        const racer = this.makeRacer(made + 1, name, nation.code, playerKitById(look.kit)!.name, ftp / mass, mass, ftp, 20000, look, false);
         racer.pace = 1;
         racer.power = ftp;
         racer.targetPower = ftp;

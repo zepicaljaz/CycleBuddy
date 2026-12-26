@@ -163,8 +163,9 @@ cyclebuddy/
 | `game/raceHistory.ts` | Hill climb → My races: the list of your races and one race in full (power every 2 minutes over the road, your figures, the AI field and finishing order) |
 | `game/quickRace.ts`, `game/proRaceView.ts` | Pro race: builds a stage launch, and its setup page |
 | `game/recorder.ts` | One sample per second of riding, ride statistics |
-| `game/coins.ts`, `accountProfile.ts`, `climbRecord.ts`, `estimates.ts` | Coins and kit, the rider record on the account, climb segments, lap-time estimates |
-| `game/playerKits.ts`, `playerKitArt.ts`, `playerKitArtMore.ts`, `playerKitArtCraft.ts`, `playerKitArtClub.ts`, `playerKitTools.ts` | The player's eighteen drawn jerseys, for every mode but Career: the list and the choice in Bike and kit, the drawings, and the drawing tools |
+| `game/garageView.ts` | The Bike and kit screen: jerseys, frames, wheels and colours |
+| `game/accountProfile.ts`, `climbRecord.ts`, `estimates.ts` | The rider record on the account, climb segments, lap-time estimates |
+| `game/playerKits.ts`, `playerKitArt.ts`, `playerKitArtMore.ts`, `playerKitArtCraft.ts`, `playerKitArtClub.ts`, `playerKitTools.ts` | The eighteen drawn jerseys, worn by the player in every mode but Career and by the riders of a Free ride: the list and the choice in Bike and kit, the drawings, and the drawing tools |
 | `game/descentEfforts.ts` | Finds climb times that were ridden downhill (old reversed Career stages) and deletes them, here and on the account |
 
 **Riding: devices, physics, AI**

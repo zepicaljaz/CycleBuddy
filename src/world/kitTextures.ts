@@ -9,8 +9,9 @@ import { bent } from './riderHips';
  * so riders of every team are drawn in one call: the instance's `kit` tint holds the layer.
  * Nothing is fetched or put on the GPU until a rider wears a kit, and it is freed when none does.
  *
- * The player's own drawn jerseys (src/assets/kits/own/, picked in Equipment) sit in a second, small
- * array, so a solo ride never pays for 22 teams: one slot for the jersey worn and one for the next picked.
+ * The player's own drawn jerseys (src/assets/kits/own/, picked in Bike and kit) sit in a second array, as
+ * big as it has to be: in the menus one slot for the jersey worn and one for the next picked, on a Free ride
+ * or a workout one for each jersey on the road (up to 18, about 6 MB each), and small again after it.
  */
 
 const FILES = import.meta.glob('../assets/kits/*.webp', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>;
@@ -48,6 +49,9 @@ const ownWaiting: Decoded[] = [];
 let slots: (string | null)[] = [];
 /** The own jerseys riders have on now. Their slots are never written over. */
 let ownWorn: string[] = [];
+/** The own jerseys last asked for: the array has room for these and the worn ones. */
+let ownWanted: string[] = [];
+const ownRoom = (): number => Math.max(OWN_SLOTS, new Set([...ownWorn, ...ownWanted]).size);
 
 async function bitmap(name: string): Promise<ImageBitmap> {
   const res = await fetch(await fileOf(name)());
@@ -81,6 +85,15 @@ function load(id: string): Promise<void> {
 export async function loadKits(ids: Iterable<string | undefined>): Promise<void> {
   const want = new Set<string>();
   for (const id of ids) if (id && fileOf(id) && id !== FACETS) want.add(id);
+  const own = [...want].filter(isOwn);
+  if (own.length) {
+    ownWanted = own;
+    // More than the array has room for: start over with a bigger one, and load the worn ones again too.
+    if (ownMap.value && ownRoom() > slots.length) {
+      freeOwn();
+      for (const id of ownWorn) want.add(id);
+    }
+  }
   await Promise.all([...want].map(load));
 }
 
@@ -120,11 +133,10 @@ function putKit(renderer: THREE.WebGLRenderer, texture: THREE.DataArrayTexture, 
   image.close();
 }
 
-/** The player's own jerseys: each goes to a slot nobody is wearing. */
+/** The own jerseys: each goes to a slot nobody is wearing. */
 function uploadOwn(renderer: THREE.WebGLRenderer): void {
-  // More than one at a time is only the dev preview, which dresses its riders before this first runs.
   if (!ownMap.value) {
-    slots = Array.from({ length: Math.max(OWN_SLOTS, ownWorn.length) }, () => null);
+    slots = Array.from({ length: ownRoom() }, () => null);
     ownMap.value = kitArray(renderer, slots.length);
   }
   while (ownWaiting.length) {
@@ -132,6 +144,7 @@ function uploadOwn(renderer: THREE.WebGLRenderer): void {
     const empty = slots.indexOf(null);
     const slot = empty >= 0 ? empty : slots.findIndex((worn) => !ownWorn.includes(worn!));
     if (slot < 0) {
+      loading.delete(id);
       image.close();
       continue;
     }
@@ -161,11 +174,12 @@ export function uploadKits(renderer: THREE.WebGLRenderer): void {
 
 /**
  * The kits riders have on from now: fetches the missing ones, and gives the memory back where nobody
- * wears one any more (about 140 MB for the teams, whatever their number in the race; 13 MB for the player's own).
+ * wears one any more (about 140 MB for the teams, whatever their number in the race; the own jerseys' array
+ * goes back to its two slots, 13 MB, once the riders of a Free ride are gone).
  */
 export function wearKits(ids: readonly (string | undefined)[]): void {
   ownWorn = [...new Set(ids.filter((id): id is string => !!id && isOwn(id)))];
-  if (!ownWorn.length) freeOwn();
+  if (!ownWorn.length || (slots.length > OWN_SLOTS && ownWorn.length <= OWN_SLOTS)) freeOwn();
   if (!ids.some((id) => id && !isOwn(id))) freeTeams();
   void loadKits(ids);
 }

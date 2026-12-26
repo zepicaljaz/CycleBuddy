@@ -7,12 +7,13 @@ Every AI rider, in every mode. Free ride bunches, hill-climb races, time trials 
 - `road.ts`: road races only. `decideRoad` (each rider's move), `shapeRoad` (group speeds, the chase, the break), team orders, wind slots and stamina, KOM/sprint points (`awardRoadFeatures`), finish times per group (`sealGroupTimes`), terrain W/kg (`terrainWkg`, `paceWkgAt`, crest table).
 - `raceBrain.ts`: shared race state per field (`brainFor`): the early break, chase director, surge reserve, sprint and kick power, day form, descending skill. Mostly pure maths.
 - `powerMeter.ts`: each rider's W/kg read from how they actually move, smoothed like a head unit. Feeds the rider tag.
-- `climbers.ts`, `names.ts`: hill-climb fields and W/kg spread; nations, names and team kits.
+- `climbers.ts`, `names.ts`: hill-climb fields and W/kg spread; nations, names, skin tones, and the plain team colours the home page's riders wear.
 - `raceMeasure.ts`: headless measuring tool for Career stages. Changes nothing in the game.
 
 How the racing is meant to look, and the tuning knobs: [docs/CAREER_RACING.md](../../docs/CAREER_RACING.md). How to measure it: [docs/RACE_MEASURING.md](../../docs/RACE_MEASURING.md).
 
 ## Free ride riders
+They wear the eighteen drawn jerseys on mixed bikes (`strangerLook`, `game/playerKits.ts`), in Training too; `Racer.team` is the jersey's name.
 Their number (`freeRiderCount`, game/session.ts) does not grow with the loop: they are all within `FREE_WINDOW_M` of the player, and `recycleFreeRiders` moves a group that rides out of one end to the other. It happens far beyond the draw range, so keep `FREE_WINDOW_M` well above `VISIBLE_RANGE`.
 
 ## Descents, in every mode

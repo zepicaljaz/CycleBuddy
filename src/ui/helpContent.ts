@@ -95,9 +95,8 @@ export const HELP_SECTIONS: HelpSection[] = [
   <li><b>Segments:</b> every named climb records a time, like a Strava segment. On a free ride you can start at kilometre 0, or at the bottom or the top of a climb. Compare attempts under <b>Analytics → Climbs</b>. A career stage keeps each named climb you ride all the way through.</li>
 </ul>
 
-<h3>Garage</h3>
-<p>Choose one of eighteen drawn jerseys, or customise the colours of your jersey, shorts, helmet, bike frame, wheels and shoes. You wear your own jersey in every mode except Career, where you ride in your team's. Your look is saved in your profile.</p>
-<p>Every full kilometre earns 1 Coin. Coins are spent in Equipment, and a frame is bought separately from its wheels. The balance is shown there. Coins, the bikes you have bought, and the kit you have equipped are saved with your account, so they are there when you sign in on another computer.</p>
+<h3>Bike and kit</h3>
+<p>Choose one of eighteen jerseys, a frame and a set of wheels. Everything is free and there from the start. A jersey brings a helmet, bike and shoes in its own colours; change those after, along with the text on the frame, the wheels and your skin tone. You wear your jersey in every mode except Career, where you ride in your team's. Press Save look to keep it: it is saved with your account, so it is there when you sign in on another computer.</p>
 `,
   },
   {

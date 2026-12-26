@@ -1,24 +1,22 @@
-/** Brands a rider can own. Kept in the same order as the game. */
+/** Bike and wheel brands. Kept in the same order as the game. */
 const BRANDS = ['montvar', 'corsano', 'nordvik', 'falcora', 'zentra'];
 const GRAPHICS = ['low', 'medium', 'high', 'ultra'];
 const TIMES = ['morning', 'noon', 'golden', 'overcast'];
 const CAMERAS = ['chase', 'close', 'aerial', 'heli', 'first'];
 const MAPS = ['ahead', 'wide', 'loop'];
 const PAINT = ['jersey', 'jerseyAccent', 'shorts', 'helmet', 'frame', 'wheels', 'shoes', 'skin'];
-/** The player's drawn jerseys (src/game/playerKits.ts). */
-const JERSEYS = ['melon', 'koi', 'seventies', 'contour', 'mintchip', 'azulejo', 'terrazzo', 'sunset', 'dazzle', 'aurora', 'kintsugi',
-  'roast', 'nordic', 'aero', 'summit', 'metro', 'coastal', 'strada'];
+/** The player's drawn jerseys (src/game/playerKits.ts). The first is a new rider's. */
+const JERSEYS = ['aero', 'melon', 'koi', 'seventies', 'contour', 'mintchip', 'azulejo', 'terrazzo', 'sunset', 'dazzle', 'aurora', 'kintsugi',
+  'roast', 'nordic', 'summit', 'metro', 'coastal', 'strada'];
+/**
+ * What accounts kept while bikes were bought with Coins. The game no longer reads them, but a save leaves
+ * them as they are: a version from before that still can, and nobody's balance is thrown away.
+ */
+const FROM_COINS = ['coins', 'ownedFrames', 'ownedWheels'];
 
 function hex(value) {
   const text = String(value ?? '').trim();
   return /^#[0-9a-fA-F]{6}$/.test(text) ? text.toLowerCase() : null;
-}
-
-function brands(value) {
-  if (!Array.isArray(value)) return null;
-  const want = new Set(value.filter((id) => BRANDS.includes(id)));
-  want.add('montvar');
-  return BRANDS.filter((id) => want.has(id));
 }
 
 /** A client timestamp as ISO, never later than now. Missing or invalid means now. */
@@ -31,20 +29,17 @@ function time(profile) {
   return Date.parse(profile.updatedAt);
 }
 
-function richness(profile) {
-  return (profile.ownedFrames.length + profile.ownedWheels.length) * 1_000_000 + profile.coins;
+function starterLook(colors) {
+  return (colors.kit ?? JERSEYS[0]) === JERSEYS[0] && colors.bike === BRANDS[0] && colors.wheelBrand === BRANDS[0];
 }
 
-function bareStarter(profile) {
-  return profile.weightKg === 72 && profile.ftp === 230 && profile.coins === 0
-    && profile.ownedFrames.length === 1 && profile.ownedWheels.length === 1;
-}
-
-/** The latest real weight and FTP. A fresh install's 72 kg / 230 W does not count. */
-function chooseBody(prev, next) {
-  if (bareStarter(next) && !bareStarter(prev)) return prev;
-  if (bareStarter(prev) && !bareStarter(next)) return next;
-  return time(next) > time(prev) ? next : prev;
+/**
+ * `profile` is a new computer's untouched rider (72 kg, 230 W, the first look), not a change to `other`:
+ * a rider who edits their own numbers rarely lands on all three at once. src/game/accountProfile.ts has the same rule.
+ */
+function freshInstall(profile, other) {
+  if (profile.weightKg !== 72 || profile.ftp !== 230 || !starterLook(profile.colors)) return false;
+  return Number(other.weightKg !== 72) + Number(other.ftp !== 230) + Number(!starterLook(other.colors)) > 1;
 }
 
 function kitKey(profile) {
@@ -66,24 +61,22 @@ export function cleanProfile(body) {
   if (!BRANDS.includes(colorsIn.bike)) return null;
   const wheel = colorsIn.wheelBrand ?? colorsIn.bike;
   if (!BRANDS.includes(wheel)) return null;
-  const ownedFrames = brands(body.ownedFrames);
-  const ownedWheels = brands(body.ownedWheels);
-  if (!ownedFrames || !ownedWheels) return null;
-  colors.bike = ownedFrames.includes(colorsIn.bike) ? colorsIn.bike : 'montvar';
-  colors.wheelBrand = ownedWheels.includes(wheel) ? wheel : 'montvar';
-  // Optional. An unknown one is dropped, and the rider keeps the plain colours.
+  colors.bike = colorsIn.bike;
+  colors.wheelBrand = wheel;
+  // Optional. An unknown one is dropped, and the game puts the first jersey on.
   if (JERSEYS.includes(colorsIn.kit)) colors.kit = colorsIn.kit;
+  // Optional. Without it the name on the frame takes a colour that reads on it.
+  const frameText = hex(colorsIn.frameText);
+  if (frameText) colors.frameText = frameText;
   const weight = Number(body.weightKg);
   // Optional. Anything outside 120-220 cm is stored as unset, so an old client never loses its save.
   const heightIn = body.heightCm == null || body.heightCm === '' ? NaN : Number(body.heightCm);
   const heightCm = heightIn >= 120 && heightIn <= 220 ? Math.round(heightIn) : null;
   const ftp = Number(body.ftp);
   const difficulty = Number(body.difficulty);
-  const coins = Number(body.coins);
   if (!(weight >= 35 && weight <= 150)) return null;
   if (!(ftp >= 80 && ftp <= 550)) return null;
   if (!(difficulty >= 0 && difficulty <= 100)) return null;
-  if (!Number.isInteger(coins) || coins < 0 || coins > 1_000_000) return null;
   if (!GRAPHICS.includes(body.graphics)) return null;
   if (!TIMES.includes(body.timeOfDay)) return null;
   if (!CAMERAS.includes(body.camera)) return null;
@@ -99,9 +92,6 @@ export function cleanProfile(body) {
     ftp: Math.round(ftp),
     difficulty: Math.round(difficulty),
     colors,
-    coins,
-    ownedFrames,
-    ownedWheels,
     graphics: body.graphics,
     timeOfDay: body.timeOfDay,
     camera: body.camera,
@@ -110,33 +100,13 @@ export function cleanProfile(body) {
   };
 }
 
-/**
- * Keep the fuller garage. A computer that still has the starter kit cannot
- * replace Coins or bikes already stored for this account.
- * Purchases from both computers stay owned.
- */
+/** The latest save, except that the starter rider of a new computer never replaces a real one. */
 export function mergeProfiles(current, incoming) {
   const next = cleanProfile(incoming);
   if (!next) return null;
   const prev = current ? cleanProfile(current) : null;
-  if (!prev) return next;
-  const winner = richness(next) === richness(prev)
-    ? (kitKey(next) === kitKey(prev) || time(next) <= time(prev) ? prev : next)
-    : (richness(next) > richness(prev) ? next : prev);
-  const ownedFrames = brands([...prev.ownedFrames, ...next.ownedFrames]);
-  const ownedWheels = brands([...prev.ownedWheels, ...next.ownedWheels]);
-  const colors = { ...winner.colors };
-  if (!ownedFrames.includes(colors.bike)) colors.bike = 'montvar';
-  if (!ownedWheels.includes(colors.wheelBrand)) colors.wheelBrand = 'montvar';
-  const body = chooseBody(prev, next);
-  return {
-    ...winner,
-    name: body.name,
-    weightKg: body.weightKg,
-    heightCm: body.heightCm,
-    ftp: body.ftp,
-    colors,
-    ownedFrames,
-    ownedWheels,
-  };
+  const keepsPrev = prev && (kitKey(next) === kitKey(prev) || freshInstall(next, prev) || (!freshInstall(prev, next) && time(next) <= time(prev)));
+  const merged = keepsPrev ? prev : next;
+  for (const key of FROM_COINS) if (current?.[key] !== undefined) merged[key] = current[key];
+  return merged;
 }

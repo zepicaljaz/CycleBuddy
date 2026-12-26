@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
+import { RideSim } from '../ai/peloton';
 import { TEAMS } from '../career/teams';
 import { WORLD_KITS } from '../career/kitArt';
 import { MORE_KITS } from '../career/kitArtMore';
+import { getRouteDef } from '../routes/definitions';
+import { Route } from '../routes/route';
+import { mulberry32 } from '../util/math';
 import { KIT_IDS, OWN_KIT_IDS } from '../world/kitTextures';
 import { DEFAULT_COLORS } from '../world/riders';
 import { NATURE_KITS } from './playerKitArt';
 import { CLUB_KITS } from './playerKitArtClub';
 import { CRAFT_KITS } from './playerKitArtCraft';
 import { PATTERN_KITS } from './playerKitArtMore';
-import { jerseyNote, paintColors, PLAYER_KITS, playerKitPicture, playerKitsHtml, takeOffPlayerKit, wearPlayerKit } from './playerKits';
+import { DEFAULT_KIT, jerseyNote, PLAYER_KITS, playerKitById, playerKitPicture, playerKitsHtml, settleLook, strangerLook, wearPlayerKit } from './playerKits';
 
 const ids = PLAYER_KITS.map((k) => k.id);
 
@@ -45,24 +49,41 @@ describe('the player\'s drawn jerseys', () => {
   it('goes on with its shorts, helmet and paint, and keeps the skin and the bike', () => {
     const before = { ...DEFAULT_COLORS, skin: '#8d5a3a', bike: 'corsano' as const, wheelBrand: 'nordvik' as const };
     const on = wearPlayerKit(before, 'koi');
-    expect(on).toMatchObject({ kit: 'koi', skin: '#8d5a3a', bike: 'corsano', wheelBrand: 'nordvik', helmet: PLAYER_KITS[1].outfit.helmet });
+    expect(on).toMatchObject({ kit: 'koi', skin: '#8d5a3a', bike: 'corsano', wheelBrand: 'nordvik', helmet: playerKitById('koi')!.outfit.helmet });
     expect(wearPlayerKit(before, 'nobody')).toBe(before);
   });
 
-  it('comes off for the look from before it, with today\'s skin and bike', () => {
-    const before = { ...DEFAULT_COLORS, frame: '#123456' };
-    const on = { ...wearPlayerKit(before, 'melon'), skin: '#8d5a3a', bike: 'corsano' as const };
-    const off = takeOffPlayerKit(on, before);
-    expect(off).toMatchObject({ frame: '#123456', jersey: DEFAULT_COLORS.jersey, skin: '#8d5a3a', bike: 'corsano' });
-    expect(off).not.toHaveProperty('kit');
-    // Saved with the jersey on, then opened again: its own plain colours stay.
-    expect(takeOffPlayerKit(on, null)).toEqual({ ...on, kit: undefined });
+  it('starts everybody in Aero Club, with nothing on without a drawn jersey', () => {
+    expect(DEFAULT_KIT.id).toBe('aero');
+    // Never touched: the whole outfit. A removed jersey: the same, its paint matched that jersey.
+    const fresh = wearPlayerKit(DEFAULT_COLORS, 'aero');
+    expect(settleLook({ ...DEFAULT_COLORS })).toEqual(fresh);
+    expect(settleLook({ ...DEFAULT_COLORS, helmet: '#123456', kit: 'comic' })).toEqual(fresh);
+    // Plain colours from before: the jersey changes, the helmet, bike and shoes they chose stay.
+    const old = settleLook({ ...DEFAULT_COLORS, jersey: '#ff6fae', frame: '#ff6fae', helmet: '#ffffff', bike: 'zentra', wheelBrand: undefined });
+    expect(old).toMatchObject({ kit: 'aero', jersey: fresh.jersey, shorts: fresh.shorts, frame: '#ff6fae', helmet: '#ffffff', bike: 'zentra', wheelBrand: 'zentra' });
+    // A drawn jersey stays as it is, own colours included.
+    const koi = { ...wearPlayerKit(DEFAULT_COLORS, 'koi'), helmet: '#000000', frameText: '#abcdef' };
+    expect(settleLook(koi)).toEqual(koi);
   });
 
-  it('comes off for a plain jersey, stripe or shorts colour, not for the bike\'s', () => {
+  it('goes back to its own colours when chosen again', () => {
     const on = wearPlayerKit(DEFAULT_COLORS, 'aurora');
-    expect(paintColors(on, { frame: '#ffffff', helmet: '#000000' }).kit).toBe('aurora');
-    for (const key of ['jersey', 'jerseyAccent', 'shorts'] as const) expect(paintColors(on, { [key]: '#ffffff' })).not.toHaveProperty('kit');
+    expect(wearPlayerKit({ ...on, helmet: '#000000', frame: '#ffffff', frameText: '#ff0000' }, 'aurora')).toEqual(on);
+  });
+
+  it('dresses the riders of a Free ride, every jersey among them', () => {
+    const rng = mulberry32(7);
+    const looks = Array.from({ length: 400 }, () => strangerLook(rng));
+    expect(new Set(looks.map((l) => l.kit)).size).toBe(18);
+    expect(new Set(looks.map((l) => l.bike)).size).toBe(5);
+    for (const look of looks) expect(look).toMatchObject(playerKitById(look.kit)!.outfit);
+    const ride = new RideSim(new Route(getRouteDef('alpine')), {
+      startS: 0, finishS: Infinity, aiCount: 48, seed: 3, freeRide: true,
+      player: { name: 'Me', massKg: 72, ftp: 230, colors: wearPlayerKit(DEFAULT_COLORS, 'koi') },
+    });
+    expect(ride.racers).toHaveLength(49);
+    for (const r of ride.racers) expect(ids).toContain(r.colors.kit);
   });
 
   it('shows all eighteen to choose from, with the worn one marked', () => {
@@ -72,6 +93,7 @@ describe('the player\'s drawn jerseys', () => {
     expect(html).toContain('data-jersey="dazzle" aria-pressed="true"');
     expect(html).toContain(jerseyNote('dazzle'));
     expect(playerKitsHtml(undefined)).not.toContain('aria-pressed="true"');
+    expect(html.indexOf('data-jersey="aero"')).toBe(html.indexOf('data-jersey='));
     expect(html).not.toMatch(/undefined|NaN/);
     // The note is plain text: the screen sets it as text when another jersey is picked.
     expect(jerseyNote('roast')).toContain('Roast & Ride');
