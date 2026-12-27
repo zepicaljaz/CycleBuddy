@@ -1,3 +1,4 @@
+html { scrollbar-gutter: stable; }
 :root { --bg: #0f1720; --line: rgba(255,255,255,.14); --text: #f3f5f7; --muted: rgba(243,245,247,.7); --accent: #ff7f2a; --world: #f28c28; --pro: #5b90f7; --display: 'Poppins', 'Avenir Next', 'Segoe UI', sans-serif; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; color: var(--text); font: 16px/1.4 'Roboto', 'Segoe UI', system-ui, sans-serif; background: linear-gradient(#5d87a8, #a9c1c9 42vh, #5f7d58 42vh, #3f5b40) fixed; padding-bottom: 40px; }
@@ -26,18 +27,22 @@ p { margin: 0; } button { font: inherit; color: inherit; cursor: pointer; }
 table { border-collapse: collapse; width: 100%; } th, td { padding: 7px 8px; text-align: left; white-space: nowrap; border-bottom: 1px solid rgba(255,255,255,.08); }
 thead th { font-size: 13.5px; font-weight: 500; color: var(--muted); } .r { text-align: right; }
 .teams tbody tr { cursor: pointer; } .teams tbody tr:hover { background: rgba(255,255,255,.06); } .teams tr.on { background: rgba(255,127,42,.17); box-shadow: inset 3px 0 0 var(--accent); }
-.teams td:first-child { width: 60px; } .teams .name { appearance: none; background: none; border: 0; padding: 0; font-weight: 700; font-size: 17px; }
-.teams .who { color: var(--muted); width: 45%; white-space: normal; } .locked td, .locked .name { color: rgba(243,245,247,.62); } .locked .mini { opacity: .55; }
+.teams .name { appearance: none; background: none; border: 0; padding: 0; font-weight: 700; font-size: 17px; }
+.teams .who { color: var(--muted); } .locked td, .locked .name { color: rgba(243,245,247,.62); } .locked .mini { opacity: .55; }
 .chosen { position: sticky; top: 14px; border-left: 1px solid var(--line); padding-left: 30px; margin-top: 22px; } .chosen .fig { width: 168px; height: 224px; margin: 0 auto 8px; }
 .chosen dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 12px 0 18px; } dt { color: var(--muted); } dd { margin: 0; font-weight: 500; }
 .chosen .btn { width: 100%; } .chosen .btn + p { margin-top: 12px; color: var(--muted); font-size: 15px; }
 
-/* Champions' jerseys, all teams */
-.rank .mini { vertical-align: middle; margin: -4px 10px -4px 0; } .title { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; font-size: 14px; font-weight: 400; color: var(--muted); vertical-align: middle; } .title img { width: 32px; height: 22px; object-fit: cover; object-position: top; margin: -3px 0; }
-.champs { list-style: none; margin: 14px 0 0; padding: 12px 0; border-block: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 12px 24px; } .champs button { appearance: none; background: none; border: 0; padding: 0; display: flex; align-items: center; gap: 12px; text-align: left; } .champs button:hover b { text-decoration: underline; } .champs .fig { width: 48px; height: 64px; } .champs b { display: block; font-size: 18px; } .champs span { color: var(--muted); font-size: 15px; display: block; }
-.browse { display: grid; grid-template-columns: 236px minmax(0,1fr); gap: 0 30px; margin-top: 18px; } .list { list-style: none; margin: 0; padding: 0; } .list button { appearance: none; background: none; border: 0; border-left: 3px solid transparent; width: 100%; display: flex; align-items: center; gap: 10px; padding: 5px 6px; text-align: left; font-weight: 500; } .list button:hover { background: rgba(255,255,255,.07); } .list [aria-current] { background: rgba(255,127,42,.17); border-color: var(--accent); } .list .title { margin-left: auto; gap: 0; } .list .title span { display: none; }
-.find { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-top: 16px; } .find label { color: var(--muted); font-size: 15px; } .find input, .find select { display: block; margin-top: 3px; width: 300px; max-width: 100%; font: inherit; font-size: 16px; color: var(--text); background: #19212b; border: 1px solid rgba(255,255,255,.35); border-radius: 3px; padding: 9px 10px; } .find .teamSel { display: none; }
-.sort { appearance: none; background: none; border: 0; padding: 0; color: inherit; } .sort:hover { color: #fff; } .sort[aria-pressed=true] { color: var(--accent); font-weight: 700; } .all th, .all td { padding-inline: 6px; }
+
+/* Lists: set column widths, so nothing moves with what a row holds */
+.squad, .teams { table-layout: fixed; } .squad td, .teams td { height: 42px; padding-block: 0; overflow: hidden; text-overflow: ellipsis; } .squad .mini, .teams .mini { display: block; }
+.champ { width: 32px; height: 22px; object-fit: cover; object-position: top; vertical-align: middle; margin-right: 4px; } .flag { width: 27px; height: 18px; border-radius: 2px; vertical-align: middle; margin: -2px 9px 0 0; box-shadow: 0 0 0 1px rgba(255,255,255,.18); }
+.ratings { min-width: 900px; } .ratings th, .ratings td { padding-inline: 6px; } .short { display: none; }
+.sort { appearance: none; background: none; border: 0; padding: 4px 0; color: inherit; } .sort:hover { color: #fff; } .sort[aria-pressed=true] { color: var(--accent); }
+.open { margin-top: 14px; } .teams.open td { height: 46px; }
+.back { font-size: 15px; } .head.big { margin: 10px 0 16px; } .head.big .fig { width: 108px; height: 144px; } .won { margin-top: 10px; display: grid; gap: 4px; } .won p { display: flex; align-items: center; gap: 6px; font-size: 16px; } .won b { color: var(--text); }
+@media (max-width: 960px) { .ratings th:first-child, .ratings td:first-child { position: sticky; left: 0; background: #0c1118; z-index: 1; } .ratings .me td:first-child { background: #35231a; } }
+@media (max-width: 1240px) { .full { display: none; } .short { display: inline; } }
 
 /* Season page */
 .head { display: flex; align-items: center; gap: 16px; } .head .fig { width: 60px; height: 80px; } .head p { color: var(--muted); font-size: 17px; }
@@ -70,6 +75,6 @@ thead th { font-size: 13.5px; font-weight: 500; color: var(--muted); } .r { text
   .bar, .note { padding-inline: 16px; } .screen { padding: 16px; border-radius: 0; }
   .pick, .two, .cols { grid-template-columns: minmax(0,1fr); } .cols > * + * { margin-top: 26px; }
   .chosen { position: static; order: -1; border: 0; padding: 0; margin-top: 16px; display: grid; grid-template-columns: 92px 1fr; gap: 0 16px; } .chosen .fig { width: 92px; height: 123px; margin: 0; } .chosen dl { margin: 6px 0; font-size: 15px; } .chosen .btn, .chosen .btn + p { grid-column: 1 / -1; }
-  .teams .who, .hide, .list { display: none; } .find .teamSel { display: block; } .browse, .champs { grid-template-columns: minmax(0,1fr); } .find label { width: 100%; } .find input, .find select { width: 100%; } .rank .title span { display: none; } .teams .name { white-space: normal; text-align: left; } th, td { padding-inline: 5px; }
+  .teams .who, .who, .hide { display: none; } .teams .name { white-space: normal; text-align: left; } th, td { padding-inline: 5px; } .teams col:first-child { width: 46px !important; } .tname { width: auto !important; } .tcol { width: 72px !important; } .champ { width: 27px; height: 19px; margin-right: 3px; } .c1 { width: 46px !important; } .c2 { width: 46px !important; } .c3 { width: 58px !important; } .squad .mini, .teams .mini { width: 36px; height: 25px; } .teams .name { font-size: 15px; } .squad:not(.ratings) td { white-space: normal; } .won p { display: block; } .n1 { width: 66px !important; } .n2 { width: 42px !important; } .n3 { width: 48px !important; } .head.big .fig { width: 78px; height: 104px; } .ratings col:first-child { width: 158px !important; }
   .year { overflow-x: auto; } .mrow { min-width: 1180px; } .races td { white-space: normal; } h2 { font-size: 26px; }
 }

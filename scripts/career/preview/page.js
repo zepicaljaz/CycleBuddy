@@ -1,4 +1,4 @@
-const { races, teams, riders, champKits } = DATA;
+const { races, teams, riders, champKits, flags } = DATA;
 const $ = (s, el = document) => el.querySelector(s);
 const MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October'];
 const LEN = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31];
@@ -20,7 +20,7 @@ const scored = ([id, place, stages = []]) => (byId[id].gc[place - 1] ?? 0) + sta
 const POINTS = SAMPLE.reduce((n, r) => n + scored(r), 0);
 const AUGUST = 1120;
 const [MID, TOP] = [GROUPS[1].need, GROUPS[2].need];
-let mine = 'lottosun'; let look = 'lottosun'; let next = 'cobalt'; let month = 5; let table = 'riders'; let browse = 'atlas'; let query = ''; let sortBy = -1;
+let mine = 'lottosun'; let look = 'lottosun'; let next = 'cobalt'; let month = 5; let table = 'riders'; let browse = null; let sortBy = -1;
 const off = new Set([...SKIPPED, ...pro.map((r) => r.id)]);
 
 const date = (r) => { const [a, b] = [r.from, r.to]; if (num(a) === num(b)) return `${a[1]} ${MONTHS[a[0]]}`; return a[0] === b[0] ? `${a[1]} to ${b[1]} ${MONTHS[a[0]]}` : `${a[1]} ${MONTHS[a[0]]} to ${b[1]} ${MONTHS[b[0]]}`; };
@@ -42,22 +42,29 @@ function profile(points, tall = 110) {
   return `<svg class="profile" viewBox="0 0 600 ${tall}" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,${tall} ${line} 600,${tall}" fill="rgba(255,127,42,.3)"/><polyline points="${line}" fill="none" stroke="#ff7f2a" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
-const TITLES = { worldRoad: ['world', 'World Champion', 'World', 'road races'], worldTt: ['world', 'World Time Trial Champion', 'World TT', 'time trials'], euroRoad: ['euro', 'European Champion', 'European', 'road races'], euroTt: ['euro', 'European Time Trial Champion', 'European TT', 'time trials'] };
-/** The small champion's jerseys after a name, with the title in words. */
-const titles = (list) => list.map((k) => `<span class="title" title="${TITLES[k][1]}"><img src="${champKits[TITLES[k][0]]}" alt="${TITLES[k][1]}"><span aria-hidden="true">${TITLES[k][2]}</span></span>`).join('');
-const plain = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const COLS = ['Flat', 'Hill', 'Med', 'Mtn', 'TT', 'Spr', 'End', 'Sta', 'Rec'];
-/** The riders of the open team, or everyone the search finds. */
-function roster() {
-  const found = query ? riders.filter((r) => plain(`${r.n} ${teamOf[r.t].name} ${r.c}`).includes(plain(query))) : squad(browse);
-  const rows = sortBy < 0 ? found : [...found].sort((a, b) => b.a[sortBy] - a.a[sortBy]);
-  const shown = rows.slice(0, 60);
-  const title = query ? `<h3>${found.length} ${found.length === 1 ? 'rider' : 'riders'} found</h3>${found.length > 60 ? '<p class="muted">The first 60 are shown.</p>' : ''}` : `<div class="head">${kit(browse, 'fig')}<div><h2>${teamOf[browse].name}</h2><p>${found.length} riders</p></div></div>`;
-  return `${title}<div class="scroll"><table class="squad all rank"><thead><tr><th><button class="sort" data-sort="-1" aria-pressed="${sortBy < 0}">Rider</button></th><th>Country</th><th class="r">Age</th><th>Role</th>${COLS.map((c, i) => `<th class="r"><button class="sort" data-sort="${i}" aria-pressed="${sortBy === i}">${c}</button></th>`).join('')}</tr></thead><tbody>${shown.map((r) => `<tr><td>${query ? kit(r.t, 'mini', teamOf[r.t].name) : ''}${r.n}${titles(r.w)}</td><td>${r.c}</td><td class="r">${r.y}</td><td>${r.o}</td>${r.a.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
+const TITLES = { worldRoad: ['world', 'World Champion'], worldTt: ['world', 'World Time Trial Champion'], euroRoad: ['euro', 'European Champion'], euroTt: ['euro', 'European Time Trial Champion'] };
+/** The small champion's jerseys. They have a column of their own, so a name never moves for them. */
+const titles = (list) => list.map((k) => `<img class="champ" src="${champKits[TITLES[k][0]]}" alt="${TITLES[k][1]}" title="${TITLES[k][1]}">`).join('');
+const flag = (code) => `<img class="flag" src="${flags[code].src}" alt="" title="${flags[code].name}">${code}`;
+/** Column widths, the same for every table of a kind. 0 shares what is left; a name in the second place hides it on a phone. */
+const cols = (list) => `<colgroup>${list.map(([w, c = '']) => `<col class="${c}" ${w ? `style="width:${w}px"` : ''}>`).join('')}</colgroup>`;
+const STATS = [['Flat', 'Flat'], ['Hills', 'Hill'], ['Medium', 'Med'], ['Mountain', 'Mtn'], ['Time trial', 'TT'], ['Sprint', 'Spr'], ['Endurance', 'End'], ['Stamina', 'Sta'], ['Recovery', 'Rec']];
+
+/** Every list of riders with ratings: my team and each team's page. */
+function riderTable(list, { me = '', sort = false } = {}) {
+  const rows = sort && sortBy >= 0 ? [...list].sort((a, b) => b.a[sortBy] - a.a[sortBy]) : list;
+  const head = (i, text) => (sort ? `<button class="sort" data-sort="${i}" aria-pressed="${sortBy === i}">${text}</button>` : text);
+  return `<div class="scroll"><table class="squad ratings">${cols([[170], [92], [88], [46], [128], ...STATS.map(() => [0])])}
+    <thead><tr><th>${head(-1, 'Rider')}</th><th>Title</th><th>Country</th><th class="r">Age</th><th>Role</th>${STATS.map(([full, short], i) => `<th class="r">${head(i, `<span class="full">${full}</span><span class="short">${short}</span>`)}</th>`).join('')}</tr></thead>
+    <tbody>${me}${rows.map((r) => `<tr><td>${r.n}</td><td>${titles(r.w)}</td><td>${flag(r.c)}</td><td class="r">${r.y}</td><td>${r.o}</td>${r.a.map(cell).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 
-function teamTable(ids, selected, locked) {
-  return `<table class="teams"><thead><tr><th></th><th>Team</th><th class="who">Best riders</th><th class="r">Mountain</th><th class="r">Hills</th><th class="r">Sprint</th><th class="r hide">Time trial</th></tr></thead><tbody>${ids.map((id) => `<tr data-team="${id}" class="${id === selected ? 'on' : ''} ${locked ? 'locked' : ''}"><td>${kit(id, 'mini')}</td><td><button class="name" aria-pressed="${id === selected}">${teamOf[id].name}</button></td><td class="who">${squad(id).slice(0, 3).map(last).join(', ')}</td>${[3, 1, 5].map((k) => cell(strength(id, k))).join('')}<td class="r hide ${tone(strength(id, 4))}">${strength(id, 4)}</td></tr>`).join('')}</tbody></table>`;
+/** Every list of teams. With `open` a click goes into the team, otherwise it selects it. */
+function teamTable(ids, selected, locked, open) {
+  const attr = open ? 'browse' : 'team';
+  return `<table class="teams ${open ? 'open' : ''}">${cols([[60], [190, 'tname'], ...(open ? [[98, 'tcol']] : []), [0, 'who'], ...(open ? [[80, 'hide']] : []), [84, 'n1'], [64, 'n2'], [68, 'n3'], [90, 'hide']])}
+    <thead><tr><th></th><th>Team</th>${open ? '<th>Champion</th>' : ''}<th class="who">Best riders</th>${open ? '<th class="r hide">Riders</th>' : ''}<th class="r">Mountain</th><th class="r">Hills</th><th class="r">Sprint</th><th class="r hide">Time trial</th></tr></thead>
+    <tbody>${ids.map((id) => `<tr data-${attr}="${id}" class="${id === selected ? 'on' : ''} ${locked ? 'locked' : ''}"><td>${kit(id, 'mini')}</td><td><button class="name" ${open ? '' : `aria-pressed="${id === selected}"`}>${teamOf[id].name}</button></td>${open ? `<td>${titles(squad(id).flatMap((r) => r.w))}</td>` : ''}<td class="who">${squad(id).slice(0, 3).map(last).join(', ')}</td>${open ? `<td class="r hide">${squad(id).length}</td>` : ''}${[3, 1, 5].map((k) => cell(strength(id, k))).join('')}<td class="r hide ${tone(strength(id, 4))}">${strength(id, 4)}</td></tr>`).join('')}</tbody></table>`;
 }
 const leaders = (id) => { const s = squad(id); const top = (k) => [...s].sort((a, b) => b.a[k] - a.a[k] || best(a) - best(b))[0]; return [['Mountains', top(3), 3], ['Hills', top(1), 1], ['Sprints', top(5), 5], ['Time trials', top(4), 4]]; };
 const chosen = (id, action, text, open) => `<aside class="chosen">${kit(id, 'fig', `${teamOf[id].name} jersey`)}<div><h2>${teamOf[id].name}</h2><dl>${leaders(id).map(([t, r, k]) => `<dt>${t}</dt><dd>${r.n} <span class="${tone(r.a[k])}">${r.a[k]}</span></dd>`).join('')}</dl></div><button class="btn" data-act="${action}" ${open ? '' : 'disabled'}>${open ? text : `Opens at ${groupOf(id).need} points`}</button>`;
@@ -106,7 +113,7 @@ const SCREENS = {
     const score = (x) => x.a.slice(0, 6).reduce((n, v, i) => n + v * weights[i], 0) / 6; const sort = (list) => [...list].sort((a, b) => score(b) - score(a));
     const mates = sort(squad(mine).filter((x) => x.p)).slice(0, 7);
     const field = teams.flatMap((t) => sort(riders.filter((x) => x.t === t.id && x.p)).slice(0, 7)); const watch = sort(field.filter((x) => x.t !== mine)).slice(0, 7);
-    const list = (rows, withTeam) => `<div class="scroll"><table class="squad"><thead><tr><th>Rider</th>${withTeam ? '<th>Team</th>' : '<th>Role</th>'}<th class="r">Hills</th><th class="r">Flat</th><th class="r">Sprint</th></tr></thead><tbody>${rows.map((x) => `<tr><td>${x.n}</td><td>${withTeam ? teamOf[x.t].name : x.o}</td>${[1, 0, 5].map((k) => cell(x.a[k])).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const list = (rows, withTeam) => `<div class="scroll"><table class="squad">${cols([[0], [88], [150, 'hide'], [58, 'n2'], [58, 'n2'], [62, 'n3']])}<thead><tr><th>Rider</th><th>Country</th><th class="hide">${withTeam ? 'Team' : 'Role'}</th><th class="r">Hills</th><th class="r">Flat</th><th class="r">Sprint</th></tr></thead><tbody>${rows.map((x) => `<tr><td>${x.n}</td><td>${flag(x.c)}</td><td class="hide">${withTeam ? teamOf[x.t].name : x.o}</td>${[1, 0, 5].map((k) => cell(x.a[k])).join('')}</tr>`).join('')}</tbody></table></div>`;
     return `<p class="label" style="color:var(--pro)">Pro race</p><h2 class="huge">${r.name}</h2><p class="when num">1 April. ${s.km} km, ${s.up} m of climbing</p>${profile(s.prof)}
     <div class="choice"><label><input type="radio" name="ride" checked><b>Leave it to the second squad</b><span class="hide">You see the result, no points for you</span></label><label><input type="radio" name="ride"><b>Ride it with them</b><span class="num">Win ${r.gc[0]}, 10th place ${r.gc[9]} points</span></label></div>
     <button class="btn" id="proGo">See the result</button>
@@ -114,21 +121,19 @@ const SCREENS = {
   }],
 
   team: ['My team', 'The full 2027 roster, split in two squads by rating. The bottom 12 ride the Pro races.', () => {
-    const rows = (list) => list.map((x) => `<tr><td>${x.n}${titles(x.w)}</td><td>${x.c}</td><td class="r">${x.y}</td><td>${x.o}</td>${x.a.map(cell).join('')}</tr>`).join('');
-    const head = `<thead><tr><th>Rider</th><th>Country</th><th class="r">Age</th><th>Role</th>${['Flat', 'Hills', 'Medium', 'Mountain', 'Time trial', 'Sprint', 'Endurance', 'Stamina', 'Recovery'].map((k) => `<th class="r">${k}</th>`).join('')}</tr></thead>`;
     const s = squad(mine); const first = s.filter((x) => !x.p); const second = s.filter((x) => x.p);
     return `<div class="head">${kit(mine, 'fig')}<div><h2>${teamOf[mine].name}</h2><p>${s.length} riders and you</p></div></div>
     <div class="leaders">${leaders(mine).map(([t, x]) => `<p>${t}<b>${x.n}</b></p>`).join('')}</div>
-    <section class="sect"><h3>World Tour squad</h3><p>You and ${first.length} riders. Seven of them ride each race with you.</p><div class="scroll"><table class="squad">${head}<tbody><tr class="me"><td>You</td><td></td><td></td><td>Leader</td><td colspan="9">Your own watts decide</td></tr>${rows(first)}</tbody></table></div></section>
-    <section class="sect"><h3>Second squad</h3><p>${second.length} riders for the Pro races.</p><div class="scroll"><table class="squad">${head}<tbody>${rows(second)}</tbody></table></div></section>`;
+    <section class="sect"><h3>World Tour squad</h3><p>You and ${first.length} riders. Seven of them ride each race with you.</p>${riderTable(first, { me: '<tr class="me"><td>You</td><td></td><td></td><td></td><td>Leader</td><td colspan="9">Your own watts decide</td></tr>' })}</section>
+    <section class="sect"><h3>Second squad</h3><p>${second.length} riders for the Pro races.</p>${riderTable(second)}</section>`;
   }],
 
-  teams: ['All teams', 'New tab: every team with its riders. Click a column to sort. The four champions wear these jerseys until the championships in October 2027.', () => {
-    const champ = (k) => { const r = riders.find((x) => x.w.includes(k)); return `<li><button data-browse="${r.t}"><img class="fig" src="${champKits[TITLES[k][0]]}" alt=""><span>${TITLES[k][1]}<b style="color:var(--text)">${r.n}</b>Worn in ${TITLES[k][3]}</span></button></li>`; };
-    const has = (id) => titles(squad(id).flatMap((r) => r.w));
-    return `<h2>All teams</h2><ul class="champs">${Object.keys(TITLES).map(champ).join('')}</ul>
-    <div class="find"><label class="teamSel">Team<select id="teamSel">${teams.map((t) => `<option value="${t.id}" ${t.id === browse ? 'selected' : ''}>${t.name}</option>`).join('')}</select></label><label>Find a rider in any team<input type="search" id="find" value="${query.replace(/"/g, '&quot;')}"></label></div>
-    <div class="browse"><ul class="list">${teams.map((t) => `<li><button data-browse="${t.id}" ${t.id === browse && !query ? 'aria-current="true"' : ''}>${kit(t.id, 'mini')}${t.name}${has(t.id)}</button></li>`).join('')}</ul><div id="roster">${roster()}</div></div>`;
+  teams: ['All teams', 'Click a team to see its riders and their ratings. The small jerseys show the teams that have a World or European Champion.', () => {
+    if (!browse) return `<h2>All teams</h2>${teamTable(teams.map((t) => t.id), null, false, true)}`;
+    const s = squad(browse); const won = s.flatMap((r) => r.w.map((k) => `<p>${titles([k])}<span>${TITLES[k][1]}</span> <b>${r.n}</b></p>`));
+    return `<button class="link back" data-back>Back to all teams</button>
+    <div class="head big">${kit(browse, 'fig')}<div><h2 class="huge">${teamOf[browse].name}</h2><p>${s.length} riders</p>${won.length ? `<div class="won">${won.join('')}</div>` : ''}</div></div>
+    <div id="roster">${riderTable(s, { sort: true })}</div>`;
   }],
 
   transfer: ['Transfer window', 'New: you can change teams in the middle of the season. This is the sample season on 1 August, with 1120 points, so the middle group is open.', () => {
@@ -140,15 +145,15 @@ const SCREENS = {
     ${chosen(next, 'sign', next === mine ? 'Stay with this team' : 'Sign with this team', groupOf(next).need <= AUGUST)}<p>${next === mine ? 'The next window is after the season.' : 'You ride for them from the next race.'}</p></aside></div>`;
   }],
 
-  standings: ['Standings', 'Every rider now has the team jersey next to the name, and champions have theirs after it. The results of the other riders are made up for this preview.', () => {
+  standings: ['Standings', 'Every rider now has the team jersey next to the name, and champions have theirs in a column of its own. The results of the other riders are made up for this preview.', () => {
     const luck = (s) => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return (h % 100) / 100; };
     const all = riders.map((r) => ({ n: r.n, t: r.t, w: r.w, p: Math.round(Math.max(0, (best(r) - 71) / 19) ** 2.6 * 780 * (best(r) > 90 ? 1 : 0.45 + 0.75 * luck(r.n))) }));
     const list = [...all, { n: 'You', t: mine, w: [], p: POINTS, me: 1 }].sort((a, b) => b.p - a.p); const at = list.findIndex((x) => x.me);
     const show = list.map((x, i) => ({ ...x, i })).filter((x) => x.i < 12 || Math.abs(x.i - at) <= 2);
     const tms = teams.map((t) => ({ id: t.id, p: list.filter((x) => x.t === t.id).slice(0, 10).reduce((n, x) => n + x.p, 0) })).sort((a, b) => b.p - a.p);
-    const row = (x, gap) => `<tr class="${x.me ? 'me' : ''}" ${gap ? 'style="border-top:3px double rgba(255,255,255,.3)"' : ''}><td class="r">${x.i + 1}</td><td>${kit(x.t, 'mini')}${x.n}${titles(x.w)}</td><td class="hide">${teamOf[x.t].name}</td><td class="r">${x.p}</td></tr>`;
+    const row = (x, gap) => `<tr class="${x.me ? 'me' : ''}" ${gap ? 'style="border-top:3px double rgba(255,255,255,.3)"' : ''}><td class="r">${x.i + 1}</td><td>${kit(x.t, 'mini')}</td><td>${x.n}</td><td>${titles(x.w)}</td><td class="hide">${teamOf[x.t].name}</td><td class="r">${x.p}</td></tr>`;
     return `<h2>World Tour standings</h2><p class="when">30 March 2027</p><nav class="links" style="margin:0 0 10px">${[['riders', 'Riders'], ['teams', 'Teams']].map(([k, t]) => `<button class="link" data-table="${k}" ${table === k ? 'aria-current="true"' : ''}>${t}</button>`).join('')}</nav>
-    ${table === 'riders' ? `<table class="squad rank"><thead><tr><th class="r">Place</th><th>Rider</th><th class="hide">Team</th><th class="r">Points</th></tr></thead><tbody>${show.map((x, i) => row(x, i && x.i !== show[i - 1].i + 1)).join('')}</tbody></table>` : `<table class="squad"><thead><tr><th class="r">Place</th><th></th><th>Team</th><th class="r">Points</th></tr></thead><tbody>${tms.map((t, i) => `<tr class="${t.id === mine ? 'me' : ''}"><td class="r">${i + 1}</td><td>${kit(t.id, 'mini')}</td><td>${teamOf[t.id].name}</td><td class="r">${t.p}</td></tr>`).join('')}</tbody></table>`}`;
+    ${table === 'riders' ? `<table class="squad">${cols([[56, 'c1'], [60, 'c2'], [230, 'tname'], [110, 'tcol'], [0, 'hide'], [80, 'c3']])}<thead><tr><th class="r">Place</th><th></th><th>Rider</th><th>Title</th><th class="hide">Team</th><th class="r">Points</th></tr></thead><tbody>${show.map((x, i) => row(x, i && x.i !== show[i - 1].i + 1)).join('')}</tbody></table>` : `<table class="squad">${cols([[56, 'c1'], [60, 'c2'], [0], [80, 'c3']])}<thead><tr><th class="r">Place</th><th></th><th>Team</th><th class="r">Points</th></tr></thead><tbody>${tms.map((t, i) => `<tr class="${t.id === mine ? 'me' : ''}"><td class="r">${i + 1}</td><td>${kit(t.id, 'mini')}</td><td>${teamOf[t.id].name}</td><td class="r">${t.p}</td></tr>`).join('')}</tbody></table>`}`;
   }],
 };
 
@@ -159,20 +164,19 @@ function draw(top) {
   if (top) { history.replaceState(null, '', `#${at}`); scrollTo(0, 0); $('#tabs [aria-current]').scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
 }
 document.addEventListener('click', (e) => {
-  const el = e.target.closest('[data-go],[data-team],[data-act],[data-month],[data-table],[data-browse],[data-sort]'); if (!el) return;
+  const el = e.target.closest('[data-go],[data-team],[data-act],[data-month],[data-table],[data-browse],[data-sort],[data-back]'); if (!el) return;
   const d = el.dataset;
-  if (d.go) { at = d.go; draw(true); $('#screen').focus({ preventScroll: true }); return; }
+  if (d.go) { at = d.go; browse = null; draw(true); $('#screen').focus({ preventScroll: true }); return; }
   if (d.act) { if (d.act === 'start') { mine = look; at = 'season'; } else { mine = next; at = 'team'; } draw(true); return; }
   if (d.team) { if (at === 'pick') look = d.team; else next = d.team; }
-  if (d.browse) { browse = d.browse; query = ''; }
-  if (d.sort) { sortBy = +d.sort; $('#roster').innerHTML = roster(); $(`[data-sort="${d.sort}"]`).focus({ preventScroll: true }); return; }
+  if (d.browse) { browse = d.browse; sortBy = -1; draw(true); $('#screen').focus({ preventScroll: true }); return; }
+  if ('back' in d) { const from = browse; browse = null; draw(true); $(`[data-browse="${from}"] .name`).focus(); return; }
+  if (d.sort) { sortBy = +d.sort; const x = $('#roster .scroll').scrollLeft; $('#roster').innerHTML = riderTable(squad(browse), { sort: true }); $('#roster .scroll').scrollLeft = x; $(`[data-sort="${d.sort}"]`).focus({ preventScroll: true }); return; }
   if (d.month) month = +d.month;
   if (d.table) table = d.table;
-  draw(); const back = d.browse ? `.list [data-browse="${d.browse}"]` : d.team ? `[data-team="${d.team}"] .name` : d.month ? `.mrow > [data-month="${d.month}"]` : `[data-table="${d.table}"]`; $(back)?.focus({ preventScroll: true });
+  draw(); const back = d.team ? `[data-team="${d.team}"] .name` : d.month ? `.mrow > [data-month="${d.month}"]` : `[data-table="${d.table}"]`; $(back)?.focus({ preventScroll: true });
 });
-document.addEventListener('input', (e) => { if (e.target.id !== 'find') return; query = e.target.value.trim(); $('#roster').innerHTML = roster(); $('.list [aria-current]')?.removeAttribute('aria-current'); if (!query) $(`.list [data-browse="${browse}"]`).setAttribute('aria-current', 'true'); });
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'teamSel') { browse = e.target.value; query = ''; draw(); $('#teamSel').focus({ preventScroll: true }); return; }
   const id = e.target.dataset.race;
   if (id) { if (e.target.checked) { off.delete(id); const c = clash(byId[id]); if (c) off.add(c.id); } else off.add(id); draw(); $(`[data-race="${id}"]`)?.focus({ preventScroll: true }); }
   if (e.target.name === 'ride') $('#proGo').textContent = document.querySelectorAll('[name=ride]')[1].checked ? 'Race brief' : 'See the result';

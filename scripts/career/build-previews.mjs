@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { flags } from './flags.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (p) => fs.readFileSync(root + p, 'utf8');
@@ -62,7 +63,7 @@ const picture = (path) => `data:image/webp;base64,${fs.readFileSync(root + path)
 const champKits = { world: picture('scripts/career/preview/champworld.webp'), euro: picture('scripts/career/preview/champeuro.webp') };
 const riders = all.map((r) => ({ w: Object.keys(champions).filter((title) => champions[title] === r.id), n: `${r.first[0]}. ${r.last}`, c: r.country, t: r.teamId, y: r.age, o: r.role, p: r.proRaces ? 1 : 0, a: KEYS.map((k) => r.attrs[k]) }));
 
-const data = JSON.stringify({ races, teams, riders, champKits }).replace(/</g, '\\u003c');
+const data = JSON.stringify({ races, teams, riders, champKits, flags: flags(all.map((r) => r.country)) }).replace(/</g, '\\u003c');
 const html = read('scripts/career/preview/page.html')
   .replace('/*CSS*/', () => read('scripts/career/preview/page.css'))
   .replace('/*DATA*/', () => `const DATA=${data};`)
