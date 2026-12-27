@@ -107,7 +107,7 @@ Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs,
 ```
 cyclebuddy/
 ├── index.html, preview.html   Entry pages: site + game, and the dev model preview
-├── kits.html                  Dev page: the drawn World Tour kits, the player's own jerseys (`?own`) the leaders' (`?leaders`) and the champions' (`?champions`), in 3D
+├── kits.html                  Dev page: the drawn World Tour kits, the player's own jerseys (`?own`), the leaders' (`?leaders`) and the champions' (`?champions`), in 3D
 ├── .gitignore                 Leaves out dependencies, secrets, the local database and build output
 ├── .env.example               Blank settings. Copy to .env on each computer; .env stays off GitHub
 ├── .github/CODEOWNERS         Asks DomenZepic to review every pull request
