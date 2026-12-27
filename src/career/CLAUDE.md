@@ -7,9 +7,9 @@ World Tour only since 2026-12-27: 22 teams with their 2027 riders. The season: c
 - `types.ts`: `CareerState` (saved, `version: 1`), race levels (`world`, `pro`, championships) and profiles.
 - `calendar.ts`: `RACES` (every race and its stages), stage km, terrain bands, `stageWindow`, `punchyStage`, race days and clashes. `stageRoute(world)` builds a stage's road (a real loop or a generated world); `ensureCareerRoads()` fetches the real loops the calendar rides, `careerRoadsReady()` says they are in.
 - `teams.ts`: the 22 teams and `TEAM_LEVELS` (points that open them: 0, 800, 1800, 3000). `roster.ts`: `RIDERS`, read from `data/career/riders-2027.json` (built by `scripts/career/build-roster.mjs` from the names and facts beside it: edit those, never the result), team averages of the three best (`teamSkill`) and stars. `proRaces` marks a team's bottom twelve.
-- `programme.ts`: the season plan of every team, seeded by the year: who rests, who starts, never two races on one day. Pass the year to `aiField`, `squadFor` and `eligibleMates` in Career; without it (Pro race, `raceMeasure.ts`) every team sends its best.
+- `programme.ts`: the season plan of every team, seeded by the career (`state.seed`) and the year: who rests, who starts, never two races on one day. Pass the career's state (a `Season`) to `aiField`, `squadFor` and `eligibleMates` in Career; without it (Pro race, `raceMeasure.ts`) every team sends its best.
 - `squad.ts`: who starts a race: all 22 teams (eight riders, seven of the bottom twelve in a Pro race), `aiField`, `champField`, the player's teammates. A leader for the big tours (mountain 89 and up) sits out the sprint races, and the classics too unless his hills rating is 88 or more: Pogacnik rides them (the owner's wish, 2026-12-27).
-- `simulate.ts`: races the player does not ride, scored from ratings (seeded by year + race id).
+- `simulate.ts`: races the player does not ride, scored from ratings (seeded by the career's seed + year + race id).
 - `classify.ts`: points tables (`FINISH_POINTS`, `cybPoints`; a Pro race pays 0.45). One points total, no second ranking.
 - `progress.ts`: read-only numbers for the screens (points meter, season marks, the day in the season, the transfer window, standings, wins). Never changes state.
 - `jerseys.ts`: kit colours, leader's jerseys, national champion kits. Set at the start of a stage from last night's standings; nobody changes during it. Yellow, pink or red goes to this race's own time leader only (pink Italy Tour, red Spanish Tour, yellow every other race of several days), so never two riders in yellow: the winner of a finished tour is back in the team kit.
@@ -34,7 +34,7 @@ Docs: [docs/CAREER_UI.md](../../docs/CAREER_UI.md) (screens and decisions), [doc
 ## Rules
 - Career state lives in `localStorage` under `cyclebuddy-career`. `storage/localOwner.ts` clears it when another account takes the device, so keep that key name.
 - Saves from older builds must keep loading. A new `CareerState` field is optional or gets a default in `Career.load()` (`parsed.x = parsed.x ?? ...`). Only bump `version` with a migration; a mismatched version silently drops the career.
-- Everything is seeded (`mulberry32`, `hashString`). No `Math.random()`: the same year and race must simulate the same way, and the roster must be the same on every device.
+- Everything is seeded (`mulberry32`, `hashString`). No `Math.random()` but the one draw in `newSeed`, saved as `state.seed` when a career starts (2026-12-27), so every career has its own start lists and winners. In one career the same year and race must simulate the same way, and the roster must be the same on every device. A save without a seed keeps the lists it had.
 - Race and stage names are made up. No race trademarks (see root `CLAUDE.md`).
 - Screens: HTML strings, `esc()` anything that comes from data, no card grids, pills or emoji; numbers in tabular figures. `progress.ts` stays read-only.
 - Terrain bands use the Free ride tags: climbing per 10 km under 50 m flat, 50–150 hilly, 150–250 medium mountain, 250 and more mountain (decided 2026-12-14). A shared edge goes to the higher band.

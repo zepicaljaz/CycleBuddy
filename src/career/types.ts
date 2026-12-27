@@ -125,6 +125,8 @@ export interface CareerState {
   /** Every stage the player has ridden, newest last. */
   stageNotes?: StageNote[];
   champions: Champions;
+  /** This career's own luck: its start lists and the results of races you do not ride. Missing: the same as every other save without one. */
+  seed?: number;
   /** The rider list this career was made or moved to. Missing: a save from before the World Tour only Career. */
   edition?: number;
   /** The most points of any finished season. A team this opened stays open. */

@@ -380,7 +380,7 @@ function briefHtml(career: Career, playerName = 'You'): string {
   const need = startMateCount(race);
   const chosen = new Set(active.squad ?? teammatesFor(state).map((rider) => rider.id));
   const picking = active.stageIndex === 0 && need > 0;
-  const pool = picking ? eligibleMates(state.teamId, race, state.year) : [];
+  const pool = picking ? eligibleMates(state.teamId, race, state) : [];
   const mateRow = (rider: (typeof pool)[number]) => {
     const { flat, mountain, sprint } = rider.attrs;
     const top = Math.max(flat, mountain, sprint);
@@ -392,7 +392,7 @@ function briefHtml(career: Career, playerName = 'You'): string {
   const mates = picking
     ? [pool.slice(0, half), pool.slice(half)].filter((col) => col.length).map((col) => `<div class="mate-col">${mateHead}${col.map(mateRow).join('')}</div>`).join('')
     : squadStanding(state, active, playerName);
-  const stars = aiField(race, state.teamId, true, active.squad, state.year)
+  const stars = aiField(race, state.teamId, true, active.squad, state)
     .sort((a, b) => rate(b.rider, race.profile, favoursPunch(race)) - rate(a.rider, race.profile, favoursPunch(race)))
     .slice(0, 8)
     .map((slot) => `<li><b>${kitMini(slot.rider.teamId)}${esc(riderName(slot.rider))}</b><span>${esc(teamById(slot.rider.teamId)?.name ?? slot.rider.country)}</span></li>`)

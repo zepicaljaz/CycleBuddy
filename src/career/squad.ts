@@ -1,5 +1,5 @@
 import type { RaceDef } from './calendar';
-import { favoursPunch, inOrder, rate, startSize, suited, teamPlan } from './programme';
+import { favoursPunch, inOrder, rate, startSize, suited, teamPlan, type Season } from './programme';
 import { riderById, ridersOf, RIDERS, type Rider } from './roster';
 import { TEAMS } from './teams';
 
@@ -12,16 +12,16 @@ export function startMateCount(race: RaceDef): number {
 }
 
 /**
- * Riders a team can start in this race, the best for it first. With a year: the ones its season plan
+ * Riders a team can start in this race, the best for it first. With a season: the ones its plan
  * leaves free (`programme.ts`). Without one, as in the Pro race outside Career: everyone the road suits.
  */
-export function eligibleMates(teamId: string, race: RaceDef, year?: number): Rider[] {
+export function eligibleMates(teamId: string, race: RaceDef, season?: Season): Rider[] {
   if (race.level === 'champ') return [];
-  return year === undefined ? inOrder(suited(teamId, race), race) : teamPlan(teamId, year).pool.get(race.id) ?? [];
+  return !season ? inOrder(suited(teamId, race), race) : teamPlan(teamId, season).pool.get(race.id) ?? [];
 }
 
-export function squadFor(teamId: string, race: RaceDef, count: number, year?: number): Rider[] {
-  return eligibleMates(teamId, race, year).slice(0, count);
+export function squadFor(teamId: string, race: RaceDef, count: number, season?: Season): Rider[] {
+  return eligibleMates(teamId, race, season).slice(0, count);
 }
 
 export interface Slot {
@@ -30,13 +30,13 @@ export interface Slot {
 }
 
 /** Riders on the start line, not including the human. `chosen` replaces the player's automatic squad. */
-export function aiField(race: RaceDef, playerTeamId: string | null, playerEntered: boolean, chosen?: string[], year?: number): Slot[] {
+export function aiField(race: RaceDef, playerTeamId: string | null, playerEntered: boolean, chosen?: string[], season?: Season): Slot[] {
   if (race.level === 'champ') return [];
   const per = startSize(race);
   const slots: Slot[] = [];
   for (const team of TEAMS) {
     const mine = team.id === playerTeamId && playerEntered;
-    const riders = mine ? playerSquad(team.id, race, per - 1, chosen, year) : squadFor(team.id, race, per, year);
+    const riders = mine ? playerSquad(team.id, race, per - 1, chosen, season) : squadFor(team.id, race, per, season);
     for (const rider of riders) slots.push({ rider, teammate: mine });
   }
   return slots;
@@ -53,11 +53,11 @@ export function fieldFromList(ids: string[], playerTeamId: string): Slot[] {
   return slots;
 }
 
-function playerSquad(teamId: string, race: RaceDef, count: number, chosen?: string[], year?: number): Rider[] {
+function playerSquad(teamId: string, race: RaceDef, count: number, chosen?: string[], season?: Season): Rider[] {
   const known = new Map(ridersOf(teamId).map((rider) => [rider.id, rider]));
   const picked = (chosen ?? []).map((id) => known.get(id)).filter((rider): rider is Rider => !!rider);
-  if (!picked.length) return squadFor(teamId, race, count, year);
-  const fill = squadFor(teamId, race, count + picked.length, year).filter((rider) => !picked.includes(rider));
+  if (!picked.length) return squadFor(teamId, race, count, season);
+  const fill = squadFor(teamId, race, count + picked.length, season).filter((rider) => !picked.includes(rider));
   return [...picked, ...fill].slice(0, count);
 }
 

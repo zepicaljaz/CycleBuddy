@@ -48,7 +48,7 @@ import { startMateCount } from '../career/squad';
 import { teamCode } from '../career/teams';
 import { careerHtml, kitMini, miniImg, plainMini, seasonUpdateHtml, teamIdByName } from '../career/panel';
 import type { SeasonUpdate } from '../career/progress';
-import { Career, stagePrimes, type CareerLaunch } from '../career/season';
+import { Career, stagePrimes, type CareerLaunch, newSeed } from '../career/season';
 import type { RaceClassifications, StageResultRow } from '../career/season';
 import { summarizeSamples } from './recorder';
 import { sound } from '../audio/sound';
@@ -3724,7 +3724,7 @@ export class App {
         if (button.dataset.now) this.career.leaveToSquad(this.career.browseRace);
         this.render();
       } else if (act === 'create') {
-        this.career.create(this.career.draftTeam, this.career.draftNation, read('draft-flat') || 3.4, read('draft-hill') || 3.8, read('draft-mountain') || 4.3);
+        this.career.create(this.career.draftTeam, this.career.draftNation, read('draft-flat') || 3.4, read('draft-hill') || 3.8, read('draft-mountain') || 4.3, newSeed());
         this.render();
       } else if (act === 'brief') {
         this.career.openBrief();

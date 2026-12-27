@@ -3,6 +3,7 @@ import { finishJerseyPoints } from './classify';
 import { hashString, mulberry32 } from '../util/math';
 import { punchyStage, stageKm, stageSegment, type RaceDef } from './calendar';
 import { riderName, type Rider } from './roster';
+import { seasonKey } from './programme';
 import { aiField, champField } from './squad';
 
 export interface SimRow {
@@ -37,10 +38,11 @@ export function quality(rider: Rider, finish: string, kind: string, punchy = fal
   return a.mountain * 0.46 + a.medium * 0.2 + a.endurance * 0.16 + a.stamina * 0.1 + a.tt * 0.08;
 }
 
-/** Result of a race the human did not ride. The player's team may still start. */
-export function simulateRace(race: RaceDef, year: number, nation: string): SimRace {
-  const rng = mulberry32(hashString(`${year}:${race.id}`));
-  const slots = race.level === 'champ' ? champField(race, nation) : aiField(race, null, false, undefined, year);
+/** Result of a race the human did not ride. The player's team may still start. `seed` is the career's own. */
+export function simulateRace(race: RaceDef, year: number, nation: string, seed?: number): SimRace {
+  const season = { year, seed };
+  const rng = mulberry32(hashString(`${seasonKey(season)}:${race.id}`));
+  const slots = race.level === 'champ' ? champField(race, nation) : aiField(race, null, false, undefined, season);
   const byId = new Map(slots.map((slot) => [slot.rider.id, slot.rider]));
   const fatigue = new Map<string, number>();
   const gc = new Map<string, SimRow>();

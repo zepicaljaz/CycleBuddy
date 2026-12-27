@@ -1,8 +1,8 @@
 /**
  * Who a team sends to which race. Nobody rides everything: before the season every team plans its year.
  * Leaders choose their races and rest in between, helpers take turns, nobody starts two races on the
- * same day or more than two grand tours. The plan is seeded by the year, so it differs from year to year
- * and is the same on every device.
+ * same day or more than two grand tours. The plan is seeded by the career and the year: it differs from
+ * year to year and from career to career, and stays the same all season.
  */
 import { punchScore } from '../ai/road';
 import { hashString, mulberry32 } from '../util/math';
@@ -85,6 +85,15 @@ function restChance(race: RaceDef): number {
   return race.profile === 'classic' ? 0.3 : 0.4;
 }
 
+/** A year of one career. A saved career (`CareerState`) is one. */
+export interface Season {
+  year: number;
+  seed?: number;
+}
+
+/** What a season's luck starts from. */
+export const seasonKey = ({ year, seed }: Season): string => (seed ? `${year}/${seed}` : `${year}`);
+
 const luck = (...parts: (string | number)[]): number => mulberry32(hashString(parts.join(':')))();
 
 export interface TeamPlan {
@@ -96,17 +105,19 @@ export interface TeamPlan {
 
 const PLANS = new Map<string, TeamPlan>();
 
-export function teamPlan(teamId: string, year: number): TeamPlan {
-  const key = `${teamId}:${year}`;
+export function teamPlan(teamId: string, season: Season): TeamPlan {
+  const key = `${teamId}:${seasonKey(season)}`;
   let plan = PLANS.get(key);
   if (!plan) {
-    plan = makePlan(teamId, year);
+    plan = makePlan(teamId, season);
     PLANS.set(key, plan);
   }
   return plan;
 }
 
-function makePlan(teamId: string, year: number): TeamPlan {
+function makePlan(teamId: string, season: Season): TeamPlan {
+  const { year } = season;
+  const key = seasonKey(season);
   const daysOf = new Map(RACES.map((race) => [race.id, raceDays(race, year).map((slot) => slot.month * 100 + slot.day)]));
   const booked = new Map<string, Set<number>>(ridersOf(teamId).map((rider) => [rider.id, new Set<number>()]));
   const tours = new Map<string, number>();
@@ -118,7 +129,7 @@ function makePlan(teamId: string, year: number): TeamPlan {
     if ((starts.get(rider.id) ?? 0) >= MOST_RACES) return true;
     if (race.level === 'pro') return false;
     if (GRAND_TOURS.includes(race.id) && (tours.get(rider.id) ?? 0) >= MOST_GRAND_TOURS) return true;
-    return luck(year, race.id, rider.id, 'rest') < restChance(race) * (riderPeak(rider) >= LEADER ? 1 : 0.5);
+    return luck(key, race.id, rider.id, 'rest') < restChance(race) * (riderPeak(rider) >= LEADER ? 1 : 0.5);
   };
 
   const squads = new Map<string, Rider[]>();
@@ -143,7 +154,7 @@ function makePlan(teamId: string, year: number): TeamPlan {
       + rate(rider, race.profile, punch) / full
       - booked.get(rider.id)!.size * TIRED
       - (rider.proRaces && race.level === 'world' ? SECOND_SQUAD : 0)
-      + luck(year, race.id, rider.id, 'form') * 4;
+      + luck(key, race.id, rider.id, 'form') * 4;
     const squad = inOrder(pool, race, score).slice(0, size);
     for (const rider of squad) {
       for (const day of daysOf.get(race.id)!) booked.get(rider.id)!.add(day);

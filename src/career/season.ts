@@ -165,6 +165,9 @@ function startSeason(state: CareerState, year: number): void {
   state.seasonOver = false;
 }
 
+/** The luck of a new career. The one random draw in Career: everything after it is worked out from it. */
+export const newSeed = (): number => 1 + Math.floor(Math.random() * 0xfffffffe);
+
 /** The team marked first on the team list of a new career. */
 const START_TEAM = 'lottosun';
 
@@ -400,8 +403,11 @@ export class Career {
     if (typeof localStorage !== 'undefined') localStorage.removeItem(KEY);
   }
 
-  /** Starts a career, or gives one whose old team is gone a new team. Only a team that is open. */
-  create(teamId: string, nation: string, flat: number, hill: number, mountain: number): void {
+  /**
+   * Starts a career, or gives one whose old team is gone a new team. Only a team that is open. `seed`
+   * gives it start lists and results of its own (`newSeed`); without one they are always the same.
+   */
+  create(teamId: string, nation: string, flat: number, hill: number, mountain: number, seed?: number): void {
     const kept = this.state?.mustPick ? this.state : null;
     if (!teamById(teamId) || teamNeed(teamId) > (kept?.bestPoints ?? 0)) return;
     if (kept) {
@@ -409,6 +415,7 @@ export class Career {
       kept.nation = nation;
       kept.mustPick = false;
     } else this.state = blank(teamId, nation, flat, hill, mountain);
+    if (seed) this.state!.seed = seed;
     this.tab = 'hub';
     this.calendarMonth = null;
     this.save();
@@ -549,7 +556,7 @@ export class Career {
       sprint: [],
       kom: [],
       stageWinners: [],
-      squad: squadFor(this.state.teamId, race, startMateCount(race), this.state.year).map((rider) => rider.id),
+      squad: squadFor(this.state.teamId, race, startMateCount(race), this.state).map((rider) => rider.id),
     };
     this.tab = 'brief';
     this.save();
@@ -596,7 +603,7 @@ export class Career {
       ? fieldFromList(active.startList ?? [], team.id)
       : race.level === 'champ'
         ? champField(race, state.nation)
-        : aiField(race, team.id, true, active.squad, state.year);
+        : aiField(race, team.id, true, active.squad, state);
     if (race.stages.length > 1 && !recall) {
       active.startList = slots.map((slot) => slot.rider.id);
       this.save();
@@ -801,7 +808,7 @@ export class Career {
   private finishSim(race: RaceDef, skipped = false): string {
     const state = this.state;
     if (!state) return '';
-    const sim = simulateRace(race, state.year, state.nation);
+    const sim = simulateRace(race, state.year, state.nation, state.seed);
     applySim(state, race, sim, skipped);
     const winner = sim.overall[0];
     return `${race.name}: ${winner?.name ?? 'no result'} (${formatDate(race.month, race.day)})`;
@@ -1023,7 +1030,7 @@ export function teammatesFor(state: CareerState): { id: string; name: string; ro
   const chosen = state.active?.squad;
   const riders = chosen?.length
     ? chosen.map((id) => riderById(id)).filter((rider): rider is NonNullable<typeof rider> => !!rider)
-    : squadFor(state.teamId, race, startMateCount(race), state.year);
+    : squadFor(state.teamId, race, startMateCount(race), state);
   return riders.map((rider) => ({ id: rider.id, name: riderName(rider), role: rider.role }));
 }
 
@@ -1033,7 +1040,7 @@ export function pickSquad(state: CareerState, riderId: string): string {
   const race = active ? raceById(active.raceId) : undefined;
   if (!active || !race || active.stageIndex > 0) return '';
   const need = startMateCount(race);
-  const squad = active.squad ?? squadFor(state.teamId, race, need, state.year).map((rider) => rider.id);
+  const squad = active.squad ?? squadFor(state.teamId, race, need, state).map((rider) => rider.id);
   if (squad.includes(riderId)) {
     active.squad = squad.filter((id) => id !== riderId);
     return '';

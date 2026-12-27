@@ -181,7 +181,7 @@ function squadList(title: string, riders: Rider[], withTeam: boolean): string {
 /** The best riders on the start line for this road, before the race. */
 function favourites(race: RaceDef, state: CareerState): Rider[] {
   const punch = favoursPunch(race);
-  const slots = race.level === 'champ' ? champField(race, state.nation) : aiField(race, null, false, undefined, state.year);
+  const slots = race.level === 'champ' ? champField(race, state.nation) : aiField(race, null, false, undefined, state);
   return slots.map((slot) => slot.rider).sort((a, b) => rate(b, race.profile, punch) - rate(a, race.profile, punch));
 }
 
@@ -216,5 +216,5 @@ function proChoice(career: Career, race: RaceDef): string {
   const choice = `<div class="cw-choice" role="radiogroup" aria-label="Who rides"><label><input type="radio" name="cw-ride" data-career="pro-ride" data-ride="0" ${ride ? '' : 'checked'}><b>Leave it to the second squad</b><span class="cw-hide">You see the result, no points for you</span></label><label><input type="radio" name="cw-ride" data-career="pro-ride" data-ride="1" ${ride ? 'checked' : ''}><b>Ride it with them</b><span>Win ${pay.win}, 10th place ${pay.tenth} points</span></label></div>`;
   const watch = favourites(race, state).filter((rider) => rider.teamId !== state.teamId).slice(0, 7);
   return `${choice}${button}
-    <div class="cw-cols">${squadList('Your second squad', squadFor(state.teamId, race, 7, state.year), false)}${squadList('Riders to watch', watch, true)}</div>`;
+    <div class="cw-cols">${squadList('Your second squad', squadFor(state.teamId, race, 7, state), false)}${squadList('Riders to watch', watch, true)}</div>`;
 }

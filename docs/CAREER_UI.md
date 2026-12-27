@@ -165,7 +165,7 @@ A one-day classic over short walls is scored as a punchy hill even when its last
 ### Who starts
 
 Nobody rides everything (the owner's wish, 2026-12-27). Every team plans its year in `programme.ts`, seeded by
-the year: leaders (best rating 85 and up) skip the France Tour 1 time in 10, a classic 3 in 10, another one-day race
+the career and the year (every new career draws its own luck, a season under way never changes): leaders (best rating 85 and up) skip the France Tour 1 time in 10, a classic 3 in 10, another one-day race
 4 in 10, a week-long race or another grand tour 55 in 100; everybody else half as often. Nobody starts two races on one
 day, more than two grand tours or more than 22 races, and the days already planned count against a rider, so
 helpers take turns. Pogacnik starts the France Tour every year (`ALWAYS`) and sits out the sprint races. The
