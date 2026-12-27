@@ -5,7 +5,7 @@ import { placement } from './geometry';
 import { signPost } from './props';
 import { inSpan } from './retainingWalls';
 import type { Site } from './site';
-import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
+import { DECK_HALF, ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 import { textTexture } from './textures';
 
 const GRAVEL = 0x6e675c;
@@ -16,6 +16,8 @@ const TARMAC = 0x5f6063;
 const PAVED_LIFT = 0.36;
 /** Over this many metres from the asphalt a paved platform goes from the road's height to its own. */
 const PAVED_EASE = 4;
+/** A car park's edge this near a bridge's parapet runs along it, metres. */
+const KERB = 2.2;
 /** Longest triangle side on a gravel lot, metres. */
 const LOT_EDGE = 3;
 
@@ -87,7 +89,8 @@ export function buildMappedPlaces(route: Route, field: TerrainField, site: Site 
 
   const paved = route.def.scenery.fixes?.pavedLots;
   const join = route.def.scenery.fixes?.joinLots;
-  for (const lot of places.lots) {
+  for (const mapped of places.lots) {
+    const lot = field.infields ? toKerb(route, field, mapped) : mapped;
     // Cut into small triangles: a few big ones between the outline's corners let the ground
     // show through the gravel in green patches.
     const geom = lot.paved
@@ -118,6 +121,27 @@ export function buildMappedPlaces(route: Route, field: TerrainField, site: Site 
     }
   }
   return group;
+}
+
+/** A car park inside a bend (SceneryDef.fixes.infields): its road side runs along the edge of the road, or the outside of the bridge's parapet. */
+function toKerb(route: Route, field: TerrainField, lot: MapPolygon): MapPolygon {
+  if (!lot.x.every((x, i) => field.infields!.has(x, lot.z[i]))) return lot;
+  const x: number[] = [], z: number[] = [];
+  const add = (px: number, pz: number) => {
+    const near = field.nearestRoad(px, pz);
+    if (near && near.d < DECK_HALF + KERB) {
+      const dx = px - route.x[near.i], dz = pz - route.z[near.i], d = Math.hypot(dx, dz) || 1;
+      px = route.x[near.i] + (dx / d) * DECK_HALF;
+      pz = route.z[near.i] + (dz / d) * DECK_HALF;
+    }
+    x.push(px);
+    z.push(pz);
+  };
+  for (let i = 0; i < lot.x.length; i++) {
+    const j = (i + 1) % lot.x.length, n = Math.max(1, Math.ceil(Math.hypot(lot.x[j] - lot.x[i], lot.z[j] - lot.z[i]) / 2));
+    for (let k = 0; k < n; k++) add(lot.x[i] + ((lot.x[j] - lot.x[i]) * k) / n, lot.z[i] + ((lot.z[j] - lot.z[i]) * k) / n);
+  }
+  return { ...lot, x, z };
 }
 
 /**

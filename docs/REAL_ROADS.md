@@ -262,12 +262,31 @@ Built with `node scripts/real-track/build.mjs furka`. Same rules as Vršič, wit
   - The outline, eaves (2,281.1 m), ridge (2,287.2 m) and restaurant roof (2,275.0 m) are measured
     on swissSURFACE3D; windows, shutters, letters, balconies, awning and stone follow photographs.
     The places of the valley-side balconies are read off one photograph: an estimate.
-  - The rock over the car park is the survey's own shape: `belvedere-rock.mjs` writes
-    `belvedereRock.json`, a 2 m lattice. Run it again after a rebuild that moves the road.
+  - The rock over the uphill road is the climb's own kind of face (`crags.mjs`, `set`). The first
+    version was the survey's own shape in a 2 m lattice; on the ride it did not match the rest.
   - The bend is drawn again as a smooth curve on top of the road's 4 m pieces, which showed as
     corners. It stays within 2 cm of the asphalt's height and 22 cm of its outer edge.
   - Around it the game's own furniture is off (`fixes`: `noWalls`, `rails` of kind `none`,
-    `noSigns`, `noPaint`, `noPlates`): the hotel's stone wall and brown fence stand there.
+    `noSigns`, `noPaint`, `noPlates`): the hotel's stone wall and brown fence stand there. No road
+    sign on its pavement (`Site.reserveStrip`).
+- **After the first ride (27 Dec 2026)**, in `climbs.json`, `crags.mjs` and the build config, tested in
+  `world/furka.test.ts`. Rock and drops are where the ride asked for them; street imagery was not checked.
+  - Rock (`set` in `crags.mjs`): left 4.13-4.22, 14.50-14.64 and 15.17-15.37 km, right 7.52-7.87 and
+    8.78-8.80 km (7.50-7.52 is the mapped car park). A `crags.gates` face at 4.76 km starts at the tunnel's mouth.
+  - Drops and ditches (`fixes.survey`): right 5.36-5.55 and 14.72-14.93 km, left 7.88-8.35, 9.06-9.24,
+    11.74-12.29, 13.30-13.48, 13.56-13.68 and 15.16-15.45 km. `noWalls` over the same stretches: a
+    changed bank grows stone walls the ride never saw.
+  - `crags.clearFoot` (12.29-12.72 km and the hotel): round the outside of a bend the ground behind one
+    piece of a face came out in front of the next.
+  - `fixes.infields` (12.73-12.87 km, `world/infield.ts`): the car park inside the bridge's bend. The
+    patch between the two legs is one smooth surface, the gully is dug on the outside only, and the
+    asphalt runs up to the parapet.
+  - `fixes.evenMesh` (0.84-1.13 km left): 2 m triangles at the verge, then 4 m out to 130 m.
+  - Start: the hillside left of 0.19-0.32 km (`openSides`, `survey`); the brook follows that bank and goes
+    under the ground at the verge (`streamBanks`). No brook at 1.57 km (`noStreams`).
+  - `noBuildings`: the house the ski lift ran through (0.80 km) and two windmills (4.41 km). A house or farm
+    can be placed from the way back down: its span is then in metres of the lap, on the other side.
+  - Every other building is the one that stood there on the ride (`keptDraws.json`).
 
 ## Los Machucos from Bustablado
 

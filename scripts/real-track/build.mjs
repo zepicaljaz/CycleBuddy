@@ -898,6 +898,11 @@ const CONFIGS = {
     hairpins: 'up',
     // Torrents down open rock, not the 3 m brooks of a valley floor.
     streamWidth: 1.4,
+    // Asked out after the first ride (27 Dec 2026): the brook that comes down to the road at 1.57 km,
+    // and its fall from the other side of the road to the valley floor.
+    noStreams: [{ from: 1520, to: 1620, reach: 95 }],
+    // The brook at the start runs down the bank of `fixes.survey` there (`pitch`).
+    streamBanks: [{ from: 190, to: 320, reach: 24, slope: 0.5 }],
     lotMaxDistance: 25,
     // Switchbacks stand close above each other here: a lot stays when the road nearest to every
     // part of it is one level of road (the wide apron in front of the Hotel Belvédère).
@@ -2092,7 +2097,19 @@ if (cfg.streams) {
       return [[p[0], p[1]], [p.at(-1), p.at(-2)]].map(([a, b]) => ({ x: r1(a.x), z: r1(a.z), yaw: Math.round(Math.atan2(a.x - b.x, a.z - b.z) * 1000) / 1000, w: Number(e.tags.width) || 4 }));
     });
   }
-  places.rivers = buildRivers(src.elements.filter((e) => !culverts.includes(e)), { toXZ, grid: fine, reach: cfg.streamReach, streamWidth: cfg.streamWidth, lakes: places.lakes, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0) });
+  // `noStreams`: no water within `reach` metres of these stretches of the road (metres of the ride).
+  let run = 0;
+  const along = line.map((p, i) => (run += i ? Math.hypot(p.x - line[i - 1].x, p.z - line[i - 1].z) : 0));
+  const onStretch = (list, p) => {
+    if (!list) return undefined;
+    let d = Infinity, s = 0;
+    for (let i = 0; i < line.length; i++) { const q = Math.hypot(line[i].x - p.x, line[i].z - p.z); if (q < d) { d = q; s = along[i]; } }
+    return list.find((q) => s >= q.from && s <= q.to && d <= q.reach);
+  };
+  const dry = (p) => !!onStretch(cfg.noStreams, p);
+  // `streamBanks`: there the water follows a bank laid at `slope` down to the verge.
+  const bank = (p) => onStretch(cfg.streamBanks, p)?.slope ?? 0;
+  places.rivers = buildRivers(src.elements.filter((e) => !culverts.includes(e)), { toXZ, grid: fine, reach: cfg.streamReach, streamWidth: cfg.streamWidth, lakes: places.lakes, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0), dry, bank });
   console.log(`rivers: ${places.rivers.length} stretches, ${places.rivers.reduce((a, r) => a + r.x.length, 0)} points`);
 }
 

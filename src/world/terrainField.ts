@@ -1,6 +1,7 @@
 import { ROAD_HALF, ROUTE_DS } from '../routes/route';
 import { lerp, smoothstep } from '../util/math';
 import { Noise2D } from '../util/noise';
+import { Infields } from './infield';
 import { SurveyGround } from './surveyGround';
 import type { CoverGrid, DemGrid, MapPolygon, SceneryDef, TrackPlaces } from '../routes/types';
 
@@ -178,6 +179,8 @@ const UNDER_REACH = 22;
 
 /** A bridge shorter than this is a culvert: parapets, no drop under it. */
 export const BRIDGE_MIN_SPAN = 12;
+/** The ground beside a car park inside a hairpin (fixes.infields) leaves its level over this many metres. */
+const INFIELD_BANK = 7;
 /** Half the width of a bridge deck. */
 export const DECK_HALF = ROAD_HALF_WIDTH + 0.9;
 const W_TUNNEL = 1;
@@ -569,6 +572,14 @@ export class TerrainField {
   private walls: Float32Array | null = null;
   private readonly wallHash = new Map<number, number[]>();
   private flats: Flat[] = [];
+  /** Road height by each corner of a car park inside such a patch. */
+  private lotElev = new Map<MapArea, number[]>();
+  /** The patches inside hairpins laid smooth between the two legs (SceneryDef.fixes.infields). */
+  infields: Infields | null = null;
+  /** Rock face stations on `CragSpec.clearFoot`, as offsets into `crags`. */
+  private clearFeet: Set<number> | null = null;
+  /** Stretches of evenly cut ground (SceneryDef.fixes.evenMesh), as road samples. */
+  private even: { i0: number; i1: number; side: number; reach: number; minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
   /** Per sample, left and right: 1 where a village's level ground is left out on that side (SceneryDef.fixes.openSides). */
   private openSide: Float32Array | null = null;
   /** Where the ground beside the road follows the survey (SceneryDef.fixes.survey). */
@@ -847,6 +858,13 @@ export class TerrainField {
     }
     this.placeIsland();
     this.masses = this.findMasses();
+    const infields = input.scenery.fixes?.infields;
+    if (infields?.length) this.infields = new Infields(infields, this.rx, this.rz, this.ry);
+    this.even = (input.scenery.fixes?.evenMesh ?? []).map((q) => {
+      const i0 = Math.round(q.from / ROUTE_DS), i1 = Math.min(this.n - 1, Math.round(q.to / ROUTE_DS));
+      const xs = this.rx.slice(i0, i1 + 1), zs = this.rz.slice(i0, i1 + 1);
+      return { i0, i1, side: q.side, reach: q.reach, minX: Math.min(...xs) - q.reach, maxX: Math.max(...xs) + q.reach, minZ: Math.min(...zs) - q.reach, maxZ: Math.max(...zs) + q.reach };
+    });
     this.flats = this.findFlats(input.scenery.fixes?.flat ?? []);
     // Last: it may read heights.
     if (input.crags) this.setCrags(input.crags);
@@ -1275,12 +1293,35 @@ export class TerrainField {
     return h;
   }
 
+  /** A car park inside a hairpin (fixes.infields): level with its own leg of the road, and a gentle bank to the other leg. */
+  private paveInfield(a: MapArea, x: number, z: number, h: number): number {
+    if (!this.infields!.has(x, z)) return h;
+    const edge = ringHas(a, x, z) ? 0 : ringEdge(a, x, z);
+    if (edge > INFIELD_BANK) return h;
+    let elev = this.lotElev.get(a);
+    if (!elev) this.lotElev.set(a, (elev = Array.from(a.x, (ax, i) => this.nearestRoad(ax, a.z[i])?.elev ?? a.beside ?? h)));
+    let sum = 0, weight = 0;
+    for (let i = 0; i < a.x.length; i++) {
+      const w = 1 / ((a.x[i] - x) ** 2 + (a.z[i] - z) ** 2 + 1);
+      sum += w * elev[i];
+      weight += w;
+    }
+    // Its road side is the infield's own surface: that one meets the asphalt.
+    const near = this.nearestRoad(x, z);
+    const level = (sum / weight - 0.12 - h) * smoothstep(ROAD_HALF_WIDTH + 1, ROAD_HALF_WIDTH + 4, near ? near.d : Infinity);
+    return h + level * (1 - smoothstep(0, INFIELD_BANK, edge));
+  }
+
   /** A gravel lot follows the road beside it, so the hillside does not rise through it. */
   private paveLot(x: number, z: number, h: number, d: number, roadElev: number): number {
     if (!this.lots.length || d < ROAD_HALF_WIDTH + 2) return h;
     for (const a of this.lots) {
       const far = EDGE_REACH - 0.5;
       if (x < a.minX - far || x > a.maxX + far || z < a.minZ - far || z > a.maxZ + far) continue;
+      if (this.infields?.has(a.x[0], a.z[0])) {
+        h = this.paveInfield(a, x, z, h);
+        continue;
+      }
       // Beside one of two stacked levels of road it follows its own, not the one above it.
       if (a.beside !== undefined && Math.abs(roadElev - a.beside) > 3.5) continue;
       const inside = ringHas(a, x, z);
@@ -1597,6 +1638,15 @@ export class TerrainField {
     this.crags = data.length ? data : null;
     this.cragHash.clear();
     this.bankCache.clear();
+    const clear = this.scenery.crags?.clearFoot;
+    this.clearFeet = clear?.length ? new Set() : null;
+    for (const q of clear ?? []) {
+      for (let i = Math.round(q.from / ROUTE_DS); i <= Math.min(this.n - 1, Math.round(q.to / ROUTE_DS)); i++) {
+        for (let o = 0; o + CRAG_STRIDE <= data.length; o += CRAG_STRIDE) {
+          if (Math.hypot(data[o] - this.rx[i], data[o + 1] - this.rz[i]) < ROAD_HALF_WIDTH + 4 && this.lateral(i, data[o], data[o + 1]) * q.side > 0) this.clearFeet!.add(o);
+        }
+      }
+    }
     for (let i = 0; i + CRAG_STRIDE <= data.length; i += CRAG_STRIDE) {
       for (let ix = Math.floor((data[i] - CRAG_REACH) / CRAG_CELL); ix <= Math.floor((data[i] + CRAG_REACH) / CRAG_CELL); ix++) {
         for (let iz = Math.floor((data[i + 1] - CRAG_REACH) / CRAG_CELL); iz <= Math.floor((data[i + 1] + CRAG_REACH) / CRAG_CELL); iz++) {
@@ -1614,11 +1664,12 @@ export class TerrainField {
    * came up through the face and hid it. It stays at the road's level to the foot of the face and
    * climbs behind it (`CragSpec.cutGround`).
    */
-  private cutToCrag(list: number[], x: number, z: number, h: number): number {
+  private cutToCrag(list: number[], x: number, z: number, h: number, only?: Set<number>): number {
     const c = this.crags!;
     let top = -Infinity;
     for (const i of list) {
       const dx = x - c[i], dz = z - c[i + 1];
+      if (only && !only.has(i)) continue;
       if (dx * dx + dz * dz > 64 || Math.abs(dx * c[i + 3] - dz * c[i + 2]) > 1.6) continue;
       const lat = dx * c[i + 2] + dz * c[i + 3];
       if (lat < -3) continue;
@@ -1664,6 +1715,9 @@ export class TerrainField {
       }
       if (t > best) best = t;
     }
+    // Round the outside of a bend a point in front of this stretch of face lies behind the plane of the
+    // next one, and its ground came out through the rock (12.3 km on the Furka).
+    if (best > h && this.clearFeet?.size) best = Math.max(h, this.cutToCrag(list, x, z, best, this.clearFeet));
     if (best <= h) return h;
     const near = this.nearestRoad(x, z);
     // Steep, as the face in front is: anything gentler holds the ground down behind the brow.
@@ -2406,6 +2460,7 @@ export class TerrainField {
     h = this.carveLake(x, z, h, d);
     h = this.carveRiver(x, z, h, d);
     if (this.flats.length) h = this.layFlat(x, z, h);
+    if (this.infields) h = this.infields.at(x, z, h);
     if (this.crags) h = this.raiseCrag(x, z, h);
     h = this.applyPads(x, z, this.raiseIsland(x, z, h, d));
     h = this.paveLot(x, z, h, d, roadElev);
@@ -3583,9 +3638,28 @@ export class TerrainField {
     // A side road's cell alone: the chunk builder stitches it to its coarse neighbours.
     // Decided once, on the 8 or 16 m grid: groundMesh asks again on the finer one and must get it.
     if (this.side && want > 2 && step >= 8) want = Math.min(want, this.sideMesh(x0, z0, step));
+    if (this.even.length && step <= 8) {
+      // By the 8 m cell it lies in, so groundMesh, which asks again on the finer grid, gets the same answer.
+      const reach = this.evenAt(Math.floor(x0 / 8) * 8 + 4, Math.floor(z0 / 8) * 8 + 4);
+      if (reach > 0) want = reach > ROAD_HALF_WIDTH + 8 ? 4 : 2;
+    }
     // Rock faces: 4 m triangles, so the ground turns up behind a face and not through it.
     if (this.crags && want > 4 && step === 8 && this.nearCragFace(x0 + 4, z0 + 4, 14)) want = 4;
     return want < step ? want : step;
+  }
+
+  /** Metres from the road on a stretch of `fixes.evenMesh`, 0 anywhere else. */
+  private evenAt(x: number, z: number): number {
+    for (const e of this.even) {
+      if (x < e.minX || x > e.maxX || z < e.minZ || z > e.maxZ) continue;
+      let best = e.reach, side = 0;
+      for (let i = e.i0; i <= e.i1; i += 2) {
+        const d = Math.hypot(this.rx[i] - x, this.rz[i] - z);
+        if (d < best) { best = d; side = this.lateral(i, x, z); }
+      }
+      if (best < e.reach && side * e.side > 0) return best;
+    }
+    return 0;
   }
 
   /**

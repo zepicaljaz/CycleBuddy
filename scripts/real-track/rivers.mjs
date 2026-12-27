@@ -6,8 +6,10 @@
 const WIDTH = { river: 9, stream: 3 };
 const REACH = 220;   // keep water this near the road
 const STEP = 10;
+/** Metres from the middle of the road where a bank laid at one slope starts. */
+const VERGE = 5.9;
 
-export function buildRivers(elements, { toXZ, grid, road, reach = REACH, streamWidth = WIDTH.stream, lakes = [] }) {
+export function buildRivers(elements, { toXZ, grid, road, reach = REACH, streamWidth = WIDTH.stream, lakes = [], dry = () => false, bank = () => 0 }) {
   // The map draws a stream on through a lake; its banks would cross the water as a strip of grass.
   const lakeAt = (p) => lakes.find((l) => {
     let c = false;
@@ -48,7 +50,16 @@ export function buildRivers(elements, { toXZ, grid, road, reach = REACH, streamW
     // OpenStreetMap draws a waterway in the direction it flows, so the water never rises.
     let level = Infinity;
     let run = [];
-    const flush = () => { if (run.length > 3) out.push(run); run = []; };
+    // On a laid bank (`bank`) the last water by the road goes under the ground there, as into a culvert, not off in a square end.
+    const culvert = () => {
+      const a = run.at(-1), b = run.at(-2);
+      if (!a || !b || !bank(a)) return;
+      const near = nearRoad(a), len = Math.hypot(a.x - b.x, a.z - b.z) || 1;
+      if (near.d > 14 || near.d < VERGE + 1) return;
+      const go = Math.min(4, near.d - VERGE);
+      run.push({ x: a.x + ((a.x - b.x) / len) * go, z: a.z + ((a.z - b.z) / len) * go, y: near.y - 1.4, w: width });
+    };
+    const flush = () => { culvert(); if (run.length > 3) out.push(run); run = []; };
     let prev = null, wasLake = null;
     for (const p of line) {
       const lake = lakeAt(p);
@@ -64,9 +75,13 @@ export function buildRivers(elements, { toXZ, grid, road, reach = REACH, streamW
       prev = p; wasLake = null;
       level = Math.min(level, ground(p.x, p.z) - 0.4);
       const near = nearRoad(p);
-      if (near.d > reach) { flush(); continue; }
+      if (near.d > reach || dry(p)) { flush(); continue; }
       // Under or beside the road the water stays well below the deck.
-      if (near.d < 14) level = Math.min(level, near.y - 2);
+      // Where the bank is laid at one slope (`bank`, rise per metre) it runs down that slope, and into the ground at the verge.
+      const slope = bank(p);
+      if (slope && near.d > VERGE + 2) level = Math.min(level, near.y + slope * (near.d - VERGE) - 0.4);
+      else if (slope) level = Math.min(level, near.y - 0.8);
+      else if (near.d < 14) level = Math.min(level, near.y - 2);
       run.push({ x: p.x, z: p.z, y: level, w: width });
     }
     flush();

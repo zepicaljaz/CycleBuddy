@@ -1271,7 +1271,8 @@ function buildYards(site: Site, towns: TownSpan[], junctions: Junction[]): void 
   const nearSpur = (s: number, side: number) => junctions.some((j) => j.side === side && Math.abs(j.idx * ROUTE_DS - s) < 26);
   const tryYard = (s: number, side: 1 | -1, front: number) => {
     if (s < 60 || s > route.length - 60 || nearSpur(s, side) || inTown(towns, s, 40)) return false;
-    return yard(site, s, side, front);
+    // A house set to be left out (SceneryDef.fixes.noBuildings): the rest stay as they are.
+    return yard(site.keptEmpty(s, side) ? site.ghost() : site, s, side, front);
   };
 
   // A planned loop (it has villages) also has houses and farms along its roads, more often and

@@ -33,7 +33,10 @@ const CONFIGS = { 'sa-calobra': { climb: 10030, lidar: 'ign-es', rise: 4.1, mid:
     { from: 11825, to: 12210, side: -1, height: [3, 6] }, { from: 15015, to: 15160, side: -1, height: [2.2, 3.4] },
     { from: 15570, to: 15690, side: 1 }, { from: 16210, to: 16255, side: -1 }], clear: [{ from: 11335, to: 11380, side: 1 }, { from: 12655, to: 12690, side: -1 }, { from: 13815, to: 13850, side: 1 }, { from: 15440, to: 15475, side: -1 }], cap: [{ from: 0, to: 8500, max: 2.4 }, { from: 8500, to: 9250, max: 3.5 }, { from: 11800, to: 12600, max: 6.5 }, { from: 12600, to: 18700, max: 2.8 }] },
   // Granite cut for the road: the 2 m survey shows every face itself.
-  'furka-oberwald': { climb: 17200, lidar: 'swiss-2', rise: 4.1, mid: { from: 0, to: 0, rise: 4.1 }, set: [], clear: [{ from: 14470, to: 14620, side: -1 }] },
+  'furka-oberwald': { climb: 17200, lidar: 'swiss-2', rise: 4.1, mid: { from: 0, to: 0, rise: 4.1 }, set: [
+    // The first ride (27 Dec 2026): rock asked for beside the road, on the uphill side each time.
+    { from: 4125, to: 4205, side: -1, height: [5, 9] }, { from: 7500, to: 7865, side: 1, height: [4.5, 8] }, { from: 8780, to: 8800, side: 1, height: [5, 8] },
+    { from: 14500, to: 14635, side: -1, height: [6, 10] }, { from: 15170, to: 15370, side: -1, height: [3.5, 7] }], clear: [{ from: 14470, to: 14495, side: -1 }] },
   // Grass banks up to the beech wood, limestone only where the slope is really steep: a higher bar than Sa Calobra's.
   'los-machucos-bustablado': { climb: 9000, lidar: 'ign-es', rise: 5.2, mid: { from: 0, to: 0, rise: 5.2 }, set: [], clear: [] }
 };

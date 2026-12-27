@@ -57,6 +57,8 @@ export interface CragSpec {
   bare?: boolean;
   /** Rock at a few set places beside an open road: the summit crowd and the parked motorhomes stay (Hautacam). */
   openRoad?: boolean;
+  /** Round the outside of a bend: the ground behind one piece of a face does not come out in front of the next there (Furka). */
+  clearFoot?: RoadSpan[];
   /** The ground in front of a face is cut back to its foot, where the bank itself is as steep as the rock (Monte Grappa). */
   cutGround?: boolean;
   /**
@@ -121,6 +123,10 @@ export interface RoadFixes {
   flat?: (RoadSpan & { slope: number; reach: number })[];
   /** The ground beside the road as the real height grid has it: no ditch, mound or bank there that the slope does not have. */
   survey?: SurveySpan[];
+  /** The patch inside a hairpin, from one leg to the other, as one smooth surface between the two (`side`: the inside). A car park there reaches the road's edge or the bridge's parapet. */
+  infields?: RoadSpan[];
+  /** Even ground triangles out to `reach` metres (2 m at the verge, then 4 m), not 1 m ones against 8 m ones. */
+  evenMesh?: (RoadSpan & { reach: number })[];
   /** A village's level ground is left out on this side: the hillside falls (or rises) there as the real one does. */
   openSides?: RoadSpan[];
   /** A stone wall at the road's edge, `height` metres, of `stone`. Its ground: a `survey` stretch with `bank`. */

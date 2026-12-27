@@ -3,7 +3,6 @@ import { ROUTE_DS } from '../routes/route';
 import { prepare, type Prepared } from './batch';
 import { colored, merge, paint, placement } from './geometry';
 import type { MatKind, Model } from './materials';
-import ROCK from './belvedereRock.json';
 import { roadPoint } from './road';
 import type { RoadOpening } from './roadMarks';
 import type { Site } from './site';
@@ -13,9 +12,8 @@ import { ROAD_HALF_WIDTH } from './terrainField';
  * The Hotel Belvédère in its hairpin on the Furkapass, only on that climb. Outline from
  * OpenStreetMap (way 61557805); roof, eaves, dormers and ground from swisstopo's 0.5 m surface
  * and terrain models; facades from photographs. Around it: the pavement and the asphalt between
- * the two legs of the road, the yellow bus stop, the stone wall on the outside of the bend, and the
- * rock above the car park and the uphill road as the survey has it (belvedereRock.json, made by
- * scripts/real-track/belvedere-rock.mjs).
+ * the two legs of the road, the yellow bus stop, the stone wall on the outside of the bend. The
+ * rock above the uphill road is the climb's own kind (crags.ts, set in scripts/real-track/crags.mjs).
  *
  * Model frame: x runs from the round restaurant (-) to the back (+), z toward the valley side,
  * y in metres above BASE. The rider comes up on the +z side, turns round the -x end and leaves
@@ -503,44 +501,6 @@ function signBoard(): THREE.Mesh | null {
 /** The outside wall's line on the map, metres from the hotel point (OSM ways 1589938491 and 1589938490, from below up). */
 const WALL_LINE: [number, number][] = [[47, 66], [7, 31], [-8, 14], [-29, -10], [-31.2, -13.5], [-32.6, -18], [-32, -23]];
 
-const GRANITE = [0xa09a8a, 0xb3ac9a, 0x8a8576, 0xc0b9a6, 0x7b7668, 0x99917f].map((c) => new THREE.Color(c));
-const CRACK = new THREE.Color(0x57534a);
-const TURF = [0x7f8a3e, 0x6f7d36, 0x8d9148].map((c) => new THREE.Color(c));
-
-/** The surveyed rock over the car park and the uphill road: bare granite where steep, turf on the ledges. */
-function rockFace(site: Site, ox: number, oz: number, y0: number): void {
-  const { foot, back, step, deep, dm } = ROCK;
-  const field = site.field;
-  const q = new Quads();
-  rand(131);
-  const v = foot.map(([fx, fz], i) => Array.from({ length: deep }, (_, j): P3 => {
-    const x = ox + fx + back[0] * j * step, z = oz + fz + back[1] * j * step;
-    const real = y0 + dm[i * deep + j] / 10, drawn = field.heightAt(x, z);
-    // The border sinks into the hillside, the foot under the asphalt.
-    if (i === 0 || i === foot.length - 1 || j === deep - 1) return [x, drawn - 0.7, z];
-    if (j === 0) return [x, Math.min(real, drawn) - 0.5, z];
-    return [x, Math.max(real, drawn + 0.12), z];
-  }));
-  const tri = (a: P3, b: P3, c: P3, i: number, j: number) => {
-    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
-    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
-    const level = Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1);
-    const r = rand();
-    // Joints run up the face: darker seams a few metres apart.
-    const seam = Math.sin(i * 1.7 + Math.sin(j * 0.9) * 1.4) > 0.82;
-    const color = level > 0.8 || (level > 0.66 && r < 0.6) ? TURF[Math.floor(rand() * TURF.length)] : seam && level < 0.55 ? CRACK : GRANITE[Math.floor(rand() * GRANITE.length)];
-    q.add(a, b, c, c, [0, 1, 0], color, 0.9 + rand() * 0.18);
-  };
-  for (let i = 0; i + 1 < v.length; i++) for (let j = 0; j + 1 < deep; j++) {
-    const a = v[i][j], b = v[i + 1][j], c = v[i + 1][j + 1], d = v[i][j + 1];
-    // Along the diagonal that joins the closer heights, so ribs stay ribs.
-    if (Math.abs(a[1] - c[1]) < Math.abs(b[1] - d[1])) { tri(a, b, c, i, j); tri(a, c, d, i, j); }
-    else { tri(a, b, d, i, j); tri(b, c, d, i, j); }
-  }
-  site.props.addWorld(q.geom(), 'rough');
-  for (let i = 2; i < v.length; i += 3) for (let j = 1; j < deep - 1; j += 3) site.props.clearing(v[i][j][0], v[i][j][2], 4.5);
-}
-
 /**
  * Puts the hotel in its hairpin and dresses the bend: returns the stretches where this module
  * draws the ground beside the asphalt itself, so the road leaves out its shoulder there.
@@ -582,6 +542,8 @@ export function placeBelvedere(site: Site): RoadOpening[] {
   }
   const [cx, cz] = world((U1 + RC - RR) / 2, MID);
   site.occupy(cx, cz, yaw, U1 - RC + RR + 1, 2 * HALF + 1, 1);
+  // No road sign on its pavement, all the way round.
+  site.reserveStrip(apex * ROUTE_DS - 60, apex * ROUTE_DS + 110, ROAD_HALF_WIDTH, ROAD_HALF_WIDTH + 4, 1);
   site.solid(cx, cz, yaw, U1 - RC + RR, 2 * HALF, y0 + 6, 21);
 
   // ---- the ground between the road's legs and the hotel
@@ -818,22 +780,11 @@ export function placeBelvedere(site: Site): RoadOpening[] {
   shelf(U1 - 0.5, 28.6, REAR_WALL - 0.3, 7, 8.6 + y0, 0.6);
   shelf(28.6, 33, REAR_WALL - 0.3, 1.5, 7.4 + y0, 1);
   shelf(U1 - 0.5, REAR - 1, REAR_WALL - 4, REAR_WALL, 8.6 + y0, 0.6);
-  // Nor does it come through the asphalt at the foot of the rock, which covers it from there up.
-  const along = 8;
-  for (let i = 0; i + 1 < ROCK.foot.length; i += along) {
-    const j = Math.min(ROCK.foot.length - 1, i + along), [ax, az] = ROCK.foot[i], [bx, bz] = ROCK.foot[j];
-    const l = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / l, dz = (bz - az) / l;
-    let lo = Infinity;
-    for (let k = i; k <= j; k++) lo = Math.min(lo, ROCK.dm[k * ROCK.deep] / 10);
-    // b runs back into the hill (left of the way along the foot).
-    pads.push(dx, dz, dz, -dx, ox + ax, oz + az, 0, l, 0.6, 9, y0 + lo - 0.3, 0.8);
-  }
   const prev = field.padData();
   const all = new Float32Array(prev.length + pads.length);
   all.set(prev);
   all.set(pads, prev.length);
   field.setPads(all);
-  rockFace(site, ox, oz, y0);
 
   return [
     { side: 1, s0: first * ROUTE_DS, s1: last * ROUTE_DS },

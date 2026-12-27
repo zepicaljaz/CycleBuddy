@@ -79,7 +79,7 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   beside the road and the road height below and above the published profile: DTM LIDAR 5M,
   © Regione del Veneto, IODL 2.0. Profile read from the cols-cyclisme chart.
 - **Furkapass from Oberwald** (`tracks/furka-oberwald.json`, its `.bin`, `crags.json`,
-  `src/world/belvedereRock.json`): road line, towns, streams, car parks, bridges and the tunnel
+  `src/world/belvedere.ts`): road line, towns, streams, car parks, bridges and the tunnel
   © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*furka*`). Road heights and
   gradients, the ground within 2 km of the road and the rock beside it: swissALTI3D, ©swisstopo.
   The size and roof heights of the Hotel Belvédère (`src/world/belvedere.ts`) were measured on
