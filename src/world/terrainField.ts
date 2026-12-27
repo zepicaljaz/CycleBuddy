@@ -538,7 +538,7 @@ export class TerrainField {
   private readonly hash: SampleCells;
   /** The same without the road deep inside tunnels (`buried`): what the ground is shaped from. */
   private readonly groundHash: SampleCells;
-  /** On a road with narrow lanes: the sample of the way up each sample lies on (itself on the way up). */
+  /** On a road with narrow lanes or a bike path: the sample of the way up each sample lies on (itself on the way up). */
   private twin: Int32Array | null = null;
   private readonly noise: Noise2D;
   private readonly coarse: Float32Array;
@@ -696,7 +696,9 @@ export class TerrainField {
         const on = Math.round(input.retraced[i]);
         if (on >= 0 && on < this.n) this.uphill[i] = -this.uphill[on];
       }
-      if (input.scenery.lane) this.twin = Int32Array.from(input.retraced, (on, i) => (on >= 0 && on < this.n ? Math.round(on) % this.n : i));
+      // A bike path counts only along its own stretch: the wide road below it keeps its ground.
+      const lane = (i: number) => !!input.scenery.lane || (!!input.path && i * ROUTE_DS >= input.path.from && i * ROUTE_DS <= input.path.to);
+      if (input.scenery.lane || input.path) this.twin = Int32Array.from(input.retraced, (on, i) => (on >= 0 && on < this.n && lane(i) ? Math.round(on) % this.n : i));
     }
 
     // The real ground under each road sample, relative to the road (DEM minus road). On a

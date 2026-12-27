@@ -381,6 +381,36 @@ describe('a bike path', () => {
     }
   });
 
+  it('has the low brown side of a narrow lane, then the hillside: no gravel strip, no green panel', () => {
+    const green = [0.1, 0.5, 0.1];
+    let brown = 0;
+    let wide = 0;
+    let banks = 0;
+    let panel = 0;
+    // Well inside the path: its first 1 km piece still has the wide road's gravel.
+    const from = route.narrowSpan!.from + 1000;
+    for (const mesh of buildRoad(route, null, [], () => green).children as THREE.Mesh[]) {
+      const pos = mesh.geometry.getAttribute('position');
+      const col = mesh.geometry.getAttribute('color');
+      if (mesh.name === 'lane-bank') {
+        banks += pos.count / 12;
+        continue;
+      }
+      const start = route.x.findIndex((x, i) => x === mesh.position.x && route.z[i] === mesh.position.z) * ROUTE_DS;
+      for (let v = 0; v < pos.count; v += 3) if (col.getY(v) > col.getX(v) * 3) panel++;
+      if (start < from || start > 22000) continue;
+      for (let v = 0; v < pos.count; v += 6) {
+        if (col.getX(v) <= col.getZ(v) * 1.4) continue;
+        brown++;
+        if (Math.hypot(pos.getX(v) - pos.getX(v + 1), pos.getZ(v) - pos.getZ(v + 1)) > 0.12) wide++;
+      }
+    }
+    expect(panel).toBe(0);
+    expect(banks).toBeGreaterThan(3000);
+    expect(brown).toBeGreaterThan(4000);
+    expect(wide).toBe(0);
+  });
+
   it('draws its hairpins round: no two pieces of asphalt meet at a corner', () => {
     // The outer edge of the drawn road, every half metre through the path's bends.
     let sharpest = 0;

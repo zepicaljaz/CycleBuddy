@@ -52,7 +52,7 @@ function realField(id: string, asRidden = false): { route: Route; field: Terrain
   const raw = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));
   const words = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);
   const dem = splitGrids(words, t.grids)!.map(({ info, data }) => ({ ...info, data, scale: 0.1 }));
-  return { route, field: new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, dem, ...(asRidden ? workInput(route) : {}) }) };
+  return { route, field: new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, dem, ...(asRidden ? { path: route.narrowSpan, ...workInput(route) } : {}) }) };
 }
 
 /**
@@ -293,6 +293,23 @@ describe('terrain field', () => {
       }
     }
     expect(off / n).toBeLessThan(0.005);
+  });
+
+  it('loze-brides-les-bains: the ground lies at one depth along both edges of the bike path', () => {
+    const { route, field } = realField('loze-brides-les-bains', true);
+    const at: number[] = [];
+    let n = 0;
+    for (let s = route.narrowSpan!.from + 40; s < 22400; s += 4) {
+      const p = route.place(s, 0);
+      const half = route.halfWidth(Math.floor(s / ROUTE_DS)) + 0.2;
+      if (route.work?.[Math.floor(s / ROUTE_DS)]) continue;
+      for (const side of [-half, half]) {
+        n++;
+        const depth = p.y - field.groundMesh(p.x - p.tz * side, p.z + p.tx * side).y;
+        if (depth < 0.24 || depth > 0.4) at.push(Math.round(s));
+      }
+    }
+    expect(at.length / n, `off at ${at.slice(0, 40).join(', ')} m`).toBeLessThan(0.005);
   });
 
   it('los-machucos-bustablado: no ditch beside the narrow lane between its hairpins', () => {

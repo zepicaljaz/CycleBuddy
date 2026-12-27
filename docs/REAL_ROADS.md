@@ -433,8 +433,11 @@ Built with `node scripts/real-track/build.mjs loze`. Same rules as Vršič, with
 `bikePath: { fromM, half }` narrows a road from `fromM` metres to its top and back down
 (`Route.narrow`, `Route.halfWidth`). The flat bench under the road keeps its full 7.6 m, so the
 ground, walls, rails and trees around it are placed as on every road; only the drawing changes
-(`world/road.ts`): asphalt `half` metres each side, dashed centre line, no edge lines, a narrow earth
-edge, then ground in the hillside's own colour out to the shoulder. It tapers over 24 m. A bend is cut
+(`world/road.ts`): asphalt `half` metres each side, dashed centre line, no edge lines, and the low brown
+side of a narrow lane (see "Los Machucos"; the player's choice after two rides), then the ground itself:
+no gravel and no strip beside it. The ground lies 0.25-0.36 m under the asphalt there
+(`TerrainField.twin`, only along the path) and the side runs 0.4 m down (`PATH_LIP_DOWN`), so its foot
+is always under the grass. It tapers over 24 m. A bend is cut
 into pieces that turn at most 8° each (`CUT_TURN`), on a curve through the samples, so a hairpin is round. The race still runs on the full
 width: `Route.rideLat` moves the files in when a rider is drawn, so gaps between riders stay.
 Cars turn round where it begins (`world/traffic.ts`). Its tight bends are rounded with a smaller arc
