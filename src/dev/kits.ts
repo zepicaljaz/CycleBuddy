@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { WORLD_KITS } from '../career/kitArt';
+import { wearLead } from '../career/jerseys';
+import { LEADER_KITS } from '../career/kitArtLeaders';
 import { MORE_KITS } from '../career/kitArtMore';
 import { facetNormals, KitPens } from '../career/kitPen';
 import { teamById, teamKit } from '../career/teams';
@@ -15,7 +17,7 @@ import { garment, hanger } from './kitGarment';
 import { KitRider } from './kitRider';
 
 // Dev-only page: the drawn kits on a hanger and on the game's rider.
-// /kits.html the 22 World Tour teams, /kits.html?own the player's own.
+// /kits.html the 22 World Tour teams, /kits.html?own the player's own, /kits.html?leaders the leaders' jerseys.
 
 interface Shown {
   id: string;
@@ -25,9 +27,14 @@ interface Shown {
   colors: RiderColors;
   draw(k: KitPens): void;
 }
-const own = new URLSearchParams(location.search).has('own');
+/** The page packed into one file has no address to ask, so it brings its own. */
+const page = new URLSearchParams((window as unknown as { KIT_PAGE?: string }).KIT_PAGE ?? location.search);
+const own = page.has('own');
+const leaders = page.has('leaders');
 const OWN_ART = [...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS, ...CLUB_KITS];
-const KITS: Shown[] = own
+const KITS: Shown[] = leaders
+  ? LEADER_KITS.map((k) => ({ id: k.id, name: k.name, after: k.worn, colors: wearLead(DEFAULT_COLORS, k.id), draw: k.draw }))
+  : own
   ? PLAYER_KITS.map((k) => ({ id: k.id, name: k.name, after: k.sponsors, colors: wearPlayerKit(DEFAULT_COLORS, k.id), draw: OWN_ART.find((a) => a.id === k.id)!.draw }))
   : [...MORE_KITS, ...WORLD_KITS].map((k) => ({ id: k.team, name: teamById(k.team)!.name, after: k.modelledOn, colors: teamKit(teamById(k.team)!), draw: k.draw }));
 
@@ -203,7 +210,7 @@ function tick(): void {
   if (more) requestAnimationFrame(tick);
 }
 
-if (own) document.title = document.querySelector('h1')!.textContent = 'Your jerseys';
+if (own || leaders) document.title = document.querySelector('h1')!.textContent = own ? 'Your jerseys' : "Leaders' jerseys";
 const wall = $('wall');
 KITS.forEach((kit, i) => {
   const el = document.createElement('button');
@@ -244,7 +251,7 @@ function open(i: number): void {
   shown = (i + KITS.length) % KITS.length;
   const kit = KITS[shown];
   $('name').textContent = kit.name;
-  $('after').textContent = own ? kit.after : `Modelled on ${kit.after}`;
+  $('after').textContent = own || leaders ? kit.after : `Modelled on ${kit.after}`;
   const ref = $<HTMLImageElement>('ref');
   const crop = refs[shown];
   ref.hidden = !crop;
@@ -278,10 +285,10 @@ async function bake(): Promise<void> {
     ctx.drawImage(from, 0, 0, w, h);
     return c;
   };
-  // The team kits and the player's own go to their own folders; the light they share goes with the teams'.
-  const dir = own ? 'own/' : '';
+  // The team kits, the leaders' jerseys and the player's own go to their own folders; the light they share goes with the teams'.
+  const dir = own ? 'own/' : leaders ? 'lead/' : '';
   // Quality 1 is lossless: blocks in the normals would show as dents in the cloth.
-  if (!own) await send('facets', smaller(normalCanvas, KIT_SIZE.w, KIT_SIZE.h), 1);
+  if (!dir) await send('facets', smaller(normalCanvas, KIT_SIZE.w, KIT_SIZE.h), 1);
   const figure = document.createElement('canvas');
   figure.style.cssText = 'position:fixed;left:0;top:0;width:216px;height:288px';
   document.body.append(figure);
@@ -289,6 +296,8 @@ async function bake(): Promise<void> {
     const canvas = document.createElement('canvas');
     kit.draw(new KitPens(canvas));
     await send(dir + kit.id, smaller(canvas, KIT_SIZE.w, KIT_SIZE.h), 0.94);
+    // No screen shows a picture of a leader's jersey.
+    if (leaders) continue;
     turntable.children[2].visible = false;
     outside.material = cloth(kit);
     turntable.rotation.y = 0;

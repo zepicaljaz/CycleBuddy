@@ -4,6 +4,7 @@
 //
 //   node scripts/kits/bake.mjs          the teams: then open the address it prints, on a Mac
 //   node scripts/kits/bake.mjs own      the player's own
+//   node scripts/kits/bake.mjs leaders  the leaders' jerseys (src/career/kitArtLeaders.ts), to src/assets/kits/lead/, no figures
 //
 // The browser draws them, because the lettering uses macOS fonts (Avenir Next, Futura, Rockwell):
 // baked once, every player sees the same letters. It writes src/assets/kits/<team>.webp (the
@@ -18,8 +19,9 @@ import { createServer } from 'vite';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const out = path.join(root, 'src/assets/kits');
 const own = process.argv[2] === 'own';
+const leaders = process.argv[2] === 'leaders';
 const port = Number(process.env.PORT ?? 5373);
-mkdirSync(path.join(out, own ? 'own/figures' : 'figures'), { recursive: true });
+mkdirSync(path.join(out, own ? 'own/figures' : leaders ? 'lead' : 'figures'), { recursive: true });
 
 const server = await createServer({
   root,
@@ -38,7 +40,7 @@ const server = await createServer({
             if (name === 'done') {
               console.log('Done.');
               setTimeout(() => process.exit(0), 200);
-            } else if ((own ? /^own\/(figures\/)?[a-z]+$/ : /^(figures\/)?[a-z]+$/).test(name)) {
+            } else if ((own ? /^own\/(figures\/)?[a-z]+$/ : leaders ? /^lead\/[a-z]+$/ : /^(figures\/)?[a-z]+$/).test(name)) {
               const data = Buffer.concat(parts);
               writeFileSync(path.join(out, `${name}.webp`), data);
               console.log(`${name}.webp ${(data.length / 1024).toFixed(0)} KB`);
@@ -50,4 +52,4 @@ const server = await createServer({
   ],
 });
 await server.listen();
-console.log(`Open http://localhost:${port}/kits.html?${own ? 'own&' : ''}bake`);
+console.log(`Open http://localhost:${port}/kits.html?${own ? 'own&' : leaders ? 'leaders&' : ''}bake`);

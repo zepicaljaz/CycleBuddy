@@ -101,6 +101,7 @@ Top to bottom:
 - A team is shown with its jersey and shorts (`kitFigure`): team pick, season page, All teams, a team's own page, My team, offers.
 - A name in a list of several teams has a small jersey in front of it (`kitMini`): All riders, every ranking, full results,
   podiums, Riders to watch, the standings on the race brief and all four tables on the results screen after a race. A single team's roster has the big one at the top instead.
+- Leaders' jerseys show on the road only: lists and results keep each rider's team jersey.
 - World Tour teams show the drawn kit, the same baked picture in both sizes. Pro and Continental teams show their plain colours.
 - The results screen after a race is shared (`showResults` in `game/app.ts`). A Pro race and a Hill Climb show the teams'
   jerseys too, and you in your own colours (`plainMini`). With four tables side by side the jersey is

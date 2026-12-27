@@ -12,16 +12,24 @@ import { bent } from './riderHips';
  * The player's own drawn jerseys (src/assets/kits/own/, picked in Bike and kit) sit in a second array, as
  * big as it has to be: in the menus one slot for the jersey worn and one for the next picked, on a Free ride
  * or a workout one for each jersey on the road (up to 18, about 6 MB each), and small again after it.
+ * array, so a solo ride never pays for 22 teams: one slot for the jersey worn and one for the next picked.
+ * The leaders' jerseys (src/assets/kits/lead/, drawn in src/career/kitArtLeaders.ts) are a third array, there
+ * only while somebody in the race wears one.
  */
 
 const FILES = import.meta.glob('../assets/kits/*.webp', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>;
 const OWN_FILES = import.meta.glob('../assets/kits/own/*.webp', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>;
+const LEAD_FILES = import.meta.glob('../assets/kits/lead/*.webp', { query: '?url', import: 'default' }) as Record<string, () => Promise<string>>;
 const isOwn = (name: string): boolean => `../assets/kits/own/${name}.webp` in OWN_FILES;
-const fileOf = (name: string) => FILES[`../assets/kits/${name}.webp`] ?? OWN_FILES[`../assets/kits/own/${name}.webp`];
+const fileOf = (name: string) => FILES[`../assets/kits/${name}.webp`] ?? OWN_FILES[`../assets/kits/own/${name}.webp`] ?? LEAD_FILES[`../assets/kits/lead/${name}.webp`];
 const FACETS = 'facets';
 
 /** Teams with a drawn kit. A team's place in this list is its layer. */
 export const KIT_IDS: readonly string[] = Object.keys(FILES).map((f) => f.split('/').pop()!.replace('.webp', '')).filter((id) => id !== FACETS).sort();
+
+/** The leaders' jerseys. A jersey's place in this list is its layer, counted from `LEAD_FROM`. */
+export const LEAD_KIT_IDS: readonly string[] = Object.keys(LEAD_FILES).map((f) => f.split('/').pop()!.replace('.webp', '')).sort();
+export const LEAD_FROM = 50;
 
 /** The player's own drawn jerseys. */
 export const OWN_KIT_IDS: readonly string[] = Object.keys(OWN_FILES).map((f) => f.split('/').pop()!.replace('.webp', '')).sort();
@@ -32,7 +40,17 @@ const OWN_SLOTS = 2;
 /** Images are baked at half the drawing's size: 7.5 px a centimetre, sharper than a rider two metres from the camera needs. */
 export const KIT_SIZE = { w: ATLAS.w / 2, h: ATLAS.h / 2 };
 
-const map = { value: null as THREE.DataArrayTexture | null };
+/** Kits with a layer each in one array: the teams', and the leaders' jerseys. */
+interface KitSet {
+  ids: readonly string[];
+  /** Added to a kit's layer in the instance's tint. */
+  from: number;
+  map: { value: THREE.DataArrayTexture | null };
+  waiting: Decoded[];
+  arrived: string[];
+  ready: Set<string>;
+}
+const kitSet = (ids: readonly string[], from: number): KitSet => ({ ids, from, map: { value: null }, waiting: [], arrived: [], ready: new Set() });
 const ownMap = { value: null as THREE.DataArrayTexture | null };
 /** The faceted light every kit shares. */
 const facets = new THREE.Texture();
@@ -40,10 +58,10 @@ facets.flipY = false;
 facets.anisotropy = 4;
 let facetsReady: Promise<void> | null = null;
 
-const ready = new Set<string>();
 const loading = new Map<string, Promise<void>>();
 interface Decoded { id: string; image: ImageBitmap }
-const waiting: Decoded[] = [];
+const SETS = [kitSet(KIT_IDS, 0), kitSet(LEAD_KIT_IDS, LEAD_FROM)];
+const setOf = (id: string): KitSet | undefined => SETS.find((s) => s.ids.includes(id));
 const ownWaiting: Decoded[] = [];
 /** Which own jersey is in each slot of its array. */
 let slots: (string | null)[] = [];
@@ -70,7 +88,7 @@ function load(id: string): Promise<void> {
     .then(([, image]) => {
       // Nobody wants it any more: the race was left while it loaded.
       if (loading.get(id) !== p) image.close();
-      else (isOwn(id) ? ownWaiting : waiting).push({ id, image });
+      else (setOf(id)?.waiting ?? ownWaiting).push({ id, image });
     })
     .catch(() => {
       // The rider keeps the plain colours. A later race tries again.
@@ -81,7 +99,7 @@ function load(id: string): Promise<void> {
   return p;
 }
 
-/** Fetches and decodes these kits, teams' and the player's own. Resolves when they can go to the GPU, at the next frame. Unknown ids are skipped. */
+/** Fetches and decodes these kits, teams', leaders' and the player's own. Resolves when they can go to the GPU, at the next frame. Unknown ids are skipped. */
 export async function loadKits(ids: Iterable<string | undefined>): Promise<void> {
   const want = new Set<string>();
   for (const id of ids) if (id && fileOf(id) && id !== FACETS) want.add(id);
@@ -100,7 +118,8 @@ export async function loadKits(ids: Iterable<string | undefined>): Promise<void>
 /** The kit's layer once it can be drawn, or -1: wear the plain colours. */
 export function kitLayer(id: string | undefined): number {
   if (!id) return -1;
-  if (ready.has(id)) return KIT_IDS.indexOf(id);
+  const set = setOf(id);
+  if (set) return set.ready.has(id) ? set.from + set.ids.indexOf(id) : -1;
   const slot = slots.indexOf(id);
   return slot < 0 ? -1 : OWN_FROM + slot;
 }
@@ -109,7 +128,6 @@ let version = 0;
 /** Changes when kits arrive or go: riders look their layers up again. */
 export const kitVersion = (): number => version;
 
-const arrived: string[] = [];
 const at = new THREE.Vector3();
 
 /** An empty array of kit images on the GPU. */
@@ -159,11 +177,14 @@ function uploadOwn(renderer: THREE.WebGLRenderer): void {
 /** Puts loaded kits on the GPU, a few a frame. Call once per frame, before the riders' update. */
 export function uploadKits(renderer: THREE.WebGLRenderer): void {
   if (ownWaiting.length) uploadOwn(renderer);
-  if (!waiting.length) return;
-  const texture = (map.value ??= kitArray(renderer, KIT_IDS.length));
+  for (const set of SETS) if (set.waiting.length) uploadSet(renderer, set);
+}
+
+function uploadSet(renderer: THREE.WebGLRenderer, { ids, map, waiting, arrived, ready }: KitSet): void {
+  const texture = (map.value ??= kitArray(renderer, ids.length));
   for (let n = 0; n < 3 && waiting.length; n++) {
     const { id, image } = waiting.shift()!;
-    putKit(renderer, texture, KIT_IDS.indexOf(id), image, !waiting.length);
+    putKit(renderer, texture, ids.indexOf(id), image, !waiting.length);
     arrived.push(id);
   }
   if (waiting.length) return;
@@ -174,34 +195,34 @@ export function uploadKits(renderer: THREE.WebGLRenderer): void {
 
 /**
  * The kits riders have on from now: fetches the missing ones, and gives the memory back where nobody
- * wears one any more (about 140 MB for the teams, whatever their number in the race; the own jerseys' array
- * goes back to its two slots, 13 MB, once the riders of a Free ride are gone).
+ * wears one any more (about 140 MB for the teams, whatever their number in the race; 32 MB for the leaders'
+ * jerseys; the own jerseys' array goes back to its two slots, 13 MB, once the riders of a Free ride are gone).
  */
 export function wearKits(ids: readonly (string | undefined)[]): void {
   ownWorn = [...new Set(ids.filter((id): id is string => !!id && isOwn(id)))];
   if (!ownWorn.length || (slots.length > OWN_SLOTS && ownWorn.length <= OWN_SLOTS)) freeOwn();
-  if (!ids.some((id) => id && !isOwn(id))) freeTeams();
+  for (const set of SETS) if (!ids.some((id) => id && set.ids.includes(id))) freeSet(set);
   void loadKits(ids);
 }
 
-function forget(own: boolean, queue: Decoded[]): void {
-  for (const id of [...loading.keys()]) if (isOwn(id) === own) loading.delete(id);
+function forget(mine: (id: string) => boolean, queue: Decoded[]): void {
+  for (const id of [...loading.keys()]) if (mine(id)) loading.delete(id);
   for (const w of queue) w.image.close();
   queue.length = 0;
 }
 
-function freeTeams(): void {
-  forget(false, waiting);
+function freeSet({ ids, map, waiting, arrived, ready }: KitSet): void {
+  forget((id) => ids.includes(id), waiting);
+  arrived.length = 0;
   if (!map.value) return;
   map.value.dispose();
   map.value = null;
   ready.clear();
   version++;
-  arrived.length = 0;
 }
 
 function freeOwn(): void {
-  forget(true, ownWaiting);
+  forget(isOwn, ownWaiting);
   if (!ownMap.value) return;
   ownMap.value.dispose();
   ownMap.value = null;
@@ -214,12 +235,15 @@ function cloth(): THREE.MeshStandardMaterial {
   // The atlas counts down from the top, so the drawing's up is minus v.
   m.normalScale.y = -1;
   m.onBeforeCompile = (shader) => {
-    shader.uniforms.kitMap = map;
+    shader.uniforms.kitMap = SETS[0].map;
+    shader.uniforms.leadMap = SETS[1].map;
     shader.uniforms.ownMap = ownMap;
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2DArray kitMap;\nuniform sampler2DArray ownMap;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2DArray kitMap;\nuniform sampler2DArray leadMap;\nuniform sampler2DArray ownMap;')
       .replace('#include <color_fragment>', `float kitLayer = floor(vColor.r + 0.5);
-diffuseColor.rgb = kitLayer < ${OWN_FROM.toFixed(1)} ? texture(kitMap, vec3(vNormalMapUv, kitLayer)).rgb : texture(ownMap, vec3(vNormalMapUv, kitLayer - ${OWN_FROM.toFixed(1)})).rgb;`);
+diffuseColor.rgb = kitLayer < ${LEAD_FROM.toFixed(1)} ? texture(kitMap, vec3(vNormalMapUv, kitLayer)).rgb
+  : kitLayer < ${OWN_FROM.toFixed(1)} ? texture(leadMap, vec3(vNormalMapUv, kitLayer - ${LEAD_FROM.toFixed(1)})).rgb
+  : texture(ownMap, vec3(vNormalMapUv, kitLayer - ${OWN_FROM.toFixed(1)})).rgb;`);
   };
   m.customProgramCacheKey = () => 'team-kit';
   return keepShared(m);
