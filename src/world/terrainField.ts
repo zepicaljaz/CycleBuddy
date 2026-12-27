@@ -226,6 +226,33 @@ const FLAT_FADE = 28;
 /** ...and over this much of road at each end. */
 const FLAT_END = 20;
 
+/** An abyss beside the road (SceneryDef.fixes.drops). */
+interface Drop {
+  /** The stretch itself: x, z, outward x, outward z, road height every 2 m. */
+  pts: Float32Array;
+  /** Every bit of road the face may not undercut: x, z, height, level ground beside the asphalt, pitch below it. */
+  roads: Float32Array;
+  depth: number;
+  reach: number;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+const DROP_STRIDE = 5;
+/** The brink, metres from the asphalt (the rail stands on it), and how steep the face is below it. */
+const DROP_EDGE = 2.4;
+const DROP_PITCH = 1.5;
+/** Beside any other road the ground stays level this far out, and falls no steeper than this. */
+const DROP_KEEP = 9;
+const DROP_KEEP_PITCH = 0.9;
+/** The brink moves out to that over this many metres of road past each end. */
+const DROP_END = 16;
+/** The foot of the face falls on this gently, out to here (unless set), then the hillside takes over over the last DROP_FADE (a third of a short reach). */
+const DROP_FLOOR = 0.03;
+const DROP_REACH = 210;
+const DROP_FADE = 50;
+
 /** Floats per segment in FieldInput.walls. */
 export const WALL_STRIDE = 14;
 const WALL_CELL = 8;
@@ -585,6 +612,8 @@ export class TerrainField {
   infields: Infields | null = null;
   /** Rock face stations on `CragSpec.clearFoot`, as offsets into `crags`. */
   private clearFeet: Set<number> | null = null;
+  /** Abysses beside the road (SceneryDef.fixes.drops). */
+  private drops: Drop[] = [];
   /** Stretches of evenly cut ground (SceneryDef.fixes.evenMesh), as road samples. */
   private even: { i0: number; i1: number; side: number; reach: number; minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
   /** Per sample, left and right: 1 where a village's level ground is left out on that side (SceneryDef.fixes.openSides). */
@@ -879,6 +908,7 @@ export class TerrainField {
       return { i0, i1, side: q.side, reach: q.reach, minX: Math.min(...xs) - q.reach, maxX: Math.max(...xs) + q.reach, minZ: Math.min(...zs) - q.reach, maxZ: Math.max(...zs) + q.reach };
     });
     this.flats = this.findFlats(input.scenery.fixes?.flat ?? []);
+    this.drops = this.findDrops(input.scenery.fixes?.drops ?? []);
     // Last: it may read heights.
     if (input.crags) this.setCrags(input.crags);
   }
@@ -2236,6 +2266,81 @@ export class TerrainField {
     return h;
   }
 
+  private findDrops(spans: NonNullable<NonNullable<SceneryDef['fixes']>['drops']>): Drop[] {
+    return spans.map((q) => {
+      const reach = q.reach ?? DROP_REACH;
+      const drop: Drop = { pts: new Float32Array(0), roads: new Float32Array(0), depth: q.depth, reach, minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+      const pts: number[] = [];
+      for (let i = Math.max(1, Math.round(q.from / ROUTE_DS)); i <= Math.min(this.n - 2, Math.round(q.to / ROUTE_DS)); i++) {
+        const tx = this.rx[i + 1] - this.rx[i - 1], tz = this.rz[i + 1] - this.rz[i - 1];
+        const l = Math.hypot(tx, tz) || 1;
+        pts.push(this.rx[i], this.rz[i], (-tz / l) * q.side, (tx / l) * q.side, this.ry[i]);
+        drop.minX = Math.min(drop.minX, this.rx[i] - reach);
+        drop.maxX = Math.max(drop.maxX, this.rx[i] + reach);
+        drop.minZ = Math.min(drop.minZ, this.rz[i] - reach);
+        drop.maxZ = Math.max(drop.maxZ, this.rz[i] + reach);
+      }
+      const roads: number[] = [];
+      for (let i = 0; i < this.n; i++) {
+        if (this.rx[i] < drop.minX - 40 || this.rx[i] > drop.maxX + 40 || this.rz[i] < drop.minZ - 40 || this.rz[i] > drop.maxZ + 40) continue;
+        const past = Math.max(0, q.from - i * ROUTE_DS, i * ROUTE_DS - q.to);
+        // A leg on the other side of this road (the hairpin above it) stands on that side's own ground.
+        if (past > 40) {
+          let best = Infinity, lat = 0;
+          for (let k = 0; k < pts.length; k += DROP_STRIDE) {
+            const dx = this.rx[i] - pts[k], dz = this.rz[i] - pts[k + 1];
+            if (dx * dx + dz * dz >= best) continue;
+            best = dx * dx + dz * dz;
+            lat = dx * pts[k + 2] + dz * pts[k + 3];
+          }
+          if (lat < 0) continue;
+        }
+        const keep = smoothstep(0, DROP_END, past);
+        roads.push(this.rx[i], this.rz[i], this.ry[i], ROAD_HALF_WIDTH + lerp(DROP_EDGE, DROP_KEEP, keep), lerp(DROP_PITCH, DROP_KEEP_PITCH, keep));
+      }
+      drop.pts = Float32Array.from(pts);
+      drop.roads = Float32Array.from(roads);
+      return drop;
+    });
+  }
+
+  /**
+   * The abysses (SceneryDef.fixes.drops): past the brink the ground is a rock face down to `depth`,
+   * then runs on nearly level until the real slope is as low. Held up by a cone from every road
+   * nearby, so no other leg of a hairpin, and no end of the stretch, stands over the edge.
+   */
+  private fallAway(x: number, z: number, h: number): number {
+    for (const f of this.drops) {
+      if (x < f.minX || x > f.maxX || z < f.minZ || z > f.maxZ) continue;
+      const p = f.pts;
+      let best = Infinity, k = 0;
+      for (let i = 0; i < p.length; i += DROP_STRIDE) {
+        const d2 = (p[i] - x) ** 2 + (p[i + 1] - z) ** 2;
+        if (d2 < best) {
+          best = d2;
+          k = i;
+        }
+      }
+      const lat = (x - p[k]) * p[k + 2] + (z - p[k + 1]) * p[k + 3];
+      if (lat <= ROAD_HALF_WIDTH || lat >= f.reach) continue;
+      // Past an end it opens out like a fan, so the sides of the cut are slopes too.
+      const along = Math.abs((x - p[k]) * p[k + 3] - (z - p[k + 1]) * p[k + 2]);
+      const w = (1 - smoothstep(2, 14 + lat * 0.7, along)) * (1 - smoothstep(f.reach - Math.min(DROP_FADE, f.reach / 3), f.reach, lat));
+      if (w <= 0) continue;
+      let target = p[k + 4] - 0.3 - f.depth - lat * DROP_FLOOR;
+      if (target >= h) continue;
+      const r = f.roads;
+      for (let i = 0; i < r.length; i += DROP_STRIDE) {
+        const top = r[i + 2] - 0.3;
+        if (top <= target) continue;
+        const d = Math.hypot(r[i] - x, r[i + 1] - z);
+        target = Math.max(target, top - Math.max(0, d - r[i + 3]) * r[i + 4]);
+      }
+      if (target < h) h += (target - h) * w;
+    }
+    return h;
+  }
+
   /** Inside the box where some tunnel's rock is shaped. */
   private nearMass(x: number, z: number): boolean {
     for (const m of this.masses) {
@@ -2503,6 +2608,7 @@ export class TerrainField {
     h = this.carveLake(x, z, h, d);
     h = this.carveRiver(x, z, h, d);
     if (this.flats.length) h = this.layFlat(x, z, h);
+    if (this.drops.length) h = this.fallAway(x, z, h);
     if (this.infields) h = this.infields.at(x, z, h);
     if (this.crags) h = this.raiseCrag(x, z, h);
     // A rock face's ground may not climb over a narrow lane's edge: its low side is in sight all along.

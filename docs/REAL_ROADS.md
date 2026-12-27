@@ -564,6 +564,21 @@ Corvara, a pond's bank at 37.5 km and the slope between two legs at 46.03 km. Th
 with it. Lifts: `scenery.liftCuttings`, `docs/WORLD_OBJECTS.md` → "Ski lifts". Do not run `route-meta.mjs` for this
 route without need: it moves the towns by 1-2 m, and the houses with them.
 
+From the same ride, the climb to the Passo Sella (test: `sellaRondaRide.test.ts`):
+
+- 41.09 km: the SS48 from Canazei, two mapped ways through `keepRoads`.
+- 42.32-42.92 km, right: `fixes.walls`, 2.4 m of brown stone, with `fixes.survey` so the real slope rises behind it.
+- 44.98-45.02 km, left: a `crags.gates` rock, 6 m; `crags.open` keeps the motorhomes and the summit crowd.
+- 45.33-45.44 and 45.78-45.87 km, left: `fixes.drops`, 18 and 24 m deep, with a metal rail and `noWalls` (the rules
+  put masonry on such an edge). These depths are chosen for the look, not surveyed. At the start of the second one
+  the road's own lower leg is 16 m away, so the drop there is only 5-13 m.
+
+`fixes.drops` (`TerrainField.fallAway`) only lowers. The brink is 2.4 m from the asphalt, the face falls 1.5 m per
+metre, and every road nearby holds the ground up with a cone, so no other leg is undercut. A leg on the other side
+of the ridden road is left out of that, or it would push the brink out. `reach` is where the hillside is its own
+again: keep it short above another leg. Set the rail a few metres past both ends, or the rules lay a short row of
+stone blocks there. Compare the stone blocks on the neighbouring bends before and after, and set lost ones back.
+
 ## Col du Galibier from Valloire
 
 Built with `node scripts/real-track/build.mjs galibier`. Same rules as Vršič, with these choices:

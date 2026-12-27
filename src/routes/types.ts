@@ -127,6 +127,12 @@ export interface RoadFixes {
   noSigns?: RoadSpan[];
   /** The ground beside the road laid flat (no mound or bank there) out to `reach` metres, rising or falling `slope` metres per metre. */
   flat?: (RoadSpan & { slope: number; reach: number })[];
+  /**
+   * An abyss: the ground falls away as a rock face just past the verge, `depth` metres down, and runs on
+   * from there until the real slope is as low. It only lowers, and never undercuts another stretch of road.
+   * `reach`: metres out where the hillside is its own again (210 when omitted), short above another leg of the road.
+   */
+  drops?: (RoadSpan & { depth: number; reach?: number })[];
   /** The ground beside the road as the real height grid has it: no ditch, mound or bank there that the slope does not have. */
   survey?: SurveySpan[];
   /** No generated side road leaves the road here (metres of the lap: one can be placed from the way back down). */
