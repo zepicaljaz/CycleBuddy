@@ -212,7 +212,7 @@ const CORNER_EXIT_S = 8;
  */
 const PLAYER_CORNER_HOLD_S = 0.6;
 
-/** Metres between the split times a hill-climb keeps for its live gaps. */
+/** Metres between the split times a hill-climb keeps for its live gaps (gun time: seconds from GO). */
 const SPLIT_M = 20;
 
 /** Simulates all riders (player included) with the same physics. */
@@ -249,7 +249,7 @@ export class RideSim {
   private windSlot = new Map<Racer, WindSlot>();
   private sheltered = new Set<number>();
   private peerAt: ((grade: number) => number) | null = null;
-  /** Hill-climbs only: each rider's own time at every SPLIT_M past the start line. */
+  /** Hill-climbs only: the race time (from GO) at which each rider passed every SPLIT_M past the start line. */
   private splits = new Map<Racer, number[]>();
   paceOn = false;
   paceWkg = 3.5;
@@ -506,12 +506,13 @@ export class RideSim {
 
   /**
    * Elapsed riding time. A time trial starts when that rider leaves, not when the ramp
-   * opens, and a hill climb when that rider crosses the start line, not at GO.
+   * opens, and a hill climb when that rider crosses the start line, not at GO. (A hill climb's
+   * `officialTime`, and so its places and gaps, count from GO: see `splitGap`.)
    */
   ownClock(r: Racer): number {
     if (!this.opts.road && isFinite(this.opts.finishS)) {
-      if (r.officialTime != null) return r.officialTime;
-      return r.startTime == null ? 0 : this.time - r.startTime;
+      if (r.startTime == null) return 0;
+      return r.finishTime != null ? r.finishTime - r.startTime : this.time - r.startTime;
     }
     if (r.finishTime != null) return r.finishTime;
     if (!this.opts.road?.timeTrial) return this.time;
@@ -989,8 +990,10 @@ export class RideSim {
         // A time trial's clock starts when the rider leaves the ramp (ttStart is 0 otherwise).
         r.finishTime = this.time - dt + dt * frac - r.ttStart;
         if (!r.isPlayer) r.mode = 'finished';
-        // Hill-climbs start in rows. Each rider is timed from their own crossing of the start line.
-        if (!this.opts.road) r.officialTime = r.finishTime - (r.startTime ?? 0);
+        // Hill-climbs start in rows, several metres apart, and the back rows reach the line at speed.
+        // The race is timed from the gun, as in a real mass start, so the order on the road and the
+        // order in time agree. `ownClock` is the line-to-line time a climb is saved and shown with.
+        if (!this.opts.road) r.officialTime = r.finishTime;
       }
       if (!this.opts.road && isFinite(this.opts.finishS)) this.noteSplits(r, prevAlong, along, finishAlong, dt);
       if (!(holding && (r.isPlayer || r.buddy))) this.steer(r, dt);
@@ -1008,24 +1011,24 @@ export class RideSim {
   private noteSplits(r: Racer, prevAlong: number, along: number, finishAlong: number, dt: number): void {
     if (r.startTime === null) return;
     let marks = this.splits.get(r);
-    if (!marks) this.splits.set(r, (marks = [0]));
+    if (!marks) this.splits.set(r, (marks = [r.startTime]));
     const end = Math.min(along, finishAlong);
     for (let mark = marks.length * SPLIT_M; mark <= end; mark += SPLIT_M) {
       const frac = along > prevAlong ? clamp((mark - prevAlong) / (along - prevAlong), 0, 1) : 1;
-      marks.push(this.time - dt + dt * frac - r.startTime);
+      marks.push(this.time - dt + dt * frac);
     }
   }
 
   /**
-   * Hill-climb time gap: how long `rider` has taken to get where they are, less how long `leader`
-   * took to get to that same point. Both are timed from their own start crossing, as in the result,
-   * so nobody's speed or power at this moment moves it. Negative when the rider got there sooner.
-   * Null until both have crossed the start line.
+   * Hill-climb time gap: how long `rider` has taken from the gun to get where they are, less how long
+   * `leader` took to get to that same point. Gun time, as in the result, so nobody's speed or power at
+   * this moment moves it. Negative when the rider got there sooner. Null until both have crossed the
+   * start line.
    */
   splitGap(leader: Racer, rider: Racer): number | null {
     if (leader.officialTime != null && rider.officialTime != null) return rider.officialTime - leader.officialTime;
     if (leader.startTime === null || rider.startTime === null) return null;
-    const taken = rider.officialTime ?? this.time - rider.startTime;
+    const taken = rider.officialTime ?? this.time;
     return taken - this.timeAt(leader, this.alongCourse(rider));
   }
 
@@ -1045,7 +1048,7 @@ export class RideSim {
     const last = marks.length - 1;
     const from = last * SPLIT_M;
     const to = this.alongCourse(r);
-    const now = r.officialTime ?? this.time - (r.startTime ?? 0);
+    const now = r.officialTime ?? this.time;
     if (to <= from) return marks[last];
     return marks[last] + (now - marks[last]) * clamp((along - from) / (to - from), 0, 1);
   }
