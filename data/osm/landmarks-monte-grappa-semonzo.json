@@ -1,0 +1,558 @@
+{
+ "query": "[out:json][timeout:60];(nwr[\"tourism\"~\"^(alpine_hut|wilderness_hut)$\"](45.80763,11.75765,45.87582,11.80767);nwr[\"building\"=\"hut\"][\"name\"](45.80763,11.75765,45.87582,11.80767);nwr[\"amenity\"=\"restaurant\"](45.80763,11.75765,45.87582,11.80767);nwr[\"historic\"~\"^(wayside_shrine|wayside_cross)$\"](45.80763,11.75765,45.87582,11.80767);nwr[\"name\"~\"Ruska kapelica\"](45.80763,11.75765,45.87582,11.80767););out tags geom;",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-24T15:31:29Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 305334099,
+   "lat": 45.8422069,
+   "lon": 11.7836233,
+   "tags": {
+    "addr:city": "Borso del Grappa",
+    "addr:housenumber": "34",
+    "addr:postcode": "31030",
+    "addr:street": "Strada Generale Giardino",
+    "amenity": "restaurant",
+    "ele": "1189",
+    "name": "Baita Camol",
+    "operator": "Naturalife SRLS",
+    "ref:vatin": "IT04985770264"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1650267826,
+   "lat": 45.8098138,
+   "lon": 11.7865165,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Osteria ai Murassi"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1765958351,
+   "lat": 45.8590728,
+   "lon": 11.7636374,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Malga Moda"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2305480874,
+   "lat": 45.8201974,
+   "lon": 11.7963735,
+   "tags": {
+    "addr:housenumber": "13",
+    "addr:street": "Via Viei",
+    "amenity": "restaurant",
+    "email": "info@locandaallaposta.it",
+    "name": "Locanda alla Posta",
+    "phone": "+39 0423 910363",
+    "tourism": "hotel",
+    "website": "https://www.locandaallaposta.it/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3110711801,
+   "lat": 45.8210546,
+   "lon": 11.8007467,
+   "tags": {
+    "addr:city": "Borso del Grappa",
+    "addr:housenumber": "10",
+    "addr:postcode": "31030",
+    "addr:street": "Piazza degli Alpini",
+    "amenity": "restaurant",
+    "capacity": "34",
+    "cuisine": "pizza",
+    "description": "Pizze con lievito madre, farine biologiche di grani antichi macinate a pietra ed ingredienti naturali.",
+    "name": "Pizzeria Gli Orizzonti",
+    "opening_hours": "Tu-Su 18:00-23:00; Mo off",
+    "phone": "+39 0423 561190",
+    "smoking": "outside",
+    "wheelchair": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3882318274,
+   "lat": 45.8101219,
+   "lon": 11.7610732,
+   "tags": {
+    "addr:city": "Borso del Grappa",
+    "addr:country": "IT",
+    "addr:housenumber": "82",
+    "addr:postcode": "31030",
+    "addr:street": "Via Cenghia",
+    "amenity": "restaurant",
+    "contact:email": "restaurant@anticaabbazia.com",
+    "contact:phone": "+39 0423 561150",
+    "name": "L'Antica Abbazia",
+    "opening_hours": "Mo-Fr 18:30-22:30; Sa,Su 12:00-14:30,18:30-22:30",
+    "ref:vatin": "IT03117200265",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4552452342,
+   "lat": 45.8271013,
+   "lon": 11.8056205,
+   "tags": {
+    "historic": "wayside_shrine"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5076601287,
+   "lat": 45.8142937,
+   "lon": 11.7614511,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5405450222,
+   "lat": 45.8076726,
+   "lon": 11.780433,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Pizzaria Alla Croce"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6572833365,
+   "lat": 45.8246167,
+   "lon": 11.7710328,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Al Puppolo"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8585431403,
+   "lat": 45.8275675,
+   "lon": 11.7645055,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Agriturismo Malga Col Serai"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10904819551,
+   "lat": 45.8705937,
+   "lon": 11.7997984,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12430331046,
+   "lat": 45.8371497,
+   "lon": 11.7776478,
+   "tags": {
+    "historic": "wayside_shrine",
+    "image": "Statuina Madonna Mora"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12430331047,
+   "lat": 45.835285,
+   "lon": 11.763639,
+   "tags": {
+    "historic": "wayside_shrine",
+    "image": "Volto di Madonna con Bambino"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12430331048,
+   "lat": 45.8272771,
+   "lon": 11.7689314,
+   "tags": {
+    "historic": "wayside_shrine",
+    "image": "Statuina Madonna"
+   }
+  },
+  {
+   "type": "way",
+   "id": 59385049,
+   "bounds": {
+    "minlat": 45.8732703,
+    "minlon": 11.8029381,
+    "maxlat": 45.8734661,
+    "maxlon": 11.8030832
+   },
+   "geometry": [
+    {
+     "lat": 45.8733193,
+     "lon": 11.803083
+    },
+    {
+     "lat": 45.8734172,
+     "lon": 11.8030831
+    },
+    {
+     "lat": 45.873466,
+     "lon": 11.8030832
+    },
+    {
+     "lat": 45.873466,
+     "lon": 11.8030394
+    },
+    {
+     "lat": 45.8734661,
+     "lon": 11.8029384
+    },
+    {
+     "lat": 45.8733647,
+     "lon": 11.8029383
+    },
+    {
+     "lat": 45.8732768,
+     "lon": 11.8029381
+    },
+    {
+     "lat": 45.8732705,
+     "lon": 11.8029381
+    },
+    {
+     "lat": 45.8732703,
+     "lon": 11.8030829
+    },
+    {
+     "lat": 45.8733193,
+     "lon": 11.803083
+    }
+   ],
+   "tags": {
+    "addr:housenumber": "161",
+    "addr:street": "Via Madonna del Covolo",
+    "building": "yes",
+    "ele": "1750",
+    "name": "Rifugio Bassano",
+    "phone": "+39 0423 53101",
+    "source": "Regione_del_Veneto_LR28_16.7.1976_Formazione_CTR_auth_39164-5700-1100_23.01.2009",
+    "tourism": "alpine_hut",
+    "website": "http://www.cimagrappa.it/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 149752044,
+   "bounds": {
+    "minlat": 45.8100552,
+    "minlon": 11.7609809,
+    "maxlat": 45.8102131,
+    "maxlon": 11.761313
+   },
+   "geometry": [
+    {
+     "lat": 45.8102072,
+     "lon": 11.7609809
+    },
+    {
+     "lat": 45.8102118,
+     "lon": 11.7612373
+    },
+    {
+     "lat": 45.8102131,
+     "lon": 11.7613074
+    },
+    {
+     "lat": 45.8100611,
+     "lon": 11.761313
+    },
+    {
+     "lat": 45.8100552,
+     "lon": 11.7609865
+    },
+    {
+     "lat": 45.8102072,
+     "lon": 11.7609809
+    }
+   ],
+   "tags": {
+    "addr:city": "Borso del Grappa",
+    "addr:housenumber": "82",
+    "addr:postcode": "31030",
+    "addr:street": "Via Cenghia",
+    "amenity": "restaurant",
+    "building": "retail",
+    "cuisine": "italian",
+    "name": "Antica Abbazia",
+    "opening_hours": "Mo-Fr 18:30-22:30; Sa,Su 12:00-14:30,18:30-22:30",
+    "tourism": "hotel",
+    "website": "https://www.anticaabbazia.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 149754603,
+   "bounds": {
+    "minlat": 45.8163072,
+    "minlon": 11.7879276,
+    "maxlat": 45.8166224,
+    "maxlon": 11.788372
+   },
+   "geometry": [
+    {
+     "lat": 45.8166224,
+     "lon": 11.7882723
+    },
+    {
+     "lat": 45.8165529,
+     "lon": 11.788372
+    },
+    {
+     "lat": 45.8163072,
+     "lon": 11.7880191
+    },
+    {
+     "lat": 45.816371,
+     "lon": 11.7879276
+    },
+    {
+     "lat": 45.8164953,
+     "lon": 11.7881061
+    },
+    {
+     "lat": 45.816501,
+     "lon": 11.7880979
+    },
+    {
+     "lat": 45.8166224,
+     "lon": 11.7882723
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Agriturismo Al Piock",
+    "opening_hours": "Sa 18:00-23:00; Su 12:00-14:00,18:00-24:00",
+    "operator": "Citton Dante"
+   }
+  },
+  {
+   "type": "way",
+   "id": 218169083,
+   "bounds": {
+    "minlat": 45.8361267,
+    "minlon": 11.7847363,
+    "maxlat": 45.8362418,
+    "maxlon": 11.7849568
+   },
+   "geometry": [
+    {
+     "lat": 45.8362274,
+     "lon": 11.7849563
+    },
+    {
+     "lat": 45.8361267,
+     "lon": 11.7849487
+    },
+    {
+     "lat": 45.8361348,
+     "lon": 11.7847363
+    },
+    {
+     "lat": 45.8362418,
+     "lon": 11.7847445
+    },
+    {
+     "lat": 45.8362338,
+     "lon": 11.7849568
+    },
+    {
+     "lat": 45.8362274,
+     "lon": 11.7849563
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Albergo Campo Croce"
+   }
+  },
+  {
+   "type": "way",
+   "id": 218172649,
+   "bounds": {
+    "minlat": 45.8621301,
+    "minlon": 11.7629399,
+    "maxlat": 45.8622317,
+    "maxlon": 11.7631227
+   },
+   "geometry": [
+    {
+     "lat": 45.8621301,
+     "lon": 11.7631181
+    },
+    {
+     "lat": 45.8621476,
+     "lon": 11.7629449
+    },
+    {
+     "lat": 45.862191,
+     "lon": 11.7629506
+    },
+    {
+     "lat": 45.8621932,
+     "lon": 11.7629399
+    },
+    {
+     "lat": 45.8622317,
+     "lon": 11.7629522
+    },
+    {
+     "lat": 45.8622183,
+     "lon": 11.7630732
+    },
+    {
+     "lat": 45.8621987,
+     "lon": 11.7630704
+    },
+    {
+     "lat": 45.862197,
+     "lon": 11.7631227
+    },
+    {
+     "lat": 45.8621301,
+     "lon": 11.7631181
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Malga Pat"
+   }
+  },
+  {
+   "type": "way",
+   "id": 218175533,
+   "bounds": {
+    "minlat": 45.8744459,
+    "minlon": 11.7930368,
+    "maxlat": 45.8746939,
+    "maxlon": 11.7933246
+   },
+   "geometry": [
+    {
+     "lat": 45.874594,
+     "lon": 11.7930368
+    },
+    {
+     "lat": 45.8746716,
+     "lon": 11.7931753
+    },
+    {
+     "lat": 45.8746939,
+     "lon": 11.7932161
+    },
+    {
+     "lat": 45.8745949,
+     "lon": 11.7933246
+    },
+    {
+     "lat": 45.8745705,
+     "lon": 11.7932915
+    },
+    {
+     "lat": 45.8745616,
+     "lon": 11.7932757
+    },
+    {
+     "lat": 45.8745297,
+     "lon": 11.7933125
+    },
+    {
+     "lat": 45.8744459,
+     "lon": 11.793163
+    },
+    {
+     "lat": 45.8745344,
+     "lon": 11.7930609
+    },
+    {
+     "lat": 45.8745495,
+     "lon": 11.793088
+    },
+    {
+     "lat": 45.874594,
+     "lon": 11.7930368
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "beds": "24",
+    "building": "yes",
+    "cuisine": "regional",
+    "email": "rifugioscarpon@gmail.com",
+    "name": "Rifugio Scarpon",
+    "outdoor_seating": "yes",
+    "phone": "+39 328 1021027",
+    "rooms": "7",
+    "tourism": "alpine_hut",
+    "website": "https://www.rifugioscarpon.it/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 378431837,
+   "bounds": {
+    "minlat": 45.8358661,
+    "minlon": 11.7788051,
+    "maxlat": 45.83602,
+    "maxlon": 11.7790698
+   },
+   "geometry": [
+    {
+     "lat": 45.83602,
+     "lon": 11.7788571
+    },
+    {
+     "lat": 45.8359666,
+     "lon": 11.7790698
+    },
+    {
+     "lat": 45.8358661,
+     "lon": 11.7790179
+    },
+    {
+     "lat": 45.8359194,
+     "lon": 11.7788051
+    },
+    {
+     "lat": 45.83602,
+     "lon": 11.7788571
+    }
+   ],
+   "tags": {
+    "addr:city": "Borso del Grappa",
+    "addr:postcode": "31030",
+    "addr:street": "Strada Generale Giardino",
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Rifugio Campo Croce",
+    "outdoor_seating": "yes",
+    "phone": "+39 3462333344"
+   }
+  }
+ ]
+}

@@ -218,6 +218,8 @@ interface PlannedRoad {
   isle: Float64Array;
   merge: Int8Array;
   mergeTo: Float64Array;
+  /** Points between which it runs on a bridge (sideBridges.ts draws the deck). */
+  bridge?: [number, number];
 }
 
 export interface SideRoadPlan {
@@ -325,6 +327,20 @@ function pinned(base: Float64Array, pins: [number, number][]): Float64Array {
   return y;
 }
 
+/** How far back from a bridge's mapped ends the bank stands at the road's height, metres. */
+const BANK = 10;
+
+/** The points of a road nearest a bridge's two ends, in order. */
+function bridgeSpan(p: Float64Array, [x0, z0, x1, z1]: number[]): [number, number] {
+  const nearest = (x: number, z: number) => {
+    let best = 0;
+    for (let k = 1; k < p.length / 2; k++) if (Math.hypot(p[k * 2] - x, p[k * 2 + 1] - z) < Math.hypot(p[best * 2] - x, p[best * 2 + 1] - z)) best = k;
+    return best;
+  };
+  const a = nearest(x0, z0), b = nearest(x1, z1);
+  return a < b ? [a, b] : [b, a];
+}
+
 /** The roads profiled so far, by 32 m cell: where a later (narrower) road meets one. */
 class Profiled {
   private readonly cells = new Map<number, number[]>();
@@ -381,7 +397,7 @@ class Profiled {
 export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
   field.setSideRoads(new Float32Array(0));
   const rings = (route.def.sideRings ?? []).map((s) => planRing(route, field, s));
-  const runs: { w: number; gravel: boolean; oneway: number; pts: Float64Array; joins: [boolean, boolean]; atRing: [boolean, boolean] }[] = [];
+  const runs: { w: number; gravel: boolean; oneway: number; pts: Float64Array; joins: [boolean, boolean]; atRing: [boolean, boolean]; bridge?: number[] }[] = [];
   for (const r of route.def.sideRoads ?? []) {
     const flat = resample(r.p, STEP);
     // Split where the road would cross water (a ford, or a mapped lake the line skirts).
@@ -395,6 +411,7 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
         pts: Float64Array.from(flat.slice(a * 2, b * 2)),
         joins: [!!(r.j & 1) && a === 0, !!(r.j & 2) && b * 2 === flat.length],
         atRing: [!!(r.j & 4) && a === 0, !!(r.j & 8) && b * 2 === flat.length],
+        bridge: r.bridge,
       });
     };
     const count = flat.length / 2;
@@ -461,6 +478,12 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
     // The road a little proud of the ground it runs over, smoothed along its length.
     const ground = new Float64Array(n);
     for (let k = 0; k < n; k++) ground[k] = field.heightAt(p[k * 2], p[k * 2 + 1]) + SIDE_SINK;
+    // Over a bridge it goes straight from bank to bank.
+    const bridge = run.bridge ? bridgeSpan(p, run.bridge) : undefined;
+    if (bridge) {
+      const back = Math.round(BANK / STEP), a = Math.max(0, bridge[0] - back), b = Math.min(n - 1, bridge[1] + back);
+      for (let k = a + 1; k < b; k++) ground[k] = ground[a] + ((ground[b] - ground[a]) * (k - a)) / (b - a);
+    }
     const base = smooth(ground, SMOOTH[g], STEP);
     // Heights it must take: the ridden road at a junction end, an earlier road where it meets one.
     const pins: [number, number][] = [];
@@ -552,6 +575,7 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
       isle: new Float64Array(n),
       merge: new Int8Array(n),
       mergeTo: new Float64Array(n),
+      ...(bridge ? { bridge } : {}),
     };
     // A mouth on the ridden road: one surface with kerb returns, where one fits.
     const sec = sectionsOf(p, run.w);
@@ -681,22 +705,28 @@ export function planSideRoads(route: Route, field: TerrainField): SideRoadPlan {
       }
     }
   }
+  // Under a bridge the ground keeps its own shape: the road's records stop at its ends.
+  const parts = (r: PlannedRoad): [number, number][] => {
+    const n = r.pts.length / 2;
+    return (r.bridge ? ([[0, r.bridge[0] + 1], [r.bridge[1], n]] as [number, number][]) : ([[0, n]] as [number, number][])).filter(([a, b]) => b - a >= 2);
+  };
   let size = extra.length;
-  for (const r of roads) if (!r.ring) size += 3 + (r.pts.length / 2) * 3;
+  for (const r of roads) if (!r.ring) for (const [a, b] of parts(r)) size += 3 + (b - a) * 3;
   const data = new Float32Array(size);
   let o = 0;
   for (const v of extra) data[o++] = v;
   for (const r of roads) {
     if (r.ring) continue;
-    const n = r.pts.length / 2;
     const g = r.gravel ? 1 : 0;
-    data[o++] = n;
-    data[o++] = r.w / 2 + BENCH[g];
-    data[o++] = FADE[g];
-    for (let k = 0; k < n; k++) {
-      data[o++] = r.pts[k * 2];
-      data[o++] = r.y[k];
-      data[o++] = r.pts[k * 2 + 1];
+    for (const [a, b] of parts(r)) {
+      data[o++] = b - a;
+      data[o++] = r.w / 2 + BENCH[g];
+      data[o++] = FADE[g];
+      for (let k = a; k < b; k++) {
+        data[o++] = r.pts[k * 2];
+        data[o++] = r.y[k];
+        data[o++] = r.pts[k * 2 + 1];
+      }
     }
   }
   field.setSideRoads(data);
@@ -1492,11 +1522,17 @@ function onArc(frame: RingFrame, x: number, z: number, a: number, b: number): bo
   return s >= a && s <= b;
 }
 
+/** Cosine of the turn past which the road counts as a bend (8°). */
+const BEND_COS = 0.9903;
+
 class MainRoad {
+  private readonly frame: RoadFrame;
   constructor(
     readonly route: Route,
     private readonly field: TerrainField,
-  ) {}
+  ) {
+    this.frame = new RoadFrame(route);
+  }
 
   /**
    * A side road's height `own` at (x, z), eased onto the ridden road's surface near it: within
@@ -1508,7 +1544,23 @@ class MainRoad {
     if (n.i < 0 || n.d >= MOUTH_FAR) return own;
     const base = roadPoint(this.route, n.s, 0)[1] - 0.005;
     if (this.route.work?.[n.i] && Math.abs(own - base) > 1.5) return own;
-    return base + (own - base) * smoothstep(MOUTH_NEAR, MOUTH_FAR, n.d);
+    const y = base + (own - base) * smoothstep(MOUTH_NEAR, MOUTH_FAR, n.d);
+    if (n.d < 1 || n.d > ROAD_HALF_WIDTH || (n.d < 3 && !this.bends(n.i))) return y;
+    // In a bend (and at the edge of any road that is not dead straight) the asphalt drawn here belongs to a metre mark further on, at another height: stay
+    // under that. (The way back down a real road is not drawn: the way up is what lies there.)
+    const up = this.route.retraceOf?.[n.i] ?? -1;
+    const [s, lat] = up >= 0 ? this.frame.local(x, z, up * ROUTE_DS, -n.lat) : this.frame.local(x, z, n.s, n.lat);
+    const p = roadPoint(this.route, s, lat);
+    return Math.abs(lat) <= ROAD_HALF_WIDTH + 0.01 && Math.hypot(p[0] - x, p[2] - z) < 0.01 ? Math.min(y, p[1] - 0.005) : y;
+  }
+
+  /** The ridden road turns more than 8° within 8 m of sample `i`. */
+  private bends(i: number): boolean {
+    const r = this.route;
+    const at = (o: number) => (i + o + r.count) % r.count;
+    const [a, b, c, d] = [at(-4), at(-2), at(2), at(4)];
+    const straight = (p: number, q: number) => r.tx[p] * r.tx[q] + r.tz[p] * r.tz[q] > BEND_COS;
+    return !(straight(a, b) && straight(b, c) && straight(c, d) && straight(a, d));
   }
 
   /** The ridden road's centre line nearest (x, z): distance, height of its samples there, sample, point. */

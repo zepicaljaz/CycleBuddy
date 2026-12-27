@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { getRoute, ROUTE_DS, type Route } from '../route';
+import { getRoute, ROUTE_DS, SURFACE_CONCRETE, type Route } from '../route';
 import { REAL_CLIMB_MAP } from './data';
 import { ensureAllTracks, hasRealRoad, realClimbRoute } from './build';
 import { findHairpins } from '../../world/climbs';
@@ -9,6 +9,7 @@ import { ChunkBuilder } from '../../world/terrainChunk';
 import { BORE_CROWN, DECK_HALF, ROAD_HALF_WIDTH, TerrainField } from '../../world/terrainField';
 import { workInput } from '../../world/roadWorks';
 import { ventouxAntennaGroup } from '../../world/ventouxAntenna';
+import { splitGrids } from './terrain';
 
 // Real-road tracks load on demand in the game (routes/real/build.ts); these tests build them synchronously.
 await ensureAllTracks();
@@ -40,7 +41,18 @@ describe('timed start lines on the real roads', () => {
     ['gavia-ponte-di-legno', 0],
     ['madeleine-la-chambre', 0],
     ['tre-cime-misurina', 381],
+    ['gamoniteiro-pola-de-lena', 0],
+    ['bola-del-mundo-navacerrada', 0],
+    ['zoncolan-ovaro', 0],
+    ['hautacam-ayros-arbouix', 0],
+    ['monte-grappa-semonzo', 0],
+    ['fedaia-caprile', 500],
     ['mangart-log-pod-mangartom', 0],
+    ['covadonga-cangas', 5000],
+    ['mortirolo-mazzo', 0],
+    ['bonette-jausiers', 970],
+    ['loze-brides-les-bains', 0],
+    ['los-machucos-bustablado', 230],
   ] as const) {
     it(`${id} is timed from ${past} m up its profile`, () => {
       const climb = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).climbs[0];
@@ -1741,5 +1753,637 @@ describe('Mangart Saddle from Log pod Mangartom on its real road', () => {
     }
     expect(worst).toBeLessThan(2.5);
     expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.16);
+  });
+});
+
+describe('Alto del Gamoniteiro from Pola de Lena on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('gamoniteiro-pola-de-lena')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published length, start, summit and gain', () => {
+    expect(Math.abs(climb.length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.01);
+    expect(climb.startElevation).toBeCloseTo(307, 0);
+    expect(climb.summitElevation).toBeCloseTo(1772, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(8);
+  });
+
+  it('keeps every published kilometre, with the 5 m LiDAR shape inside it', () => {
+    let steepest = 0;
+    c.kmGrades.forEach((pct, k) => {
+      const a = climb.start + k * 1000;
+      const b = Math.min(climb.end, a + 1000);
+      if (b - a < 900) return;
+      expect(Math.abs(((route.elevationAt(b) - route.elevationAt(a)) / (b - a)) * 100 - pct)).toBeLessThan(0.6);
+    });
+    for (let s = climb.start; s + 100 < climb.end; s += 20) steepest = Math.max(steepest, (route.elevationAt(s + 100) - route.elevationAt(s)) / 100);
+    expect(steepest).toBeGreaterThan(0.14);
+    expect(steepest).toBeLessThan(0.175);
+  });
+
+  it('has the two summit masts off the road, the streams and one bridge', () => {
+    const places = def.track!.places!;
+    expect(places.masts).toHaveLength(2);
+    expect(places.rivers!.length).toBeGreaterThan(0);
+    for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+    expect(def.works?.filter((w) => w.kind === 'bridge')).toHaveLength(1);
+    expect(def.works?.filter((w) => w.kind === 'tunnel')).toHaveLength(0);
+  });
+});
+
+describe('Bola del Mundo from Navacerrada on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('bola-del-mundo-navacerrada')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published length, start, summit and gain', () => {
+    expect(Math.abs(climb.length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.01);
+    expect(climb.startElevation).toBeCloseTo(1201, 0);
+    expect(climb.summitElevation).toBeCloseTo(2258, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(8);
+  });
+
+  it('passes every height the chart prints, with ramps close to its 20 %', () => {
+    // Metres up the climb and the height there (altimetrias chart).
+    for (const [m, h] of [[710, 1239], [1710, 1308], [2710, 1374], [3710, 1446], [4710, 1512], [5710, 1602], [6710, 1687], [7710, 1761], [8710, 1838], [9710, 1941], [10710, 2056], [11710, 2187]]) {
+      const at = climb.start + (m / 12300) * climb.length;
+      expect(Math.abs(route.elevationAt(at) - h), `${m} m`).toBeLessThan(2.5);
+    }
+    let steepest = 0;
+    for (let s = climb.start; s + 100 < climb.end; s += 20) steepest = Math.max(steepest, (route.elevationAt(s + 100) - route.elevationAt(s)) / 100);
+    expect(steepest).toBeGreaterThan(0.16);
+    expect(steepest).toBeLessThan(0.205);
+  });
+
+  it('is concrete from the pass to the masts and back, and asphalt below', () => {
+    const on = route.concrete!;
+    const at = (s: number) => on[Math.round(route.wrap(s) / ROUTE_DS) % route.count];
+    const from = def.track!.concrete![0].from;
+    expect(climb.end - from).toBeGreaterThan(3000);
+    expect(climb.end - from).toBeLessThan(3300);
+    expect(at(from - 60)).toBe(0);
+    expect(at(1000)).toBe(0);
+    for (let s = from + 20; s < climb.end; s += 50) expect(at(s), `${s} m`).toBe(1);
+    // The turn at the top, and the same road down.
+    expect(at(climb.end + 40)).toBe(1);
+    route.retraceOf!.forEach((j, i) => {
+      if (j >= 0 && on[Math.round(j) % route.count]) expect(on[i]).toBe(1);
+    });
+  });
+
+  it('has the reservoirs in the valley, one bridge, no tunnel, and no car park far from the road', () => {
+    expect(def.track!.places!.lakes.map((l) => l.name)).toContain('Embalse de Navacerrada');
+    expect(def.works?.map((w) => w.kind)).toEqual(['bridge']);
+    for (const lot of def.track!.places!.lots) {
+      lot.x.forEach((x, k) => {
+        const d = Math.min(...Array.from(route.x, (rx, i) => Math.hypot(rx - x, route.z[i] - lot.z[k])));
+        expect(d, lot.name).toBeLessThan(125);
+      });
+    }
+  });
+});
+
+describe('Lagos de Covadonga on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('covadonga-cangas')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('uses the OpenStreetMap line with both lakes and the rivers', () => {
+    expect(def.track?.places?.lakes.map((l) => l.name)).toEqual(['Lago Enol', 'Lago de la Ercina']);
+    expect(def.track?.places?.rivers?.length).toBeGreaterThan(0);
+  });
+
+  it('keeps the published profile to 1,092 m, then goes on to the finish at Ercina', () => {
+    expect(Math.abs(route.def.sections[1].length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.01);
+    expect(route.y[route.section.findIndex((s) => s === 1)]).toBeCloseTo(78, -1);
+    expect(route.elevationAt(climb.start + 16 * 1000)).toBeCloseTo(1092, -1);
+    expect(climb.summitElevation).toBeCloseTo(1115, -1);
+    // The dip to Lago Enol is inside the timed climb.
+    expect(route.elevationAt(climb.end - 1300)).toBeLessThan(1075);
+  });
+
+  it('comes down the same road', () => {
+    expect(route.length).toBeGreaterThan(37000);
+    expect(route.length).toBeLessThan(39000);
+  });
+
+  it('has its tunnel and bridges', () => {
+    expect(new Set(route.works.map((w) => w.kind))).toEqual(new Set(['tunnel', 'bridge']));
+  });
+});
+
+describe('Passo del Mortirolo from Mazzo on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('mortirolo-mazzo')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published start, summit, gain and length', () => {
+    expect(climb.start).toBe(0);
+    expect(Math.abs(climb.length - 12400) / 12400).toBeLessThan(0.02);
+    expect(climb.startElevation).toBeCloseTo(552, 0);
+    expect(climb.summitElevation).toBeCloseTo(1852, 0);
+  });
+
+  it('stands the 33 hairpin signs where they are on the road, 33 at the foot', () => {
+    const signs = findHairpins(route, climb);
+    expect(signs.map((h) => h.number)).toEqual(Array.from({ length: 33 }, (_, i) => 33 - i));
+    for (let i = 1; i < signs.length; i++) expect(signs[i].idx).toBeGreaterThan(signs[i - 1].idx);
+  });
+
+  it('has the mapped streams and the Pantani monument', () => {
+    const places = def.track!.places!;
+    expect(places.rivers!.length).toBeGreaterThan(5);
+    // The water only falls along each stretch.
+    for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1]);
+    expect(places.monument?.plate).toBe('PANTANI');
+  });
+});
+
+describe('Monte Zoncolan from Ovaro on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('zoncolan-ovaro')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published start, summit and gain, on the mapped road (3 % shorter than the chart)', () => {
+    // OpenStreetMap's line is 9.87 km from the SR355 junction to the summit; the chart says 10.2
+    // (Italian sources quote 10.1), so the chart's pieces are squeezed by that much.
+    expect(Math.abs(climb.length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.035);
+    expect(climb.startElevation).toBeCloseTo(525, 0);
+    expect(climb.summitElevation).toBeCloseTo(1730, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(8);
+  });
+
+  it('keeps the steep wall through the forest, under the trainer limit', () => {
+    let steepest = 0;
+    for (let s = climb.start; s + 100 < climb.end; s += 20) steepest = Math.max(steepest, (route.elevationAt(s + 100) - route.elevationAt(s)) / 100);
+    expect(steepest).toBeGreaterThan(0.155);
+    // The chart's steepest piece is 20.3 %; on the 3 % shorter mapped road it is about 21 %.
+    expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.215);
+    // Km 2.5 to 8.5 average well over 12 %.
+    expect((route.elevationAt(climb.start + 8500) - route.elevationAt(climb.start + 2500)) / 6000).toBeGreaterThan(0.13);
+  });
+
+  it('has Ovaro, Lenzone and Liariis, the three tunnels, the bridge and only the Degano', () => {
+    expect(def.towns?.map((t) => t.name)).toEqual(['Ovaro', 'Lenzone', 'Liariis']);
+    expect(def.works?.filter((w) => w.kind === 'tunnel')).toHaveLength(3);
+    expect(def.works?.filter((w) => w.kind === 'bridge')).toHaveLength(1);
+    const places = def.track!.places!;
+    // The small streams are left out (no water is visible from the road); the river runs downhill.
+    expect(places.rivers).toHaveLength(1);
+    for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+    // Liariis's sloping village square is not paved as a car park.
+    expect(places.lots.map((l) => l.name)).not.toContain('Piazza Pantò di Liariis');
+    expect(places.banks?.map((bank) => bank.side)).toEqual([1]);
+  });
+
+  it('keeps the last hairpin but one round', () => {
+    // Redrawn (`reshape`): the mapped line turns there on under 6 m. Radius through points 16 m apart.
+    let tightest = Infinity;
+    for (let s = climb.start + 9590; s < climb.start + 9650; s += 4) {
+      const [a, b, c] = [s - 8, s, s + 8].map((m) => route.sample(m));
+      const cross = Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x));
+      if (cross < 1e-6) continue;
+      tightest = Math.min(tightest, (Math.hypot(b.x - a.x, b.z - a.z) * Math.hypot(c.x - b.x, c.z - b.z) * Math.hypot(a.x - c.x, a.z - c.z)) / (2 * cross));
+    }
+    expect(tightest).toBeGreaterThan(8);
+  });
+});
+
+describe('Passo Fedaia from Caprile on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('fedaia-caprile')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published length, start, summit and gain', () => {
+    expect(Math.abs(climb.length - 14000)).toBeLessThan(60);
+    expect(climb.startElevation).toBeCloseTo(1002, 0);
+    expect(climb.summitElevation).toBeCloseTo(2057, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(25);
+  });
+
+  it('holds the published height at every 500 m, under 16 %', () => {
+    const chart = [1002, 1009, 1040, 1082, 1126, 1150, 1171, 1200, 1208, 1218, 1235, 1258, 1301, 1343, 1381, 1411, 1430, 1451, 1501, 1557, 1614, 1670, 1731, 1797, 1842, 1896, 1948, 2005, 2057];
+    chart.forEach((h, k) => expect(Math.abs(route.elevationAt(climb.start + (climb.length * k) / 28) - h), `${k / 2} km`).toBeLessThan(2));
+    expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.16);
+    // The straight wall above Malga Ciapela.
+    expect((route.elevationAt(climb.start + 12000) - route.elevationAt(climb.start + 9000)) / 3000).toBeGreaterThan(0.108);
+  });
+
+  it('has its villages, two tunnels, the gallery and only the two rivers', () => {
+    expect(def.towns?.map((t) => t.name)).toEqual(['Caprile', 'Savinèr di Laste', 'Rocca Pietore', 'Col di Rocca', 'Bosco Verde', 'Pian', 'Sottoguda', 'Malga Ciapela']);
+    expect(def.works?.filter((w) => w.kind === 'tunnel')).toHaveLength(2);
+    expect(def.works?.filter((w) => w.kind === 'gallery')).toHaveLength(1);
+    const places = def.track!.places!;
+    expect(places.lakes.map((l) => l.name)).toEqual(['Lago di Fedaia']);
+    for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+  });
+
+  it('turns on the real loop at the top: out through the short tunnel, back on the old road beside it', () => {
+    const tunnel = def.works!.filter((w) => w.kind === 'tunnel')[1];
+    expect(tunnel.from).toBeGreaterThan(climb.end);
+    // The way back passes the tunnel on the outside, not through it.
+    const mid = route.sample((tunnel.from + tunnel.to) / 2);
+    let near = Infinity;
+    for (let s = tunnel.to + 100; s < tunnel.to + 400; s += 4) {
+      const p = route.sample(s);
+      near = Math.min(near, Math.hypot(p.x - mid.x, p.z - mid.z));
+    }
+    expect(near).toBeGreaterThan(15);
+    expect(near).toBeLessThan(60);
+  });
+});
+
+describe('Sa Calobra on its real road', () => {
+  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('sa-calobra')!));
+  const climb = publishedClimb(route);
+  const terrain = route.def.track!.terrain!;
+  const fs = (globalThis as unknown as { process: { getBuiltinModule(m: string): { readFileSync(u: URL): Uint8Array } } }).process.getBuiltinModule('node:fs');
+
+  it('climbs 10 km from the port to the Coll dels Reis, the published profile from 62 m', () => {
+    expect(Math.abs(climb.length - 10030)).toBeLessThan(100);
+    expect(climb.startElevation).toBeCloseTo(23, 0);
+    expect(route.elevationAt(climb.start + 660)).toBeCloseTo(62, 0);
+    expect(climb.summitElevation).toBeCloseTo(731, 0);
+  });
+
+  it('passes under its own bridge at the knot, with a clear road below the deck', () => {
+    const bridge = route.works.find((w) => w.kind === 'bridge' && w.from > climb.end - 800)!;
+    expect(Math.abs(bridge.to - bridge.from - 13)).toBeLessThan(2);
+    const mid = Math.round((bridge.from + bridge.to) / 2 / ROUTE_DS);
+    // The open road that runs nearest under the middle of the deck.
+    let under = -1;
+    let near = Infinity;
+    for (let i = 0; i < mid - 30; i++) {
+      const d = Math.hypot(route.x[i] - route.x[mid], route.z[i] - route.z[mid]);
+      if (d < near) [under, near] = [i, d];
+    }
+    expect(near).toBeLessThan(3);
+    expect(route.y[mid] - route.y[under]).toBeGreaterThan(8);
+    const raw = fs.readFileSync(new URL(`../../assets/terrain/${terrain.file}`, import.meta.url));
+    const words = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);
+    const dem = splitGrids(words, terrain.grids)!.map(({ info, data }) => ({ ...info, data, scale: 0.1 }));
+    const def = route.def;
+    const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: def.seed, scenery: def.scenery, dem, ...workInput(route) });
+    // For 10 m each way along the lower road: ground just under its asphalt, edge to edge.
+    for (let i = under - 5; i <= under + 5; i++) {
+      for (const l of [-3.8, 0, 3.8]) {
+        const over = field.heightAt(route.x[i] - route.tz[i] * l, route.z[i] + route.tx[i] * l) - route.y[i];
+        expect(over, `lower road ${(i - under) * ROUTE_DS} m, ${l} m across`).toBeLessThan(0);
+        expect(over).toBeGreaterThan(-1);
+      }
+    }
+  });
+});
+
+describe('the Furkapass from Oberwald on its real road', () => {
+  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('furka-oberwald')!));
+  const climb = publishedClimb(route);
+
+  it('climbs 17 km from Oberwald to the pass, on the survey of the road itself', () => {
+    expect(Math.abs(climb.length - 17120)).toBeLessThan(100);
+    expect(Math.abs(climb.startElevation - 1369)).toBeLessThan(3);
+    expect(Math.abs(climb.summitElevation - 2429)).toBeLessThan(3);
+    expect(route.def.track!.source).toMatch(/swisstopo/);
+  });
+
+  it('turns a full 180 degrees round the Hotel Belvedere', () => {
+    // The hotel at 46.57667, 8.38838 in the track's frame (world/belvedere.ts).
+    const hx = 1374.6, hz = -2010.2;
+    let near = Infinity;
+    for (let s = climb.start + 14300; s < climb.start + 14600; s += 2) {
+      const p = route.sample(s);
+      near = Math.min(near, Math.hypot(p.x - hx, p.z - hz));
+    }
+    expect(near).toBeLessThan(25);
+    const heading = (s: number) => {
+      const [a, b] = [route.sample(s - 4), route.sample(s + 4)];
+      return Math.atan2(b.z - a.z, b.x - a.x);
+    };
+    // Turned all the way, added up step by step, from beside the hotel to beside it again.
+    let turned = 0;
+    for (let s = 14430; s < 14530; s += 4) {
+      const d = heading(s + 4) - heading(s);
+      turned += Math.atan2(Math.sin(d), Math.cos(d));
+    }
+    expect((Math.abs(turned) * 180) / Math.PI).toBeGreaterThan(165);
+    expect((Math.abs(turned) * 180) / Math.PI).toBeLessThan(200);
+  });
+});
+
+describe('Cime de la Bonette from Jausiers on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('bonette-jausiers')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published start, summit and gain, on the mapped road (3 % shorter than the chart)', () => {
+    // OpenStreetMap's line is 23.28 km from Jausiers to the high point; the chart rounds to 24.
+    expect(Math.abs(climb.length - 23275)).toBeLessThan(30);
+    expect(climb.startElevation).toBeCloseTo(1213, 0);
+    expect(climb.summitElevation).toBeCloseTo(2802, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(12);
+    expect(route.elevationAt(climb.start + 22200)).toBeCloseTo(2715, -1);
+  });
+
+  it('is steepest on the ring round the Cime, under the published 15 %', () => {
+    let steepest = 0;
+    let at = 0;
+    for (let s = climb.start; s + 100 < climb.end; s += 10) {
+      const g = (route.elevationAt(s + 100) - route.elevationAt(s)) / 100;
+      if (g > steepest) [steepest, at] = [g, s - climb.start];
+    }
+    expect(at).toBeGreaterThan(22200);
+    expect(steepest).toBeGreaterThan(0.11);
+    expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.16);
+  });
+
+  it('goes round the Cime on the real one-way ring and back down to Jausiers', () => {
+    // Up 1,078 m from the col and 876 m down the other side: the two legs are far apart in between.
+    const up = route.sample(climb.end - 500);
+    let near = Infinity;
+    for (let s = climb.end + 5; s < climb.end + 870; s += 2) {
+      const p = route.sample(s);
+      near = Math.min(near, Math.hypot(p.x - up.x, p.z - up.z));
+    }
+    expect(near).toBeGreaterThan(100);
+    const col = route.sample(climb.end - 1078);
+    const back = route.sample(climb.end + 876);
+    expect(Math.hypot(col.x - back.x, col.z - back.z)).toBeLessThan(12);
+    expect(Math.abs(col.y - back.y)).toBeLessThan(1);
+    expect(route.length).toBeGreaterThan(2 * 23191);
+  });
+
+  it('has Jausiers, Lans and La Chalannette, both lakes and streams that run downhill', () => {
+    expect(def.towns?.map((t) => t.name)).toEqual(['Jausiers', 'Lans', 'La Chalannette']);
+    const places = def.track!.places!;
+    expect(places.lakes!.map((l) => l.name)).toContain("Plan d'eau de Siguret");
+    expect(places.lakes).toHaveLength(2);
+    expect(places.rivers!.length).toBeGreaterThan(25);
+    for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+  });
+});
+
+describe('Col de la Loze from Brides-les-Bains on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('loze-brides-les-bains')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('keeps the published length, start, summit and gain', () => {
+    expect(Math.abs(climb.length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.01);
+    expect(climb.startElevation).toBeCloseTo(589, 0);
+    expect(climb.summitElevation).toBeCloseTo(2304, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(8);
+  });
+
+  it('keeps every published kilometre, with the ramps of the survey inside it', () => {
+    let steepest = 0;
+    c.kmGrades.forEach((pct, k) => {
+      const a = climb.start + k * 1000;
+      const b = Math.min(climb.end, a + 1000);
+      if (b - a < 900) return;
+      expect(Math.abs(((route.elevationAt(b) - route.elevationAt(a)) / (b - a)) * 100 - pct)).toBeLessThan(0.6);
+    });
+    for (let s = climb.start; s + 100 < climb.end; s += 20) steepest = Math.max(steepest, (route.elevationAt(s + 100) - route.elevationAt(s)) / 100);
+    expect(steepest).toBeGreaterThan(0.15);
+    expect(steepest).toBeLessThan(0.205);
+  });
+
+  it('comes back down the same road, with a turn at both ends', () => {
+    expect(Math.abs(route.length - 2 * climb.length)).toBeLessThan(400);
+    let back = 0;
+    for (let i = 0; i < route.count; i++) if (route.retraceOf![i] >= 0) back++;
+    expect(back * ROUTE_DS).toBeGreaterThan(climb.length * 0.95);
+  });
+
+  it('has two bridges, no tunnel, and rivers that only run down', () => {
+    expect(def.works?.filter((w) => w.kind === 'bridge')).toHaveLength(2);
+    expect(def.works?.filter((w) => w.kind === 'tunnel')).toHaveLength(0);
+    const rivers = def.track!.places!.rivers!;
+    expect(rivers.length).toBeGreaterThan(0);
+    for (const r of rivers) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+  });
+
+  it('rides the roundabout at 11.04 km the way the traffic runs: a short hop up, three quarters round down', () => {
+    // The ring's middle, from OpenStreetMap's six ways.
+    const [cx, cz] = [-544.3, 680.2];
+    const on = { up: 0, down: 0 };
+    let turned = 0;
+    for (let i = 0; i < route.count; i++) {
+      if (Math.abs(Math.hypot(route.x[i] - cx, route.z[i] - cz) - 13) > 2.2) continue;
+      if (i * ROUTE_DS < climb.end) on.up += ROUTE_DS;
+      else {
+        on.down += ROUTE_DS;
+        const j = (i + 1) % route.count;
+        const [ax, az, bx, bz] = [route.x[i] - cx, route.z[i] - cz, route.x[j] - cx, route.z[j] - cz];
+        turned += Math.atan2(ax * bz - az * bx, ax * bx + az * bz);
+      }
+    }
+    expect(on.up).toBeLessThan(45);
+    expect(on.down).toBeGreaterThan(40);
+    // Anticlockwise seen from above (x east, z south): the angle falls.
+    expect(turned).toBeLessThan(-2.2);
+  });
+
+  it('has the mapped junctions, roundabouts, houses and hotels', () => {
+    expect(def.sideRoads!.length).toBeGreaterThan(20);
+    expect(def.sideRings).toHaveLength(3);
+    const [chandon, meribel] = def.track!.places!.chalets!;
+    expect(chandon.houses.length).toBeLessThan(35);
+    expect(meribel.houses.length).toBeGreaterThan(400);
+    expect(meribel.houses.filter((h) => h.hotel).length).toBeGreaterThanOrEqual(9);
+    // The biggest wing first, every wing a sane size.
+    for (const h of [...chandon.houses, ...meribel.houses]) for (const [, , l, w] of h.parts) {
+      expect(l).toBeGreaterThanOrEqual(w - 0.05);
+      expect(w).toBeGreaterThanOrEqual(3.4);
+    }
+  });
+
+  it('narrows to the bike path above Méribel, up and down', () => {
+    const at = (s: number) => route.halfWidth(Math.floor(route.wrap(s) / ROUTE_DS));
+    const from = climb.foot + 15414;
+    expect(at(from - 20)).toBeCloseTo(ROAD_HALF_WIDTH, 5);
+    for (let s = from + 40; s < climb.end; s += 50) expect(at(s)).toBeCloseTo(2, 5);
+    for (let i = 0; i < route.count; i++) {
+      const j = route.retraceOf![i];
+      if (j >= 0) expect(Math.abs(route.halfWidth(i) - route.halfWidth(Math.round(j) % route.count))).toBeLessThan(0.01);
+    }
+    expect(at(route.narrowSpan!.to + 20)).toBeCloseTo(ROAD_HALF_WIDTH, 5);
+  });
+
+  it('keeps riders on the path, on their own side of the middle', () => {
+    const s = climb.foot + 18000;
+    for (const dir of [1, -1]) {
+      const file = route.rideLat(s, 2.3 * dir, dir) * dir;
+      expect(file).toBeGreaterThan(1);
+      expect(file).toBeLessThan(2);
+      // Side by side on a full road is still side by side here.
+      expect(file - route.rideLat(s, 1.5 * dir, dir) * dir).toBeGreaterThan(0.7);
+    }
+    for (let lat = -3.6; lat <= 3.6; lat += 0.2) for (const dir of [1, -1]) expect(Math.abs(route.rideLat(s, lat, dir))).toBeLessThan(1.6);
+    expect(route.rideLat(climb.foot + 5000, 2.3, 1)).toBe(2.3);
+  });
+});
+
+describe('Hautacam from Ayros-Arbouix on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('hautacam-ayros-arbouix')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+  const t = def.track!;
+
+  it('keeps the published length, start, summit and every kilometre of the 2025 chart', () => {
+    expect(Math.abs(climb.length - c.lengthKm * 1000) / (c.lengthKm * 1000)).toBeLessThan(0.01);
+    expect(climb.startElevation).toBeCloseTo(456, 0);
+    expect(climb.summitElevation).toBeCloseTo(1520, 0);
+    expect(Math.abs(climb.gain - c.gain)).toBeLessThan(5);
+    const scale = climb.length / (c.lengthKm * 1000);
+    for (let k = 0; k < 13; k++) {
+      const rise = route.elevationAt(climb.start + (k + 1) * 1000 * scale) - route.elevationAt(climb.start + k * 1000 * scale);
+      expect(Math.abs(rise / (1000 * scale) - c.kmGrades[k] / 100), `km ${k + 1}`).toBeLessThan(0.006);
+    }
+  });
+
+  it('has its uneven slope: ramps of 13 % and a dip at Artalens, under the trainer limit', () => {
+    let steepest = 0;
+    let dip = 0;
+    for (let s = climb.start; s + 100 < climb.end; s += 10) {
+      const g = (route.elevationAt(s + 100) - route.elevationAt(s)) / 100;
+      steepest = Math.max(steepest, g);
+      if (s > climb.start + 5000 && s < climb.start + 6200) dip = Math.min(dip, g);
+    }
+    expect(steepest).toBeGreaterThan(0.12);
+    expect(dip).toBeLessThan(-0.02);
+    expect(Math.max(...Array.from(route.grade, Math.abs))).toBeLessThan(0.16);
+  });
+
+  it('turns round the summit platform and comes back down the D 100, level with the road beside it', () => {
+    // 308 m round the platform; the road and the way back share one tarmac surface.
+    const top = Math.round(climb.end / ROUTE_DS);
+    let beside = 0;
+    for (let i = top + 60; i < top + 140; i++) {
+      let near = Infinity;
+      let k = 0;
+      for (let j = top - 115; j <= top; j++) {
+        const d = Math.hypot(route.x[i] - route.x[j], route.z[i] - route.z[j]);
+        if (d < near) [near, k] = [d, j];
+      }
+      if (near < 6 || near > 20) continue;
+      beside++;
+      // Cross slope of the tarmac between the two: a car park, not a bank.
+      expect(Math.abs(route.y[i] - route.y[k]) / near, `${(i - top) * ROUTE_DS} m past the summit`).toBeLessThan(0.1);
+    }
+    expect(beside).toBeGreaterThan(30);
+    // The way down is the way up.
+    expect(route.retraceOf).toBeDefined();
+    expect(t.places!.lots.find((l) => l.name === 'Hautacam')?.paved).toBe(true);
+  });
+
+  it('has its five villages, two bridges, no tunnel, and only the streams under the bridges and the Gave', () => {
+    expect(def.towns?.map((town) => town.name)).toEqual(['Ayros', 'Arbouix', 'Souin', 'Artalens', 'Saint-André']);
+    // Farms along a country road, however many OpenStreetMap maps: no blocks of flats or lights.
+    expect(def.towns?.filter((town) => town.real?.rural).map((town) => town.name)).toEqual(['Arbouix', 'Artalens']);
+    expect(def.works?.map((w) => w.kind)).toEqual(['bridge', 'bridge']);
+    const rivers = t.places!.rivers!;
+    expect(rivers.length).toBeGreaterThan(2);
+    for (const r of rivers) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+  });
+});
+
+describe('Monte Grappa from Semonzo on its real road', () => {
+  const def = realClimbRoute(REAL_CLIMB_MAP.get('monte-grappa-semonzo')!);
+  const route = getRoute(def);
+  const climb = publishedClimb(route);
+
+  it('climbs 19.04 km from the village street to Rifugio Bassano', () => {
+    expect(Math.abs(climb.length - 19040)).toBeLessThan(60);
+    expect(climb.startElevation).toBeCloseTo(185, 0);
+    expect(Math.abs(climb.summitElevation - 1731)).toBeLessThan(1);
+    // The published profile's foot (215 m, 0.44 km in) and its end at the SP 149 (1,675 m, 18.36 km);
+    // the foot meets the surveyed street at 211 m.
+    expect(Math.abs(route.elevationAt(climb.start + 441) - 215)).toBeLessThan(6);
+    expect(Math.abs(route.elevationAt(climb.start + 18285) - 1675)).toBeLessThan(6);
+    // The steep part past Campo Croce and Camol.
+    expect((route.elevationAt(climb.start + 13000) - route.elevationAt(climb.start + 12000)) / 1000).toBeGreaterThan(0.09);
+  });
+
+  it('comes back down on the same road, round a loop at the top and one at the bottom', () => {
+    expect(route.retraceOf).toBeTruthy();
+    const down = Array.from(route.retraceOf!).filter((i) => i >= 0).length * ROUTE_DS;
+    expect(down).toBeGreaterThan(18500);
+    expect(route.length).toBeGreaterThan(38000);
+    expect(route.length).toBeLessThan(38600);
+  });
+
+  it('has its 28 numbered hairpins, both short tunnels, Semonzo, three ponds and no river', () => {
+    expect(def.track!.hairpinCount).toBe(28);
+    expect(def.works?.filter((w) => w.kind === 'tunnel')).toHaveLength(2);
+    expect(def.towns?.map((t) => t.name)).toEqual(['Semonzo del Grappa']);
+    expect(def.track!.places!.lakes).toHaveLength(3);
+    expect(def.track!.places!.rivers ?? []).toHaveLength(0);
+  });
+});
+
+describe('Los Machucos from Bustablado on its real road', () => {
+  const c = REAL_CLIMB_MAP.get('los-machucos-bustablado')!;
+  const def = realClimbRoute(c);
+  const route = getRoute(def);
+  const climb = route.climbs[0];
+  const places = def.track!.places!;
+
+  it('climbs 8.87 km from the village to the pass, every kilometre at its published height', () => {
+    const length = climb.roadEnd! - climb.foot;
+    expect(Math.abs(length - c.lengthKm * 1000)).toBeLessThan(60);
+    expect(route.elevationAt(climb.foot)).toBeCloseTo(c.startElevation, 0);
+    expect(route.elevationAt(climb.roadEnd!)).toBeCloseTo(c.summitElevation, 0);
+    let y = c.startElevation;
+    for (let k = 0; k < Math.floor(c.lengthKm); k++) {
+      y += c.kmGrades[k] * 10;
+      const s = climb.foot + ((k + 1) * 1000 * length) / (c.lengthKm * 1000);
+      expect(Math.abs(route.elevationAt(s) - y), `km ${k + 1}`).toBeLessThan(6);
+    }
+  });
+
+  it('times 7.3 km from the first steep ramp to the cow, with road left to ride past the finish', () => {
+    expect(Math.abs(climb.length - 7320)).toBeLessThan(40);
+    expect(climb.gain).toBeGreaterThan(620);
+    // The line lies right below the ramp: over 11 % just past it, gentler before.
+    expect(route.gradeAt(climb.start + 15)).toBeGreaterThan(0.11);
+    expect(route.gradeAt(climb.start - 20)).toBeLessThan(0.08);
+    expect(climb.roadEnd! - climb.end).toBeGreaterThan(1200);
+    const near = Math.hypot(places.cow!.x - route.x[Math.round(climb.end / ROUTE_DS)], places.cow!.z - route.z[Math.round(climb.end / ROUTE_DS)]);
+    expect(near).toBeLessThan(60);
+    // The ramps the climb is known for.
+    expect(climb.maxGrade).toBeGreaterThan(0.2);
+  });
+
+  it('is a narrow lane with grooved concrete, the same on the way down', () => {
+    const at = (s: number) => Math.round(s / ROUTE_DS);
+    const edge = (i: number) => {
+      const a = route.place(i * ROUTE_DS, -ROAD_HALF_WIDTH), b = route.place(i * ROUTE_DS, ROAD_HALF_WIDTH);
+      return Math.hypot(a.x - b.x, a.z - b.z);
+    };
+    expect(edge(at(5000))).toBeCloseTo(4.8, 1);
+    for (const span of def.scenery.concrete!) expect(route.surface![at((span.from + span.to) / 2)] & SURFACE_CONCRETE).toBeTruthy();
+    for (let i = 0; i < route.count; i += 25) {
+      const back = route.retraceOf![i];
+      if (back >= 0) expect(route.surface![i]).toBe(route.surface![Math.round(back)]);
+    }
+  });
+
+  it('has the mapped village, cabins, cow and river, and no invented road', () => {
+    expect(places.huts!.filter((h) => h.house).length).toBeGreaterThan(40);
+    expect(places.huts!.filter((h) => !h.house).length).toBeGreaterThan(80);
+    expect(places.culverts).toHaveLength(2);
+    for (const r of places.rivers!) for (let i = 1; i < r.y.length; i++) expect(r.y[i]).toBeLessThanOrEqual(r.y[i - 1] + 0.001);
+    expect(def.works?.filter((w) => w.kind === 'bridge')).toHaveLength(2);
+    expect(def.works?.filter((w) => w.kind === 'tunnel' || w.kind === 'gallery')).toHaveLength(0);
+    expect(def.sideRoads).toEqual([]);
   });
 });

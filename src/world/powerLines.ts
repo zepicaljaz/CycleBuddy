@@ -48,7 +48,7 @@ let cableMat: THREE.LineBasicMaterial | null = null;
 const CABLE_NEAR = 90;
 const CABLE_FAR = 1100;
 
-function cableMaterial(): THREE.LineBasicMaterial {
+export function cableMaterial(): THREE.LineBasicMaterial {
   const m = new THREE.LineBasicMaterial({ color: 0x34373a, transparent: true, opacity: 0.85, depthWrite: false });
   m.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader

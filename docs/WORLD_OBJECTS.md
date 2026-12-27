@@ -1,4 +1,4 @@
-# World objects: fields, vineyards, hayracks, power lines, wind turbines, railways, desert rocks, road signs
+# World objects: fields, vineyards, hayracks, power lines, wind turbines, ski lifts, railways, desert rocks, road signs
 
 The Blender models made in December 2026 (`scripts/blender/`) placed in the worlds. The point
 (Domen, 2026-12-16): the objects make worlds **differ from each other**. No world has everything;
@@ -110,6 +110,51 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
   wire on that span, and a tower with no wire either side is left out. `PowerLines.fixes` counts
   both; `PRINT_LINES=1 npx vitest run src/world/powerLines.test.ts` prints them per road
   (0-10 spans without wires on any road, 2026-12-19).
+
+## Pole lines (`world/poleLines.ts`)
+
+- Medium-voltage lines (20 kV) on single poles, pole by pole where OSM maps them (`power=minor_line`):
+  wooden poles with a crossarm and three wires, a slim lattice mast where the map has a tower.
+- Only the lines picked for a road (`POLE_LINES` in `objects.mjs`, written as `poleLines`). A road with
+  picks gets none of the big lattice lines. So far Loze: the line over its first hairpins.
+- Wires stay 5 m over the ground and 7 m over the road; a pole is made up to 1.5 times taller, then one
+  is added in the span. Poles stand 5.6 m or more from the road's centre line.
+- Test: `npx vitest run src/world/poleLines.test.ts`.
+
+## Ski lifts (`world/skiLifts.ts`)
+
+- Real roads only, where OSM maps them (`aerialway`): cable cars, gondolas, chairlifts and drag
+  lifts (platter, T-bar, rope tow) within 2.2 km. Magic carpets, goods ropeways and zip lines
+  are left out. Every road whose objects were fetched since has them; a road fetched before lifts existed gets them with
+  `objects.mjs --lifts <id>`, which asks for the lifts only and leaves the rest of the road's objects as they are
+  (`--fetch` asks for everything again).
+- A tower on every mapped `aerialway=pylon`, a station at each end (drag lifts: a short tower),
+  a station building under the rope where a line has a middle station.
+- The ropes stay off the ground: the 25 m terrain is coarser than the real slope, so towers
+  either side of a low span are made taller (chairs at most 1.8 times), then one is added.
+  A tower mapped within 8 m of the road moves along its line; over the road the rope is at
+  least 11 m up (6 m next to a station).
+- Into a station the rope comes down gently: a mapped pylon within 5 m of the station's mouth belongs to
+  the station and is not drawn, and the last towers are kept low (a tall one there was the first thing
+  seen on the Loze's first ride).
+- A station on a bank too steep for it moves up to 9 m along its line to ground that carries it
+  (`onLevelGround`); the ropes enter at the height the building stands at.
+- Two lifts whose ends are mapped on one point share one building, turned along both lines
+  (`buildStations`).
+- A station is often mapped as a plain building too, and the town put a house on it: nothing static
+  is drawn inside a station's outline (`keepOffStations`). The town's layout does not change:
+  reserving the ground instead moved houses all round the lap, as they share one random sequence.
+- A gondola with cabins for 24 or more is a 3S (`tricable`): the cable car's tall towers and stations,
+  with big cabins that circulate.
+- A corridor is cut through any wood under the line.
+- Chairs and drag hangers circulate, a cable car's two cabins shuttle and wait at the ends;
+  drawn within 2.5 km, ropes within 3.5 km. A chair's width follows `aerialway:occupancy`.
+- **Sella Ronda** (2026-12-26): 93 lifts, checked by name, seats and length against the lists of
+  Alta Badia, Arabba, Val Gardena and Canazei on skiresort.info and the operators' news. Lezuo is
+  the 2025 gondola and Campitello - Col Rodella the 2025 3S. Arabba's DMC Europa I and II are not
+  there: closed on 19 April 2026 (funiviearabba.it), the replacement not built. When it opens and
+  OSM has it, run `objects.mjs --lifts sella-ronda`. All lifts run, also the winter ones.
+- Test: `npx vitest run src/world/skiLifts.test.ts src/world/sellaRondaLifts.test.ts`.
 
 ## Wind turbines (`world/windTurbines.ts`)
 

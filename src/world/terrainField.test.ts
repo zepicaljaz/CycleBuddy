@@ -4,6 +4,7 @@ import { splitGrids } from '../routes/real/terrain';
 import { getRoute, ROUTE_DS, Route } from '../routes/route';
 import { ensureAllTracks, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
+import { workInput } from './roadWorks';
 import { planTowns } from './scenery';
 import { ChunkBuilder } from './terrainChunk';
 import { ROAD_HALF_WIDTH, TerrainField } from './terrainField';
@@ -44,13 +45,14 @@ function cpuMs(): number {
 const fs = (globalThis as unknown as { process: { getBuiltinModule(m: string): { readFileSync(u: URL): Uint8Array } } }).process.getBuiltinModule('node:fs');
 
 /** A real road with its height grids, as the game builds it once they have loaded. */
-function realField(id: string): { route: Route; field: TerrainField } {
+/** `asRidden`: with the way back down and the structures marked, as a ride builds it. */
+function realField(id: string, asRidden = false): { route: Route; field: TerrainField } {
   const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
   const t = route.def.track!.terrain!;
   const raw = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));
   const words = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);
   const dem = splitGrids(words, t.grids)!.map(({ info, data }) => ({ ...info, data, scale: 0.1 }));
-  return { route, field: new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, dem }) };
+  return { route, field: new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, dem, ...(asRidden ? { path: route.narrowSpan, ...workInput(route) } : {}) }) };
 }
 
 /**
@@ -274,7 +276,75 @@ describe('terrain field', () => {
     expect(worst, `ground steps up beside the summit road at ${at} m`).toBeLessThan(3.5);
   });
 
-  for (const id of ['alpe-dhuez-bourg-doisans', 'vrsic-kranjska-gora', 'stelvio-prato', 'ventoux-bedoin', 'tourmalet-luz', 'angliru-la-vega', 'galibier-valloire', 'giau-selva', 'krvavec-cerklje', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina']) {
+  it('los-machucos-bustablado: the ground lies at one depth along both edges of the lane', () => {
+    // The lane has no gravel to hide the step: on ramps the ground lay up to a metre lower than on
+    // the flat, and beside a rock face it covered the road's side (second and third ride).
+    const { route, field } = realField('los-machucos-bustablado', true);
+    let n = 0;
+    let off = 0;
+    for (let s = 10; s < 9200; s += 4) {
+      const p = route.place(s, 0);
+      const half = route.lane![Math.floor(s / ROUTE_DS)] + 0.2;
+      if (route.work?.[Math.floor(s / ROUTE_DS)]) continue;
+      for (const side of [-half, half]) {
+        n++;
+        const depth = p.y - field.groundMesh(p.x - p.tz * side, p.z + p.tx * side).y;
+        if (depth < 0.24 || depth > 0.4) off++;
+      }
+    }
+    expect(off / n).toBeLessThan(0.005);
+  });
+
+  it('loze-brides-les-bains: the ground lies at one depth along both edges of the bike path', () => {
+    const { route, field } = realField('loze-brides-les-bains', true);
+    const at: number[] = [];
+    let n = 0;
+    for (let s = route.narrowSpan!.from + 40; s < 22400; s += 4) {
+      const p = route.place(s, 0);
+      const half = route.halfWidth(Math.floor(s / ROUTE_DS)) + 0.2;
+      if (route.work?.[Math.floor(s / ROUTE_DS)]) continue;
+      for (const side of [-half, half]) {
+        n++;
+        const depth = p.y - field.groundMesh(p.x - p.tz * side, p.z + p.tx * side).y;
+        if (depth < 0.24 || depth > 0.4) at.push(Math.round(s));
+      }
+    }
+    expect(at.length / n, `off at ${at.slice(0, 40).join(', ')} m`).toBeLessThan(0.005);
+  });
+
+  it('los-machucos-bustablado: no ditch beside the narrow lane between its hairpins', () => {
+    // No stone walls stand there (`noWalls`), so the ground itself has to be right. It started from
+    // the mean height of both legs and then stepped up to the hairpin bank's shelf: 234 cross-sections
+    // had a ditch over 1.5 m, up to 6.4 m deep. After: 15, all where the survey has a hollow.
+    const { route, field } = realField('los-machucos-bustablado');
+    let ditches = 0;
+    let deepest = 0;
+    let at = 0;
+    for (let s = 700; s < 8960; s += 10) {
+      const i = s / ROUTE_DS;
+      for (const side of [-1, 1]) {
+        const h: number[] = [];
+        for (let d = 5; d <= 26; d++) {
+          const x = route.x[i] - route.tz[i] * side * d;
+          const z = route.z[i] + route.tx[i] * side * d;
+          const near = field.nearestRoad(x, z);
+          if (near && near.d < d - 1.5) break;
+          h.push(field.heightAt(x, z));
+        }
+        let deep = 0;
+        for (let a = 1; a < h.length - 1; a++) deep = Math.max(deep, Math.min(Math.max(...h.slice(0, a)), Math.max(...h.slice(a + 1))) - h[a]);
+        if (deep > 1.5) ditches++;
+        if (deep > deepest) {
+          deepest = deep;
+          at = s;
+        }
+      }
+    }
+    expect(ditches).toBeLessThan(25);
+    expect(deepest, `ditch beside the lane at ${at} m`).toBeLessThan(3);
+  });
+
+  for (const id of ['alpe-dhuez-bourg-doisans', 'vrsic-kranjska-gora', 'stelvio-prato', 'ventoux-bedoin', 'tourmalet-luz', 'angliru-la-vega', 'galibier-valloire', 'giau-selva', 'krvavec-cerklje', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina', 'gamoniteiro-pola-de-lena', 'mortirolo-mazzo', 'zoncolan-ovaro', 'bonette-jausiers', 'loze-brides-les-bains', 'bola-del-mundo-navacerrada', 'hautacam-ayros-arbouix', 'furka-oberwald', 'los-machucos-bustablado', 'fedaia-caprile']) {
     it(`${id}: a hairpin bank does not cross the asphalt or drop the rail`, () => {
       const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
       const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, town: townMask(route) });
@@ -381,4 +451,24 @@ describe('terrain field', () => {
       expect(banks, 'a hairpin bank to measure').toBeGreaterThan(0);
     });
   }
+});
+
+describe('a real road ridden down the way it came up', () => {
+  // The two copies of the asphalt run opposite ways, so whichever was nearer used to decide which
+  // side was uphill: narrow 6 m slots outside Mortirolo's hairpin at 4.96 km.
+  it('has no slots in the bank outside the hairpin', async () => {
+    await ensureAllTracks();
+    const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('mortirolo-mazzo')!));
+    const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, ...workInput(route) });
+    const p = route.sample(4968);
+    const cx = p.x - 4, cz = p.z - 6;
+    const r = Math.hypot(30, 28);
+    const mid = Math.atan2(28, 30);
+    let last = field.heightAt(cx + Math.cos(mid - 0.45) * r, cz + Math.sin(mid - 0.45) * r);
+    for (let a = mid - 0.45 + 0.3 / r; a <= mid + 0.45; a += 0.3 / r) {
+      const h = field.heightAt(cx + Math.cos(a) * r, cz + Math.sin(a) * r);
+      expect(Math.abs(h - last)).toBeLessThan(2);
+      last = h;
+    }
+  });
 });

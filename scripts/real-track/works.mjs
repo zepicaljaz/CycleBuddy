@@ -26,15 +26,28 @@ const ROADS = {
   'alpe-dhuez-bourg-doisans': ['data/osm/alpe-dhuez-d211.json'],
   'stelvio-prato': ['data/osm/stelvio-ss38.json'],
   'angliru-la-vega': ['data/osm/angliru-la-vega.json'],
+  'gamoniteiro-pola-de-lena': ['data/osm/gamoniteiro-road.json'],
   'tourmalet-luz': ['data/osm/tourmalet-d918.json'],
   'ventoux-bedoin': ['data/osm/ventoux-bedoin.json'],
   'galibier-valloire': ['data/osm/galibier-d902.json'],
   'giau-selva': ['data/osm/giau-sp638.json'],
   'krvavec-cerklje': ['data/osm/krvavec-dvorje.json', 'data/osm/krvavec-grad.json'],
   'gavia-ponte-di-legno': ['data/osm/gavia-ss300.json'],
+  'mortirolo-mazzo': ['data/osm/mortirolo-road.json'],
   'madeleine-la-chambre': ['data/osm/madeleine-d213.json'],
   'tre-cime-misurina': ['data/osm/tre-cime-road.json'],
   'mangart-log-pod-mangartom': ['data/osm/mangart-road.json'],
+  'covadonga-cangas': ['data/osm/covadonga-road.json'],
+  'zoncolan-ovaro': ['data/osm/zoncolan-road.json'],
+  'sa-calobra': ['data/osm/sa-calobra-road.json'],
+  'bonette-jausiers': ['data/osm/bonette-road.json'],
+  'loze-brides-les-bains': ['data/osm/loze-road.json'],
+  'bola-del-mundo-navacerrada': ['data/osm/bola-del-mundo-road.json'],
+  'hautacam-ayros-arbouix': ['data/osm/hautacam-road.json'],
+  'monte-grappa-semonzo': ['data/osm/grappa-road.json'],
+  'furka-oberwald': ['data/osm/furka-road.json'],
+  'los-machucos-bustablado': ['data/osm/los-machucos-road.json'],
+  'fedaia-caprile': ['data/osm/fedaia-road.json'],
 };
 
 /**
@@ -42,8 +55,11 @@ const ROADS = {
  * Passo Giau: the road from Selva di Cadore has "29 tornanti e 3 gallerie per la protezione
  * dalle valanghe" (https://it.wikipedia.org/wiki/Passo_Giau); "three short avalanche galleries"
  * (https://pjammcycling.com/climb/276.Passo%20Giau%20South).
+ * Passo Fedaia: OSM has the "Galleria Malga Ciapela" as `covered=yes`; street-level photos show a
+ * concrete roof on pillars, open to the valley (left going up).
+ * 621798230: the short one on the SS50 by Lago di Paneveggio, open to the lake (seen on the road, Dec 2026).
  */
-const GALLERIES = new Set([66363692, 66363702, 66363704]);
+const GALLERIES = new Set([66363692, 66363702, 66363704, 255459636, 621798230]);
 
 /**
  * Bridges whose height over the valley floor and arch span are published. The 25 m terrain grid
@@ -59,7 +75,11 @@ const BRIDGE_FACTS = new Map([[39858272, { height: 60, span: 85 }]]);
  * south of Bordils passes 12 m under the railway (Girona-Portbou): a railway bridge over the
  * road, not a bore through a hill (Domen, Dec 2026).
  */
-const NOT_TUNNELS = new Map([[210883369, 'GIV-6701 under the railway bridge at Bordils']]);
+const NOT_TUNNELS = new Map([
+  [210883369, 'GIV-6701 under the railway bridge at Bordils'],
+  [988885694, 'AS-230 under the Venta de Baños-Gijón railway in Pola de Lena'],
+  [667742888, 'Ma-2141 on Sa Calobra: OSM tags a tunnel there, but the road is open to the sky'],
+]);
 
 /**
  * Short tunnels under a ski piste (or a road) laid over the road, not bored through a mountain:
@@ -71,13 +91,22 @@ const UNDERPASSES = new Map([
   [468099383, 'Ski piste over the SR48 below the Passo Pordoi'],
 ]);
 
+/** Bridges the game draws another way, with the reason. */
+const NOT_BRIDGES = new Map([
+  [1589936769, 'Half-bridge in the stone wall under the Hotel Belvédère: world/belvedere.ts draws that wall'],
+  [267078936, 'Loze, 1.0 km: the junction on the slab beside the D 915 underpass; the bridge is the way before it'],
+]);
+
 /**
  * Structures OSM does not map, placed by hand (metres along the track's points on the way up),
  * each with the reason. Mangart: a barrier at the saddle parking at the top, just before the
- * climb ends (Domen's request, Dec 2026; OSM has no barrier there).
+ * climb ends (Domen's request, Dec 2026; OSM has no barrier there). San Pellegrino: the piste down to
+ * Moena passes over the road (seen on the road, Dec 2026).
  */
 const EXTRA = {
   'mangart-log-pod-mangartom': [{ kind: 'toll', from: 15240, to: 15240, length: 0, side: -1, off: 0, note: 'Barrier at the top parking (OSM lot at 15,206-15,232 m), placed by hand (not mapped in OSM).' }],
+  'monte-grappa-semonzo': [{ kind: 'tunnel', from: 10026.2, to: 10053.2, length: 27, osm: [885491635], note: 'Second short tunnel on the shelf: OSM maps the way without a tunnel tag; seen in street-level imagery of June 2025.' }],
+  'san-pellegrino-valles': [{ kind: 'tunnel', from: 11120, to: 11142, length: 22, underpass: true, note: 'Ski piste to Moena over the SS346, placed by hand: OSM maps the piste across the road (way 1473407863) but no tunnel.' }],
 };
 
 /** A way end may sit this far off the built line (corner rounding moves the line a few metres). */
@@ -113,9 +142,12 @@ async function overpass(q) {
 
 const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 
-/** The way up: track points before the first point of section 2 (the turn at the top). */
+/**
+ * The way up: track points before the first point of section 2 (the turn at the top). Where the ride
+ * goes on past the summit to a real loop (`turnAt`), the way out to its turn as well.
+ */
 function upLine(track) {
-  const end = track.sec.indexOf(2);
+  const end = track.turnAt ?? track.sec.indexOf(2);
   const n = end > 1 ? end : track.x.length;
   const along = [0];
   for (let i = 1; i < n; i++) along.push(along[i - 1] + Math.hypot(track.x[i] - track.x[i - 1], track.z[i] - track.z[i - 1]));
@@ -224,7 +256,7 @@ for (const [id, roadFiles] of [...Object.entries(ROADS), ...ROUTE_IDS.map((r) =>
       if (w.type !== 'way' || !w.geometry?.length || seen.has(w.id)) continue;
       seen.add(w.id);
       const kind = GALLERIES.has(w.id) ? 'gallery' : kindOf(w.tags ?? {});
-      if (!kind || (kind === 'tunnel' && NOT_TUNNELS.has(w.id))) continue;
+      if (!kind || (kind === 'tunnel' && NOT_TUNNELS.has(w.id)) || (kind === 'bridge' && NOT_BRIDGES.has(w.id))) continue;
       // A route's file holds every bridge or tunnel within 20 m: only a road for cars is the
       // route's own (not a footway, path, track, cycle path or car park beside or under it).
       if (isRoute && !CARRIAGEWAY.test(w.tags?.highway ?? '')) continue;

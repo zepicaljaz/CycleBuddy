@@ -301,12 +301,75 @@ def wayside_cross():
     return m
 
 
+# ---------------------------------------------------------------- the Bonette's army buildings
+
+RUBBLE = C.hex_rgb(0x8f8a80)        # grey rubble masonry
+ROOF_SLAB = C.hex_rgb(0xa39a88)     # weathered flat concrete roofs
+CONCRETE = C.hex_rgb(0x8b8a84)
+CONCRETE_DARK = C.hex_rgb(0x6f6e69)
+
+
+def restefond_barracks():
+    """Caserne de Restefond, 47 x 44 m (OpenStreetMap outline, IGN aerial photo): three long
+    one-storey rubble blocks with flat roofs round a courtyard, holes where the roof has fallen
+    in, and a loopholed wall with a gate on the open side, -Y (three.js +Z), toward the road. It stands on a terrace over the road,
+    so the walls run 6.5 m below the floor (BARRACKS_SINK in world/landmarks.ts)."""
+    m = C.Model('restefond_barracks', 1906)
+    hx, hy, deep, h = 23.5, 22.0, 9.0, 4.6
+    blocks = [(-hx, -hx + deep, -hy + 1.0, hy), (hx - deep, hx, -hy + 1.0, hy), (-hx + deep, hx - deep, hy - deep, hy)]
+    for x0, x1, y0, y1 in blocks:
+        m.add(*box(x0, x1, y0, y1, -6.5, h), RUBBLE, jitter=0.07, colour_fn=lit())
+        # Roof slab with a small overhang, as a lighter lid.
+        m.add(*box(x0 - 0.25, x1 + 0.25, y0 - 0.25, y1 + 0.25, h, h + 0.4, bottom=True), ROOF_SLAB, jitter=0.05, colour_fn=lit(), check=False)
+    # Fallen-in roofs: dark holes with a pale broken edge.
+    for x, y, a, b in ((-hx + 4.4, 6.0, 2.6, 5.0), (-hx + 4.4, -9.0, 2.2, 3.4), (4.0, hy - 4.4, 3.4, 2.4)):
+        m.add(*box(x - a, x + a, y - b, y + b, h + 0.4, h + 0.46), WINDOW, check=False)
+    # Windows and doors: outside loopholes, courtyard openings.
+    for y in (-15.0, -9.0, -3.0, 3.0, 9.0, 15.0):
+        windows_on_wall(m, 'x', -hx, (y,), 1.8, 2.9, 0.35, -0.08)
+        windows_on_wall(m, 'x', hx, (y,), 1.8, 2.9, 0.35, 0.08)
+    for y in (-14.0, -6.0, 2.0, 9.0):
+        windows_on_wall(m, 'x', -hx + deep, (y,), 0.2, 2.6, 0.7, 0.08)
+        windows_on_wall(m, 'x', hx - deep, (y,), 0.2, 2.6, 0.7, -0.08)
+    windows_on_wall(m, 'y', hy - deep, (-10.0, -5.0, 0.0, 5.0, 10.0), 0.2, 2.6, 0.7, -0.08)
+    windows_on_wall(m, 'y', hy, (-18.0, -12.0, -6.0, 0.0, 6.0, 12.0, 18.0), 1.8, 2.9, 0.35, 0.08)
+    for x in (-hx + deep / 2, hx - deep / 2):
+        windows_on_wall(m, 'y', -hy + 1.0, (x - 2.2, x + 2.2), 1.5, 2.7, 0.45, -0.08)
+    # The courtyard wall with its gate, one end crumbled lower, and a square guardhouse.
+    m.add(*box(-hx + deep, -2.2, -hy + 1.4, -hy + 2.1, -6.5, 2.8), RUBBLE, jitter=0.07, colour_fn=lit())
+    m.add(*box(2.2, 9.0, -hy + 1.4, -hy + 2.1, -6.5, 2.8), RUBBLE, jitter=0.07, colour_fn=lit())
+    m.add(*box(9.0, hx - deep, -hy + 1.4, -hy + 2.1, -6.5, 1.7), RUBBLE, jitter=0.07, colour_fn=lit())
+    for x in (-2.7, 1.9):
+        m.add(*box(x, x + 0.8, -hy + 1.2, -hy + 2.3, -6.5, 3.6), STONE_DARK, jitter=0.05, colour_fn=lit(), check=False)
+    m.add(*box(-hx + 1.0, -hx + 4.6, -hy, -hy + 1.1, -6.5, 3.4), RUBBLE, jitter=0.07, colour_fn=lit(), check=False)
+    # Rubble in the courtyard.
+    for x, y, r in ((-8.0, 4.0, 1.5), (6.5, 8.0, 1.2), (3.0, -6.0, 0.9)):
+        m.add(*pyramid(x, y, r, -0.2, r * 0.6), STONE_DARK, jitter=0.08, colour_fn=lit(), check=False)
+    return m
+
+
+def bunker():
+    """Low concrete blockhouse, 10 x 7 m, battered walls and a thick chamfered roof, two
+    embrasures toward -Y (three.js +Z, the road) and a steel door at the back."""
+    m = C.Model('bunker', 1939)
+    v, f = box(-5.0, 5.0, -3.5, 3.5, -SINK, 2.0)
+    m.add([(x * (0.94 if z > 1 else 1), y * (0.92 if z > 1 else 1), z) for x, y, z in v], f, CONCRETE, jitter=0.06, colour_fn=lit())
+    v, f = box(-5.3, 5.3, -3.8, 3.8, 1.9, 2.9, bottom=True)
+    m.add([(x * (0.86 if z > 2.5 else 1), y * (0.8 if z > 2.5 else 1), z) for x, y, z in v], f, CONCRETE_DARK, jitter=0.06, colour_fn=lit())
+    for x in (-2.4, 2.2):
+        m.add(*box(x - 0.8, x + 0.8, -3.5, -3.34, 1.0, 1.45), WINDOW, check=False)
+    m.add(*box(-0.5, 0.5, 3.3, 3.5, 0.0, 1.8), C.hex_rgb(0x5a4334), check=False)
+    return m
+
+
 BUILDERS = {
     'ruska_kapelica': ruska_kapelica,
     'mountain_hut_a': mountain_hut_a,
     'mountain_hut_b': mountain_hut_b,
     'wayside_shrine': wayside_shrine,
     'wayside_cross': wayside_cross,
+    'restefond_barracks': restefond_barracks,
+    'bunker': bunker,
 }
 
 

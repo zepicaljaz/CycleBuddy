@@ -631,5 +631,1168 @@
    "https://profils.cols-cyclisme.com/50.svg"
   ],
   "maxGradeNote": "cols-cyclisme published max (short ramp near l'Epalud)"
+ },
+ {
+  "id": "gamoniteiro-pola-de-lena",
+  "name": "Alto del Gamoniteiro",
+  "sceneryNote": "Scenery hints, not measured: the Sierra del Aramo is a limestone mid-mountain whose top is a karst platform above about 1,300 m, grazed pasture, with beech woods on the slopes. Beato Bergua, El paisaje vegetal de la Sierra del Aramo https://digibuo.uniovi.es/dspace/handle/10651/30560 . Tree models: every tree is broadleaf (beech stands for the others too; no spruce or larch). Rock tone: weathered grey limestone. Land cover, where a road has it, wins over these.",
+  "biome": "limestone",
+  "rockTone": "limestone",
+  "treeline": 1300,
+  "broadleaf": true,
+  "trees": {"broadleaves": ["beech"]},
+  "side": "Pola de Lena",
+  "country": "Spain",
+  "region": "Asturias",
+  "lengthKm": 15.11,
+  "startElevation": 307,
+  "summitElevation": 1772,
+  "gain": 1465,
+  "avgGrade": 9.7,
+  "maxGrade": 17,
+  "hairpins": 5,
+  "hairpinsKnown": false,
+  "kmGrades": [
+   5.1,
+   8.7,
+   10.1,
+   12.1,
+   11.0,
+   11.8,
+   10.9,
+   8.9,
+   6.0,
+   7.1,
+   10.6,
+   8.8,
+   10.2,
+   10.4,
+   13.3,
+   13.6
+  ],
+  "lastKmLength": 0.11,
+  "description": "From Pola de Lena the road climbs past Palaciós and Piedracea toward La Cobertoria, turns right at 8.7 km onto a narrow road over open karst, and ramps up to 17 % to the masts under El Gamoniteiru.",
+  "famousFor": "Vuelta 2021 summit finish, won by Miguel Ángel López",
+  "sources": [
+   "http://www.altimetrias.net/aspbk/verPuerto.asp?id=468",
+   "https://www.altimetrias.net/Asturias/Gamoniteiro.gif",
+   "https://www.cyclingcols.com/col/Gamoniteiro",
+   "https://www.altigraphs.com/en/climb-profile/07173e/alto-del-gamoniteiro-from-pola-de-lena",
+   "https://en.wikipedia.org/wiki/El_Gamoniteiru"
+  ]
+ },
+ {
+  "id": "covadonga-cangas",
+  "name": "Lagos de Covadonga",
+  "side": "Soto de Cangas (near Cangas de Onís)",
+  "country": "Spain",
+  "region": "Asturias (Picos de Europa)",
+  "biome": "limestone",
+  "rockTone": "pale",
+  "broadleaf": true,
+  "trees": {
+   "broadleaves": [
+    "beech"
+   ]
+  },
+  "sceneryNote": "Scenery hints, not measured: the Picos de Europa's lower and middle slopes are mixed and oak woods with beech higher up https://www.miteco.gob.es/es/parques-nacionales-oapn/red-parques-nacionales/parques-nacionales/picos-europa/valores-naturales/valores-naturales-entorno.html ; the massif is limestone (same page). Tree models: beech stands in for the oak. Land cover, where the road has it, wins over these.",
+  "lengthKm": 18.34,
+  "tractors": false,
+  "backGardens": false,
+  "startElevation": 78,
+  "summitElevation": 1115,
+  "gain": 1037,
+  "avgGrade": 5.7,
+  "maxGrade": 12.5,
+  "hairpins": 9,
+  "hairpinsKnown": false,
+  "kmGrades": [
+   1.4,
+   1,
+   1.5,
+   1.7,
+   2.4,
+   7.4,
+   10.8,
+   10.6,
+   8.6,
+   8.3,
+   10,
+   12.5,
+   7.2,
+   7.9,
+   0.1,
+   10,
+   -2.4,
+   4.4,
+   0.8
+  ],
+  "lastKmLength": 0.34,
+  "timedFromKm": 5,
+  "description": "A flat run up the valley from Soto de Cangas to the sanctuary of Covadonga, then the climb into the Picos de Europa: La Huesera, the Mirador de la Reina, and a dip to Lago Enol before the last rise to Lago de la Ercina. The Vuelta's signature summit finish since 1983.",
+  "famousFor": "The Vuelta's signature summit finish (since 1983)",
+  "sources": [
+   "https://www.cols-cyclisme.com/monts-cantabriques/espagne/lagos-de-covadonga-depuis-soto-de-cangas-c479.htm",
+   "https://profils.cols-cyclisme.com/479.gif",
+   "Kilometres 16 to 18.34, past the profile's end at 1,092 m to Lago de la Ercina: measured on MDT05 5 m, © Instituto Geográfico Nacional (CC BY 4.0)"
+  ],
+  "maxGradeNote": "steepest profile segment (La Huesera, km 11-12)"
+ },
+ {
+  "id": "mortirolo-mazzo",
+  "name": "Passo del Mortirolo",
+  "rockTone": "grey",
+  "treeline": 2050,
+  "sceneryNote": "Treeline measured, not published: the forest of the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 4 km of the road) ends at about 2,050 m (90 % of forest cells below 1,950 m, 95 % below 2,045 m). Rock, regional, not surveyed at the road itself: the Scisti di Edolo, mica schist and phyllite, of the CARG geological sheets https://www.cartografia.regione.lombardia.it/metadata/carg/doc/Sondrio_note.pdf . No source read names the tree species, so the alpine default stands. Land cover wins over these.",
+  "side": "Mazzo di Valtellina",
+  "country": "Italy",
+  "region": "Lombardy (Valtellina, Sondrio)",
+  "lengthKm": 12.4,
+  "startElevation": 552,
+  "summitElevation": 1852,
+  "gain": 1300,
+  "avgGrade": 10.5,
+  "maxGrade": 14.2,
+  "hairpins": 33,
+  "hairpinsKnown": true,
+  "kmGrades": [
+   6.8,
+   8.9,
+   10.7,
+   11.8,
+   13.8,
+   12.9,
+   11.3,
+   13.1,
+   11.2,
+   9,
+   9,
+   8.4,
+   7.8
+  ],
+  "lastKmLength": 0.4,
+  "description": "A narrow, wooded road that leaves the Valtellina at Mazzo and stays above 10 % for most of its length with almost no rest, only easing in the last 3 km to the pass at 1,852 m. It is the side where Marco Pantani launched his famous 1994 Giro attack, and a monument to him stands on the climb.",
+  "famousFor": "One of the hardest climbs in Europe; Pantani 1994",
+  "sources": [
+   "https://www.cols-cyclisme.com/massif-de-l-ortles/italie/passo-del-mortirolo-depuis-mazzo-c420.htm",
+   "https://profils.cols-cyclisme.com/420.gif",
+   "https://archivio.giroditalia.it/eng/stage/stage-16-2019/",
+   "https://en.wikipedia.org/wiki/Mortirolo_Pass",
+   "https://www.openstreetmap.org/way/334816477"
+  ],
+  "maxGradeNote": "steepest 500 m section in the source profile; peak ramps of ~18 % are widely quoted (official Giro text: \"gradients of up to 18%\")"
+ },
+ {
+  "id": "zoncolan-ovaro",
+  "name": "Monte Zoncolan",
+  "treeline": 1800,
+  "snowline": 3000,
+  "biome": "alpine",
+  "rockTone": "limestone",
+  "sceneryNote": "Treeline measured, not published: in the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 4 km of the road) forest covers about 90 % of the ground at 1,300 m and about 40 % from 1,600 m up, between the ski pastures, with a few cells to 1,940 m: 1,800 m. Rock: no source found for Monte Zoncolan itself; the Southern Alps, the Carnic Alps among them, are sedimentary, \"calcari, dolomie, conglomerati, arenarie, peliti\" https://development.isprambiente.gov.it/files/notizie-ispra/notizia-2014/giro-italia/alpi%20meridionali.pdf : grey limestone. Trees: the alpine set (spruce and larch over beech). Snowline 3,000 m: the snow line given for the Alps in https://en.wikipedia.org/wiki/Snow_line , so nothing here reaches it. Land cover, where a road has it, wins over these.",
+  "side": "Ovaro",
+  "country": "Italy",
+  "region": "Friuli-Venezia Giulia (Carnia, Udine)",
+  "lengthKm": 10.2,
+  "startElevation": 525,
+  "summitElevation": 1730,
+  "gain": 1205,
+  "avgGrade": 11.8,
+  "maxGrade": 20.3,
+  "hairpins": 11,
+  "hairpinsKnown": false,
+  "kmGrades": [
+   9.3,
+   5.5,
+   12.0,
+   14.8,
+   16.3,
+   15.3,
+   15.6,
+   13.1,
+   8.2,
+   8.7
+  ],
+  "lastKmLength": 1.2,
+  "description": "From Ovaro the road rises gently through Liariis, then turns into a relentless wall averaging 13-16 % for 6 km through the forest, finishing through three short tunnels on the open summit at 1,730 m. The Giro has used it as one of its most brutal summit finishes, with huge crowds packed into the steep final kilometres.",
+  "famousFor": "The Giro's most brutal summit finish",
+  "sources": [
+   "https://www.cols-cyclisme.com/alpes-carniques/italie/monte-zoncolan-depuis-ovaro-c422.htm",
+   "https://profils.cols-cyclisme.com/422.gif"
+  ],
+  "maxGradeNote": "steepest profile segment (400 m); short pitches above 20 % are commonly quoted"
+ },
+  {
+    "id": "sa-calobra",
+    "name": "Sa Calobra (Coll dels Reis)",
+    "trees": {
+      "conifers": [
+        "aleppo_pine"
+      ],
+      "broadleaves": [
+        "holm_oak"
+      ]
+    },
+    "sceneryNote": "Scenery hints, not measured: bare limestone with rosemary and juniper up high; \"As you get further down, the vegetation grows denser, with centuries-old olive trees giving way to Aleppo pines and carob trees\". https://www.en-vols.com/en/getaways/travel/mallorca-sa-calobra-spain/ . Tree models: Aleppo pine; holm oak stands in for the dark evergreen olive, carob and holm oak of the Tramuntana. Ground and rock as on the Sóller and Valldemossa real route: dry Mediterranean ground, grey limestone (Govern de les Illes Balears, geology of Mallorca), no snowline in play.",
+    "cliffProps": false,
+    "tightVerge": true,
+    "crags": {
+      "gates": [
+        {"from": 2654, "to": 2694, "height": 17, "gap": 0.9, "overhang": 1.4, "note": "Sa Bretxa, OpenStreetMap"},
+        {"from": 2694, "to": 2740, "side": 1, "height": 12, "gap": 1.2, "taper": true, "note": "sa Bretxa's right side runs on"},
+        {"from": 2925, "to": 2955, "height": 11, "gap": 0.9, "overhang": 1, "note": "a smaller passage, seen on the road"},
+        {"from": 2955, "to": 2990, "side": 1, "height": 9, "gap": 1.2, "taper": true, "note": "its right side runs on"},
+        {"from": 3215, "to": 3245, "height": 11, "gap": 0.9, "overhang": 1, "note": "a smaller passage, seen on the road"},
+        {"from": 3245, "to": 3290, "side": 1, "height": 9, "gap": 1.2, "taper": true, "note": "its right side runs on"},
+        {"from": 4225, "to": 4255, "height": 11, "gap": 0.9, "overhang": 1, "note": "a smaller passage, seen on the road"},
+        {"from": 5545, "to": 5575, "height": 11, "gap": 0.9, "overhang": 1, "note": "a smaller passage, seen on the road"},
+        {"from": 5635, "to": 5665, "height": 10, "gap": 0.9, "overhang": 1, "note": "a smaller passage, seen on the road"},
+        {"from": 9986, "to": 10050, "height": 5.5, "gap": 1.5, "taper": true, "note": "the cutting at the Coll dels Reis"}
+      ]
+    },
+    "scrubSpans": [[4900, 6100], [6500, 10350]],
+    "bushTint": 1,
+    "fixes": {
+      "noWalls": [
+        {"from": 2900, "to": 2930, "side": 1, "note": "no wall on the real road"},
+        {"from": 6410, "to": 6485, "side": -1, "note": "no wall on the real road"},
+        {"from": 7290, "to": 7500, "side": 1, "note": "no wall on the real road"},
+        {"from": 7436, "to": 7495, "side": -1, "note": "no wall on the real road"},
+        {"from": 7856, "to": 7924, "side": 1, "note": "no wall on the real road"}
+      ],
+      "noSigns": [
+        {"from": 2700, "to": 2800, "side": 1, "note": "no parking sign there"}
+      ],
+      "rails": [
+        {"from": 6000, "to": 6380, "side": -1, "kind": "wood"},
+        {"from": 7200, "to": 7364, "side": -1, "kind": "wood"},
+        {"from": 8990, "to": 9064, "side": -1, "kind": "blocks"},
+        {"from": 9210, "to": 9280, "side": -1, "kind": "blocks"}
+      ],
+      "flat": [
+        {"from": 7200, "to": 7345, "side": -1, "slope": -0.2, "reach": 30, "note": "no hill there"},
+        {"from": 7225, "to": 7320, "side": 1, "slope": 0.2, "reach": 16, "note": "no rock there"}
+      ],
+      "bushes": [
+        {"from": 6420, "to": 6478, "side": -1, "count": 7},
+        {"from": 7446, "to": 7488, "side": -1, "count": 6},
+        {"from": 7868, "to": 7918, "side": 1, "count": 7}
+      ]
+    },
+    "underpassArch": true,
+    "roadside": [
+      {"from": 0, "to": 10200, "kind": "wood", "side": 0, "valley": true, "note": "timber rail along the drops"}
+    ],
+    "biome": "mediterranean",
+    "rockTone": "limestone",
+    "treeline": 1800,
+    "snowline": 3200,
+    "forestDensity": 0.45,
+    "foliageTint": [1.04, 0.9, 0.8],
+    "side": "Port de Sa Calobra",
+    "country": "Spain",
+    "region": "Mallorca (Balearic Islands)",
+    "lengthKm": 10.03,
+    "startElevation": 23,
+    "summitElevation": 731,
+    "gain": 708,
+    "avgGrade": 7.1,
+    "maxGrade": 11.7,
+    "hairpinsKnown": false,
+    "kmGrades": [5.6, 5.0, 6.2, 9.1, 8.1, 6.2, 6.0, 8.0, 7.3, 8.9],
+    "lastKmLength": 1.03,
+    "description": "A dead-end road built in the 1930s that snakes up from the tiny port through limestone cliffs, including the 270-degree 'knot' where the road loops under itself, to the Coll dels Reis. It is a classic winter and spring training test for pro teams and amateurs based on Mallorca.",
+    "famousFor": "Corkscrew hairpins and the knot-tie loop; pro training test on Mallorca",
+    "sources": [
+      "https://www.cols-cyclisme.com/sierra-de-tramontana/espagne/coll-dels-reis-depuis-sa-calobra-c2137.htm",
+      "https://profils.cols-cyclisme.com/2137.gif"
+    ],
+    "maxGradeNote": "cols-cyclisme header (steepest segment, last 400 m). The climb is timed from the port: the published profile is 9.39 km from 62 m; the 660 m below it, and so the per-km figures, come from Spain's 5 m survey (MDT05, IGN, CC BY 4.0).",
+    "hairpins": null
+  },
+  {
+    "id": "bonette-jausiers",
+    "name": "Cime de la Bonette",
+    "side": "Jausiers",
+    "country": "France",
+    "region": "Alpes-de-Haute-Provence (Mercantour)",
+    "biome": "alpine",
+    "rockTone": "dark",
+    "treeline": 2050,
+    "snowline": 3000,
+    "trees": {
+      "conifers": [
+        "larch",
+        "larch",
+        "scots_pine"
+      ]
+    },
+    "sceneryNote": "Treeline measured, not published: 90 % of the forest cells of the road's land-cover grid (OpenStreetMap, then ESA WorldCover, near grid) lie below 2,054 m, 95 % below 2,125 m; https://www.sport-passion.fr/parcours/bonette/ascension-bonette-jausiers.htm has the vegetation end at about 2,000 m. Trees: \"une forêt clairsemée de Mélèzes et de pins\" (same page): larch and pine. Rock tone: dark, the neutral grey (134, 134, 134) of the scree cone of the Cime on the IGN aerial photo (Géoplateforme, ORTHOIMAGERY.ORTHOPHOTOS, Licence Ouverte); grès d'Annot, brown marls and the Schistes à Blocs in the Restefond valley: https://agse-geologues.fr/documents/2016/Ubaye/photos_ubaye_legendees.pdf . Snowline 3,000 m, the snow line given for the Alps in https://en.wikipedia.org/wiki/Snow_line : the road is closed in winter and the game rides it in summer. Land cover, where a road has it, wins over these.",
+    "tightVerge": true,
+    "crags": {
+      "bare": true,
+      "gates": [
+        {"from": 8240, "to": 8345, "side": -1, "height": 16, "gap": 1.6, "taper": true, "strata": true, "ends": 22, "note": "layered cliff beside the road (street photos)"},
+        {"from": 11858, "to": 12022, "side": -1, "height": 7, "gap": 1.6, "taper": true, "ends": 20, "note": "grey rock face (street photos)"},
+        {"from": 14885, "to": 15005, "side": -1, "height": 4.6, "gap": 1.6, "taper": true, "ends": 18, "note": "rounded rock, turf on top (street photos)"}
+      ]
+    },
+    "greenTo": 2677,
+    "fixes": {
+      "noWalls": [
+        {"from": 7830, "to": 7985, "side": 1, "note": "no wall on the real road"},
+        {"from": 8940, "to": 9025, "side": -1, "note": "no wall on the real road"},
+        {"from": 11270, "to": 11425, "side": 1, "note": "no wall on the real road"},
+        {"from": 14830, "to": 15050, "side": -1, "note": "rock there, not a wall"},
+        {"from": 19140, "to": 19190, "side": -1, "note": "keeps a wall from growing beside the smoothed ground at 19.3 km"},
+        {"from": 19140, "to": 19190, "side": 1, "note": "keeps a wall from growing beside the smoothed ground at 19.3 km"}
+      ],
+      "walls": [
+        {"from": 1685, "to": 1780, "side": -1, "height": 2.5, "stone": "grey", "note": "stone wall holding the garden above the road (street photos)"},
+        {"from": 6880, "to": 7010, "side": -1, "height": 2.2, "stone": "grey", "note": "asked for after riding it; the 2024 street photos show an earth bank"}
+      ],
+      "survey": [
+        {"from": 1665, "to": 1800, "side": -1, "bank": 2.5, "note": "the garden behind the wall"},
+        {"from": 6865, "to": 7015, "side": -1, "bank": 2.2, "note": "the bank behind the wall"},
+        {"from": 7830, "to": 7985, "side": 1},
+        {"from": 8190, "to": 8246, "side": -1, "note": "up to the cliff"},
+        {"from": 8246, "to": 8340, "side": -1, "start": 6, "note": "behind the cliff"},
+        {"from": 8340, "to": 8390, "side": -1, "note": "past the cliff"},
+        {"from": 8940, "to": 9025, "side": -1},
+        {"from": 9235, "to": 9375, "side": -1, "note": "no ditch beside the road"},
+        {"from": 9235, "to": 9375, "side": 1, "note": "no ditch beside the road"},
+        {"from": 10785, "to": 11015, "side": 1, "note": "no mound"},
+        {"from": 11270, "to": 11635, "side": -1, "note": "no ditch beside the road"},
+        {"from": 11270, "to": 11635, "side": 1, "note": "no ditch beside the road"},
+        {"from": 11810, "to": 11864, "side": -1, "note": "up to the rock"},
+        {"from": 11864, "to": 11994, "side": -1, "start": 3, "note": "behind the rock"},
+        {"from": 11994, "to": 12050, "side": -1, "note": "past the rock"},
+        {"from": 14850, "to": 14891, "side": -1, "note": "up to the rock"},
+        {"from": 14891, "to": 14999, "side": -1, "start": 3, "note": "behind the rock"},
+        {"from": 14999, "to": 15035, "side": -1, "note": "past the rock"},
+        {"from": 17135, "to": 17465, "side": -1, "note": "no mound"},
+        {"from": 17585, "to": 17815, "side": -1, "note": "no ditch beside the road"},
+        {"from": 17585, "to": 17815, "side": 1, "note": "no ditch beside the road"},
+        {"from": 18480, "to": 18620, "side": 1, "note": "smooth slope"},
+        {"from": 19235, "to": 19365, "side": -1, "note": "no ditch beside the road"},
+        {"from": 19235, "to": 19365, "side": 1, "note": "no ditch beside the road"}
+      ],
+      "rails": [
+        {"from": 1672, "to": 1792, "side": -1, "kind": "none", "note": "the wall stands there"}
+      ],
+      "joinLots": true,
+      "arches": [
+        {"at": 12482, "clear": 8.5, "note": "stone bridge with one round arch (street photos); height from the stream in the terrain grid"}
+      ],
+      "trees": [
+        {"from": 4600, "to": 4900, "side": -1, "count": 16, "bushes": 26, "near": 8, "far": 42, "broadleaf": 0.6, "note": "dry bank with bushes and a few trees (street photos)"},
+        {"from": 4900, "to": 5350, "side": -1, "count": 46, "bushes": 34, "near": 8, "far": 42, "broadleaf": 0.5, "note": "open wood (street photos)"}
+      ]
+    },
+    "lengthKm": 24.0,
+    "startElevation": 1213,
+    "summitElevation": 2802,
+    "gain": 1589,
+    "avgGrade": 6.6,
+    "maxGrade": 15,
+    "hairpins": 0,
+    "hairpinsKnown": false,
+    "kmGrades": [
+      2.2,
+      5.5,
+      6.5,
+      7.0,
+      6.5,
+      6.5,
+      8.5,
+      6.5,
+      8.0,
+      8.5,
+      7.5,
+      7.5,
+      4.5,
+      8.5,
+      9.0,
+      8.0,
+      5.0,
+      7.5,
+      7.5,
+      8.0,
+      6.0,
+      3.0,
+      5.5,
+      5.7
+    ],
+    "lastKmLength": 1,
+    "timedFromKm": 1,
+    "description": "From Jausiers in the Ubaye valley the road crosses the river, winds past the hamlet of Lans and through larch woods to the Halte 2000, then leaves the trees for open rock: Lac des Eissaupres, the ruined Restefond barracks, bunkers and the col at 2,715 m. The last kilometre is a one-way loop round the dark cone of the Cime, up to 15 %, to 2,802 m, and back down its far side to the col.",
+    "famousFor": "One of the highest paved roads in the Alps; the loop round the Cime; ridden by the Tour de France",
+    "sources": [
+      "https://www.cols-cyclisme.com/mercantour/france/cime-de-la-bonette-depuis-jausiers-c173.htm",
+      "https://profils.cols-cyclisme.com/173.svg",
+      "https://road.cc/?p=46169",
+      "https://en.routedesgrandesalpes.com/node/174",
+      "https://www.sport-passion.fr/parcours/bonette/ascension-bonette-jausiers.htm",
+      "https://fr.wikipedia.org/wiki/Col_de_la_Bonette"
+    ],
+    "maxGradeNote": "15 % as quoted by road.cc, reached on the loop round the Cime in the last kilometre; the steepest kilometre of the cols-cyclisme chart is 9 %"
+  },
+  {
+    "id": "loze-brides-les-bains",
+    "bikePath": {
+      "fromM": 15414,
+      "half": 2
+    },
+    "treeline": 1900,
+    "fixes": {
+      "trees": [
+        {"from": 11500, "to": 12450, "side": 1, "count": 190, "bushes": 48, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 11500, "to": 12450, "side": -1, "count": 190, "bushes": 48, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 12450, "to": 13500, "side": 1, "count": 210, "bushes": 52, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 12450, "to": 13500, "side": -1, "count": 210, "bushes": 52, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 13500, "to": 14600, "side": 1, "count": 220, "bushes": 55, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 13500, "to": 14600, "side": -1, "count": 220, "bushes": 55, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 14600, "to": 15400, "side": 1, "count": 160, "bushes": 40, "near": 14, "far": 150, "broadleaf": 0.45},
+        {"from": 14600, "to": 15400, "side": -1, "count": 160, "bushes": 40, "near": 14, "far": 150, "broadleaf": 0.45}
+      ]
+    },
+    "sceneryNote": "Treeline measured, not published: in the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 4 km of the road) forest covers about three quarters of the ground up to 1,800 m, half of it from 1,800 to 1,900 m, a quarter to 2,000 m and almost none above: 1,900 m. Trees: the alpine set (spruce and larch over beech); fir, spruce and beech are the woods of the neighbouring commune, Villarlurin; no source read names the species along the road. Rock: no source found for the road itself, so the alpine default stands. Bike path: OpenStreetMap maps the road from Altiport to the col as a paved cycleway 4 m wide, two lanes, closed to motor vehicles. Trees between Méribel's chalets (`fixes.trees`): conifers and broadleaves stand all through the resort on IGN's aerial photo, about as many of each; their places are not mapped. Land cover, where the road has it, wins over these.",
+    "name": "Col de la Loze",
+    "side": "Brides-les-Bains",
+    "country": "France",
+    "region": "Savoie (Auvergne-Rhône-Alpes)",
+    "lengthKm": 22.44,
+    "startElevation": 589,
+    "summitElevation": 2304,
+    "gain": 1715,
+    "avgGrade": 7.6,
+    "maxGrade": 20,
+    "hairpins": 14,
+    "hairpinsKnown": false,
+    "kmGrades": [
+      5.5,
+      8.0,
+      8.0,
+      8.2,
+      8.4,
+      8.1,
+      6.0,
+      8.1,
+      5.4,
+      6.0,
+      3.8,
+      6.7,
+      7.1,
+      7.6,
+      6.1,
+      8.1,
+      8.7,
+      7.3,
+      11.3,
+      11.4,
+      7.7,
+      8.9,
+      11.6
+    ],
+    "lastKmLength": 0.44,
+    "description": "From the spa town of Brides-les-Bains the D 90 climbs through Les Allues to Méribel. Above the resort the cars stop: the last 7 km are a narrow paved bike path over the ski slopes, flat for a moment and then at 15-20 %, up to 2,304 m.",
+    "famousFor": "The Tour's hardest modern summit: a bike path of 20 % ramps, first raced in 2020",
+    "sources": [
+      "https://www.cols-cyclisme.com/vanoise/france/col-de-la-loze-depuis-brides-les-bains-via-meribel-c3612.htm",
+      "https://profils.cols-cyclisme.com/3612.svg",
+      "https://en.routedesgrandesalpes.com/grands-cols/col-de-la-loze",
+      "https://inrng.com/2019/10/roads-to-ride-col-de-la-loze",
+      "https://cyclingup.eu/english/France_Alps/Col_de_la_Loze-west.php"
+    ],
+    "maxGradeNote": "cols-cyclisme published max; riders also quote short pitches of 22 %"
+  },
+  {
+    "id": "bola-del-mundo-navacerrada",
+    "name": "Bola del Mundo",
+    "sceneryNote": "Scenery hints: Scots pine covers these slopes from about 1,200 to 1,900-2,100 m (https://en.wikipedia.org/wiki/Valsain_Mountains ; https://www.mdpi.com/1999-4907/10/7/532/html on Navafría), and near the tops, from about 2,000 m, the forest gives way to low, prostrate shrubs among rock outcrops (https://www.comunidad.madrid/medio-ambiente/ecosistemas-forestales). Summit photos show dry tan grass, dark low bushes and grey stone (Wikimedia Commons, Antenas de la Bola del Mundo 01 and 02). Bedrock: granite and gneiss. Land cover, where the road has it, wins over these.",
+    "biome": "mediterranean",
+    "rockTone": "grey",
+    "fixes": {
+     "noWalls": [
+      {"from": 10076, "to": 10114, "side": 1, "note": "keeps a wall from growing beside the smoothed ground"}
+     ],
+     "rails": [
+      {"from": 1800, "to": 3930, "side": -1, "kind": "metal", "note": "asked for after riding it"},
+      {"from": 1800, "to": 1910, "side": 1, "kind": "metal", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 2580, "to": 2980, "side": 1, "kind": "metal", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 3200, "to": 3350, "side": 1, "kind": "metal", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 3430, "to": 3540, "side": 1, "kind": "metal", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 3640, "to": 3920, "side": 1, "kind": "metal", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 3930, "to": 5540, "side": -1, "kind": "wood", "note": "asked for after riding it"},
+      {"from": 3940, "to": 4010, "side": 1, "kind": "wood", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 4140, "to": 4400, "side": 1, "kind": "wood", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 4940, "to": 5420, "side": 1, "kind": "wood", "note": "half of the stretch, on the outside of the left-hand bends"},
+      {"from": 5540, "to": 5870, "side": -1, "kind": "metal", "note": "asked for after riding it"},
+      {"from": 5870, "to": 6030, "side": 1, "kind": "metal", "note": "asked for after riding it"},
+      {"from": 5870, "to": 6030, "side": -1, "kind": "wood", "note": "asked for after riding it"},
+      {"from": 6110, "to": 6240, "side": -1, "kind": "metal", "note": "asked for after riding it"},
+      {"from": 6110, "to": 6240, "side": 1, "kind": "metal", "note": "asked for after riding it"},
+      {"from": 6240, "to": 8150, "side": -1, "kind": "wood", "note": "asked for after riding it"},
+      {"from": 7870, "to": 8150, "side": 1, "kind": "wood", "note": "asked for after riding it"},
+      {"from": 9938, "to": 9980, "side": -1, "kind": "none", "note": "as before the ground there was smoothed"},
+      {"from": 10044, "to": 10056, "side": -1, "kind": "none", "note": "as before the ground there was smoothed"},
+      {"from": 10196, "to": 10202, "side": -1, "kind": "blocks", "note": "as before the ground there was smoothed"},
+      {"from": 10848, "to": 10874, "side": -1, "kind": "blocks", "note": "as before the ground there was smoothed"},
+      {"from": 10218, "to": 10296, "side": 1, "kind": "none", "note": "as before the ground there was smoothed"},
+      {"from": 10810, "to": 10816, "side": 1, "kind": "none", "note": "as before the ground there was smoothed"},
+      {"from": 10896, "to": 11006, "side": 1, "kind": "none", "note": "as before the ground there was smoothed"},
+      {"from": 11196, "to": 11230, "side": 1, "kind": "none", "note": "as before the ground there was smoothed"},
+      {"from": 11310, "to": 11324, "side": 1, "kind": "none", "note": "as before the ground there was smoothed"}
+     ],
+     "survey": [
+      {"from": 9930, "to": 10040, "side": -1, "note": "no shelf ending in a step beside the road (9.99 km)"},
+      {"from": 10050, "to": 10340, "side": 1, "note": "the same (10.24 km)"},
+      {"from": 10700, "to": 11000, "side": -1, "note": "the same (10.86 km)"},
+      {"from": 10820, "to": 11000, "side": 1, "note": "the other side of the same bend"},
+      {"from": 11200, "to": 11300, "side": 1, "note": "the same (11.24 km)"}
+     ]
+    },
+    "tightVerge": true,
+    "naturalBanks": true,
+    "treeline": 1950,
+    "snowline": 3200,
+    "trees": {"conifers": ["scots_pine"]},
+    "side": "Navacerrada",
+    "country": "Spain",
+    "region": "Madrid",
+    "lengthKm": 12.3,
+    "startElevation": 1201,
+    "summitElevation": 2258,
+    "gain": 1057,
+    "avgGrade": 8.6,
+    "maxGrade": 20,
+    "hairpins": 5,
+    "hairpinsKnown": false,
+    "kmGrades": [5.8, 6.8, 6.8, 7.0, 7.3, 8.9, 8.2, 7.5, 8.5, 10.6, 12.0, 12.8, 12.0],
+    "lastKmLength": 0.3,
+    "maxGradeNote": "steepest ramps printed on the altimetrias chart, in the last 3 km",
+    "description": "From Navacerrada the M-601 climbs through pine forest to the Puerto de Navacerrada. There the asphalt ends: a concrete track closed to cars goes on for 3.2 km at 12.5 %, with ramps up to 20 %, to the red and white masts of Bola del Mundo.",
+    "famousFor": "Vuelta summit finish in 2010, 2012 and 2025",
+    "sources": [
+      "https://www.altimetrias.net/aspbk/verPuerto.asp?id=380",
+      "https://www.altimetrias.net/Madrid/NavacerradaBola.gif",
+      "https://www.lavuelta.es/en/news/2025/bola-del-mundo-crowns-vingegaard/50917",
+      "https://www.cyclingstage.com/vuelta-2025-route/stage-20-spain-2025/",
+      "https://pjammcycling.com/climb/1199.Bola-del-Mundo-Collado-Villalba"
+    ]
+  },
+  {
+    "id": "hautacam-ayros-arbouix",
+    "name": "Hautacam",
+    "rockTone": "grey",
+    "treeline": 1480,
+    "pasture": true,
+    "broadleaf": true,
+    "trees": {
+      "conifers": [
+        "spruce_a",
+        "spruce_b"
+      ],
+      "broadleaves": [
+        "beech"
+      ]
+    },
+    "sceneryNote": "Treeline measured, not published: in the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 2 km of the road) half the forest is below 860 m, 90 % below 1,415 m and 95 % below 1,480 m; above 1,500 m the ground is 53 % grass and 35 % heath. Trees: IGN's BD Forêt V2 maps the woods beside the road as mixed broadleaves (about 500 ha), with one spruce and fir plantation north of the upper road (43 ha) https://geoservices.ign.fr/bdforet . Rock: sandstone, with limestone and marl, on BRGM's 1:1,000,000 simplified lithology map https://infoterre.brgm.fr ; the roadside walls are grey-brown stone. Street-level imagery (September 2024): meadows and hedges to Saint-André, woods to about km 9.5, then open pasture and bracken with no guardrail; a low stone parapet on the outside of the Estibos bend at km 9.6; low rock on the left at km 1.04-1.23 and a cut rock face at km 2.55-2.68; Souin open to the valley on the right, behind stone walls and stone posts with rails.",
+    "roadside": [
+      {"from": 9625, "to": 9665, "kind": "stone", "side": -1, "note": "low stone parapet on the outside of the Estibos bend"}
+    ],
+    "crags": {
+      "openRoad": true,
+      "gates": [
+        {"from": 1034, "to": 1236, "side": -1, "height": 2.6, "gap": 1.6, "taper": true, "ends": 12, "note": "low rocky bank, about 3 m (street imagery Sept 2024)"},
+        {"from": 2544, "to": 2686, "side": -1, "height": 4, "gap": 1.6, "taper": true, "ends": 12, "note": "cut rock face, 4-5 m (street imagery Sept 2024)"}
+      ]
+    },
+    "fixes": {
+      "noBuildings": [
+        {"from": 2050, "to": 2260, "side": -1, "note": "no farm or mill at the bend: woods (street imagery Sept 2024)"},
+        {"from": 3280, "to": 3330, "side": 1, "note": "Souin's valley side is open"}
+      ],
+      "openSides": [
+        {"from": 3110, "to": 3580, "side": 1, "note": "the slope below Souin, not the village's level ground"}
+      ],
+      "survey": [
+        {"from": 3215, "to": 3500, "side": 1, "note": "falls from the road's edge: 4 m at 10 m out, 10 m at 25 m (LiDAR HD)"}
+      ],
+      "rails": [
+        {"from": 3200, "to": 3514, "side": 1, "kind": "stone", "note": "stone parapet above the drop through Souin; the real one is in part stone posts with rails"}
+      ],
+      "noWalls": [
+        {"from": 8700, "to": 13400, "side": -1, "note": "grass and bracken banks in street imagery (Sept 2024) at km 8.9, 9.0 and 10.2; km 12.1 and 13.2 not seen"},
+        {"from": 8700, "to": 13400, "side": 1, "note": "grass and heather banks in street imagery (Sept 2024) at km 8.9, 11.9 and 12.0"}
+      ]
+    },
+    "side": "Ayros-Arbouix",
+    "country": "France",
+    "region": "Hautes-Pyrénées (Occitanie)",
+    "lengthKm": 13.6,
+    "startElevation": 456,
+    "summitElevation": 1520,
+    "gain": 1064,
+    "avgGrade": 7.8,
+    "maxGrade": 11.3,
+    "hairpins": 0,
+    "hairpinsKnown": false,
+    "kmGrades": [6.2, 8.6, 6.7, 6.8, 6.3, 5.8, 8.2, 10.3, 11.3, 6.8, 10.4, 7.2, 6.5, 7.9],
+    "lastKmLength": 0.6,
+    "description": "A dead-end road from Ayros-Arbouix in the Argelès-Gazost valley to an old ski station, past Arbouix, Souin, Artalens and Saint-André. The gradient never settles: ramps of 14 % follow easy stretches and even a short dip at Artalens, and the hardest three kilometres come right after Saint-André.",
+    "famousFor": "Tour de France summit finish since 1994; won by Jonas Vingegaard in 2022 and Tadej Pogačar in 2025",
+    "sources": [
+      "https://www.cyclingstage.com/tour-de-france-2025-route/stage-12-tdf-2025/",
+      "https://cdn.cyclingstage.com/images/tour-de-france/2025/stage-12-hautacam.jpg",
+      "https://www.cols-cyclisme.com/pyrenees-centrales/france/station-d-hautacam-depuis-argeles-gazost-c58.htm",
+      "https://profils.cols-cyclisme.com/58.svg",
+      "https://pjammcycling.com/climb/1268.Hautacam",
+      "https://fr.wikipedia.org/wiki/Hautacam"
+    ],
+    "maxGradeNote": "Steepest published kilometre. Ramps inside it reach about 14 % over 50 m on IGN's LiDAR HD; PJAMM quotes 18.5 % for the steepest 100 yards"
+  },
+  {
+    "id": "monte-grappa-semonzo",
+    "name": "Monte Grappa",
+    "side": "Semonzo del Grappa",
+    "country": "Italy",
+    "region": "Veneto (Venetian Prealps)",
+    "biome": "alpine",
+    "rockTone": "pale",
+    "treeline": 1850,
+    "snowline": 3000,
+    "pasture": true,
+    "greenBanks": true,
+    "turfSlopes": true,
+    "tightVerge": true,
+    "railOverDrops": {"woodFrom": 16400},
+    "fixes": {
+      "noWalls": [
+        {"from": 440, "to": 18950, "side": -1, "note": "no tiered stone walls: natural rock and wooded banks at every point seen in street-level imagery; OpenStreetMap maps one retaining wall on the whole climb"},
+        {"from": 440, "to": 18950, "side": 1, "note": "the same"}
+      ],
+      "survey": [
+        {"from": 760, "to": 9660, "side": -1, "pitch": 1.05, "note": "no false bank on the valley side and no ditch on the uphill side: the slope is the survey's (first ride, 26 Dec 2026)"},
+        {"from": 760, "to": 9660, "side": 1, "pitch": 1.05, "note": "no false bank on the valley side and no ditch on the uphill side: the slope is the survey's (first ride, 26 Dec 2026)"},
+        {"from": 10130, "to": 18900, "side": -1, "pitch": 1.05, "note": "the same, past the two tunnels"},
+        {"from": 10130, "to": 18900, "side": 1, "pitch": 1.05, "note": "the same, past the two tunnels"}
+      ]
+    },
+    "broadleaf": true,
+    "tractors": false,
+    "cliffProps": false,
+    "trees": {
+      "conifers": [
+        "spruce_a",
+        "spruce_b"
+      ],
+      "broadleaves": [
+        "beech"
+      ]
+    },
+    "crags": {"cutGround": true},
+    "roadside": [
+      {
+        "from": 6380,
+        "to": 6620,
+        "kind": "wood",
+        "side": 1,
+        "note": "timber rail, street-level imagery June 2025"
+      },
+      {
+        "from": 7800,
+        "to": 8030,
+        "kind": "metal",
+        "side": 1,
+        "note": "steel rail, street-level imagery June 2025"
+      },
+      {
+        "from": 9250,
+        "to": 10900,
+        "kind": "metal",
+        "side": 1,
+        "note": "steel rail along the shelf, street-level imagery June 2025"
+      },
+      {
+        "from": 15240,
+        "to": 15460,
+        "kind": "metal",
+        "side": 1,
+        "note": "steel rail, street-level imagery June 2025; ends of the run estimated from the view"
+      },
+      {
+        "from": 15580,
+        "to": 15700,
+        "kind": "metal",
+        "side": -1,
+        "note": "steel rail, street-level imagery June 2025; ends of the run estimated from the view"
+      },
+      {
+        "from": 15850,
+        "to": 16000,
+        "kind": "metal",
+        "side": -1,
+        "note": "steel rail, street-level imagery (older pass); ends of the run estimated from the view"
+      },
+      {
+        "from": 16180,
+        "to": 16330,
+        "kind": "metal",
+        "side": 1,
+        "note": "steel rail, street-level imagery (older pass); ends of the run estimated from the view"
+      },
+      {
+        "from": 16420,
+        "to": 16600,
+        "kind": "wood",
+        "side": -1,
+        "note": "timber rail, street-level imagery June 2025; ends of the run estimated from the view"
+      },
+      {
+        "from": 16980,
+        "to": 17160,
+        "kind": "wood",
+        "side": 1,
+        "note": "timber rail, street-level imagery June 2025; ends of the run estimated from the view"
+      },
+      {
+        "from": 17790,
+        "to": 17950,
+        "kind": "wood",
+        "side": 1,
+        "note": "timber rail, street-level imagery June 2025; ends of the run estimated from the view"
+      },
+      {
+        "from": 18440,
+        "to": 18950,
+        "kind": "wood",
+        "side": 1,
+        "note": "timber rail, seen at 18.5, 18.7 and 18.85 km, street-level imagery"
+      },
+      {
+        "from": 16400,
+        "to": 18950,
+        "kind": "wood",
+        "side": 0,
+        "valley": true,
+        "note": "timber rail along the other drops: the kind is from the imagery, the places are where the ground falls away"
+      }
+    ],
+    "sceneryNote": "Rock: Biancone and Calcari Grigi limestone https://it.wikipedia.org/wiki/Massiccio_del_Grappa . Trees: beech, silver fir, spruce, maple and lime https://it.wikipedia.org/wiki/Monte_Grappa ; spruce stands in for the fir. Treeline 1,850 m, estimated, not published: the open ground from about 1,200 m up is grazed meadow, not the edge of tree growth; forest covers about 90 % of the ground at 1,100 m, 48 % at 1,300 m, 25 % at 1,500 m and 10 % at 1,700 m in the road's land-cover grid, and spruces and dwarf pines stand at the summit in street-level imagery. Steep slopes above 1,300 m are grass in the same imagery; rock is pale grey. Snowline 3,000 m, as on Zoncolan: https://en.wikipedia.org/wiki/Snow_line . Land cover wins over these.",
+    "lengthKm": 19.05,
+    "startElevation": 185,
+    "summitElevation": 1731,
+    "gain": 1546,
+    "avgGrade": 8.1,
+    "maxGrade": 11.6,
+    "hairpins": 28,
+    "hairpinsKnown": true,
+    "kmGrades": [
+      7.6,
+      8.3,
+      8.3,
+      8.7,
+      8.4,
+      8.5,
+      9.1,
+      8.5,
+      9.5,
+      5.9,
+      3.3,
+      9.4,
+      11.5,
+      8.9,
+      4.4,
+      9.7,
+      8.1,
+      8.5,
+      7.9,
+      1.0
+    ],
+    "lastKmLength": 0.05,
+    "description": "Twenty tight hairpins out of Semonzo above the plain, a shelf cut in the rock with two short tunnels to Campo Croce, then the hard part past Baita Camol and across open pastures to the war memorial on the summit.",
+    "famousFor": "Ridden twice on the penultimate day of the 2024 Giro d'Italia",
+    "sources": [
+      "https://www.cols-cyclisme.com/dolomites/italie/monte-grappa-depuis-semonzo-del-grappa-c3860.htm",
+      "https://profils.cols-cyclisme.com/3860.svg",
+      "The first 0.44 km in Semonzo and the last 0.77 km above the SP149 junction, outside the published profile: DTM LIDAR 5M © Regione del Veneto (IODL 2.0)"
+    ],
+    "maxGradeNote": "steepest published kilometre (km 12-13); 14 to 17 % is quoted for single ramps"
+  },
+  {
+    "id": "furka-oberwald",
+    "name": "Furkapass",
+    "side": "Oberwald",
+    "country": "Switzerland",
+    "region": "Valais",
+    "rockTone": "grey",
+    "trees": {"conifers": ["larch", "spruce_a", "larch"]},
+    "treeline": 2000,
+    "snowline": 3000,
+    "crags": {"clearFoot": [{"from": 12290, "to": 12720, "side": -1, "note": "ground came out in front of the rock"}, {"from": 14490, "to": 14650, "side": -1, "note": "the rock at the hotel"}], "gates": [{"from": 4764, "to": 4806, "side": -1, "height": 6, "gap": 1.6, "taper": true, "note": "rock straight out of the tunnel (first ride)"}]}, "fixes": {"pavedLots": true, "noPaint": [{"from": 14330, "to": 14640, "side": 1, "note": "bare asphalt round the hotel, as in the photographs"}], "noPlates": [{"from": 14400, "to": 14540, "side": 1, "note": "no plate in the hotel bend"}], "noWalls": [{"from": 14340, "to": 14640, "side": -1, "note": "the hotel's own stone wall (world/belvedere.ts), then rock"}, {"from": 14380, "to": 14560, "side": 1, "note": "the hotel stands there"},
+        {"from": 5415, "to": 5578, "side": 1, "note": "an open drop"}, {"from": 7236, "to": 7318, "side": 1, "note": "an open slope to the river"},
+        {"from": 7484, "to": 7512, "side": 1, "note": "the rock starts here"}, {"from": 8240, "to": 8354, "side": -1, "note": "an open drop"},
+        {"from": 12100, "to": 12315, "side": -1, "note": "an open slope, then the rock"}, {"from": 13558, "to": 13700, "side": -1, "note": "an open slope"}, {"from": 14868, "to": 14932, "side": 1, "note": "an open slope"}, {"from": 15372, "to": 15408, "side": -1, "note": "the bank after the rock"}], "noSigns": [{"from": 14420, "to": 14520, "side": -1, "note": "the open asphalt in front of the hotel"}], "rails": [{"from": 14340, "to": 14640, "side": -1, "kind": "none", "note": "the hotel's own stone wall, then bare rock at the edge line"}, {"from": 14390, "to": 14560, "side": 1, "kind": "none", "note": "the hotel stands there"}],
+      "noBuildings": [{"from": 6972, "to": 6996, "side": 1, "note": "the open slope after Gletsch"}, {"from": 33730, "to": 33790, "side": 1, "note": "the house the ski lift ran through, at 0.79 km: placed from the way back down (metres of the lap)"}, {"from": 4380, "to": 4440, "side": -1, "note": "no mill in the gorge"}, {"from": 30140, "to": 30180, "side": -1, "note": "no mill in the gorge: the other one, placed from the way back down (metres of the lap)"}],
+      "openSides": [{"from": 190, "to": 320, "side": -1, "note": "the hillside over the village, with its streams"}],
+      "evenMesh": [{"from": 840, "to": 1130, "side": -1, "reach": 130}, {"from": 12735, "to": 12865, "side": -1, "reach": 20}],
+      "noRailway": true,
+      "noSpurs": [{"from": 27740, "to": 27775, "side": -1, "note": "at 6.79 km from the way back down (metres of the lap): the slope opened at 7 km made room for one"}],
+      "infields": [{"from": 12728, "to": 12874, "side": -1, "note": "the car park inside the bridge's bend"}],
+      "survey": [
+        {"from": 190, "to": 320, "side": -1, "reach": 60, "pitch": 0.5, "note": "the hillside over the village"},
+        {"from": 5360, "to": 5574, "side": 1, "note": "the drop beside the road, no mound"},
+        {"from": 6985, "to": 7325, "side": 1, "note": "the slope to the river, no mound"},
+        {"from": 7500, "to": 7870, "side": 1, "start": 2.5, "note": "behind the rock"},
+        {"from": 7880, "to": 8460, "side": -1, "note": "the drop beside the road, then the hillside, no mound"},
+        {"from": 9060, "to": 9240, "side": -1, "note": "no ditch"},
+        {"from": 11740, "to": 12290, "side": -1, "note": "the slope runs off into the valley"},
+        {"from": 13300, "to": 13475, "side": -1, "note": "the slope runs off into the valley, up to the bridge"},
+        {"from": 13560, "to": 13680, "side": -1, "note": "the slope runs off into the valley, from the bridge"},
+        {"from": 14500, "to": 14640, "side": -1, "start": 2.5, "note": "the hillside behind the rock at the hotel"},
+        {"from": 14715, "to": 14930, "side": 1, "note": "no ditch"},
+        {"from": 15160, "to": 15450, "side": -1, "start": 2.5, "note": "behind the rock, no ditch"}]},
+    "cliffProps": false,
+    "tightVerge": true,
+    "tractors": false,
+    "backGardens": false,
+    "sceneryNote": "Treeline measured, not published: the forest of the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 2 km of the road) ends at about 2,000 m (90 % of forest cells below 1,904 m, 95 % below 1,967 m). Tree models: larch and spruce, the main forest trees of the subalpine Valais (https://microsite.geo.uzh.ch/alpecole/static/course/lessons/12/12i.htm), a hint and not measured. Rock: granite and gneiss of the Aare massif (University of Bern field guides, https://www.csi-alps.unibe.ch/wp-content/uploads/2022/05/Fur-Ü1-Gletsch.pdf ; https://www.strati.ch/en/stratigraphic/aar-massiv), grey. Land cover, where the road has it, wins over these.",
+    "lengthKm": 17.12,
+    "startElevation": 1369,
+    "summitElevation": 2429,
+    "gain": 1060,
+    "avgGrade": 6.2,
+    "maxGrade": 12.1,
+    "hairpins": null,
+    "hairpinsKnown": false,
+    "kmGrades": [1.3, 7.1, 5.5, 7.3, 5.2, 8.7, 4.6, 6.8, 5.9, 7.1, 6.3, 5.0, 6.3, 10.0, 7.7, 8.3, 2.8, 0.3],
+    "lastKmLength": 0.12,
+    "timedFromKm": 0.7,
+    "description": "From Oberwald the road follows the young Rhône up a wooded gorge to Gletsch, where the Grimsel road turns off. Long hairpins then lead to the Hotel Belvédère, which stands inside its own 180-degree bend beside the Rhône Glacier, and on across open slopes to the 2,429 m pass.",
+    "famousFor": "Hotel Belvédère in its hairpin beside the Rhône Glacier; the car chase of Goldfinger (1964)",
+    "sources": ["https://www.cols-cyclisme.com/saint-gothard/suisse/furkapass-depuis-oberwald-c469.htm", "https://profils.cols-cyclisme.com/469.gif", "Heights and gradients: swissALTI3D 0.5 m, ©swisstopo, https://www.swisstopo.admin.ch/en/height-model-swissalti3d"],
+    "maxGradeNote": "steepest 100 m of the road in swisstopo's 0.5 m survey, just below the Hotel Belvédère (cols-cyclisme's chart gives 8.9 % for its steepest kilometre)"
+  },
+ {
+  "id": "los-machucos-bustablado",
+  "name": "Los Machucos",
+  "sceneryNote": "Scenery hints from the route photos on https://www.altimetrias.net/aspbk/verPuerto.asp?id=663 and the descriptions there (\"verdes praderas\", \"un magnífico hayedo\" with six hairpins, \"praderas rocosas\") and on https://pjammcycling.com/climb/1800.Alto-de-los-Machucos (\"open pasture, limestone outcrops, stone huts\"): fenced hay meadows with stone cabins, a beech wood from about 4.3 to 5.2 km, then grazed limestone. Every tree is broadleaf (beech stands for the others). Land cover, where the road has it, wins over these.",
+  "biome": "limestone",
+  "rockTone": "limestone",
+  "treeline": 1000,
+  "pasture": true,
+  "broadleaf": true,
+  "trees": {
+   "broadleaves": [
+    "beech"
+   ]
+  },
+  "tractors": false,
+  "tightVerge": true,
+  "cliffProps": false,
+  "crags": {"gates": []},
+  "lane": [
+   {"from": 174, "to": 700, "half": 3.1, "note": "the village street"},
+   {"from": 700, "to": 8960, "half": 2.4, "note": "one lane, no lines (route photos, altimetrias.net)"},
+   {"from": 8960, "to": 9250, "half": 3.8, "note": "the turning loop at the pass, no lines"}
+  ],
+  "concrete": [
+   {"from": 3554, "to": 3634, "note": "the ford, grey on the altimetrias chart"},
+   {"from": 4574, "to": 4674, "grooved": true, "note": "surface=concrete, OpenStreetMap way 236370422"},
+   {"from": 4818, "to": 5128, "grooved": true, "note": "surface=concrete, OpenStreetMap way 236370425"}
+  ],
+  "cattleGrids": [2225, 6116, 7350],
+  "roadBlocks": false,
+  "spurs": false,
+  "fixes": {"noWalls": [
+   {"from": 0, "to": 9100, "side": -1, "note": "earth and grass banks, no masonry at the hairpins (route photos, altimetrias.net)"},
+   {"from": 0, "to": 9100, "side": 1, "note": "the same on the other side"}
+  ]},
+  "roadside": [{"from": 1080, "to": 8960, "kind": "wood", "side": 0, "valley": true, "note": "wooden post fences along the lane (route photos, altimetrias.net)"}],
+  "side": "Bustablado",
+  "country": "Spain",
+  "region": "Cantabria",
+  "lengthKm": 8.87,
+  "startElevation": 229,
+  "summitElevation": 917,
+  "gain": 688,
+  "avgGrade": 7.8,
+  "maxGrade": 28,
+  "hairpins": null,
+  "hairpinsKnown": false,
+  "kmGrades": [
+   7.1,
+   12.5,
+   7.8,
+   8.9,
+   11.9,
+   11.3,
+   5.6,
+   -3.0,
+   7.7
+  ],
+  "lastKmLength": 0.87,
+  "timedFromKm": 0.23,
+  "timedToKm": 7.55,
+  "description": "From Bustablado a narrow farm lane drops to the river, then climbs straight up through meadows and a beech wood on ramps of up to 28 %, some of them grooved concrete. The timed climb is 7.3 km, from the first steep ramp in the village to the monument to the Pasiega cow, where the pro race finishes; the road goes on over a dip to the Collado de la Espina at 917 m.",
+  "famousFor": "Vuelta summit finish in 2017 and 2019",
+  "sources": [
+   "https://www.altimetrias.net/aspbk/verPuerto.asp?id=663",
+   "https://www.altimetrias.net/Cantabria/CollaoEspina1.gif",
+   "https://rutasenbici.net/puerto/los-machucos/",
+   "https://www.cuandosalir.es/puertos/los-machucos/desde-bustablado",
+   "https://pjammcycling.com/climb/1800.Alto-de-los-Machucos",
+   "https://cyclingweekly.com/news/racing/vuelta-a-espana/everything-need-know-los-machucos-monster-summit-finish-vuelta-espana-stage-13-436765"
+  ],
+  "maxGradeNote": "The road sign on the climb says 28 %; the altimetrias chart prints 27 % as its steepest ramp"
+ },
+ {
+  "id": "fedaia-caprile",
+  "name": "Passo Fedaia",
+  "treeline": 2000,
+  "snowline": 3000,
+  "biome": "limestone",
+  "rockTone": "pale",
+  "trees": {
+   "conifers": [
+    "spruce_a",
+    "spruce_b",
+    "larch"
+   ]
+  },
+  "sceneryNote": "Treeline measured, not published: the forest of the road's land-cover grid (OpenStreetMap, then ESA WorldCover, within 3 km of the road) ends at about 2,000 m (90 % of forest cells below 1,930 m, 95 % below 2,000 m). Rock: the Marmolada is not true dolomite but mostly very compact grey limestone from coral reefs, the calcare della Marmolada, with volcanic material in it https://it.wikipedia.org/wiki/Marmolada ; pale tone, as on Giau and Tre Cime. Trees: Norway spruce is the most widespread forest of the Alps above about 1,000 m https://static.provinz.bz.it/natur-raum/lebensraume/9410it.pdf , larch reaches higher https://static.provinz.bz.it/natur-raum/lebensraume/9420it.pdf (South Tyrol habitat sheets, next door; no source for this valley alone was found); street-level images of the road show both. Land cover wins over these.",
+  "side": "Caprile",
+  "country": "Italy",
+  "region": "Veneto (Belluno, Dolomites)",
+  "lengthKm": 14,
+  "startElevation": 1002,
+  "summitElevation": 2057,
+  "gain": 1055,
+  "avgGrade": 7.5,
+  "maxGrade": 13.2,
+  "hairpins": 13,
+  "hairpinsKnown": false,
+  "kmGrades": [
+   3.8,
+   8.6,
+   4.5,
+   3.7,
+   2.7,
+   6.6,
+   8,
+   4.9,
+   7.1,
+   11.3,
+   11.7,
+   11.1,
+   10.6,
+   10.9
+  ],
+  "lastKmLength": 1,
+  "timedFromKm": 0.5,
+  "description": "From Caprile the road follows the Pettorina up through Rocca Pietore and past Sottoguda, crosses the stream straight into a tunnel beside the gorge and comes out at Malga Ciapela. Then it turns right and hardly bends for 3 km at 11-13 %, under the Marmolada, and a last run of hairpins climbs to the pass at 2,057 m, beside Lago di Fedaia.",
+  "famousFor": "The long straight wall above Malga Ciapela, a decider at the Giro",
+  "sources": [
+   "https://www.cyclingcols.com/col/fedaia",
+   "https://cyclingcols.b-cdn.net/profiles/FedaiaE.gif",
+   "https://www.salite.ch/004803.asp",
+   "https://cyclingup.eu/english/Italy_Alps/Passo_Fedaia-east.php"
+  ],
+  "maxGradeNote": "steepest 500 m section in the source profile (1,731 to 1,797 m); its steepest short ramp is marked 15 %, and up to 18 % is widely quoted (https://road.cc/content/news/148296-video-mike-cotty-back-dolomites-passo-fedaia)",
+  "roadside": [
+   {
+    "from": 1440,
+    "to": 1640,
+    "kind": "stone",
+    "side": 1,
+    "note": "rubble wall under the bank, street-level images"
+   },
+   {
+    "from": 11340,
+    "to": 11420,
+    "kind": "metal",
+    "side": 1,
+    "note": "OpenStreetMap"
+   },
+   {
+    "from": 11430,
+    "to": 11530,
+    "kind": "metal",
+    "side": -1,
+    "note": "OpenStreetMap"
+   },
+   {
+    "from": 11510,
+    "to": 11570,
+    "kind": "metal",
+    "side": 1,
+    "note": "OpenStreetMap"
+   },
+   {
+    "from": 11570,
+    "to": 11660,
+    "kind": "stone",
+    "side": 1,
+    "note": "wall, OpenStreetMap and street-level images"
+   },
+   {
+    "from": 11620,
+    "to": 11730,
+    "kind": "metal",
+    "side": -1,
+    "note": "OpenStreetMap"
+   },
+   {
+    "from": 11670,
+    "to": 11820,
+    "kind": "metal",
+    "side": 1,
+    "note": "OpenStreetMap"
+   },
+   {
+    "from": 11820,
+    "to": 11970,
+    "kind": "stone",
+    "side": 1,
+    "note": "wall, OpenStreetMap and street-level images"
+   },
+   {
+    "from": 11900,
+    "to": 12160,
+    "kind": "metal",
+    "side": -1,
+    "note": "OpenStreetMap"
+   },
+   {
+    "from": 12700,
+    "to": 12950,
+    "kind": "stone",
+    "side": 1,
+    "note": "low white wall, street-level images"
+   },
+   {
+    "from": 13350,
+    "to": 13600,
+    "kind": "stone",
+    "side": 1,
+    "note": "low white wall, street-level images"
+   },
+   {
+    "from": 850,
+    "to": 1010,
+    "kind": "metal",
+    "side": 0,
+    "note": "street-level images"
+   },
+   {
+    "from": 1400,
+    "to": 1650,
+    "kind": "metal",
+    "side": -1,
+    "note": "street-level images"
+   },
+   {
+    "from": 2650,
+    "to": 3150,
+    "kind": "metal",
+    "side": -1,
+    "note": "street-level images"
+   },
+   {
+    "from": 7330,
+    "to": 7600,
+    "kind": "metal",
+    "side": -1,
+    "note": "street-level images"
+   },
+   {
+    "from": 7850,
+    "to": 8010,
+    "kind": "metal",
+    "side": -1,
+    "note": "street-level images"
+   },
+   {
+    "from": 11130,
+    "to": 11300,
+    "kind": "metal",
+    "side": 0,
+    "note": "street-level images"
+   },
+   {
+    "from": 13350,
+    "to": 13600,
+    "kind": "metal",
+    "side": -1,
+    "note": "street-level images"
+   },
+   {
+    "from": 300,
+    "to": 13800,
+    "kind": "metal",
+    "side": 0,
+    "valley": true,
+    "note": "steel guard rail where the ground falls away; seen at every such spot checked on street-level images, the stretches between are assumed"
+   }
+  ],
+  "crags": {
+   "openRoad": true,
+   "gates": [
+    {"from": 2794, "to": 2906, "side": 1, "height": 5, "gap": 1.6, "taper": true, "ends": 14, "note": "rock beside the road (first ride, 26 Dec 2026)"}
+   ]
+  },
+  "fixes": {
+   "parks": [
+    {"from": 112, "to": 220, "side": -1, "note": "Caprile's park and playground between the road and the Cordevole (OpenStreetMap, street-level images)"}
+   ],
+   "setBack": [
+    {"from": 0, "to": 378, "side": -1, "front": 74, "note": "the houses stand across the river: no plot or drive over the water"},
+    {"from": 1640, "to": 1846, "side": 1, "front": 22, "note": "Rocca Pietore's houses stand up the slope behind the wall"}
+   ],
+   "noBuildings": [
+    {"from": 3100, "to": 3500, "side": -1, "note": "open valley side: the village starts at 3.5 km"},
+    {"from": 3100, "to": 3500, "side": 1, "note": "the same"},
+    {"from": 7700, "to": 8000, "side": 1, "note": "no farm or mill on the real road"},
+    {"from": 7700, "to": 8000, "side": -1, "note": "no farm or mill on the real road"}
+   ],
+   "townFrom": {"Col di Rocca": 3500},
+   "openSides": [
+    {"from": 1640, "to": 1826, "side": 1, "note": "the slope above the wall, not the village's level ground"},
+    {"from": 3100, "to": 3500, "side": -1, "note": "the drop to the valley floor"}
+   ],
+   "noWalls": [
+    {"from": 13340, "to": 13620, "side": 1, "note": "only a low white wall on the real road, street-level images"}
+   ],
+   "walls": [
+    {"from": 1170, "to": 1640, "side": 1, "height": 3.6, "stone": "grey", "note": "tall rough stone wall (street-level images, Aug 2025)"},
+    {"from": 1640, "to": 1830, "side": 1, "height": 1.6, "stone": "grey", "note": "low wall under the grass bank (street-level images)"},
+    {"from": 6430, "to": 6480, "side": -1, "height": 2.2, "stone": "grey", "note": "rough grey stone wall (street-level images)"},
+    {"from": 13360, "to": 13970, "side": 1, "height": 1.4, "stone": "limestone", "note": "low white stone wall to the pass (street-level images)"}
+   ],
+   "survey": [
+    {"from": 1168, "to": 1640, "side": 1, "bank": 3.6, "pitch": 1.05, "note": "the slope behind the tall wall"},
+    {"from": 1640, "to": 1826, "side": 1, "bank": 1.6, "pitch": 1.05, "note": "the bank behind the low wall"},
+    {"from": 2770, "to": 2800, "side": 1, "pitch": 1.05, "note": "up to the rock"},
+    {"from": 2800, "to": 2900, "side": 1, "start": 4, "pitch": 1.05, "note": "behind the rock"},
+    {"from": 2900, "to": 2930, "side": 1, "pitch": 1.05, "note": "past the rock"},
+    {"from": 3110, "to": 3490, "side": -1, "note": "falls from the road's edge to the valley floor"},
+    {"from": 6428, "to": 6482, "side": -1, "bank": 2.2, "note": "the bank behind the wall"},
+    {"from": 13358, "to": 13972, "side": 1, "bank": 1.4, "pitch": 1.05, "note": "the meadow behind the wall"}
+   ],
+   "rails": [
+    {"from": 1168, "to": 1832, "side": 1, "kind": "none", "note": "the wall stands there"},
+    {"from": 3110, "to": 3490, "side": -1, "kind": "metal", "note": "steel rail above the drop (street-level images)"},
+    {"from": 6426, "to": 6484, "side": -1, "kind": "none", "note": "the wall stands there"},
+    {"from": 8700, "to": 8770, "side": -1, "kind": "metal", "note": "first ride, 26 Dec 2026"},
+    {"from": 8700, "to": 8770, "side": 1, "kind": "metal", "note": "first ride, 26 Dec 2026"},
+    {"from": 10100, "to": 11140, "side": -1, "kind": "metal", "note": "first ride, 26 Dec 2026"},
+    {"from": 12800, "to": 13240, "side": -1, "kind": "metal", "note": "first ride, 26 Dec 2026"},
+    {"from": 12800, "to": 13240, "side": 1, "kind": "metal", "note": "first ride, 26 Dec 2026"},
+    {"from": 13356, "to": 13974, "side": 1, "kind": "none", "note": "the wall stands there"}
+   ]
+  },
+  "turfSlopes": true,
+  "closedTurf": true
  }
 ]

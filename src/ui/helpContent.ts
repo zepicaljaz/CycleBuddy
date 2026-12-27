@@ -95,9 +95,8 @@ export const HELP_SECTIONS: HelpSection[] = [
   <li><b>Segments:</b> every named climb records a time, like a Strava segment. On a free ride you can start at kilometre 0, or at the bottom or the top of a climb. Compare attempts under <b>Analytics → Climbs</b>. A career stage keeps each named climb you ride all the way through.</li>
 </ul>
 
-<h3>Garage</h3>
-<p>Customise the colours of your jersey, shorts, helmet, bike frame, wheels and shoes. Your look is saved in your profile.</p>
-<p>Every full kilometre earns 1 Coin. Coins are spent in Equipment, and a frame is bought separately from its wheels. The balance is shown there. Coins, the bikes you have bought, and the kit you have equipped are saved with your account, so they are there when you sign in on another computer.</p>
+<h3>Bike and kit</h3>
+<p>Choose one of eighteen jerseys, a frame and a set of wheels. Everything is free and there from the start. A jersey brings a helmet, bike and shoes in its own colours; change those after, along with the text on the frame, the wheels and your skin tone. You wear your jersey in every mode except Career, where you ride in your team's. Press Save look to keep it: it is saved with your account, so it is there when you sign in on another computer.</p>
 `,
   },
   {
@@ -162,14 +161,19 @@ export const HELP_SECTIONS: HelpSection[] = [
     html: `
 <h3>Maps</h3>
 <p>Roads, towns, buildings, forests, lakes, rivers, tunnels, bridges, railways, power lines and landmarks on the real roads and loops: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License (ODbL). Loops routed with <a href="https://brouter.de" target="_blank" rel="noopener">BRouter</a>.</p>
+<p>Houses at Los Machucos: building outlines from the Direcci&oacute;n General del Catastro (Spain).</p>
 <h3>Terrain</h3>
 <p>Terrain Tiles on AWS Open Data (Mapzen / Tilezen). Sources include SRTM (NASA) and EU-DEM, produced using Copernicus data and information funded by the European Union.</p>
 <p>Land cover where OpenStreetMap has none: &copy; ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
 <h3>Road heights on the real routes</h3>
 <ul>
-  <li>France: RGE ALTI, &copy; IGN, Licence Ouverte 2.0.</li>
+  <li>France: RGE ALTI and LiDAR HD, &copy; IGN, Licence Ouverte 2.0.</li>
+  <li>Switzerland (Furkapass): swissALTI3D and swissSURFACE3D, &copy; swisstopo.</li>
   <li>Spain: MDT05, &copy; Instituto Geogr&aacute;fico Nacional (CNIG), CC BY 4.0.</li>
   <li>Italy (Lombardy): DTM 5x5, &copy; Regione Lombardia.</li>
+  <li>Italy (Trentino): LiDAR DTM 2014/2018, &copy; Provincia autonoma di Trento, CC BY 4.0.</li>
+  <li>Italy (Veneto): DTM LIDAR 5M, &copy; Regione del Veneto, IODL 2.0.</li>
+  <li>Italy (Passo Fedaia, past the Veneto's border): TINITALY 1.1, &copy; INGV, CC BY 4.0.</li>
   <li>Netherlands: AHN, Rijkswaterstaat, CC0.</li>
   <li>Belgium (Wallonia): Relief de la Wallonie, &copy; SPW, CC BY 4.0.</li>
   <li>United States: USGS 3D Elevation Program.</li>

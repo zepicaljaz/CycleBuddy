@@ -119,6 +119,11 @@ export function brainFor(field: readonly { phase: number }[], span: number): Rac
   return brain;
 }
 
+/** The moves under way in this field, by rider id, for drawing them. Undefined before the race has a brain; never makes one. */
+export function surgesIn(field: readonly { phase: number }[]): ReadonlyMap<number, Surge> | undefined {
+  return brains.get(field)?.surges;
+}
+
 /** The biggest gap the bunch allows the early break: about 2.2 s per km of stage, 25-75 s, with a day-to-day spread. */
 export function gapCap(spanKm: number, roll: number): number {
   return clamp(2.2 * spanKm, 25, 75) * (0.8 + 0.4 * roll);

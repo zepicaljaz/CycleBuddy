@@ -37,6 +37,23 @@ describe('tunnels, galleries, bridges and toll booths on the real roads', () => 
     expect(byId.get('giau-selva')!.works.filter((w) => w.kind === 'gallery').map((w) => w.length)).toEqual([41, 40, 179]);
     expect(tunnels('gavia-ponte-di-legno')).toEqual([534]);
     expect(tunnels('alpe-dhuez-bourg-doisans')).toEqual([49]);
+    expect(tunnels('covadonga-cangas')).toEqual([27]);
+    expect(tunnels('furka-oberwald')).toEqual([46]);
+    // The three tunnels near the summit, the profile chart's "gallerie".
+    expect(tunnels('zoncolan-ovaro')).toEqual([147, 68, 113]);
+    // Hautacam has no tunnel, only its two stream bridges.
+    expect(tunnels('hautacam-ayros-arbouix')).toEqual([]);
+    expect(byId.get('hautacam-ayros-arbouix')!.works.filter((w) => w.kind === 'bridge').map((w) => w.length)).toEqual([16, 14]);
+    // The second is not tagged in OSM (works.mjs EXTRA).
+    expect(tunnels('monte-grappa-semonzo')).toEqual([23, 27]);
+    // Fedaia: beside the Sottoguda gorge and behind the pass; its long gallery is `covered=yes` in OSM.
+    expect(tunnels('fedaia-caprile')).toEqual([258, 21]);
+    expect(byId.get('fedaia-caprile')!.works.filter((w) => w.kind === 'gallery').map((w) => w.length)).toEqual([273]);
+    // OSM tags one on Sa Calobra, but the road there is open (NOT_TUNNELS).
+    expect(tunnels('sa-calobra')).toEqual([]);
+    // La Bonette: no tunnel, five bridges over the Ubaye, the Pont des Mâts gorge and the Abriès streams.
+    expect(tunnels('bonette-jausiers')).toEqual([]);
+    expect(byId.get('bonette-jausiers')!.works.map((w) => [w.kind, w.length])).toEqual([['bridge', 25], ['bridge', 30], ['bridge', 35], ['bridge', 27], ['bridge', 14]]);
     expect(byId.get('madeleine-la-chambre')!.works.filter((w) => w.kind === 'gallery')).toHaveLength(1);
     expect(byId.get('vrsic-kranjska-gora')!.works.filter((w) => w.kind === 'tunnel')).toHaveLength(0);
     // Real routes: only road tunnels, never a footway, cycle path or car park beside the road.

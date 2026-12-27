@@ -3,7 +3,7 @@ import { clamp } from '../util/math';
 import {
   brainFor, breakPace, finaleStart, catchRemaining, chaseCap, chaseSpeedNeeded, criticalRatio, dayForm, descentSkill, factorForSpeed,
   hash01, kickPeakWkg, launchDistance, reserveBudget, sprintCurve, sprintHold, sprintPeakWkg, tickReserve,
-  type FieldPeers, type RaceBrain, type SurgeKind,
+  type FieldPeers, type RaceBrain, type Surge, type SurgeKind,
 } from './raceBrain';
 import type { RiderColors } from '../world/riders';
 
@@ -1159,6 +1159,25 @@ export function decideRoad(r: RoadActor, plan: RoadPlan, orders: RoadOrders, gra
 
   r.mode = 'follow';
   r.targetPower = eased * (r.climbShare ?? 1) * r.mass;
+}
+
+/**
+ * Metres a rider stays out of the saddle at the start of these moves; the other kinds stand for the whole attack.
+ * A descent attack is a hard kick, then down into the tuck. A rider who goes with somebody else's attack
+ * jumps onto the wheel and sits, so the one still standing is the one who attacked.
+ */
+const KICK_M: Partial<Record<SurgeKind, number>> = { descent: 120, counter: 60 };
+
+/**
+ * Whether an AI rider is out of the saddle: attacking, or sprinting for the line (the only place `sprint` is set).
+ * Only while the attack itself lasts: riders in the break and a rider alone off the front keep the mode `attack`
+ * for many minutes, and they sit. `surges` is `surgesIn(field)`.
+ */
+export function outOfSaddle(r: Pick<RoadActor, 'id' | 'mode' | 's'>, plan: RoadPlan, surges: ReadonlyMap<number, Surge> | undefined): boolean {
+  if (r.mode === 'sprint') return true;
+  if (r.mode !== 'attack') return false;
+  const move = surges?.get(r.id);
+  return move !== undefined && roadAlong(plan, r.s) - move.fromAlong < (KICK_M[move.kind] ?? Infinity);
 }
 
 /** Smallest bunch that sends an early break up the road. */

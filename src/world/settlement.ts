@@ -1,9 +1,11 @@
 import * as THREE from 'three';
-import { ROUTE_DS } from '../routes/route';
-import { lerp, smoothstep } from '../util/math';
+import { ROUTE_DS, type Route } from '../routes/route';
+import type { RoadSpan, SceneryDef } from '../routes/types';
+import { lerp, mulberry32, smoothstep } from '../util/math';
 import { building, type Building, type BuildingKind } from './buildings';
+import { placeChalets } from './chalets';
 import { placement, v3 } from './geometry';
-import { bench, bin, fountain, gardenTree, hedge, picketFence, planter, railFence, roadStrip, roadWall, signPost, streetLamp, trafficPole, UPDATE_RANGE, type Props } from './props';
+import { bench, bin, climbingFrame, fountain, gardenTree, hedge, picketFence, planter, railFence, roadStrip, roadWall, signPost, streetLamp, swings, trafficPole, UPDATE_RANGE, type Props } from './props';
 import type { Junction, TownSpan } from './scenery';
 import { curtain, EDGE, FRONT, Frame, KERB, patch, Site, weighted, type Style, type Weights } from './site';
 import { keepShared } from './materials';
@@ -70,6 +72,9 @@ const TOWN_KINDS: Record<Style, [Weights, Weights, Weights]> = {
     [['adobe', 7], ['modern', 3]],
   ],
 };
+
+/** A small village's street (`scenery.houses.low`): one or two floors, no town houses or shops. */
+const LOW_KINDS: Weights = [['house', 4], ['cottage', 4], ['gablefront', 2], ['farmhouse', 1.5]];
 
 const YARD_KINDS: Record<Style, Weights> = {
   alpine: [['house', 3], ['cottage', 2], ['gablefront', 2], ['modern', 1.2], ['farmhouse', 1.5], ['villa', 1.2], ['duplex', 0.8]],
@@ -226,7 +231,7 @@ function board(site: Site, x: number, y: number, z: number, yaw: number, w: numb
 function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Lights, signals: Signal[], railGaps: Record<number, [number, number][]> = { [-1]: [], [1]: [] }): void {
   const { route, rng } = site;
   // A real hamlet or village is houses and yards, no lights, pavements or side street.
-  if (town.real && town.real.front.length < REAL_VILLAGE) {
+  if (town.real && (outlined(site.route) || town.real.rural || town.real.front.length < REAL_VILLAGE)) {
     buildRealVillage(site, town);
     return;
   }
@@ -256,8 +261,10 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   // Side street at the centre, on whichever side has room.
   let ss: 1 | -1 = rng() < 0.5 ? 1 : -1;
   // A real route draws its real streets (side roads): no made-up one.
-  let street = site.route.def.sideRoads?.length ? 0 : streetFits(site, sc, ss);
-  if (!street && !site.route.def.sideRoads?.length) {
+  // (Monte Grappa's one mapped road joins 18 km further up: Semonzo keeps its street.)
+  const realStreets = streetsMapped(site, sc);
+  let street = realStreets ? 0 : streetFits(site, sc, ss);
+  if (!street && !realStreets) {
     ss = -ss as 1 | -1;
     street = streetFits(site, sc, ss);
   }
@@ -273,6 +280,9 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
     [sc, cs], [sc - 36, cs], [sc + 36, cs], [sc - 52, cs], [sc + 52, cs],
     [sc - 38, ss], [sc + 38, ss], [sc - 20, cs], [sc + 20, ss], [sc, ss],
   ];
+  // Mapped on OpenStreetMap: that spot first, then a little either way along the same side.
+  const mapped = town.real?.church;
+  if (mapped) tries.unshift(...[0, 8, -8, 16, -16, 26, -26].map((d): [number, 1 | -1] => [sc + mapped[0] + d, mapped[1]]));
   for (const [s, side] of tries) {
     if (Math.abs(s - sc) > half - 14) continue;
     const span = churchSquare(site, s, side);
@@ -281,6 +291,10 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
       break;
     }
   }
+
+  // A town with every house at its outline: those before anything made up takes their place.
+  const mappedHouses = chaletTown(site.route, town);
+  if (mappedHouses) placeChalets(site, town.name);
 
   // Car park near one end of town.
   for (const [a, side] of [[town.s0 + 6, cs], [town.s1 - 42, cs], [town.s0 + 6, ss], [town.s1 - 42, ss], [sc + 48, cs], [sc - 70, ss]] as [number, 1 | -1][]) {
@@ -305,7 +319,7 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
     return !site.field.onSideRoad(p.x, p.z, 0.6) && !inGap(Math.sign(lat), s, 1);
   };
   let cross: number = sc;
-  if (site.route.def.sideRoads?.length) {
+  if (realStreets) {
     cross = NaN;
     for (const d of [0, 6, -6, 12, -12, 18, -18, 24, -24, 30, -30, 36, -36]) {
       const c = sc + d;
@@ -317,7 +331,7 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
     }
   }
   for (const s of [town.s0 + 10, town.s1 - 10]) if (half > 70 && !inGap(1, s, 1.5) && !inGap(-1, s, 1.5)) zebra(s);
-  if (cross === cross) buildCrossing(site, cross, id, lights, signals, marks, zebra, top);
+  if (cross === cross && !route.def.scenery.houses?.noLights) buildCrossing(site, cross, id, lights, signals, marks, zebra, top);
   if (street) sideStreet(site, sc, ss, street, lights, id);
 
   // Pavements with kerbs, broken at the side street and the car park entrance.
@@ -354,7 +368,8 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
 
   // The street frontage, densest at the centre. A real town puts a house where each mapped one stands.
   const kinds = TOWN_KINDS[site.style];
-  if (town.real) realFrontage(site, town, sc, half, reserved);
+  if (mappedHouses) { /* standing already */ }
+  else if (town.real) realFrontage(site, town, sc, half, reserved);
   else for (const side of [-1, 1] as const) {
     let s = town.s0 + 2 + rng() * 3;
     let benches = 0;
@@ -388,8 +403,9 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   }
 
   // Apartment blocks behind, and a tower in the bigger towns.
-  const back = BACK_ROW[site.style];
-  if (town.real) realBackRow(site, town, sc, back);
+  const back = route.def.scenery.houses?.noLights ? LOW_KINDS : BACK_ROW[site.style];
+  if (mappedHouses) { /* standing already */ }
+  else if (town.real) realBackRow(site, town, sc, back);
   else for (let i = 0; i < Math.round(half / 40) * 2; i++) {
     const side = i % 2 ? 1 : -1;
     const b = building(weighted(rng(), back), Math.floor(rng() * 6));
@@ -427,12 +443,19 @@ function nameBoards(site: Site, town: TownSpan): void {
     return NaN;
   };
   const sa = spot(town.s0, -1, EDGE + 1.3);
-  if (sa === sa) {
-    const a = site.at(sa, EDGE + 1.3);
-    board(site, a.x, site.roadY(sa), a.z, Math.atan2(-a.tx, -a.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
+  if (sa === sa && !(town.joined && town.s0 < 1)) {
+    // Behind a set parapet, not through it, its posts down to the falling ground.
+    const wall = site.route.def.scenery.fixes?.rails?.some((q) => q.kind === 'stone' && q.side > 0 && sa >= q.from - 2 && sa <= q.to + 2);
+    // On top of a set retaining wall, not in it.
+    const held = site.route.def.scenery.fixes?.walls?.find((q) => q.side > 0 && sa >= q.from - 2 && sa <= q.to + 2);
+    const lat = EDGE + (held ? 3 : wall ? 2.3 : 1.3);
+    const a = site.at(sa, lat);
+    const outer = site.at(sa, lat + 1.2);
+    const leg = wall ? Math.max(0, site.roadY(sa) - site.ground(outer.x, outer.z)) + 0.2 : 0;
+    board(site, a.x, held ? site.ground(a.x, a.z) : site.roadY(sa) - leg, a.z, Math.atan2(-a.tx, -a.tz), 2.4, 0.76, mat, 2.4 + leg, 0xf4efe4);
   }
   const sb = spot(town.s1, 1, -EDGE - 1.3);
-  if (sb === sb) {
+  if (sb === sb && !(town.joined && town.s0 >= 1)) {
     const b = site.at(sb, -EDGE - 1.3);
     board(site, b.x, site.roadY(sb), b.z, Math.atan2(b.tx, b.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
   }
@@ -444,7 +467,7 @@ function nameBoards(site: Site, town: TownSpan): void {
 // the street and on their side of it. Before that, every town was a full street of
 // houses on both sides for its whole length, three to ten times the real count.
 
-/** Fewer street-front houses than this is a hamlet or village: houses and yards only. */
+/** Fewer street-front houses than this (or `rural`) is a hamlet or village: houses and yards only. */
 export const REAL_VILLAGE = 40;
 /** Nudges (metres along the road) tried when a house does not fit exactly where the map has it. */
 const NUDGE = [0, 3, -3, 6, -6];
@@ -454,9 +477,16 @@ const VILLAGE_NUDGE = [0, 3, -3, 6, -6, 10, -10, 14, -14];
 /** Street-front houses of a real town at their mapped place, the town kinds by distance from the middle. */
 function realFrontage(site: Site, town: TownSpan, sc: number, half: number, reserved: Record<number, [number, number][]>): void {
   const { rng } = site;
-  const kinds = TOWN_KINDS[site.style];
+  const low = site.route.def.scenery.houses?.low?.includes(town.name);
+  const kinds = low ? [LOW_KINDS, LOW_KINDS, LOW_KINDS] : TOWN_KINDS[site.style];
   const top = (s: number) => site.roadY(s) + KERB;
-  for (const [rel, side] of town.real!.front) {
+  const town0 = site;
+  for (const [k, [rel, side]] of town.real!.front.entries()) {
+    town0.mark(`${town.name} front ${k}`);
+    // Set further back (SceneryDef.fixes.setBack): not in the street, its neighbours as they were.
+    const far = town0.setBack(sc + rel, side);
+    site = far ? town0.ghost('fits') : town0;
+    if (far) loneHouse(town0, sc + rel, side as 1 | -1, far);
     const dc = Math.abs(rel) / Math.max(half, 1);
     const kind = weighted(rng(), kinds[dc < 0.45 ? 0 : dc < 0.8 ? 1 : 2]);
     const b = building(kind, Math.floor(rng() * 6));
@@ -477,8 +507,13 @@ function realFrontage(site: Site, town: TownSpan, sc: number, half: number, rese
 /** Houses behind the street front, at their mapped place and distance from the road. */
 function realBackRow(site: Site, town: TownSpan, sc: number, kinds: Weights): void {
   const { rng } = site;
-  for (const [rel, d] of town.real!.back) {
+  const town0 = site;
+  for (const [k, [rel, d]] of town.real!.back.entries()) {
+    town0.mark(`${town.name} back ${k}`);
     const side = d > 0 ? 1 : -1;
+    const far = town0.setBack(sc + rel, side);
+    site = far ? town0.ghost() : town0;
+    if (far) loneHouse(town0, sc + rel, side, Math.max(far, Math.abs(d) - 6));
     const b = building(weighted(rng(), kinds), Math.floor(rng() * 6));
     const front = Math.max(FRONT + 14, Math.abs(d) - (b.front + b.back) / 2);
     for (const n of NUDGE) {
@@ -492,20 +527,63 @@ function realBackRow(site: Site, town: TownSpan, sc: number, kinds: Weights): vo
 }
 
 /**
+ * A house on its own at least `front` metres from the road (SceneryDef.fixes.setBack), as near to that as the
+ * slope lets it stand. It draws its own random numbers, so no other house on the road changes.
+ */
+function loneHouse(site: Site, s: number, side: 1 | -1, front: number): void {
+  const rng = mulberry32(site.route.def.seed + Math.round(s) * 7 + Math.round(front));
+  const own = Object.assign(Object.create(site) as Site, { rng });
+  const b = building(weighted(rng(), YARD_KINDS[site.style]), Math.floor(rng() * 6));
+  const tints = own.tints();
+  for (const back of [0, 6, 12, 20, 30]) for (const n of VILLAGE_NUDGE) if (site.put(b, s + n, side, front + back, { bury: 1.8, minRoad: front - 2, tints })) return;
+}
+
+/**
  * A real hamlet or village: each mapped house with its yard (or on its own where the
  * yard does not fit the slope), and the name boards. No lights, crossings, pavements,
  * car park or side street: Grad or Plan Lachat is a few houses along the road.
  */
+/** The road has every house at its real outline (pasiega.ts builds them): nothing invented here, only the name boards. */
+const outlined = (route: Route): boolean => !!route.def.track?.places?.huts?.some((h) => h.house);
+
+/** Every house of this town is on the track at its outline (chalets.ts), the other towns on the road as before. */
+const chaletTown = (route: Route, town: TownSpan): boolean => !!route.def.track?.places?.chalets?.some((t) => t.town === town.name);
+
 function buildRealVillage(site: Site, town: TownSpan): void {
+  if (chaletTown(site.route, town)) {
+    placeChalets(site, town.name);
+    nameBoards(site, town);
+    return;
+  }
+  if (outlined(site.route)) {
+    nameBoards(site, town);
+    return;
+  }
   const { rng, style } = site;
   const real = town.real!;
   const sc = town.mid ?? (town.s0 + town.s1) / 2;
   // Never more buildings than the map has there: a garage only while the houses still to come
   // leave room for it (a 38-house Bordils was 64 buildings with every yard's garage).
-  const start = site.buildings;
+  let start = site.buildings;
   let left = real.front.length + real.back.length;
   const place = (s: number, side: 1 | -1, front: number) => {
     left--;
+    // A house the real street does not have (SceneryDef.fixes.noBuildings): its neighbours stay as they are.
+    const far = site.setBack(s, side);
+    const gone = far > 0 || site.keptEmpty(s, side);
+    const own = site;
+    if (gone) site = own.ghost(front < EDGE + 16 ? 'fits' : 'no room');
+    build(s, side, front);
+    if (gone) {
+      start -= site.buildings - own.buildings;
+      site = own;
+      // Set back instead (SceneryDef.fixes.setBack): the house stands alone, no yard down to the road.
+      const before = site.buildings;
+      if (far) loneHouse(site, s, side, Math.max(far, front));
+      start += site.buildings - before;
+    }
+  };
+  const build = (s: number, side: 1 | -1, front: number) => {
     const garage = site.buildings - start + left + 2 <= real.osm;
     for (const n of NUDGE) {
       if (yard(site, s + n, side, front, garage)) return;
@@ -514,9 +592,41 @@ function buildRealVillage(site: Site, town: TownSpan): void {
     const b = building(weighted(rng(), YARD_KINDS[style]), Math.floor(rng() * 6));
     for (const back of [0, 5]) for (const n of VILLAGE_NUDGE) if (site.put(b, s + n, side, front + back, { bury: 1.8 })) return;
   };
-  for (const [rel, side] of real.front) place(sc + rel, side > 0 ? 1 : -1, EDGE + 6 + rng() * 6);
-  for (const [rel, d] of real.back) place(sc + rel, d > 0 ? 1 : -1, Math.max(EDGE + 16, Math.abs(d) - 6));
+  /** Where the plan stands at house `key`: the same as before the road's fixes (Site.mark). */
+  const mark = (key: string) => {
+    const built = site.mark(`${town.name} ${key}`, site.buildings - start);
+    if (built !== undefined) start = site.buildings - built;
+  };
+  for (const [k, [rel, side]] of real.front.entries()) {
+    mark(`front ${k}`);
+    place(sc + rel, side > 0 ? 1 : -1, EDGE + 6 + rng() * 6);
+  }
+  const gardens = site.route.def.scenery.backGardens !== false;
+  for (const [k, [rel, d]] of real.back.entries()) {
+    mark(`back ${k}`);
+    const front = Math.max(EDGE + 16, Math.abs(d) - 6);
+    if (gardens || front < EDGE + 26) {
+      place(sc + rel, d > 0 ? 1 : -1, front);
+      continue;
+    }
+    // Far from the road: the house alone, or its drive and hedges stripe the field down to the road.
+    left--;
+    const b = building(weighted(rng(), YARD_KINDS[style]), Math.floor(rng() * 6));
+    for (const n of VILLAGE_NUDGE) if (site.put(b, sc + rel + n, d > 0 ? 1 : -1, front, { bury: 1.8 })) break;
+  }
   nameBoards(site, town);
+}
+
+/** A mapped side road this near a town (m) means the map has its streets too. */
+const STREETS_NEAR = 2000;
+
+/** Whether the real roads drawn beside the route (`sideRoads`) are the ones round the town at `s`. */
+function streetsMapped(site: Site, s: number): boolean {
+  const c = site.at(s, 0);
+  return !!site.route.def.sideRoads?.some((r) => {
+    for (let i = 0; i < r.p.length; i += 2) if (Math.hypot(r.p[i] - c.x, r.p[i + 1] - c.z) < STREETS_NEAR) return true;
+    return false;
+  });
 }
 
 /** Length of a side street that fits at s, or 0. */
@@ -887,6 +997,73 @@ function villagePark(site: Site, a: number, side: 1 | -1): boolean {
   return true;
 }
 
+/**
+ * A real road's public park (SceneryDef.fixes.parks), from the road back to where the ground falls to the
+ * water: lawn, a gravel walk, big trees, benches, swings and a climbing frame, a wooden rail round it.
+ */
+function publicPark(site: Site, q: RoadSpan): void {
+  const rng = mulberry32(site.route.def.seed + Math.round(q.from) + 31);
+  const { side } = q;
+  const front = EDGE + 2.4;
+  const mid = (q.from + q.to) / 2;
+  const yAt = (s: number, lat: number) => {
+    const p = site.at(s, side * lat);
+    return site.ground(p.x, p.z);
+  };
+  /** The far edge at `s`: a step short of where the bank starts down. */
+  const edge = (s: number) => {
+    let lat = front + 6;
+    while (lat < 40 && yAt(s, lat + 1.5) > site.roadY(s) - 1.1) lat += 0.5;
+    return lat - 1;
+  };
+  const back: number[] = [];
+  for (let s = q.from; s <= q.to; s += 2) back.push(edge(s));
+  const deep = (s: number) => {
+    const k = Math.max(0, Math.min(back.length - 1, Math.round((s - q.from) / 2)));
+    return Math.min(...back.slice(Math.max(0, k - 3), k + 4));
+  };
+  for (let s = q.from; s < q.to; s += 12) site.occupyStrip(s, Math.min(q.to, s + 12), EDGE + 0.6, deep(s + 6) + 1, side, 0.5);
+  const strip = (s0: number, s1: number, lat: (s: number) => number, w: number) =>
+    site.add(patch(Math.ceil((s1 - s0) / 1.5), 2, (u, v) => {
+      const s = s0 + u * (s1 - s0);
+      const l = lat(s) + (v - 0.5) * w;
+      const p = site.at(s, side * l);
+      return v3(p.x, Math.max(site.ground(p.x, p.z), site.field.surfaceHeight(p.x, p.z)) + 0.05, p.z);
+    }), PATH, 'ground', 0.05);
+  // The walk runs the length of the park, and a short one comes in from the road.
+  const walk = (s: number) => front + (deep(s) - front) * 0.62;
+  strip(q.from + 2, q.to - 2, walk, 1.9);
+  site.add(patch(6, 1, (u, v) => {
+    const l = EDGE + u * (walk(mid) - EDGE);
+    const p = site.at(mid + (v - 0.5) * 1.9, side * l);
+    return v3(p.x, Math.max(site.ground(p.x, p.z), site.field.surfaceHeight(p.x, p.z)) + 0.05, p.z);
+  }), PATH, 'ground', 0.05);
+  site.openAt(side, mid - 1.4, mid + 1.4);
+  const spot = (s: number, lat: number, turn = 0, scale = 1) => {
+    const p = site.at(s, side * lat);
+    return placement(p.x, site.ground(p.x, p.z) - 0.02, p.z, site.facing(s, side) + turn, scale);
+  };
+  const play = (s: number) => front + (walk(s) - front) * 0.5;
+  site.props.place(swings(), spot(mid - 16, play(mid - 16)));
+  site.props.place(climbingFrame(), spot(mid - 24, play(mid - 24)));
+  site.props.place(fountain(), spot(mid + 28, walk(mid + 28) - 4, 0, 0.7));
+  for (const d of [-34, -8, 12, 38]) if (Math.abs(d) < mid - q.from - 4) site.props.place(bench(), spot(mid + d, walk(mid + d) + 1.7));
+  // Big broadleaf trees, off the walk and the playground.
+  for (let s = q.from + 5; s < q.to - 4; s += 8 + rng() * 3) {
+    const far = deep(s) - 2;
+    if (walk(s) + 3 < far) site.props.place(gardenTree(Math.floor(rng() * 4)), spot(s, walk(s) + 3 + rng() * Math.max(0, far - walk(s) - 3), rng() * 6, 1.5 + rng() * 0.5));
+    if (Math.abs(s - mid + 20) > 14 && Math.abs(s - mid) > 5 && Math.abs(s - mid - 28) > 6 && rng() < 0.7) site.props.place(gardenTree(Math.floor(rng() * 4)), spot(s + 3, front + 2.5, rng() * 6, 1.3 + rng() * 0.4));
+  }
+  for (const [a, b] of [[q.from, mid - 1.4], [mid + 1.4, q.to]]) site.run(railFence(), 2, site.line(a, b, side * front, 2), false);
+  const pts: THREE.Vector3[] = [];
+  for (let s = q.from; s <= q.to; s += 2) {
+    const p = site.at(s, side * deep(s));
+    pts.push(new THREE.Vector3(p.x, site.ground(p.x, p.z), p.z));
+  }
+  site.run(railFence(), 2, pts, false);
+  for (const e of [q.from, q.to]) site.run(railFence(), 2, site.across(e, side * front, side * deep(e), 2), false);
+}
+
 /** A car park behind the pavement: entrance, two rows of bays, lamps, a sign and cars. */
 export function carPark(site: Site, a: number, side: 1 | -1): boolean {
   const { route, rng } = site;
@@ -1073,6 +1250,25 @@ function yard(site: Site, s: number, side: 1 | -1, front: number, withGarage = t
   return true;
 }
 
+/**
+ * A real road's hand-placed houses (TrackPlaces.houses), each with its yard. Where the yard
+ * does not fit, the house stands alone, a little further along.
+ */
+function placedHouses(own: Site): void {
+  for (const { s, side } of own.route.def.track?.places?.houses ?? []) {
+    const site = own.keptEmpty(s, side) ? own.ghost() : own;
+    const front = EDGE + 7;
+    if (NUDGE.some((n) => yard(site, s + n, side, front, false))) continue;
+    const b = building(weighted(site.rng(), YARD_KINDS[site.style]), Math.floor(site.rng() * 6));
+    VILLAGE_NUDGE.some((n) => site.put(b, s + n, side, front, { bury: 1.8 }));
+  }
+}
+
+/** Whether metre `s` lies on a stretch kept free of houses and farms (SceneryDef.noHomes), with a plot's length to spare. */
+export function noHomes(scenery: SceneryDef, s: number): boolean {
+  return (scenery.noHomes ?? []).some(([from, to]) => s > from - 30 && s < to + 30);
+}
+
 function inTown(towns: TownSpan[], s: number, pad: number): boolean {
   return towns.some((t) => s >= t.s0 - pad && s <= t.s1 + pad);
 }
@@ -1083,8 +1279,9 @@ function buildYards(site: Site, towns: TownSpan[], junctions: Junction[]): void 
   const treeline = route.def.scenery.treeline;
   const nearSpur = (s: number, side: number) => junctions.some((j) => j.side === side && Math.abs(j.idx * ROUTE_DS - s) < 26);
   const tryYard = (s: number, side: 1 | -1, front: number) => {
-    if (s < 60 || s > route.length - 60 || nearSpur(s, side) || inTown(towns, s, 40)) return false;
-    return yard(site, s, side, front);
+    if (s < 60 || s > route.length - 60 || nearSpur(s, side) || inTown(towns, s, 40) || noHomes(route.def.scenery, s)) return false;
+    // A house set to be left out (SceneryDef.fixes.noBuildings): the rest stay as they are.
+    return yard(site.keptEmpty(s, side) ? site.ghost() : site, s, side, front);
   };
 
   // A planned loop (it has villages) also has houses and farms along its roads, more often and
@@ -1122,11 +1319,15 @@ function buildYards(site: Site, towns: TownSpan[], junctions: Junction[]): void 
 export function buildSettlements(site: Site, towns: TownSpan[], junctions: Junction[], built?: number[], railGaps: Record<number, [number, number][]> = { [-1]: [], [1]: [] }): Signal[] {
   const lights = new Lights();
   const signals: Signal[] = [];
+  for (const park of site.route.def.scenery.fixes?.parks ?? []) publicPark(site, park);
   for (const town of towns) {
     const before = site.buildings;
+    site.mark(town.name);
     buildTown(site, town, junctions, lights, signals, railGaps);
     built?.push(site.buildings - before);
   }
+  site.mark('country');
+  placedHouses(site);
   buildYards(site, towns, junctions);
   lights.finish(site.props);
   return signals;

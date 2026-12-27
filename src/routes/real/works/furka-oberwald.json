@@ -1,0 +1,115 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 899.1,
+   "to": 906,
+   "osm": [
+    1445752563
+   ],
+   "name": "Furkastrasse",
+   "length": 7
+  },
+  {
+   "kind": "tunnel",
+   "from": 4714.9,
+   "to": 4760.9,
+   "osm": [
+    280340987
+   ],
+   "name": "Furkastrasse",
+   "length": 46
+  },
+  {
+   "kind": "bridge",
+   "from": 5389.5,
+   "to": 5399.4,
+   "osm": [
+    1006779116
+   ],
+   "name": "Furkastrasse",
+   "length": 10
+  },
+  {
+   "kind": "bridge",
+   "from": 5998.8,
+   "to": 6024.1,
+   "osm": [
+    41216716
+   ],
+   "name": "Furkastrasse",
+   "length": 25
+  },
+  {
+   "kind": "bridge",
+   "from": 6626.1,
+   "to": 6672.9,
+   "osm": [
+    240278725
+   ],
+   "name": "Furkastrasse",
+   "length": 47
+  },
+  {
+   "kind": "bridge",
+   "from": 6956.7,
+   "to": 6970.2,
+   "osm": [
+    27580980
+   ],
+   "name": "Furkastrasse",
+   "length": 13
+  },
+  {
+   "kind": "bridge",
+   "from": 11596.3,
+   "to": 11610.3,
+   "osm": [
+    234074692
+   ],
+   "name": "Furkastrasse",
+   "length": 14
+  },
+  {
+   "kind": "bridge",
+   "from": 12753,
+   "to": 12805.1,
+   "osm": [
+    153621916
+   ],
+   "name": "Furkastrasse",
+   "length": 52
+  },
+  {
+   "kind": "bridge",
+   "from": 13478.1,
+   "to": 13558.1,
+   "osm": [
+    174451489
+   ],
+   "name": "Furkastrasse",
+   "length": 80
+  },
+  {
+   "kind": "bridge",
+   "from": 13891.7,
+   "to": 13922.6,
+   "osm": [
+    174451488
+   ],
+   "name": "Furkastrasse",
+   "length": 31
+  },
+  {
+   "kind": "bridge",
+   "from": 14279.8,
+   "to": 14322,
+   "osm": [
+    174451487
+   ],
+   "name": "Furkastrasse",
+   "length": 42
+  }
+ ]
+}

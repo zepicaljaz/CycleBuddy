@@ -11,6 +11,7 @@ import { RollingMean } from '../util/rolling';
 import { WHEEL_R } from '../world/bikes';
 import type { RiderPose } from '../world/riders';
 import { climbsInside, leftStartLine, passedMarkBackward } from './climbRecord';
+import { OutOfSaddle } from './outOfSaddle';
 import { RideRecorder } from './recorder';
 
 export type SessionMode = 'free' | 'race' | 'train';
@@ -121,6 +122,7 @@ export class RideSession {
   private poses: RiderPose[] = [];
   /** Every rider's power, read from how they actually move. Shown when you point at a rider. */
   readonly meter = new PowerMeter();
+  private readonly standing: OutOfSaddle;
   onFinish?: () => void;
 
   constructor(readonly config: SessionConfig) {
@@ -151,7 +153,8 @@ export class RideSession {
     const stageBack = config.career?.road.dir === -1;
     this.climbZones = hillClimb ? [climb] : stageBack ? [] : route.climbs;
     this.climbZonesBack = hillClimb ? [climb] : config.career && !stageBack ? [] : route.reverseClimbs;
-    this.poses = this.sim.racers.map(() => ({ x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0, crank: 0, wheel: 0, effort: 0, visible: true }));
+    this.poses = this.sim.racers.map(() => ({ x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0, crank: 0, wheel: 0, effort: 0, stand: 0, visible: true }));
+    this.standing = new OutOfSaddle(this.poses.length);
   }
 
   get route(): Route {
@@ -292,6 +295,7 @@ export class RideSession {
     }
 
     this.powerWindow.push(power, Math.max(1, Math.round(3 / Math.max(dt, 1 / 120))));
+    this.standing.effort(dt, this.power3s, this.config.profile.ftp);
 
     if (this.config.mode === 'train' && this.config.workout) this.followWorkout(dt, power, devices, now);
     else {
@@ -382,13 +386,16 @@ export class RideSession {
       this.sim.step(h, power, cadence);
       this.readMeter(h);
     }
+    this.standing.effort(dt, power, this.config.profile.ftp);
     devices.updateGrade(this.feltGrade(3) * 100 * difficulty, now);
   }
 
   // Perf: a physics substep only notes its time; the meter reads the riders once per drawn frame
   // (settleMeter), never per substep or during a hidden tab's catch-up. Its only reader is the hover tag.
+  // Riders standing up and sitting down go the same way, settled in riderPoses.
   private readMeter(dt: number): void {
     this.meter.defer(dt);
+    this.standing.defer(dt);
   }
 
   private readonly meterGrade = (s: number) => this.route.gradeAt(s);
@@ -491,10 +498,16 @@ export class RideSession {
     pose.grade *= c;
   }
 
+  /** Where across the asphalt a rider is drawn: closer to the middle on a bike path. */
+  drawLat(r: { s: number; lat: number; direction: number }): number {
+    return this.route.rideLat(r.s, r.lat, r.direction);
+  }
+
   /** Poses for every rider, hiding those far from the player. */
   riderPoses(world: { poseAt(s: number, lat: number, out: RiderPose): RiderPose }): RiderPose[] {
     const ps = this.watchingFinish ? this.sim.finishLine : this.sim.player.s;
     const finish = this.sim.finishLine;
+    this.standing.settle(this.sim.racers, this.config.career?.road);
     this.sim.racers.forEach((r, i) => {
       const pose = this.poses[i];
       const gap = this.config.mode === 'race' ? Math.abs(r.s - ps) : this.loopGap(r.s, ps);
@@ -508,7 +521,7 @@ export class RideSession {
       pose.ring = pose.visible ? jersey ?? (this.config.career && r.road?.teammate ? 'team' : undefined) : undefined;
       pose.mark = this.config.mode === 'race' && r.isPlayer && pose.visible && !jersey;
       if (!pose.visible) return;
-      world.poseAt(r.s, r.lat, pose);
+      world.poseAt(r.s, this.drawLat(r), pose);
       if (r.isPlayer || r.buddy) this.spinPose(pose, this.sim.facingAngle());
       else if (r.direction < 0) {
         pose.tx = -pose.tx;
@@ -518,6 +531,7 @@ export class RideSession {
       pose.crank = r.crank;
       pose.wheel = ((r.direction < 0 ? -r.s : r.s) / WHEEL_R) % (Math.PI * 2);
       pose.effort = r.mode === 'attack' || r.mode === 'sprint' ? 1 : Math.min(1, Math.max(0, (r.power / r.cp - 1) * 3));
+      pose.stand = this.standing.of(i);
     });
     return this.poses;
   }

@@ -76,3 +76,17 @@ export async function signInWithGoogle(credential: string): Promise<AccountUser>
 export async function signOut(): Promise<void> {
   await fetch('/api/auth/signout', { method: 'POST' });
 }
+
+/** The weekly email: puts this address on the list (server/index.js, /api/newsletter). */
+export async function joinNewsletter(email: string): Promise<void> {
+  const res = await fetch('/api/newsletter', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  }).catch(() => {
+    throw new Error('Could not reach CycleBuddy. Check your connection and try again.');
+  });
+  const data = await parse(res);
+  if (res.status === 503) throw new Error('Sign-ups are not open yet. Please try again later.');
+  if (!res.ok) throw fail(data, 'Could not sign you up. Please try again.');
+}

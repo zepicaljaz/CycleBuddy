@@ -45,8 +45,10 @@ function headTransform(): THREE.Matrix4 {
 }
 
 export interface BodyModels {
-  /** Everything that moves with the bike frame. The shorts are in `buildHips` (riderHips.ts). */
+  /** Everything that moves with the bike frame, but the jersey. The shorts are in `buildHips` (riderHips.ts). */
   body: Model;
+  /** The plain jersey: one colour with a stripe. A drawn team kit wears `buildKitJersey` (riderCloth.ts) instead. */
+  jersey: Model;
   shin: Model;
   foot: Model;
   /** Red discs for the mountains jersey. Drawn only for the rider who wears it. */
@@ -78,9 +80,11 @@ function bodyAt(detail: Detail): BodyModels {
   const headMatrix = headTransform();
   for (const g of Object.values(head)) g.applyMatrix4(headMatrix);
 
-  const body: Model = [
+  const plain: Model = [
     { geom: merge([...jersey.map((g) => paint(g, WHITE, { crease: 1.2 })), arms.sleeve]), mat: 'cloth', tint: 'jersey' },
     { geom: merge([...accent.map((g) => paint(g, WHITE, { crease: 1.2 })), arms.cuff]), mat: 'cloth', tint: 'jerseyAccent' },
+  ];
+  const body: Model = [
     { geom: merge([...skin.map((g) => paint(g, WHITE, { crease: 1.2 })), head.skin, head.ears]), mat: 'matte', tint: 'skin' },
     { geom: merge([head.hair, head.straps, head.liner]), mat: 'matte' },
     { geom: head.shell, mat: 'satin', tint: 'helmet' },
@@ -94,7 +98,7 @@ function bodyAt(detail: Detail): BodyModels {
     { geom: paint(limb(calfR, sides, q(8, 3), 0, 0.74).scale(1, SHIN, 1), WHITE, { crease: 1.2 }), mat: 'matte', tint: 'skin' },
     { geom: paint(limb((t) => calfR(Math.min(1, t)) * 1.06, sides, q(4, 2), 0.7, 1.08).scale(1, SHIN, 1), WHITE, { crease: 1.2 }), mat: 'cloth', tint: 'socks' },
   ];
-  return { body, shin, foot: shoe(hi), polka: polkaDots(hi) };
+  return { body, jersey: plain, shin, foot: shoe(hi), polka: polkaDots(hi) };
 }
 
 /** Small red circles on the jersey. Other kits never draw this mesh. */

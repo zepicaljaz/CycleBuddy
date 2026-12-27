@@ -1,12 +1,13 @@
 // Writes a real route's labels, towns and set barrier runs (routes.mjs: country, region,
 // towns, roadside, scenery) into its built file without routing it again. build-loop.mjs writes the same
-// fields; use this when only they changed.
+// fields but the rock faces (`rocks`, `rockGates`): run this after it, and when only they changed.
 //   node scripts/real-track/route-meta.mjs [id...]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROUTES } from './routes.mjs';
 import { projection } from './geo.mjs';
+import { rockFaces } from './rockfaces.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const dir = path.join(ROOT, 'src/routes/real/routes');
@@ -42,6 +43,8 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
   for (let i = 1; i < t.x.length; i++) cum.push(cum[i - 1] + Math.hypot(t.x[i] - t.x[i - 1], t.z[i] - t.z[i - 1]));
   const end = cum.at(-1);
   loop.towns = cfg.towns.flatMap((town) => {
+    // Set metres instead of a centre: a second part of a town cut in two by the lap's start line.
+    if (town.span) return [{ name: town.name, part: town.part, fromM: town.span[0], toM: town.span[1] }];
     const q = toXZ({ lat: town.at[1], lon: town.at[0] });
     let best = Infinity, at = 0;
     for (let i = 0; i < t.x.length; i++) {
@@ -62,7 +65,10 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
     }
   }
   if (!cfg.roadside?.length) delete out.roadside;
-  out.scenery = { ...loop.scenery, ...scenery };
+  // Hand-set stretches taken out of routes.mjs go from the built file too.
+  const { surveyGround, noHomes, fixes, ...kept } = loop.scenery;
+  out.scenery = { ...kept, ...scenery };
+  if (cfg.rocks) out.scenery.crags = { open: true, tufts: 'green', step: 5, faces: rockFaces(loop.track, cfg.rocks, ROOT), gates: cfg.rockGates ?? [] };
   out.flora = flora;
   fs.writeFileSync(file, JSON.stringify(out));
   console.log(`${id}: ${cfg.region}, ${cfg.country}${out.roadside ? `, ${out.roadside.length} barrier run(s)` : ''}`);

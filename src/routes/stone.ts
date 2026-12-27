@@ -18,6 +18,7 @@ const ROADS: Record<string, readonly WallStone[]> = {
   // Real roads.
   'vrsic-kranjska-gora': ['limestone', 'limestone', 'grey'], // dolomite over grey limestone
   'stelvio-prato': ['rust', 'grey', 'rust', 'slate'], // quartz phyllite, dolomite on top
+  'mortirolo-mazzo': ['grey', 'slate', 'rust'], // Edolo schists: mica schist and phyllite
   'gavia-ponte-di-legno': ['slate', 'grey', 'rust', 'slate', 'granite'], // mostly phyllite and mica schist, less gneiss and granite
   'alpe-dhuez-bourg-doisans': ['granite', 'grey', 'granite', 'rust'], // crystalline: gneiss, granite, schist
   'ventoux-bedoin': ['cream', 'limestone'], // bare limestone
@@ -26,8 +27,17 @@ const ROADS: Record<string, readonly WallStone[]> = {
   'madeleine-la-chambre': ['slate', 'slate', 'grey'], // Aalenian clay shales with limier bands
   'giau-selva': ['limestone', 'cream'], // dolomite
   'tre-cime-misurina': ['limestone', 'cream'], // dolomite (Dolomia Principale)
+  'covadonga-cangas': ['limestone', 'grey'],
   'angliru-la-vega': ['limestone', 'mossy', 'grey'],
   'krvavec-cerklje': ['limestone', 'mossy', 'grey'],
+  'zoncolan-ovaro': ['limestone', 'grey', 'grey'], // Carnic Alps limestone and dolomite
+  'hautacam-ayros-arbouix': ['grey', 'slate', 'brown'], // sandstone and marl (BRGM), grey-brown walls
+  'sa-calobra': ['cream', 'limestone', 'ochre'],
+  'bonette-jausiers': ['grey', 'slate', 'grey'], // Annot sandstone and dark schist
+  'bola-del-mundo-navacerrada': ['granite', 'granite', 'grey'], // granite and gneiss of the Guadarrama
+  'monte-grappa-semonzo': ['limestone', 'cream', 'grey'], // Biancone and Calcari Grigi
+  'furka-oberwald': ['granite', 'grey', 'granite'], // Aare massif granite and gneiss
+  'fedaia-caprile': ['limestone', 'cream'], // Marmolada limestone; the walls near the pass are white
   // Generated worlds.
   riviera: ['cream', 'ochre'],
   cypress: ['ochre', 'cream', 'brown'],

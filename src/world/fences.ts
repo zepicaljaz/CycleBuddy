@@ -168,6 +168,31 @@ export function stoneWall(variant = 0): THREE.BufferGeometry {
   return merge(parts);
 }
 
+/** Grey-brown mountain stone, a little mortar-pale, and the coping's lighter slabs. */
+const MASONRY = [0x8f877b, 0x9c9385, 0x857c70, 0xa69c8c, 0x7d766c, 0x978a78];
+const COPING = 0xb0a798;
+
+/** A two-metre bay of mortared parapet: coursed squared stones under a flat coping (a mountain village's street above a drop). Scale X like `stoneWall`. */
+export function stoneParapet(variant = 0): THREE.BufferGeometry {
+  const rng = mulberry32(7300 + variant * 131);
+  const COURSE = 0.19;
+  const parts: THREE.BufferGeometry[] = [];
+  for (let c = 0; c < 4; c++) {
+    let x = -1;
+    while (x < 1 - 1e-6) {
+      let w = 0.3 + rng() * 0.28;
+      if (1 - x - w < 0.24) w = 1 - x;
+      // Every stone a little proud of the next, so the courses read in low sun.
+      const d = 0.4 + rng() * 0.05;
+      const block = new THREE.BoxGeometry(w, COURSE, d).translate(x + w / 2, (c + 0.5) * COURSE, 0);
+      parts.push(colored(block, MASONRY[Math.floor(rng() * MASONRY.length)], 0.05, 90 + parts.length + variant * 23));
+      x += w;
+    }
+  }
+  parts.push(colored(new THREE.BoxGeometry(2.02, 0.1, 0.52).translate(0, 4 * COURSE + 0.05, 0), COPING, 0.05, 88 + variant));
+  return merge(parts);
+}
+
 /**
  * Timber road rail (the wooden crash barrier of scenic roads, Mallorca's Tramuntana): round
  * posts with one thick half-log along the road face. Post at the origin, +Z to the road.

@@ -2,20 +2,29 @@ import type { Route } from '../route';
 
 /**
  * The countryside objects OpenStreetMap maps beside a real road (scripts/real-track/objects.mjs →
- * objects/<id>.json): power lines with their towers, railways, wind turbines, vineyards, farmland,
- * hayracks and the speed limits on the road itself. In the road's own frame (x east, z south).
+ * objects/<id>.json): power lines with their towers, railways, wind turbines, ski lifts, vineyards,
+ * farmland, hayracks and the speed limits on the road itself. In the road's own frame (x east, z south).
  * A real road gets these and nothing invented: no file, or an empty list, means none.
  * Rules: docs/WORLD_OBJECTS.md → "Real roads".
  */
+/** `tricable`: a gondola on three ropes (3S): big cabins that circulate, a few very tall towers. */
+export type LiftKind = 'cable' | 'tricable' | 'gondola' | 'chair' | 'drag';
+
 export interface RealObjects {
   id: string;
   source: string;
   country: string | null;
   /** Each line's lattice towers in order; kv the highest voltage (null where untagged). */
   powerLines: { osm: number; kv: number | null; towers: [number, number][]; nearest: number }[];
+  /** Medium-voltage lines on poles, picked for a road: each pole's x, z and 1 for a steel mast. */
+  poleLines?: { osm: number; kv: number; poles: [number, number, number][] }[];
   /** Running lines; each point's flag: 0 on the ground, 1 on a bridge, 2 in a tunnel. */
   railways: { osm: number; kind: string; name: string | null; electrified: string | null; nearest: number; length: number; points: [number, number, number][] }[];
   turbines: { osm: number; x: number; z: number; height: number | null; nearest: number }[];
+  /** Ski lifts: each line's two ends and the pylons mapped between them. */
+  lifts?: { osm: number; kind: LiftKind; name: string | null; seats: number | null; points: [number, number][]; nearest: number }[];
+  /** Mapped lift station buildings: centre, long side, short side, long side's angle from +x toward +z. */
+  liftStations?: { osm: number; name: string | null; x: number; z: number; length: number; width: number; angle: number; nearest: number }[];
   vineyards: { osm: number; nearest: number; ring: [number, number][] }[];
   farmland: { osm: number; crop: string | null; nearest: number; ring: [number, number][] }[];
   /** Outline box: centre, long side, short side, long side's angle from +x toward +z. */

@@ -115,7 +115,8 @@ describe('hill climb race clock', () => {
     expect(player.finishTime).not.toBeNull();
     // Line to line: the saved time, the HUD and the result card are the same number.
     expect(race.raceClock).toBeCloseTo(player.finishTime! - player.startTime!, 6);
-    expect(race.summary().race!.finishTimeSec).toBe(race.raceClock);
+    // The race sheet counts from the gun; the clock and the saved climb time stay line to line.
+    expect(race.summary().race!.finishTimeSec).toBeCloseTo(player.finishTime!, 6);
     // And it stands still while the rider rolls on past the banner.
     const result = race.raceClock;
     race.update(0.5, devices);

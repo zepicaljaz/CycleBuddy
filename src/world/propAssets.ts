@@ -39,7 +39,7 @@ export const PROP_MODELS = {
    * two mountain huts, a wayside shrine and cross. Walls reach 0.4-0.6 m below y = 0
    * so they bed into a slope. Static, never under the wind-sway material.
    */
-  landmarks: ['ruska_kapelica', 'mountain_hut_a', 'mountain_hut_b', 'wayside_shrine', 'wayside_cross'],
+  landmarks: ['ruska_kapelica', 'mountain_hut_a', 'mountain_hut_b', 'wayside_shrine', 'wayside_cross', 'restefond_barracks', 'bunker'],
   /**
    * Desert sandstone formations, 3.5-10 m tall at scale 1: arches, hoodoo, spire,
    * stacked pillar, mushroom rock, window arch, rubble heap, and a patch of small
@@ -102,6 +102,13 @@ export const PROP_MODELS = {
    * windTurbines.ts.
    */
   turbines: ['wind_turbine', 'wind_turbine_rotor'],
+  /**
+   * Ski lifts (scripts/blender/skilift.py). Towers and stations stand on the ground under the
+   * middle of the line, which runs along X; `lift_chair`, `cable_cabin` and `drag_hanger` hang
+   * from their grip on the rope at the origin (the hanger has no far version). Rope heights and
+   * gauges are in skiLifts.ts. Placed there, only where OpenStreetMap maps a lift.
+   */
+  lifts: ['lift_tower', 'lift_chair', 'lift_station', 'cable_tower', 'cable_cabin', 'cable_station', 'drag_tower', 'drag_hanger'],
 } as const;
 
 /** Where `wind_turbine_rotor` goes on `wind_turbine`, in the tower's own frame (metres). */

@@ -1,5 +1,6 @@
 import type { RoadBody } from '../ai/road';
 import type { RiderColors } from '../world/riders';
+import type { LeaderArt } from './kitArtLeaders';
 import type { Champions, JerseyColor } from './types';
 
 export interface Paintable {
@@ -20,32 +21,42 @@ export interface PaintContext {
   komBase: Record<string, number>;
   jersey: JerseyColor;
   champions: Champions;
-  /** Leaders of finished grand tours. They wear that colour in later races. */
-  tour?: Partial<Record<'yellow' | 'pink' | 'red', string>>;
 }
 
 function coat(base: RiderColors, jersey: string, accent: string, shorts: string, helmet: string, frame: string): RiderColors {
   const next = { ...base, jersey, jerseyAccent: accent, shorts, helmet, frame, wheels: frame };
+  // A leader's, champion's or national jersey covers the team's drawn one.
+  delete next.kit;
   delete next.polka;
   return next;
 }
 
+export type LeadId = LeaderArt['id'];
+/** The drawn leaders' jerseys (kitArtLeaders.ts): colour, stripe and shorts for the moment before the image is in. Helmet and bike take the colour. */
+export const LEAD_COLORS: Record<LeadId, [jersey: string, accent: string, shorts: string]> = {
+  leadyellow: ['#f8d714', '#232427', '#232427'],
+  leadpink: ['#ee8b9c', '#8f3554', '#23263a'],
+  leadred: ['#dc1f2b', '#f3f2ee', '#232427'],
+  leadgreen: ['#22a84f', '#f3f2ee', '#232427'],
+  leadpolka: ['#f5f4f1', '#d3222b', '#232427'],
+};
+
+export function wearLead(base: RiderColors, id: LeadId): RiderColors {
+  const [jersey, accent, shorts] = LEAD_COLORS[id];
+  return { ...coat(base, jersey, accent, shorts, jersey, jersey), kit: id, ...(id === 'leadpolka' && { polka: accent }) };
+}
+
 function leaderKit(base: RiderColors, kind: 'gc' | 'sprint' | 'kom' | 'youth' | 'world' | 'euro', jersey: JerseyColor): RiderColors {
-  if (kind === 'gc') {
-    const color = jersey === 'pink' ? '#f4a3c7' : jersey === 'red' ? '#e10600' : '#ffe100';
-    if (jersey !== 'pink' && jersey !== 'red') return coat(base, color, color, color, color, color);
-    const accent = jersey === 'red' ? '#f2c14e' : '#111111';
-    return coat(base, color, accent, color, color, color);
-  }
-  if (kind === 'sprint') return coat(base, '#128a3e', '#f4f4f4', '#128a3e', '#128a3e', '#128a3e');
-  if (kind === 'kom') return { ...coat(base, '#f7f7f7', '#d0121a', '#f7f7f7', '#f7f7f7', '#f7f7f7'), polka: '#d0121a' };
+  if (kind === 'gc') return wearLead(base, jersey === 'pink' ? 'leadpink' : jersey === 'red' ? 'leadred' : 'leadyellow');
+  if (kind === 'sprint') return wearLead(base, 'leadgreen');
+  if (kind === 'kom') return wearLead(base, 'leadpolka');
   if (kind === 'youth') return coat(base, '#f4f4f4', '#c8c8c8', '#f4f4f4', '#f4f4f4', '#f4f4f4');
   if (kind === 'world') return coat(base, '#f7f7f7', '#6f2dbd', '#111111', '#e31c3d', '#111111');
   return coat(base, '#003399', '#ffcc00', '#003399', '#ffcc00', '#003399');
 }
 
 function same(a: RiderColors, b: RiderColors): boolean {
-  return a.jersey === b.jersey && a.jerseyAccent === b.jerseyAccent && a.shorts === b.shorts && a.frame === b.frame && a.helmet === b.helmet && a.polka === b.polka;
+  return a.jersey === b.jersey && a.jerseyAccent === b.jerseyAccent && a.shorts === b.shorts && a.frame === b.frame && a.helmet === b.helmet && a.polka === b.polka && a.kit === b.kit;
 }
 
 function bestId(rows: { id: string; pts: number }[], taken: Set<string>): string | null {
@@ -71,7 +82,6 @@ export function paintKits(riders: Paintable[], ctx: PaintContext): boolean {
     komRows.push({ id, pts: (ctx.komBase[id] ?? 0) + rider.komPts });
   }
   const taken = new Set<string>();
-  for (const id of [ctx.tour?.yellow, ctx.tour?.pink, ctx.tour?.red]) if (id) taken.add(id);
   const present = new Set(riders.map((rider) => rider.road?.riderId).filter((id): id is string => !!id));
   const gcWear = ctx.jersey === 'none' ? null : [ctx.gcId, ...(ctx.gcOrder ?? [])].find((id) => !!id && present.has(id)) ?? null;
   if (gcWear) taken.add(gcWear);
@@ -86,13 +96,9 @@ export function paintKits(riders: Paintable[], ctx: PaintContext): boolean {
     const body = rider.road;
     if (!body) continue;
     const id = body.riderId;
-    const tour = ctx.tour?.yellow === id ? 'yellow' : ctx.tour?.pink === id ? 'pink' : ctx.tour?.red === id ? 'red' : null;
     let next = body.kit;
     let badge = '';
-    if (tour) {
-      next = leaderKit(body.kit, 'gc', tour);
-      badge = tour === 'pink' ? 'P' : tour === 'red' ? 'R' : 'Y';
-    } else if (id === gcWear) {
+    if (id === gcWear) {
       next = leaderKit(body.kit, 'gc', ctx.jersey);
       badge = ctx.jersey === 'pink' ? 'P' : ctx.jersey === 'red' ? 'R' : 'Y';
     } else if (id === sprintId) {

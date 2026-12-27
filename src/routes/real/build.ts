@@ -1,10 +1,12 @@
 import { mulberry32 } from '../../util/math';
 import { bend, descent, level, rolling } from '../sections';
-import type { ClimbDef, Difficulty, RealTownHouses, RoadWork, RouteDef, SectionDef, SectionStyle, TownDef, TraceStep, TrackDef } from '../types';
+import type { ClimbDef, Difficulty, RealTownHouses, RoadWork, RouteDef, SectionDef, SectionStyle, SideRing, SideRoad, TownDef, TraceStep, TrackDef } from '../types';
 import { REAL_CLIMBS } from './data';
 import type { RealClimb, RealStage, StagePoint } from './types';
 import TRACK_INDEX from './trackIndex.json';
 import { kmPieces, piecesGain, piecesToGrades, type GradePiece } from '../grades';
+import measuredCrags from './crags.json';
+import type { CragSpec } from '../types';
 
 export { kmPieces, piecesGain, piecesToGrades, type GradePiece };
 
@@ -128,7 +130,8 @@ export function hairpinTrace(length: number, pins: number[], seed: number): Sect
   return { kind: 'traced', steps };
 }
 
-function difficultyFor(gain: number): Difficulty {
+/** A climb's type, by the metres it climbs. */
+export function climbDifficulty(gain: number): Difficulty {
   if (gain >= 1300) return 'epic';
   if (gain >= 500) return 'mountain';
   return 'hilly';
@@ -145,11 +148,12 @@ function climbStyle(c: { pieces: GradePiece[]; hairpins: number; where?: RealCli
  * as published, a little summit plateau, then a descent and a valley back. Free
  * rides lap it; hill-climb races start at the foot and finish on the summit.
  */
-export type TrackTown = { name: string; fromM: number; toM: number; village?: boolean };
+/** `part`: the second half of a town the lap's start line cuts in two (same name, its own houses). */
+export type TrackTown = { name: string; fromM: number; toM: number; village?: boolean; part?: string };
 /** One road's real towns (src/routes/real/towns/<id>.json, from scripts/real-track/buildings.mjs). */
 type RealTownFile = {
   source: string;
-  towns: (TrackTown & { osm: { all: number; houses: number; front: number }; front: [number, number][]; back: [number, number][] })[];
+  towns: (TrackTown & { osm: { all: number; houses: number; front: number }; front: [number, number][]; back: [number, number][]; church?: [number, 1 | -1]; rural?: boolean })[];
 };
 type TrackFile = TrackDef & { id: string; sections: number[]; town?: TrackTown; towns?: TrackTown[] };
 
@@ -185,6 +189,14 @@ const WORK_LOADERS = new Map(
   ),
 );
 const REAL_WORKS = new Map<string, RealWorksFile>();
+/** The side roads and roundabouts picked for a climb (sideroads.mjs PICKED). Few climbs have a file. */
+type SideRoadFile = { roads: SideRoad[]; rings?: SideRing[] };
+const SIDEROAD_LOADERS = new Map(
+  Object.entries(import.meta.glob('./sideroads/*.json', { import: 'default' }) as Record<string, () => Promise<SideRoadFile>>).map(
+    ([path, load]) => [path.slice(path.lastIndexOf('/') + 1, -'.json'.length), load] as const,
+  ),
+);
+const SIDEROADS = new Map<string, SideRoadFile>();
 const trackLoads = new Map<string, Promise<void>>();
 
 export function hasRealRoad(id: string): boolean {
@@ -209,10 +221,12 @@ export function ensureTrack(id: string): Promise<void> {
   if (!p) {
     const towns = TOWN_LOADERS.get(id);
     const works = WORK_LOADERS.get(id);
-    p = Promise.all([load(), towns ? towns() : null, works ? works() : null]).then(([t, real, built]) => {
+    const sides = SIDEROAD_LOADERS.get(id);
+    p = Promise.all([load(), towns ? towns() : null, works ? works() : null, sides ? sides() : null]).then(([t, real, built, side]) => {
       if (t.id !== id) throw new Error(`tracks/${id}.json has id "${t.id}": the file name must be the climb id`);
       if (real) REAL_TOWNS.set(id, real);
       if (built) REAL_WORKS.set(id, built);
+      if (side) SIDEROADS.set(id, side);
       TRACKS.set(id, t);
     });
     // A failed fetch (offline, a new deploy) may be retried by the next caller.
@@ -232,15 +246,19 @@ export function realRoadClimbs(): RealClimb[] {
   return REAL_CLIMBS.filter((c) => TRACK_LOADERS.has(c.id)).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Rock faces measured off the survey, by climb (scripts/real-track/crags.mjs). */
+const MEASURED_CRAGS: Record<string, Pick<CragSpec, 'faces' | 'step'>> = measuredCrags;
+
 /** Difficulty of a climb on its real road, without its track (the list shows it before tracks arrive). */
 export function realRoadDifficulty(c: RealClimb): Difficulty {
-  return difficultyFor(c.summitElevation - c.startElevation);
+  return climbDifficulty(c.summitElevation - c.startElevation);
 }
 
-/** The climb on a road whose section 1 is its published profile, timed from `timedFromKm` along it. */
+/** The climb on a road whose section 1 is its published profile, timed from `timedFromKm` to `timedToKm` along it. */
 function climbOnProfile(c: RealClimb): ClimbDef {
   const def: ClimbDef = { id: c.id, name: c.name, inspiredBy: `From ${c.side} · ${c.country}`, fromSection: 1, toSection: 1 };
   if (c.timedFromKm) def.startFrac = c.timedFromKm / c.lengthKm;
+  if (c.timedToKm) def.endFrac = c.timedToKm / c.lengthKm;
   return def;
 }
 
@@ -303,20 +321,43 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
       forestDensity: c.forestDensity ?? 0.78,
       biome: c.biome,
       pasture: c.pasture,
+      turfSlopes: c.turfSlopes,
+      greenBanks: c.greenBanks,
       pastureAbove: c.pastureAbove,
       broadleaf: c.broadleaf,
+      tractors: c.tractors,
+      backGardens: c.backGardens,
       openAlong: c.openAlong,
       rockTone: c.rockTone,
+      foliageTint: c.foliageTint,
+      crags: c.crags && { ...c.crags, ...MEASURED_CRAGS[c.id] },
+      tightVerge: c.tightVerge,
+      naturalBanks: c.naturalBanks,
+      railOverDrops: c.railOverDrops,
+      lane: c.lane,
+      concrete: c.concrete,
+      cattleGrids: c.cattleGrids,
+      roadBlocks: c.roadBlocks,
+      cliffProps: c.cliffProps,
+      scrubSpans: c.scrubSpans,
+      bushTint: c.bushTint,
+      closedTurf: c.closedTurf,
+      greenTo: c.greenTo,
+      fixes: c.fixes,
+      underpassArch: c.underpassArch,
       trees: c.trees,
     },
+    ...(SIDEROADS.has(c.id) ? { sideRoads: SIDEROADS.get(c.id)!.roads, sideRings: SIDEROADS.get(c.id)!.rings } : c.spurs === false ? { sideRoads: [] } : {}),
     towns: places.map((place) => {
       // The real extent and houses from OpenStreetMap, when the road has them.
       const real = REAL_TOWNS.get(c.id)?.towns.find((r) => r.name === place.name);
       if (!real) return townOnTrack(t.sections, place);
-      return townOnTrack(t.sections, real, { osm: real.osm.all, front: real.front, back: real.back });
+      return townOnTrack(t.sections, real, { osm: real.osm.all, front: real.front, back: real.back, church: real.church, ...(real.rural ? { rural: true } : {}) });
     }),
     track: t,
     works: REAL_WORKS.get(c.id)?.works,
+    roadside: c.roadside,
+    bikePath: c.bikePath,
   };
 }
 
@@ -354,7 +395,7 @@ export function realClimbRoute(c: RealClimb): RouteDef {
     publishedClimbsOnly: true,
     name: c.name,
     description: c.description,
-    difficulty: difficultyFor(gain),
+    difficulty: climbDifficulty(gain),
     seed,
     startElevation: c.startElevation,
     sections,
@@ -535,7 +576,7 @@ export function realStageRoute(stage: RealStage, climbs: Map<string, RealClimb>)
     publishedClimbsOnly: true,
     name: stage.name,
     description: stage.description,
-    difficulty: difficultyFor(gain / Math.max(1, climbDefs.length) + (stage.terrain === 'mountain' ? 600 : 0)),
+    difficulty: climbDifficulty(gain / Math.max(1, climbDefs.length) + (stage.terrain === 'mountain' ? 600 : 0)),
     seed,
     startElevation: stage.startElevation,
     sections,

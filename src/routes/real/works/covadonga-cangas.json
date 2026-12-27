@@ -1,0 +1,35 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 1897.4,
+   "to": 1922.1,
+   "osm": [
+    5084465
+   ],
+   "name": "Carretera Soto de Cangas - Covadonga",
+   "length": 25
+  },
+  {
+   "kind": "bridge",
+   "from": 2475.7,
+   "to": 2496.3,
+   "osm": [
+    1092576432
+   ],
+   "name": "Carretera Soto de Cangas - Covadonga",
+   "length": 21
+  },
+  {
+   "kind": "tunnel",
+   "from": 2533.4,
+   "to": 2560.3,
+   "osm": [
+    25905691
+   ],
+   "name": "Carretera Soto de Cangas - Covadonga",
+   "length": 27
+  }
+ ]
+}

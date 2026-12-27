@@ -12,6 +12,8 @@ const SCRUB_TYPE = 3;
 const GROUND_TINT = 0.6;
 /** A bush is a step darker than the open ground around it. */
 const BUSH_SHADE = 0.82;
+/** ...and hardly at all on a road that asks its bushes to match the ground. */
+const BUSH_MATCH_SHADE = 0.95;
 const MEAN_COLOR = new WeakMap<THREE.BufferGeometry, [number, number, number]>();
 /** Average vertex colour of a model (per vertex; faces are flat, so it follows the face count). */
 function meanColor(geom: THREE.BufferGeometry): [number, number, number] {
@@ -303,6 +305,8 @@ export class TerrainManager {
   private propMaterial: THREE.MeshLambertMaterial;
   private rockMaterial: THREE.MeshLambertMaterial;
   private rockTint: [number, number, number];
+  /** SceneryDef.bushTint: how far a bush takes the ground's colour, where a road sets its own. */
+  private bushTint: number | undefined;
   /** SceneryDef.foliageTint: multiplies tree and bush colours. */
   private leafTint: [number, number, number];
   private propGeoms: { detailed: PropSlots; simple: PropSlots; distant: PropSlots };
@@ -326,6 +330,7 @@ export class TerrainManager {
     // 2 m and would bend a 14 m cliff face (scripts/blender/CLAUDE.md).
     this.rockMaterial = skyLit(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     this.rockTint = input.scenery.rockTone ? ROCK_TINT[input.scenery.rockTone] : [1, 1, 1];
+    this.bushTint = input.scenery.bushTint;
     this.leafTint = input.scenery.foliageTint ?? [1, 1, 1];
     const n = Math.min(3, Math.max(2, (navigator.hardwareConcurrency || 4) - 2));
     for (let i = 0; i < n; i++) {
@@ -478,14 +483,19 @@ export class TerrainManager {
           const tint = 0.86 + ((i * 7919) % 100) / 400;
           if (rockProp) inst.setColorAt(k, c.setRGB(tint * tr, tint * tg, tint * tb));
           else if (mean && tints[i * 3 + 1] > 0) {
-            const to = (ch: number) => Math.min(2.4, Math.max(0.45, (tints[i * 3 + ch] * BUSH_SHADE) / Math.max(mean[ch], 1e-3)));
+            // A road that sets its own share is matching the ground: barely darker, and no ceiling to speak of.
+            const share = this.bushTint ?? GROUND_TINT;
+            const shade = this.bushTint === undefined ? BUSH_SHADE : BUSH_MATCH_SHADE;
+            // (A ceiling on one channel and not another would turn a bush greener than its ground.)
+            const most = this.bushTint === undefined ? 2.4 : 20;
+            const to = (ch: number) => Math.min(most, Math.max(0.45, (tints[i * 3 + ch] * shade) / Math.max(mean[ch], 1e-3)));
             const base = [0.9 + h1 * 0.2, 1.0 + h2 * 0.05, 0.84 + (1 - h1) * 0.14];
             inst.setColorAt(
               k,
               c.setRGB(
-                tint * (base[0] + (to(0) - base[0]) * GROUND_TINT),
-                tint * (base[1] + (to(1) - base[1]) * GROUND_TINT),
-                tint * (base[2] + (to(2) - base[2]) * GROUND_TINT),
+                tint * (base[0] + (to(0) - base[0]) * share),
+                tint * (base[1] + (to(1) - base[1]) * share),
+                tint * (base[2] + (to(2) - base[2]) * share),
               ),
             );
           } else {

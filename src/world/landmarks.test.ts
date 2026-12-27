@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ensureAllTracks, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
 import LANDMARKS from '../routes/real/landmarks.json';
+import { ensureLoop, isRealRoute, realLoopRoute } from '../routes/real/loops';
 import { getRoute } from '../routes/route';
-import { BUILDING_CLEAR, footprintPoints, landmarkModel, landmarksFor, MAX_CUT, MAX_SHIFT, nearestIndex, planLandmarks, terracePad, WAYSIDE_CLEAR, type MappedLandmark } from './landmarks';
+import { BARRACKS_SINK, BUILDING_CLEAR, footprintPoints, landmarkModel, landmarksFor, MAX_CUT, MAX_SHIFT, nearestIndex, planLandmarks, terracePad, WAYSIDE_CLEAR, type MappedLandmark } from './landmarks';
 import { ROAD_HALF_WIDTH, TerrainField } from './terrainField';
 
 await ensureAllTracks();
@@ -11,9 +12,10 @@ await ensureAllTracks();
 const R = 6371000;
 const rad = (d: number) => (d * Math.PI) / 180;
 const TRACK_IDS = Object.keys(LANDMARKS).filter((k) => Array.isArray((LANDMARKS as Record<string, unknown>)[k]));
+await Promise.all(TRACK_IDS.filter(isRealRoute).map(ensureLoop));
 
 function world(id: string) {
-  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
+  const route = getRoute(isRealRoute(id) ? realLoopRoute(id) : realClimbRoute(REAL_CLIMB_MAP.get(id)!));
   const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, places: route.def.track?.places });
   return { route, field };
 }
@@ -40,7 +42,7 @@ describe('mapped landmarks data', () => {
         const z = -rad(l.lat - origin.lat) * R;
         expect(Math.hypot(x - l.x, z - l.z), l.name).toBeLessThan(1);
         // Huts must be next to the road; shrines and crosses at the verge.
-        const max = l.kind === 'hut' ? 180 : l.kind === 'shrine' ? 30 : 250;
+        const max = l.kind === 'hut' ? 180 : l.kind === 'shrine' ? 30 : l.kind === 'barracks' ? 60 : l.kind === 'bunker' ? 100 : 250;
         expect(l.road, l.name).toBeLessThanOrEqual(max);
       }
     });
@@ -70,7 +72,7 @@ describe('landmark placement', () => {
         }
         expect(Number.isFinite(s.y)).toBe(true);
         // Seated: never above its lowest ground by more than the walls reach down.
-        if (l.kind !== 'shrine') expect(s.y - s.lo).toBeLessThan(0.6);
+        if (l.kind !== 'shrine') expect(s.y - s.lo).toBeLessThan(l.kind === 'barracks' ? BARRACKS_SINK : 0.6);
         // A terrace eases back before the verge.
         const pad = terracePad(s, field);
         if (pad) {
@@ -98,6 +100,6 @@ describe('landmark placement', () => {
 
   it('covers every kind at least once', () => {
     const kinds = new Set(all.map((a) => a.l.kind));
-    expect([...kinds].sort()).toEqual(['chapel', 'hut', 'shrine']);
+    expect([...kinds].sort()).toEqual(['barracks', 'bunker', 'chapel', 'hut', 'shrine']);
   });
 });

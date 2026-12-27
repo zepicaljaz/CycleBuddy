@@ -1021,7 +1021,7 @@
    "avg_grade_pct": 10.5,
    "max_grade_pct": 14.2,
    "max_grade_note": "steepest 500 m section in the source profile; peak ramps of ~18 % are widely quoted (official Giro text: \"gradients of up to 18%\")",
-   "hairpins": null,
+   "hairpins": 33,
    "km_grades": [
     6.8,
     8.9,
@@ -1216,11 +1216,11 @@
    "km_grades": [
     9.3,
     5.5,
-    12.1,
-    14.9,
+    12.0,
+    14.8,
     16.3,
-    15.2,
-    15.5,
+    15.3,
+    15.6,
     13.1,
     8.2,
     8.7
@@ -1240,101 +1240,101 @@
     ],
     [
      0.55,
-     1.09,
-     11.5
+     1.1,
+     11.3
     ],
     [
-     1.09,
-     1.69,
-     6.9
+     1.1,
+     1.7,
+     6.8
     ],
     [
-     1.69,
+     1.7,
      2.2,
-     1
+     1.0
     ],
     [
      2.2,
-     2.69,
-     15.8
+     2.7,
+     15.6
     ],
     [
-     2.69,
+     2.7,
      3.2,
-     13.2
+     13.4
     ],
     [
      3.2,
-     3.79,
+     3.8,
+     13.8
+    ],
+    [
+     3.8,
+     4.2,
+     19.3
+    ],
+    [
+     4.2,
+     4.55,
+     19.7
+    ],
+    [
+     4.55,
+     4.8,
+     8.4
+    ],
+    [
+     4.8,
+     5.4,
+     17.3
+    ],
+    [
+     5.4,
+     6.3,
      13.9
     ],
     [
-     3.79,
-     4.19,
-     19.4
+     6.3,
+     6.7,
+     20.3
     ],
     [
-     4.19,
-     4.54,
-     19.8
-    ],
-    [
-     4.54,
-     4.79,
-     8.2
-    ],
-    [
-     4.79,
-     5.39,
-     17.4
-    ],
-    [
-     5.39,
-     6.29,
-     13.9
-    ],
-    [
-     6.29,
-     6.69,
-     20.4
-    ],
-    [
-     6.69,
+     6.7,
      7.2,
-     10.9
+     11.0
     ],
     [
      7.2,
      7.8,
-     13.9
+     14.0
     ],
     [
      7.8,
      8.2,
-     12.6
+     12.5
     ],
     [
      8.2,
-     8.59,
-     7.6
+     8.6,
+     7.5
     ],
     [
-     8.59,
+     8.6,
      9.2,
-     6.6
+     6.7
     ],
     [
      9.2,
      9.4,
-     10
+     10.0
     ],
     [
      9.4,
-     9.57,
-     2.9
+     9.58,
+     2.8
     ],
     [
-     9.57,
+     9.58,
      10.2,
      10.6
     ]
@@ -1345,7 +1345,7 @@
     "https://www.cols-cyclisme.com/alpes-carniques/italie/monte-zoncolan-depuis-ovaro-c422.htm",
     "https://profils.cols-cyclisme.com/422.gif"
    ],
-   "notes": "Read from the profile image; segment lengths derived from printed grades and checked against pixel positions. One short segment (km 9.2-9.4, before the second tunnel) has no printed grade; length taken from pixel position. Source header lists 10.5 km / 1,210 m to 1,735 m; the profile itself ends at 1,730 m after ~10.2 km."
+   "notes": "Read from the profile image: the grades and heights printed on it agree at round break points (0.55, 1.1, 1.7 km and on), and these are used (checked 2026-12-22). The one segment with no printed grade (km 9.2-9.4, before the second tunnel) follows from the printed heights 1,639 and 1,659 m. Source header lists 10.5 km / 1,210 m to 1,735 m; the profile itself ends at 1,730 m after 10.2 km."
   },
   {
    "id": "gavia-ponte-di-legno",
@@ -3604,6 +3604,1355 @@
     "https://profils.cols-cyclisme.com/71.svg"
    ],
    "notes": "Covers only the 4 km race road from the toll barrier (934 m) to the top station (~1,412 m): 4 km at ~12 %. Race approach roads below the barrier are not included."
+  },
+  {
+   "id": "gamoniteiro-pola-de-lena",
+   "name": "Alto del Gamoniteiro",
+   "side": "Pola de Lena",
+   "country": "Spain",
+   "region": "Asturias",
+   "length_km": 15.11,
+   "start_elevation_m": 307,
+   "summit_elevation_m": 1772,
+   "elevation_gain_m": 1465,
+   "total_ascent_m": 1465,
+   "avg_grade_pct": 9.7,
+   "max_grade_pct": 17,
+   "max_grade_note": "Steepest ramp printed on the altimetrias chart, about 14.8 km up",
+   "hairpins": null,
+   "km_grades": [
+    5.1,
+    8.7,
+    10.1,
+    12.1,
+    11.0,
+    11.8,
+    10.9,
+    8.9,
+    6.0,
+    7.1,
+    10.6,
+    8.8,
+    10.2,
+    10.4,
+    13.3,
+    13.6
+   ],
+   "last_km_length_km": 0.11,
+   "source_segments": [
+    [
+     0,
+     1,
+     5.1
+    ],
+    [
+     1,
+     2,
+     8.7
+    ],
+    [
+     2,
+     3,
+     10.1
+    ],
+    [
+     3,
+     4,
+     12.1
+    ],
+    [
+     4,
+     5,
+     11.0
+    ],
+    [
+     5,
+     6,
+     11.8
+    ],
+    [
+     6,
+     7,
+     10.9
+    ],
+    [
+     7,
+     8,
+     8.9
+    ],
+    [
+     8,
+     9,
+     6.0
+    ],
+    [
+     9,
+     10,
+     7.1
+    ],
+    [
+     10,
+     11,
+     10.6
+    ],
+    [
+     11,
+     12,
+     8.8
+    ],
+    [
+     12,
+     13,
+     10.2
+    ],
+    [
+     13,
+     14,
+     10.4
+    ],
+    [
+     14,
+     15,
+     13.3
+    ],
+    [
+     15,
+     15.11,
+     13.6
+    ]
+   ],
+   "description": "From Pola de Lena the road climbs past Palaciós and Piedracea toward La Cobertoria, turns right at 8.7 km onto a narrow road over open karst, and ramps up to 17 % to the masts under El Gamoniteiru.",
+   "famous_for": "Vuelta 2021 summit finish, won by Miguel Ángel López",
+   "sources": [
+    "http://www.altimetrias.net/aspbk/verPuerto.asp?id=468",
+    "https://www.altimetrias.net/Asturias/Gamoniteiro.gif",
+    "https://www.cyclingcols.com/col/Gamoniteiro",
+    "https://www.altigraphs.com/en/climb-profile/07173e/alto-del-gamoniteiro-from-pola-de-lena",
+    "https://en.wikipedia.org/wiki/El_Gamoniteiru"
+   ],
+   "notes": "Heights read off the altimetrias chart at each kilometre. Altigraphs agrees within 0.5 points on every kilometre. cyclingcols gives the same 15.1 km and 1,460 m."
+  },
+  {
+   "id": "bonette-jausiers",
+   "name": "Cime de la Bonette",
+   "side": "Jausiers",
+   "country": "France",
+   "region": "Alpes-de-Haute-Provence (Mercantour)",
+   "length_km": 24.0,
+   "start_elevation_m": 1213,
+   "summit_elevation_m": 2802,
+   "elevation_gain_m": 1589,
+   "total_ascent_m": 1589,
+   "avg_grade_pct": 6.6,
+   "max_grade_pct": 15,
+   "max_grade_note": "15 % as quoted by road.cc, reached on the loop round the Cime in the last kilometre; the steepest kilometre of the cols-cyclisme chart is 9 %",
+   "hairpins": null,
+   "km_grades": [
+    2.2,
+    5.5,
+    6.5,
+    7.0,
+    6.5,
+    6.5,
+    8.5,
+    6.5,
+    8.0,
+    8.5,
+    7.5,
+    7.5,
+    4.5,
+    8.5,
+    9.0,
+    8.0,
+    5.0,
+    7.5,
+    7.5,
+    8.0,
+    6.0,
+    3.0,
+    5.5,
+    5.7
+   ],
+   "last_km_length_km": 1,
+   "gain_check": {
+    "sum_of_km_grades_m": 1589,
+    "elevation_gain_m": 1589,
+    "diff_pct": -0.0,
+    "independent_references": [
+     {
+      "source": "road.cc",
+      "length_km": 24,
+      "gain_m": 1589,
+      "avg_pct": 6.6,
+      "max_pct": 15
+     },
+     {
+      "source": "Route des Grandes Alpes",
+      "length_km": 23.2,
+      "gain_m": 1588
+     },
+     {
+      "source": "cyclingup.eu",
+      "length_km": 23.5,
+      "gain_m": 1587,
+      "avg_pct": 6.7
+     }
+    ]
+   },
+   "source_segments": [
+    [
+     0,
+     1,
+     2.2
+    ],
+    [
+     1,
+     2,
+     5.5
+    ],
+    [
+     2,
+     3,
+     6.5
+    ],
+    [
+     3,
+     4,
+     7.0
+    ],
+    [
+     4,
+     5,
+     6.5
+    ],
+    [
+     5,
+     6,
+     6.5
+    ],
+    [
+     6,
+     7,
+     8.5
+    ],
+    [
+     7,
+     8,
+     6.5
+    ],
+    [
+     8,
+     9,
+     8.0
+    ],
+    [
+     9,
+     10,
+     8.5
+    ],
+    [
+     10,
+     11,
+     7.5
+    ],
+    [
+     11,
+     12,
+     7.5
+    ],
+    [
+     12,
+     13,
+     4.5
+    ],
+    [
+     13,
+     14,
+     8.5
+    ],
+    [
+     14,
+     15,
+     9.0
+    ],
+    [
+     15,
+     16,
+     8.0
+    ],
+    [
+     16,
+     17,
+     5.0
+    ],
+    [
+     17,
+     18,
+     7.5
+    ],
+    [
+     18,
+     19,
+     7.5
+    ],
+    [
+     19,
+     20,
+     8.0
+    ],
+    [
+     20,
+     21,
+     6.0
+    ],
+    [
+     21,
+     22,
+     3.0
+    ],
+    [
+     22,
+     22.455,
+     5.5
+    ],
+    [
+     22.455,
+     23,
+     5.5
+    ],
+    [
+     23,
+     24,
+     5.7
+    ]
+   ],
+   "description": "From Jausiers in the Ubaye valley the road crosses the river, winds past the hamlet of Lans and through larch woods to the Halte 2000, then leaves the trees for open rock: Lac des Eissaupres, the ruined Restefond barracks, bunkers and the col at 2,715 m. The last kilometre is a one-way loop round the dark cone of the Cime, up to 15 %, to 2,802 m, and back down its far side to the col.",
+   "famous_for": "One of the highest paved roads in the Alps; the loop round the Cime; ridden by the Tour de France",
+   "sources": [
+    "https://www.cols-cyclisme.com/mercantour/france/cime-de-la-bonette-depuis-jausiers-c173.htm",
+    "https://profils.cols-cyclisme.com/173.svg",
+    "https://road.cc/?p=46169",
+    "https://en.routedesgrandesalpes.com/node/174",
+    "https://www.sport-passion.fr/parcours/bonette/ascension-bonette-jausiers.htm",
+    "https://fr.wikipedia.org/wiki/Col_de_la_Bonette"
+   ],
+   "notes": "Heights and grades printed at every kilometre of the cols-cyclisme chart (173.svg). The chart is 24.0 km, the mapped road 23.35 km (22.27 km to the col); its km 22-23 piece is split at 2,715 m, the published height of the col, which build.mjs pins to the col's place on the map."
+  },
+  {
+   "id": "loze-brides-les-bains",
+   "name": "Col de la Loze",
+   "side": "Brides-les-Bains",
+   "country": "France",
+   "region": "Savoie (Auvergne-Rhône-Alpes)",
+   "length_km": 22.44,
+   "start_elevation_m": 589,
+   "summit_elevation_m": 2304,
+   "elevation_gain_m": 1715,
+   "total_ascent_m": 1715,
+   "avg_grade_pct": 7.6,
+   "max_grade_pct": 20,
+   "max_grade_note": "cols-cyclisme published max; The Inner Ring mentions a section at 22 %",
+   "hairpins": null,
+   "km_grades": [
+    5.5,
+    8.0,
+    8.0,
+    8.2,
+    8.4,
+    8.1,
+    6.0,
+    8.1,
+    5.4,
+    6.0,
+    3.8,
+    6.7,
+    7.1,
+    7.6,
+    6.1,
+    8.1,
+    8.7,
+    7.3,
+    11.3,
+    11.4,
+    7.7,
+    8.9,
+    11.6
+   ],
+   "last_km_length_km": 0.44,
+   "source_segments": [
+    [
+     0,
+     1,
+     5.5
+    ],
+    [
+     1,
+     2,
+     8.0
+    ],
+    [
+     2,
+     3,
+     8.0
+    ],
+    [
+     3,
+     4,
+     8.2
+    ],
+    [
+     4,
+     5,
+     8.4
+    ],
+    [
+     5,
+     6,
+     8.1
+    ],
+    [
+     6,
+     7,
+     6.0
+    ],
+    [
+     7,
+     8,
+     8.1
+    ],
+    [
+     8,
+     9,
+     5.4
+    ],
+    [
+     9,
+     10,
+     6.0
+    ],
+    [
+     10,
+     11,
+     3.8
+    ],
+    [
+     11,
+     12,
+     6.7
+    ],
+    [
+     12,
+     13,
+     7.1
+    ],
+    [
+     13,
+     14,
+     7.6
+    ],
+    [
+     14,
+     15,
+     6.1
+    ],
+    [
+     15,
+     16,
+     8.1
+    ],
+    [
+     16,
+     17,
+     8.7
+    ],
+    [
+     17,
+     18,
+     7.3
+    ],
+    [
+     18,
+     19,
+     11.3
+    ],
+    [
+     19,
+     20,
+     11.4
+    ],
+    [
+     20,
+     21,
+     7.7
+    ],
+    [
+     21,
+     22,
+     8.9
+    ],
+    [
+     22,
+     22.44,
+     11.6
+    ]
+   ],
+   "description": "From the spa town of Brides-les-Bains the D 90 climbs through Les Allues to Méribel. Above the resort the cars stop: the last 7 km are a narrow paved bike path over the ski slopes, flat for a moment and then at 15-20 %, up to 2,304 m.",
+   "famous_for": "The Tour's hardest modern summit: a bike path of 20 % ramps, first raced in 2020",
+   "sources": [
+    "https://www.cols-cyclisme.com/vanoise/france/col-de-la-loze-depuis-brides-les-bains-via-meribel-c3612.htm",
+    "https://profils.cols-cyclisme.com/3612.svg",
+    "https://en.routedesgrandesalpes.com/grands-cols/col-de-la-loze",
+    "https://inrng.com/2019/10/roads-to-ride-col-de-la-loze",
+    "https://cyclingup.eu/english/France_Alps/Col_de_la_Loze-west.php"
+   ],
+   "notes": "Heights at every kilometre read from the text of the cols-cyclisme drawing: 589, 644, 724, 804, 886, 970, 1051, 1111, 1192, 1246, 1306, 1344, 1411, 1482, 1558, 1619, 1700, 1787, 1860, 1973, 2087, 2164, 2253, 2304 m. The Route des Grandes Alpes chart (from Moûtiers) and CyclingUp agree within a point on the stretches they share. The road's heights in IGN RGE ALTI are within 11 m of the drawing at every kilometre."
+  },
+  {
+   "id": "bola-del-mundo-navacerrada",
+   "name": "Bola del Mundo",
+   "side": "Navacerrada",
+   "country": "Spain",
+   "region": "Madrid",
+   "length_km": 12.3,
+   "start_elevation_m": 1201,
+   "summit_elevation_m": 2258,
+   "elevation_gain_m": 1057,
+   "total_ascent_m": 1057,
+   "avg_grade_pct": 8.6,
+   "max_grade_pct": 20,
+   "max_grade_note": "Steepest ramps printed on the altimetrias chart, about 11 km up",
+   "hairpins": null,
+   "km_grades": [
+    5.8,
+    6.8,
+    6.8,
+    7.0,
+    7.3,
+    8.9,
+    8.2,
+    7.5,
+    8.5,
+    10.6,
+    12.0,
+    12.8,
+    12.0
+   ],
+   "last_km_length_km": 0.3,
+   "source_segments": [
+    [
+     0,
+     0.71,
+     5.35
+    ],
+    [
+     0.71,
+     1.71,
+     6.9
+    ],
+    [
+     1.71,
+     2.71,
+     6.6
+    ],
+    [
+     2.71,
+     3.71,
+     7.2
+    ],
+    [
+     3.71,
+     4.71,
+     6.6
+    ],
+    [
+     4.71,
+     5.71,
+     9.0
+    ],
+    [
+     5.71,
+     6.71,
+     8.5
+    ],
+    [
+     6.71,
+     7.71,
+     7.4
+    ],
+    [
+     7.71,
+     8.71,
+     7.7
+    ],
+    [
+     8.71,
+     9.71,
+     10.3
+    ],
+    [
+     9.71,
+     10.71,
+     11.5
+    ],
+    [
+     10.71,
+     11.71,
+     13.1
+    ],
+    [
+     11.71,
+     12.3,
+     12.03
+    ]
+   ],
+   "description": "From Navacerrada the M-601 climbs through pine forest to the Puerto de Navacerrada. There the asphalt ends: a concrete track closed to cars goes on for 3.2 km at 12.5 %, with ramps up to 20 %, to the red and white masts of Bola del Mundo.",
+   "famous_for": "Vuelta summit finish in 2010, 2012 and 2025",
+   "sources": [
+    "https://www.altimetrias.net/aspbk/verPuerto.asp?id=380",
+    "https://www.altimetrias.net/Madrid/NavacerradaBola.gif",
+    "https://www.lavuelta.es/en/news/2025/bola-del-mundo-crowns-vingegaard/50917",
+    "https://www.cyclingstage.com/vuelta-2025-route/stage-20-spain-2025/",
+    "https://pjammcycling.com/climb/1199.Bola-del-Mundo-Collado-Villalba"
+   ],
+   "notes": "Heights read off the altimetrias chart at each kilometre from Collado Villalba (km 10 to 21: 1239, 1308, 1374, 1446, 1512, 1602, 1687, 1761, 1838, 1941, 2056, 2187 m; top 2258 m at km 21.59). The climb is its last 12.3 km, the length La Vuelta gives (12.3 km at 8.6 %); the start height 1201 m is read between km 9 (1186 m) and km 10. Spain's 5 m terrain model (MDT05) agrees within 3-9 m at every kilometre."
+  },
+  {
+   "id": "hautacam-ayros-arbouix",
+   "name": "Hautacam",
+   "side": "Ayros-Arbouix",
+   "country": "France",
+   "region": "Hautes-Pyrénées (Occitanie)",
+   "length_km": 13.6,
+   "start_elevation_m": 456,
+   "summit_elevation_m": 1520,
+   "elevation_gain_m": 1064,
+   "total_ascent_m": 1064,
+   "avg_grade_pct": 7.8,
+   "max_grade_pct": 11.3,
+   "max_grade_note": "Steepest published kilometre. Ramps inside it reach about 14 % over 50 m on IGN's LiDAR HD; PJAMM quotes 18.5 % for the steepest 100 yards",
+   "hairpins": null,
+   "km_grades": [
+    6.2,
+    8.6,
+    6.7,
+    6.8,
+    6.3,
+    5.8,
+    8.2,
+    10.3,
+    11.3,
+    6.8,
+    10.4,
+    7.2,
+    6.5,
+    7.9
+   ],
+   "last_km_length_km": 0.6,
+   "gain_check": {
+    "sum_of_km_grades_m": 1058,
+    "elevation_gain_m": 1064,
+    "diff_pct": -0.6,
+    "independent_references": [
+     "https://www.cols-cyclisme.com/pyrenees-centrales/france/station-d-hautacam-depuis-argeles-gazost-c58.htm"
+    ]
+   },
+   "source_segments": [
+    [
+     0,
+     1,
+     6.2
+    ],
+    [
+     1,
+     2,
+     8.6
+    ],
+    [
+     2,
+     3,
+     6.7
+    ],
+    [
+     3,
+     4,
+     6.8
+    ],
+    [
+     4,
+     5,
+     6.3
+    ],
+    [
+     5,
+     6,
+     5.8
+    ],
+    [
+     6,
+     7,
+     8.2
+    ],
+    [
+     7,
+     8,
+     10.3
+    ],
+    [
+     8,
+     9,
+     11.3
+    ],
+    [
+     9,
+     10,
+     6.8
+    ],
+    [
+     10,
+     11,
+     10.4
+    ],
+    [
+     11,
+     12,
+     7.2
+    ],
+    [
+     12,
+     13,
+     6.5
+    ],
+    [
+     13,
+     13.6,
+     7.9
+    ]
+   ],
+   "description": "A dead-end road from Ayros-Arbouix in the Argelès-Gazost valley to an old ski station, past Arbouix, Souin, Artalens and Saint-André. The gradient never settles: ramps of 14 % follow easy stretches and even a short dip at Artalens, and the hardest three kilometres come right after Saint-André.",
+   "famous_for": "Tour de France summit finish since 1994; won by Jonas Vingegaard in 2022 and Tadej Pogačar in 2025",
+   "sources": [
+    "https://www.cyclingstage.com/tour-de-france-2025-route/stage-12-tdf-2025/",
+    "https://cdn.cyclingstage.com/images/tour-de-france/2025/stage-12-hautacam.jpg",
+    "https://www.cols-cyclisme.com/pyrenees-centrales/france/station-d-hautacam-depuis-argeles-gazost-c58.htm",
+    "https://profils.cols-cyclisme.com/58.svg",
+    "https://pjammcycling.com/climb/1268.Hautacam",
+    "https://fr.wikipedia.org/wiki/Hautacam"
+   ],
+   "notes": "Kilometre gradients read off the official Tour de France 2025 climb chart (stage 12, 456 m to 1,520 m, printed 13.5 km at 7.8 %; the preview text gives 13.6 km, which the printed heights and 7.8 % need). Lined up against IGN's height model the chart fits best from the D 13 / D 100 junction in Couture (about 7 m rms at the kilometres). PJAMM gives 13.6 km and 1,080 m; cols-cyclisme starts in Argelès-Gazost (14.2 km, 1,096 m)."
+  },
+  {
+   "id": "monte-grappa-semonzo",
+   "name": "Monte Grappa",
+   "side": "Semonzo del Grappa",
+   "country": "Italy",
+   "region": "Veneto (Treviso, Vicenza; Venetian Prealps)",
+   "length_km": 18.1,
+   "start_elevation_m": 215,
+   "summit_elevation_m": 1675,
+   "elevation_gain_m": 1460,
+   "total_ascent_m": 1473,
+   "avg_grade_pct": 8.1,
+   "max_grade_pct": 11.6,
+   "max_grade_note": "steepest profile segment (km 12-13); 14 to 17 % is quoted for single ramps",
+   "hairpins": 28,
+   "km_grades": [
+    8.2,
+    8.2,
+    8.2,
+    8.9,
+    8.0,
+    8.8,
+    9.1,
+    8.0,
+    10.3,
+    3.5,
+    4.0,
+    10.6,
+    11.6,
+    4.9,
+    7.4,
+    9.5,
+    7.4,
+    8.6
+   ],
+   "last_km_length_km": 1.1,
+   "gain_check": {
+    "sum_of_km_grades_m": 1461,
+    "elevation_gain_m": 1460,
+    "diff_pct": 0.1,
+    "independent_references": [
+     "https://pjammcycling.com/climb/46.Monte%20Grappa%20Semonzo",
+     "https://biciveneto.it/monte-grappa/monte-grappa-routes.html"
+    ]
+   },
+   "source_segments": [
+    [
+     0,
+     1,
+     8.2
+    ],
+    [
+     1,
+     2,
+     8.2
+    ],
+    [
+     2,
+     3,
+     8.2
+    ],
+    [
+     3,
+     4,
+     8.9
+    ],
+    [
+     4,
+     5,
+     8.0
+    ],
+    [
+     5,
+     6,
+     8.8
+    ],
+    [
+     6,
+     7,
+     9.1
+    ],
+    [
+     7,
+     8,
+     8.0
+    ],
+    [
+     8,
+     9.2,
+     10.3
+    ],
+    [
+     9.2,
+     9.4,
+     2.0
+    ],
+    [
+     9.4,
+     9.7,
+     -1.7
+    ],
+    [
+     9.7,
+     10.2,
+     5.2
+    ],
+    [
+     10.2,
+     10.7,
+     1.8
+    ],
+    [
+     10.7,
+     11,
+     7.0
+    ],
+    [
+     11,
+     12,
+     10.6
+    ],
+    [
+     12,
+     13,
+     11.6
+    ],
+    [
+     13,
+     13.4,
+     11.0
+    ],
+    [
+     13.4,
+     13.7,
+     3.7
+    ],
+    [
+     13.7,
+     14.1,
+     -2.0
+    ],
+    [
+     14.1,
+     14.3,
+     4.0
+    ],
+    [
+     14.3,
+     14.9,
+     9.8
+    ],
+    [
+     14.9,
+     15.2,
+     9.0
+    ],
+    [
+     15.2,
+     16,
+     9.6
+    ],
+    [
+     16,
+     17,
+     7.4
+    ],
+    [
+     17,
+     18.1,
+     8.6
+    ]
+   ],
+   "description": "Twenty tight hairpins out of Semonzo above the plain, a flat shelf with a short tunnel to Campo Croce, then the hard part past Baita Camol and across open pastures to the war memorial on the summit.",
+   "famous_for": "Ridden twice on the penultimate day of the 2024 Giro d'Italia",
+   "sources": [
+    "https://www.cols-cyclisme.com/dolomites/italie/monte-grappa-depuis-semonzo-del-grappa-c3860.htm",
+    "https://profils.cols-cyclisme.com/3860.svg",
+    "https://pjammcycling.com/climb/46.Monte%20Grappa%20Semonzo",
+    "https://climbfinder.com/en/climbs/monte-grappa-semonzo"
+   ],
+   "notes": "Read from the profile drawing (SVG, 2026-12-24): break points from its polygons (77.35 px per km), heights and grades as printed; they agree. The drawing starts at 215 m where Strada Generale Giardino begins and ends at 1,675 m at the SP 149 junction, 0.8 km and about 55 m below Rifugio Bassano, though its page header names the 1,745 m summit. The region's 5 m LiDAR model agrees at both ends (210 m and 1,675 m) and within 16 m between them. Road above and below the drawing: from that model. 28 numbered hairpins: cols-cyclisme and PJAMM; Climbfinder's search summary counts 25."
+  },
+  {
+   "id": "furka-oberwald",
+   "name": "Furkapass",
+   "side": "Oberwald",
+   "country": "Switzerland",
+   "region": "Valais",
+   "length_km": 17,
+   "start_elevation_m": 1368,
+   "summit_elevation_m": 2431,
+   "elevation_gain_m": 1063,
+   "total_ascent_m": 1063,
+   "avg_grade_pct": 6.3,
+   "max_grade_pct": 8.9,
+   "max_grade_note": "cols-cyclisme chart (steepest kilometre)",
+   "hairpins": null,
+   "km_grades": [
+    6.3,
+    6.7,
+    6.2,
+    4.0,
+    8.9,
+    5.8,
+    6.0,
+    7.0,
+    6.3,
+    7.0,
+    5.2,
+    6.3,
+    8.6,
+    8.0,
+    8.1,
+    5.1,
+    0.8
+   ],
+   "last_km_length_km": 1,
+   "gain_check": {
+    "sum_of_km_grades_m": 1063,
+    "elevation_gain_m": 1063,
+    "diff_pct": 0,
+    "independent_references": []
+   },
+   "source_segments": [
+    [
+     0,
+     1,
+     6.3
+    ],
+    [
+     1,
+     2,
+     6.7
+    ],
+    [
+     2,
+     3,
+     6.2
+    ],
+    [
+     3,
+     4,
+     4.0
+    ],
+    [
+     4,
+     5,
+     8.9
+    ],
+    [
+     5,
+     6,
+     5.8
+    ],
+    [
+     6,
+     7,
+     6.0
+    ],
+    [
+     7,
+     8,
+     7.0
+    ],
+    [
+     8,
+     9,
+     6.3
+    ],
+    [
+     9,
+     10,
+     7.0
+    ],
+    [
+     10,
+     11,
+     5.2
+    ],
+    [
+     11,
+     12,
+     6.3
+    ],
+    [
+     12,
+     13,
+     8.6
+    ],
+    [
+     13,
+     14,
+     8.0
+    ],
+    [
+     14,
+     15,
+     8.1
+    ],
+    [
+     15,
+     16,
+     5.1
+    ],
+    [
+     16,
+     17,
+     0.8
+    ]
+   ],
+   "description": "From Oberwald the road follows the young Rhône up a wooded gorge to Gletsch, where the Grimsel road turns off, then climbs in long hairpins to the Hotel Belvédère beside the Rhône Glacier and on across open slopes to the 2,429 m pass.",
+   "famous_for": "Hotel Belvédère in its hairpin beside the Rhône Glacier; the car chase of Goldfinger (1964)",
+   "sources": [
+    "https://www.cols-cyclisme.com/saint-gothard/suisse/furkapass-depuis-oberwald-c469.htm",
+    "https://profils.cols-cyclisme.com/469.gif"
+   ],
+   "notes": "Read from the profile image (one elevation per km). The game does not ride this chart: its heights are up to 43 m off swisstopo's 0.5 m survey of the same road (Gletsch 1,747 m on the chart, about 1,760 m surveyed; kilometre 5 1,689 m against 1,646 m), so the road takes the survey (docs/REAL_ROADS.md, Furkapass)."
+  },
+  {
+   "id": "los-machucos-bustablado",
+   "name": "Los Machucos",
+   "side": "Bustablado",
+   "country": "Spain",
+   "region": "Cantabria",
+   "length_km": 8.87,
+   "start_elevation_m": 229,
+   "summit_elevation_m": 917,
+   "elevation_gain_m": 688,
+   "total_ascent_m": 768,
+   "avg_grade_pct": 7.8,
+   "max_grade_pct": 28,
+   "max_grade_note": "The road sign on the climb says 28 %; the altimetrias chart prints 27 % as its steepest ramp",
+   "hairpins": null,
+   "km_grades": [
+    7.1,
+    12.5,
+    7.8,
+    8.9,
+    11.9,
+    11.3,
+    5.6,
+    -3.0,
+    7.7
+   ],
+   "last_km_length_km": 0.87,
+   "source_segments": [
+    [
+     0,
+     1,
+     7.1
+    ],
+    [
+     1,
+     2,
+     12.5
+    ],
+    [
+     2,
+     3,
+     7.8
+    ],
+    [
+     3,
+     4,
+     8.9
+    ],
+    [
+     4,
+     5,
+     11.9
+    ],
+    [
+     5,
+     6,
+     11.3
+    ],
+    [
+     6,
+     7,
+     5.6
+    ],
+    [
+     7,
+     8,
+     -3.0
+    ],
+    [
+     8,
+     8.87,
+     7.7
+    ]
+   ],
+   "description": "From Bustablado a narrow farm lane drops to the river, then climbs straight up through meadows and a beech wood on ramps of up to 28 %, some of them grooved concrete. The timed climb is 7.3 km, from the first steep ramp in the village to the monument to the Pasiega cow, where the pro race finishes; the road goes on over a dip to the Collado de la Espina at 917 m.",
+   "famous_for": "Vuelta summit finish in 2017 and 2019",
+   "sources": [
+    "https://www.altimetrias.net/aspbk/verPuerto.asp?id=663",
+    "https://www.altimetrias.net/Cantabria/CollaoEspina1.gif",
+    "https://rutasenbici.net/puerto/los-machucos/",
+    "https://www.cuandosalir.es/puertos/los-machucos/desde-bustablado",
+    "https://pjammcycling.com/climb/1800.Alto-de-los-Machucos",
+    "https://cyclingweekly.com/news/racing/vuelta-a-espana/everything-need-know-los-machucos-monster-summit-finish-vuelta-espana-stage-13-436765"
+   ],
+   "notes": "Heights read off the altimetrias chart at each kilometre: 229, 300, 425, 503, 592, 711, 824, 880, 850, 917 m. Spain's 5 m survey (MDT05) along the OpenStreetMap road gives 917 m at 8.87 km and is within 10 m at every kilometre. total_ascent from cuandosalir.es (768 m up, 101 m down)."
+  },
+  {
+   "id": "fedaia-caprile",
+   "name": "Passo Fedaia",
+   "side": "Caprile",
+   "country": "Italy",
+   "region": "Veneto (Belluno, Dolomites)",
+   "length_km": 14,
+   "start_elevation_m": 1002,
+   "summit_elevation_m": 2057,
+   "elevation_gain_m": 1055,
+   "total_ascent_m": 1055,
+   "avg_grade_pct": 7.5,
+   "max_grade_pct": 13.2,
+   "max_grade_note": "steepest 500 m section in the source profile (1,731 to 1,797 m); its steepest short ramp is marked 15 %, and up to 18 % is widely quoted (https://road.cc/content/news/148296-video-mike-cotty-back-dolomites-passo-fedaia)",
+   "hairpins": null,
+   "km_grades": [
+    3.8,
+    8.6,
+    4.5,
+    3.7,
+    2.7,
+    6.6,
+    8,
+    4.9,
+    7.1,
+    11.3,
+    11.7,
+    11.1,
+    10.6,
+    10.9
+   ],
+   "last_km_length_km": 1,
+   "gain_check": {
+    "sum_of_km_grades_m": 1055,
+    "elevation_gain_m": 1055,
+    "diff_pct": 0,
+    "independent_references": [
+     {
+      "source": "salite.ch list",
+      "length_km": 14.1,
+      "gain_m": 1059,
+      "avg_pct": 7.5
+     },
+     {
+      "source": "CyclingUp",
+      "length_km": 14,
+      "gain_m": 1064,
+      "avg_pct": 7.5
+     },
+     {
+      "source": "road.cc",
+      "length_km": 14.1,
+      "gain_m": 1031,
+      "avg_pct": 7.5,
+      "max_pct": 18
+     }
+    ]
+   },
+   "source_segments": [
+    [
+     0,
+     0.5,
+     1.4
+    ],
+    [
+     0.5,
+     1,
+     6.2
+    ],
+    [
+     1,
+     1.5,
+     8.4
+    ],
+    [
+     1.5,
+     2,
+     8.8
+    ],
+    [
+     2,
+     2.5,
+     4.8
+    ],
+    [
+     2.5,
+     3,
+     4.2
+    ],
+    [
+     3,
+     3.5,
+     5.8
+    ],
+    [
+     3.5,
+     4,
+     1.6
+    ],
+    [
+     4,
+     4.5,
+     2
+    ],
+    [
+     4.5,
+     5,
+     3.4
+    ],
+    [
+     5,
+     5.5,
+     4.6
+    ],
+    [
+     5.5,
+     6,
+     8.6
+    ],
+    [
+     6,
+     6.5,
+     8.4
+    ],
+    [
+     6.5,
+     7,
+     7.6
+    ],
+    [
+     7,
+     7.5,
+     6
+    ],
+    [
+     7.5,
+     8,
+     3.8
+    ],
+    [
+     8,
+     8.5,
+     4.2
+    ],
+    [
+     8.5,
+     9,
+     10
+    ],
+    [
+     9,
+     9.5,
+     11.2
+    ],
+    [
+     9.5,
+     10,
+     11.4
+    ],
+    [
+     10,
+     10.5,
+     11.2
+    ],
+    [
+     10.5,
+     11,
+     12.2
+    ],
+    [
+     11,
+     11.5,
+     13.2
+    ],
+    [
+     11.5,
+     12,
+     9
+    ],
+    [
+     12,
+     12.5,
+     10.8
+    ],
+    [
+     12.5,
+     13,
+     10.4
+    ],
+    [
+     13,
+     13.5,
+     11.4
+    ],
+    [
+     13.5,
+     14,
+     10.4
+    ]
+   ],
+   "description": "From Caprile the road follows the Pettorina up through Rocca Pietore and past Sottoguda, crosses the stream straight into a tunnel beside the gorge and comes out at Malga Ciapela. Then it turns right and hardly bends for 3 km at 11-13 %, under the Marmolada, and a last run of hairpins climbs to the pass at 2,057 m, beside Lago di Fedaia.",
+   "famous_for": "The long straight wall above Malga Ciapela, a decider at the Giro",
+   "sources": [
+    "https://www.cyclingcols.com/col/fedaia",
+    "https://cyclingcols.b-cdn.net/profiles/FedaiaE.gif",
+    "https://www.salite.ch/004803.asp",
+    "https://cyclingup.eu/english/Italy_Alps/Passo_Fedaia-east.php"
+   ],
+   "notes": "Heights every 500 m read off the CyclingCols chart (1,002 m at the SR203/SP563 junction in Caprile to 2,057 m). Checked against the Veneto 5 m LiDAR survey along the OpenStreetMap road: with the summit at the short tunnel by Rifugio Fedaia (14.03 km) the two agree within a few metres nearly everywhere. The salite.ch drawing (004803.gif) runs to 15 km and 1,010 m at the start, against 14.1 km and 998 m in its own list, so it is not used."
   }
  ],
  "stages": [

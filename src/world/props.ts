@@ -256,6 +256,43 @@ export function bench(): Prepared {
   });
 }
 
+/** Playground swings: two A-frames, a beam along z and two seats on chains. */
+export function swings(): Prepared {
+  return once('swings', () => {
+    const steel = 0x3f6fa3;
+    const parts: Model = [{ geom: paint(box(-0.05, 0.05, 2.36, 2.46, -1.8, 1.8), steel, { crease: 0 }), mat: 'metal' }];
+    const leg = Math.atan(0.9 / 2.4);
+    for (const z of [-1.8, 1.8]) {
+      for (const k of [-1, 1]) {
+        const g = box(-0.045, 0.045, -2.7, 0, -0.045, 0.045).rotateZ(k * leg).translate(0, 2.42, z);
+        parts.push({ geom: paint(g, steel, { crease: 0 }), mat: 'metal' });
+      }
+    }
+    for (const z of [-0.8, 0.8]) {
+      for (const e of [-0.24, 0.24]) parts.push({ geom: paint(box(-0.012, 0.012, 0.5, 2.38, z + e - 0.012, z + e + 0.012), 0x8d9094, { crease: 0 }), mat: 'metal' });
+      parts.push({ geom: paint(box(-0.13, 0.13, 0.46, 0.51, z - 0.27, z + 0.27), 0x2b2c2f, { crease: 0 }), mat: 'rough' });
+    }
+    return parts;
+  });
+}
+
+/** A small wooden playground tower with a roof and a slide toward +x. */
+export function climbingFrame(): Prepared {
+  return once('climbingframe', () => {
+    const wood = 0x9a6b3f;
+    const parts: Model = [];
+    for (const x of [-0.7, 0.7]) for (const z of [-0.7, 0.7]) parts.push({ geom: paint(box(x - 0.06, x + 0.06, -0.3, 2.5, z - 0.06, z + 0.06), wood, { crease: 0 }), mat: 'rough' });
+    parts.push({ geom: paint(box(-0.8, 0.8, 1.1, 1.2, -0.8, 0.8), wood, { crease: 0 }), mat: 'rough' });
+    for (const z of [-0.74, 0.74]) parts.push({ geom: paint(box(-0.7, 0.7, 1.55, 1.65, z - 0.03, z + 0.03), wood, { crease: 0 }), mat: 'rough' });
+    parts.push({ geom: paint(new THREE.ConeGeometry(1.35, 0.8, 4).rotateY(Math.PI / 4).translate(0, 2.85, 0), 0xb5452f, { crease: 0 }), mat: 'rough' });
+    const slope = Math.atan2(1.05, 2);
+    parts.push({ geom: paint(box(0, 2.3, -0.04, 0.02, -0.3, 0.3).rotateZ(-slope).translate(0.75, 1.18, 0), 0xd9b23a, { crease: 0 }), mat: 'gloss' });
+    for (const z of [-0.33, 0.33]) parts.push({ geom: paint(box(0, 2.3, -0.04, 0.16, z - 0.03, z + 0.03).rotateZ(-slope).translate(0.75, 1.18, 0), 0xd9b23a, { crease: 0 }), mat: 'gloss' });
+    for (let i = 0; i < 4; i++) parts.push({ geom: paint(box(-0.9, -0.84, 0.15 + i * 0.28, 0.2 + i * 0.28, -0.5, 0.5), wood, { crease: 0 }), mat: 'rough' });
+    return parts;
+  });
+}
+
 /** Garden or street tree, variant 0..3. Moor gardens use the grassland olive. */
 export function gardenTree(variant: number, moor = false): Prepared {
   return once(moor ? `tree-moor${variant}` : `tree${variant}`, () => {

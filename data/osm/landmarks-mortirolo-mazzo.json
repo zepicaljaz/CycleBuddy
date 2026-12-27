@@ -1,0 +1,55 @@
+{
+ "query": "[out:json][timeout:60];(nwr[\"tourism\"~\"^(alpine_hut|wilderness_hut)$\"](46.24308,10.25081,46.26622,10.30198);nwr[\"building\"=\"hut\"][\"name\"](46.24308,10.25081,46.26622,10.30198);nwr[\"amenity\"=\"restaurant\"](46.24308,10.25081,46.26622,10.30198);nwr[\"historic\"~\"^(wayside_shrine|wayside_cross)$\"](46.24308,10.25081,46.26622,10.30198);nwr[\"name\"~\"Ruska kapelica\"](46.24308,10.25081,46.26622,10.30198););out tags geom;",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-22T15:38:49Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "way",
+   "id": 236673395,
+   "bounds": {
+    "minlat": 46.2476714,
+    "minlon": 10.2954569,
+    "maxlat": 46.248003,
+    "maxlon": 10.2956224
+   },
+   "geometry": [
+    {
+     "lat": 46.248003,
+     "lon": 10.2954885
+    },
+    {
+     "lat": 46.2476776,
+     "lon": 10.2954569
+    },
+    {
+     "lat": 46.2476714,
+     "lon": 10.2955908
+    },
+    {
+     "lat": 46.2479968,
+     "lon": 10.2956224
+    },
+    {
+     "lat": 46.248003,
+     "lon": 10.2954885
+    }
+   ],
+   "tags": {
+    "bar": "yes",
+    "building": "hut",
+    "cuisine": "regional",
+    "ele": "1785",
+    "email": "paolinomelotti@alice.it",
+    "indoor_seating": "yes",
+    "internet_access": "wlan",
+    "name": "Rifugio Antonioli",
+    "outdoor_seating": "terrace",
+    "phone": "+39 3294547123",
+    "tourism": "alpine_hut",
+    "wheelchair": "no"
+   }
+  }
+ ]
+}

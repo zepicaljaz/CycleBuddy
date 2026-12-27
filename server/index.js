@@ -70,6 +70,7 @@ async function connectMongo() {
     await db.collection('sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
     await db.collection('rides').createIndex({ userId: 1, rideId: 1 }, { unique: true });
     await db.collection('rides').createIndex({ userId: 1, 'summary.startedAt': -1 });
+    await db.collection('newsletter').createIndex({ email: 1 }, { unique: true });
     accountMessage = '';
     console.log(`MongoDB: connected (${dbName})`);
   } catch (err) {
@@ -87,10 +88,19 @@ async function connectMongo() {
 const AUTH_WINDOW_MS = 15 * 60 * 1000;
 const authByIp = createRateLimiter({ limit: 30, windowMs: AUTH_WINDOW_MS });
 const authByEmail = createRateLimiter({ limit: 10, windowMs: AUTH_WINDOW_MS });
+// Weekly email sign-ups: 10 per IP every 15 minutes.
+const newsByIp = createRateLimiter({ limit: 10, windowMs: AUTH_WINDOW_MS });
 setInterval(() => {
   authByIp.prune();
   authByEmail.prune();
+  newsByIp.prune();
 }, 60_000).unref();
+
+/**
+ * Which wording a newsletter sign-up agreed to (the homepage's #newsletter form). Change it when
+ * that wording changes, so each address keeps the promise it signed up under.
+ */
+const NEWSLETTER_CONSENT = 'weekly-email-2026-12-21';
 
 /** The client address. Behind a reverse proxy, set TRUST_PROXY=1 to use X-Forwarded-For. */
 function clientIp(req) {
@@ -243,6 +253,35 @@ async function handleApi(req, res, url) {
     const user = { ...doc, _id: inserted.insertedId };
     await createSession(res, user._id);
     return send(res, 200, { user: publicUser(user) });
+  }
+
+  // The weekly email: an address and when it was given, nothing else (no IP, no name). Answers the
+  // same for a new and a known address, so the form does not tell which addresses are on the list.
+  // `confirmed` stays false until the email service sends the confirmation (double opt-in).
+  if (url.pathname === '/api/newsletter' && req.method === 'POST') {
+    const body = await readBody(req, 2_000);
+    const email = cleanEmail(body.email);
+    if (!newsByIp.hit(clientIp(req))) {
+      res.setHeader('Retry-After', String(AUTH_WINDOW_MS / 1000));
+      return send(res, 429, { error: 'Too many sign-ups from here. Please wait 15 minutes and try again.' });
+    }
+    if (!validEmail(email)) return send(res, 400, { error: 'Enter a valid email address.' });
+    const now = new Date();
+    try {
+      await db.collection('newsletter').updateOne(
+        { email },
+        {
+          $setOnInsert: { email, createdAt: now, confirmed: false, unsubscribeToken: randomBytes(24).toString('hex') },
+          $set: { status: 'subscribed', subscribedAt: now, consent: NEWSLETTER_CONSENT },
+          $unset: { unsubscribedAt: '' },
+        },
+        { upsert: true },
+      );
+    } catch (err) {
+      // Two sign-ups of one address at once: the other one wrote it.
+      if (!(err && typeof err === 'object' && 'code' in err && err.code === 11000)) throw err;
+    }
+    return send(res, 200, { ok: true });
   }
 
   if (url.pathname === '/api/auth/signin' && req.method === 'POST') {

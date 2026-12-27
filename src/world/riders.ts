@@ -1,8 +1,11 @@
 import * as THREE from 'three';
-import { InstancedModel, markRange, prepare } from './batch';
+import { InstancedModel, markRange, prepare, type Prepared } from './batch';
 import { BB, BRANDS, brandAtlas, brandSpec, buildBike, crankModel, CRANK, decalColor, FRONT_AXLE, REAR_AXLE, type BikeBrand } from './bikes';
-import { ANKLE, buildBody, FOOT_Z, HIP, LEG_Z, SHIN, THIGH } from './riderBody';
+import { kitLayer, kitMaterials, kitVersion, wearKits } from './kitTextures';
+import { buildBody, FOOT_Z, HIP, LEG_Z, SHIN, THIGH } from './riderBody';
+import { buildKitJersey, buildKitShorts } from './riderCloth';
 import { buildHips, hipMaterials, HipPose, THIGH_REST } from './riderHips';
+import { ankleAt, BoneRows, commitBones, MAX_STANDING, skinned, standLean, standMaterials, StandPose, standToes, writeBones } from './riderStand';
 
 export interface RiderColors {
   jersey: string;
@@ -13,11 +16,15 @@ export interface RiderColors {
   wheels: string;
   shoes: string;
   skin: string;
-  /** Mountains jersey dots. Absent on every other kit. */
+  /** Drawn kit (a team id, a leader's jersey, or one of the player's own in game/playerKits.ts) over jersey, stripe and shorts. Those stay as the colours until it has loaded. */
+  kit?: string;
+  /** Mountains jersey dots, for the plain jersey. Absent on every other kit. */
   polka?: string;
+  /** The brand's name on the frame. Unset: a colour that reads on the frame. */
+  frameText?: string;
   /** Frame brand. Cosmetic only. */
   bike: BikeBrand;
-  /** Wheel brand. Cosmetic only, and bought separately from the frame. Defaults to the frame. */
+  /** Wheel brand. Cosmetic only, chosen apart from the frame. Defaults to the frame. */
   wheelBrand?: BikeBrand;
 }
 
@@ -48,6 +55,8 @@ export interface RiderPose {
   wheel: number;
   /** 0..1 how much the rider is standing / rocking (climbing efforts). */
   effort: number;
+  /** 0 in the saddle .. 1 out of it, dancing on the pedals (riderStand.ts). Ramp it over about half a second. */
+  stand?: number;
   visible: boolean;
   /** First person: draw the bike and hide the body, so the bars stay in frame. */
   cockpit?: boolean;
@@ -71,6 +80,8 @@ const MID = 70;
 interface Look {
   brand: number;
   wheel: number;
+  /** Wears a drawn kit; its layer is in `tint.kit`. */
+  kit: boolean;
   tint: Record<string, THREE.Color>;
   decal: THREE.Color;
 }
@@ -79,7 +90,9 @@ function lookFor(rc: RiderColors): Look {
   const spec = brandSpec(rc.bike);
   const wheels = brandSpec(rc.wheelBrand ?? rc.bike);
   const c = (hex: string) => new THREE.Color(hex);
+  const layer = kitLayer(rc.kit);
   return {
+    kit: layer >= 0,
     brand: Math.max(0, BRANDS.indexOf(spec)),
     wheel: Math.max(0, BRANDS.indexOf(wheels)),
     tint: {
@@ -94,8 +107,9 @@ function lookFor(rc: RiderColors): Look {
       wheels: c(rc.wheels),
       bottle: c(rc.jersey),
       crank: c(spec.crank),
+      kit: new THREE.Color(Math.max(0, layer), 0, 0),
     },
-    decal: c(decalColor(rc.frame, rc.jerseyAccent)),
+    decal: c(rc.frameText ?? decalColor(rc.frame, rc.jerseyAccent)),
   };
 }
 
@@ -149,6 +163,26 @@ class HipLayer extends Layer {
   }
 }
 
+/** Part of the upper body of riders out of the saddle: each follows its own row of bones. */
+class StandLayer extends Layer {
+  private readonly rows: BoneRows;
+
+  constructor(model: InstancedModel) {
+    super(model);
+    this.rows = new BoneRows(model);
+  }
+
+  putStanding(rider: number, m: THREE.Matrix4, look: Look, row: number): void {
+    this.rows.set(this.n, row);
+    this.put(rider, m, look);
+  }
+
+  finish(): void {
+    this.rows.commit(this.n);
+    super.finish();
+  }
+}
+
 /** Down-tube logos for one brand, coloured per rider. */
 class DecalLayer {
   n = 0;
@@ -193,18 +227,36 @@ class DecalLayer {
 }
 
 interface LodSet {
+  /** All of the upper body but the jersey. */
   body: Layer;
+  /** Plain jersey and shorts, and the drawn team kits. A rider wears one or the other. */
+  jersey: Layer;
+  shorts: HipLayer;
+  kitJersey: Layer;
+  kitShorts: HipLayer;
   /** Red circles, only for the mountains jersey. */
   polka: Layer;
-  /** Shorts and thighs to the knee. */
-  hips: HipLayer;
+  /** The same upper body for riders out of the saddle. */
+  standing: { body: StandLayer; jersey: StandLayer; kitJersey: StandLayer; polka: StandLayer };
+  /** Bare thighs to the knee. */
+  thighs: HipLayer;
   shin: Layer;
   foot: Layer;
   crank: Layer;
   /** Per brand. */
   frame: Layer[];
   wheel: Layer[];
+  /** Every layer above. */
+  all: Layer[];
 }
+
+/**
+ * One frame is not enough: the shadow pass of a world's first frame runs before three.js has counted the
+ * lights, and compiles its shaders again on the next. A weak computer draws shadows every other frame.
+ */
+const WARM_FRAMES = 4;
+/** Shrinks a model to nothing. */
+const NOWHERE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /**
  * All riders (AI + player). Each brand and level of detail is a set of InstancedMeshes,
@@ -216,6 +268,7 @@ export class RiderRenderer {
   private decals: DecalLayer[] = [];
   private looks: Look[] = [];
   private colors: RiderColors[] = [];
+  private kitsSeen = 0;
   private readonly capacity: number;
   private marker: THREE.Mesh;
   private teamRings: THREE.Mesh[] = [];
@@ -240,21 +293,33 @@ export class RiderRenderer {
       const body = buildBody(detail);
       const near = detail === 0;
       const cap = near ? Math.min(capacity, NEAR_MAX) : capacity;
-      const layer = (model: Parameters<typeof prepare>[0], n = cap) => {
+      const kits = kitMaterials();
+      type Surfaces = ReturnType<typeof hipMaterials>['surfaces'];
+      const instanced = (model: Parameters<typeof prepare>[0] | Prepared, n: number, materials?: Surfaces) => {
         // Sun shadows are too coarse for a person; they only show as blotches on the body.
-        const im = new InstancedModel(prepare(model), n, { shadows: true, receive: false });
+        const im = new InstancedModel(model, n, { shadows: true, receive: false, materials });
         this.group.add(im.group);
-        return new Layer(im);
+        return im;
       };
-      const hipLayer = (d: 0 | 1 | 2, n: number) => {
-        const im = new InstancedModel(prepare(buildHips(d)), n, { shadows: true, receive: false, materials: hipMaterials().surfaces });
-        this.group.add(im.group);
-        return new HipLayer(im);
-      };
-      const set: LodSet = {
-        body: layer(body.body),
-        polka: layer(body.polka),
-        hips: hipLayer(detail, cap),
+      const layer = (model: Parameters<typeof prepare>[0] | Prepared, n = cap, materials?: Surfaces) => new Layer(instanced(model, n, materials));
+      const hipLayer = (model: Parameters<typeof prepare>[0], materials = hipMaterials().surfaces) => new HipLayer(instanced(model, cap, materials));
+      const standLayer = (model: Prepared, materials = standMaterials().surfaces) => new StandLayer(instanced(skinned(model, detail), cap, materials));
+      const hips = buildHips(detail);
+      const upper = { body: prepare(body.body), jersey: prepare(body.jersey), kitJersey: prepare(buildKitJersey(detail)), polka: prepare(body.polka) };
+      const set: Omit<LodSet, 'all'> = {
+        body: layer(upper.body),
+        jersey: layer(upper.jersey),
+        shorts: hipLayer(hips.shorts),
+        kitJersey: layer(upper.kitJersey, cap, { cloth: kits.jersey }),
+        kitShorts: hipLayer(buildKitShorts(detail), { cloth: kits.shorts }),
+        polka: layer(upper.polka),
+        standing: {
+          body: standLayer(upper.body),
+          jersey: standLayer(upper.jersey),
+          kitJersey: standLayer(upper.kitJersey, { cloth: kits.standing }),
+          polka: standLayer(upper.polka),
+        },
+        thighs: hipLayer(hips.thighs),
         shin: layer(body.shin, cap * 2),
         foot: layer(body.foot, cap * 2),
         crank: layer(crankModel(detail)),
@@ -271,7 +336,7 @@ export class RiderRenderer {
           this.group.add(d.mesh);
         }
       });
-      this.lods.push(set);
+      this.lods.push({ ...set, all: [set.body, set.jersey, set.shorts, set.kitJersey, set.kitShorts, set.polka, ...Object.values(set.standing), set.thighs, set.shin, set.foot, set.crank, ...set.frame, ...set.wheel] });
     }
 
     const ringGeom = new THREE.TorusGeometry(0.95, 0.07, 8, 40);
@@ -337,10 +402,14 @@ export class RiderRenderer {
   setColors(list: RiderColors[]): void {
     this.colors = list.slice(0, this.capacity);
     this.count = this.colors.length;
+    wearKits(this.colors.map((c) => c.kit));
+    this.dress();
+  }
+
+  private dress(): void {
+    this.kitsSeen = kitVersion();
     this.looks = this.colors.map(lookFor);
-    for (const set of this.lods) {
-      for (const l of [set.body, set.polka, set.hips, set.shin, set.foot, set.crank, ...set.frame, ...set.wheel]) l.invalidate();
-    }
+    for (const set of this.lods) for (const l of set.all) l.invalidate();
     for (const d of this.decals) d.invalidate();
   }
 
@@ -348,6 +417,17 @@ export class RiderRenderer {
     if (index >= this.colors.length) return;
     this.colors[index] = rc;
     this.setColors(this.colors);
+  }
+
+  private toWarm = WARM_FRAMES;
+
+  /**
+   * Perf: nobody stands when a ride starts, so the first attack would compile the standing shaders in the
+   * middle of the race and stutter. The first frames draw each of them once, shrunk to nothing.
+   */
+  private warmStanding(): void {
+    this.toWarm--;
+    for (const layer of Object.values(this.lods[0].standing)) layer.putStanding(0, NOWHERE, this.looks[0], 0);
   }
 
   private base = new THREE.Matrix4();
@@ -364,9 +444,13 @@ export class RiderRenderer {
   private thighDir = new THREE.Vector3();
   /** Each thigh's turn from its rest direction, [left, right]. */
   private thighTurn = [new THREE.Quaternion(), new THREE.Quaternion()];
+  private standing = new StandPose();
+  /** The hips' own frame: the bike's, or moved with the pelvis of a rider out of the saddle. */
+  private hipBase = new THREE.Matrix4();
 
   /** @param eye camera position, for picking the level of detail */
   update(poses: RiderPose[], eye?: THREE.Vector3): void {
+    if (this.kitsSeen !== kitVersion()) this.dress();
     const n = Math.min(poses.length, this.count);
     this.marker.visible = false;
     for (const ring of this.teamRings) ring.visible = false;
@@ -375,6 +459,7 @@ export class RiderRenderer {
     let jerseyRing = 0;
     const jerseyColor: Record<string, number> = { yellow: 0xffe100, green: 0x128a3e, polka: 0xf4f4f4, pink: 0xf4a3c7, red: 0xe10600 };
     let nearCount = 0;
+    let rows = 0;
     for (let i = 0; i < n; i++) {
       const p = poses[i];
       if (!p.visible) continue;
@@ -396,7 +481,10 @@ export class RiderRenderer {
       const pitch = Math.atan(p.grade);
       const cockpit = p.cockpit === true;
       // A small rock with each pedal stroke. The first-person bike stays level under the camera.
-      const sway = cockpit ? 0 : Math.sin(p.crank) * (0.008 + p.effort * 0.018);
+      const stand = cockpit || rows >= MAX_STANDING ? 0 : (p.stand ?? 0);
+      const up = stand > 0 ? this.standing : null;
+      const rock = standLean(stand, p.crank);
+      const sway = cockpit ? 0 : Math.sin(p.crank) * (0.008 + p.effort * 0.018) * (1 - Math.min(1, stand)) + rock;
       this.euler.set(sway, yaw, pitch, 'YZX');
       this.quat.setFromEuler(this.euler);
       this.pos.set(p.x, p.y, p.z);
@@ -410,9 +498,16 @@ export class RiderRenderer {
         this.euler.set(0, yaw, pitch, 'YZX');
         mesh.quaternion.setFromEuler(this.euler);
       }
-      if (!cockpit) {
+      if (up) {
+        const row = rows++;
+        writeBones(row, up.solve(stand, p.crank, rock));
+        set.standing.body.putStanding(i, this.base, look, row);
+        (look.kit ? set.standing.kitJersey : set.standing.jersey).putStanding(i, this.base, look, row);
+        if (this.colors[i].polka) set.standing.polka.putStanding(i, this.base, look, row);
+      } else if (!cockpit) {
         set.body.put(i, this.base, look);
-        if (this.colors[i].polka) set.polka.put(i, this.base, look);
+        (look.kit ? set.kitJersey : set.jersey).put(i, this.base, look);
+        if (this.colors[i].polka && !look.kit) set.polka.put(i, this.base, look);
       }
       set.frame[look.brand].put(i, this.base, look);
       if (lod === 0) this.decals[look.brand].put(i, this.base, look);
@@ -433,22 +528,29 @@ export class RiderRenderer {
         const a = -p.crank + (k === 0 ? 0 : Math.PI);
         this.pedal.set(BB.x + Math.cos(a) * CRANK, BB.y + Math.sin(a) * CRANK, side * FOOT_Z);
         // Toes drop through the downstroke and lift over the top.
-        const phi = 0.22 - 0.1 * Math.sin(a) - 0.06 * Math.cos(a);
-        const c = Math.cos(-phi);
-        const s = Math.sin(-phi);
-        this.ankle.set(this.pedal.x + ANKLE.x * c - ANKLE.y * s, this.pedal.y + ANKLE.x * s + ANKLE.y * c, this.pedal.z);
-        this.hip.set(HIP.x, HIP.y, side * LEG_Z);
-        solveKnee(this.hip, this.ankle, this.knee);
-        this.thighTurn[k].setFromUnitVectors(THIGH_REST[k], this.thighDir.subVectors(this.knee, this.hip).normalize());
+        const phi = 0.22 - 0.1 * Math.sin(a) - 0.06 * Math.cos(a) + standToes(stand);
+        ankleAt(k, p.crank, phi, this.ankle);
+        if (up) {
+          up.knee(k, this.ankle, this.knee);
+          // The hips layer bends its thighs in the pelvis's own frame.
+          this.thighDir.subVectors(this.knee, up.hip[k]).normalize().applyQuaternion(this.quat.copy(up.turn[0]).invert());
+        } else {
+          this.hip.set(HIP.x, HIP.y, side * LEG_Z);
+          solveKnee(this.hip, this.ankle, this.knee);
+          this.thighDir.subVectors(this.knee, this.hip).normalize();
+        }
+        this.thighTurn[k].setFromUnitVectors(THIGH_REST[k], this.thighDir);
         set.shin.put(i, this.tmp.multiplyMatrices(this.base, segmentMatrix(this.knee, this.ankle, this.local)), look);
         this.local.makeRotationZ(-phi).setPosition(this.pedal);
         set.foot.put(i, this.tmp.multiplyMatrices(this.base, this.local), look);
       }
-      set.hips.putHips(i, this.base, look, this.thighTurn[0], this.thighTurn[1]);
+      const hips = up ? this.hipBase.makeRotationFromQuaternion(up.turn[0]).setPosition(up.move[0]).premultiply(this.base) : this.base;
+      set.thighs.putHips(i, hips, look, this.thighTurn[0], this.thighTurn[1]);
+      (look.kit ? set.kitShorts : set.shorts).putHips(i, hips, look, this.thighTurn[0], this.thighTurn[1]);
     }
-    for (const set of this.lods) {
-      for (const l of [set.body, set.polka, set.hips, set.shin, set.foot, set.crank, ...set.frame, ...set.wheel]) l.finish();
-    }
+    if (this.toWarm > 0 && n > 0) this.warmStanding();
+    commitBones(rows);
+    for (const set of this.lods) for (const l of set.all) l.finish();
     for (const d of this.decals) d.finish();
   }
 }

@@ -218,11 +218,11 @@ function bareThigh(side: number): THREE.BufferGeometry {
 }
 
 /** Shorts (tinted `shorts`) and bare thighs to the knee (tinted `skin`), for `HipPose` to bend. */
-export function buildHips(detail: Detail): Model {
-  return atDetail(detail, () => [
-    { geom: shorts(detail), mat: 'cloth', tint: 'shorts' },
-    { geom: merge([bareThigh(-1), bareThigh(1)]), mat: 'matte', tint: 'skin' },
-  ]);
+export function buildHips(detail: Detail): { shorts: Model; thighs: Model } {
+  return atDetail(detail, () => ({
+    shorts: [{ geom: shorts(detail), mat: 'cloth', tint: 'shorts' }],
+    thighs: [{ geom: merge([bareThigh(-1), bareThigh(1)]), mat: 'matte', tint: 'skin' }],
+  }));
 }
 
 // Each thigh's rotation is blended from none by the vertex's weight (normalised lerp of
@@ -250,7 +250,8 @@ const HIP_POSITION = /* glsl */ `
 }
 `;
 
-function bent<T extends THREE.Material>(m: T): T {
+/** Adds the hip bend to a material's vertex shader. Every surface that draws the shorts or thighs needs it. */
+export function bent<T extends THREE.Material>(m: T): T {
   // Runs after any patch the material already has (the sky light on Lambert surfaces, skyLight.ts).
   const prev = m.onBeforeCompile;
   const prevKey = m.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? prev.toString() : m.customProgramCacheKey();
@@ -269,7 +270,7 @@ function bent<T extends THREE.Material>(m: T): T {
  * A copy of a shared surface. `clone()` drops `onBeforeCompile`, so a Lambert surface gets its sky
  * light (skyLit, matte's env intensity 1) again; without it the thighs would be darker than the arms.
  */
-function relit(m: THREE.Material): THREE.Material {
+export function relit(m: THREE.Material): THREE.Material {
   return m instanceof THREE.MeshLambertMaterial ? skyLit(m.clone(), 1) : m.clone();
 }
 

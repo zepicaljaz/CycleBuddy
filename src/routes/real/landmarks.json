@@ -332,5 +332,412 @@
    "z": 566.7,
    "road": 24
   }
+ ],
+ "mortirolo-mazzo": [
+  {
+   "kind": "hut",
+   "name": "Rifugio Antonioli",
+   "osm": "way/236673395",
+   "lat": 46.2478372,
+   "lon": 10.2955396,
+   "length": 36.3,
+   "width": 10.3,
+   "angle": -1.504,
+   "x": 1257.1,
+   "z": 689.8,
+   "road": 56.9
+  }
+ ],
+ "zoncolan-ovaro": [
+  {
+   "kind": "shrine",
+   "name": "Wayside shrine",
+   "osm": "node/2853609158",
+   "lat": 46.4831257,
+   "lon": 12.8675058,
+   "x": -2279.4,
+   "z": 1392.4,
+   "road": 4.7
+  },
+  {
+   "kind": "shrine",
+   "name": "Wayside shrine",
+   "osm": "node/9028454176",
+   "lat": 46.4848549,
+   "lon": 12.8698898,
+   "x": -2096.9,
+   "z": 1200.1,
+   "road": 6.6
+  },
+  {
+   "kind": "shrine",
+   "name": "Wayside shrine",
+   "osm": "node/9014378849",
+   "lat": 46.4913178,
+   "lon": 12.8755382,
+   "x": -1664.6,
+   "z": 481.5,
+   "road": 7.9
+  }
+ ],
+ "sa-calobra": [
+  {
+   "kind": "hut",
+   "name": "Refugi Port de Sa Calobra",
+   "osm": "way/981502261",
+   "lat": 39.8510609,
+   "lon": 2.7994295,
+   "length": 17.2,
+   "width": 5.9,
+   "angle": 1.148,
+   "x": -647.2,
+   "z": -1736.3,
+   "road": 5.5
+  }
+ ],
+ "bonette-jausiers": [
+  {
+   "kind": "shrine",
+   "name": "Wayside cross",
+   "osm": "node/12112745936",
+   "cross": true,
+   "lat": 44.4069314,
+   "lon": 6.7554341,
+   "x": -1952.9,
+   "z": -4208.8,
+   "road": 3
+  },
+  {
+   "kind": "barracks",
+   "name": "Caserne de Restefond",
+   "osm": "way/93927855",
+   "lat": 44.3443048,
+   "lon": 6.7969346,
+   "length": 49.3,
+   "width": 46,
+   "angle": 0.025,
+   "x": 1345.9,
+   "z": 2755,
+   "road": 29.3
+  },
+  {
+   "kind": "bunker",
+   "name": "Blockhouse",
+   "osm": "way/310277769",
+   "lat": 44.3352097,
+   "lon": 6.8106081,
+   "length": 10.3,
+   "width": 4.5,
+   "angle": 1.177,
+   "x": 2432.8,
+   "z": 3766.3,
+   "road": 63.8
+  },
+  {
+   "kind": "shrine",
+   "name": "Notre-Dame du Très Haut",
+   "osm": "node/934450535",
+   "lat": 44.3267359,
+   "lon": 6.8076155,
+   "x": 2194.9,
+   "z": 4708.6,
+   "road": 15.4
+  },
+  {
+   "kind": "bunker",
+   "name": "Restefond - B6",
+   "osm": "way/244507179",
+   "lat": 44.3295367,
+   "lon": 6.8087626,
+   "length": 26.8,
+   "width": 13,
+   "angle": 1.448,
+   "x": 2286.1,
+   "z": 4397.1,
+   "road": 51
+  },
+  {
+   "kind": "bunker",
+   "name": "Bunker",
+   "osm": "way/1077713846",
+   "lat": 44.3298313,
+   "lon": 6.8084239,
+   "length": 5.1,
+   "width": 3.6,
+   "angle": -1.226,
+   "x": 2259.2,
+   "z": 4364.4,
+   "road": 11.1
+  },
+  {
+   "kind": "bunker",
+   "name": "Bunker",
+   "osm": "way/1077713845",
+   "lat": 44.329735,
+   "lon": 6.8087965,
+   "length": 6.7,
+   "width": 5.7,
+   "angle": -0.386,
+   "x": 2288.8,
+   "z": 4375.1,
+   "road": 41.9
+  },
+  {
+   "kind": "bunker",
+   "name": "Restefond - Entrée réduite",
+   "osm": "way/244507180",
+   "lat": 44.3299693,
+   "lon": 6.8085915,
+   "length": 7.2,
+   "width": 6.9,
+   "angle": -0.974,
+   "x": 2272.5,
+   "z": 4349,
+   "road": 14.2
+  },
+  {
+   "kind": "bunker",
+   "name": "Restefond - B3",
+   "osm": "way/244507186",
+   "lat": 44.329811,
+   "lon": 6.8096722,
+   "length": 14.7,
+   "width": 6.7,
+   "angle": -1.361,
+   "x": 2358.4,
+   "z": 4366.6,
+   "road": 92
+  },
+  {
+   "kind": "bunker",
+   "name": "Blockhouse",
+   "osm": "way/310277767",
+   "lat": 44.3349835,
+   "lon": 6.8100699,
+   "length": 10,
+   "width": 7.6,
+   "angle": -0.511,
+   "x": 2390,
+   "z": 3791.5,
+   "road": 14.2
+  },
+  {
+   "kind": "bunker",
+   "name": "Blockhouse",
+   "osm": "way/310277766",
+   "lat": 44.3352055,
+   "lon": 6.8097852,
+   "length": 10.8,
+   "width": 10,
+   "angle": -0.727,
+   "x": 2367.4,
+   "z": 3766.8,
+   "road": 8.7
+  },
+  {
+   "kind": "hut",
+   "name": "Halte 2000",
+   "osm": "way/93932178",
+   "lat": 44.3681095,
+   "lon": 6.7857464,
+   "length": 14.3,
+   "width": 10.1,
+   "angle": -0.041,
+   "x": 456.6,
+   "z": 108,
+   "road": 15.7
+  },
+  {
+   "kind": "shrine",
+   "name": "Wayside cross",
+   "osm": "node/5879180861",
+   "cross": true,
+   "lat": 44.4202767,
+   "lon": 6.7364122,
+   "x": -3464.9,
+   "z": -5692.7,
+   "road": 28.3
+  }
+ ],
+ "bola-del-mundo-navacerrada": [
+  {
+   "kind": "hut",
+   "name": "Refugio Cumbres",
+   "osm": "way/370457443",
+   "lat": 40.7888209,
+   "lon": -4.0022644,
+   "length": 22.4,
+   "width": 14.8,
+   "angle": -0.608,
+   "x": 421.1,
+   "z": -2529.3,
+   "road": 45.1
+  }
+ ],
+ "hautacam-ayros-arbouix": [
+  {
+   "kind": "shrine",
+   "name": "Wayside cross",
+   "osm": "node/4628218599",
+   "cross": true,
+   "lat": 43.0026846,
+   "lon": -0.0686736,
+   "x": -2379.5,
+   "z": -2193.6,
+   "road": 9.1
+  }
+ ],
+ "monte-grappa-semonzo": [
+  {
+   "kind": "shrine",
+   "name": "Wayside cross",
+   "osm": "node/5076601287",
+   "cross": true,
+   "lat": 45.8142937,
+   "lon": 11.7614511,
+   "x": -1618.4,
+   "z": 2735.7,
+   "road": 1.6
+  },
+  {
+   "kind": "hut",
+   "name": "Rifugio Bassano",
+   "osm": "way/59385049",
+   "lat": 45.8733685,
+   "lon": 11.8030138,
+   "length": 21.8,
+   "width": 11.2,
+   "angle": -1.569,
+   "x": 1601.3,
+   "z": -3833.1,
+   "road": 12.1
+  },
+  {
+   "kind": "hut",
+   "name": "Baita Camol",
+   "osm": "node/305334099",
+   "lat": 45.8422069,
+   "lon": 11.7836233,
+   "x": 99.2,
+   "z": -368.1,
+   "road": 30.2
+  },
+  {
+   "kind": "shrine",
+   "name": "Wayside shrine",
+   "osm": "node/12430331048",
+   "lat": 45.8272771,
+   "lon": 11.7689314,
+   "x": -1038.9,
+   "z": 1292,
+   "road": 11.6
+  }
+ ],
+ "fedaia-caprile": [
+  {
+   "kind": "hut",
+   "name": "Baita Sole",
+   "osm": "node/540198497",
+   "lat": 46.4333311,
+   "lon": 11.9074702,
+   "x": -1816.6,
+   "z": 356,
+   "road": 108.9
+  },
+  {
+   "kind": "hut",
+   "name": "Baita Dovich Albergo & Ristorante",
+   "osm": "node/11973795771",
+   "lat": 46.4370732,
+   "lon": 11.9088081,
+   "x": -1714.1,
+   "z": -60.1,
+   "road": 20.9
+  },
+  {
+   "kind": "hut",
+   "name": "Rifugio Fedaia",
+   "osm": "way/199519388",
+   "lat": 46.4535419,
+   "lon": 11.8878969,
+   "length": 31.2,
+   "width": 16.3,
+   "angle": 1.309,
+   "x": -3316.5,
+   "z": -1891.3,
+   "road": 26.5
+  },
+  {
+   "kind": "hut",
+   "name": "Rifugio Capanna Bill",
+   "osm": "way/199519406",
+   "lat": 46.4513367,
+   "lon": 11.9036722,
+   "length": 26.9,
+   "width": 18.5,
+   "angle": -0.188,
+   "x": -2107.6,
+   "z": -1646.1,
+   "road": 35.3
+  }
+ ],
+ "san-pellegrino-valles": [
+  {
+   "kind": "hut",
+   "name": "Rifugio Albergo Miralago",
+   "osm": "way/363001211",
+   "lat": 46.3806475,
+   "lon": 11.8029639,
+   "length": 24.7,
+   "width": 20.8,
+   "angle": -0.014,
+   "x": 5148.2,
+   "z": -4553.6,
+   "road": 169.1
+  },
+  {
+   "kind": "hut",
+   "name": "Malga Vallazza",
+   "osm": "way/255119471",
+   "lat": 46.3414506,
+   "lon": 11.7906397,
+   "length": 29.3,
+   "width": 12.2,
+   "angle": -0.164,
+   "x": 4202.2,
+   "z": -195.1,
+   "road": 19.3
+  },
+  {
+   "kind": "shrine",
+   "name": "Wendelin Schlamp",
+   "osm": "node/9079237906",
+   "cross": true,
+   "lat": 46.3273766,
+   "lon": 11.7835083,
+   "x": 3654.7,
+   "z": 1369.8,
+   "road": 5.9
+  },
+  {
+   "kind": "shrine",
+   "name": "Wayside shrine",
+   "osm": "node/12467193100",
+   "lat": 46.3115529,
+   "lon": 11.6761211,
+   "x": -4589.1,
+   "z": 3129.3,
+   "road": 5.7
+  },
+  {
+   "kind": "shrine",
+   "name": "Capitello di Ciopè",
+   "osm": "node/12675989294",
+   "lat": 46.3165101,
+   "lon": 11.6544635,
+   "x": -6251.7,
+   "z": 2578.1,
+   "road": 8.3
+  }
  ]
 }

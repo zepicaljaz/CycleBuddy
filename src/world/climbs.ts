@@ -85,6 +85,19 @@ export function findHairpins(route: Route, climb: Climb): Hairpin[] {
     ang[k] = ang[k - 1] + d;
     prev = a;
   }
+  // A road with its real hairpin signs mapped: each stands on the sample nearest its place.
+  const signs = back ? undefined : route.def?.track?.hairpinSigns;
+  if (signs) {
+    return signs.map(([number, x, z]) => {
+      let best = 0, bestD = Infinity;
+      for (let k = 0; k < n; k++) {
+        const d = Math.hypot(route.x[at(k)] - x, route.z[at(k)] - z);
+        if (d < bestD) { bestD = d; best = k; }
+      }
+      const a = Math.max(0, best - 8), b = Math.min(n - 1, best + 8);
+      return { idx: at(best), outside: ang[b] - ang[a] > 0 ? -1 : 1, from: at(a), to: at(b), number };
+    });
+  }
   // A sample is in a bend when the radius over the next 8 m is under about 45 m.
   const span = 2;
   const turning = (k: number) => k >= span && k < n - span && Math.abs(ang[k + span] - ang[k - span]) > (span * 2 * ROUTE_DS) / 45;
@@ -312,7 +325,8 @@ export const ROAD_WORDS = [
 
 const CHEER_COUNT = 7;
 
-export function buildClimbFurniture(route: Route, field: TerrainField, writing?: RoadWriting): ClimbFurniture {
+/** `setRails`: samples per side with a set rail, where no stone blocks go (SceneryDef.fixes.railsFirst). */
+export function buildClimbFurniture(route: Route, field: TerrainField, writing?: RoadWriting, setRails?: Uint8Array[]): ClimbFurniture {
   const group = new THREE.Group();
   group.name = 'climb-furniture';
   const walls: [Uint8Array, Uint8Array] = [new Uint8Array(route.count), new Uint8Array(route.count)];
@@ -324,7 +338,14 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
   const wallBlocks: { m: THREE.Matrix4; color: THREE.Color }[] = [];
   const graffiti: RoadPaint[] = [];
 
-  const boardAt = (idx: number, lateral: number, faceToward: { x: number; z: number }): Board => {
+  /** Whether rock stands there (the post spot, or just behind the verge for a board close to it). */
+  const inRock = (idx: number, lateral: number) => {
+    const off = Math.sign(lateral) * Math.max(Math.abs(lateral), H + 1.8);
+    return field.inCrag(route.x[idx] - route.tz[idx] * off, route.z[idx] + route.tx[idx] * off);
+  };
+  const boardAt = (idx: number, wanted: number, faceToward: { x: number; z: number }): Board => {
+    // Where rock stands at the road's edge, a board or stone moves in onto the verge in front of it.
+    const lateral = inRock(idx, wanted) ? Math.sign(wanted) * (H + 0.45) : wanted;
     const x = route.x[idx] - route.tz[idx] * lateral;
     const z = route.z[idx] + route.tx[idx] * lateral;
     const dx = faceToward.x - x;
@@ -372,6 +393,7 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     for (const pin of pins) {
       // No plate on a bridge or in a tunnel's mouth.
       if (nearWork(route, pin.idx, 6)) continue;
+      if (route.def.scenery.fixes?.noPlates?.some((q) => pin.idx * ROUTE_DS >= q.from && pin.idx * ROUTE_DS <= q.to)) continue;
       const into = idxAt((pin.from - dir * 12) * ROUTE_DS);
       const lateral = pin.outside * right * (H + 1.55);
       const bend = (((pin.to - pin.from) * dir) % count + count) % count;
@@ -395,7 +417,7 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
 
     // Summit sign: two posts, brown board, past the line on the right.
     {
-      const past = [30, 36, 42, 48, 54, 60, 24, 18].find((d) => !inMouth(idxAt(climb.end + dir * d), right * (H + 2.3)) && !inMouth(idxAt(climb.end + dir * d), right * (H + 3.1))) ?? 30;
+      const past = [30, 36, 42, 48, 54, 60, 24, 18].find((d) => !inRock(idxAt(climb.end + dir * d), right * (H + 2.3)) && !inMouth(idxAt(climb.end + dir * d), right * (H + 2.3)) && !inMouth(idxAt(climb.end + dir * d), right * (H + 3.1))) ?? 30;
       const idx = idxAt(climb.end + dir * past);
       const back = idxAt(climb.end - dir * 10);
       const board = boardAt(idx, right * (H + 2.3), { x: route.x[back], z: route.z[back] });
@@ -452,14 +474,23 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
 
   // A bridge has parapets and a tunnel its walls: no stone blocks on them.
   if (route.work) for (let i = 0; i < route.count; i++) if (route.work[i]) walls[0][i] = walls[1][i] = 0;
+  // A road without them (a farm lane has a wooden fence or nothing at all).
+  if (route.def.scenery.roadBlocks === false) for (const w of walls) w.fill(0);
   // Nor across a side road coming in (a real route's junction mouths).
   for (const side of [0, 1] as const) {
     const lateral = (side ? 1 : -1) * (H + 0.75);
     for (let i = 0; i < route.count; i++) {
       if (!walls[side][i]) continue;
       route.place(i * ROUTE_DS + ROUTE_DS / 2, lateral, tmpSample);
-      if (field.onSideRoad(tmpSample.x, tmpSample.z)) walls[side][i] = 0;
+      if (field.onSideRoad(tmpSample.x, tmpSample.z) || inRock(i, lateral)) walls[side][i] = 0;
     }
+  }
+
+  if (setRails) for (const side of [0, 1] as const) for (let i = 0; i < route.count; i++) if (setRails[side][i]) walls[side][i] = 0;
+  // Barriers the real road has on set stretches: the stone blocks there, or none (a wooden rail stands).
+  for (const rail of route.def.scenery.fixes?.rails ?? []) {
+    const side = rail.side > 0 ? 1 : 0;
+    for (let i = Math.round(rail.from / ROUTE_DS); i < Math.round(rail.to / ROUTE_DS) && i < route.count; i++) walls[side][i] = rail.kind === 'blocks' ? 1 : 0;
   }
 
   // Wall blocks: a 2 m stone block on every marked sample, pitched with the road.
@@ -485,6 +516,10 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     }
   }
 
+  // Set stretches the real road keeps bare.
+  const bare = route.def.scenery.fixes?.noPaint ?? [];
+  if (bare.length) graffiti.splice(0, graffiti.length, ...graffiti.filter((g) => !bare.some((q) => g.s >= q.from && g.s <= q.to)));
+
   const texture = atlas.build();
   if (texture) {
     group.add(facesMesh(faces, texture));
@@ -493,7 +528,8 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     if (backs.length) group.add(backsMesh(backs, flat(0xffffff)));
   }
   if (posts.length) group.add(postsMesh(posts));
-  if (wallBlocks.length) group.add(wallMesh(wallBlocks));
+  // A road with rails above its drops: the marks go to the guardrails (buildScenery), no blocks.
+  if (wallBlocks.length && !route.def.scenery.railOverDrops) group.add(wallMesh(wallBlocks));
   if (graffiti.length) group.add(graffitiMesh(route, graffiti));
   return { group, walls };
 }
