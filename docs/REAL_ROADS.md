@@ -273,7 +273,7 @@ Built with `node scripts/real-track/build.mjs furka`. Same rules as Vršič, wit
   `world/furka.test.ts`. Rock and drops are where the ride asked for them; street imagery was not checked.
   - Rock (`set` in `crags.mjs`): left 4.13-4.22, 14.50-14.64 and 15.17-15.37 km, right 7.52-7.87 and
     8.78-8.80 km (7.50-7.52 is the mapped car park). A `crags.gates` face at 4.76 km starts at the tunnel's mouth.
-  - Drops and ditches (`fixes.survey`): right 5.36-5.55 and 14.72-14.93 km, left 7.88-8.35, 9.06-9.24,
+  - Drops and ditches (`fixes.survey`): right 5.36-5.57 and 14.72-14.93 km, left 7.88-8.46 (from 8.36 the hill is on the left), 9.06-9.24,
     11.74-12.29, 13.30-13.48, 13.56-13.68 and 15.16-15.45 km. `noWalls` over the same stretches: a
     changed bank grows stone walls the ride never saw.
   - `crags.clearFoot` (12.29-12.72 km and the hotel): round the outside of a bend the ground behind one

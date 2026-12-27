@@ -50,7 +50,7 @@ describe('the Furka after its first ride', () => {
   });
 
   it('falls away beside the road where a mound stood', () => {
-    for (const [from, to, side] of [[5415, 5550, R], [7900, 8320, L], [11810, 12250, L], [13320, 13470, L], [13565, 13650, L]]) {
+    for (const [from, to, side] of [[5415, 5570, R], [7900, 8340, L], [11810, 12250, L], [13320, 13470, L], [13565, 13650, L]]) {
       for (let m = from; m <= to; m += 15) {
         let last = 0;
         for (const lat of [6, 8, 10, 13, 16, 20, 25, 30]) {
@@ -59,6 +59,17 @@ describe('the Furka after its first ride', () => {
           last = h;
         }
         expect(over(m, side, 25), `${m} m`).toBeLessThan(-5);
+      }
+    }
+  });
+
+  it('rises evenly from the road on the left after 8.36 km, with no hump and ditch', () => {
+    for (let m = 8370; m <= 8455; m += 5) {
+      let last = over(m, L, 6);
+      for (const lat of [8, 10, 13, 16, 20, 25, 30]) {
+        const h = over(m, L, lat);
+        expect(h, `${m} m, ${lat} m out`).toBeGreaterThan(last);
+        last = h;
       }
     }
   });

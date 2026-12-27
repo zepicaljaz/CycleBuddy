@@ -1439,9 +1439,9 @@
       "infields": [{"from": 12728, "to": 12874, "side": -1, "note": "the car park inside the bridge's bend"}],
       "survey": [
         {"from": 190, "to": 320, "side": -1, "reach": 60, "pitch": 0.5, "note": "the hillside over the village"},
-        {"from": 5360, "to": 5552, "side": 1, "note": "the drop beside the road, no mound"},
+        {"from": 5360, "to": 5574, "side": 1, "note": "the drop beside the road, no mound"},
         {"from": 7500, "to": 7870, "side": 1, "start": 2.5, "note": "behind the rock"},
-        {"from": 7880, "to": 8345, "side": -1, "note": "the drop beside the road, no mound"},
+        {"from": 7880, "to": 8460, "side": -1, "note": "the drop beside the road, then the hillside, no mound"},
         {"from": 9060, "to": 9240, "side": -1, "note": "no ditch"},
         {"from": 11740, "to": 12290, "side": -1, "note": "the slope runs off into the valley"},
         {"from": 13300, "to": 13475, "side": -1, "note": "the slope runs off into the valley, up to the bridge"},
