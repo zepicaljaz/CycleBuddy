@@ -5,7 +5,8 @@ const LEN = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31];
 const GROUPS = [
   { need: 0, title: 'Open now', text: 'Smaller teams. You are the leader from the first race.', ids: ['astera', 'pinkedu', 'loire', 'jayline', 'lottosun', 'creditrouge', 'dutchwind', 'nordicjet'] },
   { need: 800, title: 'From 800 points', text: 'Stronger teammates. Score 800 points in one season to open these.', ids: ['cobalt', 'iberiasun', 'alpinepost', 'goldhour', 'pearl', 'ivory', 'northfuel', 'movara'] },
-  { need: 2500, title: 'From 2500 points', text: 'The six best teams in the world. Score 2500 points in one season.', ids: ['crimson', 'atlas', 'hive', 'bullion', 'grenat', 'marine'] },
+  { need: 1800, title: 'From 1800 points', text: 'Three teams that fight for every big race. Score 1800 points in one season.', ids: ['crimson', 'grenat', 'marine'] },
+  { need: 3000, title: 'From 3000 points', text: 'The three best teams in the world. Score 3000 points in one season.', ids: ['atlas', 'hive', 'bullion'] },
 ];
 /** The sample season: [race, overall place, [stage places]]. */
 const SAMPLE = [['opening-classic', 9], ['gulf-classic', 14], ['south-week', 8, [30, 3, 12, 25, 9]], ['san-mare', 5], ['coast-classic', 12], ['riviera-tour', 10, [22, 14, 31, 11]], ['ridge-race', 7], ['ardenne-peak', 13]];
@@ -19,7 +20,7 @@ const pro = races.filter((r) => r.level === 'pro');
 const scored = ([id, place, stages = []]) => (byId[id].gc[place - 1] ?? 0) + stages.reduce((n, p) => n + (byId[id].st[p - 1] ?? 0), 0);
 const POINTS = SAMPLE.reduce((n, r) => n + scored(r), 0);
 const AUGUST = 1120;
-const [MID, TOP] = [GROUPS[1].need, GROUPS[2].need];
+const [MID, HIGH, TOP] = GROUPS.slice(1).map((g) => g.need);
 let mine = 'lottosun'; let look = 'lottosun'; let next = 'cobalt'; let month = 5; let table = 'riders'; let browse = null; let sortBy = -1;
 const off = new Set([...SKIPPED, ...pro.map((r) => r.id)]);
 
@@ -28,7 +29,6 @@ const tone = (v) => (v > 90 ? 'top' : v >= 85 ? 'a' : v >= 80 ? 'b' : v >= 75 ? 
 const cell = (v) => `<td class="r ${tone(v)}">${v}</td>`;
 const best = (r) => Math.max(...r.a.slice(0, 6));
 const squad = (id) => riders.filter((r) => r.t === id);
-const strength = (id, k) => { const v = squad(id).map((r) => r.a[k]).sort((a, b) => b - a); return Math.round((v[0] + v[1] + v[2]) / 3); };
 const kit = (id, cls, alt = '') => `<img class="${cls}" src="${teamOf[id].kit}" alt="${alt}">`;
 const last = (r) => r.n.slice(3);
 const kind = (r) => (r.level === 'pro' ? 'Pro race' : r.level === 'champ' ? 'Championship' : 'World Tour');
@@ -61,20 +61,26 @@ function riderTable(list, { me = '', sort = false } = {}) {
 
 /** A team's level: the average best rating of its eight strongest riders, as 1 to 5 stars. */
 const power = (id) => squad(id).map(best).sort((a, b) => b - a).slice(0, 8).reduce((a, b) => a + b, 0) / 8;
-const level = (id) => 1 + [80, 81.5, 82.9, 85.5].filter((mark) => power(id) >= mark).length;
+const level = (id) => 1 + [80, 81.5, 82.9, 84.2].filter((mark) => power(id) >= mark).length;
 const stars = (id) => `<span class="stars" role="img" aria-label="${level(id)} out of 5 stars">${[1, 2, 3, 4, 5].map((n) => `<svg viewBox="0 0 24 24" class="${n <= level(id) ? 'lit' : ''}" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1-6.4-3.5-6.4 3.5L7 14.3l-5.3-5 7.2-.9z"/></svg>`).join('')}</span>`;
 
+/** The mean of a rating over the whole team. */
+const mean = (id, k) => { const s = squad(id); return s.reduce((n, r) => n + r.a[k], 0) / s.length; };
 /** The teams to choose from: a click selects one. */
 function teamTable(ids, selected, locked) {
-  return `<table class="teams">${cols([[60], [190, 'tname'], [0, 'who'], [84, 'n1'], [64, 'n2'], [68, 'n3'], [90, 'hide']])}
-    <thead><tr><th></th><th>Team</th><th class="who">Best riders</th><th class="r">Mountain</th><th class="r">Hills</th><th class="r">Sprint</th><th class="r hide">Time trial</th></tr></thead>
-    <tbody>${ids.map((id) => `<tr data-team="${id}" class="${id === selected ? 'on' : ''} ${locked ? 'locked' : ''}"><td>${kit(id, 'mini')}</td><td><button class="name" aria-pressed="${id === selected}">${teamOf[id].name}</button></td><td class="who">${squad(id).slice(0, 3).map(last).join(', ')}</td>${[3, 1, 5].map((k) => cell(strength(id, k))).join('')}<td class="r hide ${tone(strength(id, 4))}">${strength(id, 4)}</td></tr>`).join('')}</tbody></table>`;
+  const row = (id) => { const v = [3, 1, 5, 4].map((k) => mean(id, k)); return `<tr data-team="${id}" class="${id === selected ? 'on' : ''} ${locked ? 'locked' : ''}"><td>${kit(id, 'mini')}</td><td><button class="name" aria-pressed="${id === selected}">${teamOf[id].name}</button></td><td class="who">${squad(id).slice(0, 3).map(last).join(', ')}</td>${v.map((x, i) => `<td class="r ${i === 3 ? 'hide' : ''}">${x.toFixed(1)}</td>`).join('')}<td class="r avg">${(v.reduce((a, b) => a + b, 0) / 4).toFixed(1)}</td></tr>`; };
+  return `<table class="teams">${cols([[60], [146, 'tname'], [0, 'who'], [78, 'n1'], [54, 'n2'], [60, 'n3'], [84, 'hide'], [74, 'n4']])}
+    <thead><tr><th></th><th>Team</th><th class="who">Best riders</th><th class="r"><span class="wide">Mountain</span><span class="slim">Mtn</span></th><th class="r">Hills</th><th class="r">Sprint</th><th class="r hide">Time trial</th><th class="r"><span class="wide">Average</span><span class="slim">Avg</span></th></tr></thead>
+    <tbody>${ids.map(row).join('')}</tbody></table>`;
 }
 
-/** All teams, the strongest first, three in a row. A click opens the team. */
+/** The order the owner chose for the top of the list; the rest follow by strength. */
+const FIRST = ['atlas', 'hive', 'bullion', 'crimson'];
+const place = (id) => (FIRST.includes(id) ? FIRST.indexOf(id) - 1000 : -power(id));
+/** All teams, three in a row. A click opens the team. */
 function teamList() {
   const team = ({ id, name }) => `<li><button data-browse="${id}">${kit(id, 'fig')}<span class="about"><b>${name}</b>${stars(id)}<span class="count">${squad(id).length} riders</span>${squad(id).slice(0, 3).map((r) => `<span class="top3">${flag(r.c, false)}${r.n}</span>`).join('')}</span></button></li>`;
-  return `<ul class="wall">${[...teams].sort((a, b) => power(b.id) - power(a.id)).map(team).join('')}</ul>`;
+  return `<ul class="wall">${[...teams].sort((a, b) => place(a.id) - place(b.id)).map(team).join('')}</ul>`;
 }
 const leaders = (id) => { const s = squad(id); const top = (k) => [...s].sort((a, b) => b.a[k] - a.a[k] || best(a) - best(b))[0]; return [['Mountains', top(3), 3], ['Hills', top(1), 1], ['Sprints', top(5), 5], ['Time trials', top(4), 4]]; };
 const chosen = (id, action, text, open) => `<aside class="chosen">${kit(id, 'fig', `${teamOf[id].name} jersey`)}<div><h2>${teamOf[id].name}</h2><dl>${leaders(id).map(([t, r, k]) => `<dt>${t}</dt><dd>${r.n} <span class="${tone(r.a[k])}">${r.a[k]}</span></dd>`).join('')}</dl></div><button class="btn" data-act="${action}" ${open ? '' : 'disabled'}>${open ? text : `Opens at ${groupOf(id).need} points`}</button>`;
@@ -83,7 +89,7 @@ const SCREENS = {
   pick: ['Choose a team', 'Continental and Pro teams are gone. You start in the World Tour with one of eight smaller teams, and the other 14 open when you have the points.', () => `
     <h2>Choose your team</h2>
     <div class="pick"><div>${GROUPS.map((g) => `<section class="group"><h3>${g.title}</h3><p>${g.text}</p>${teamTable(g.ids, look, g.need > 0)}</section>`).join('')}</div>
-    ${chosen(look, 'start', 'Start with this team', groupOf(look).need === 0)}<p>The numbers are the average of the team's three best riders.</p></aside></div>`],
+    ${chosen(look, 'start', 'Start with this team', groupOf(look).need === 0)}<p>Above are the team's best riders. The numbers in the list are the average of the whole team, and Average is the mean of those four.</p></aside></div>`],
 
   season: ['Season page', 'The meter now shows when more teams open. The season strip has more World Tour races, with the Pro races as small squares.', () => {
     const nextRace = byId['basque-week']; const s = nextRace.stages[0]; const proRace = byId['walloon-cup'];
@@ -94,7 +100,7 @@ const SCREENS = {
       <div class="go"><p class="num">Win the race <b>${nextRace.gc[0]}</b>, a stage <b>${nextRace.st[0]}</b>, 10th place <b>${nextRace.gc[9]}</b> points</p><button class="btn">Race brief</button></div></section>
       <section><p class="label" style="color:var(--pro)">Pro race before that</p><h3>${proRace.name}, 1 April</h3><div class="go"><p>Your second squad rides it. You can join them.</p><button class="btn plain" data-go="pro">Look at the race</button></div></section></div>
     <div><section><p class="label">Teams you can join</p><div class="points num"><p><b>${POINTS}</b>points this season</p><p><strong>${MID - POINTS} more</strong> opens 8 teams</p></div>
-      <div class="meter num"><i style="width:${POINTS / TOP * 100}%"></i><div class="mark" style="left:${MID / TOP * 100}%"><span><b>${MID}</b>8 more teams</span></div><div class="mark" style="left:100%"><span><b>${TOP}</b>all 22 teams</span></div></div>
+      <div class="meter num"><i style="width:${POINTS / TOP * 100}%"></i><div class="mark" style="left:${MID / TOP * 100}%"><span><b>${MID}</b>8 more teams</span></div><div class="mark" style="left:${HIGH / TOP * 100}%"><span><b>${HIGH}</b>3 more teams</span></div><div class="mark" style="left:100%"><span><b>${TOP}</b>all 22 teams</span></div></div>
       <p class="muted">You can change teams from 1 to 14 August, or after the season.</p></section>
     <section><p class="label">Season</p><ol class="months">${MONTHS.slice(1).map((m, i) => `<li class="${i === 2 ? 'now' : ''}"><b>${m.slice(0, 3)}</b><div class="dots">${races.filter((r) => r.from[0] === i + 1).map((r) => `<span class="dot ${r.level === 'pro' ? 'pro' : ''} ${state(r)}" title="${r.name}"></span>`).join('')}</div></li>`).join('')}</ol>
       <p class="key"><span><i class="dot done"></i>Ridden</span><span><i class="dot next"></i>Next</span><span><i class="dot"></i>World Tour</span><span><i class="dot pro"></i>Pro race</span></p></section></div></div>`;
@@ -146,12 +152,12 @@ const SCREENS = {
     <div id="roster">${riderTable(s, { sort: true })}</div>`;
   }],
 
-  transfer: ['Transfer window', 'New: you can change teams in the middle of the season. This is the sample season on 1 August, with 1120 points, so the middle group is open.', () => {
-    const open = GROUPS[1]; const top = GROUPS[2];
+  transfer: ['Transfer window', 'New: you can change teams in the middle of the season. This is the sample season on 1 August, with 1120 points, so the 800 point teams are open.', () => {
+    const open = GROUPS[1];
     return `<h2>Transfer window</h2><p class="when num">1 to 14 August. You have ${AUGUST} points, and they come with you.</p>
     <div class="pick"><div><section class="group" style="margin-top:0"><h3>Your team</h3><p>Stay, and nothing changes.</p>${teamTable([mine], next)}</section>
     <section class="group"><h3>New teams that want you</h3><p>You passed ${MID} points, so these stay open in every later season too.</p>${teamTable(open.ids, next)}</section>
-    <section class="group"><h3>${TOP - AUGUST} points short</h3><p>These open at ${TOP} points in one season.</p>${teamTable(top.ids, next, true)}</section></div>
+    ${GROUPS.slice(2).map((g) => `<section class="group"><h3>${g.need - AUGUST} points short</h3><p>These open at ${g.need} points in one season.</p>${teamTable(g.ids, next, true)}</section>`).join('')}</div>
     ${chosen(next, 'sign', next === mine ? 'Stay with this team' : 'Sign with this team', groupOf(next).need <= AUGUST)}<p>${next === mine ? 'The next window is after the season.' : 'You ride for them from the next race.'}</p></aside></div>`;
   }],
 
