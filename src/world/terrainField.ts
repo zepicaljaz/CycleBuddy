@@ -134,6 +134,10 @@ function massFade(d: number): number {
 
 /** The blur around tunnels (TerrainField.heightAt): neighbours this far each way. */
 const SMOOTH_STEP = 6;
+/** Metres over which surveyed ground (SceneryDef.surveyGround) starts and stops along the road. */
+const SURVEY_FADE = 80;
+/** Hairpin legs closer than this (metres) keep the made bank between them on surveyed ground. */
+const SURVEY_PAIR = 24;
 /** Before a portal the rock face on the uphill side of the road runs back this far (metres)... */
 const APPROACH_ROCK = 65;
 /** ...standing at this many metres up per metre out from the verge. */
@@ -586,6 +590,8 @@ export class TerrainField {
   private openSide: Float32Array | null = null;
   /** Where the ground beside the road follows the survey (SceneryDef.fixes.survey). */
   private survey: SurveyGround | null = null;
+  /** Round places where it is the survey's own (SceneryDef.fixes.surveyAt). */
+  private readonly surveyAreas: NonNullable<NonNullable<SceneryDef['fixes']>['surveyAt']> | null;
   private crags: Float32Array | null = null;
   private readonly cragHash = new Map<number, number[]>();
   /** Side roads. See FieldInput.sideRoads. */
@@ -708,6 +714,7 @@ export class TerrainField {
     const offset = this.dem ? this.groundOffsets() : null;
     const survey = input.scenery.fixes?.survey;
     if (offset && survey?.length) this.survey = new SurveyGround(survey, { x: this.rx, z: this.rz, y: this.ry, offset, retraced: input.retraced ?? null });
+    this.surveyAreas = input.scenery.fixes?.surveyAt ?? null;
     const open = input.scenery.fixes?.openSides;
     if (open?.length) {
       this.openSide = new Float32Array(this.n * 2);
@@ -2163,6 +2170,16 @@ export class TerrainField {
     return h + (avg - h) * w;
   }
 
+  /** How far the ground beside road sample `i` is the survey's own (SceneryDef.surveyGround), 0..1. */
+  private surveyAt(i: number): number {
+    const spans = this.scenery.surveyGround;
+    if (!spans) return 0;
+    const s = i * ROUTE_DS;
+    let w = 0;
+    for (const [from, to] of spans) w = Math.max(w, smoothstep(from - SURVEY_FADE, from, s) * (1 - smoothstep(to, to + SURVEY_FADE, s)));
+    return w;
+  }
+
   private findFlats(spans: NonNullable<NonNullable<SceneryDef['fixes']>['flat']>): Flat[] {
     return spans.map((q) => {
       const pts: number[] = [];
@@ -2243,6 +2260,7 @@ export class TerrainField {
       }
     }
     if (roadI < 0 && d < 180) roadI = this.stampedNear(x, z);
+    const survey = tight && roadI >= 0 ? this.surveyAt(roadI) : 0;
     const coarse = this.coarseAt(x, z);
     const med = this.medAt(x, z);
     // A narrow lane's hairpins have no stone walls to hide the ground beside them (`noWalls`), and
@@ -2296,6 +2314,10 @@ export class TerrainField {
           ground += rel * fall * (1 - far);
         }
         else if (rel > 0) ground += rel * smoothstep(ROAD_HALF_WIDTH + 4, 45, d) * (1 - far);
+        // A survey fine enough to be the ground itself (SceneryDef.surveyGround): the slope as
+        // measured, in place of the sum above. `local` is the mean of every leg nearby, metres off
+        // each of them beside a hairpin, which left a ditch along one leg and a mound along the other.
+        if (survey > 0) ground = lerp(ground, real.h + (local - f.under) * (1 - far), survey * (1 - Math.min(1, f.town * 4)));
         const facets = noise.fbm(x / 160, z / 160, 2) * 4 * smoothstep(20, 140, d);
         natural = lerp(natural, ground + facets + bumps, real.w);
         // The same ground with the whole of the DEM's rise over the road's own ground, at any
@@ -2453,6 +2475,13 @@ export class TerrainField {
     if (this.survey && this.dem) {
       const real = this.demAt(x, z);
       if (real.w > 0.99) h = this.survey.at(x, z, h, real.h);
+    }
+    if (this.surveyAreas && this.dem) for (const a of this.surveyAreas) {
+      const r = Math.hypot(x - a.x, z - a.z);
+      if (r >= a.r + a.fade) continue;
+      const real = this.demAt(x, z);
+      // Beside the ridden road its own verge and bank stay, whatever the circle reaches.
+      if (real.w > 0.99) h = lerp(h, real.h, (1 - smoothstep(a.r, a.r + a.fade, r)) * smoothstep(12, 40, d));
     }
     if (this.walls && roadI >= 0) h = this.underWall(x, z, h);
     if (this.work && roadI >= 0 && this.work[roadI]) h = this.overWork(x, z, h, d, roadI, roadElev);
@@ -3046,6 +3075,18 @@ export class TerrainField {
     return false;
   }
 
+  /** True when a tunnel or gallery runs through or near the square [x0, x0 + size] × [z0, z0 + size]. */
+  structureNear(x0: number, z0: number, size: number): boolean {
+    const work = this.work;
+    if (!work) return false;
+    for (let i = 0; i < this.n; i++) {
+      if (work[i] !== W_GALLERY && work[i] !== W_TUNNEL) continue;
+      const x = this.rx[i], z = this.rz[i];
+      if (x > x0 - 16 && x < x0 + size + 16 && z > z0 - 16 && z < z0 + size + 16) return true;
+    }
+    return false;
+  }
+
   /** True when a point is over a tunnel, well inside it: the ground there is out of sight above the bore. */
   private deepInTunnel(x: number, z: number): boolean {
     if (!this.work) return false;
@@ -3571,12 +3612,13 @@ export class TerrainField {
   private pairBank(x: number, z: number, d: number, roadI: number, roadElev: number, under = roadElev): { h: number; w: number } | null {
     if (d > 70 || roadI < 0) return null;
     const legs = this.otherLegs(roadI, x, z);
-    const one = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[0]));
+    const survey = this.surveyAt(roadI);
+    const one = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[0]), survey);
     const gap = legs[3] - legs[1];
     if (legs[2] < 0 || !(gap < 3)) return one;
     // Two legs nearly tie: blend them, the better one more as its lead grows. Only where the
     // two would put the bank metres apart (a step); elsewhere the best leg alone, as before.
-    const two = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[2]));
+    const two = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[2]), survey);
     const dh = Math.abs((one?.w ?? 0) * ((one?.h ?? under) - under) - (two?.w ?? 0) * ((two?.h ?? under) - under));
     const mix = smoothstep(3, 5, dh);
     if (mix <= 0) return one;
@@ -3588,7 +3630,7 @@ export class TerrainField {
     return { h: ((one?.h ?? 0) * w1 + (two?.h ?? 0) * w2) / w, w };
   }
 
-  private pairBankWith(d: number, roadElev: number, pair: ReturnType<TerrainField['legPair']>): { h: number; w: number } | null {
+  private pairBankWith(d: number, roadElev: number, pair: ReturnType<TerrainField['legPair']>, survey = 0): { h: number; w: number } | null {
     if (!pair) return null;
     // A few metres of slack is the bend sitting off the straight line between
     // its feet. Fading there lets the nearest-road shelf show through, and that
@@ -3611,7 +3653,9 @@ export class TerrainField {
     // A narrow lane's ground is the 5 m survey's own slope from leg to leg (`legElev`); wide of a
     // tight stack this bank's flat shelf beside the upper leg stood in it as a step 16 m out.
     const lane = this.scenery.lane ? 1 - smoothstep(LANE_STACK, LANE_STACK + 10, pair.sep) : 1;
-    const w = (1 - far) * low * lane * (1 - smoothstep(slack0, slack1, pair.slack));
+    // On surveyed ground only legs too close for the survey's cells need a made bank.
+    const measured = 1 - survey * smoothstep(SURVEY_PAIR, SURVEY_PAIR + 10, pair.sep);
+    const w = (1 - far) * low * lane * (1 - smoothstep(slack0, slack1, pair.slack)) * measured;
     if (w < 0.02) return null;
     const toeEnd = Math.min(pair.sep - pair.shelf, pair.shelf + pair.rise / 0.9);
     const crest = Math.max(pair.shelf + 0.8, toeEnd);

@@ -124,6 +124,184 @@ export const ROUTES = {
       { name: 'Passo Sella', at: [11.7673265, 46.5080689], length: 200 },
     ],
   },
+  // The San Pellegrino and the Valles from Predazzo (Aljaž, Dec 2026), clockwise: down-valley road
+  // to Moena, through its old centre by the Strada Riccardo Löwy (not the SS48 bypass, so the
+  // climb starts where the published profile does), SS346 over the San Pellegrino, right at the
+  // Bivio above Falcade onto the SP25 over the Valles, SS50 past Paneveggio, the Lago di
+  // Paneveggio and Bellamonte back to Predazzo.
+  'san-pellegrino-valles': {
+    code: 'A12',
+    name: 'San Pellegrino and Valles',
+    country: 'Italy',
+    region: 'Dolomites',
+    description: 'Two Dolomite passes from Predazzo: up the Fiemme valley to Moena, over the San Pellegrino, down towards Falcade and straight up the steep Valles, then home through the Paneveggio spruce forest and past its lake.',
+    difficulty: 'mountain',
+    // Red spruce to about 1900 m, larch and stone pine to 2100, pasture on both passes; no
+    // tower blocks, low houses in the villages. The road
+    // lies on the porphyry of the Lagorai and Cima Bocche; the pale Dolomite walls (Pale di San
+    // Martino, Marmolada group) stand behind.
+    scenery: { mountainHeight: 1700, treeline: 2050, snowline: 2950, waterLevel: null, forestDensity: 0.85, rockTone: 'pale', flora: 'dolomites', tightVerge: true, broadleafBelow: 1000, houses: { noLights: true, low: ['Forno', 'Bellamonte', 'Paneveggio', 'Passo San Pellegrino', 'Passo Valles'] },
+      surveyGround: [[49200, 53700]],
+      // From the first ride (Dec 2026): the ground as the survey has it past Moena (only as far as no
+      // mapped house loses its level place), and the two stone walls that hold the slope beside Lago
+      // di Paneveggio. `railsFirst`: the set rails stand instead of the climbs' stone blocks.
+      fixes: {
+        railsFirst: true,
+        survey: [
+          { from: 9396, to: 9495, side: -1, reach: 24 }, { from: 9396, to: 9540, side: 1, reach: 24 }, { from: 9640, to: 9760, side: -1, reach: 24 }, { from: 9640, to: 9760, side: 1, reach: 24 },
+          { from: 30860, to: 31120, side: 1 },
+          { from: 42870, to: 43365, side: 1, bank: 2.5 }, { from: 44700, to: 44985, side: 1, bank: 2.5 },
+        ],
+        surveyAt: [{ x: -10150, z: 1140, r: 175, fade: 25, note: 'the ski jumping centre: landings and a flat outrun' }],
+        noWalls: [{ from: 9380, to: 9560, side: 1 }],
+        walls: [
+          { from: 42870, to: 43365, side: 1, height: 2.4, stone: 'brown', note: 'from the gallery on' },
+          { from: 44700, to: 44985, side: 1, height: 2.4, stone: 'brown', note: 'where the rock after the long tunnel ends' },
+        ],
+      } },
+    // Barriers as the rider who knows the road described them (first ride, Dec 2026). At a hairpin
+    // or corner the rail stands on the outside: right of a left-hand bend, left of a right-hand one.
+    roadside: [
+      { km: [0.35, 1.35], kind: 'metal', side: 'right', note: 'Predazzo to Forno: most of the way' },
+      { km: [1.42, 2.65], kind: 'metal', side: 'right' },
+      { km: [2.78, 3.9], kind: 'metal', side: 'right' },
+      { km: [3.98, 5.14], kind: 'metal', side: 'right' },
+      { km: [5.6, 5.85], kind: 'metal', side: 'right', note: 'Forno to Moena: here and there' },
+      { km: [6.55, 6.8], kind: 'metal', side: 'right' },
+      { km: [7.62, 7.95], kind: 'metal', side: 'right' },
+      { km: [10.4, 11.1], kind: 'metal', side: 'left', note: 'San Pellegrino' },
+      { km: [11.25, 11.51], kind: 'metal', side: 'left' },
+      { km: [12.25, 12.41], kind: 'stone', side: 'right', note: 'San Pellegrino: a stone parapet' },
+      { km: [12.41, 12.92], kind: 'metal', side: 'left', note: 'to the bridge' },
+      { km: [13.3, 13.6], kind: 'metal', side: 'right', note: 'on to the pass: steel and timber in turn, over the valley' },
+      { km: [14.4, 14.9], kind: 'metal', side: 'right' },
+      { km: [15.9, 16.15], kind: 'metal', side: 'right' },
+      { km: [17.7, 18.1], kind: 'metal', side: 'right' },
+      { km: [13.9, 14.2], kind: 'wood', side: 'right', note: 'the timber ones' },
+      { km: [15.2, 15.55], kind: 'wood', side: 'right' },
+      { km: [16.7, 17.1], kind: 'wood', side: 'right' },
+      { km: [18.65, 19.05], kind: 'wood', side: 'right' },
+      { km: [21.25, 24.44], kind: 'metal', side: 'left', note: 'San Pellegrino descent: on the left, but for the outside of the left-hand hairpins' },
+      { km: [24.52, 25.0], kind: 'metal', side: 'left' },
+      { km: [25.07, 25.37], kind: 'metal', side: 'left' },
+      { km: [25.47, 25.6], kind: 'metal', side: 'left' },
+      { km: [25.67, 25.94], kind: 'metal', side: 'left' },
+      { km: [26.1, 26.5], kind: 'metal', side: 'left' },
+      { km: [24.44, 24.52], kind: 'metal', side: 'right', note: 'the outside of those hairpins' },
+      { km: [25.0, 25.07], kind: 'metal', side: 'right' },
+      { km: [25.37, 25.47], kind: 'metal', side: 'right' },
+      { km: [25.6, 25.67], kind: 'metal', side: 'right' },
+      { km: [25.94, 26.1], kind: 'metal', side: 'right' },
+      { km: [26.56, 27.99], kind: 'metal', side: 'left', note: 'Valles: over the valley, changing sides at each hairpin' },
+      { km: [28.29, 30.22], kind: 'metal', side: 'left' },
+      { km: [30.82, 33.6], kind: 'metal', side: 'left' },
+      { km: [27.99, 28.29], kind: 'metal', side: 'right', note: 'and on the right between them' },
+      { km: [30.22, 30.82], kind: 'metal', side: 'right' },
+      { km: [33.76, 34.18], kind: 'metal', side: 'right', note: 'the top of the Valles descent' },
+      { km: [34.28, 34.37], kind: 'metal', side: 'right', note: 'then only outside the corners: left-hand ones' },
+      { km: [34.475, 34.54], kind: 'metal', side: 'right' },
+      { km: [34.6, 34.78], kind: 'metal', side: 'right' },
+      { km: [37.23, 37.31], kind: 'metal', side: 'right' },
+      { km: [39.24, 39.36], kind: 'metal', side: 'right' },
+      { km: [39.8, 39.9], kind: 'metal', side: 'right' },
+      { km: [34.18, 34.28], kind: 'metal', side: 'left', note: 'and right-hand ones' },
+      { km: [34.385, 34.475], kind: 'metal', side: 'left' },
+      { km: [34.95, 35.04], kind: 'metal', side: 'left' },
+      { km: [37.31, 37.43], kind: 'metal', side: 'left' },
+      { km: [38.38, 38.47], kind: 'metal', side: 'left' },
+      { km: [39.66, 39.77], kind: 'metal', side: 'left' },
+      { km: [40.3, 48.15], kind: 'wood', side: 'left', note: 'by the lake and down to Bellamonte' },
+      { km: [51.58, 54.58], kind: 'metal', side: 'left', note: 'the last 3 km' },
+    ],
+    // Rock at the road, from the same ride.
+    rocks: [
+      { from: 30835, to: 31080, side: 1, low: 4, high: 10 },
+      { from: 44200, to: 44690, side: 1, low: 4.5, high: 12 },
+      { from: 46950, to: 47180, side: 1, low: 4.5, high: 11 },
+    ],
+    // The SP346 goes on left to Piè Falcade where the ride turns up the Valles.
+    // The ski jumping centre at 2.06 km: the road off the SS48 with its bridge over the Avisio, up to
+    // the car park; and the way in under the roof of the stands to the outrun.
+    accessRoads: [
+      { ways: [263380194, 26821698, 25916989, 25916990, 26821697], width: 5 },
+      { ways: [663151865, 665532419, 665532418], width: 3.5 },
+    ],
+    keepRoads: [975246141, 975246142, 975246140, 314782640],
+    // The ski jumps' plastic mats and the building site round them read as bare rock from space.
+    meadows: [{ note: 'ski jumping stadium', ring: [[11.601337, 46.329803], [11.60264, 46.330388], [11.603552, 46.331332], [11.606548, 46.331332], [11.607329, 46.330343], [11.606939, 46.329893], [11.605506, 46.329758], [11.604203, 46.329354], [11.603291, 46.328769], [11.602379, 46.328769], [11.601468, 46.329084], [11.601337, 46.329803]] }],
+    // Fewer pylons at the entrance to Moena, where three lines meet at one substation.
+    dropPylons: [{ osm: 1532765573 }, { osm: 263053341, from: 8100, to: 8450 }],
+    // The two provinces' own laser surveys: Trento 0.5 m up to its border on the San Pellegrino
+    // and the Valles, Veneto 5 m between them.
+    lidar: ['trento-it', 'veneto-it'],
+    fine: { km: 2, cell: 15, lidar: ['trento-it', 'veneto-it'], near: 560 },
+    // The printed heights hold at every point of the profiles; between them the road has the
+    // survey's own shape, within 5 % of the published grade.
+    shapeKm: 0.1,
+    shapeGrade: 0.05,
+    // The province's map calls much young woodland scrub; the satellite (2021) sees trees there.
+    scrubByWorldCover: true,
+    lakeMin: 0.35,
+    water: {
+      file: 'data/osm/san-pellegrino-valles-water.json',
+      width: { 'Torrente Avisio': 14, 'Torrente Avisio - La Veisc': 12, 'Torrente Travignolo': 8, 'Rio San Pellegrino': 5, 'Torrente Biois': 5, 'Rio Valles': 4, 'Rio del Lago di Cavia': 3, 'Rif di Valfredda': 3, 'Rio di Vallazza': 3, 'Rio di Juribrutto': 3, 'Rio di Bocche': 3, 'Rio di Viezena': 3 },
+      steepest: 0.25,
+    },
+    profile: 'car-eco',
+    via: [
+      [11.60201, 46.31252], [11.608, 46.334], [11.657486, 46.37509], [11.665387, 46.373766], [11.79172, 46.37836],
+      [11.844693, 46.360151], [11.80026, 46.33861], [11.748485, 46.309609], [11.664894, 46.312503], [11.614552, 46.311476],
+    ],
+    climbs: [
+      {
+        name: 'Passo San Pellegrino', inspiredBy: 'From Moena',
+        foot: [11.657486, 46.37509], top: [11.7917199, 46.3783576],
+        profile: {
+          points: [[0, 1166], [1, 1245], [2, 1301], [3, 1357], [4, 1430], [5, 1520], [6, 1605], [7, 1667], [8, 1729], [9, 1801], [10, 1832], [11, 1896], [11.7, 1922]],
+          sources: ['https://www.cyclingup.eu/english/Italy_Alps/Passo_San_Pellegrino-west.php', 'https://climbfinder.com/en/climbs/passo-san-pellegrino-moena', 'https://www.visitfiemme.it/'],
+          note: 'Published 11.7 km, 758 m, 6.5 %, steepest km 9.9 %, steepest 250 m 13 % (cyclingup.eu). Heights read off its profile every km and checked against its printed gradients; Climbfinder has 1238 to 1918 m from the roundabout above Moena, 10.6 km.',
+        },
+      },
+      {
+        name: 'Passo Valles', inspiredBy: 'From Falcade',
+        foot: [11.844693, 46.360151], top: [11.8002577, 46.3386138],
+        profile: {
+          points: [[0, 1407], [1, 1503], [2, 1586], [3, 1671], [4, 1756], [4.5, 1799], [5, 1870], [5.5, 1908], [6, 1930], [6.5, 1977], [7.05, 2032]],
+          sources: ['https://climbfinder.com/en/climbs/passo-valles-le-fratte'],
+          note: 'Published 7.05 km, 1407 to 2032 m from Le Fratte, 14 % between km 4.5 and 5. Heights read off its profile image.',
+        },
+      },
+    ],
+    descents: [
+      {
+        name: 'Passo San Pellegrino to the Valles junction', top: [11.7917199, 46.3783576], bottom: [11.844693, 46.360151],
+        profile: {
+          points: [[0, 1407], [0.42, 1439], [1.42, 1557], [2.42, 1658], [3.42, 1749], [4.42, 1838], [5.42, 1907], [5.72, 1918]],
+          sources: ['https://climbfinder.com/en/climbs/passo-san-pellegrino-cencenighe'],
+          note: 'The top of the 18.3 km profile from Cencenighe, above the junction with the Valles road (km 12.58 there).',
+        },
+      },
+      {
+        name: 'Passo Valles to Paneveggio', top: [11.8002577, 46.3386138], bottom: [11.751211, 46.308516],
+        profile: {
+          points: [[0, 1550], [0.5, 1588], [1, 1623], [1.5, 1645], [2.5, 1670], [3, 1693], [3.5, 1734], [4, 1781], [4.5, 1832], [5, 1877], [5.5, 1927], [6, 1960], [6.5, 2014], [6.73, 2032]],
+          sources: ['https://climbfinder.com/en/climbs/passo-valles-paneveggio'],
+          note: 'Published 6.73 km, 1550 to 2032 m.',
+        },
+      },
+    ],
+    towns: [
+      { name: 'Predazzo', at: [11.6026938, 46.3123614], length: 1300 },
+      // The same town past the lap's start line, out to the roundabout north of the bridge (0.95 km).
+      { name: 'Predazzo', part: 'north', span: [0, 948] },
+      { name: 'Forno', at: [11.6274407, 46.3492984], length: 400 },
+      { name: 'Moena', at: [11.6592663, 46.3769434], length: 1500 },
+      { name: 'Passo San Pellegrino', at: [11.7917199, 46.3783576], length: 700 },
+      { name: 'Passo Valles', at: [11.8002577, 46.3386138], length: 200 },
+      { name: 'Paneveggio', at: [11.7482419, 46.3096876], length: 200 },
+      { name: 'Bellamonte', at: [11.6623676, 46.3135809], length: 1000 },
+    ],
+  },
   'col-de-vence': {
     code: 'A2',
     name: 'Col de Vence loop',
@@ -509,6 +687,119 @@ export const ROUTES = {
       { name: 'Pont Major', at: [2.82487, 42.00614], length: 700 },
       { name: 'Girona', at: [2.81822, 41.97952], length: 2400 },
       // Madremanya and Sant Martí Vell are 260-300 m off the road (2 and 4 houses on it): left out.
+    ],
+  },
+  // The Hourquette d'Ancizan and the Col d'Aspin from Arreau (Domen's brother, Dec 2026; the idea
+  // is OpenRunner 8346169). Two mistakes of that drawing are left out: a side street in Ancizan
+  // ridden out and back (750 m) and a bend at 1373 m on the Aspin overshot and doubled back
+  // (460 m; the IGN aerial photo shows the road simply curves there). Also its 190 m from the
+  // Grande Rue over the Neste bridge, ridden both ways. 42.9 km instead of 44.98.
+  'aspin-ancizan': {
+    code: 'A11',
+    name: "Aspin and Hourquette d'Ancizan",
+    country: 'France',
+    region: 'Pyrenees',
+    description: "Two Tour cols from Arreau: the small forest road up the Hourquette d'Ancizan, open pastures and streams down to Payolle, then the Col d'Aspin under the Arbizon and the long meadow descent back to the Aure valley.",
+    difficulty: 'mountain',
+    // Beech and silver fir with Scots pine below about 1800 m, pasture above and on the cols; dark
+    // schist and slate (the Tourmalet's hints, next valley). No snow in summer.
+    // The road passes under the porch of the Chapelle Notre-Dame de Pène-Tailhade at Cadéac
+    // (OSM building_passage; shape from the culture ministry's record IA65000114).
+    porch: [0.3485942, 42.8885268],
+    // `tightVerge`: the 10 m ground is the real slope from the verge on, no rock cutting invented beside the climbs.
+    scenery: { mountainHeight: 1600, treeline: 1850, snowline: 3200, waterLevel: null, forestDensity: 0.75, houses: { slate: true, noLights: true, low: ['Cadéac', 'Ancizan', 'Payolle', 'Espiadet'] }, broadleafBelow: 1500, openPasture: 1150, tightVerge: true, noHomes: [[1650, 3200]], surveyGround: [[4500, 5180], [7600, 9040], [13850, 13920], [29850, 41400]], fixes: { noWalls: [-1, 1].map((side) => ({ from: 0, to: 43000, side, note: 'grass and wooded banks at every bend (IGN aerial photos)' })) }, rockTone: 'grey', flora: 'pyrenees' },
+    // OSM's `natural=heath` here is grazed grass with a shrub now and then (IGN aerial photo at the
+    // Aspin and the Hourquette): the 10 m satellite classes decide those areas instead.
+    heathByWorldCover: true,
+    // IGN RGE ALTI / LiDAR HD under the road; LiDAR HD ground, 10 m cells, within 1.5 km of it.
+    lidar: 'ign-fr-hd',
+    fine: { km: 1.5, cell: 10, lidar: 'ign-fr-hd' },
+    // The printed heights hold at every point of the profiles; between them the road has the
+    // survey's own shape, within 5 % of the published grade.
+    shapeKm: 0.1,
+    shapeGrade: 0.05,
+    profile: 'car-eco',
+    // Real rivers: the ones the IGN aerial photo shows as open water beside the road, with their
+    // widths measured on it. Left out: streams under tree cover or in a pipe (`tunnel=culvert`).
+    water: {
+      file: 'data/osm/aspin-ancizan-water.json',
+      reach: 260,
+      width: {
+        "La Neste d'Aure": 19, 'La Neste': 20, 'La Neste du Louron': 13, "L'Adour": 5, "Ruisseau d'Artigou": 2.6,
+        'Ruisseau de Camoudiet': 2.8, 'Ruisseau de Soubirou': 2.4, 'Ruisseau du Hourc': 3, "Ruisseau d'Erabat": 3,
+      },
+    },
+    // Rock beside the road at the distances of the owner's ride (2026-12-25), metres of the lap; its
+    // height is the survey's own rise there (rockfaces.mjs). `rockGates`: both sides, at the
+    // Hourquette's cutting (4 m deep in the survey), as at the Coll dels Reis (Sa Calobra).
+    rocks: [
+      { from: 4550, to: 4700, side: 1, low: 4, high: 11 },
+      { from: 5000, to: 5120, side: -1, low: 3.5, high: 8 },
+      { from: 7650, to: 8990, side: -1, low: 2.6, high: 13 },
+      { from: 37600, to: 37900, side: -1, low: 3.5, high: 8 },
+    ],
+    rockGates: [{ from: 13856, to: 13920, height: 5.5, gap: 1.5, taper: true, note: "the cutting at the Hourquette d'Ancizan" }],
+    // The D918 from Sainte-Marie-de-Campan, joined at km 23.92 (OSM way 266666301): the hillside rule left it out.
+    keepRoads: [266666301],
+    // Start on the D929 at the southern edge of Arreau, so the lap ends through the town. The old
+    // road through Cadéac (under the chapel), Ancizan's Rue Salcédo, the D30 and D113 over the
+    // Hourquette to Payolle, the D918 over the Aspin, the D929 through Arreau.
+    via: [
+      [0.3534538, 42.901864], [0.3530852, 42.8996124], [0.3515547, 42.8922971], [0.3490604, 42.8892929], [0.3485598, 42.8884977], [0.3475566, 42.8878079],
+      [0.3440259, 42.875686], [0.3411431, 42.8718969], [0.3387246, 42.872596], [0.3367065, 42.8688554], [0.3312342, 42.8750494], [0.321815, 42.8818963],
+      [0.3374547, 42.8804719], [0.3342426, 42.8862914], [0.3172036, 42.8888599], [0.3214628, 42.8955989], [0.3056589, 42.9011345], [0.2993147, 42.9092133],
+      [0.2866923, 42.9087102], [0.2809099, 42.9083906], [0.2866616, 42.9197972], [0.292865, 42.9254668], [0.2803125, 42.9422001], [0.2901359, 42.9420671],
+      [0.3029534, 42.9414694], [0.3211141, 42.9445661], [0.3434867, 42.9403627], [0.336863, 42.9401806], [0.3533328, 42.9254783], [0.3453619, 42.9281518],
+      [0.3596755, 42.9240087], [0.3465877, 42.9201241], [0.3587414, 42.9147715], [0.3595622, 42.9109517], [0.3578803, 42.9074162],
+    ],
+    // Heights are the ones printed on the cols-cyclisme.com profiles. Their distances (measured on
+    // the chart) agree with the mapped road within about 0.2 km; each height stands where IGN's
+    // LiDAR HD ground model reaches it on the road, so chart, survey and map say the same thing.
+    climbs: [
+      {
+        name: "Hourquette d'Ancizan", inspiredBy: 'From Ancizan',
+        foot: [0.341193, 42.871922], top: [0.3057703, 42.8999394],
+        profile: {
+          points: [[0, 759], [0.15, 770], [0.75, 826], [1.02, 850], [1.34, 880], [1.67, 910], [2.49, 980], [2.78, 1008], [3.23, 1050], [3.65, 1087], [5.29, 1190], [6.18, 1260], [6.71, 1300], [7.22, 1340], [7.63, 1370], [8.18, 1410], [8.72, 1450], [9.91, 1540], [10.24, 1564]],
+          sources: ['https://www.cols-cyclisme.com/pyrenees-centrales/france/hourquette-d-ancizan-depuis-ancizan-c309.htm', 'https://profils.cols-cyclisme.com/309.gif'],
+          note: 'Published 10.30 km, 805 m, 7.82 %, steepest piece 11.2 %.',
+        },
+      },
+      {
+        name: "Col d'Aspin", inspiredBy: 'From Payolle',
+        foot: [0.285821, 42.943129], top: [0.3273823, 42.9423318],
+        profile: {
+          points: [[0, 1096], [1.41, 1201], [3.21, 1350], [4.61, 1448], [5.23, 1489]],
+          sources: ['https://www.cols-cyclisme.com/pyrenees-centrales/france/col-d-aspin-depuis-sainte-marie-de-campan-c10.htm', 'https://profils.cols-cyclisme.com/10.gif'],
+          note: 'The part of the profile from Sainte-Marie-de-Campan above the bridge over the Ruisseau du Hourc (km 7.35 there, 1096 m), where the climbing starts.',
+        },
+      },
+    ],
+    descents: [
+      {
+        name: "Hourquette d'Ancizan to Payolle", top: [0.3057703, 42.8999394], bottom: [0.289097, 42.936392],
+        profile: {
+          points: [[0, 1125], [0.63, 1150], [1.98, 1250], [2.27, 1275], [2.88, 1310], [3.32, 1350], [4.01, 1400], [4.25, 1420], [4.78, 1450], [5.75, 1380], [6.61, 1420], [6.95, 1430], [8.37, 1541], [8.82, 1564]],
+          sources: ['https://www.cols-cyclisme.com/pyrenees-centrales/france/hourquette-d-ancizan-depuis-campan-c310.htm', 'https://profils.cols-cyclisme.com/310.gif'],
+          note: 'The profile from Campan above its 1125 m mark (km 13.85 there), with the 70 m rise between 1380 and 1450 m.',
+        },
+      },
+      {
+        name: "Col d'Aspin to Arreau", top: [0.3273823, 42.9423318], bottom: [0.359673, 42.910807],
+        profile: {
+          points: [[0, 704], [1.25, 760], [2.07, 795], [3.09, 870], [4.09, 920], [5.11, 980], [5.95, 1031], [7.06, 1111], [8.05, 1198], [9.05, 1275], [9.97, 1346], [10.98, 1423], [11.85, 1489]],
+          sources: ['https://www.cols-cyclisme.com/pyrenees-centrales/france/col-d-aspin-depuis-arreau-c9.htm', 'https://profils.cols-cyclisme.com/9.gif'],
+          note: 'Published 12 km, 785 m, 6.5 % from the centre of Arreau.',
+        },
+      },
+    ],
+    towns: [
+      // The houses stop at the chapel over the road (owner's ride, 2026-12-25): open road to Ancizan.
+      { name: 'Cadéac', at: [0.3490604, 42.8892929], length: 700, until: [0.3485942, 42.8885268] },
+      { name: 'Ancizan', at: [0.3387246, 42.872596], length: 700 },
+      { name: 'Payolle', at: [0.2851182, 42.942531], length: 260 },
+      { name: 'Espiadet', at: [0.2879953, 42.9446397], length: 260 },
+      { name: 'Arreau', at: [0.3578803, 42.9074162], length: 1100 },
     ],
   },
   'dandenongs-1in20': {

@@ -1980,6 +1980,49 @@ output in `src/routes/real/routes/<id>.json`. Plan, decisions and the as-built t
   street front, Bordils' houses on the plain road). Industrial sheds are not houses.
   `buildings.mjs` fetches a town missing from its cache on its own.
 
+### Aspin and Hourquette d'Ancizan (A11, 2026-12-24)
+
+42.83 km, 1,343 m up, from Arreau: Cadéac, Ancizan, the D113 over the Hourquette, Payolle, the D918
+over the Aspin, back through Arreau. The idea is OpenRunner 8346169 (44.98 km); its drawing goes up a
+side street in Ancizan and back (750 m), overshoots a bend on the Aspin and doubles back (460 m), and
+rides 190 m of Arreau twice. Those are left out. The lap starts on the D929 at the southern edge of
+Arreau and ends through the town, not through the Grande Rue.
+
+- **Heights:** the printed heights of the cols-cyclisme profiles (309, 10, 310, 9), each placed where
+  the LiDAR HD survey reaches it on the road; between them the survey's shape (`shapeKm`, `shapeGrade`).
+- **Ground:** `fine: {km: 1.5, cell: 10, lidar: 'ign-fr-hd'}`. A lidar grid is pulled to the road by its
+  own error, not by the 30 m tiles' (`rf` in `build-loop.mjs`). `tightVerge` is needed with such a grid:
+  the default rock cutting beside climbs (a 14 m shelf, then a 45° bank) hid the real slope.
+- **Cover:** OSM `natural=heath` here is grazed grass on the aerial photo, so `heathByWorldCover` leaves
+  it to the satellite classes. `openPasture: 1150` (next to no lone trees on mapped meadow, steep grass
+  banks stay green), `broadleafBelow: 1500` (beech), `fixes.noWalls` for the whole lap (grass banks at
+  every bend).
+- **Water:** `water: {file, width, reach}`: only rivers seen as open water on the photo, with their
+  measured widths. **No tunnels**, six bridges.
+- **Villages:** `houses: {slate, low, noLights}`: slate roofs, low houses in the villages, no traffic
+  lights or apartment blocks.
+- **The chapel over the road at Cadéac** (`porch` in the config, `world/porchChapel.ts`): the passage is
+  3.8 m wide in reality; the game's road has one width, so the porch is widened to 8.6 m.
+
+Changed after the first ride (2026-12-25, all at the ride's distances):
+
+- **Open country from the chapel to Ancizan:** Cadéac's houses stop at the chapel (`until` on the town,
+  `buildings.mjs`), and `scenery.noHomes` keeps the game's own lone houses and farms out of 1.65-3.2 km.
+- **Rock** (`rocks`, `rockGates`; `rockfaces.mjs`, written by `route-meta.mjs`, drawn by `world/crags.ts`):
+  right 4.55-4.70 km, left 5.00-5.12, left 7.65-8.99, left 37.60-37.90, and both sides at the
+  Hourquette's cutting (4 m deep in the survey), as at Sa Calobra's pass. Where it stands is the ride's
+  word; its height is the ground's own rise 11 m out in the LiDAR grid, so the long stretch runs
+  between about 2.5 and 12.5 m. `crags.open` keeps motorhomes and summit barriers on a road that is not
+  walled in; `crags.tufts: 'green'` is a wet range's grass.
+- **The D918 from the west at 23.92 km** (`keepRoads`, OSM way 266666301): the side road rule "nothing on
+  a hillside" had dropped it.
+- **Ground beside the Aspin descent** (`scenery.surveyGround`): beside hairpins the ground was built on the
+  mean height of every leg nearby, up to 9 m off either road, with a made 0.9 bank between the legs. That
+  drew a ditch along one leg and a mound along the other (31.1 and 31.7 km). On a `surveyGround` stretch
+  the ground is the survey's own slope, and only legs under about 30 m apart keep the made bank. Set for
+  the rock stretches and 29.85-41.4 km. Over the whole lap it would take the 20 m spots more than 4 m off
+  the survey from 2,462 to 477 (of 4,280); the rest of the lap is left as ridden.
+
 ### Side roads (look only)
 
 The roads the route meets or passes, from OpenStreetMap, drawn so a real route is not a lone
@@ -2227,6 +2270,64 @@ Never in a town, at a junction, by a climb's finish or on a structure; a hairpin
 stays. Posts on a falling verge stand on legs down to the ground; a stone parapet there on a
 masonry footing. `wood` is the timber-clad steel barrier of scenic roads (Mallorca). Sources
 per route are in its `routes.mjs` comment.
+
+### San Pellegrino and Valles (A12, 2026-12-24)
+
+54.6 km, 1,534 m up, clockwise from Predazzo: SS48 to Moena, its old centre by the Strada Riccardo
+Löwy and the Strada de Sèn Pelegrin (not the bypass: the published climb starts in the centre), SS346
+over the San Pellegrino, right at the junction above Falcade, SP25 over the Valles, SS50 past
+Paneveggio and Bellamonte.
+
+- **Heights:** cyclingup.eu (San Pellegrino) and Climbfinder (Valles, both descents), read off their
+  profile images; between the printed heights the survey's own shape (`shapeKm`, `shapeGrade`). The
+  two surveys alone give 1918 and 2031 m at the passes (signs: 1918 and 2032). Predazzo to Moena and
+  Paneveggio to Predazzo have no published profile and follow the survey.
+- **Surveys:** Trento to its border on both passes, Veneto between them; where they overlap their
+  middle difference is 0.3 m. The Veneto one has short holes on the Valles side (longest 200 m).
+- **Ground:** `fine: {km: 2, cell: 15, near: 560}` with `tightVerge`.
+- **Water:** the named rivers only; the small mapped streams and anything falling faster than 1 in 4
+  are left out.
+- **Forest:** OpenStreetMap's areas over the satellite land cover; where the map says scrub and the
+  2021 satellite sees trees, forest (`scrubByWorldCover`).
+- **Tunnels:** 22 m on the SP25 and 534 m on the SS50 by the lake; the 39 m one at 42.82 km is a
+  gallery (`GALLERIES` in `works.mjs`: OpenStreetMap says tunnel, a rider of the road says gallery),
+  and the ski piste crosses over the road at 11.13 km (`EXTRA`, an underpass). **Not in:** a rockfall
+  gallery of about 100 m was being built at the long tunnel's Rolle end in 2025; its completion was
+  not confirmed and OpenStreetMap does not map it. Add it to `GALLERIES` in `works.mjs` once it is.
+- **Buildings:** `world/sanPellegrinoValles.ts`. The churches of Bellamonte and Paneveggio are plain
+  models of the mapped size; which side of Forte Buso faces the valley is a guess. The restaurant
+  stands on the left at 27.68 km as asked; OpenStreetMap has the Ristorante Dolomiti at 27.85 km.
+- **Ski jumps** (`world/skiJumps.ts`): the stadium outside Predazzo, right of the road at 2.1-2.5 km,
+  six jumps on their mapped outlines. The survey already holds the landing hills, so the mats are laid
+  on it; inruns, judges' tower, stands and masts are models (heights judged from street photos).
+  The big hills' landings run between their two mapped edges down to the outrun, a flat bowl on its
+  mapped outline (way 257604380) with boards round it, open where the road comes in; stands, houses
+  and the roof (way 263403529) are on their mapped outlines too. `fixes.surveyAt` gives the whole
+  centre the survey's own ground: the usual ground beside a road tilted the outrun by 6 m. Mapped
+  but not built: the gondola station building, the metal footbridge, the path behind the stands.
+- **The road to the ski jumps** (`accessRoads`): off the SS48 at 2.06 km, right, over the Avisio on a
+  34 m bridge (way 25916989; `world/sideBridges.ts`) to the car park, and a second one under the roof
+  to the outrun.
+- **Predazzo in two parts:** the start line is in the middle of the town, so it is two entries, the
+  second with `part: 'north'` and `span: [0, 948]`, out to the roundabout. No name board stands on the
+  start line (`TownSpan.joined`). From about 720 m on the map has a few big buildings with gaps; ten
+  street-front houses there are **added by choice** (`ADDED` in `buildings.mjs`), not mapped.
+  `meadows` in `routes.mjs`: the satellite reads the plastic mats as bare rock, so rock and scree
+  inside that ring become grass (`cover.mjs`).
+- **Set places, from the first ride (2026-12-25); do not undo them on a rebuild.** All in the A12 entry
+  of `routes.mjs`, written by `route-meta.mjs` (run it after a rebuild):
+  - `roadside`: every barrier with its side. On the Valles descent a corner's rail stands on the
+    **outside**: left of a right-hand bend, right of a left-hand one (the test checks the turn).
+    `fixes.railsFirst`: these rails stand instead of the climbs' own stone blocks and hairpin rail.
+  - `fixes.survey`: the survey's own slope at 9.40-9.54 (both sides), 9.64-9.76 (both) and 30.86-31.12
+    km (right). A longer span at Moena took houses away: they lose their level place. `noWalls`
+    9.38-9.56 right, where a stone wall would grow. `surveyGround` 49.2-53.7 km: the shaped banks
+    below Bellamonte; four hairpin walls went with the steep banks they held.
+  - `fixes.walls`: brick-brown stone walls, right, at 42.87-43.37 and 44.70-44.99 km.
+  - `rocks`: right, at 30.84-31.08, 44.20-44.69 and 46.95-47.18 km.
+  - `keepRoads`: the SP346 on toward Falcade at the foot of the Valles climb. `dropPylons`: one of the
+    two parallel lines at the entrance to Moena (by OSM way, whole or between two distances).
+  - Test: `src/world/sanPellegrinoVallesRide.test.ts`.
 
 ## Adding the next road
 

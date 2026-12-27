@@ -10,6 +10,7 @@ import { placeLakeIsland } from './island';
 import { placeAlpineHotel } from './alpineHotel';
 import { placeModernHotel } from './modernHotel';
 import { ventouxAntennaGroup } from './ventouxAntenna';
+import { placePorchChapel } from './porchChapel';
 import { summitMastGroup } from './summitMasts';
 import { placeAlpineRestaurants } from './alpineRestaurant';
 import { placeBolaDelMundo } from './bolaDelMundo';
@@ -18,6 +19,8 @@ import { placeBelvedere } from './belvedere';
 import { placeCovadonga } from './covadonga';
 import { placeGrappa } from './grappa';
 import { placePasiega } from './pasiega';
+import { placeSanPellegrinoValles, placeValleRestaurant } from './sanPellegrinoValles';
+import { placeSkiJumps } from './skiJumps';
 import { placeMappedLandmarks } from './landmarks';
 import { buildFarms, placeMotorhomes } from './farms';
 import { fencePost, fenceSpan, guardrailBeam, guardrailPost, postLeg, stoneFooting, stoneParapet, stoneWall, timberRailBeam, timberRailPost, woodPost, woodRails } from './fences';
@@ -31,6 +34,7 @@ import { buildRetainingWalls, stoneOf } from './retainingWallMesh';
 import { planRetainingWalls, type RetainingWalls } from './retainingWalls';
 import { portalViews } from './roadWorks';
 import { Site, styleFor } from './site';
+import { buildSideBridges } from './sideBridges';
 import { buildSideRoads, keepPropsOff, occupySideRoads, planSideRoads } from './sideRoads';
 import type { RoadOpening } from './roadMarks';
 import { rightVector } from './road';
@@ -50,7 +54,7 @@ import { placeRealObjects } from './realObjects';
 import { buildRouteSigns, planRouteSigns, signRules, type RouteSigns } from './routeSigns';
 import { planVineyards, Vineyards } from './vineyards';
 import { planWindFarm, WindTurbines } from './windTurbines';
-import { SkiLifts } from './skiLifts';
+import { keepOffStations, SkiLifts } from './skiLifts';
 
 function placeOnRoute(route: Route, idx: number, lateral: number) {
   const [rx, rz] = rightVector(route, idx);
@@ -146,6 +150,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     group.add(buildJunctions(route, field, spurs));
     site = new Site(route, field, props, styleFor(route));
     if (sidePlan) occupySideRoads(site, sidePlan);
+    if (sidePlan) buildSideBridges(site, sidePlan);
     for (const run of crags?.runs ?? []) {
       for (const st of run.st) site.reserveStrip(st.i * ROUTE_DS, st.i * ROUTE_DS + 2, ROAD_HALF_WIDTH + st.gap - 0.2, ROAD_HALF_WIDTH + st.gap + 8, run.side);
     }
@@ -171,12 +176,20 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     country.group.add(railways.group);
     country.update.push((dt, eye) => railways.update(dt, eye));
     placeGrappa(site);
-    signals = buildSettlements(site, towns, junctions, undefined, railways.roadGaps());
+    placeSanPellegrinoValles(site);
+    placeValleRestaurant(site);
+    placeSkiJumps(site);
+    if (real?.lifts) keepOffStations(props, real.lifts);
+    const gaps = railways.roadGaps();
+    // Before the towns: the street is built around a chapel that spans the road.
+    const porch = placePorchChapel(site);
+    if (porch) for (const side of [-1, 1]) gaps[side].push(porch);
+    signals = buildSettlements(site, towns, junctions, undefined, gaps);
     const fields = new Fields(site);
     buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
     site.mark('after farms');
     // A road walled in by rock has no room to park a motorhome beside it.
-    if (!spec || spec.openRoad) placeMotorhomes(site, route.climbs);
+    if (!spec || spec.openRoad || spec.open) placeMotorhomes(site, route.climbs);
     buildWaterfront(site);
     placeMappedLakeBoats(site);
     placeLakeIsland(site);
@@ -246,8 +259,19 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   // After the walls and pads: the ribbons lie on the ground as it will be drawn.
   const sideRoads = sidePlan ? buildSideRoads(route, field, sidePlan) : null;
   if (sideRoads) group.add(sideRoads.group);
-  const furniture = corridor ? null : buildClimbFurniture(route, field, writing);
   const roadside = planRoadsideFences(route, junctions, towns, field);
+  // The set runs win (SceneryDef.fixes.railsFirst): over a hairpin's own rail and the climb's stone blocks.
+  let setRails: Uint8Array[] | undefined;
+  if (route.def.scenery.fixes?.railsFirst) {
+    for (const run of roadsideRuns(route)) {
+      for (const si of [0, 1]) {
+        if (run.side && run.side > 0 !== si > 0) continue;
+        for (let i = run.a; i <= run.b; i++) if (roadside[si][i]) roadside[si][i] = run.kind | CONFIGURED;
+      }
+    }
+    setRails = roadside.map((m) => m.map((v) => (v & CONFIGURED ? 1 : 0)));
+  }
+  const furniture = corridor ? null : buildClimbFurniture(route, field, writing, setRails);
   // A bridge has its parapets and a tunnel its walls: no fence in them or in a portal's cutting.
   if (route.work) {
     for (let i = 0; i < route.count; i++) {
@@ -289,7 +313,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     group.add(furniture.group);
     group.add(buildArches(route, field));
     // No crowd barriers where the summit is a narrow rock cutting.
-    if (!crags || spec?.openRoad) group.add(buildCrowds(route, junctions, field));
+    if (!crags || spec?.openRoad || spec?.open) group.add(buildCrowds(route, junctions, field, spec?.open ? crags?.covered : undefined));
   }
   group.add(buildMappedPlaces(route, field, site));
   const antenna = ventouxAntennaGroup(route, field);
@@ -578,6 +602,8 @@ export interface TownSpan {
   real?: RealTownHouses;
   /** Where the real town's middle is on the route (its positions are measured from here). */
   mid?: number;
+  /** Goes on past the lap's start line as another span of the same name: no name board there. */
+  joined?: boolean;
   /** A mountain village (planned loops), see `TownDef.village`. */
   village?: boolean;
 }
@@ -590,7 +616,7 @@ function coversTown(towns: TownSpan[], s: number, pad = 0): boolean {
 
 function townSpans(route: Route, named: { section: number; along: number; length: number; name: string; real?: RealTownHouses; village?: boolean }[] | undefined): TownSpan[] {
   if (!named?.length) return [];
-  return named.map((t) => {
+  const spans: TownSpan[] = named.map((t) => {
     const centre = (route.sectionStart[t.section] ?? 0) + t.along;
     const half = t.length / 2;
     let s0 = centre - half;
@@ -608,6 +634,8 @@ function townSpans(route: Route, named: { section: number; along: number; length
     if (from !== undefined && from > s0 && from < s1) s0 = from;
     return t.real ? { s0, s1, name: t.name, real: t.real, mid: centre } : { s0, s1, name: t.name, ...(t.village ? { village: true } : {}) };
   });
+  for (const a of spans) if (a.s0 < 1) for (const b of spans) if (b !== a && b.name === a.name && b.s1 > route.length - 1) a.joined = b.joined = true;
+  return spans;
 }
 
 /** Two or three valley streets the road actually passes through. Named extras are added on top. */
@@ -1139,7 +1167,7 @@ export interface Spectator {
 }
 
 /** Small summit rails, open where a road joins. Spectators and flags are added only for a hill-climb race. */
-function buildCrowds(route: Route, junctions: Junction[], field: TerrainField): THREE.Group {
+function buildCrowds(route: Route, junctions: Junction[], field: TerrainField, rock?: [Uint8Array, Uint8Array]): THREE.Group {
   const rails: { x: number; y: number; z: number; yaw: number; color: number }[] = [];
 
   for (const climb of route.climbs) {
@@ -1147,7 +1175,7 @@ function buildCrowds(route: Route, junctions: Junction[], field: TerrainField): 
     for (const side of [-1, 1]) {
       for (let d = 1.5; d < chute; d += 1.8) {
         const idx = Math.floor(route.wrap(climb.end - d) / ROUTE_DS) % route.count;
-        if (nearJunction(junctions, idx, side, 1)) continue;
+        if (nearJunction(junctions, idx, side, 1) || rock?.[side > 0 ? 1 : 0][idx]) continue;
         // A set retaining wall stands there (Fedaia's low wall up to the pass).
         const at = idx * ROUTE_DS;
         if (route.def.scenery.fixes?.walls?.some((q) => q.side === side && at >= q.from - 2 && at <= q.to + 2)) continue;

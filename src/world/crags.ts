@@ -37,6 +37,8 @@ const LEDGE = 0.75;
 const SAND = new THREE.Color(0xa3947a);
 const TUFT = [0x6f7f4c, 0x8a8c52, 0xa89a66, 0x5f7046].map((c) => new THREE.Color(c));
 
+const GREEN_TUFT = [0x55752f, 0x6b8a3a, 0x4a6a34, 0x7c9444].map((c) => new THREE.Color(c));
+
 interface Station {
   i: number;
   h: number;
@@ -226,12 +228,15 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
   dark.setRGB(...(pal.rockDark as [number, number, number]));
   // Ochre is limestone's: iron washed out of it. Grey granite has none.
   const scars = field.scenery.rockTone !== 'grey';
+  const green = route.def.scenery.crags?.tufts === 'green';
+  const tufts = green ? GREEN_TUFT : TUFT;
   type P = [number, number, number];
   const groundAt = (x: number, z: number) => field.groundMesh(x, z, 8).y;
   for (const { side, st } of plan.runs) {
     // In level beds each bed is two rings at one distance from the road, the next bed's another.
     const beds = st.some((s) => s.strata) ? Math.max(4, Math.min(14, Math.round(Math.max(...st.map((s) => s.h)) / BED))) : 0;
     const levels = beds ? Array.from({ length: beds * 2 }, (_, q) => ((q >> 1) + (q % 2 ? 0.97 : 0.03)) / (beds + 0.4)) : LEVELS;
+    const low = new Map(st.map((s) => [s.i, s.h]));
     const pos: number[] = [];
     const col: number[] = [];
     const ox = route.x[st[0].i], oz = route.z[st[0].i];
@@ -257,7 +262,9 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
       }
       out3.copy(stone).lerp(dark, wave(i / 4.1 + Math.floor(r / 2) * 23) * 0.8).multiplyScalar(0.92 + hash(i, r) * 0.16);
       if (scars && !bare && wave(i / 3.7 + Math.floor(r / 3) * 17) > 0.8) out3.lerp(OCHRE, 0.55);
-      return out3.lerp(groundColour(turf, x, y, z, 0.8), smoothstep(0.62, 0.95, f));
+      // In green country a face's low ends are turf: bare stone lying flat there looks like a plank.
+      const grown = green ? 1 - smoothstep(0.8, 2, low.get(i) ?? 9) : 0;
+      return out3.lerp(groundColour(turf, x, y, z, 0.8), Math.max(grown, smoothstep(0.62, 0.95, f)));
     };
     // As the terrain paints itself: one shade of its own jitter to a patch about its polygons' size.
     const soil = (i: number) => (x: number, y: number, z: number, ny: number) => out3.setRGB(...(tint.faceColor(x, y, z, ny, 1, hash(Math.floor(i / 2), 77)) as [number, number, number]));
@@ -340,8 +347,8 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
       }
       // Rosemary, mastic and dry grass on the brow and the odd ledge.
       if (bare) continue;
-      if (hash(i, 40) < 0.35) bush(rings[q][crest], 0.4 + hash(i, 41) * 0.6, TUFT[Math.floor(hash(i, 42) * TUFT.length)]);
-      if (hash(i, 43) < 0.14) bush(rings[q][2 + Math.floor(hash(i, 46) * 4)], 0.3 + hash(i, 44) * 0.3, TUFT[Math.floor(hash(i, 45) * TUFT.length)]);
+      if (hash(i, 40) < 0.35) bush(rings[q][crest], 0.4 + hash(i, 41) * 0.6, tufts[Math.floor(hash(i, 42) * tufts.length)]);
+      if (hash(i, 43) < 0.14) bush(rings[q][2 + Math.floor(hash(i, 46) * 4)], 0.3 + hash(i, 44) * 0.3, tufts[Math.floor(hash(i, 45) * tufts.length)]);
     }
     for (const [q, dir] of [[0, -1], [rings.length - 1, 1]] as const) {
       // An end that rises out of the bank has no side to close.

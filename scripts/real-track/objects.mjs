@@ -3,6 +3,7 @@
 // (kozolci, `building=hayrack`) and the speed limits signed on the ridden road itself.
 //   node scripts/real-track/objects.mjs [id ...]           (uses the cached Overpass answers)
 //   node scripts/real-track/objects.mjs --fetch [id ...]   (asks Overpass again)
+//   node scripts/real-track/objects.mjs --lifts <id ...>   (asks again for the ski lifts only; the rest of the cache stays)
 // In:  src/routes/real/tracks/<id>.json (real climbs) and src/routes/real/routes/<id>.json (real
 //      routes): the road line and its origin. Overpass answers cached in data/osm/objects-<id>.json
 //      (© OpenStreetMap contributors, ODbL).
@@ -12,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ROUTES } from './routes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const R = 6371000;
@@ -221,8 +223,11 @@ function chains(ways) {
 }
 
 const fetchAgain = process.argv.includes('--fetch');
+const fetchLifts = process.argv.includes('--lifts');
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 fs.mkdirSync(path.join(ROOT, 'src/routes/real/objects'), { recursive: true });
+
+if (fetchLifts && !only.length) throw new Error('--lifts needs the road ids');
 
 for (const road of roads()) {
   if (only.length && !only.includes(road.id)) continue;
@@ -231,7 +236,8 @@ for (const road of roads()) {
   const toXZ = (lat, lon) => ({ x: rad(lon - lon0) * Math.cos(rad(lat0)) * R, z: -rad(lat - lat0) * R });
   const toLL = (x, z) => ({ lat: lat0 - deg(z / R), lon: lon0 + deg(x / (R * Math.cos(rad(lat0)))) });
   const cache = path.join(ROOT, `data/osm/objects-${road.id}.json`);
-  if (fetchAgain || !fs.existsSync(cache)) {
+  const whole = fetchAgain || !fs.existsSync(cache);
+  if (whole || fetchLifts) {
     const wide = aroundLines(thin(track, 250), 250, toLL);
     const near = aroundLines(thin(track, 60), 60, toLL);
     const around = (r, lines) => lines.map((l) => `(around:${r},${l})`);
@@ -247,13 +253,14 @@ for (const road of roads()) {
       const b = toLL(x1 + reach, z0 - reach);
       return `(${a.lat.toFixed(5)},${a.lon.toFixed(5)},${b.lat.toFixed(5)},${b.lon.toFixed(5)})`;
     };
+    const lifts = `way["aerialway"]${box(REACH.lift)};
+node["aerialway"="pylon"]${box(REACH.lift)};`;
     const q1 = `[out:json][timeout:170];(
 way["power"="line"]${box(REACH.power)};
 node["power"~"^(tower|portal|terminal)$"]${box(REACH.power)};
 way["railway"~"^(rail|narrow_gauge|light_rail)$"]${box(REACH.rail)};
 node["generator:source"="wind"]${box(REACH.wind)};
-way["aerialway"]${box(REACH.lift)};
-node["aerialway"="pylon"]${box(REACH.lift)};
+${lifts}
 );out body geom;`;
     const q2 = `[out:json][timeout:170];(
 ${around(REACH.vineyard, wide).map((a) => `nwr["landuse"="vineyard"]${a};`).join('\n')}
@@ -262,10 +269,18 @@ ${around(REACH.hayrack, wide).map((a) => `nwr["building"="hayrack"]${a};`).join(
 ${around(25, near).map((a) => `way["highway"]["maxspeed"]${a};`).join('\n')}
 ${around(25, near).map((a) => `way["highway"]["maxspeed:forward"]${a};`).join('\n')}
 );out body geom;`;
-    const a = await overpass(q1);
-    const b = await overpass(q2);
-    fs.writeFileSync(cache, JSON.stringify({ osm3s: a.osm3s, elements: [...a.elements, ...b.elements] }, null, 0) + '\n');
-    console.log(`${road.id}: fetched ${a.elements.length + b.elements.length} elements`);
+    if (whole) {
+      const a = await overpass(q1);
+      const b = await overpass(q2);
+      fs.writeFileSync(cache, JSON.stringify({ osm3s: a.osm3s, elements: [...a.elements, ...b.elements] }, null, 0) + '\n');
+      console.log(`${road.id}: fetched ${a.elements.length + b.elements.length} elements`);
+    } else {
+      const a = await overpass(`[out:json][timeout:170];(${lifts});out body geom;`);
+      const old = JSON.parse(fs.readFileSync(cache, 'utf8'));
+      const rest = old.elements.filter((e) => !e.tags?.aerialway);
+      fs.writeFileSync(cache, JSON.stringify({ osm3s: old.osm3s, lifts3s: a.osm3s, elements: [...rest, ...a.elements] }, null, 0) + '\n');
+      console.log(`${road.id}: fetched ${a.elements.length} lift elements`);
+    }
   }
   const raw = JSON.parse(fs.readFileSync(cache, 'utf8'));
   const roadPts = thin(track, 20);
@@ -288,11 +303,25 @@ ${around(25, near).map((a) => `way["highway"]["maxspeed:forward"]${a};`).join('\
     const kv = Math.max(0, ...String(e.tags.voltage ?? '').split(';').map((v) => parseFloat(v) / 1000).filter(Number.isFinite));
     lineWays.push({ ids: [e.id], kv, nodes: e.nodes, pts: e.geometry });
   }
+  /** Metres along the road at the point of it nearest to (x, z). */
+  const alongAt = (x, z) => {
+    let best = Infinity, at = 0, s = 0;
+    const { x: tx, z: tz } = road.track;
+    for (let i = 0; i < tx.length; i++) {
+      if (i) s += Math.hypot(tx[i] - tx[i - 1], tz[i] - tz[i - 1]);
+      const d = Math.hypot(tx[i] - x, tz[i] - z);
+      if (d < best) { best = d; at = s; }
+    }
+    return at;
+  };
+  // A route's `dropPylons` (routes.mjs): a whole line, or its towers beside metres `from` to `to`.
   const powerLines = [];
   for (const c of chains(lineWays)) {
     // Runs of consecutive tower nodes; a pole or an unmapped vertex ends the run.
     let run = [];
     const flush = () => {
+      const drop = (ROUTES[road.id]?.dropPylons ?? []).filter((q) => q.osm === c.ids[0]);
+      if (drop.length) run = run.filter((p) => !drop.some((q) => q.from === undefined || (alongAt(p.x, p.z) >= q.from && alongAt(p.x, p.z) <= q.to)));
       const near = run.filter((p) => dist(p.x, p.z) < REACH.power);
       if (run.length >= 2 && near.length) {
         // Keep from one tower before the first near tower to one after the last.
@@ -388,7 +417,9 @@ ${around(25, near).map((a) => `way["highway"]["maxspeed:forward"]${a};`).join('\
       // The two ends (where the stations are) and every mapped pylon between them, in order.
       const line = pts.filter((p, k) => k === 0 || k === pts.length - 1 || pylons.has(at(e.geometry[k])) || atStation(p));
       const seats = parseInt(e.tags['aerialway:occupancy'] ?? '', 10);
-      lifts.push({ osm: e.id, kind, name: e.tags.name ?? null, seats: Number.isFinite(seats) ? seats : null, points: line.map((p) => [r1(p.x), r1(p.z)]), nearest: Math.round(near) });
+      // A gondola with cabins this big hangs on three ropes from a few very tall towers (a 3S).
+      const big = kind === 'gondola' && seats >= 24;
+      lifts.push({ osm: e.id, kind: big ? 'tricable' : kind, name: e.tags.name ?? null, seats: Number.isFinite(seats) ? seats : null, points: line.map((p) => [r1(p.x), r1(p.z)]), nearest: Math.round(near) });
     } else if (e.type === 'way' && e.tags?.aerialway === 'station' && e.geometry?.length >= 4) {
       const box = outline(geo(e.geometry).slice(0, -1));
       const d = dist(box.x, box.z);
@@ -461,6 +492,6 @@ ${around(25, near).map((a) => `way["highway"]["maxspeed:forward"]${a};`).join('\
   };
   fs.writeFileSync(path.join(ROOT, `src/routes/real/objects/${road.id}.json`), JSON.stringify(out) + '\n');
   console.log(
-    `${road.id.padEnd(28)} power ${String(powerLines.length).padStart(2)} (${powerLines.reduce((a, l) => a + l.towers.length, 0)} towers)  rail ${railways.length} (${railways.map((r) => `${r.nearest}m`).join(',')})  wind ${turbines.length}  vine ${vineyards.length}  farm ${farmland.length}  hay ${hayracks.length}  speed ${speed.length}`,
+    `${road.id.padEnd(28)} power ${String(powerLines.length).padStart(2)} (${powerLines.reduce((a, l) => a + l.towers.length, 0)} towers)  rail ${railways.length} (${railways.map((r) => `${r.nearest}m`).join(',')})  wind ${turbines.length}  vine ${vineyards.length}  farm ${farmland.length}  hay ${hayracks.length}  speed ${speed.length}  lifts ${lifts.length}`,
   );
 }

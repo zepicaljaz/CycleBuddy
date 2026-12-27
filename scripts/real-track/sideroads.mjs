@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { projection } from './geo.mjs';
+import { ROUTES } from './routes.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ENDPOINTS = [
@@ -597,7 +598,7 @@ function tidy(input, rings, dist, ground, id, picked) {
   let roads = paired.filter((r) => !((r.beside[0] || r.beside[1]) && lengthOf(r.pts) < STUB) && lengthOf(simplify(r.pts, 0.35)) >= 1);
   const besideCut = paired.length - roads.length;
   const before = roads.length;
-  roads = roads.filter((r) => picked || lengthOf(r.pts) < 30 || !onSteepSlope(r, ground));
+  roads = roads.filter((r) => picked || r.keep || lengthOf(r.pts) < 30 || !onSteepSlope(r, ground));
   const steep = before - roads.length;
   // Slips between the ridden road and a roundabout it rides through.
   const ridden = rings.filter((g) => dist(g.x, g.z, g.r + 60) < g.r + g.w / 2);
@@ -630,7 +631,7 @@ function tidy(input, rings, dist, ground, id, picked) {
     const keep = roads.filter((r, i) => {
       const L = lengthOf(r.pts);
       const [a, b] = loose[i];
-      return !((a || b) && L < STUB) && !(a && b && L < LONE) && !small.has(r);
+      return r.chain || !((a || b) && L < STUB) && !(a && b && L < LONE) && !small.has(r);
     });
     stubs += roads.length - keep.length;
     if (keep.length === roads.length && !joined) break;
@@ -730,12 +731,30 @@ async function build(id, fetchNew) {
     }
     return hi;
   };
+  // Ways the route names (routes.mjs `keepRoads`): drawn even where the hillside rule drops them.
+  const named = new Set(ROUTES[id]?.keepRoads ?? []);
   const roads = [];
   let total = 0;
-  for (const w of ways) {
+  // Small roads the route names (routes.mjs `accessRoads`): their ways end to end as one road,
+  // with the stretch of a way that is a bridge marked, so the game lays a deck there.
+  const chains = (ROUTES[id]?.accessRoads ?? []).map((c) => {
+    const geometry = [];
+    let span = null;
+    for (const wayId of c.ways) {
+      const way = ways.find((w) => w.id === wayId);
+      if (!way) throw new Error(`${id}: access road way ${wayId} is not in the cache`);
+      let g = way.geometry;
+      const gap = (a) => Math.hypot(a.lat - geometry.at(-1).lat, a.lon - geometry.at(-1).lon);
+      if (geometry.length && gap(g.at(-1)) < gap(g[0])) g = g.slice().reverse();
+      if (way.tags?.bridge && way.tags.bridge !== 'no') span = [g[0], g.at(-1)].flatMap((p) => { const q = toXZ(p); return [Math.round(q.x * 10) / 10, Math.round(q.z * 10) / 10]; });
+      geometry.push(...(geometry.length ? g.slice(1) : g));
+    }
+    return { id: c.ways[0], chain: true, span, tags: { highway: 'unclassified', surface: 'asphalt', width: String(c.width) }, geometry };
+  });
+  for (const w of [...ways, ...chains]) {
     const tags = w.tags ?? {};
     const cls = CLASSES[tags.highway];
-    if (!cls || !(picked || MAIN.has(tags.highway))) continue;
+    if (!cls || !(picked || MAIN.has(tags.highway) || w.chain)) continue;
     if (ringWays.has(w)) continue;
     if (tags.area === 'yes') continue;
     if ((tags.tunnel && tags.tunnel !== 'no') || tags.covered === 'yes') continue;
@@ -748,7 +767,7 @@ async function build(id, fetchNew) {
         const b = toXZ(g[k]);
         len += Math.hypot(b.x - a.x, b.z - a.z);
       }
-      if (len > SHORT_BRIDGE) continue;
+      if (len > SHORT_BRIDGE && !named.has(w.id)) continue;
     } else if (Number(tags.layer ?? 0) !== 0) continue;
     if (tags.highway === 'service' && /^(parking_aisle|drive-through|emergency_access)$/.test(tags.service ?? '')) continue;
     if (tags.access === 'private' && tags.highway === 'service') continue;
@@ -781,7 +800,7 @@ async function build(id, fetchNew) {
     let run = [];
     let startBeside = false;
     const flush = (endJoin, endBeside = false) => {
-      if (run.length >= 2 && lengthOf(run) >= 12) roads.push({ w: width, s: paved ? 0 : 1, j: endJoin, o: oneway, cls: tags.highway, pts: run, beside: [startBeside, endBeside] });
+      if (run.length >= 2 && lengthOf(run) >= 12) roads.push({ w: width, s: paved ? 0 : 1, keep: named.has(w.id) || !!w.chain, chain: !!w.chain, span: w.span, j: endJoin, o: oneway, cls: tags.highway, pts: run, beside: [startBeside, endBeside] });
       run = [];
     };
     let startJoin = 0;
@@ -853,7 +872,7 @@ async function build(id, fetchNew) {
   // first point is at a roundabout's edge, bit 8 the last one.
   // A road with no length left (a small closed loop simplifies to one point) is not written.
   const outRoads = kept
-    .map((r) => ({ w: r.w, s: r.s, j: r.j, ...(r.o ? { o: r.o } : {}), pts: simplify(r.pts, 0.35) }))
+    .map((r) => ({ w: r.w, s: r.s, j: r.j, ...(r.o ? { o: r.o } : {}), ...(r.keep ? { keep: 1 } : {}), ...(r.span ? { bridge: r.span } : {}), pts: simplify(r.pts, 0.35) }))
     .filter((r) => lengthOf(r.pts) >= 1)
     .map(({ pts, ...r }) => ({ ...r, p: pts.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10]) }));
   const keptLen = kept.reduce((a, r) => a + lengthOf(r.pts), 0);

@@ -432,7 +432,7 @@ export class ChunkBuilder {
         // Only a real wall between two levels of road is rock, by its slope over 8 m and not each
         // facet's own: rock and grass by turns, triangle by triangle, read as torn ground.
         if (ny < 0.62 && this.field.roadDistance(cx, cz) < 40) cut = 1.6 * smoothstep(0.52, 0.42, this.wideNy(cx, cz));
-      } else if (ny < cutFrom && this.field.roadDistance(cx, cz) < 40) cut = smoothstep(cutFrom, cutFrom - 0.23, ny) * (0.7 + 0.6 * patch);
+      } else if (sc.openPasture == null && ny < cutFrom && this.field.roadDistance(cx, cz) < 40) cut = smoothstep(cutFrom, cutFrom - 0.23, ny) * (0.7 + 0.6 * patch);
       const lose = Math.min(0.95, Math.max(1 - turfKeep, cut)) * open + Math.min(0.95, Math.max(1 - woodKeep, cut * 0.6)) * w[LandCover.forest];
       rocky = lose * (1 - gravel);
       if (rocky > 0) mix(col, bare, rocky, col);
@@ -1128,9 +1128,22 @@ export class ChunkBuilder {
     // The skirt follows the ground's own edge: where the cell or its neighbour is refined, through
     // the fine points. A straight line between the coarse corners stands above the ground there,
     // across the road where the edge runs from the verge up a steep bank.
+    // Over a tunnel or gallery it ends above the roof: a chunk border across the bore hung its
+    // skirt inside it, a grey sheet in the rider's way (Passo Valles, 28.62 km).
+    const roofs = field.structureNear(x0, z0, size);
     const hang = (ax: number, az: number, ha: number, bx: number, bz: number, hb: number) => {
-      pushTri(ax, ha, az, bx, hb, bz, ax, ha - skirt, az, 0.8, 0.5);
-      pushTri(bx, hb, bz, bx, hb - skirt, bz, ax, ha - skirt, az, 0.8, 0.5);
+      let foot = -Infinity;
+      if (roofs) {
+        const parts = Math.max(1, Math.ceil((Math.abs(bx - ax) + Math.abs(bz - az)) / 2));
+        for (let k = 0; k <= parts; k++) {
+          const road = field.roofedRoad(ax + ((bx - ax) * k) / parts + x0, az + ((bz - az) * k) / parts + z0);
+          if (road === road) foot = Math.max(foot, road + MOUTH_TOP);
+        }
+      }
+      const la = Math.min(ha, Math.max(ha - skirt, foot)), lb = Math.min(hb, Math.max(hb - skirt, foot));
+      if (la === ha && lb === hb) return;
+      pushTri(ax, ha, az, bx, hb, bz, ax, la, az, 0.8, 0.5);
+      pushTri(bx, hb, bz, bx, lb, bz, ax, la, az, 0.8, 0.5);
     };
     /** The border edge from corner a to corner b, of cell (i, j), with (oi, oj) the cell across it. */
     const edge = (ia: number, ja: number, ib: number, jb: number, i: number, j: number, oi: number, oj: number) => {
@@ -1331,7 +1344,7 @@ export class ChunkBuilder {
     const sink = Math.min(ground.slope, 1.5) * 0.35;
     const biome = sc.biome ?? 'alpine';
     const broadleafAt = () =>
-      sc.broadleaf ? true : biome === 'spruce' ? false : biome === 'moor' ? this.noise.noise(x / 300 + 40, z / 300) > 0.72 : h < 1100 && this.noise.noise(x / 300 + 40, z / 300) > 0.15;
+      sc.broadleaf ? true : biome === 'spruce' ? false : biome === 'moor' ? this.noise.noise(x / 300 + 40, z / 300) > 0.72 : h < (sc.broadleafBelow ?? 1100) && this.noise.noise(x / 300 + 40, z / 300) > 0.15;
     const tree = (keep: number) => {
       if (r3 >= keep) return false;
       // A bushy stretch: four trees in five are a low shrub instead, and more shrubs beside them.
@@ -1365,7 +1378,7 @@ export class ChunkBuilder {
         out.push(lx, ground.y - 0.15 - sink * 0.5, lz, (0.7 + r2 * 0.8) * req.treeScale, r1 * Math.PI * 2, PROP_SCRUB);
         return;
       }
-      if (h < treeline && tree(0.03 * (1 - smoothstep(0.7, 1.0, tan)))) return;
+      if (h < treeline && tree((sc.openPasture != null && h > sc.openPasture ? 0.004 : 0.03) * (1 - smoothstep(0.7, 1.0, tan)))) return;
       if (req.propDetail === 0 && this.nearCliff(x, z)) this.boulder(out, req, x, z, d, ground, r1, r2, r3, 0.12, 'foot');
       return;
     }

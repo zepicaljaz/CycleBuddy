@@ -1,0 +1,1593 @@
+{
+ "query": "data gathered with nwr historic wayside_shrine|wayside_cross|fort and tourism=alpine_hut in 46.300,11.590,46.390,11.860",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-24T15:39:38Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 822244429,
+   "lat": 46.3072692,
+   "lon": 11.7945007,
+   "tags": {
+    "historic": "wayside_cross",
+    "name": "Cristo Pensante"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1212500269,
+   "lat": 46.3849889,
+   "lon": 11.7980503,
+   "tags": {
+    "ele": "2012",
+    "name": "Chalet Cima Uomo",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1891803024,
+   "lat": 46.3791549,
+   "lon": 11.6905964,
+   "tags": {
+    "fixme:name": "?",
+    "historic": "wayside_cross",
+    "name": "Pesmeda"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3780892176,
+   "lat": 46.3779738,
+   "lon": 11.658189,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6830553567,
+   "lat": 46.3277474,
+   "lon": 11.8571982,
+   "tags": {
+    "description": "madonnina in nicchia su roccia",
+    "historic": "wayside_shrine"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6830553568,
+   "lat": 46.3326278,
+   "lon": 11.8462635,
+   "tags": {
+    "description": "madonnina in nicchia su roccia",
+    "historic": "wayside_shrine"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7238483568,
+   "lat": 46.3526633,
+   "lon": 11.770429,
+   "tags": {
+    "description:it": "rudimentali croci in legno avvolte da filo spinato testimonianza conflitto 1915-1918",
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9079237906,
+   "lat": 46.3273766,
+   "lon": 11.7835083,
+   "tags": {
+    "historic": "wayside_cross",
+    "inscription": "Wendelin",
+    "material": "stone",
+    "name": "Wendelin Schlamp"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12097223879,
+   "lat": 46.3056597,
+   "lon": 11.8268734,
+   "tags": {
+    "description": "Madonnina su nicchia roccia con striatura nera; posizionata in alto, occorre alzare lo sguardo per vederla, riferirsi alla maniglia che c'è sotto",
+    "historic": "wayside_shrine"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12097299998,
+   "lat": 46.3272482,
+   "lon": 11.8274769,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12467193100,
+   "lat": 46.3115529,
+   "lon": 11.6761211,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12467207004,
+   "lat": 46.3167266,
+   "lon": 11.679616,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12675989294,
+   "lat": 46.3165101,
+   "lon": 11.6544635,
+   "tags": {
+    "historic": "wayside_shrine",
+    "name": "Capitello di Ciopè",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13839363879,
+   "lat": 46.3433733,
+   "lon": 11.7013185,
+   "tags": {
+    "addr:city": "Predazzo (TN)",
+    "addr:country": "IT",
+    "addr:postcode": "38037",
+    "addr:street": "Località Alpe di Lusia",
+    "description": "Il Rifugio Lusia è il punto d'incontro tra le valli di Fiemme e Fassa, un luogo che, nel tempo e ancora oggi, è un crocevia di cultura ed esperienze.",
+    "email": "info@rifugiolusia.com",
+    "mobile": "+39 333 195 1383",
+    "name": "Rifugio Passo Lusia",
+    "note": "E' perfetto anche per dormire in quota, con 16 posti letto, distribuiti in 8 stanze, ognuna dotata di servizi.",
+    "tourism": "alpine_hut",
+    "website": "https://www.rifugiolusia.com/"
+   }
+  },
+  {
+   "type": "way",
+   "id": 58278101,
+   "bounds": {
+    "minlat": 46.3036539,
+    "minlon": 11.7234855,
+    "maxlat": 46.3043491,
+    "maxlon": 11.723976
+   },
+   "geometry": [
+    {
+     "lat": 46.3042834,
+     "lon": 11.7234855
+    },
+    {
+     "lat": 46.3039557,
+     "lon": 11.7235234
+    },
+    {
+     "lat": 46.303682,
+     "lon": 11.7235659
+    },
+    {
+     "lat": 46.3036539,
+     "lon": 11.7236758
+    },
+    {
+     "lat": 46.3039238,
+     "lon": 11.723976
+    },
+    {
+     "lat": 46.3043491,
+     "lon": 11.7239719
+    },
+    {
+     "lat": 46.3042834,
+     "lon": 11.7234855
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "castle_type": "fortress",
+    "ele": "1838",
+    "historic": "fort",
+    "name": "Forte Dossaccio",
+    "wikidata": "Q3748549",
+    "wikipedia": "it:Forte Dossaccio"
+   }
+  },
+  {
+   "type": "way",
+   "id": 116380592,
+   "bounds": {
+    "minlat": 46.3562024,
+    "minlon": 11.6936442,
+    "maxlat": 46.3563036,
+    "maxlon": 11.6938082
+   },
+   "geometry": [
+    {
+     "lat": 46.3563036,
+     "lon": 11.6936885
+    },
+    {
+     "lat": 46.3562593,
+     "lon": 11.6938082
+    },
+    {
+     "lat": 46.3562024,
+     "lon": 11.6937639
+    },
+    {
+     "lat": 46.3562467,
+     "lon": 11.6936442
+    },
+    {
+     "lat": 46.3563036,
+     "lon": 11.6936885
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "check_date": "2024-08-29",
+    "email": "info@rifugiolarezila.it",
+    "name": "Rifugio la Rezila",
+    "tourism": "alpine_hut",
+    "website": "http://www.rifugiolarezila.it/",
+    "wikidata": "Q66424349"
+   }
+  },
+  {
+   "type": "way",
+   "id": 116543951,
+   "bounds": {
+    "minlat": 46.3432725,
+    "minlon": 11.7011901,
+    "maxlat": 46.3434836,
+    "maxlon": 11.7014466
+   },
+   "geometry": [
+    {
+     "lat": 46.343315,
+     "lon": 11.7011901
+    },
+    {
+     "lat": 46.3434836,
+     "lon": 11.701281
+    },
+    {
+     "lat": 46.343441,
+     "lon": 11.7014466
+    },
+    {
+     "lat": 46.3432725,
+     "lon": 11.7013556
+    },
+    {
+     "lat": 46.343315,
+     "lon": 11.7011901
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "check_date": "2024-08-03",
+    "ele": "2055",
+    "name": "Rifugio Passo Lusia",
+    "tourism": "alpine_hut",
+    "website": "https://www.rifugiolusia.com"
+   }
+  },
+  {
+   "type": "way",
+   "id": 127204302,
+   "bounds": {
+    "minlat": 46.3005751,
+    "minlon": 11.7924747,
+    "maxlat": 46.3007387,
+    "maxlon": 11.7926455
+   },
+   "geometry": [
+    {
+     "lat": 46.3007387,
+     "lon": 11.7925048
+    },
+    {
+     "lat": 46.3007252,
+     "lon": 11.7926447
+    },
+    {
+     "lat": 46.3006478,
+     "lon": 11.792629
+    },
+    {
+     "lat": 46.3006462,
+     "lon": 11.7926455
+    },
+    {
+     "lat": 46.3005751,
+     "lon": 11.7926311
+    },
+    {
+     "lat": 46.3005902,
+     "lon": 11.7924747
+    },
+    {
+     "lat": 46.3007387,
+     "lon": 11.7925048
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "ele": "2084",
+    "kids_area": "yes",
+    "kids_area:outdoor": "yes",
+    "name": "Capanna Cervino",
+    "tourism": "alpine_hut",
+    "website": "https://www.capannacervino.it/",
+    "wikidata": "Q3935439",
+    "wikipedia": "it:Rifugio Capanna Cervino"
+   }
+  },
+  {
+   "type": "way",
+   "id": 133870823,
+   "bounds": {
+    "minlat": 46.3116755,
+    "minlon": 11.6026909,
+    "maxlat": 46.3121267,
+    "maxlon": 11.6032931
+   },
+   "geometry": [
+    {
+     "lat": 46.3121267,
+     "lon": 11.6029497
+    },
+    {
+     "lat": 46.311809,
+     "lon": 11.6032931
+    },
+    {
+     "lat": 46.3116755,
+     "lon": 11.6030343
+    },
+    {
+     "lat": 46.3119933,
+     "lon": 11.6026909
+    },
+    {
+     "lat": 46.3120246,
+     "lon": 11.6027517
+    },
+    {
+     "lat": 46.3120928,
+     "lon": 11.602884
+    },
+    {
+     "lat": 46.3121267,
+     "lon": 11.6029497
+    }
+   ],
+   "tags": {
+    "amenity": "place_of_worship",
+    "building": "church",
+    "check_date": "2026-02-17",
+    "denomination": "roman_catholic",
+    "name": "Chiesa Arcipretale SS. Filippo e Giacomo",
+    "religion": "christian",
+    "wikidata": "Q17624692",
+    "wikimedia_commons": "Category:Santi Filippo e Giacomo (Predazzo)",
+    "wikipedia": "it:Chiesa dei Santi Filippo e Giacomo (Predazzo)"
+   }
+  },
+  {
+   "type": "way",
+   "id": 167096865,
+   "bounds": {
+    "minlat": 46.306209,
+    "minlon": 11.6986954,
+    "maxlat": 46.3063616,
+    "maxlon": 11.6989301
+   },
+   "geometry": [
+    {
+     "lat": 46.306209,
+     "lon": 11.698854
+    },
+    {
+     "lat": 46.3062775,
+     "lon": 11.6986954
+    },
+    {
+     "lat": 46.3063616,
+     "lon": 11.6987714
+    },
+    {
+     "lat": 46.3062931,
+     "lon": 11.6989301
+    },
+    {
+     "lat": 46.306209,
+     "lon": 11.698854
+    }
+   ],
+   "tags": {
+    "building": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199050996,
+   "bounds": {
+    "minlat": 46.338657,
+    "minlon": 11.799935,
+    "maxlat": 46.33882,
+    "maxlon": 11.8002881
+   },
+   "geometry": [
+    {
+     "lat": 46.33882,
+     "lon": 11.8002847
+    },
+    {
+     "lat": 46.3386605,
+     "lon": 11.8002881
+    },
+    {
+     "lat": 46.338657,
+     "lon": 11.7999383
+    },
+    {
+     "lat": 46.3388165,
+     "lon": 11.799935
+    },
+    {
+     "lat": 46.33882,
+     "lon": 11.8002847
+    }
+   ],
+   "tags": {
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Rifugio Capanna Passo Valles",
+    "tourism": "hotel"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199051004,
+   "bounds": {
+    "minlat": 46.3382803,
+    "minlon": 11.8000138,
+    "maxlat": 46.3383187,
+    "maxlon": 11.8000914
+   },
+   "geometry": [
+    {
+     "lat": 46.3382839,
+     "lon": 11.8000138
+    },
+    {
+     "lat": 46.3383187,
+     "lon": 11.8000173
+    },
+    {
+     "lat": 46.3383151,
+     "lon": 11.8000914
+    },
+    {
+     "lat": 46.3382803,
+     "lon": 11.800088
+    },
+    {
+     "lat": 46.3382839,
+     "lon": 11.8000138
+    }
+   ],
+   "tags": {
+    "amenity": "place_of_worship",
+    "building": "chapel",
+    "denomination": "catholic",
+    "description": "Chiesetta dell'ex cimitero militare a Paneveggio, qui ricostruita",
+    "name": "Chiesetta Alpina",
+    "religion": "christian",
+    "wikidata": "Q98000431"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199051020,
+   "bounds": {
+    "minlat": 46.3383929,
+    "minlon": 11.8001204,
+    "maxlat": 46.338543,
+    "maxlon": 11.8003839
+   },
+   "geometry": [
+    {
+     "lat": 46.338529,
+     "lon": 11.8003767
+    },
+    {
+     "lat": 46.3384145,
+     "lon": 11.8003839
+    },
+    {
+     "lat": 46.3384103,
+     "lon": 11.8002434
+    },
+    {
+     "lat": 46.3383964,
+     "lon": 11.8002444
+    },
+    {
+     "lat": 46.3383929,
+     "lon": 11.8001304
+    },
+    {
+     "lat": 46.3385386,
+     "lon": 11.8001204
+    },
+    {
+     "lat": 46.338543,
+     "lon": 11.8002638
+    },
+    {
+     "lat": 46.3385254,
+     "lon": 11.8002649
+    },
+    {
+     "lat": 46.338529,
+     "lon": 11.8003767
+    }
+   ],
+   "tags": {
+    "building": "garages"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199051677,
+   "bounds": {
+    "minlat": 46.3535321,
+    "minlon": 11.8114224,
+    "maxlat": 46.3536652,
+    "maxlon": 11.8117043
+   },
+   "geometry": [
+    {
+     "lat": 46.3535367,
+     "lon": 11.8116559
+    },
+    {
+     "lat": 46.3535321,
+     "lon": 11.8114253
+    },
+    {
+     "lat": 46.3535997,
+     "lon": 11.8114224
+    },
+    {
+     "lat": 46.3536001,
+     "lon": 11.8114466
+    },
+    {
+     "lat": 46.3536364,
+     "lon": 11.8114451
+    },
+    {
+     "lat": 46.3536369,
+     "lon": 11.8114658
+    },
+    {
+     "lat": 46.3536625,
+     "lon": 11.8114647
+    },
+    {
+     "lat": 46.3536652,
+     "lon": 11.8115955
+    },
+    {
+     "lat": 46.353641,
+     "lon": 11.8115965
+    },
+    {
+     "lat": 46.3536432,
+     "lon": 11.8117019
+    },
+    {
+     "lat": 46.3535864,
+     "lon": 11.8117043
+    },
+    {
+     "lat": 46.353586,
+     "lon": 11.8116815
+    },
+    {
+     "lat": 46.3535698,
+     "lon": 11.8116823
+    },
+    {
+     "lat": 46.3535693,
+     "lon": 11.8116545
+    },
+    {
+     "lat": 46.3535367,
+     "lon": 11.8116559
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "ele": "2260",
+    "name": "Rifugio Laresei",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199051707,
+   "bounds": {
+    "minlat": 46.353556,
+    "minlon": 11.8111659,
+    "maxlat": 46.3536709,
+    "maxlon": 11.8113265
+   },
+   "geometry": [
+    {
+     "lat": 46.3535561,
+     "lon": 11.8111659
+    },
+    {
+     "lat": 46.3536709,
+     "lon": 11.8111661
+    },
+    {
+     "lat": 46.3536709,
+     "lon": 11.8112504
+    },
+    {
+     "lat": 46.3536545,
+     "lon": 11.8112504
+    },
+    {
+     "lat": 46.3536544,
+     "lon": 11.8113265
+    },
+    {
+     "lat": 46.353582,
+     "lon": 11.8113265
+    },
+    {
+     "lat": 46.3535821,
+     "lon": 11.8112555
+    },
+    {
+     "lat": 46.353556,
+     "lon": 11.8112555
+    },
+    {
+     "lat": 46.3535561,
+     "lon": 11.8111659
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199052486,
+   "bounds": {
+    "minlat": 46.3113174,
+    "minlon": 11.8381099,
+    "maxlat": 46.3115309,
+    "maxlon": 11.8383052
+   },
+   "geometry": [
+    {
+     "lat": 46.3113174,
+     "lon": 11.8381974
+    },
+    {
+     "lat": 46.3113348,
+     "lon": 11.8381137
+    },
+    {
+     "lat": 46.3114428,
+     "lon": 11.8381606
+    },
+    {
+     "lat": 46.3114535,
+     "lon": 11.8381099
+    },
+    {
+     "lat": 46.3115082,
+     "lon": 11.8381336
+    },
+    {
+     "lat": 46.3114974,
+     "lon": 11.8381857
+    },
+    {
+     "lat": 46.3115309,
+     "lon": 11.8382003
+    },
+    {
+     "lat": 46.3115089,
+     "lon": 11.8383052
+    },
+    {
+     "lat": 46.3114191,
+     "lon": 11.8382662
+    },
+    {
+     "lat": 46.3114238,
+     "lon": 11.8382439
+    },
+    {
+     "lat": 46.3113174,
+     "lon": 11.8381974
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "ele": "2570",
+    "name": "Rifugio Giuseppe Volpi di Misurata al Mulaz",
+    "operator": "Club Alpino Italiano Sezione di Venezia",
+    "tourism": "alpine_hut",
+    "website": "https://caivenezia.it/s/rifugi-e-bivacchi/rifugio-giuseppe-volpi-al-mulaz/",
+    "wikidata": "Q3935510",
+    "wikipedia": "it:Rifugio Giuseppe Volpi di Misurata al Mulaz"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199052577,
+   "bounds": {
+    "minlat": 46.3400126,
+    "minlon": 11.8515015,
+    "maxlat": 46.3401275,
+    "maxlon": 11.8516653
+   },
+   "geometry": [
+    {
+     "lat": 46.3400725,
+     "lon": 11.8515015
+    },
+    {
+     "lat": 46.3401275,
+     "lon": 11.8515973
+    },
+    {
+     "lat": 46.3400692,
+     "lon": 11.8516653
+    },
+    {
+     "lat": 46.3400126,
+     "lon": 11.8515709
+    },
+    {
+     "lat": 46.3400725,
+     "lon": 11.8515015
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "capacity": "12",
+    "ele": "1573",
+    "name": "Rifugio Bottari",
+    "operator": "CAI Oderzo",
+    "ref": "922005202",
+    "source": "survey:CAI",
+    "source:ref": "9220052",
+    "tourism": "alpine_hut",
+    "website": "https://www.rifugiobottari.it/",
+    "winter_room": "no"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199110442,
+   "bounds": {
+    "minlat": 46.3538823,
+    "minlon": 11.8359974,
+    "maxlat": 46.3539955,
+    "maxlon": 11.8364308
+   },
+   "geometry": [
+    {
+     "lat": 46.353979,
+     "lon": 11.8362606
+    },
+    {
+     "lat": 46.3539438,
+     "lon": 11.8364308
+    },
+    {
+     "lat": 46.3538823,
+     "lon": 11.8363975
+    },
+    {
+     "lat": 46.3539232,
+     "lon": 11.8362091
+    },
+    {
+     "lat": 46.3539279,
+     "lon": 11.8361762
+    },
+    {
+     "lat": 46.3539386,
+     "lon": 11.8360066
+    },
+    {
+     "lat": 46.3539955,
+     "lon": 11.8359974
+    },
+    {
+     "lat": 46.3539938,
+     "lon": 11.8360752
+    },
+    {
+     "lat": 46.3539854,
+     "lon": 11.8361499
+    },
+    {
+     "lat": 46.3539662,
+     "lon": 11.8362556
+    },
+    {
+     "lat": 46.353979,
+     "lon": 11.8362606
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "fixme": "Import CTR Veneto. Verificare se amenity=shelter ",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199110477,
+   "bounds": {
+    "minlat": 46.3539438,
+    "minlon": 11.8359731,
+    "maxlat": 46.3541766,
+    "maxlon": 11.8364681
+   },
+   "geometry": [
+    {
+     "lat": 46.3541657,
+     "lon": 11.8361635
+    },
+    {
+     "lat": 46.3541375,
+     "lon": 11.8363165
+    },
+    {
+     "lat": 46.3540899,
+     "lon": 11.8363073
+    },
+    {
+     "lat": 46.3540862,
+     "lon": 11.8363316
+    },
+    {
+     "lat": 46.3540446,
+     "lon": 11.8363254
+    },
+    {
+     "lat": 46.3540126,
+     "lon": 11.8364681
+    },
+    {
+     "lat": 46.3539438,
+     "lon": 11.8364308
+    },
+    {
+     "lat": 46.353979,
+     "lon": 11.8362606
+    },
+    {
+     "lat": 46.3539662,
+     "lon": 11.8362556
+    },
+    {
+     "lat": 46.3539854,
+     "lon": 11.8361499
+    },
+    {
+     "lat": 46.3539938,
+     "lon": 11.8360752
+    },
+    {
+     "lat": 46.3539955,
+     "lon": 11.8359974
+    },
+    {
+     "lat": 46.3539971,
+     "lon": 11.8359731
+    },
+    {
+     "lat": 46.3541766,
+     "lon": 11.8359767
+    },
+    {
+     "lat": 46.3541657,
+     "lon": 11.8361635
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "fixme": "Import CTR Veneto. Verificare se amenity=shelter ",
+    "name": "Le Buse",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199110489,
+   "bounds": {
+    "minlat": 46.3496578,
+    "minlon": 11.8346398,
+    "maxlat": 46.3497943,
+    "maxlon": 11.8347944
+   },
+   "geometry": [
+    {
+     "lat": 46.3497761,
+     "lon": 11.8346398
+    },
+    {
+     "lat": 46.3497943,
+     "lon": 11.8347553
+    },
+    {
+     "lat": 46.3496762,
+     "lon": 11.8347944
+    },
+    {
+     "lat": 46.3496578,
+     "lon": 11.8346788
+    },
+    {
+     "lat": 46.3497761,
+     "lon": 11.8346398
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "fixme": "Import CTR Veneto. Verificare se amenity=shelter",
+    "name": "Rifugio Caviazza",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199111225,
+   "bounds": {
+    "minlat": 46.3500468,
+    "minlon": 11.8489315,
+    "maxlat": 46.3503295,
+    "maxlon": 11.8492887
+   },
+   "geometry": [
+    {
+     "lat": 46.3500468,
+     "lon": 11.8490755
+    },
+    {
+     "lat": 46.3501062,
+     "lon": 11.8489552
+    },
+    {
+     "lat": 46.3501914,
+     "lon": 11.8490428
+    },
+    {
+     "lat": 46.3502463,
+     "lon": 11.8489315
+    },
+    {
+     "lat": 46.3503295,
+     "lon": 11.8490171
+    },
+    {
+     "lat": 46.350275,
+     "lon": 11.8491273
+    },
+    {
+     "lat": 46.3503137,
+     "lon": 11.8491669
+    },
+    {
+     "lat": 46.3502536,
+     "lon": 11.8492887
+    },
+    {
+     "lat": 46.3500468,
+     "lon": 11.8490755
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "fixme": "Import CTR Veneto. Verificare se amenity=shelter",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 199486712,
+   "bounds": {
+    "minlat": 46.3800453,
+    "minlon": 11.8329258,
+    "maxlat": 46.3802397,
+    "maxlon": 11.8333057
+   },
+   "geometry": [
+    {
+     "lat": 46.3801022,
+     "lon": 11.8329468
+    },
+    {
+     "lat": 46.3802212,
+     "lon": 11.8329258
+    },
+    {
+     "lat": 46.3802397,
+     "lon": 11.8331461
+    },
+    {
+     "lat": 46.3802032,
+     "lon": 11.8331524
+    },
+    {
+     "lat": 46.380214,
+     "lon": 11.8332799
+    },
+    {
+     "lat": 46.3800671,
+     "lon": 11.8333057
+    },
+    {
+     "lat": 46.3800453,
+     "lon": 11.8330451
+    },
+    {
+     "lat": 46.3801096,
+     "lon": 11.8330339
+    },
+    {
+     "lat": 46.3801022,
+     "lon": 11.8329468
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "name": "Rifugio Flora Alpina",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 227968974,
+   "bounds": {
+    "minlat": 46.3744101,
+    "minlon": 11.6739512,
+    "maxlat": 46.3748041,
+    "maxlon": 11.6744636
+   },
+   "geometry": [
+    {
+     "lat": 46.3746946,
+     "lon": 11.6739512
+    },
+    {
+     "lat": 46.3748041,
+     "lon": 11.6741932
+    },
+    {
+     "lat": 46.3745196,
+     "lon": 11.6744636
+    },
+    {
+     "lat": 46.3744101,
+     "lon": 11.6742216
+    },
+    {
+     "lat": 46.3746946,
+     "lon": 11.6739512
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "disused": "yes",
+    "historic": "fort",
+    "name": "Forte Someda",
+    "old_name": "Werk Moena",
+    "ruins": "yes",
+    "source": "visit",
+    "start_date": "1898",
+    "wikidata": "Q3748636",
+    "wikipedia": "it:Forte Someda"
+   }
+  },
+  {
+   "type": "way",
+   "id": 254644932,
+   "bounds": {
+    "minlat": 46.3785033,
+    "minlon": 11.7944511,
+    "maxlat": 46.3786287,
+    "maxlon": 11.7946564
+   },
+   "geometry": [
+    {
+     "lat": 46.3785195,
+     "lon": 11.7944603
+    },
+    {
+     "lat": 46.3785407,
+     "lon": 11.7944552
+    },
+    {
+     "lat": 46.3785632,
+     "lon": 11.7944511
+    },
+    {
+     "lat": 46.378566,
+     "lon": 11.7944787
+    },
+    {
+     "lat": 46.3785886,
+     "lon": 11.7945093
+    },
+    {
+     "lat": 46.3785956,
+     "lon": 11.7945532
+    },
+    {
+     "lat": 46.3786189,
+     "lon": 11.7945563
+    },
+    {
+     "lat": 46.3786287,
+     "lon": 11.794635
+    },
+    {
+     "lat": 46.3785738,
+     "lon": 11.7946421
+    },
+    {
+     "lat": 46.3785738,
+     "lon": 11.7946534
+    },
+    {
+     "lat": 46.3785477,
+     "lon": 11.7946564
+    },
+    {
+     "lat": 46.3785329,
+     "lon": 11.7946421
+    },
+    {
+     "lat": 46.3785294,
+     "lon": 11.7946043
+    },
+    {
+     "lat": 46.3785111,
+     "lon": 11.794588
+    },
+    {
+     "lat": 46.3785118,
+     "lon": 11.7945471
+    },
+    {
+     "lat": 46.3785033,
+     "lon": 11.7945328
+    },
+    {
+     "lat": 46.3785251,
+     "lon": 11.7944879
+    },
+    {
+     "lat": 46.3785195,
+     "lon": 11.7944603
+    }
+   ],
+   "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "denomination": "roman_catholic",
+    "name": "Chiesa di Sant'Antonio da Padova",
+    "religion": "christian",
+    "wikidata": "Q55168805"
+   }
+  },
+  {
+   "type": "way",
+   "id": 255119471,
+   "bounds": {
+    "minlat": 46.3413748,
+    "minlon": 11.7904382,
+    "maxlat": 46.3415264,
+    "maxlon": 11.7908412
+   },
+   "geometry": [
+    {
+     "lat": 46.3414834,
+     "lon": 11.7904382
+    },
+    {
+     "lat": 46.3413748,
+     "lon": 11.7904642
+    },
+    {
+     "lat": 46.3414178,
+     "lon": 11.7908412
+    },
+    {
+     "lat": 46.3415264,
+     "lon": 11.7908152
+    },
+    {
+     "lat": 46.3414834,
+     "lon": 11.7904382
+    }
+   ],
+   "tags": {
+    "access": "yes",
+    "addr:city": "Fiera di Primiero",
+    "addr:postcode": "38054",
+    "addr:street": "Località Malga Vallazza",
+    "building": "yes",
+    "ele": "1947",
+    "name": "Malga Vallazza",
+    "operator": "Francesco Turra",
+    "phone": "+39 0439 62674",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 255119472,
+   "bounds": {
+    "minlat": 46.3413614,
+    "minlon": 11.7901499,
+    "maxlat": 46.3416327,
+    "maxlon": 11.790405
+   },
+   "geometry": [
+    {
+     "lat": 46.3416114,
+     "lon": 11.7901499
+    },
+    {
+     "lat": 46.3415346,
+     "lon": 11.7901675
+    },
+    {
+     "lat": 46.3415434,
+     "lon": 11.7902484
+    },
+    {
+     "lat": 46.3413614,
+     "lon": 11.7902901
+    },
+    {
+     "lat": 46.3413739,
+     "lon": 11.790405
+    },
+    {
+     "lat": 46.3416327,
+     "lon": 11.7903458
+    },
+    {
+     "lat": 46.3416114,
+     "lon": 11.7901499
+    }
+   ],
+   "tags": {
+    "addr:city": "Fiera di Primiero",
+    "addr:postcode": "38054",
+    "addr:street": "Località Malga Vallazza",
+    "building": "yes",
+    "ele": "1947",
+    "operator": "Francesco Turra",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 363001211,
+   "bounds": {
+    "minlat": 46.3805499,
+    "minlon": 11.802787,
+    "maxlat": 46.3807391,
+    "maxlon": 11.803112
+   },
+   "geometry": [
+    {
+     "lat": 46.3807364,
+     "lon": 11.802787
+    },
+    {
+     "lat": 46.3807391,
+     "lon": 11.8030719
+    },
+    {
+     "lat": 46.3806838,
+     "lon": 11.803073
+    },
+    {
+     "lat": 46.3806841,
+     "lon": 11.8031094
+    },
+    {
+     "lat": 46.3805521,
+     "lon": 11.803112
+    },
+    {
+     "lat": 46.3805499,
+     "lon": 11.8028849
+    },
+    {
+     "lat": 46.3806177,
+     "lon": 11.8028835
+    },
+    {
+     "lat": 46.3806168,
+     "lon": 11.8027894
+    },
+    {
+     "lat": 46.3807364,
+     "lon": 11.802787
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "ele": "1920",
+    "name": "Rifugio Albergo Miralago",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 375513573,
+   "bounds": {
+    "minlat": 46.3128938,
+    "minlon": 11.6634022,
+    "maxlat": 46.3131301,
+    "maxlon": 11.6636602
+   },
+   "geometry": [
+    {
+     "lat": 46.3128938,
+     "lon": 11.6634898
+    },
+    {
+     "lat": 46.312911,
+     "lon": 11.6634475
+    },
+    {
+     "lat": 46.3129293,
+     "lon": 11.6634022
+    },
+    {
+     "lat": 46.3131301,
+     "lon": 11.6635726
+    },
+    {
+     "lat": 46.3130946,
+     "lon": 11.6636602
+    },
+    {
+     "lat": 46.3128938,
+     "lon": 11.6634898
+    }
+   ],
+   "tags": {
+    "addr:street": "Via Prai de Mont",
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "name": "Chiesetta di Santa Maria della Neve",
+    "religion": "christian",
+    "wikidata": "Q55181987",
+    "wikimedia_commons": "Category:Santa Maria della Neve (Bellamonte, Predazzo)",
+    "wikipedia": "it:Chiesa di Santa Maria della Neve (Predazzo)"
+   }
+  },
+  {
+   "type": "way",
+   "id": 433056659,
+   "bounds": {
+    "minlat": 46.3362961,
+    "minlon": 11.7070281,
+    "maxlat": 46.3363573,
+    "maxlon": 11.7071345
+   },
+   "geometry": [
+    {
+     "lat": 46.336323,
+     "lon": 11.7071345
+    },
+    {
+     "lat": 46.3362961,
+     "lon": 11.7070513
+    },
+    {
+     "lat": 46.3363304,
+     "lon": 11.7070281
+    },
+    {
+     "lat": 46.3363573,
+     "lon": 11.7071112
+    },
+    {
+     "lat": 46.336323,
+     "lon": 11.7071345
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "building:levels": "2",
+    "name": "Devil's bite",
+    "tourism": "alpine_hut"
+   }
+  },
+  {
+   "type": "way",
+   "id": 479925101,
+   "bounds": {
+    "minlat": 46.3060588,
+    "minlon": 11.7010675,
+    "maxlat": 46.3063595,
+    "maxlon": 11.7014399
+   },
+   "geometry": [
+    {
+     "lat": 46.3063273,
+     "lon": 11.7012272
+    },
+    {
+     "lat": 46.3061265,
+     "lon": 11.7010675
+    },
+    {
+     "lat": 46.3060588,
+     "lon": 11.7012459
+    },
+    {
+     "lat": 46.3062921,
+     "lon": 11.7014313
+    },
+    {
+     "lat": 46.3063595,
+     "lon": 11.7014399
+    },
+    {
+     "lat": 46.3063273,
+     "lon": 11.7012272
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "historic": "fort",
+    "name": "Forte Buso",
+    "wikidata": "Q3748527",
+    "wikimedia_commons": "Category:Forte Buso",
+    "wikipedia": "it:Forte Buso"
+   }
+  },
+  {
+   "type": "way",
+   "id": 866394380,
+   "bounds": {
+    "minlat": 46.3078279,
+    "minlon": 11.7437389,
+    "maxlat": 46.3079384,
+    "maxlon": 11.7438713
+   },
+   "geometry": [
+    {
+     "lat": 46.307893,
+     "lon": 11.7437389
+    },
+    {
+     "lat": 46.3078573,
+     "lon": 11.7437494
+    },
+    {
+     "lat": 46.307844,
+     "lon": 11.7437924
+    },
+    {
+     "lat": 46.3078279,
+     "lon": 11.7437984
+    },
+    {
+     "lat": 46.3078354,
+     "lon": 11.743841
+    },
+    {
+     "lat": 46.3078482,
+     "lon": 11.7438362
+    },
+    {
+     "lat": 46.3078809,
+     "lon": 11.7438713
+    },
+    {
+     "lat": 46.3079094,
+     "lon": 11.7438616
+    },
+    {
+     "lat": 46.3079384,
+     "lon": 11.7438187
+    },
+    {
+     "lat": 46.3079275,
+     "lon": 11.7437547
+    },
+    {
+     "lat": 46.307893,
+     "lon": 11.7437389
+    }
+   ],
+   "tags": {
+    "amenity": "place_of_worship",
+    "building": "yes",
+    "name": "chiesa dell'Assunzione",
+    "religion": "christian",
+    "wikidata": "Q55181988",
+    "wikimedia_commons": "Category:Assunzione (Paneveggio, Predazzo)"
+   }
+  },
+  {
+   "type": "way",
+   "id": 871449997,
+   "bounds": {
+    "minlat": 46.3770684,
+    "minlon": 11.6565021,
+    "maxlat": 46.3770959,
+    "maxlon": 11.6565222
+   },
+   "geometry": [
+    {
+     "lat": 46.3770959,
+     "lon": 11.6565216
+    },
+    {
+     "lat": 46.3770684,
+     "lon": 11.6565222
+    },
+    {
+     "lat": 46.377084,
+     "lon": 11.6565021
+    },
+    {
+     "lat": 46.3770959,
+     "lon": 11.6565216
+    }
+   ],
+   "tags": {
+    "historic": "wayside_shrine",
+    "wikidata": "Q101573422"
+   }
+  }
+ ]
+}

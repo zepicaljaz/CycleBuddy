@@ -61,6 +61,10 @@ export interface CragSpec {
   clearFoot?: RoadSpan[];
   /** The ground in front of a face is cut back to its foot, where the bank itself is as steep as the rock (Monte Grappa). */
   cutGround?: boolean;
+  /** The road is open but for these faces (not walled in, as Sa Calobra is): motorhomes and the summits' barriers stay. */
+  open?: boolean;
+  /** Fresh green tufts on the ledges (a wet range) instead of Mallorca's rosemary and dry grass. */
+  tufts?: 'green';
   /**
    * Faces where the survey and the map say rock stands (scripts/real-track/crags.mjs, routes/real/crags.json):
    * from `from` metres along the route, on `side` (-1 left of travel, 1 right), a height every `step` metres.
@@ -117,6 +121,8 @@ export interface RoadFixes {
   noPlates?: RoadSpan[];
   /** The mapped car parks are asphalt, not gravel. */
   pavedLots?: boolean;
+  /** On the route's set barrier runs (`RouteDef.roadside`) the rail stands instead of the climb's stone blocks. */
+  railsFirst?: boolean;
   /** No parking sign. */
   noSigns?: RoadSpan[];
   /** The ground beside the road laid flat (no mound or bank there) out to `reach` metres, rising or falling `slope` metres per metre. */
@@ -139,6 +145,8 @@ export interface RoadFixes {
   joinLots?: boolean;
   /** The bridge over `at` (metres along the route) is a stone wall with one round arch, its stream `clear` metres under the deck. */
   arches?: { at: number; clear: number; note?: string }[];
+  /** Round places away from the road where the ground is the survey's own (centre in the route's metres, radius, fading over `fade` more). */
+  surveyAt?: { x: number; z: number; r: number; fade: number; note?: string }[];
   /** A few bushes beside the road. */
   bushes?: (RoadSpan & { count: number })[];
   /** Scattered trees and bushes between `near` and `far` metres from the road; `broadleaf` the share of the trees that are. */
@@ -176,6 +184,11 @@ export interface SceneryDef {
   naturalBanks?: boolean;
   /** A guardrail above the drops where the rules would lay stone blocks: steel, and timber from `woodFrom` metres on (Monte Grappa). */
   railOverDrops?: { woodFrom: number };
+  /**
+   * Stretches (metres along the route) where the ground beside the road is the survey's own slope,
+   * also between hairpin legs. For a route with a fine near grid (`fine` in routes.mjs) and `tightVerge`.
+   */
+  surveyGround?: [number, number][];
   /** Rock faces at the road's edge. */
   crags?: CragSpec;
   /** False: no generic cliff models or scree patches (the road has its own rock faces). */
@@ -202,6 +215,14 @@ export interface SceneryDef {
   tractors?: boolean;
   /** False: houses set far back from a real road stand in open ground, without a drive and hedged plot to the road. */
   backGardens?: boolean;
+  /**
+   * How the houses of a route's real towns look, where the building style's default is wrong:
+   * `slate` grey slate roofs and stone or pale render (the Pyrenees), `low` names of towns with low
+   * houses only (villages of a few hundred people), `noLights` no traffic lights or apartment blocks.
+   */
+  houses?: { slate?: boolean; low?: string[]; noLights?: boolean };
+  /** Stretches (metres along the route) of open country: no lone house, yard or farm beside the road. */
+  noHomes?: [number, number][];
   treeline: number;
   snowline: number;
   /** Metres. Above this the ground is loose gravel. Omitted on routes that stay grass or rock. */
@@ -226,8 +247,15 @@ export interface SceneryDef {
    * fades in over a noisy band, so a shelf that should be bare needs this hard line.
    */
   pastureAbove?: number;
+  /**
+   * Metres: mapped meadow from this elevation up is grazed open, with next to no lone trees, and the
+   * steep banks beside the road stay grass instead of showing rock (the Pyrenees' cols).
+   */
+  openPasture?: number;
   /** The trees below the pasture are broadleaf. Omitted keeps the usual mix of pine and broadleaf. */
   broadleaf?: boolean;
+  /** Metres: patches of broadleaf stand among the conifers up to here. Default 1100. */
+  broadleafBelow?: number;
   /** Colour of bare rock, scree and rock props where the real rock differs from the biome's. */
   rockTone?: RockTone;
   /**
@@ -385,6 +413,8 @@ export interface TrackPlaces {
   cow?: { x: number; z: number; /** The wooden fence round it, a closed line. */ fence?: [number, number][] };
   /** A roadside monument to a rider, at its mapped place. */
   monument?: { x: number; z: number; plate: string };
+  /** A chapel whose porch spans the road (Pène-Tailhade at Cadéac): the middle of the passage. */
+  porch?: { x: number; z: number };
   /** Present when this road uses mapped ground cover instead of a forest everywhere. */
   cover?: TrackCover;
 }
@@ -473,6 +503,10 @@ export interface SideRoad {
   j: number;
   /** One way: 1 in the order of `p`, -1 against it; absent for two-way roads. */
   o?: number;
+  /** 1: named in routes.mjs `keepRoads`, so it is drawn though it runs along a hillside. */
+  keep?: 1;
+  /** A bridge on it, from x0, z0 to x1, z1 (points on `p`): a deck there, the ground under it left alone. */
+  bridge?: number[];
   /** Polyline in the route's metres: x0, z0, x1, z1, ... */
   p: number[];
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { ROUTE_DS, type Route } from '../routes/route';
-import type { RoadSpan } from '../routes/types';
+import type { RoadSpan, SceneryDef } from '../routes/types';
 import { lerp, mulberry32, smoothstep } from '../util/math';
 import { building, type Building, type BuildingKind } from './buildings';
 import { placeChalets } from './chalets';
@@ -72,6 +72,9 @@ const TOWN_KINDS: Record<Style, [Weights, Weights, Weights]> = {
     [['adobe', 7], ['modern', 3]],
   ],
 };
+
+/** A small village's street (`scenery.houses.low`): one or two floors, no town houses or shops. */
+const LOW_KINDS: Weights = [['house', 4], ['cottage', 4], ['gablefront', 2], ['farmhouse', 1.5]];
 
 const YARD_KINDS: Record<Style, Weights> = {
   alpine: [['house', 3], ['cottage', 2], ['gablefront', 2], ['modern', 1.2], ['farmhouse', 1.5], ['villa', 1.2], ['duplex', 0.8]],
@@ -328,7 +331,7 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
     }
   }
   for (const s of [town.s0 + 10, town.s1 - 10]) if (half > 70 && !inGap(1, s, 1.5) && !inGap(-1, s, 1.5)) zebra(s);
-  if (cross === cross) buildCrossing(site, cross, id, lights, signals, marks, zebra, top);
+  if (cross === cross && !route.def.scenery.houses?.noLights) buildCrossing(site, cross, id, lights, signals, marks, zebra, top);
   if (street) sideStreet(site, sc, ss, street, lights, id);
 
   // Pavements with kerbs, broken at the side street and the car park entrance.
@@ -400,7 +403,7 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   }
 
   // Apartment blocks behind, and a tower in the bigger towns.
-  const back = BACK_ROW[site.style];
+  const back = route.def.scenery.houses?.noLights ? LOW_KINDS : BACK_ROW[site.style];
   if (mappedHouses) { /* standing already */ }
   else if (town.real) realBackRow(site, town, sc, back);
   else for (let i = 0; i < Math.round(half / 40) * 2; i++) {
@@ -440,7 +443,7 @@ function nameBoards(site: Site, town: TownSpan): void {
     return NaN;
   };
   const sa = spot(town.s0, -1, EDGE + 1.3);
-  if (sa === sa) {
+  if (sa === sa && !(town.joined && town.s0 < 1)) {
     // Behind a set parapet, not through it, its posts down to the falling ground.
     const wall = site.route.def.scenery.fixes?.rails?.some((q) => q.kind === 'stone' && q.side > 0 && sa >= q.from - 2 && sa <= q.to + 2);
     // On top of a set retaining wall, not in it.
@@ -452,7 +455,7 @@ function nameBoards(site: Site, town: TownSpan): void {
     board(site, a.x, held ? site.ground(a.x, a.z) : site.roadY(sa) - leg, a.z, Math.atan2(-a.tx, -a.tz), 2.4, 0.76, mat, 2.4 + leg, 0xf4efe4);
   }
   const sb = spot(town.s1, 1, -EDGE - 1.3);
-  if (sb === sb) {
+  if (sb === sb && !(town.joined && town.s0 >= 1)) {
     const b = site.at(sb, -EDGE - 1.3);
     board(site, b.x, site.roadY(sb), b.z, Math.atan2(b.tx, b.tz), 2.4, 0.76, mat, 2.4, 0xf4efe4);
   }
@@ -474,7 +477,8 @@ const VILLAGE_NUDGE = [0, 3, -3, 6, -6, 10, -10, 14, -14];
 /** Street-front houses of a real town at their mapped place, the town kinds by distance from the middle. */
 function realFrontage(site: Site, town: TownSpan, sc: number, half: number, reserved: Record<number, [number, number][]>): void {
   const { rng } = site;
-  const kinds = TOWN_KINDS[site.style];
+  const low = site.route.def.scenery.houses?.low?.includes(town.name);
+  const kinds = low ? [LOW_KINDS, LOW_KINDS, LOW_KINDS] : TOWN_KINDS[site.style];
   const top = (s: number) => site.roadY(s) + KERB;
   const town0 = site;
   for (const [k, [rel, side]] of town.real!.front.entries()) {
@@ -1260,6 +1264,11 @@ function placedHouses(own: Site): void {
   }
 }
 
+/** Whether metre `s` lies on a stretch kept free of houses and farms (SceneryDef.noHomes), with a plot's length to spare. */
+export function noHomes(scenery: SceneryDef, s: number): boolean {
+  return (scenery.noHomes ?? []).some(([from, to]) => s > from - 30 && s < to + 30);
+}
+
 function inTown(towns: TownSpan[], s: number, pad: number): boolean {
   return towns.some((t) => s >= t.s0 - pad && s <= t.s1 + pad);
 }
@@ -1270,7 +1279,7 @@ function buildYards(site: Site, towns: TownSpan[], junctions: Junction[]): void 
   const treeline = route.def.scenery.treeline;
   const nearSpur = (s: number, side: number) => junctions.some((j) => j.side === side && Math.abs(j.idx * ROUTE_DS - s) < 26);
   const tryYard = (s: number, side: 1 | -1, front: number) => {
-    if (s < 60 || s > route.length - 60 || nearSpur(s, side) || inTown(towns, s, 40)) return false;
+    if (s < 60 || s > route.length - 60 || nearSpur(s, side) || inTown(towns, s, 40) || noHomes(route.def.scenery, s)) return false;
     // A house set to be left out (SceneryDef.fixes.noBuildings): the rest stay as they are.
     return yard(site.keptEmpty(s, side) ? site.ghost() : site, s, side, front);
   };

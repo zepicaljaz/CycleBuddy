@@ -9,7 +9,7 @@ const STEP = 10;
 /** Metres from the middle of the road where a bank laid at one slope starts. */
 const VERGE = 5.9;
 
-export function buildRivers(elements, { toXZ, grid, road, reach = REACH, streamWidth = WIDTH.stream, lakes = [], dry = () => false, bank = () => 0 }) {
+export function buildRivers(elements, { toXZ, grid, road, reach = REACH, streamWidth = WIDTH.stream, lakes = [], dry = () => false, bank = () => 0, steepest = 0 }) {
   // The map draws a stream on through a lake; its banks would cross the water as a strip of grass.
   const lakeAt = (p) => lakes.find((l) => {
     let c = false;
@@ -85,6 +85,23 @@ export function buildRivers(elements, { toXZ, grid, road, reach = REACH, streamW
       run.push({ x: p.x, z: p.z, y: level, w: width });
     }
     flush();
+  }
+  // A stream falling faster than `steepest` (metres per metre, over 60 m) is a cascade in a gully:
+  // drawn as a sheet of water it stood on the hillside like a blue wall. Those stretches are cut out,
+  // and what is left of the stream between two of them goes too where it is under 200 m.
+  if (steepest) {
+    const flat = [];
+    for (const run of out) {
+      let part = [];
+      const end = () => { if (part.length > 20) flat.push(part); part = []; };
+      run.forEach((p, i) => {
+        const a = run[Math.max(0, i - 3)], b = run[Math.min(run.length - 1, i + 3)];
+        if ((a.y - b.y) / Math.max(1, Math.hypot(a.x - b.x, a.z - b.z)) > steepest) end(); else part.push(p);
+      });
+      end();
+    }
+    out.length = 0;
+    out.push(...flat);
   }
   const r1 = (v) => Math.round(v * 10) / 10;
   return out.map((run) => ({ x: run.map((p) => r1(p.x)), z: run.map((p) => r1(p.z)), y: run.map((p) => r1(p.y)), w: run.map((p) => p.w) }));

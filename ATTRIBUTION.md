@@ -99,8 +99,14 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   bridges, tunnels, coastline and lakes from OpenStreetMap via BRouter and Overpass (ODbL, as
   above). Road height from the national terrain models, sampled every 10 m along the road:
   - France (Col de Vence, Lake Annecy): IGN RGE ALTI 1 m, © IGN, Licence Ouverte 2.0.
+  - France (Aspin and Hourquette d'Ancizan): the road's shape and the ground within 1.5 km (10 m cells) from IGN LiDAR HD, gaps from RGE ALTI, © IGN, Licence Ouverte 2.0. The porch chapel at Cadéac is modelled from the culture ministry's record IA65000114 (pop.culture.gouv.fr); no picture of it is in the game.
   - Spain (Mallorca, Els Àngels, and the run-in from the port to Sa Calobra's climb, and the rock faces beside it): MDT05, © Instituto Geográfico Nacional (CNIG), CC BY 4.0.
   - Italy (Madonna del Ghisallo): DTM 5x5, © Regione Lombardia (geoportale.regione.lombardia.it).
+  - Italy (San Pellegrino and Valles): the road's shape and the ground within 560 m of it from the
+    LiDAR DTM 2014/2018 (0.5 m), © Provincia autonoma di Trento, CC BY 4.0
+    (siat.provincia.tn.it/stem), and east of the provincial border the DTM LIDAR 5M, © Regione del
+    Veneto, IODL 2.0 (idt2.regione.veneto.it). Its churches, refuge and fort are modelled after
+    photos on Wikimedia Commons; no picture is in the game.
   - USA (Old La Honda): USGS 3D Elevation Program, public domain.
   - Netherlands (Vaals): AHN DTM 0.5 m, Rijkswaterstaat, CC0.
   - Belgium (Gemmenich): Relief de la Wallonie, MNT 2021-2022, © SPW, CC BY 4.0.
@@ -109,16 +115,16 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   - Australia (Dandenongs): Vicmap Elevation 10 m DEM, © State of Victoria, CC BY 4.0.
   Climb and descent heights where a profile is published (figures only, read from the charts or
   kilometre tables): cyclefiesta.com, cols-cyclisme.com and cyclingdolomites.com (Sella Ronda
-  passes, Col de Vence (cols-cyclisme.com c594), Mallorca, Ghisallo, Els Àngels), quaeldich.de
+  passes, Col de Vence (cols-cyclisme.com c594), Aspin and Hourquette d'Ancizan (cols-cyclisme.com 309, 10, 310, 9), Mallorca, Ghisallo, Els Àngels), quaeldich.de
   (Vaalserberg from Vaalsbroek), Stanford's Old La Honda profile, theclimbingcyclist.com (the 1
-  in 20), checked against climbfinder.com and bikeclimbs.com listings. Every source is listed on
+  in 20), cyclingup.eu and climbfinder.com (San Pellegrino and Valles), checked against climbfinder.com and bikeclimbs.com listings. Every source is listed on
   its climb in `scripts/real-track/routes.mjs`.
   Side roads drawn beside each route (`src/routes/real/sideroads/`, `scripts/real-track/sideroads.mjs`):
   OpenStreetMap via Overpass, ODbL, as above. Where the Mallorca roads have stone parapets and
   timber-clad rails: the Consell de Mallorca road programmes and BOIB 2014/127 (notes on each
   run in `routes.mjs`).
 - **Countryside objects beside the real roads** (`src/routes/real/objects/`, `scripts/real-track/objects.mjs`):
-  power lines and towers, railways, wind turbines, vineyards, farmland, hayracks and speed limits
+  power lines and towers, railways, wind turbines, ski lifts, vineyards, farmland, hayracks and speed limits
   from OpenStreetMap via Overpass. © OpenStreetMap contributors, ODbL, as above.
 - **Terrain:** Terrain Tiles on AWS Open Data (Mapzen/Tilezen). Sources include SRTM
   (NASA, public domain) and EU-DEM, produced using Copernicus data and information
