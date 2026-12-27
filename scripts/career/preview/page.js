@@ -71,14 +71,10 @@ function teamTable(ids, selected, locked) {
     <tbody>${ids.map((id) => `<tr data-team="${id}" class="${id === selected ? 'on' : ''} ${locked ? 'locked' : ''}"><td>${kit(id, 'mini')}</td><td><button class="name" aria-pressed="${id === selected}">${teamOf[id].name}</button></td><td class="who">${squad(id).slice(0, 3).map(last).join(', ')}</td>${[3, 1, 5].map((k) => cell(strength(id, k))).join('')}<td class="r hide ${tone(strength(id, 4))}">${strength(id, 4)}</td></tr>`).join('')}</tbody></table>`;
 }
 
-/** All teams, the strongest first: tall rows with the whole jersey. A click opens the team. */
+/** All teams, the strongest first, three in a row. A click opens the team. */
 function teamList() {
-  const row = ({ id, name }) => `<tr data-browse="${id}"><td>${kit(id, 'fig')}</td><td><button class="name">${name}</button>${stars(id)}<span class="count">${squad(id).length} riders</span></td>
-    <td>${squad(id).flatMap((r) => r.w).map((k) => `<img class="fig won-kit" src="${champKits[TITLES[k][0]]}" alt="${TITLES[k][1]}" title="${TITLES[k][1]}">`).join('')}</td>
-    <td class="hide">${squad(id).slice(0, 3).map((r) => `<span class="top3">${flag(r.c, false)}${r.n}</span>`).join('')}</td>${[3, 1, 5, 4].map((k) => `<td class="r hide big ${tone(strength(id, k))}">${strength(id, k)}</td>`).join('')}</tr>`;
-  return `<table class="teams open">${cols([[126, 'cfig'], [270, 'tname'], [130, 'cwon'], [0, 'hide'], [92, 'hide'], [74, 'hide'], [78, 'hide'], [94, 'hide']])}
-    <thead><tr><th></th><th>Team</th><th>Champion</th><th class="hide">Best riders</th><th class="r hide">Mountain</th><th class="r hide">Hills</th><th class="r hide">Sprint</th><th class="r hide">Time trial</th></tr></thead>
-    <tbody>${[...teams].sort((a, b) => power(b.id) - power(a.id)).map(row).join('')}</tbody></table>`;
+  const team = ({ id, name }) => `<li><button data-browse="${id}">${kit(id, 'fig')}<span class="about"><b>${name}</b>${stars(id)}<span class="count">${squad(id).length} riders</span>${squad(id).slice(0, 3).map((r) => `<span class="top3">${flag(r.c, false)}${r.n}</span>`).join('')}</span></button></li>`;
+  return `<ul class="wall">${[...teams].sort((a, b) => power(b.id) - power(a.id)).map(team).join('')}</ul>`;
 }
 const leaders = (id) => { const s = squad(id); const top = (k) => [...s].sort((a, b) => b.a[k] - a.a[k] || best(a) - best(b))[0]; return [['Mountains', top(3), 3], ['Hills', top(1), 1], ['Sprints', top(5), 5], ['Time trials', top(4), 4]]; };
 const chosen = (id, action, text, open) => `<aside class="chosen">${kit(id, 'fig', `${teamOf[id].name} jersey`)}<div><h2>${teamOf[id].name}</h2><dl>${leaders(id).map(([t, r, k]) => `<dt>${t}</dt><dd>${r.n} <span class="${tone(r.a[k])}">${r.a[k]}</span></dd>`).join('')}</dl></div><button class="btn" data-act="${action}" ${open ? '' : 'disabled'}>${open ? text : `Opens at ${groupOf(id).need} points`}</button>`;
@@ -184,7 +180,7 @@ document.addEventListener('click', (e) => {
   if (d.act) { if (d.act === 'start') { mine = look; at = 'season'; } else { mine = next; at = 'team'; } draw(true); return; }
   if (d.team) { if (at === 'pick') look = d.team; else next = d.team; }
   if (d.browse) { browse = d.browse; sortBy = -1; draw(true); $('#screen').focus({ preventScroll: true }); return; }
-  if ('back' in d) { const from = browse; browse = null; draw(true); $(`[data-browse="${from}"] .name`).focus(); return; }
+  if ('back' in d) { const from = browse; browse = null; draw(true); $(`[data-browse="${from}"]`).focus(); return; }
   if (d.sort) { sortBy = +d.sort; const x = $('#roster .scroll').scrollLeft; $('#roster').innerHTML = riderTable(squad(browse), { sort: true }); $('#roster .scroll').scrollLeft = x; $(`[data-sort="${d.sort}"]`).focus({ preventScroll: true }); return; }
   if (d.month) month = +d.month;
   if (d.table) table = d.table;
