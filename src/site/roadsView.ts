@@ -21,8 +21,12 @@ const ROADS = SITE_ROADS as SiteRoads;
 /** The order on the page: grouped by country, the best known first. */
 const CLIMB_ORDER = [
   'alpe-dhuez-bourg-doisans', 'ventoux-bedoin', 'tourmalet-luz', 'galibier-valloire', 'madeleine-la-chambre',
+  'bonette-jausiers', 'loze-brides-les-bains', 'hautacam-ayros-arbouix',
   'stelvio-prato', 'mortirolo-mazzo', 'zoncolan-ovaro', 'giau-selva', 'gavia-ponte-di-legno', 'tre-cime-misurina',
-  'angliru-la-vega', 'covadonga-cangas', 'gamoniteiro-pola-de-lena', 'sa-calobra',
+  'monte-grappa-semonzo', 'fedaia-caprile',
+  'angliru-la-vega', 'covadonga-cangas', 'gamoniteiro-pola-de-lena', 'sa-calobra', 'los-machucos-bustablado',
+  'bola-del-mundo-navacerrada',
+  'furka-oberwald',
   'vrsic-kranjska-gora', 'mangart-log-pod-mangartom', 'krvavec-cerklje',
 ];
 
@@ -49,6 +53,14 @@ const CLIMB_LINES: Record<string, string> = {
   'covadonga-cangas': 'From just below the sanctuary of Covadonga up into the Picos de Europa, past La Huesera and Lago Enol to Lago de la Ercina.',
   'gamoniteiro-pola-de-lena': 'Out of Pola de Lena towards La Cobertoria, then right onto a narrow road over open limestone, with ramps to 17 % up to the masts at 1,772 m.',
   'sa-calobra': 'From the little port up through limestone cliffs, round the knot where the road passes under itself, to the Coll dels Reis at 731 m.',
+  'bonette-jausiers': 'From Jausiers through larch woods into bare rock, past the old barracks at Restefond, then a one-way loop round the Cime up to 2,802 m.',
+  'loze-brides-les-bains': 'Through Les Allues to Méribel, then 7 km of car-free bike path over the ski slopes, with ramps of 15–20 %, to 2,304 m.',
+  'hautacam-ayros-arbouix': 'A dead-end road whose gradient never settles: ramps of 14 % follow easy stretches, and the hardest three kilometres come after Saint-André.',
+  'monte-grappa-semonzo': 'Twenty tight hairpins out of Semonzo, a shelf cut in the rock with two short tunnels, then open pasture to the war memorial on the summit.',
+  'fedaia-caprile': 'Past Sottoguda to Malga Ciapela, then 3 km of almost straight road at 11–13 % under the Marmolada, to the lake at 2,057 m.',
+  'los-machucos-bustablado': 'A narrow farm lane from Bustablado with ramps of up to 28 %, some on grooved concrete, past beech woods to the statue of the Pasiega cow.',
+  'bola-del-mundo-navacerrada': 'Pine forest to the Puerto de Navacerrada, then 3.2 km of closed concrete track with ramps of 20 %, up to the red and white masts.',
+  'furka-oberwald': 'Up the young Rhône to Gletsch, then long hairpins past the Hotel Belvédère and the Rhône Glacier to the pass at 2,429 m.',
 };
 
 export interface SiteClimb extends ClimbShape {

@@ -161,6 +161,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     html: `
 <h3>Maps</h3>
 <p>Roads, towns, buildings, forests, lakes, rivers, tunnels, bridges, railways, power lines and landmarks on the real roads and loops: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the Open Database License (ODbL). Loops routed with <a href="https://brouter.de" target="_blank" rel="noopener">BRouter</a>.</p>
+<p>Houses at Los Machucos: building outlines from the Direcci&oacute;n General del Catastro (Spain).</p>
 <h3>Terrain</h3>
 <p>Terrain Tiles on AWS Open Data (Mapzen / Tilezen). Sources include SRTM (NASA) and EU-DEM, produced using Copernicus data and information funded by the European Union.</p>
 <p>Land cover where OpenStreetMap has none: &copy; ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
@@ -172,6 +173,7 @@ export const HELP_SECTIONS: HelpSection[] = [
   <li>Italy (Lombardy): DTM 5x5, &copy; Regione Lombardia.</li>
   <li>Italy (Trentino): LiDAR DTM 2014/2018, &copy; Provincia autonoma di Trento, CC BY 4.0.</li>
   <li>Italy (Veneto): DTM LIDAR 5M, &copy; Regione del Veneto, IODL 2.0.</li>
+  <li>Italy (Passo Fedaia, past the Veneto's border): TINITALY 1.1, &copy; INGV, CC BY 4.0.</li>
   <li>Netherlands: AHN, Rijkswaterstaat, CC0.</li>
   <li>Belgium (Wallonia): Relief de la Wallonie, &copy; SPW, CC BY 4.0.</li>
   <li>United States: USGS 3D Elevation Program.</li>
