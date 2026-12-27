@@ -9,7 +9,8 @@ import { DEFAULT_COLORS, RiderRenderer, type RiderPose } from '../world/riders';
  * /preview.html?scene=stand: the seated ride and the ride out of the saddle side by side, same bike,
  * same cadence, same moment of the pedal stroke. `&view=side|front|behind|chase`, `&speed=slow|stop`,
  * `&team=<id>` a team's kit, `&crank=<rad>` holds the pedals, `&stand=<0..1>` holds the new rider part
- * of the way up, `&lod=1|2` the far models.
+ * of the way up, `&lod=1|2` the far models, `&both` gets the left rider up too, half a turn behind:
+ * the riders out of the saddle share one bone texture, so look at more than one.
  */
 
 interface Stage {
@@ -79,7 +80,8 @@ export function standScene({ scene, camera, controls, renderer, atmosphere, para
   document.head.append(style);
   const ui = document.createElement('div');
   ui.id = 'stand';
-  const names = ['Seated (now)', 'Out of the saddle (new)'].map((text) => {
+  const both = params.has('both');
+  const names = [both ? 'Out of the saddle' : 'Seated (now)', 'Out of the saddle (new)'].map((text) => {
     const el = document.createElement('div');
     el.className = 'name';
     el.textContent = text;
@@ -152,10 +154,12 @@ export function standScene({ scene, camera, controls, renderer, atmosphere, para
     const move = (k || 1) * (dt / RISE);
     stand = Math.max(0, Math.min(1, stand + (up ? move : -move)));
     poses[1].stand = isNaN(heldStand) ? stand : heldStand;
+    if (both) poses[0].stand = poses[1].stand;
     for (const p of poses) {
       p.crank = isNaN(held) ? p.crank + step * CADENCE : held;
       p.wheel += (step * SPEED) / 0.34;
     }
+    if (both) poses[0].crank = poses[1].crank + Math.PI;
     uploadKits(renderer);
     riders.update(poses, far ?? camera.position);
     // Names over the riders' helmets, pushed apart where they would meet.

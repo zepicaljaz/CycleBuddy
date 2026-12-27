@@ -427,7 +427,8 @@ export class RiderRenderer {
    */
   private warmStanding(): void {
     this.toWarm--;
-    for (const layer of Object.values(this.lods[0].standing)) layer.putStanding(0, NOWHERE, this.looks[0], 0);
+    // A layer with a rider in it compiles by itself, and may have no room for one more.
+    for (const layer of Object.values(this.lods[0].standing)) if (layer.n === 0) layer.putStanding(0, NOWHERE, this.looks[0], 0);
   }
 
   private base = new THREE.Matrix4();
@@ -503,7 +504,7 @@ export class RiderRenderer {
         writeBones(row, up.solve(stand, p.crank, rock));
         set.standing.body.putStanding(i, this.base, look, row);
         (look.kit ? set.standing.kitJersey : set.standing.jersey).putStanding(i, this.base, look, row);
-        if (this.colors[i].polka) set.standing.polka.putStanding(i, this.base, look, row);
+        if (this.colors[i].polka && !look.kit) set.standing.polka.putStanding(i, this.base, look, row);
       } else if (!cockpit) {
         set.body.put(i, this.base, look);
         (look.kit ? set.kitJersey : set.jersey).put(i, this.base, look);
