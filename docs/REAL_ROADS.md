@@ -100,6 +100,7 @@ in Analytics but not counted as a best.
 | Mont Ventoux | km 1.29 | 0.6 %, a 200 m ramp, 1.4 % | 20.0 km, 1,565 m |
 | Krvavec | km 0.31 | 1.6 % | 14.9 km, 1,158 m |
 | Tre Cime di Lavaredo | km 0.39, Camping Alla Baita | -1 % past the campsite | 6.7 km, 576 m |
+| Cime de la Bonette | km 1.0 | 2.2 % through Jausiers | 22.3 km, 1,568 m |
 
 Starts checked against (Nov 2026): [Ventoux, fr.wikipedia](https://fr.wikipedia.org/wiki/Cyclisme_au_mont_Ventoux)
 (roundabout at 309 m, 21.4 km, below the game's line on purpose); Großglockner from Ferleiten,
@@ -235,6 +236,108 @@ Built with `node scripts/real-track/build.mjs gamoniteiro`. Same rules as Vrši�
 
 **Changes after the first ride (2026-12-22):** tracks side by side share one height (`levelBeside`) and one set of barriers outside them all; the crossing test compares both sides against one road sample (on a road ridden up and down it used to mix the two ways and lose a crossing). Palaciós and Piedracea have 6 and 5 houses OpenStreetMap does not map (`ADDED` in `buildings.mjs`). A stream falling faster than 1 in 4 is not drawn (it stood as a blue wall at km 5.7). Past the elevation data the ground goes on at the edge's height, on every real road: the generated mountains showed there as sharp peaks. The summit masts follow a photo (heights read off it).
 
+## Furkapass from Oberwald
+
+Built with `node scripts/real-track/build.mjs furka`. Same rules as Vršič, with these choices:
+
+- The line is road 19 from the south end of Oberwald through Gletsch and round the Hotel
+  Belvédère to the pass (OSM node 1457531552): 17.12 km, 1,369 to 2,429 m, up and down the same
+  road, with the usual balloon at both ends. Timed from 0.7 km (`timedFromKm`).
+- **Every road height is the survey's** (`survey: { source: 'swiss-05' }`, approved exception,
+  24 Dec 2026): swisstopo's 0.5 m swissALTI3D under the road, bridges and the tunnel carried
+  straight. The published chart is up to 43 m off those heights below Gletsch. The gradients in
+  `climbs.json` come from the built road.
+- **Mountains:** a 10 m grid within 2 km of the road from the 2 m swissALTI3D (`fine`).
+- One 46 m tunnel at 4.71 km and ten bridges. The half-bridge under the hotel's valley side
+  (OSM way 1589936769) is not a bridge over anything: `NOT_BRIDGES` in `works.mjs`.
+- **Car parks between stacked levels** (`lotOneLevel: 4`): a lot stays when the road nearest to
+  each of its corners is one level (within 4 m), and carries that height as `beside`, so
+  `TerrainField.paveLot` never lifts it to the switchback above. All are asphalt
+  (`fixes.pavedLots`), held at the road's own height at its edge.
+- No hut, chapel or shrine is mapped beside the road, so it is not in `landmarks.mjs`.
+- Streams are torrents, drawn 1.4 m wide (`streamWidth`; 3 m elsewhere).
+- Rock faces from `crags.mjs furka-oberwald` (`lidar: 'swiss-2'`, rise 4.1 m). Grey rock gets no
+  ochre streaks (`crags.ts`).
+- **The Hotel Belvédère and its hairpin** (`world/belvedere.ts`, only on this climb):
+  - The outline, eaves (2,281.1 m), ridge (2,287.2 m) and restaurant roof (2,275.0 m) are measured
+    on swissSURFACE3D; windows, shutters, letters, balconies, awning and stone follow photographs.
+    The places of the valley-side balconies are read off one photograph: an estimate.
+  - The rock over the uphill road is the climb's own kind of face (`crags.mjs`, `set`). The first
+    version was the survey's own shape in a 2 m lattice; on the ride it did not match the rest.
+  - The bend is drawn again as a smooth curve on top of the road's 4 m pieces, which showed as
+    corners. It stays within 2 cm of the asphalt's height and 22 cm of its outer edge.
+  - Around it the game's own furniture is off (`fixes`: `noWalls`, `rails` of kind `none`,
+    `noSigns`, `noPaint`, `noPlates`): the hotel's stone wall and brown fence stand there. No road
+    sign on its pavement (`Site.reserveStrip`).
+- **After the first ride (27 Dec 2026)**, in `climbs.json`, `crags.mjs` and the build config, tested in
+  `world/furka.test.ts`. Rock and drops are where the ride asked for them; street imagery was not checked.
+  - Rock (`set` in `crags.mjs`): left 4.13-4.22, 14.50-14.64 and 15.17-15.37 km, right 7.52-7.87 and
+    8.78-8.80 km (7.50-7.52 is the mapped car park). A `crags.gates` face at 4.76 km starts at the tunnel's mouth.
+  - Drops and ditches (`fixes.survey`): right 5.36-5.57 and 14.72-14.93 km, left 7.88-8.46 (from 8.36 the hill is on the left), 9.06-9.24,
+    11.74-12.29, 13.30-13.48, 13.56-13.68 and 15.16-15.45 km. `noWalls` over the same stretches: a
+    changed bank grows stone walls the ride never saw.
+  - Second ride (same day): the railway is out (`fixes.noRailway`). The main line dives under the road at
+    0.37 km, and its tunnel mouth stood on the asphalt; nothing is built where it ran. Right 6.99-7.32 km
+    falls to the river as surveyed (`survey`, `noWalls`). The opened slope made room for a generated side road
+    and a house that were not there on the ride: `fixes.noSpurs`, `noBuildings`.
+  - `crags.clearFoot` (12.29-12.72 km and the hotel): round the outside of a bend the ground behind one
+    piece of a face came out in front of the next.
+  - `fixes.infields` (12.73-12.87 km, `world/infield.ts`): the car park inside the bridge's bend. The
+    patch between the two legs is one smooth surface, the gully is dug on the outside only, and the
+    asphalt runs up to the parapet.
+  - `fixes.evenMesh` (0.84-1.13 km left): 2 m triangles at the verge, then 4 m out to 130 m.
+  - Start: the hillside left of 0.19-0.32 km (`openSides`, `survey`); the brook follows that bank and goes
+    under the ground at the verge (`streamBanks`). No brook at 1.57 km (`noStreams`).
+  - `noBuildings`: the house the ski lift ran through (0.80 km) and two windmills (4.41 km). A house or farm
+    can be placed from the way back down: its span is then in metres of the lap, on the other side.
+  - Every other building is the one that stood there on the ride (`keptDraws.json`).
+
+## Los Machucos from Bustablado
+
+Built with `node scripts/real-track/build.mjs machucos` (then `works.mjs`, `objects.mjs`,
+`crags.mjs`, `buildings.mjs` with the id). Same rules as Vršič, with these choices:
+
+- **Line:** the CA-655 through Bustablado and Camino de Los Machucos to the Collado de la Espina,
+  8.85 km on the map against 8.87 km on the chart. The ride turns at the pass in the usual balloon
+  and comes back down the same road.
+- **Timed climb:** 7.3 km, from the first steep ramp in the village at km 0.23 (`timedFromKm`; the
+  player's choice after the first ride, the pro race's 6.8 km start at km 0.75) to the monument to
+  the Pasiega cow at km 7.55 (`timedToKm`), the race's finish. `ClimbDef.endFrac` ends the climb there; `Climb.roadEnd` is
+  where the road stops climbing for good, so the 1.3 km on to the pass still belongs to it.
+- **Profile:** the altimetrias chart's height at every kilometre; the shape inside each kilometre
+  from MDT05 5 m, as on the Gamoniteiro. The survey has the known ramps, so it is smoothed
+  lightly (`sigma` and `soften` 6 m) and limited at 28 %, the figure on the road's own sign.
+- **Narrow lane** (`SceneryDef.lane`): 4.8 m wide above the river, no lines. The real one is about
+  3.5 to 4 m; a group needs the rest. `Route.laneLat` presses every rider, car and painted name
+  into it, so the race code keeps its 7.6 m road. Its edge, all along
+  this road (the player's choice after three rides): no gravel shoulder and no strip beside it, only
+  the asphalt's own side, 0.15 m wide and 0.27 m high everywhere, in the browns of any other road's
+  edge (`LIP_OUT`, `LIP_DOWN`). The ground lies 0.3 m under the asphalt along it: the way back down
+  no longer counts as a carriageway of its own there (`TerrainField.twin`; on a ramp it pulled the
+  ground up to a metre lower), and a rock face's ground stops at the lane. Where a coarse ground
+  triangle still dips, grass in the ground's own colour and light fills in (mesh `lane-bank`).
+- **Concrete** (`concrete`): the two grooved ramps OpenStreetMap tags `surface=concrete` and the ford
+  the chart draws grey. Three cattle grids (`cattleGrids`) from the chart. Other short concrete
+  patches may exist; nothing published places them.
+- **Village and cabins:** OpenStreetMap has three houses in Bustablado, so the outlines come from
+  Spain's land registry (`catastro.mjs`). `places.huts` holds every building within 200 m at its
+  real outline: dwellings become houses, the rest stone cabins, ruins only walls
+  (`world/pasiega.ts`). A road with `house` outlines gets no invented village street.
+- **River:** Río Bustablado, 5 m wide, under the village in its mapped culvert (`places.culverts`:
+  a stone mouth at each end). The side streams are left out. Two bridges, no tunnels.
+- **No side roads** (`spurs: false`): only lanes and farm tracks meet it, which are not drawn, and
+  the generated spurs would be roads that do not exist.
+- **Edges:** wooden rails and earth banks, no masonry at the hairpins and no stone blocks
+  (`fixes.noWalls`, `roadBlocks: false`; route photos on altimetrias.net).
+- **Ground between hairpin legs on a lane** (`TerrainField.legElev`): without walls in front of it the
+  ground has to be right by itself. It starts from the leg it lies by, not from the mean of all legs
+  nearby (that was a ditch up to 6 m deep), and follows the survey from there. The shaped hairpin
+  bank stays only between legs closer than about 30 m (`LANE_STACK`). Test: "no ditch beside the
+  narrow lane" in `terrainField.test.ts`. Only roads with `lane` are touched.
+- **The cow** at its mapped point, after a photo; which way it faces is a guess.
+- **Rock:** ten faces, 0.58 km, where the 5 m survey is steep enough at the road, and three mapped
+  cliffs (`crags.mjs`).
+
 ## Monte Zoncolan from Ovaro
 
 Built with `node scripts/real-track/build.mjs zoncolan`. Same rules as Vršič, with these choices:
@@ -269,6 +372,181 @@ Built with `node scripts/real-track/build.mjs zoncolan`. Same rules as Vršič, 
 - Not built: OSM's information boards along the climb, which carry the names of real riders.
 - Scenery: forest to about 1,800 m, ski pastures, grey limestone (`sceneryNote`). The road is
   drawn 7.6 m wide like every road; the real one is much narrower.
+
+## Col de la Loze from Brides-les-Bains
+
+Built with `node scripts/real-track/build.mjs loze`. Same rules as Vršič, with these choices:
+
+- **Line:** D 90c out of Brides-les-Bains, the bridge over the D 915, the D 90 through Les Allues,
+  Vanthier, Chandon, Nantgerel and Le Raffort, the bridge over the Doron des Allues, Méribel by the Route
+  de l'Agentila and the Route de l'Altiport, then the Route du Belvédère and the bike path to the
+  col: 22.43 km on the map against the published 22.44 km. The way through Méribel follows the
+  one-way streets and was checked against a rider's published GPS track. Way ids:
+  `data/osm/loze-road.json`.
+- **Profile:** the cols-cyclisme chart, 589 to 2,304 m, every kilometre kept. The shape inside
+  each kilometre is IGN's RGE ALTI (`lidar`, source `ign-fr-grid`), held to 14 points from the
+  kilometre's average and to 20 %, the published maximum; 0.4 % of the metres are held. The two
+  agree within about 11 m at every kilometre.
+- **Ground:** a 10 m grid within 2 km of the road from the same model (`fine`), Terrain Tiles
+  at 100 m beyond. Built from 2 m tiles of the model (`ign-fr-2m` in `roadheight.mjs`), so a
+  rebuild gives the same heights.
+- **Up and down the same road.** The ride turns in a balloon at the col and at Brides. The one
+  place where the two differ is the roundabout at 11.04 km (`ringsDown`): on the way up the ride
+  takes the first exit, on the way down it goes three quarters round, as the traffic does.
+- **Junctions:** 30 side roads and 3 roundabouts (`sideroads/loze-brides-les-bains.json`). The ways are
+  picked by hand (`PICKED` in `sideroads.mjs`), from the OSM ways that meet the ride. At 1 km the D 90c
+  joins from the right on the upper road and the ride turns hard left. `sideRoads.test.ts` checks them
+  like a real route's, without the hillside rule: these are real mountain roads.
+- **Bike path** (`bikePath` in climbs.json): from 15.41 km, where OpenStreetMap maps a paved
+  cycleway 4 m wide closed to cars. See "Bike paths" below.
+- **Water:** the Doron de Bozel and the Doron des Allues. Smaller streams are not drawn: most run
+  in pipes under the resort.
+- **No tunnel on the ride.** The Route du Belvédère's own tunnel passes under the path near 15.5 km
+  and is not drawn, nor is the D 915 under the first bridge.
+- **Lifts:** 55 mapped ski lifts (`objects/loze-brides-les-bains.json`).
+- **Power line:** only the 20 kV line on wooden poles and a few steel masts over the first hairpins
+  (`POLE_LINES` in `objects.mjs`, `docs/WORLD_OBJECTS.md` → "Pole lines"). The six big lattice lines the
+  map has in the valley were taken out after the first ride.
+- **Chandon and Méribel** stand house by house at their real outlines, as chalets (`chalets` in the
+  config, `world/chalets.ts`): see "Chalets" below. Chandon has 28 houses, none within 32 m of the road.
+  Méribel has 513 houses and 9 hotels.
+- **Towns** from OpenStreetMap's buildings. The churches of Brides, Les Allues and Méribel
+  stand at their mapped place along the road (`CHURCHES` in `buildings.mjs`), the game's own model.
+  Small chapels are left out: the only chapel model is the Russian one on Vršič.
+- No hut or shrine is mapped close enough to the road, so it is not in `landmarks.mjs`.
+- Treeline 1,900 m, measured on the land-cover grid (`sceneryNote`). The trees between Méribel's houses
+  (`fixes.trees`) follow the IGN aerial photo in number and kind; each tree's place is approximate.
+
+### Chalets
+
+- `node scripts/real-track/bdtopo.mjs loze-brides-les-bains 8700 15850` fetches the building outlines and
+  heights of IGN's BD TOPO into `data/ign/loze-brides-les-bains-buildings.json`. Hotels come from
+  OpenStreetMap (`data/osm/loze-hotels.json`).
+- `chalets: { file, hotels, towns: [{ name, fromM, toM, reach, keep, minArea }] }` in `build.mjs`: every
+  building within `reach` of that stretch, `keep` metres or more off the road, goes to `places.chalets`.
+  `outlines.mjs` cuts an outline into rectangles (a main wing and its side wings).
+- `world/chalets.ts` builds each from its wings and measured height: a stone ground floor, timber
+  boards above (some with a rendered storey), a low slate roof with wide eaves, balconies, shutters,
+  stone piers. A hotel gets a porch and a board that says HOTEL, no name. A house that would stand on the
+  road, a side road or water moves back up to 5 m or is left out.
+- Rebuild order: `build.mjs loze`, `works.mjs`, `buildings.mjs`, `objects.mjs`, `sideroads.mjs` (each with
+  `loze-brides-les-bains`), then `npm run track-index`.
+
+### Bike paths
+
+`bikePath: { fromM, half }` narrows a road from `fromM` metres to its top and back down
+(`Route.narrow`, `Route.halfWidth`). The flat bench under the road keeps its full 7.6 m, so the
+ground, walls, rails and trees around it are placed as on every road; only the drawing changes
+(`world/road.ts`): asphalt `half` metres each side, dashed centre line, no edge lines, and the low brown
+side of a narrow lane (see "Los Machucos"; the player's choice after two rides), then the ground itself:
+no gravel and no strip beside it. The ground lies 0.25-0.36 m under the asphalt there
+(`TerrainField.twin`, only along the path) and the side runs 0.4 m down (`PATH_LIP_DOWN`), so its foot
+is always under the grass. It tapers over 24 m. A bend is cut
+into pieces that turn at most 8° each (`CUT_TURN`), on a curve through the samples, so a hairpin is round. The race still runs on the full
+width: `Route.rideLat` moves the files in when a rider is drawn, so gaps between riders stay.
+Cars turn round where it begins (`world/traffic.ts`). Its tight bends are rounded with a smaller arc
+where the usual one would squeeze the road (`PATH_MIN_ARC` in `routes/roundCorners.ts`).
+
+## Hautacam from Ayros-Arbouix
+
+Built with `node scripts/real-track/build.mjs hautacam`, 24 Dec 2026. Same rules as Vršič, with
+these choices:
+
+- The line is the D 13 from its junction with the D 100 in Ayros-Arbouix, then the D 100 to the
+  south end of the station platform: 13.66 km on the map against 13.6 km published.
+- The profile is the 2025 stage chart, kilometre by kilometre (456 m to 1,520 m). The shape inside
+  each kilometre is IGN's LiDAR HD (`lidarhd-fr` in `roadheight.mjs`), limited to 14 %: ramps up
+  to 13.7 % and a dip at Artalens. RGE ALTI, the older model, is no use for this road: it shows a
+  30 % ramp and a 12 % drop that are not there. PJAMM quotes 18.5 % for the steepest 100 yards;
+  the survey does not show it.
+- **The top** (`loopVia`): the ride circles the paved station platform (308 m, about 9 m radius at
+  the far end) and rejoins the D 100 211 m below the finish, then goes down the way it came. OSM
+  maps the platform as an area with no way across it, so the guide points and the platform's
+  outline were read off IGN's aerial photo. The loop takes the survey's height plus the road's own
+  correction beside it; an even slope had put it 6 m below the road next to it.
+- **The platform** is a `paved` lot: tarmac from the asphalt's edge at the road's height.
+- **Villages:** Ayros, Arbouix, Souin, Artalens, Saint-André. OSM maps so many houses at Arbouix
+  and Artalens that they came out as towns with flats and traffic lights; `RURAL` in
+  `buildings.mjs` keeps them farms along a country road, as in street imagery.
+- **Tunnels:** none. **Bridges:** two short stream bridges (16 and 14 m), from OSM.
+- **Walls and rails:** no guardrail on the open upper road. The rules had put retaining walls at
+  seven places above km 8.7; street imagery (Sept 2024) shows grass, bracken or heather banks at
+  the five that could be seen, so `fixes.noWalls` takes them all out. At km 12.1 and 13.2 the
+  imagery did not load: not checked. One low stone parapet at km 9.6.
+- **After the first ride (26 Dec 2026)**, in `climbs.json`, tested in `world/hautacam.test.ts` (street
+  imagery of Sept 2024 agrees with all four):
+  - Rock on the left (`crags.gates`): a low bank at 1.04-1.23 km, about 3 m, and a cut face at
+    2.55-2.68 km, 4-5 m. `crags.openRoad`: rock at a few set places does not take the summit crowd
+    and the parked motorhomes off the road, as a `crags` entry otherwise does.
+  - The 2.15 km bend is in the woods: the invented farm's windmill and the farmhouse mapped there
+    are out (`fixes.noBuildings`, which also takes out Souin's one house on the right). A building left out
+    still draws its random numbers (`Site.ghost`), so every other house on the climb is the one that
+    stood there before.
+  - Souin's right side: a village's ground is held level about 90 m out on both sides, which hid the
+    valley. `fixes.openSides` leaves that out on one side, and `survey` takes the slope up to the
+    road's edge: 4 m down at 10 m out, 10 m at 25 m, 34 m at 90 m.
+  - A stone parapet (`rails` of kind `stone`, `stoneParapet`) runs 3.20-3.51 km. The real one is
+    solid masonry in parts (3.24 and 3.36 km), stone posts with rails in others (3.30, 3.42 and
+    3.48 km), and a wooden rail before the village (3.16-3.20 km).
+
+## Passo Fedaia from Caprile
+
+Built with `node scripts/real-track/build.mjs fedaia`. Same rules as Vršič, with these choices:
+
+- **Line:** the SP563 from the SR203 junction in Caprile, then the SP641 to the pass, 13.98 km on the
+  map to the summit by Rifugio Fedaia (published 14.0). The ride does not use the old road through
+  the Sottoguda gorge (walkers only). The summit is 25 m before the short tunnel, so that the arch
+  does not stand in its mouth. OSM's saddle node is 160 m earlier; laid to that one, the published
+  heights drift 10-18 m off the survey.
+- **Profile:** CyclingCols, a height every 500 m (1,002 to 2,057 m). Timed from 0.5 km (Savinèr): the
+  first 500 m are 1.4 %. `lidar` shapes the road between those heights from the Veneto's 5 m survey
+  (`veneto-it`, tiles listed in `data/veneto-lidar5-tiles.json`), at most 15 %. The published heights
+  win where the two differ: at 7.8-8.1 km the survey is up to 13 m lower (a real dip before the
+  gallery that the chart smooths out), so the game's road is almost level there.
+- **Survey holes** up to 90 m along the road are carried straight; bridges, tunnels and `covered=yes`
+  galleries too. The survey measures a gallery's roof as ground, so its cells go down to the road.
+- **Top:** a real loop (`loopBack` + `loopTurn`): through the 21 m tunnel, an 8 m half circle on the
+  junction behind it, back on the old road outside the rock, eased onto the main road over 22 m.
+  `track.turnAt` is where the way out ends, so `works.mjs` finds the tunnel past the summit.
+- **Ground:** 10 m grid within 3 km of the road. The survey ends at the regional border on the pass;
+  TINITALY (10 m) goes on from there, moved onto the survey's height along the seam and faded over
+  400 m (`fillFrom`). `realHill`: the ground under bridges and over tunnels is not pulled to the road,
+  which keeps the gorge under the bridge at 7.04 km its real 54 m deep.
+- **Water:** the Cordevole and the Pettorina, and Lago di Fedaia. No small mountain streams.
+- **Barriers** (`roadside`): OpenStreetMap's guard rails and walls at 11.3-12.2 km, the rest from
+  street-level images: steel rail on the drops, low pale stone walls on the uphill side. No retaining
+  terraces at 13.34-13.62 (right).
+- `turfSlopes` (as on Monte Grappa) keeps the steep mapped meadows green, and `closedTurf` keeps the
+  generated rock knolls 150 m above the treeline: they made the green slopes under the pass grey.
+- Left out, on a slope in the survey: five car parks (listed in `data/osm/fedaia-places.json`).
+- **After the first ride (26 Dec 2026)**, in `climbs.json`, tested in `world/fedaia.test.ts` (street
+  images checked for each):
+  - Start: Caprile's park between the road and the Cordevole, 112-220 m left (`fixes.parks`). Up to
+    378 m the houses on that side stand across the river, alone (`fixes.setBack`): their plots and drives
+    ran over the water to the road.
+  - The river: two false cells in the survey (976 and 993 m, 180 m right of the first bridge) had sunk
+    it 12-17 m all through Caprile, since a river never rises. `fine.mend` in the build config gives such
+    cells the mean of their neighbours.
+  - Stone walls (`fixes.walls`) with the survey's slope behind them (`fixes.survey` with `bank`): right
+    1.17-1.83 km (3.6 m, then 1.6 m under Rocca Pietore, whose houses on that side stand up the slope),
+    left 6.43-6.48 km, right 13.36-13.97 km. No crowd rails where a set wall stands.
+  - Rock right 2.80-2.90 km (`crags.gates`, `openRoad`). A `survey` stretch behind rock needs the same
+    `pitch` as the stretches it meets: `pitch` is averaged along the road, and one without it lay flat.
+  - Col di Rocca starts at 3.5 km (`fixes.townFrom`, its houses before that in `noBuildings`); the left
+    side falls away from 3.1 km (`openSides`, `survey`) behind a steel rail.
+  - The tunnel at 7.06 km: a bridge runs straight into it, so no sample of the approach lay between the
+    two, `findPortals` found no portal and the ground stood across the opening. The portal is now also
+    where a bridge meets a tunnel; the gorge's side under the deck stays (`mouthOverGorge`).
+  - No farm and mill at 7.89 km. Steel rails at 8.70-8.77 (both), 10.10-11.14 (left), 12.80-13.24 (both).
+  - Every other house is the one that stood there on the ride: `routes/real/keptDraws.json`, below.
+
+**`keptDraws.json`: a road's houses stay the same when its fixes change.** Towns, yards and farms draw
+from one row of random numbers, so a park, a slope or a house moved early on changed every house after
+it, all the way up. `Site.mark(name)` names a place in the building plan (each town, each mapped house,
+the country houses, the farms). For a road in this file the numbers go on from where they stood at that
+place before its fixes. To add a road: run `buildScenery` on the version that was ridden, before any
+edit, and save `site.marks` under the route's id. If its towns are mapped again
+(`buildings.mjs --fetch`), take the road out or record it anew.
 
 ## Col du Galibier from Valloire
 
@@ -626,16 +904,195 @@ Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, w
   inside a hairpin (or within 20 m of one), smoothed along the road and tapered over 15 m at each
   end: about 5.3 km of roadside, median 7.5 m, at most 15 m (`routes/real/crags.json`). The
   lower threshold mid-climb was set by eye after a ride: the strict rule left too little rock.
-  Two set gates stand as well: sa Bretxa
-  (OpenStreetMap node, 2.67 km) and the cutting at the Coll dels Reis. The ground rises behind
+  What the real road has and the data does not is set by hand (rides, 2026-12-23): `set` and
+  `clear` in the script (rock on the left only from 3.45 to 3.58 km, none on the right at
+  7.21-7.34), and `gates` in `climbs.json`: sa Bretxa (OpenStreetMap node, 2.67 km, its right
+  side running on to 2.74), smaller passages at 2.94 and 3.23 (their right sides running on to
+  2.99, past the little bridge, and 3.29), 4.24, 5.56 and 5.65 km, and the cutting at the Coll
+  dels Reis. The ground rises behind
   each face, so it is the hillside's own edge. Signs move in front of the rock; walls, fences,
   props and buildings are left out where it stands (`TerrainField.inCrag`).
   `tightVerge` lets the ground fall from just past the verge, not from
   a 28 m shelf. `cliffProps: false` drops the generic cliff models and scree patches.
 - Also: timber rail on the drops (`roadside`), stone rather than metal on the bends, bushes
-  instead of most trees from 4.9 to 6.1 km (`scrubSpans`), no summit crowd barriers.
+  instead of most trees from 4.9 to 6.1 km and from 6.5 km up (`scrubSpans`), in the ground's own
+  colour (`bushTint`), no summit crowd barriers.
+- **Set places** (`fixes` in `climbs.json`), from rides on the real road; do not undo them on a
+  rebuild. Take out only what a ride named, at the distances it named; everything else stays. No
+  retaining walls at 6.41-6.49 (left), 7.44-7.50 (left), 7.86-7.92 (right), nor the two that grew
+  beside those changes (2.90-2.93 and 7.29-7.50, right), with a few bushes on the first three.
+  Only a wooden rail on the left at 6.00-6.38 and 7.20-7.36; only the stone blocks at 8.99-9.06
+  and 9.21-9.28. No parking sign at 2.7-2.8. Flat ground at 7.20-7.34: the field's blend of a
+  higher switchback raised a mound there that the survey does not have.
 - Ground: `mediterranean` with `limestone` rock, as on the Sóller and Valldemossa real route.
 - Land cover: OpenStreetMap and ESA WorldCover.
+
+## Cime de la Bonette from Jausiers
+
+Built with `node scripts/real-track/build.mjs bonette`. Same rules as Vršič, with these choices:
+
+- The line is the D64/C1 from Jausiers over the Col de la Bonette (2,715 m) and up the one-way
+  ring round the Cime to its high point, 2,802 m: 23.28 km on OpenStreetMap, 24.0 on the chart
+  (3 % shorter, so the chart's kilometres are squeezed by that much). Bends stay as mapped
+  (`minRadius: 0`).
+- The top is the real ring (`loopBack`, `skipWays`): down the south side 876 m, back to the col,
+  then the same road down to Jausiers. The bottom is the usual small balloon.
+- Heights: the published kilometres, with the shape inside each from RGE ALTI (`lidar`, source
+  `ign-fr-grid` in `roadheight.mjs`: raw height tiles, about 4 m, because the point service answers
+  429). The col is an anchor (chart km 22.455). On the ring the survey may move the road further
+  (`lidar.wide`), and the descent of the ring takes the survey's shape too. The published maximum is
+  15 %; the steepest metres are 14.6 %, the steepest 100 m 13.0 %, at 22.45 km.
+- Timed from km 1.0: the first kilometre through Jausiers averages 2.2 %.
+- Ground: a 10 m grid from RGE ALTI within 1.5 km of the road (`fine`), 30 m tiles beyond.
+- Water: the permanent streams mapped within 230 m and the Lac des Eissaupres (2,312 m). Dry beds
+  and culverts are left out. A stream the map draws on through the lake stops at the shore and starts
+  again on the other side (`rivers.mjs`), and the lake has no boats.
+- Five bridges, no tunnel and no gallery (`works.mjs`).
+- Rock (`crags.mjs`): 20 faces, 1.1 km of roadside, almost all above 21 km. The rule is Sa Calobra's
+  strict one everywhere, plus `bare`: the land cover behind the verge must be rock, scree or cliff,
+  so a cut bank under grass stays a bank. In game `crags.bare` leaves out the ochre and the bushes.
+- Buildings: Halte 2000 (a hut), the Caserne de Restefond (its own model: three blocks in a U round
+  a courtyard, 47 x 44 m) and the bunkers and blockhouses within 100 m of the road (`bunker`), at
+  their mapped place, size and angle. Their heights and openings are not mapped: they are drawn.
+  The barracks stand 7 m back and at 94 % of their size, because the game's road is wider than the real
+  one, on their terrace with the front walls running 6.5 m down (`BARRACKS_SINK`).
+- Rock colour is `dark`, read off the IGN aerial photo; treeline and trees in the climb's `sceneryNote`.
+- The stele at the top is not modelled (the cross at the col is).
+
+### After the first ride (2026-12-25)
+
+Panoramax street photos (2024 and 2026) and the IGN aerial cover the whole road; both were looked at
+only as a reference. Distances are metres from the start, left and right going up. All of it is data in the
+climb's `fixes`, `crags.gates` and `greenTo` (`climbs.json`), so other roads can use the same options.
+
+- **Ground as surveyed** (`fixes.survey`, `world/surveyGround.ts`). Between stacked hairpin legs the
+  height field starts from the mean height of the legs, which left a ditch above the road and a mound
+  below it. On the named stretches the height grid is laid along the road instead, each leg shifting it to
+  its own height. `start`: the slope begins further out (behind a rock face); `bank`: the ground stands at
+  least that high behind a set wall. Use this, not `flat`, for a "dip beside the road".
+- **Walls** (`fixes.walls`, `fixes.noWalls`): built at 1.69-1.78 km and 6.88-7.01 km, left; none at
+  7.84-7.98 right, 8.95-9.02 left, 11.28-11.42 right. The one at 6.88 km was asked for after the ride: the
+  2024 photos show an earth bank there.
+- **Rock** (`crags.gates`): 8.24-8.34 km (level beds, `strata`), 11.86-12.02 and 14.89-15.00 km, all left.
+  `ends` lets a face rise out of the bank over that many metres. A gate must cover any measured face it
+  touches (`crags.json`), or the measured part starts again at full height where the gate stops.
+- **Bridge at 12.48 km** (`fixes.arches`): one round stone arch with the stream under it. The game's gully is
+  8.5 m deep there so that the arch fits.
+- **Places**: the Plan d'eau de Siguret (OSM way 93926829) at the start; the car parks at 1.38 and 15.67 km
+  are drawn up to the road, larger than mapped (`note` in `data/osm/bonette-places.json`, `fixes.joinLots`).
+  `world/bonette.ts` has the first one's tables, bins and fence, and the restaurant at 18.70 km: two stone
+  buildings at their mapped place and size, everything else about them drawn freely.
+- **Fewer houses** (`FEWER` in `buildings.mjs`): Jausiers thinned from 0.29 to 0.91 km, Lans ends at 4.24 km,
+  La Chalannette is three houses.
+- **Greener** (`greenTo: 2677`, the road's height at 21.5 km): grass over most of the rock and scree below
+  it, fading over 50 m. Above it nothing changed.
+- **Rebuilding changes the summit.** `build.mjs` has since learned to fit the ground to the way down too, so a
+  rebuild moves about 15,000 cells of the grid above 22 km by up to 20 m. The committed `.bin` is the one that was
+  ridden; look at the summit again after a rebuild.
+
+## Bola del Mundo from Navacerrada
+
+Built with `node scripts/real-track/build.mjs boladelmundo`. Same rules as Vršič, with these choices:
+
+- The line is the M-601 from the roundabout at Navacerrada to the Puerto de Navacerrada, round the
+  pass on the CL-601 and SG-615, then the Acceso a la Bola del Mundo to its end under the masts
+  (`data/osm/bola-del-mundo-road.json`, the ridden ways in order). The climb starts 171 m after the
+  roundabout: 12.27 km on the map against the published 12.3 km. Bends as mapped (`minRadius: 0`).
+- The profile is the altimetrias chart: a height at every kilometre, 1,201 to 2,258 m. The survey
+  agrees within 3 to 9 m at each of them.
+- **Road shape inside each kilometre from the survey** (approved by Domen's brother, 24 Dec 2026): Spain's
+  MDT05 5 m model, as on the Gamoniteiro. The published heights stay; a slope is at most 8 points
+  from its kilometre's average and never over 20 %, the steepest ramp the chart prints. The first
+  171 m come from the same model (`runIn`).
+- **Concrete** (`concreteFrom` → `track.concrete` → `Route.concrete`): from the pass to the top, the
+  turn there and the way down, 3.2 km (OSM `surface=concrete`). `buildRoad` draws pale slabs with a
+  joint every 4 m and no painted lines.
+- **Ground beside the road** (`tightVerge` and `naturalBanks`): the hillside starts at the verge.
+  With the usual 28 m shelf a dark step ran beside the track wherever the slope is steep, and between
+  two hairpin legs the level bench met the slope in a row of teeth. `naturalBanks` lets the bank there
+  only raise the ground, never cut it.
+- **Mountains:** a 10 m grid within 2 km of the road from the same model, Terrain Tiles beyond.
+- **Summit** (`world/bolaDelMundo.ts`): the transmitter station from its OpenStreetMap outlines. Heights,
+  shapes and colours are read off photographs; OpenStreetMap gives no heights.
+- **Water:** the reservoirs within 2 km (`offRoad` lakes). The four streams beside the road (Golondrina,
+  Judío, Regajo de los Baldíos, Fraguilla) are tagged `intermittent` and run in pipes under it, so
+  they are not drawn. The bridge at 5.2 km is over one of them.
+- **No road tunnels.** The railway tunnel under the pass is out of sight.
+- **Car parks:** only those within 15 m of the road, cut off 120 m from it (`lotReach`): a lot is paved
+  level with the road, and the big one at the pass drops 50 m down the hill at its far end.
+- Landmark: Refugio Cumbres at the pass. The Virgen de las Nieves shrine and the Cristo Montañero
+  cross stand too far off the track (98 m and 54 m; the limit is 30 m).
+- Scenery: `mediterranean` ground (dry grass) with grey rock, Scots pine to about 1,950 m, low bushes
+  above (`sceneryNote`). The road is drawn 7.6 m wide like every road; the real track is narrower.
+- **After the first ride (25 Dec 2026)**, in `climbs.json` → `fixes`, tested in `world/bolaDelMundo.test.ts`:
+  - `rails` from 1.80 to 8.15 km as listed after the ride. Where the right side has one "half the time",
+    it stands outside the left-hand bends. Nothing was named between 6.03 and 6.11 km.
+  - `survey` at the four broken spots: `naturalBanks` had left a flat shelf of changing width that ended
+    in a step of up to 9 m. `noWalls` and the `none` / `blocks` rails from 9.9 km up keep walls and stone
+    blocks as they were before the smoothing.
+  - Puerto de Navacerrada starts at 8.3 km (`STARTS` in `buildings.mjs`); its dense street starts at 8.7.
+  - The summit hall's west side stands 7 m back from the map and its wing is smaller: the real track is
+    3 m wide and squeezes past the corner, the game's road is 7.6 m. The masts are where the map has them.
+
+## Monte Grappa from Semonzo
+
+Built with `node scripts/real-track/build.mjs grappa`. Same rules as Vršič, with these choices:
+
+- The line is the SP 140 (Strada Generale Giardino) from the centre of Semonzo to the SP 149, then
+  the SP 149 to Rifugio Bassano: 19.04 km, 185 to 1,731 m, the usual 19.1 km and 1,540 m. The
+  turn at the top is the real one-way lane round the hut (`loopBack`), the one in Semonzo a small
+  balloon. The way down is the way up.
+- The profile is the cols-cyclisme chart (18.1 km, 215 to 1,675 m; 17.84 km on the map), lined up at
+  its ends and at its two dips (`anchors`). It covers the road from 0.44 km to the SP 149. The village street before
+  it and the last 0.76 km take their height from the Regione del Veneto's 5 m LiDAR model
+  (`runIn`, `lidarTail`). The chart sits up to about 15 m above that survey near 10 km; the chart
+  was kept, as on every road.
+- The mountain within 1.5 km is the same survey on a 10 m grid (`fine`), and `tightVerge` lets it
+  start at the road's edge. With the usual wide shelf 29 % of the ground 12-60 m beside the upper
+  road was more than 5 m off the survey, with it 15 %.
+- **Hairpins:** the road's own 28 numbers. OSM does not map the boards, so the signs stand at the
+  bends' apexes (`data/osm/grappa-tornanti.json`): 7, 20, 21 and 22 fall on published distances and
+  heights, 23 to 28 are the six sharp bends above them.
+- **Tunnels:** 23 m at 9.75 km (OSM) and 27 m at 10.03 km, which OSM misses and street-level
+  imagery shows (`EXTRA` in `works.mjs`).
+- **Rock** (`crags.mjs monte-grappa-semonzo`): measured on the survey like Sa Calobra's, with a
+  highest face per stretch (`cap`) after the photos: 2-3 m banks low down and in the pastures, up to 12 m on the
+  shelf at 9.3-10.7 km. Two banks the survey misses are `set` from photos (15.57 and 16.21 km).
+- **Walls and rails, from street-level imagery of 2025 and older:** no tiered stone walls
+  (`fixes.noWalls` on the whole climb: OSM maps one retaining wall and no photo shows any), no stone blocks above the drops but a guardrail (`railOverDrops`: steel, and
+  timber from 16.4 km), and `roadside` runs where a photo shows one. A run's ends are
+  estimated from the photo, not measured.
+- **Pasture:** `turfSlopes` keeps the steep grazed slopes green. The rules turned everything over
+  about 40° to bare rock.
+- **The summit** (`world/grappa.ts`, `routes/real/grappa.json` from
+  `node scripts/real-track/roadside.mjs`): the memorial's terraces on their mapped lines, the chapel,
+  the avenue's steles, the Portale Roma, Caserma Milano, Rifugio Bassano, and Semonzo's church and
+  tower, low-poly, on their OSM outlines. Fronts are simplified. The partisan monument in its cave
+  below the road (18.49 km) is not drawn.
+- **Water:** three mapped ponds. There is no river or stream beside the road.
+
+### After the first ride (2026-12-26)
+
+- **Ditches, mounds and torn ground** had one cause: beside stacked hairpins the ground started from the mean
+  height of the legs near it, a false bank toward the valley and a false ditch toward the hill. At 12 m
+  out, 68 % (left) and 54 % (right) of the ground was over 3 m off the survey. `fixes.survey` now
+  runs from 0.76 to 18.9 km on both sides, but for the tunnels (9.66-10.13 km): 9 % and 8 %, most
+  of it at the tunnels. Its new `pitch` (1.05) lets the bank leave the verge at most that steep, where
+  it used to catch up with a 40° hillside in a 60° band.
+- **`greenBanks`**: a steep bank beside the road is rock only where it is a wall by its slope over
+  8 m, not facet by facet: grey teeth in the grass read as torn ground.
+- **Rock where the ride named it**, all along the uphill side: 0.76-1.18, 1.24-2.00, 2.05-2.62, 2.67-2.99,
+  3.05-3.40, 3.45-3.84, 4.29-4.55, 5.44-5.80, 5.89-6.11, 11.83-12.21 and 15.02-15.16 km (`set` with
+  `height`). The heights (2.4-4.4 m low down) are estimates, not measured. Where the next level of the
+  road stands within 15 m, the face reaches up to it.
+- **`crags.cutGround`** (Grappa only): the ground stays at the road's level up to the foot of a face
+  and climbs behind it, a face may be a 2 m skin under the road above, and it neither lifts the ground
+  beyond that road nor takes its rail.
+- **Hairpins:** 5 (3.43 km) and the bend at the SP 149 (18.28 km) are redrawn through points off the
+  aerial photo (`reshape`). At 1, 2, 3, 4, 6 and 8 the map has the two levels 6.9 to 11.1 m
+  apart, for a road 7.6 m wide: `legGap` eases them to 12.8 m, at most about 5 m of shift.
+- **SP 149 from Caupo** passes the bend at 18.28 km (`PICKED` in `sideroads.mjs`), look only.
+- Between hairpins 6 and 7 the rock is as it was; only the ground was smoothed with the rest.
 
 ## Corners: no elbows
 
@@ -717,7 +1174,9 @@ in `data/osm/works-tolls.json`). Re-run it after a track is rebuilt. Kinds:
   `tunnel=avalanche_protector`: a gallery. `bridge=*`: a bridge (`bridge:structure` kept).
   Pieces of one structure mapped as two ways less than 4 m apart are one.
 - On the roads now: Mangart 5 tunnels and the Predel viaduct; Stelvio 25 m and 348 m; Gavia
-  534 m; Alpe d'Huez 49 m; Zoncolan 147, 68 and 113 m. Galleries: Madeleine 23 m, and Giau 41, 40 and 179 m. OSM tags
+  534 m; Alpe d'Huez 49 m; Zoncolan 147, 68 and 113 m; Fedaia 258 and 21 m; Monte Grappa 23 and 27 m (the
+  second is not in OSM: `EXTRA`). Galleries: Fedaia 273 m (`covered=yes` in OSM,
+  so listed in `GALLERIES`), Madeleine 23 m, and Giau 41, 40 and 179 m. OSM tags
   Giau's as `tunnel=yes`, but every description calls them avalanche galleries, so `works.mjs`
   overrides those three ways (`GALLERIES`, sources in the script). A way OSM gets wrong like
   that goes in `GALLERIES` with its source. A bridge's height over the valley floor and its

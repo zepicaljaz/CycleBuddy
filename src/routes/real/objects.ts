@@ -15,6 +15,8 @@ export interface RealObjects {
   country: string | null;
   /** Each line's lattice towers in order; kv the highest voltage (null where untagged). */
   powerLines: { osm: number; kv: number | null; towers: [number, number][]; nearest: number }[];
+  /** Medium-voltage lines on poles, picked for a road: each pole's x, z and 1 for a steel mast. */
+  poleLines?: { osm: number; kv: number; poles: [number, number, number][] }[];
   /** Running lines; each point's flag: 0 on the ground, 1 on a bridge, 2 in a tunnel. */
   railways: { osm: number; kind: string; name: string | null; electrified: string | null; nearest: number; length: number; points: [number, number, number][] }[];
   turbines: { osm: number; x: number; z: number; height: number | null; nearest: number }[];

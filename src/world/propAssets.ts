@@ -39,7 +39,7 @@ export const PROP_MODELS = {
    * two mountain huts, a wayside shrine and cross. Walls reach 0.4-0.6 m below y = 0
    * so they bed into a slope. Static, never under the wind-sway material.
    */
-  landmarks: ['ruska_kapelica', 'mountain_hut_a', 'mountain_hut_b', 'wayside_shrine', 'wayside_cross'],
+  landmarks: ['ruska_kapelica', 'mountain_hut_a', 'mountain_hut_b', 'wayside_shrine', 'wayside_cross', 'restefond_barracks', 'bunker'],
   /**
    * Desert sandstone formations, 3.5-10 m tall at scale 1: arches, hoodoo, spire,
    * stacked pillar, mushroom rock, window arch, rubble heap, and a patch of small

@@ -392,6 +392,7 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     for (const pin of pins) {
       // No plate on a bridge or in a tunnel's mouth.
       if (nearWork(route, pin.idx, 6)) continue;
+      if (route.def.scenery.fixes?.noPlates?.some((q) => pin.idx * ROUTE_DS >= q.from && pin.idx * ROUTE_DS <= q.to)) continue;
       const into = idxAt((pin.from - dir * 12) * ROUTE_DS);
       const lateral = pin.outside * right * (H + 1.55);
       const bend = (((pin.to - pin.from) * dir) % count + count) % count;
@@ -472,6 +473,8 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
 
   // A bridge has parapets and a tunnel its walls: no stone blocks on them.
   if (route.work) for (let i = 0; i < route.count; i++) if (route.work[i]) walls[0][i] = walls[1][i] = 0;
+  // A road without them (a farm lane has a wooden fence or nothing at all).
+  if (route.def.scenery.roadBlocks === false) for (const w of walls) w.fill(0);
   // Nor across a side road coming in (a real route's junction mouths).
   for (const side of [0, 1] as const) {
     const lateral = (side ? 1 : -1) * (H + 0.75);
@@ -480,6 +483,12 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
       route.place(i * ROUTE_DS + ROUTE_DS / 2, lateral, tmpSample);
       if (field.onSideRoad(tmpSample.x, tmpSample.z) || inRock(i, lateral)) walls[side][i] = 0;
     }
+  }
+
+  // Barriers the real road has on set stretches: the stone blocks there, or none (a wooden rail stands).
+  for (const rail of route.def.scenery.fixes?.rails ?? []) {
+    const side = rail.side > 0 ? 1 : 0;
+    for (let i = Math.round(rail.from / ROUTE_DS); i < Math.round(rail.to / ROUTE_DS) && i < route.count; i++) walls[side][i] = rail.kind === 'blocks' ? 1 : 0;
   }
 
   // Wall blocks: a 2 m stone block on every marked sample, pitched with the road.
@@ -505,6 +514,10 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     }
   }
 
+  // Set stretches the real road keeps bare.
+  const bare = route.def.scenery.fixes?.noPaint ?? [];
+  if (bare.length) graffiti.splice(0, graffiti.length, ...graffiti.filter((g) => !bare.some((q) => g.s >= q.from && g.s <= q.to)));
+
   const texture = atlas.build();
   if (texture) {
     group.add(facesMesh(faces, texture));
@@ -513,7 +526,8 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     if (backs.length) group.add(backsMesh(backs, flat(0xffffff)));
   }
   if (posts.length) group.add(postsMesh(posts));
-  if (wallBlocks.length) group.add(wallMesh(wallBlocks));
+  // A road with rails above its drops: the marks go to the guardrails (buildScenery), no blocks.
+  if (wallBlocks.length && !route.def.scenery.railOverDrops) group.add(wallMesh(wallBlocks));
   if (graffiti.length) group.add(graffitiMesh(route, graffiti));
   return { group, walls };
 }

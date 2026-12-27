@@ -12,10 +12,15 @@ import { placeModernHotel } from './modernHotel';
 import { ventouxAntennaGroup } from './ventouxAntenna';
 import { summitMastGroup } from './summitMasts';
 import { placeAlpineRestaurants } from './alpineRestaurant';
+import { placeBolaDelMundo } from './bolaDelMundo';
+import { placeBonette } from './bonette';
+import { placeBelvedere } from './belvedere';
 import { placeCovadonga } from './covadonga';
+import { placeGrappa } from './grappa';
+import { placePasiega } from './pasiega';
 import { placeMappedLandmarks } from './landmarks';
 import { buildFarms, placeMotorhomes } from './farms';
-import { fencePost, fenceSpan, guardrailBeam, guardrailPost, postLeg, stoneFooting, stoneWall, timberRailBeam, timberRailPost, woodPost, woodRails } from './fences';
+import { fencePost, fenceSpan, guardrailBeam, guardrailPost, postLeg, stoneFooting, stoneParapet, stoneWall, timberRailBeam, timberRailPost, woodPost, woodRails } from './fences';
 import { addCrowdMotion, colored, flagPole, nationFlag } from './models';
 import { buildSpectator, pickSpectator, type SpectatorKind } from './spectators';
 import { Props } from './props';
@@ -38,6 +43,7 @@ import { buildCrags, planCrags } from './crags';
 import { DesertRocks, planDesertRocks } from './desertRocks';
 import { Fields, planFields } from './fields';
 import { Hayracks, planHayracks } from './hayracks';
+import { placePoleLines } from './poleLines';
 import { PowerLines, planPowerLines } from './powerLines';
 import { planRailways, Railways } from './railway';
 import { placeRealObjects } from './realObjects';
@@ -124,6 +130,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   const country = { group: new THREE.Group(), update: [] as ((dt: number, eye: THREE.Vector3) => void)[] };
   country.group.name = 'countryside';
   let signs: RouteSigns | null = null;
+  // Where a landmark draws the ground beside the asphalt itself (belvedere.ts).
+  let ownVerge: RoadOpening[] = [];
   // Rock faces at the road's edge, before anything is built: the ground rises behind them, and
   // nothing is put inside one (they also take no rail, and nothing grows in them).
   const spec = route.def.scenery.crags;
@@ -162,17 +170,23 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     const railways = new Railways(site, rail.paths);
     country.group.add(railways.group);
     country.update.push((dt, eye) => railways.update(dt, eye));
+    placeGrappa(site);
     signals = buildSettlements(site, towns, junctions, undefined, railways.roadGaps());
     const fields = new Fields(site);
     buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
+    site.mark('after farms');
     // A road walled in by rock has no room to park a motorhome beside it.
-    if (!route.def.scenery.crags) placeMotorhomes(site, route.climbs);
+    if (!spec || spec.openRoad) placeMotorhomes(site, route.climbs);
     buildWaterfront(site);
     placeMappedLakeBoats(site);
     placeLakeIsland(site);
     placeAlpineHotel(site);
     placeModernHotel(site);
     placeCovadonga(site);
+    placeBolaDelMundo(site);
+    placeBonette(site);
+    ownVerge = placeBelvedere(site);
+    placePasiega(site);
     placeAlpineRestaurants(site);
     // After everything hand-placed, so a mapped hut never lands on a pass restaurant or hotel.
     placeMappedLandmarks(site);
@@ -183,6 +197,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     const racks = new Hayracks(site);
     const vines = new Vineyards(site);
     const rocks = new DesertRocks(site);
+    // Before the fields and lifts, like the pylons: the poles keep their feet clear.
+    if (real?.poleLines) country.group.add(placePoleLines(site, real.poleLines.map((l) => l.poles)));
     if (real) placeRealObjects(real, { fields, vines, racks, lines, turbines, lifts });
     else if (!realRoad) {
       planPowerLines(site, lines, towns, cs);
@@ -238,13 +254,32 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
       if (route.work[i]) roadside[0][i] = roadside[1][i] = 0;
     }
   }
+  const overDrops = route.def.scenery.railOverDrops;
   // A climb's stone walls already guard that side of the road: no second barrier on top.
-  if (furniture) {
+  if (furniture && !overDrops) {
     for (const si of [0, 1]) for (let i = 0; i < route.count; i++) if (furniture.walls[si][i]) roadside[si][i] = 0;
+  }
+  // A rail where the rules would lay stone blocks; a configured run (timber, steel) stays as it is.
+  if (furniture && overDrops) {
+    for (const si of [0, 1]) {
+      const rail = Uint8Array.from(furniture.walls[si], (w, i) => (w ? (i * ROUTE_DS < overDrops.woodFrom ? FENCE_METAL : FENCE_WOOD) : 0));
+      const none = new Uint8Array(route.count);
+      dilateFence(rail, none, (i) => !route.work?.[i], 4);
+      cullShortFence(rail, none, 8);
+      for (let i = 0; i < route.count; i++) if (rail[i] && !route.work?.[i] && !(roadside[si][i] & CONFIGURED)) roadside[si][i] = rail[i] | CONFIGURED;
+    }
   }
   if (crags) {
     for (const si of [0, 1]) for (let i = 0; i < route.count; i++) if (crags.covered[si][i]) roadside[si][i] = 0;
     group.add(buildCrags(route, field, crags));
+  }
+  // Set stretches (SceneryDef.fixes.rails): a wooden or metal rail or a stone parapet and no other, or only the stone blocks
+  // the climb furniture has already put there.
+  for (const rail of route.def.scenery.fixes?.rails ?? []) {
+    const si = rail.side > 0 ? 1 : 0;
+    for (let i = Math.round(rail.from / ROUTE_DS); i < Math.round(rail.to / ROUTE_DS) && i < route.count; i++) {
+      roadside[si][i] = rail.kind === 'blocks' || rail.kind === 'none' ? 0 : RUN_KIND[rail.kind] | CONFIGURED | SET;
+    }
   }
   const fences = buildFences(route, field, junctions, towns, roadside);
   const roadsideFences = buildRoadsideFences(route, field, junctions, towns, roadside, site?.openings);
@@ -254,7 +289,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     group.add(furniture.group);
     group.add(buildArches(route, field));
     // No crowd barriers where the summit is a narrow rock cutting.
-    if (!crags) group.add(buildCrowds(route, junctions));
+    if (!crags || spec?.openRoad) group.add(buildCrowds(route, junctions, field));
   }
   group.add(buildMappedPlaces(route, field, site));
   const antenna = ventouxAntennaGroup(route, field);
@@ -274,7 +309,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     walls,
     sideRoads: levelled,
     roadMarks: sidePlan ? sidePlan.marks : null,
-    roadOpenings: sidePlan ? sidePlan.openings : [],
+    roadOpenings: [...(sidePlan ? sidePlan.openings : []), ...ownVerge],
     update: (dt, eye) => {
       props.update(dt, eye);
       stonework.update(eye);
@@ -291,6 +326,7 @@ export function planJunctions(route: Route, field: TerrainField): Junction[] {
   const out: Junction[] = [];
   const water = route.def.scenery.waterLevel;
   const treeline = route.def.scenery.treeline;
+  const noSpurs = route.def.scenery.fixes?.noSpurs;
   let s = 700;
   while (s < route.length - 500) {
     const idx = Math.min(route.count - 1, Math.floor(s / ROUTE_DS));
@@ -316,7 +352,8 @@ export function planJunctions(route: Route, field: TerrainField): Junction[] {
         const clearOfRoad = field.roadDistance(far.x, far.z) > 16;
         // Never into a lake; a river is bridged, and the road ends on the far bank.
         const dry = (water === null || yFar > water + 1.5) && !field.overWater(far.x, far.z);
-        if (slope < 0.14 && clearOfRoad && dry) {
+        const kept = noSpurs?.some((q) => q.side === side && s >= q.from && s <= q.to);
+        if (slope < 0.14 && clearOfRoad && dry && !kept) {
           out.push({ idx, side, length });
           placed = true;
         }
@@ -566,6 +603,9 @@ function townSpans(route: Route, named: { section: number; along: number; length
       s0 = Math.max(0, s0 - (s1 - route.length));
       s1 = route.length;
     }
+    // A village set to start further up (SceneryDef.fixes.townFrom): its houses keep their places round the same middle.
+    const from = route.def.scenery.fixes?.townFrom?.[t.name];
+    if (from !== undefined && from > s0 && from < s1) s0 = from;
     return t.real ? { s0, s1, name: t.name, real: t.real, mid: centre } : { s0, s1, name: t.name, ...(t.village ? { village: true } : {}) };
   });
 }
@@ -806,6 +846,8 @@ const FENCE_METAL = 1;
 const FENCE_STONE = 2;
 const FENCE_WOOD = 3;
 const CONFIGURED = 8;
+/** A rail on a set stretch: it stands however the verge falls. */
+const SET = 16;
 const RUN_KIND = { metal: FENCE_METAL, stone: FENCE_STONE, wood: FENCE_WOOD } as const;
 /** A configured run on the valley side: the ground this far out from the road's edge... */
 const VALLEY_OUT = 6;
@@ -990,6 +1032,8 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
   const woodBeams: THREE.Matrix4[] = [];
   const woodLegs: THREE.Matrix4[] = [];
   const stones: THREE.Matrix4[][] = [[], [], [], []];
+  // A set stretch's own parapet (fixes.rails `stone`): masonry, not the dry-stone blocks.
+  const parapets: THREE.Matrix4[][] = [[], [], [], []];
   const footings: THREE.Matrix4[] = [];
   for (const side of [-1, 1] as const) {
     const mark = marks[side > 0 ? 1 : 0];
@@ -1002,7 +1046,9 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
         continue;
       }
       const s = i * ROUTE_DS;
-      if (coversTown(towns, s, 18) || nearJunction(junctions, i, side, configured ? 4 : 5) || nearFinish(route, s) || opened(s, side)) {
+      // (A set barrier stands in a village too: Souin's parapet on Hautacam, the steel rail in Malga Ciapela.)
+      const parapet = (mark[i] & SET) !== 0;
+      if ((!parapet && coversTown(towns, s, 18)) || nearJunction(junctions, i, side, configured ? 4 : 5) || nearFinish(route, s) || opened(s, side)) {
         prev = null;
         continue;
       }
@@ -1017,11 +1063,13 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
       // (a valley-side rail) stands on the falling verge: its posts get legs to the ground,
       // and only another road right below stops it.
       const drop = (x: number, z: number) => route.y[i] - field.heightAt(x, z);
+      const set = (mark[i] & SET) !== 0;
       const blocked = configured
-        ? field.roadDistance(ox, oz) < ROAD_HALF_WIDTH + 1.2 || drop(p.x, p.z) > 1.6
+        ? field.roadDistance(ox, oz) < ROAD_HALF_WIDTH + 1.2 || (!set && drop(p.x, p.z) > 1.6)
         : drop(p.x, p.z) > 1.2 || drop(ox, oz) > 1.2;
       const rock = placeOnRoute(route, i, side * (ROAD_HALF_WIDTH + 1.8));
-      if (field.inCrag(rock.x, rock.z) || field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.4 || blocked) {
+      // (A set rail also stands where the back of another bend's rock reaches it.)
+      if ((!set && field.inCrag(rock.x, rock.z)) || field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.4 || blocked) {
         prev = null;
         continue;
       }
@@ -1052,7 +1100,7 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
           else if (kind === FENCE_WOOD) woodBeams.push(fenceSpan(mid, along, toward, dist));
           else {
             const span = fenceSpan(mid, along, toward, dist / 2);
-            stones[(i + (side > 0 ? 1 : 0)) % 4].push(span);
+            (parapet ? parapets : stones)[(i + (side > 0 ? 1 : 0)) % 4].push(span);
             // A parapet on a falling verge stands on a masonry footing down to the ground.
             const under = mid.y - Math.min(field.heightAt(p.x, p.z), field.heightAt(prev.x, prev.z));
             if (configured && under > 0.08) footings.push(span.clone().multiply(new THREE.Matrix4().makeScale(1, under + 0.3, 1)));
@@ -1075,6 +1123,7 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
   addInstances(group, timberRailBeam(), wood, woodBeams);
   addInstances(group, postLeg(0.15, 0.15, 0x7b5b39), wood, woodLegs);
   stones.forEach((list, variant) => addInstances(group, stoneWall(variant), stone, list));
+  parapets.forEach((list, variant) => addInstances(group, stoneParapet(variant), stone, list));
   addInstances(group, stoneFooting(), stone, footings);
   return group;
 }
@@ -1090,7 +1139,7 @@ export interface Spectator {
 }
 
 /** Small summit rails, open where a road joins. Spectators and flags are added only for a hill-climb race. */
-function buildCrowds(route: Route, junctions: Junction[]): THREE.Group {
+function buildCrowds(route: Route, junctions: Junction[], field: TerrainField): THREE.Group {
   const rails: { x: number; y: number; z: number; yaw: number; color: number }[] = [];
 
   for (const climb of route.climbs) {
@@ -1099,7 +1148,12 @@ function buildCrowds(route: Route, junctions: Junction[]): THREE.Group {
       for (let d = 1.5; d < chute; d += 1.8) {
         const idx = Math.floor(route.wrap(climb.end - d) / ROUTE_DS) % route.count;
         if (nearJunction(junctions, idx, side, 1)) continue;
+        // A set retaining wall stands there (Fedaia's low wall up to the pass).
+        const at = idx * ROUTE_DS;
+        if (route.def.scenery.fixes?.walls?.some((q) => q.side === side && at >= q.from - 2 && at <= q.to + 2)) continue;
         const p = placeOnRoute(route, idx, side * (ROAD_HALF_WIDTH + 0.95));
+        // Open where the ride comes back onto its own road (Fedaia's loop joins below the summit).
+        if (field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.3) continue;
         rails.push({
           x: p.x,
           y: route.y[idx],

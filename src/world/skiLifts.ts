@@ -53,6 +53,16 @@ export const LIFT_SPECS: Record<LiftKind, Spec> = {
 const ROAD_CLEAR = 8;
 /** Over the road the ropes stay at least this high: what hangs from them clears a rider. */
 const ROAD_NEED = 11;
+/** The same right by a station, where the rope comes down to it: a chair's length and a rider under it. */
+const STATION_ROAD = 6;
+/**
+ * Near a station the towers are low: the rope leaves the station's mouth rising at most this much
+ * a metre against the ground (about 14°). At full height a tower 15 m out stood over the station
+ * and the rope dropped off it like a slide (Loze, 25 Dec 2026).
+ */
+const STATION_RISE = 0.25;
+/** A pylon mapped this close to a station's mouth is part of the station: not drawn. */
+const STATION_OWN = 5;
 /** Moving chairs and cabins are drawn within this distance of their lift, the full model within NEAR. */
 const CARRIER_RANGE = 2500;
 const NEAR = 350;
@@ -86,11 +96,14 @@ export interface LiftNode {
 export function planLift(points: [number, number][], kind: LiftKind, ground: LiftGround, middle: (x: number, z: number) => boolean = () => false): LiftNode[] {
   const spec = LIFT_SPECS[kind];
   const node = (x: number, z: number, type: LiftNode['type']): LiftNode => ({ x, y: ground.heightAt(x, z), z, scale: 1, type });
-  const nodes = points.map(([x, z], i) => {
-    if (i === 0 || i === points.length - 1) return node(x, z, 'end');
+  const ends = [points[0], points[points.length - 1]];
+  const fromStation = (x: number, z: number) => Math.min(...ends.map(([ex, ez]) => Math.hypot(ex - x, ez - z)));
+  const mapped = points.filter(([x, z], i) => i === 0 || i === points.length - 1 || kind === 'drag' || fromStation(x, z) >= spec.outer + STATION_OWN);
+  const nodes = mapped.map(([x, z], i) => {
+    if (i === 0 || i === mapped.length - 1) return node(x, z, 'end');
     if (ground.roadDistance(x, z) < ROAD_CLEAR) {
-      const [nx, nz] = points[i + 1];
-      const [px, pz] = points[i - 1];
+      const [nx, nz] = mapped[i + 1];
+      const [px, pz] = mapped[i - 1];
       for (const d of [8, -8, 16, -16, 24, -24]) {
         const [tx, tz] = d > 0 ? [nx, nz] : [px, pz];
         const l = Math.hypot(tx - x, tz - z) || 1;
@@ -120,7 +133,7 @@ export function planLift(points: [number, number][], kind: LiftKind, ground: Lif
       // Near a station the chairs come down to the ground to be boarded.
       const fromEnd = Math.min(a.type === 'end' ? t * span : Infinity, b.type === 'end' ? (1 - t) * span : Infinity);
       let need = Math.min(spec.need, 1.5 + fromEnd * 0.2);
-      if (ground.roadDistance(x, z) < 7) need = Math.max(need, ROAD_NEED);
+      if (ground.roadDistance(x, z) < 7) need = Math.max(need, Math.min(ROAD_NEED, STATION_ROAD + Math.max(0, fromEnd - 20) * STATION_RISE));
       const wire = a.y + height(a) + (b.y + height(b) - a.y - height(a)) * t - span * spec.sag * 4 * t * (1 - t);
       const floor = Math.max(ground.heightAt(x, z), ground.heightAt(x + sx, z + sz), ground.heightAt(x - sx, z - sz));
       const short = need - (wire - floor);
@@ -129,17 +142,26 @@ export function planLift(points: [number, number][], kind: LiftKind, ground: Lif
     return out;
   };
 
+  /** The most a tower may be scaled where it stands: low by a station. */
+  const most = (n: LiftNode): number => {
+    const d = fromStation(n.x, n.z);
+    const cap = Math.max(spec.station + 0.3, spec.station + (d - spec.outer) * STATION_RISE) / spec.top;
+    return n.type === 'tower' ? Math.min(spec.stretch, cap) : spec.stretch;
+  };
+  const lower = () => nodes.forEach((n) => { if (n.type === 'tower') n.scale = Math.min(n.scale, most(n)); });
+  lower();
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i + 1 < nodes.length; i++) {
       const { short } = worst(nodes[i], nodes[i + 1]);
       if (short <= 0) continue;
-      for (const n of [nodes[i], nodes[i + 1]]) {
-        if (n.type !== 'end') n.scale = Math.min(spec.stretch, n.scale + (short + 0.3) / spec.top);
+      for (const k of [i, i + 1]) {
+        const n = nodes[k];
+        if (n.type !== 'end') n.scale = Math.min(most(n), n.scale + (short + 0.3) / spec.top);
       }
     }
   }
-  const most = nodes.length + 40;
-  for (let i = 0; i + 1 < nodes.length && nodes.length < most; ) {
+  const limit = nodes.length + 40;
+  for (let i = 0; i + 1 < nodes.length && nodes.length < limit; ) {
     const a = nodes[i];
     const b = nodes[i + 1];
     const span = Math.hypot(b.x - a.x, b.z - a.z);
@@ -150,6 +172,7 @@ export function planLift(points: [number, number][], kind: LiftKind, ground: Lif
     }
     const u = Math.min(1 - 20 / span, Math.max(20 / span, t));
     nodes.splice(i + 1, 0, node(a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u, 'tower'));
+    lower();
   }
   return nodes;
 }

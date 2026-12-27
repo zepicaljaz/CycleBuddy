@@ -60,4 +60,24 @@ describe('ski lifts', () => {
     const other = ropeOf(planLift(line, 'chair', ground()), 'chair', -1);
     expect(Math.abs(rope.p[2] - other.p[2])).toBeCloseTo(2 * LIFT_SPECS.chair.gauge, 1);
   });
+
+  it('keeps the towers low by a station: the rope never drops steeply into it', () => {
+    const flat: LiftGround = { heightAt: (x) => x * 0.2, roadDistance: () => 999 };
+    for (const kind of ['chair', 'gondola', 'cable'] as const) {
+      const spec = LIFT_SPECS[kind];
+      // Pylons mapped 8, 18 and 30 m out from the stations, as OpenStreetMap often has them.
+      const nodes = planLift([[0, 0], [8, 0], [18, 0], [120, 0], [270, 0], [382, 0], [400, 0]], kind, flat);
+      expect(nodes.some((n) => n.x === 8), kind).toBe(false);
+      for (const side of [1, -1] as const) {
+        const { p, at, from, to } = ropeOf(nodes, kind, side);
+        for (let i = 0; i + 1 < at.length; i++) {
+          if (at[i] < from || at[i + 1] > to) continue;
+          const run = Math.hypot(p[3 * i + 3] - p[3 * i], p[3 * i + 5] - p[3 * i + 2]);
+          const slope = (p[3 * i + 4] - p[3 * i + 1]) / run;
+          expect(Math.abs(slope - 0.2), `${kind} at ${p[3 * i].toFixed(0)} m`).toBeLessThan(0.55);
+        }
+      }
+      expect(spec.top).toBeGreaterThan(spec.station);
+    }
+  });
 });

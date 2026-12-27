@@ -1,4 +1,6 @@
 import { ROUTE_DS, WORK_TUNNEL, type Route } from '../routes/route';
+import type { WallStone } from '../routes/stone';
+import type { RoadSpan } from '../routes/types';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 
 /**
@@ -159,6 +161,8 @@ export interface WallRun {
   seed: number;
   /** Which hairpin it belongs to (counting along the road): its walls share one stone. */
   bend: number;
+  /** Built of this, not of its hairpin's stone (a wall set by hand). */
+  stone?: WallStone;
   nodes: WallNode[];
 }
 
@@ -823,7 +827,80 @@ export function planRetainingWalls(route: Route, field: TerrainField, blocked: B
       flush();
     }
   }
-  return new RetainingWalls(runs);
+  // Stretches the real road has no wall on (SceneryDef.fixes.noWalls): taken out of the finished
+  // plan, so every other stone stands as the rules put it.
+  const set = route.def.scenery.fixes?.walls ?? [];
+  const none = [...(route.def.scenery.fixes?.noWalls ?? []), ...set];
+  const kept = none.length ? without(runs, (n) => inSpan(route, field, none, n.x, n.z)) : runs;
+  return new RetainingWalls(set.length ? [...kept, ...set.flatMap((q, k) => setWall(route, field, roads, q, k, set))] : kept);
+}
+
+/**
+ * A wall the real road has where the rules build none (SceneryDef.fixes.walls): along the verge at
+ * one height, its ends stepping down (to the next set wall's height where one goes on from it), its bench running back to the ground behind it.
+ */
+function setWall(route: Route, field: TerrainField, roads: RoadGrid, q: RoadSpan & { height: number; stone: WallStone }, k: number, all: readonly (RoadSpan & { height: number })[]): WallRun[] {
+  const next = (at: number, end: 'from' | 'to') => all.find((o) => o !== q && o.side === q.side && Math.abs(o[end] - at) <= ROUTE_DS)?.height ?? MIN_WALL;
+  const [startAt, endAt] = [next(q.from, 'to'), next(q.to, 'from')];
+  const line: WallNode[] = [];
+  const first = Math.round(q.from / ROUTE_DS), last = Math.round(q.to / ROUTE_DS);
+  for (let i = first; i <= last; i++) {
+    const ox = -route.tz[i] * q.side, oz = route.tx[i] * q.side;
+    const x = route.x[i] + ox * FACE_CLEAR, z = route.z[i] + oz * FACE_CLEAR;
+    const low = route.y[i] - 0.3;
+    const step = (n: number) => Math.floor((n * ROUTE_DS * TAPER) / COURSE) * COURSE;
+    const top = low + Math.min(q.height, startAt + step(i - first), endAt + step(last - i));
+    // Back to where the ground is as high as the wall, 7 m at most.
+    let depth = 1;
+    while (depth < 7 && field.heightAt(x + ox * depth, z + oz * depth) < top) depth += 0.5;
+    line.push({ x, z, nx: -ox, nz: -oz, top, low, base: Math.min(low, field.heightAt(x - ox * 0.7, z - oz * 0.7)) - 0.8, depth: depth + EMBED, lip: NaN, lipY: NaN, tight: 0 });
+  }
+  return offTheRoad(roads, densify(untangle(line))).map((nodes, part) => ({ kind: 'cut' as const, tier: 0, seed: first * 2 + 7919 + part * 104729, bend: 900 + k, stone: q.stone, nodes }));
+}
+
+/** True where a point beside the road lies in one of the set stretches (SceneryDef.fixes). */
+export function inSpan(route: Route, field: TerrainField, spans: readonly RoadSpan[], x: number, z: number): boolean {
+  const near = field.nearestRoad(x, z);
+  if (!near) return false;
+  const i = near.i;
+  const side = (x - route.x[i]) * -route.tz[i] + (z - route.z[i]) * route.tx[i] < 0 ? -1 : 1;
+  // The way down is the same road, met from the other side.
+  const back = route.retraceOf ? route.retraceOf[i] : -1;
+  const s = (back >= 0 ? back : i) * ROUTE_DS;
+  const own = back >= 0 ? -side : side;
+  return spans.some((q) => q.side === own && s >= q.from && s <= q.to);
+}
+
+/** The runs without the nodes `gone` picks, what is left stepping down to each new end. */
+function without(runs: WallRun[], gone: (n: WallNode) => boolean): WallRun[] {
+  const out: WallRun[] = [];
+  for (const run of runs) {
+    const cut = run.nodes.map(gone);
+    if (!cut.includes(true)) {
+      out.push(run);
+      continue;
+    }
+    let from = -1;
+    for (let k = 0; k <= run.nodes.length; k++) {
+      if (k < run.nodes.length && !cut[k]) {
+        if (from < 0) from = k;
+        continue;
+      }
+      if (from >= 0 && k - from >= MIN_NODES) {
+        const nodes = run.nodes.slice(from, k);
+        const along = [0];
+        for (let j = 1; j < nodes.length; j++) along.push(along[j - 1] + Math.hypot(nodes[j].x - nodes[j - 1].x, nodes[j].z - nodes[j - 1].z));
+        const stepped = nodes.map((n, j) => {
+          const end = Math.min(from > 0 ? along[j] : Infinity, k < run.nodes.length ? along[nodes.length - 1] - along[j] : Infinity);
+          const cap = n.low + MIN_WALL + Math.floor((end * TAPER) / COURSE) * COURSE;
+          return run.kind !== 'cut' || n.top <= cap ? n : { ...n, top: cap, lip: NaN, lipY: NaN };
+        });
+        out.push({ ...run, seed: run.seed + from, nodes: stepped });
+      }
+      from = -1;
+    }
+  }
+  return out;
 }
 
 /** Long enough, and steep enough over enough of its length, and a hairpin's (or a cliff beside one). */

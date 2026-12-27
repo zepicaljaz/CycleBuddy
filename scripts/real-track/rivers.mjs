@@ -6,8 +6,25 @@
 const WIDTH = { river: 9, stream: 3 };
 const REACH = 220;   // keep water this near the road
 const STEP = 10;
+/** Metres from the middle of the road where a bank laid at one slope starts. */
+const VERGE = 5.9;
 
-export function buildRivers(elements, { toXZ, grid, road, reach = REACH }) {
+export function buildRivers(elements, { toXZ, grid, road, reach = REACH, streamWidth = WIDTH.stream, lakes = [], dry = () => false, bank = () => 0 }) {
+  // The map draws a stream on through a lake; its banks would cross the water as a strip of grass.
+  const lakeAt = (p) => lakes.find((l) => {
+    let c = false;
+    for (let i = 0, j = l.x.length - 1; i < l.x.length; j = i++) {
+      if ((l.z[i] > p.z) !== (l.z[j] > p.z) && p.x < ((l.x[j] - l.x[i]) * (p.z - l.z[i])) / (l.z[j] - l.z[i]) + l.x[i]) c = !c;
+    }
+    return c;
+  });
+  /** Where the line from `dry` to `wet` meets the shore. */
+  const shore = (dry, wet) => {
+    let a = 0, b = 1;
+    const at = (t) => ({ x: dry.x + (wet.x - dry.x) * t, z: dry.z + (wet.z - dry.z) * t });
+    for (let k = 0; k < 12; k++) { const m = (a + b) / 2; if (lakeAt(at(m))) b = m; else a = m; }
+    return at(b);
+  };
   const ground = (x, z) => {
     const fx = Math.max(0, Math.min(grid.w - 1.001, (x - grid.x0) / grid.cell));
     const fz = Math.max(0, Math.min(grid.h - 1.001, (z - grid.z0) / grid.cell));
@@ -29,17 +46,42 @@ export function buildRivers(elements, { toXZ, grid, road, reach = REACH }) {
       const n = Math.max(1, Math.ceil(len / STEP));
       for (let k = 1; k <= n; k++) line.push({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n });
     }
-    const width = Number.parseFloat(way.tags?.width) || WIDTH[way.tags?.waterway] || 3;
+    const width = Number.parseFloat(way.tags?.width) || (way.tags?.waterway === 'river' ? WIDTH.river : streamWidth);
     // OpenStreetMap draws a waterway in the direction it flows, so the water never rises.
     let level = Infinity;
     let run = [];
-    const flush = () => { if (run.length > 3) out.push(run); run = []; };
+    // On a laid bank (`bank`) the last water by the road goes under the ground there, as into a culvert, not off in a square end.
+    const culvert = () => {
+      const a = run.at(-1), b = run.at(-2);
+      if (!a || !b || !bank(a)) return;
+      const near = nearRoad(a), len = Math.hypot(a.x - b.x, a.z - b.z) || 1;
+      if (near.d > 14 || near.d < VERGE + 1) return;
+      const go = Math.min(4, near.d - VERGE);
+      run.push({ x: a.x + ((a.x - b.x) / len) * go, z: a.z + ((a.z - b.z) / len) * go, y: near.y - 1.4, w: width });
+    };
+    const flush = () => { culvert(); if (run.length > 3) out.push(run); run = []; };
+    let prev = null, wasLake = null;
     for (const p of line) {
+      const lake = lakeAt(p);
+      if (lake) {
+        level = Math.min(level, lake.level);
+        // In at the shore, then nothing until it flows out again.
+        if (prev && !wasLake && run.length) { const e = shore(prev, p); run.push({ x: e.x, z: e.z, y: level, w: width }); }
+        flush();
+        prev = p; wasLake = lake;
+        continue;
+      }
+      if (wasLake && prev) { const e = shore(p, prev); run.push({ x: e.x, z: e.z, y: level, w: width }); }
+      prev = p; wasLake = null;
       level = Math.min(level, ground(p.x, p.z) - 0.4);
       const near = nearRoad(p);
-      if (near.d > reach) { flush(); continue; }
+      if (near.d > reach || dry(p)) { flush(); continue; }
       // Under or beside the road the water stays well below the deck.
-      if (near.d < 14) level = Math.min(level, near.y - 2);
+      // Where the bank is laid at one slope (`bank`, rise per metre) it runs down that slope, and into the ground at the verge.
+      const slope = bank(p);
+      if (slope && near.d > VERGE + 2) level = Math.min(level, near.y + slope * (near.d - VERGE) - 0.4);
+      else if (slope) level = Math.min(level, near.y - 0.8);
+      else if (near.d < 14) level = Math.min(level, near.y - 2);
       run.push({ x: p.x, z: p.z, y: level, w: width });
     }
     flush();

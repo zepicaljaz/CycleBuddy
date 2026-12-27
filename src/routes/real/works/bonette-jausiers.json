@@ -1,0 +1,55 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "bridge",
+   "from": 151.9,
+   "to": 177.2,
+   "osm": [
+    38378555
+   ],
+   "name": "Route de la Bonette",
+   "length": 25
+  },
+  {
+   "kind": "bridge",
+   "from": 1469.3,
+   "to": 1499,
+   "osm": [
+    132621075
+   ],
+   "name": "Pont des Mâts",
+   "length": 30
+  },
+  {
+   "kind": "bridge",
+   "from": 7032.5,
+   "to": 7067.4,
+   "osm": [
+    190305353
+   ],
+   "name": "Route de la Bonette",
+   "length": 35
+  },
+  {
+   "kind": "bridge",
+   "from": 12468.4,
+   "to": 12495.9,
+   "osm": [
+    298365978
+   ],
+   "name": "Route de la Bonette",
+   "length": 27
+  },
+  {
+   "kind": "bridge",
+   "from": 13618.9,
+   "to": 13632.9,
+   "osm": [
+    304684819
+   ],
+   "name": "Route de la Bonette",
+   "length": 14
+  }
+ ]
+}

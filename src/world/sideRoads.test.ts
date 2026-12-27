@@ -1,9 +1,12 @@
 // Side roads on the real routes (sideRoads.ts): each sits on its own levelled bench, like the
 // ridden road, and the drawn ground never covers its asphalt.
 import { describe, expect, it, vi } from 'vitest';
+import { ensureTrack, realClimbRoute } from '../routes/real/build';
+import { REAL_CLIMB_MAP } from '../routes/real/data';
 import { ensureLoop, isRealRoute, realLoopRoute } from '../routes/real/loops';
 import { splitGrids } from '../routes/real/terrain';
 import { getRoute, ROUTE_DS } from '../routes/route';
+import { RoadFrame } from './junctionMouth';
 import { roadPoint } from './road';
 import type { DemGrid } from '../routes/types';
 import { workInput } from './roadWorks';
@@ -30,8 +33,9 @@ const fs = await import(/* @vite-ignore */ FS);
 const ASPHALT = new THREE.Color(0x6a6866);
 const ASPHALT_ALT = new THREE.Color(0x666462);
 const FILES = import.meta.glob('../routes/real/sideroads/*.json');
-const ROUTES = Object.keys(FILES).map((p) => p.slice(p.lastIndexOf('/') + 1, -'.json'.length)).filter(isRealRoute).sort();
-for (const id of ROUTES) await ensureLoop(id);
+const ROUTES = Object.keys(FILES).map((p) => p.slice(p.lastIndexOf('/') + 1, -'.json'.length)).sort();
+// Real climbs with hand-picked side roads (Loze) are checked like the routes.
+for (const id of ROUTES) await (isRealRoute(id) ? ensureLoop(id) : ensureTrack(id));
 
 /** The ridden road's drawn asphalt height nearest (x, z), sample `i` near it. */
 function drawnHeight(route: ReturnType<typeof getRoute>, i: number, x: number, z: number): number {
@@ -52,8 +56,25 @@ function drawnHeight(route: ReturnType<typeof getRoute>, i: number, x: number, z
   return roadPoint(route, s, 0)[1];
 }
 
+/**
+ * The drawn asphalt's height exactly at (x, z), by the inverse of roadPoint near a sample; Infinity
+ * just off its edge (drawn in straight pieces, so it cuts inside a bend), NaN if not found. In a tight bend it is not the height of the nearest centre-line point.
+ */
+function asphaltAt(route: ReturnType<typeof getRoute>, near: number, x: number, z: number): number {
+  // The way back down a real road is not drawn: the way up is what lies there.
+  const up = route.retraceOf?.[near] ?? -1;
+  const i = up >= 0 ? Math.round(up) % route.count : near;
+  const dx = x - route.x[i];
+  const dz = z - route.z[i];
+  const lat = dz * route.tx[i] - dx * route.tz[i];
+  const [s, l] = new RoadFrame(route).local(x, z, i * ROUTE_DS, lat);
+  const p = roadPoint(route, s, l);
+  if (Math.hypot(p[0] - x, p[2] - z) > 0.01) return NaN;
+  return Math.abs(l) <= ROAD_HALF_WIDTH + 0.01 ? p[1] : Infinity;
+}
+
 function world(id: string) {
-  const route = getRoute(realLoopRoute(id));
+  const route = getRoute(isRealRoute(id) ? realLoopRoute(id) : realClimbRoute(REAL_CLIMB_MAP.get(id)!));
   const t = route.def.track!.terrain!;
   const raw: Uint8Array = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));
   const u16 = new Uint16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
@@ -176,7 +197,11 @@ describe.each(ROUTES)('side roads: %s', (id) => {
         if (n.d < ROAD_HALF_WIDTH - 0.05) {
           // On the ridden road's asphalt (as drawn: road.ts roadPoint): under it.
           on++;
-          const over = y - drawnHeight(route, n.i, x, z);
+          let over = y - drawnHeight(route, n.i, x, z);
+          if (over > -0.002) {
+            const exact = asphaltAt(route, n.i, x, z);
+            if (exact === exact) over = y - exact;
+          }
           if (over > worst) {
             worst = over;
             where = `(${x.toFixed(1)}, ${z.toFixed(1)}) km ${((n.i * route.length) / route.count / 1000).toFixed(2)}`;
@@ -244,7 +269,8 @@ describe.each(ROUTES)('side roads: %s', (id) => {
     if (roads.length) expect(loose).toBeLessThan(roads.length);
   });
 
-  it('none on a hillside', () => {
+  // (Hand-picked side roads of a climb are checked one by one on the map and may climb a hill.)
+  it.runIf(isRealRoute(id))('none on a hillside', () => {
     // The fall line over 20 m on the terrain grid: no road keeps more than about a third of its
     // length on ground steeper than 15 % (sideroads.mjs, HILL; a little more here for the bit a
     // loose end was carried on to the ridden road after that check).

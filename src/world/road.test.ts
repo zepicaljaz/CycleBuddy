@@ -5,7 +5,7 @@ import { ensureAllTracks, hasRealRoad, realClimbRoute } from '../routes/real/bui
 import { REAL_CLIMBS } from '../routes/real/data';
 import { excerptRoute, getRoute, Route, ROUTE_DS } from '../routes/route';
 import { isBigClimb, paintAt, placeRoadPaint, planRoadPaint } from './climbs';
-import { buildRoad, ON_ROAD_DEPTH, ROAD_DEPTH, roadPatch, shoulderReach } from './road';
+import { buildRoad, ON_ROAD_DEPTH, ROAD_DEPTH, roadPatch, roadPoint, shoulderReach } from './road';
 import { ROAD_HALF_WIDTH } from './terrainField';
 
 // Real-road tracks load on demand in the game (routes/real/build.ts); these tests build them synchronously.
@@ -16,7 +16,13 @@ const roads = REAL_CLIMBS.filter((c) => hasRealRoad(c.id)).map((c) => ({ id: c.i
 /** Lanes to test: away from the strip edges, where a point is on two triangles at once. */
 const LANES = [-3.1, -1.8, -0.6, 0.6, 1.8, 3.1];
 
-const PAINT = { asphalt: 0x6a6866, asphaltAlt: 0x666462, line: 0xe9e6dc };
+const PAINT = {
+  asphalt: 0x6a6866, asphaltAlt: 0x666462, line: 0xe9e6dc,
+  // The concrete track up Bola del Mundo.
+  concrete: 0xbda58e, concreteAlt: 0xb69e87,
+  // Concrete ramps and cattle grids are road too (Los Machucos).
+  laneConcrete: 0x9f9a8e, laneConcreteAlt: 0x98938a, groove: 0x76726a, gridBar: 0x8b8d8f, gridPit: 0x2b2a28,
+};
 
 interface Layer {
   y: number;
@@ -94,8 +100,10 @@ function coverage(route: Route, layers: ReturnType<typeof surface>, from: number
   let twice = 0;
   // An odd step, so no point falls on a seam between two segments.
   for (let s = from + 0.137; s < to; s += 3.0973) {
+    // On a bike path the lanes lie closer together, like its asphalt.
+    const k = route.halfWidth(Math.floor(route.wrap(s) / ROUTE_DS)) / ROAD_HALF_WIDTH;
     for (const lat of LANES) {
-      const p = route.place(s, lat);
+      const p = route.place(s, lat * k);
       const found = layers(p.x, p.z, p.y).length;
       n++;
       if (!found) none++;
@@ -104,6 +112,38 @@ function coverage(route: Route, layers: ReturnType<typeof surface>, from: number
   }
   return { none: none / n, twice: twice / n };
 }
+
+describe('a road with narrow lanes', () => {
+  it('is asphalt with a low brown side of one height, then the hillside: no gravel strip', () => {
+    const { route } = roads.find((r) => r.id === 'los-machucos-bustablado')!;
+    const green = [0.1, 0.5, 0.1];
+    const meshes = buildRoad(route, null, [], () => green).children as THREE.Mesh[];
+    let brown = 0;
+    let wide = 0;
+    let uneven = 0;
+    let banks = 0;
+    for (const mesh of meshes) {
+      const pos = mesh.geometry.getAttribute('position');
+      const col = mesh.geometry.getAttribute('color');
+      if (mesh.name === 'lane-bank') {
+        banks += pos.count / 12;
+        continue;
+      }
+      // Asphalt, lines and concrete are greys; the side's earth is redder than blue. Two triangles a quad.
+      for (let v = 0; v < pos.count; v += 6) {
+        if (col.getX(v) <= col.getZ(v) * 1.4) continue;
+        brown++;
+        // Its first edge runs outwards: a hand's breadth at most, half the side's height.
+        if (Math.hypot(pos.getX(v) - pos.getX(v + 1), pos.getZ(v) - pos.getZ(v + 1)) > 0.12) wide++;
+        if (Math.abs(Math.abs(pos.getY(v) - pos.getY(v + 1)) - 0.135) > 0.01) uneven++;
+      }
+    }
+    expect(brown).toBeGreaterThan(8000);
+    expect(banks).toBeGreaterThan(4000);
+    expect(wide).toBe(0);
+    expect(uneven).toBe(0);
+  });
+});
 
 describe('a real road is drawn once', () => {
   it('has nine real roads to check', () => {
@@ -148,7 +188,10 @@ describe('a real road is drawn once', () => {
         // one-way loop at the hut (`loopBack`): 331 m back plus the 198 m of road above where
         // it rejoins are ridden once, so half of those 529 m more is not retraced. Mangart's
         // one-way ring round the saddle: 994 m up to the top and 699 m back down, 1,692 m.
-        const realLoop = id === 'tre-cime-misurina' ? 529 / 2 : id === 'mangart-log-pod-mangartom' ? 1692 / 2 : 0;
+        // La Bonette's one-way ring round the Cime: 1,078 m up and 876 m back to the col, 1,954 m.
+        // Hautacam's circuit of the summit platform: 306 m, and the 211 m of climb above where it
+        // rejoins the D 100.
+        const realLoop = id === 'tre-cime-misurina' ? 529 / 2 : id === 'mangart-log-pod-mangartom' ? 1692 / 2 : id === 'bonette-jausiers' ? 1954 / 2 : id === 'hautacam-ayros-arbouix' ? 517 / 2 : 0;
         expect(retraced * ROUTE_DS).toBeGreaterThan(route.length / 2 - 300 - realLoop);
         expect(off).toBeLessThan(0.002);
         expect(near).toBeGreaterThan(1.3);
@@ -233,7 +276,8 @@ describe('a real road is drawn once', () => {
                 if (gap < 0) buried -= flat;
               }
             }
-            expect(area, 'the whole word is painted').toBeCloseTo(paint.length * paint.width, 3);
+            // roadPatch leaves out a sliver under 1e-4 of a 4 m segment: up to 0.4 mm of the word at each end.
+            expect(Math.abs(area - paint.length * paint.width), 'the whole word is painted').toBeLessThan(5e-4 + 2 * 4e-4 * paint.width);
             if (buried > area * 0.03) hidden++;
           }
         }
@@ -269,7 +313,9 @@ describe('names where they can be read', () => {
                 flat += Math.abs((b.s - a.s) * (c.lat - a.lat) - (b.lat - a.lat) * (c.s - a.s)) / 2;
               }
               // A sliver says nothing about how the letters look.
-              if (flat > 0.2) tightest = Math.min(tightest, drawn / flat);
+              // On a bike path every word is as narrow as the path: only the bend's own squeeze counts.
+              const path = route.halfWidth(Math.floor(route.wrap(at.s) / ROUTE_DS)) / ROAD_HALF_WIDTH;
+              if (flat > 0.2) tightest = Math.min(tightest, drawn / flat / path);
             }
           });
         }
@@ -317,5 +363,63 @@ describe('other ways round a real road', () => {
   it('leaves generated loops as they were', () => {
     const loop = new Route(ROUTES.find((r) => r.id === 'alpine')!);
     expect(loop.retraceOf).toBeNull();
+  });
+});
+
+describe('a bike path', () => {
+  const route = getRoute(realClimbRoute(REAL_CLIMBS.find((c) => c.id === 'loze-brides-les-bains')!));
+  const out = (s: number, lat: number) => {
+    const p = roadPoint(route, s, lat);
+    const m = roadPoint(route, s, 0);
+    return Math.hypot(p[0] - m[0], p[2] - m[2]);
+  };
+
+  it('draws the asphalt 4 m wide, and the full road below it', () => {
+    for (const side of [-1, 1]) {
+      expect(out(18000, side * ROAD_HALF_WIDTH)).toBeCloseTo(2, 1);
+      expect(out(8000, side * ROAD_HALF_WIDTH)).toBeCloseTo(ROAD_HALF_WIDTH, 1);
+    }
+  });
+
+  it('has the low brown side of a narrow lane, then the hillside: no gravel strip, no green panel', () => {
+    const green = [0.1, 0.5, 0.1];
+    let brown = 0;
+    let wide = 0;
+    let banks = 0;
+    let panel = 0;
+    // Well inside the path: its first 1 km piece still has the wide road's gravel.
+    const from = route.narrowSpan!.from + 1000;
+    for (const mesh of buildRoad(route, null, [], () => green).children as THREE.Mesh[]) {
+      const pos = mesh.geometry.getAttribute('position');
+      const col = mesh.geometry.getAttribute('color');
+      if (mesh.name === 'lane-bank') {
+        banks += pos.count / 12;
+        continue;
+      }
+      const start = route.x.findIndex((x, i) => x === mesh.position.x && route.z[i] === mesh.position.z) * ROUTE_DS;
+      for (let v = 0; v < pos.count; v += 3) if (col.getY(v) > col.getX(v) * 3) panel++;
+      if (start < from || start > 22000) continue;
+      for (let v = 0; v < pos.count; v += 6) {
+        if (col.getX(v) <= col.getZ(v) * 1.4) continue;
+        brown++;
+        if (Math.hypot(pos.getX(v) - pos.getX(v + 1), pos.getZ(v) - pos.getZ(v + 1)) > 0.12) wide++;
+      }
+    }
+    expect(panel).toBe(0);
+    expect(banks).toBeGreaterThan(3000);
+    expect(brown).toBeGreaterThan(4000);
+    expect(wide).toBe(0);
+  });
+
+  it('draws its hairpins round: no two pieces of asphalt meet at a corner', () => {
+    // The outer edge of the drawn road, every half metre through the path's bends.
+    let sharpest = 0;
+    for (let s = route.narrowSpan!.from + 60; s < 22000; s += 1) {
+      const [a, b, c] = [s - 1, s, s + 1].map((q) => roadPoint(route, q, ROAD_HALF_WIDTH));
+      const t = Math.atan2((b[0] - a[0]) * (c[2] - b[2]) - (b[2] - a[2]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[2] - a[2]) * (c[2] - b[2]));
+      sharpest = Math.max(sharpest, Math.abs(t));
+    }
+    // In 4 m pieces the corners were 30-60 degrees.
+    expect((sharpest * 180) / Math.PI).toBeLessThan(17);
   });
 });

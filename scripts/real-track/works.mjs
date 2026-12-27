@@ -40,6 +40,14 @@ const ROADS = {
   'covadonga-cangas': ['data/osm/covadonga-road.json'],
   'zoncolan-ovaro': ['data/osm/zoncolan-road.json'],
   'sa-calobra': ['data/osm/sa-calobra-road.json'],
+  'bonette-jausiers': ['data/osm/bonette-road.json'],
+  'loze-brides-les-bains': ['data/osm/loze-road.json'],
+  'bola-del-mundo-navacerrada': ['data/osm/bola-del-mundo-road.json'],
+  'hautacam-ayros-arbouix': ['data/osm/hautacam-road.json'],
+  'monte-grappa-semonzo': ['data/osm/grappa-road.json'],
+  'furka-oberwald': ['data/osm/furka-road.json'],
+  'los-machucos-bustablado': ['data/osm/los-machucos-road.json'],
+  'fedaia-caprile': ['data/osm/fedaia-road.json'],
 };
 
 /**
@@ -47,8 +55,10 @@ const ROADS = {
  * Passo Giau: the road from Selva di Cadore has "29 tornanti e 3 gallerie per la protezione
  * dalle valanghe" (https://it.wikipedia.org/wiki/Passo_Giau); "three short avalanche galleries"
  * (https://pjammcycling.com/climb/276.Passo%20Giau%20South).
+ * Passo Fedaia: OSM has the "Galleria Malga Ciapela" as `covered=yes`; street-level photos show a
+ * concrete roof on pillars, open to the valley (left going up).
  */
-const GALLERIES = new Set([66363692, 66363702, 66363704]);
+const GALLERIES = new Set([66363692, 66363702, 66363704, 255459636]);
 
 /**
  * Bridges whose height over the valley floor and arch span are published. The 25 m terrain grid
@@ -80,6 +90,12 @@ const UNDERPASSES = new Map([
   [468099383, 'Ski piste over the SR48 below the Passo Pordoi'],
 ]);
 
+/** Bridges the game draws another way, with the reason. */
+const NOT_BRIDGES = new Map([
+  [1589936769, 'Half-bridge in the stone wall under the Hotel Belvédère: world/belvedere.ts draws that wall'],
+  [267078936, 'Loze, 1.0 km: the junction on the slab beside the D 915 underpass; the bridge is the way before it'],
+]);
+
 /**
  * Structures OSM does not map, placed by hand (metres along the track's points on the way up),
  * each with the reason. Mangart: a barrier at the saddle parking at the top, just before the
@@ -87,6 +103,7 @@ const UNDERPASSES = new Map([
  */
 const EXTRA = {
   'mangart-log-pod-mangartom': [{ kind: 'toll', from: 15240, to: 15240, length: 0, side: -1, off: 0, note: 'Barrier at the top parking (OSM lot at 15,206-15,232 m), placed by hand (not mapped in OSM).' }],
+  'monte-grappa-semonzo': [{ kind: 'tunnel', from: 10026.2, to: 10053.2, length: 27, osm: [885491635], note: 'Second short tunnel on the shelf: OSM maps the way without a tunnel tag; seen in street-level imagery of June 2025.' }],
 };
 
 /** A way end may sit this far off the built line (corner rounding moves the line a few metres). */
@@ -122,9 +139,12 @@ async function overpass(q) {
 
 const read = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 
-/** The way up: track points before the first point of section 2 (the turn at the top). */
+/**
+ * The way up: track points before the first point of section 2 (the turn at the top). Where the ride
+ * goes on past the summit to a real loop (`turnAt`), the way out to its turn as well.
+ */
 function upLine(track) {
-  const end = track.sec.indexOf(2);
+  const end = track.turnAt ?? track.sec.indexOf(2);
   const n = end > 1 ? end : track.x.length;
   const along = [0];
   for (let i = 1; i < n; i++) along.push(along[i - 1] + Math.hypot(track.x[i] - track.x[i - 1], track.z[i] - track.z[i - 1]));
@@ -233,7 +253,7 @@ for (const [id, roadFiles] of [...Object.entries(ROADS), ...ROUTE_IDS.map((r) =>
       if (w.type !== 'way' || !w.geometry?.length || seen.has(w.id)) continue;
       seen.add(w.id);
       const kind = GALLERIES.has(w.id) ? 'gallery' : kindOf(w.tags ?? {});
-      if (!kind || (kind === 'tunnel' && NOT_TUNNELS.has(w.id))) continue;
+      if (!kind || (kind === 'tunnel' && NOT_TUNNELS.has(w.id)) || (kind === 'bridge' && NOT_BRIDGES.has(w.id))) continue;
       // A route's file holds every bridge or tunnel within 20 m: only a road for cars is the
       // route's own (not a footway, path, track, cycle path or car park beside or under it).
       if (isRoute && !CARRIAGEWAY.test(w.tags?.highway ?? '')) continue;

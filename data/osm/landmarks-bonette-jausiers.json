@@ -1,0 +1,856 @@
+{
+ "query": "[out:json][timeout:60];(nwr[\"tourism\"~\"^(alpine_hut|wilderness_hut)$\"](44.31808,6.73295,44.42306,6.81394);nwr[\"building\"=\"hut\"][\"name\"](44.31808,6.73295,44.42306,6.81394);nwr[\"amenity\"=\"restaurant\"](44.31808,6.73295,44.42306,6.81394);nwr[\"historic\"~\"^(wayside_shrine|wayside_cross)$\"](44.31808,6.73295,44.42306,6.81394);nwr[\"name\"~\"Ruska kapelica\"](44.31808,6.73295,44.42306,6.81394);way[\"building\"=\"bunker\"](44.31808,6.73295,44.42306,6.81394);way[\"building\"][\"military\"](44.31808,6.73295,44.42306,6.81394);way[\"building\"][\"name\"=\"Blockhouse\"](44.31808,6.73295,44.42306,6.81394);way[\"building\"][\"historic\"=\"ruins\"](44.31808,6.73295,44.42306,6.81394););out tags geom;",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-24T15:29:26Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 933568639,
+   "lat": 44.4206005,
+   "lon": 6.73356,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 934450535,
+   "lat": 44.3267359,
+   "lon": 6.8076155,
+   "tags": {
+    "historic": "wayside_shrine",
+    "name": "Notre-Dame du Très Haut",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2379392106,
+   "lat": 44.3960984,
+   "lon": 6.7667198,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5879180861,
+   "lat": 44.4202767,
+   "lon": 6.7364122,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5879242762,
+   "lat": 44.4066554,
+   "lon": 6.7561841,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_shrine",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5879242763,
+   "lat": 44.4058813,
+   "lon": 6.7586705,
+   "tags": {
+    "denomination": "catholic",
+    "historic": "wayside_cross",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5910393447,
+   "lat": 44.417642,
+   "lon": 6.7370955,
+   "tags": {
+    "historic": "wayside_cross"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9998014753,
+   "lat": 44.4201807,
+   "lon": 6.733146,
+   "tags": {
+    "historic": "wayside_shrine",
+    "inscription": "III",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9998014754,
+   "lat": 44.4202624,
+   "lon": 6.7334467,
+   "tags": {
+    "historic": "wayside_shrine",
+    "inscription": "IV",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9998014755,
+   "lat": 44.4203005,
+   "lon": 6.7331561,
+   "tags": {
+    "historic": "wayside_shrine",
+    "inscription": "V",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9998014757,
+   "lat": 44.4203777,
+   "lon": 6.7331632,
+   "tags": {
+    "historic": "wayside_shrine",
+    "inscription": "VII",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9998014758,
+   "lat": 44.4204005,
+   "lon": 6.7335136,
+   "tags": {
+    "historic": "wayside_shrine",
+    "inscription": "VIII",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9998014759,
+   "lat": 44.4204593,
+   "lon": 6.7331813,
+   "tags": {
+    "historic": "wayside_shrine",
+    "inscription": "IX",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9998014761,
+   "lat": 44.4205351,
+   "lon": 6.7332106,
+   "tags": {
+    "historic": "wayside_shrine",
+    "inscription": "XI",
+    "religion": "christian"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12112745936,
+   "lat": 44.4069314,
+   "lon": 6.7554341,
+   "tags": {
+    "historic": "wayside_cross",
+    "survey:date": "2024-08-15"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13043100998,
+   "lat": 44.4224123,
+   "lon": 6.7410445,
+   "tags": {
+    "amenity": "restaurant",
+    "name": "Le Chalet du Lac",
+    "opening_hours": "Mo-Su,PH 10:00-22:00"
+   }
+  },
+  {
+   "type": "way",
+   "id": 93927855,
+   "bounds": {
+    "minlat": 44.3441307,
+    "minlon": 6.796648,
+    "maxlat": 44.3445475,
+    "maxlon": 6.7972705
+   },
+   "geometry": [
+    {
+     "lat": 44.344246,
+     "lon": 6.7972664
+    },
+    {
+     "lat": 44.3442526,
+     "lon": 6.7972359
+    },
+    {
+     "lat": 44.3445168,
+     "lon": 6.7972428
+    },
+    {
+     "lat": 44.3445261,
+     "lon": 6.7969419
+    },
+    {
+     "lat": 44.3445337,
+     "lon": 6.7969421
+    },
+    {
+     "lat": 44.3445337,
+     "lon": 6.7969145
+    },
+    {
+     "lat": 44.3445239,
+     "lon": 6.7969121
+    },
+    {
+     "lat": 44.3445251,
+     "lon": 6.7968826
+    },
+    {
+     "lat": 44.3445462,
+     "lon": 6.7968814
+    },
+    {
+     "lat": 44.3445475,
+     "lon": 6.7968088
+    },
+    {
+     "lat": 44.3445246,
+     "lon": 6.7968067
+    },
+    {
+     "lat": 44.3445258,
+     "lon": 6.7967244
+    },
+    {
+     "lat": 44.3441649,
+     "lon": 6.7966932
+    },
+    {
+     "lat": 44.3441694,
+     "lon": 6.796683
+    },
+    {
+     "lat": 44.3441668,
+     "lon": 6.7966594
+    },
+    {
+     "lat": 44.3441521,
+     "lon": 6.796648
+    },
+    {
+     "lat": 44.3441367,
+     "lon": 6.7966561
+    },
+    {
+     "lat": 44.3441357,
+     "lon": 6.7967344
+    },
+    {
+     "lat": 44.3441525,
+     "lon": 6.7967355
+    },
+    {
+     "lat": 44.3441498,
+     "lon": 6.7969469
+    },
+    {
+     "lat": 44.3441313,
+     "lon": 6.7969457
+    },
+    {
+     "lat": 44.3441307,
+     "lon": 6.7969901
+    },
+    {
+     "lat": 44.3441516,
+     "lon": 6.7969914
+    },
+    {
+     "lat": 44.3441462,
+     "lon": 6.7972303
+    },
+    {
+     "lat": 44.3442084,
+     "lon": 6.797236
+    },
+    {
+     "lat": 44.3442065,
+     "lon": 6.7972554
+    },
+    {
+     "lat": 44.3442242,
+     "lon": 6.7972705
+    },
+    {
+     "lat": 44.344246,
+     "lon": 6.7972664
+    }
+   ],
+   "tags": {
+    "access": "no",
+    "building": "yes",
+    "historic": "ruins",
+    "name": "Caserne de Restefond",
+    "source": "cadastre-dgi-fr source : Direction Générale des Impôts - Cadastre. Mise à jour : 2010",
+    "wikidata": "Q3078515",
+    "wikipedia": "fr:Fortin du Restefond"
+   }
+  },
+  {
+   "type": "way",
+   "id": 93932178,
+   "bounds": {
+    "minlat": 44.368062,
+    "minlon": 6.7856555,
+    "maxlat": 44.3681552,
+    "maxlon": 6.7858371
+   },
+   "geometry": [
+    {
+     "lat": 44.3681089,
+     "lon": 6.7857455
+    },
+    {
+     "lat": 44.3681552,
+     "lon": 6.7857432
+    },
+    {
+     "lat": 44.3681522,
+     "lon": 6.7856555
+    },
+    {
+     "lat": 44.368062,
+     "lon": 6.7856602
+    },
+    {
+     "lat": 44.3680672,
+     "lon": 6.7858369
+    },
+    {
+     "lat": 44.3681117,
+     "lon": 6.7858371
+    },
+    {
+     "lat": 44.3681089,
+     "lon": 6.7857455
+    }
+   ],
+   "tags": {
+    "addr:city": "Jausiers",
+    "addr:housename": "Halte 2000",
+    "addr:postcode": "04850",
+    "addr:street": "Route du Col de Restefond",
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Halte 2000",
+    "ref:FR:NAF": "56.10A",
+    "ref:FR:SIRET": "45246066000031",
+    "source": "INSEE - 2026-06"
+   }
+  },
+  {
+   "type": "way",
+   "id": 244507179,
+   "bounds": {
+    "minlat": 44.3293726,
+    "minlon": 6.8086593,
+    "maxlat": 44.3296239,
+    "maxlon": 6.8088256
+   },
+   "geometry": [
+    {
+     "lat": 44.3293726,
+     "lon": 6.8086941
+    },
+    {
+     "lat": 44.3293918,
+     "lon": 6.8087934
+    },
+    {
+     "lat": 44.3294129,
+     "lon": 6.8087961
+    },
+    {
+     "lat": 44.3295261,
+     "lon": 6.8087853
+    },
+    {
+     "lat": 44.3295299,
+     "lon": 6.8088068
+    },
+    {
+     "lat": 44.3295625,
+     "lon": 6.8088256
+    },
+    {
+     "lat": 44.3295856,
+     "lon": 6.8088014
+    },
+    {
+     "lat": 44.3296048,
+     "lon": 6.8088122
+    },
+    {
+     "lat": 44.3296239,
+     "lon": 6.8087907
+    },
+    {
+     "lat": 44.3296143,
+     "lon": 6.8087639
+    },
+    {
+     "lat": 44.3295913,
+     "lon": 6.8087183
+    },
+    {
+     "lat": 44.3295875,
+     "lon": 6.8086673
+    },
+    {
+     "lat": 44.3295741,
+     "lon": 6.8086593
+    },
+    {
+     "lat": 44.3293726,
+     "lon": 6.8086941
+    }
+   ],
+   "tags": {
+    "building": "bunker",
+    "bunker_type": "bloc d'ouvrage",
+    "military": "bunker",
+    "name": "Restefond - B6"
+   }
+  },
+  {
+   "type": "way",
+   "id": 244507180,
+   "bounds": {
+    "minlat": 44.3299271,
+    "minlon": 6.8085305,
+    "maxlat": 44.3300134,
+    "maxlon": 6.8086512
+   },
+   "geometry": [
+    {
+     "lat": 44.3299597,
+     "lon": 6.8085305
+    },
+    {
+     "lat": 44.3299271,
+     "lon": 6.8086029
+    },
+    {
+     "lat": 44.329977,
+     "lon": 6.8086512
+    },
+    {
+     "lat": 44.3300134,
+     "lon": 6.8085815
+    },
+    {
+     "lat": 44.3299597,
+     "lon": 6.8085305
+    }
+   ],
+   "tags": {
+    "building": "bunker",
+    "bunker_type": "bloc d'ouvrage",
+    "military": "bunker",
+    "name": "Restefond - Entrée réduite"
+   }
+  },
+  {
+   "type": "way",
+   "id": 244507185,
+   "bounds": {
+    "minlat": 44.3293217,
+    "minlon": 6.8092735,
+    "maxlat": 44.3294925,
+    "maxlon": 6.8094934
+   },
+   "geometry": [
+    {
+     "lat": 44.329362,
+     "lon": 6.8092735
+    },
+    {
+     "lat": 44.3293371,
+     "lon": 6.8092789
+    },
+    {
+     "lat": 44.3293217,
+     "lon": 6.8092976
+    },
+    {
+     "lat": 44.3293237,
+     "lon": 6.8093164
+    },
+    {
+     "lat": 44.3293774,
+     "lon": 6.809421
+    },
+    {
+     "lat": 44.3294522,
+     "lon": 6.8094934
+    },
+    {
+     "lat": 44.3294733,
+     "lon": 6.8094908
+    },
+    {
+     "lat": 44.3294925,
+     "lon": 6.8094666
+    },
+    {
+     "lat": 44.3294925,
+     "lon": 6.8094371
+    },
+    {
+     "lat": 44.3294349,
+     "lon": 6.8093674
+    },
+    {
+     "lat": 44.329362,
+     "lon": 6.8092735
+    }
+   ],
+   "tags": {
+    "building": "bunker",
+    "bunker_type": "bloc d'ouvrage",
+    "military": "casemate",
+    "name": "Restefond - B4"
+   }
+  },
+  {
+   "type": "way",
+   "id": 244507186,
+   "bounds": {
+    "minlat": 44.32974,
+    "minlon": 6.8096249,
+    "maxlat": 44.3298724,
+    "maxlon": 6.8097187
+   },
+   "geometry": [
+    {
+     "lat": 44.32974,
+     "lon": 6.809649
+    },
+    {
+     "lat": 44.32974,
+     "lon": 6.8096731
+    },
+    {
+     "lat": 44.3297534,
+     "lon": 6.8096892
+    },
+    {
+     "lat": 44.3298091,
+     "lon": 6.8096919
+    },
+    {
+     "lat": 44.3298187,
+     "lon": 6.8097107
+    },
+    {
+     "lat": 44.3298455,
+     "lon": 6.8097187
+    },
+    {
+     "lat": 44.3298666,
+     "lon": 6.8096946
+    },
+    {
+     "lat": 44.3298724,
+     "lon": 6.8096678
+    },
+    {
+     "lat": 44.3298686,
+     "lon": 6.8096436
+    },
+    {
+     "lat": 44.3298379,
+     "lon": 6.8096302
+    },
+    {
+     "lat": 44.3297688,
+     "lon": 6.8096249
+    },
+    {
+     "lat": 44.32974,
+     "lon": 6.809649
+    }
+   ],
+   "tags": {
+    "building": "bunker",
+    "bunker_type": "bloc d'ouvrage",
+    "military": "bunker",
+    "name": "Restefond - B3"
+   }
+  },
+  {
+   "type": "way",
+   "id": 310277766,
+   "bounds": {
+    "minlat": 44.335161,
+    "minlon": 6.8097425,
+    "maxlat": 44.3352713,
+    "maxlon": 6.8098927
+   },
+   "geometry": [
+    {
+     "lat": 44.3352713,
+     "lon": 6.809827
+    },
+    {
+     "lat": 44.3352118,
+     "lon": 6.8098927
+    },
+    {
+     "lat": 44.335161,
+     "lon": 6.8098424
+    },
+    {
+     "lat": 44.3351725,
+     "lon": 6.8097787
+    },
+    {
+     "lat": 44.3351773,
+     "lon": 6.8097639
+    },
+    {
+     "lat": 44.335185,
+     "lon": 6.8097532
+    },
+    {
+     "lat": 44.3351955,
+     "lon": 6.8097438
+    },
+    {
+     "lat": 44.335209,
+     "lon": 6.8097425
+    },
+    {
+     "lat": 44.3352195,
+     "lon": 6.8097492
+    },
+    {
+     "lat": 44.3352272,
+     "lon": 6.8097613
+    },
+    {
+     "lat": 44.3352301,
+     "lon": 6.8097827
+    },
+    {
+     "lat": 44.3352713,
+     "lon": 6.809827
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "building:levels": "1",
+    "bunker_type": "petit Ouvrage",
+    "military": "bunker",
+    "name": "Blockhouse"
+   }
+  },
+  {
+   "type": "way",
+   "id": 310277767,
+   "bounds": {
+    "minlat": 44.3349361,
+    "minlon": 6.8100321,
+    "maxlat": 44.3350243,
+    "maxlon": 6.8101528
+   },
+   "geometry": [
+    {
+     "lat": 44.3350243,
+     "lon": 6.8100884
+    },
+    {
+     "lat": 44.3349802,
+     "lon": 6.8101528
+    },
+    {
+     "lat": 44.3349361,
+     "lon": 6.8100428
+    },
+    {
+     "lat": 44.3349668,
+     "lon": 6.8100335
+    },
+    {
+     "lat": 44.3350099,
+     "lon": 6.8100321
+    },
+    {
+     "lat": 44.3350243,
+     "lon": 6.8100884
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "building:levels": "1",
+    "name": "Blockhouse"
+   }
+  },
+  {
+   "type": "way",
+   "id": 310277769,
+   "bounds": {
+    "minlat": 44.3351591,
+    "minlon": 6.8105565,
+    "maxlat": 44.3352474,
+    "maxlon": 6.8106329
+   },
+   "geometry": [
+    {
+     "lat": 44.3352397,
+     "lon": 6.8105565
+    },
+    {
+     "lat": 44.3352474,
+     "lon": 6.8105766
+    },
+    {
+     "lat": 44.3352474,
+     "lon": 6.8105873
+    },
+    {
+     "lat": 44.3352445,
+     "lon": 6.8105981
+    },
+    {
+     "lat": 44.3352272,
+     "lon": 6.8106236
+    },
+    {
+     "lat": 44.3352148,
+     "lon": 6.8106329
+    },
+    {
+     "lat": 44.3352023,
+     "lon": 6.8106329
+    },
+    {
+     "lat": 44.3351917,
+     "lon": 6.8106276
+    },
+    {
+     "lat": 44.3351726,
+     "lon": 6.8106289
+    },
+    {
+     "lat": 44.3351601,
+     "lon": 6.8106209
+    },
+    {
+     "lat": 44.3351591,
+     "lon": 6.8106034
+    },
+    {
+     "lat": 44.3352397,
+     "lon": 6.8105565
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "building:levels": "1",
+    "name": "Blockhouse"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1077713845,
+   "bounds": {
+    "minlat": 44.3297048,
+    "minlon": 6.8087558,
+    "maxlat": 44.3297627,
+    "maxlon": 6.8088424
+   },
+   "geometry": [
+    {
+     "lat": 44.3297048,
+     "lon": 6.8087828
+    },
+    {
+     "lat": 44.3297221,
+     "lon": 6.8088424
+    },
+    {
+     "lat": 44.3297475,
+     "lon": 6.8088268
+    },
+    {
+     "lat": 44.3297627,
+     "lon": 6.808797
+    },
+    {
+     "lat": 44.3297576,
+     "lon": 6.8087743
+    },
+    {
+     "lat": 44.329715,
+     "lon": 6.8087558
+    },
+    {
+     "lat": 44.3297048,
+     "lon": 6.8087828
+    }
+   ],
+   "tags": {
+    "building": "bunker",
+    "military": "bunker"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1077713846,
+   "bounds": {
+    "minlat": 44.3298064,
+    "minlon": 6.8083953,
+    "maxlat": 44.3298596,
+    "maxlon": 6.8084549
+   },
+   "geometry": [
+    {
+     "lat": 44.3298596,
+     "lon": 6.8084146
+    },
+    {
+     "lat": 44.3298155,
+     "lon": 6.8083953
+    },
+    {
+     "lat": 44.3298064,
+     "lon": 6.8084308
+    },
+    {
+     "lat": 44.3298439,
+     "lon": 6.8084549
+    },
+    {
+     "lat": 44.3298596,
+     "lon": 6.8084146
+    }
+   ],
+   "tags": {
+    "building": "bunker",
+    "military": "bunker"
+   }
+  }
+ ]
+}

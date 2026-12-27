@@ -128,6 +128,42 @@ const ADDED = {
     'Piedracea': [[-90, -1], [-50, 1], [-15, -1], [30, 1], [70, -1]],
   },
 };
+
+/**
+ * Where a town's church really stands, [lat, lon] of the OpenStreetMap building. Without one the
+ * game puts a church near the middle of a bigger village, wherever it fits.
+ */
+const CHURCHES = {
+  'loze-brides-les-bains': {
+    'Brides-les-Bains': [45.4530283, 6.5662076], // Saint-Étienne, way 38093982
+    'Les Allues': [45.431526, 6.5567359], // Saint-Martin, way 186037676
+    'Méribel': [45.4005406, 6.5649766], // Notre-Dame-des-Neiges, way 181247510
+  },
+};
+
+/**
+ * Villages with REAL_VILLAGE street-front houses or more that are still farms and houses strung
+ * along a country road, seen on street-level imagery: no pavement, lights or blocks of flats.
+ */
+const RURAL = { 'hautacam-ayros-arbouix': ['Arbouix', 'Artalens'] };
+/** Where a village begins further down the road than its dense street does: metres, asked for after riding it. */
+const STARTS = {
+  'bola-del-mundo-navacerrada': { 'Puerto de Navacerrada': 8300 },
+};
+/**
+ * Fewer houses than the map has, asked for after riding the road: the map counts every building
+ * within 60 m, and one a street away drawn at the roadside reads as a full street (la Bonette,
+ * 25 Dec 2026, checked against the IGN aerial photo and Panoramax street photos).
+ * `thin`: between `from` and `to` (metres along the road) houses on one side stand at least `gap`
+ * metres apart. `toM`: the village ends there. `only`: these houses and no others, [metres, side].
+ */
+const FEWER = {
+  'bonette-jausiers': {
+    Jausiers: { thin: [{ from: 290, to: 910, gap: 60 }] },
+    Lans: { toM: 4240, thin: [{ from: 3700, to: 4240, gap: 45 }] },
+    'La Chalannette': { only: [[5730, 1], [5925, 1], [5962, 1]] },
+  },
+};
 const fetchAgain = process.argv.includes('--fetch');
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const trackDir = path.join(ROOT, 'src/routes/real/tracks');
@@ -154,9 +190,20 @@ for (const [id, file] of ids) {
   }
   const { toXZ, toLL } = projection(track.origin.lat, track.origin.lon);
   const line = upLine(track);
+  // A Spanish road whose villages OpenStreetMap has not mapped: every building from the land
+  // registry instead (catastro.mjs). Ruins and plots under 20 m² are not houses.
+  const registry = path.join(ROOT, `data/catastro/${id}.json`);
+  const fromRegistry = fs.existsSync(registry);
+  const registered = () => JSON.parse(fs.readFileSync(registry, 'utf8')).buildings.map((b) => {
+    const p = b.outline.map(([lat, lon]) => toXZ({ lat, lon }));
+    let area = 0;
+    for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; area += p[i].x * q.z - q.x * p[i].z; }
+    const mean = (k) => b.outline.reduce((a, q) => a + q[k], 0) / b.outline.length;
+    return [+mean(0).toFixed(6), +mean(1).toFixed(6), b.condition === 'ruin' ? 'ruins' : Math.abs(area) < 40 ? 'shed' : 'yes'];
+  });
   const cache = path.join(ROOT, `data/osm/buildings-${id}.json`);
   // A town added since the last fetch is fetched on its own; --fetch asks again for all.
-  const cached = !fetchAgain && fs.existsSync(cache) ? JSON.parse(fs.readFileSync(cache, 'utf8')) : null;
+  const cached = fromRegistry ? { towns: Object.fromEntries(towns.map((t) => [t.name, { buildings: registered() }])) } : !fetchAgain && fs.existsSync(cache) ? JSON.parse(fs.readFileSync(cache, 'utf8')) : null;
   const missing = cached ? towns.filter((t) => !cached.towns[t.name]) : towns;
   if (missing.length) {
     const raw = cached ?? { source: 'Buildings © OpenStreetMap contributors (ODbL), via Overpass. Centre and building=* value; only those within ' + BACK_M + ' m of the road.', towns: {} };
@@ -189,8 +236,8 @@ for (const [id, file] of ids) {
     }
     fs.writeFileSync(cache, JSON.stringify(raw) + '\n');
   }
-  const raw = JSON.parse(fs.readFileSync(cache, 'utf8'));
-  const result = { source: 'Buildings © OpenStreetMap contributors (ODbL); raw answers in data/osm/buildings-' + id + '.json.', towns: [] };
+  const raw = fromRegistry ? cached : JSON.parse(fs.readFileSync(cache, 'utf8'));
+  const result = { source: fromRegistry ? `Buildings © Dirección General del Catastro (Spain); outlines in data/catastro/${id}.json.` : 'Buildings © OpenStreetMap contributors (ODbL); raw answers in data/osm/buildings-' + id + '.json.', towns: [] };
   const taken = new Set();
   const sorted = [...towns].sort((p, q) => p.fromM - q.fromM);
   for (const town of towns) {
@@ -245,6 +292,7 @@ for (const [id, file] of ids) {
       fromM = Math.max(0, Math.round(street[a].s - 10));
       toM = Math.round(street[z].s + 10);
     }
+    fromM = Math.min(fromM, STARTS[id]?.[town.name] ?? fromM);
     const inTown = all.filter((b) => b.s >= fromM - 20 && b.s <= toM + 20 && !taken.has(b.key));
     for (const b of inTown) taken.add(b.key);
     const mid = (fromM + toM) / 2;
@@ -260,8 +308,35 @@ for (const [id, file] of ids) {
       front: [...houses.filter((b) => b.d <= frontM).map((b) => [r1(b.s - mid), b.side]), ...(ADDED[id]?.[town.name] ?? [])].sort((p, q) => p[0] - q[0]),
       // How many of the front ones are added, not mapped.
       ...(ADDED[id]?.[town.name] ? { added: ADDED[id][town.name].length } : {}),
+      ...(RURAL[id]?.includes(town.name) ? { rural: true } : {}),
       back: houses.filter((b) => b.d > frontM).sort((p, q) => p.s - q.s).map((b) => [r1(b.s - mid), r1(b.side * b.d)]),
     };
+    const fewer = FEWER[id]?.[town.name];
+    if (fewer) {
+      // Middles move with the ends: positions are measured from the new one.
+      const end = Math.min(entry.toM, fewer.toM ?? Infinity), shift = (entry.toM - end) / 2;
+      const last = {};
+      const pick = (row) => (h) => {
+        const s = h[0] + mid, side = Math.sign(h[1]);
+        if (fewer.only || s > end) return false;
+        const t = fewer.thin?.find((q) => s >= q.from && s <= q.to);
+        if (!t) return true;
+        const k = `${row}${side}`;
+        if (s - (last[k] ?? -Infinity) < t.gap) return false;
+        last[k] = s;
+        return true;
+      };
+      entry.toM = end;
+      entry.front = (fewer.only ? fewer.only.map(([s, side]) => [s - mid, side]) : entry.front.filter(pick('f'))).map(([m, side]) => [r1(m + shift), side]);
+      entry.back = entry.back.filter(pick('b')).map(([m, d]) => [r1(m + shift), d]);
+      entry.fewer = true;
+    }
+    const church = CHURCHES[id]?.[town.name];
+    if (church) {
+      const p = toXZ({ lat: church[0], lon: church[1] });
+      const at = project(line, p.x, p.z);
+      if (at) entry.church = [r1(at.s - mid), at.side];
+    }
     result.towns.push(entry);
     console.log(
       `${id} ${town.name}: configured ${town.fromM}–${town.toM} m, real street ${fromM}–${toM} m; OSM ${entry.osm.all} buildings (${entry.osm.houses} houses, ${entry.osm.front} on the street front)`,

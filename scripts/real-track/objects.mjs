@@ -37,6 +37,15 @@ const REACH = {
   hayrack: 300,
 };
 
+/**
+ * Medium-voltage lines on single poles (`power=minor_line`), picked by way id after a ride, with
+ * the file of those ways and their nodes. A road listed here gets these lines and none of the big
+ * lattice ones (Loze, 25 Dec 2026: only the line over the first hairpins is seen from the road).
+ */
+const POLE_LINES = {
+  'loze-brides-les-bains': { file: 'data/osm/loze-lines.json', ways: [533230694, 533254950, 1014041349] },
+};
+
 async function overpass(q) {
   let last;
   // Public servers are often busy: go round them a few times, waiting longer each round.
@@ -303,6 +312,23 @@ ${around(25, near).map((a) => `way["highway"]["maxspeed:forward"]${a};`).join('\
     flush();
   }
 
+  let poleLines = null;
+  if (POLE_LINES[road.id]) {
+    powerLines.length = 0;
+    const { file, ways } = POLE_LINES[road.id];
+    const own = JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8')).elements;
+    const kind = new Map(own.filter((e) => e.type === 'node').map((e) => [e.id, e.tags?.power]));
+    poleLines = ways.map((id) => {
+      const w = own.find((e) => e.type === 'way' && e.id === id);
+      const poles = w.nodes.flatMap((n, k) => {
+        if (!/^(pole|tower)$/.test(kind.get(n) ?? '')) return [];
+        const p = toXZ(w.geometry[k].lat, w.geometry[k].lon);
+        return [[r1(p.x), r1(p.z), kind.get(n) === 'tower' ? 1 : 0]];
+      });
+      return { osm: id, kv: parseFloat(w.tags.voltage) / 1000, poles };
+    });
+  }
+
   // Railways: running lines only (no sidings, yards or spurs), joined into chains, with each
   // point's structure: 0 on the ground, 1 on a bridge, 2 in a tunnel.
   const railWays = [];
@@ -424,6 +450,7 @@ ${around(25, near).map((a) => `way["highway"]["maxspeed:forward"]${a};`).join('\
     source: `© OpenStreetMap contributors (ODbL), via Overpass; raw answers in data/osm/objects-${road.id}.json. Built by scripts/real-track/objects.mjs.`,
     country: road.country,
     powerLines,
+    ...(poleLines ? { poleLines } : {}),
     railways,
     turbines,
     ...(lifts.length ? { lifts, liftStations } : {}),

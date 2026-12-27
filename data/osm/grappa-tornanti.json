@@ -1,0 +1,145 @@
+{
+ "source": "Bend apexes on the OpenStreetMap line (© OpenStreetMap contributors, ODbL); the boards are not mapped. The road has 28 numbered hairpins (cols-cyclisme, PJAMM). Numbers 7, 20, 21 and 22 fall on the published distances and heights (4.7 km / 530 m, 9.4 km / 945 m, 12.2 km / 1,100 m, just below the dip); 23-28 are the six sharp bends above them.",
+ "boards": [
+  {
+   "number": 1,
+   "lat": 45.8111678,
+   "lon": 11.7615679
+  },
+  {
+   "number": 2,
+   "lat": 45.8152792,
+   "lon": 11.7696066
+  },
+  {
+   "number": 3,
+   "lat": 45.8127676,
+   "lon": 11.7627626
+  },
+  {
+   "number": 4,
+   "lat": 45.8153597,
+   "lon": 11.7658039
+  },
+  {
+   "number": 5,
+   "lat": 45.8132998,
+   "lon": 11.7616563
+  },
+  {
+   "number": 6,
+   "lat": 45.8162764,
+   "lon": 11.7650664
+  },
+  {
+   "number": 7,
+   "lat": 45.8143159,
+   "lon": 11.7614106
+  },
+  {
+   "number": 8,
+   "lat": 45.8171204,
+   "lon": 11.7645459
+  },
+  {
+   "number": 9,
+   "lat": 45.8161796,
+   "lon": 11.7619235
+  },
+  {
+   "number": 10,
+   "lat": 45.8175693,
+   "lon": 11.7641169
+  },
+  {
+   "number": 11,
+   "lat": 45.8167156,
+   "lon": 11.7608673
+  },
+  {
+   "number": 12,
+   "lat": 45.8190285,
+   "lon": 11.7653111
+  },
+  {
+   "number": 13,
+   "lat": 45.8186562,
+   "lon": 11.7610314
+  },
+  {
+   "number": 14,
+   "lat": 45.8208642,
+   "lon": 11.7656555
+  },
+  {
+   "number": 15,
+   "lat": 45.8213642,
+   "lon": 11.7627737
+  },
+  {
+   "number": 16,
+   "lat": 45.8226841,
+   "lon": 11.761979
+  },
+  {
+   "number": 17,
+   "lat": 45.8244929,
+   "lon": 11.7708143
+  },
+  {
+   "number": 18,
+   "lat": 45.8249183,
+   "lon": 11.7665074
+  },
+  {
+   "number": 19,
+   "lat": 45.8264676,
+   "lon": 11.7698189
+  },
+  {
+   "number": 20,
+   "lat": 45.8256017,
+   "lon": 11.7681738
+  },
+  {
+   "number": 21,
+   "lat": 45.8392851,
+   "lon": 11.7753175
+  },
+  {
+   "number": 22,
+   "lat": 45.8479953,
+   "lon": 11.7913042
+  },
+  {
+   "number": 23,
+   "lat": 45.8541048,
+   "lon": 11.7974343
+  },
+  {
+   "number": 24,
+   "lat": 45.8538384,
+   "lon": 11.7968119
+  },
+  {
+   "number": 25,
+   "lat": 45.8593323,
+   "lon": 11.8020677
+  },
+  {
+   "number": 26,
+   "lat": 45.8590214,
+   "lon": 11.8026125
+  },
+  {
+   "number": 27,
+   "lat": 45.8608351,
+   "lon": 11.7981524
+  },
+  {
+   "number": 28,
+   "lat": 45.8687228,
+   "lon": 11.8013812
+  }
+ ]
+}

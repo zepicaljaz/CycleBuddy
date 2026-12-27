@@ -351,8 +351,9 @@ function inRing(l: { x: number[]; z: number[] }, x: number, z: number): boolean 
  */
 export function placeMappedLakeBoats(site: Site): void {
   const { route, field, rng } = site;
-  // Lagos de Covadonga (Enol, Ercina) are in a national park: no boats.
-  const lakes = (route.def.track?.places?.lakes ?? []).filter((l) => !/sea|ocean|Lago Enol|Lago de la Ercina/i.test(l.name ?? ''));
+  // Lagos de Covadonga (Enol, Ercina) are in a national park, and the Bonette's Lac des
+  // Eissaupres is a small lake at 2,312 m: no boats.
+  const lakes = (route.def.track?.places?.lakes ?? []).filter((l) => !/sea|ocean|Lago Enol|Lago de la Ercina|Lac des Eissaupres/i.test(l.name ?? ''));
   if (!lakes.length) return;
   const levelAt = (x: number, z: number): number | null => {
     for (const l of lakes) {

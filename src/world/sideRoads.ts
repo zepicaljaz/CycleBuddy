@@ -1492,11 +1492,17 @@ function onArc(frame: RingFrame, x: number, z: number, a: number, b: number): bo
   return s >= a && s <= b;
 }
 
+/** Cosine of the turn past which the road counts as a bend (8°). */
+const BEND_COS = 0.9903;
+
 class MainRoad {
+  private readonly frame: RoadFrame;
   constructor(
     readonly route: Route,
     private readonly field: TerrainField,
-  ) {}
+  ) {
+    this.frame = new RoadFrame(route);
+  }
 
   /**
    * A side road's height `own` at (x, z), eased onto the ridden road's surface near it: within
@@ -1508,7 +1514,23 @@ class MainRoad {
     if (n.i < 0 || n.d >= MOUTH_FAR) return own;
     const base = roadPoint(this.route, n.s, 0)[1] - 0.005;
     if (this.route.work?.[n.i] && Math.abs(own - base) > 1.5) return own;
-    return base + (own - base) * smoothstep(MOUTH_NEAR, MOUTH_FAR, n.d);
+    const y = base + (own - base) * smoothstep(MOUTH_NEAR, MOUTH_FAR, n.d);
+    if (n.d < 1 || n.d > ROAD_HALF_WIDTH || (n.d < 3 && !this.bends(n.i))) return y;
+    // In a bend (and at the edge of any road that is not dead straight) the asphalt drawn here belongs to a metre mark further on, at another height: stay
+    // under that. (The way back down a real road is not drawn: the way up is what lies there.)
+    const up = this.route.retraceOf?.[n.i] ?? -1;
+    const [s, lat] = up >= 0 ? this.frame.local(x, z, up * ROUTE_DS, -n.lat) : this.frame.local(x, z, n.s, n.lat);
+    const p = roadPoint(this.route, s, lat);
+    return Math.abs(lat) <= ROAD_HALF_WIDTH + 0.01 && Math.hypot(p[0] - x, p[2] - z) < 0.01 ? Math.min(y, p[1] - 0.005) : y;
+  }
+
+  /** The ridden road turns more than 8° within 8 m of sample `i`. */
+  private bends(i: number): boolean {
+    const r = this.route;
+    const at = (o: number) => (i + o + r.count) % r.count;
+    const [a, b, c, d] = [at(-4), at(-2), at(2), at(4)];
+    const straight = (p: number, q: number) => r.tx[p] * r.tx[q] + r.tz[p] * r.tz[q] > BEND_COS;
+    return !(straight(a, b) && straight(b, c) && straight(c, d) && straight(a, d));
   }
 
   /** The ridden road's centre line nearest (x, z): distance, height of its samples there, sample, point. */

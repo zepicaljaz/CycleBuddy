@@ -8,14 +8,15 @@ import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 
 /**
  * Mapped landmarks on the real roads: the Russian Chapel on Vršič, mountain huts and
- * refuges next to the road, wayside shrines and crosses at the verge. Positions come
+ * refuges next to the road, wayside shrines and crosses at the verge, the Restefond
+ * barracks and bunkers on la Bonette. Positions come
  * from OpenStreetMap (scripts/real-track/landmarks.mjs → src/routes/real/landmarks.json,
  * already in each road's local metres); the models are Blender GLBs
  * (scripts/blender/landmarks.py) loaded with the other prop models. Worlds built
  * without the prop models (home page, route previews) simply have no landmarks.
  */
 
-export type LandmarkKind = 'chapel' | 'hut' | 'shrine';
+export type LandmarkKind = 'chapel' | 'hut' | 'shrine' | 'barracks' | 'bunker';
 
 export interface MappedLandmark {
   kind: LandmarkKind;
@@ -55,6 +56,8 @@ export const LANDMARK_MODELS = {
   mountain_hut_a: { wall: [10, 7.4], foot: [11.8, 9.8], h: 10.5 },
   mountain_hut_b: { wall: [14, 10], foot: [20.8, 14.8], h: 13.3 },
   wayside_shrine: { wall: [1.3, 1.3], foot: [2.0, 2.0], h: 4.2 },
+  restefond_barracks: { wall: [47, 44], foot: [47.5, 44.2], h: 11.6 },
+  bunker: { wall: [10, 7], foot: [10.6, 7.6], h: 3.5 },
   wayside_cross: { wall: [0.9, 0.9], foot: [1.7, 1.0], h: 4.2 },
 } as const;
 export type LandmarkModel = keyof typeof LANDMARK_MODELS;
@@ -64,6 +67,8 @@ const BIG_HUT = 180;
 
 export function landmarkModel(l: MappedLandmark): LandmarkModel {
   if (l.kind === 'chapel') return 'ruska_kapelica';
+  if (l.kind === 'barracks') return 'restefond_barracks';
+  if (l.kind === 'bunker') return 'bunker';
   if (l.kind === 'shrine') return l.cross ? 'wayside_cross' : 'wayside_shrine';
   return (l.length ?? 0) * (l.width ?? 0) >= BIG_HUT ? 'mountain_hut_b' : 'mountain_hut_a';
 }
@@ -73,7 +78,7 @@ export const BUILDING_CLEAR = ROAD_HALF_WIDTH + 2.4;
 /** Closest a shrine or cross may come: just past the verge, where they stand on real roads. */
 export const WAYSIDE_CLEAR = ROAD_HALF_WIDTH + 1.5;
 /** How far a landmark may be moved off its mapped point to clear the road, metres. */
-export const MAX_SHIFT = { chapel: 12, hut: 20, shrine: 5 } as const;
+export const MAX_SHIFT = { chapel: 12, hut: 20, shrine: 5, barracks: 7, bunker: 14 } as const;
 
 export interface LandmarkSpot {
   landmark: MappedLandmark;
@@ -125,11 +130,13 @@ export function planLandmarks(route: Route, field: TerrainField): LandmarkSpot[]
     // chapel and wayside pieces keep their modelled size.
     let fx = 1;
     let fz = 1;
-    if (l.kind === 'hut' && l.length && l.width) {
-      fx = clamp(l.length / dims.wall[0], 0.75, 1.5);
-      fz = clamp(l.width / dims.wall[1], 0.75, 1.5);
+    if (l.kind !== 'chapel' && l.kind !== 'shrine' && l.length && l.width) {
+      const [lo, hi] = l.kind === 'bunker' ? [0.5, 2.6] : [0.75, 1.5];
+      fx = clamp(l.length / dims.wall[0], lo, hi);
+      fz = clamp(l.width / dims.wall[1], lo, hi);
     }
-    const clear = l.kind === 'shrine' ? WAYSIDE_CLEAR : BUILDING_CLEAR;
+    // The barracks need room for the cut behind them to ease out (terracePad).
+    const clear = l.kind === 'shrine' ? WAYSIDE_CLEAR : l.kind === 'barracks' ? BUILDING_CLEAR + 0.7 : BUILDING_CLEAR;
 
     const i = nearestIndex(route, l.x, l.z);
     // Away from the road: from the nearest road point to the mapped point. A point
@@ -161,9 +168,10 @@ export function planLandmarks(route: Route, field: TerrainField): LandmarkSpot[]
     let placed: LandmarkSpot | null = null;
     // A hut with no room at its mapped size (Rifugio Auronzo, inside the one-way loop whose
     // lane runs along its wall) tries again a step smaller, down to the 0.75 floor.
-    for (let k = 1; !placed && (k === 1 || (l.kind === 'hut' && Math.max(fx, fz) * k >= 0.75)); k -= 0.1) {
-      const sx = Math.max(0.75, fx * k);
-      const sz = Math.max(0.75, fz * k);
+    for (let k = 1; !placed && (k === 1 || ((l.kind === 'hut' || l.kind === 'barracks') && Math.max(fx, fz) * k >= 0.75)); k -= 0.1) {
+      const floor = l.kind === 'bunker' ? 0.5 : 0.75;
+      const sx = Math.max(floor, fx * k);
+      const sz = Math.max(floor, fz * k);
       const sy = l.kind === 'hut' ? clamp(Math.sqrt(sx * sz), 0.9, 1.25) : 1;
       const d = dims.foot[0] * sx;
       const w = dims.foot[1] * sz;
@@ -186,7 +194,9 @@ export function planLandmarks(route: Route, field: TerrainField): LandmarkSpot[]
         // Buildings sit on their lowest corner (walls run 0.6 m below the origin, so the
         // downhill side is bedded in) and a terrace is cut for the uphill side. Shrines
         // and crosses stand on the ground at their centre.
-        const y = l.kind === 'shrine' ? field.heightAt(x, z) - 0.05 : lo + 0.35;
+        // The barracks stand on their terrace, a retaining wall down to the road in front
+        // (BARRACKS_SINK of masonry under the floor); the ground behind is cut to the floor.
+        const y = l.kind === 'shrine' ? field.heightAt(x, z) - 0.05 : l.kind === 'barracks' ? Math.max(lo + 0.35, Math.min(lo + BARRACKS_SINK - 0.6, hi - 2.2)) : lo + 0.35;
         placed = { landmark: l, model, x, y, z, yaw, sx, sy, sz, d, w, h: dims.h * sy, shift, lo, hi };
         break;
       }
@@ -217,6 +227,9 @@ export function nearestIndex(route: Route, x: number, z: number): number {
 
 /** Deepest terrace cut behind a building, metres. On a steeper slope the uphill wall is bedded in instead. */
 export const MAX_CUT = 4;
+
+/** How far the Restefond barracks' walls run below their floor, metres (the model's own). */
+export const BARRACKS_SINK = 6.5;
 
 /** The terrace under a building: 12 floats for TerrainField pads, or null when none is needed or safe. */
 export function terracePad(spot: LandmarkSpot, field: TerrainField): number[] | null {
@@ -278,7 +291,7 @@ export function placeMappedLandmarks(site: Site): number {
     _s.set(spot.sx, spot.sy, spot.sz);
     site.props.place(model, _m.compose(_p, _q, _s));
     site.occupy(spot.x, spot.z, spot.yaw, spot.d, spot.w, spot.landmark.kind === 'shrine' ? 0.8 : 2);
-    site.solid(spot.x, spot.z, spot.yaw, spot.d, spot.w, spot.y, spot.h);
+    site.solid(spot.x, spot.z, spot.yaw, spot.d, spot.w, spot.y, spot.landmark.kind === 'barracks' ? spot.h - BARRACKS_SINK : spot.h);
     const pad = terracePad(spot, site.field);
     if (pad) pads.push(...pad);
     n++;

@@ -1,3 +1,4 @@
+import type { WallStone } from './stone';
 /** One bend of a hand-traced road. Heading 0 follows the valley line. */
 export interface TraceStep {
   heading: number;
@@ -33,6 +34,8 @@ export interface ClimbDef {
    * the built road, so it lands on the same point of the profile whatever length the road came out.
    */
   startFrac?: number;
+  /** How far through `toSection` the timed climb ends, 0..1, where the finish line stands before the road's top. */
+  endFrac?: number;
 }
 
 export type Difficulty = 'flat' | 'hilly' | 'medium' | 'mountain' | 'epic';
@@ -50,25 +53,143 @@ export interface TreeHints {
 
 /** Rock faces beside the road (world/crags.ts). */
 export interface CragSpec {
+  /** Bare high-mountain rock: no ochre scars and no bushes on the faces. */
+  bare?: boolean;
+  /** Rock at a few set places beside an open road: the summit crowd and the parked motorhomes stay (Hautacam). */
+  openRoad?: boolean;
+  /** Round the outside of a bend: the ground behind one piece of a face does not come out in front of the next there (Furka). */
+  clearFoot?: RoadSpan[];
+  /** The ground in front of a face is cut back to its foot, where the bank itself is as steep as the rock (Monte Grappa). */
+  cutGround?: boolean;
   /**
    * Faces where the survey and the map say rock stands (scripts/real-track/crags.mjs, routes/real/crags.json):
    * from `from` metres along the route, on `side` (-1 left of travel, 1 right), a height every `step` metres.
    */
   faces?: { from: number; side: number; h: number[] }[];
   step?: number;
-  /** Set places with rock on both sides: metres along the route, face height, gap from the asphalt, overhang. */
-  gates?: { from: number; to: number; height: number; gap: number; overhang?: number; taper?: boolean; note?: string }[];
+  /** Set places with rock, on both sides unless `side` says one: metres along the route, face height, gap from the asphalt, overhang. `strata`: level beds of stone, some standing out over others (sandstone). `ends`: metres over which each end rises out of the bank. */
+  gates?: { from: number; to: number; side?: -1 | 1; height: number; gap: number; overhang?: number; taper?: boolean; strata?: boolean; ends?: number; note?: string }[];
+}
+
+/** The upper end of a road closed to cars: asphalt `half` metres wide each side of the middle, dashed centre line, no edge lines. */
+export interface BikePath {
+  fromM: number;
+  half: number;
+}
+
+/** A stretch of one side of the road: metres along the route, side -1 left of travel, 1 right. */
+export interface RoadSpan {
+  from: number;
+  to: number;
+  side: -1 | 1;
+  note?: string;
+}
+
+/** A stretch where the ground beside the road follows the survey (world/surveyGround.ts), raised as well as lowered. */
+export interface SurveySpan extends RoadSpan {
+  /** Metres out from the road it holds (then it fades); 60 when omitted. */
+  reach?: number;
+  /** The slope starts this much further out: behind a rock face. */
+  start?: number;
+  /** The ground stands at least this high over the road, behind a set wall. */
+  bank?: number;
+  /** The bank leaves the verge at most this steep (metres per metre) until it meets the survey's slope, not within 6 m. */
+  pitch?: number;
+}
+
+/** Where the real road differs from what the rules build (seen on the road or in street imagery): set by hand. */
+export interface RoadFixes {
+  /** No stone retaining wall: the bank is left a slope. */
+  noWalls?: RoadSpan[];
+  /** This barrier and no other: a wooden rail, a steel or aluminium guardrail, a stone parapet, the low stone blocks, or none at all. It stands in a village too. */
+  rails?: (RoadSpan & { kind: 'wood' | 'metal' | 'stone' | 'blocks' | 'none' })[];
+  /** No house, farm or mill there; every other building on the road stays as it was. */
+  noBuildings?: RoadSpan[];
+  /** Houses of a real town stand alone there, at least `front` metres from the road (past a river, behind a wall): no plot, drive or hedge down to it. Every other building stays as it was. */
+  setBack?: (RoadSpan & { front: number })[];
+  /** A real town starts only at this metre: its name, how far up. Its houses before that go with `noBuildings`. */
+  townFrom?: Record<string, number>;
+  /** A public park between the road and the water or slope behind it: lawn, big trees, a walk, a playground, a wooden rail. */
+  parks?: RoadSpan[];
+  /** No names or cheers painted on the road there. */
+  noPaint?: RoadSpan[];
+  /** No numbered hairpin plate there. */
+  noPlates?: RoadSpan[];
+  /** The mapped car parks are asphalt, not gravel. */
+  pavedLots?: boolean;
+  /** No parking sign. */
+  noSigns?: RoadSpan[];
+  /** The ground beside the road laid flat (no mound or bank there) out to `reach` metres, rising or falling `slope` metres per metre. */
+  flat?: (RoadSpan & { slope: number; reach: number })[];
+  /** The ground beside the road as the real height grid has it: no ditch, mound or bank there that the slope does not have. */
+  survey?: SurveySpan[];
+  /** No generated side road leaves the road here (metres of the lap: one can be placed from the way back down). */
+  noSpurs?: RoadSpan[];
+  /** The mapped railway is not drawn (a line that dives under the road has its portal in the open). Nothing is built where it ran. */
+  noRailway?: boolean;
+  /** The patch inside a hairpin, from one leg to the other, as one smooth surface between the two (`side`: the inside). A car park there reaches the road's edge or the bridge's parapet. */
+  infields?: RoadSpan[];
+  /** Even ground triangles out to `reach` metres (2 m at the verge, then 4 m), not 1 m ones against 8 m ones. */
+  evenMesh?: (RoadSpan & { reach: number })[];
+  /** A village's level ground is left out on this side: the hillside falls (or rises) there as the real one does. */
+  openSides?: RoadSpan[];
+  /** A stone wall at the road's edge, `height` metres, of `stone`. Its ground: a `survey` stretch with `bank`. */
+  walls?: (RoadSpan & { height: number; stone: WallStone })[];
+  /** Car parks open onto the road: gravel right up to the asphalt, no car in the way in. */
+  joinLots?: boolean;
+  /** The bridge over `at` (metres along the route) is a stone wall with one round arch, its stream `clear` metres under the deck. */
+  arches?: { at: number; clear: number; note?: string }[];
+  /** A few bushes beside the road. */
+  bushes?: (RoadSpan & { count: number })[];
+  /** Scattered trees and bushes between `near` and `far` metres from the road; `broadleaf` the share of the trees that are. */
+  trees?: (RoadSpan & { count: number; bushes: number; near: number; far: number; broadleaf: number })[];
+}
+
+/** A stretch of narrow lane without painted lines: metres along the route and half the asphalt's width there. */
+export interface LaneSpan {
+  from: number;
+  to: number;
+  half: number;
+  note?: string;
+}
+
+/** A stretch laid in concrete: metres along the route, `grooved` across for grip on a steep ramp. */
+export interface ConcreteSpan {
+  from: number;
+  to: number;
+  grooved?: boolean;
+  note?: string;
 }
 
 export interface SceneryDef {
+  /** Where the road is a narrow lane. Everything on it (names, riders, cars) is drawn closer to the middle to fit. */
+  lane?: LaneSpan[];
+  /** Where the road is concrete. */
+  concrete?: ConcreteSpan[];
+  /** False: no row of stone blocks above the drops and round the hairpins of a climb. */
+  roadBlocks?: boolean;
+  /** Cattle grids across the road, metres along the route. */
+  cattleGrids?: number[];
   /** The ground falls away from just past the verge as the real ground does, not from a wide flat shelf. */
   tightVerge?: boolean;
+  /** With `tightVerge`: between two legs of a hairpin the ground is never cut below its real slope (no level bench). */
+  naturalBanks?: boolean;
+  /** A guardrail above the drops where the rules would lay stone blocks: steel, and timber from `woodFrom` metres on (Monte Grappa). */
+  railOverDrops?: { woodFrom: number };
   /** Rock faces at the road's edge. */
   crags?: CragSpec;
   /** False: no generic cliff models or scree patches (the road has its own rock faces). */
   cliffProps?: boolean;
   /** Stretches (metres along the route) where most trees give way to low bushes. */
   scrubSpans?: [number, number][];
+  /** How far bushes take the colour of the ground under them, 0..1. Default 0.6. */
+  bushTint?: number;
+  /** Rock knolls break through the turf only from 150 m above the treeline, not from just below it (Passo Fedaia; goes with `turfSlopes`). */
+  closedTurf?: boolean;
+  /** Below this height (metres) there is more grass than rock on the open slopes, whatever the map's bare ground says (la Bonette). */
+  greenTo?: number;
+  /** Set places that differ from what the rules build. */
+  fixes?: RoadFixes;
   /** A road passing under its own bridge goes through a masonry arch. */
   underpassArch?: boolean;
   /** Height of procedural mountains around the road, metres. */
@@ -95,6 +216,10 @@ export interface SceneryDef {
    * turn that ground to scree, which is right for a bare summit and wrong for pasture.
    */
   pasture?: boolean;
+  /** Steep mapped turf stays green at every height, as it does low down: grazed limestone pasture (Monte Grappa). */
+  turfSlopes?: boolean;
+  /** Steep banks beside the road stay green up to about 65 degrees, no grey facets: the rock is set by `crags` (Monte Grappa). */
+  greenBanks?: boolean;
   /**
    * Unmapped ground from this elevation up is grazed: no trees, and the grass
    * is not tinted as forest. A mapped wood still stands. The ordinary treeline
@@ -147,6 +272,10 @@ export interface RealTownHouses {
   front: [number, number][];
   /** Houses behind: [metres from the middle, signed distance from the centre line]. */
   back: [number, number][];
+  /** Where the mapped church stands: [metres from the middle, side]. Omitted: near the middle, wherever it fits. */
+  church?: [number, 1 | -1];
+  /** Farms and houses strung along a country road: built as a village whatever their number. */
+  rural?: boolean;
 }
 
 /** Size and place of one height grid around a real road, in world metres. */
@@ -209,6 +338,10 @@ export interface MapPolygon {
   z: number[];
   /** Water surface, metres above the same datum as the road. Set for a lake. */
   level?: number;
+  /** A tarmac platform the road runs across: flush with the asphalt at its edge, in its colour. */
+  paved?: boolean;
+  /** A car park between stacked levels of road: the height of the road it belongs to. */
+  beside?: number;
 }
 
 /** Meadow and woodland polygons taken from OpenStreetMap, in the road's frame. */
@@ -242,6 +375,14 @@ export interface TrackPlaces {
   banks?: { x: number[]; z: number[]; y: number[]; side: 1 | -1; height: number }[];
   /** Houses placed by hand: metres along the road and the side (+1 right going up). */
   houses?: { s: number; side: 1 | -1 }[];
+  /** Stone cabins, barns and village houses at their real outlines: centre, length along `yaw`, width; `ruin`: only the walls stand. */
+  huts?: { x: number; z: number; l: number; w: number; yaw: number; ruin?: boolean; house?: boolean }[];
+  /** Towns with every house at its outline: height to the eaves and its wings [x, z, length along yaw, width, yaw], the biggest first (chalets.ts). */
+  chalets?: { town: string; houses: { h: number; hotel?: boolean; parts: number[][] }[] }[];
+  /** Where a mapped river goes under the village: each mouth's place, the way the water leaves it (`yaw` turns +z out along the open river) and the river's width. */
+  culverts?: { x: number; z: number; yaw: number; w: number }[];
+  /** The Pasiega cow, a stone statue (Los Machucos' summit), at its mapped place. */
+  cow?: { x: number; z: number; /** The wooden fence round it, a closed line. */ fence?: [number, number][] };
   /** A roadside monument to a rider, at its mapped place. */
   monument?: { x: number; z: number; plate: string };
   /** Present when this road uses mapped ground cover instead of a forest everywhere. */
@@ -270,6 +411,8 @@ export interface TrackDef {
   hairpinCount?: number;
   /** Hairpin signs at their real places: [number, x, z], from the foot up. Overrides the bend finder. */
   hairpinSigns?: [number, number, number][];
+  /** Stretches of concrete instead of asphalt, metres along the lap (the track up Bola del Mundo). */
+  concrete?: { from: number; to: number }[];
   /** Height grids (fine first) in a binary file under src/assets/terrain, loaded when the ride starts. */
   terrain?: { file: string; grids: DemGridInfo[]; cover?: TrackLandCover };
   /** Where the data comes from, for the credits. */
@@ -279,6 +422,8 @@ export interface TrackDef {
    * and back down. Section 2 is then ordinary road, not the way back.
    */
   loop?: boolean;
+  /** Where the way out ends and the turn at the top begins (point index), when it lies past the summit (Passo Fedaia). */
+  turnAt?: number;
 }
 
 /** A built structure on the road. */
@@ -377,6 +522,8 @@ export interface RouteDef {
   track?: TrackDef;
   /** Tunnels, galleries, bridges and toll booths on this road. */
   works?: RoadWork[];
+  /** A real road that narrows to a bike path: from `fromM` metres up the road to its top (and back down). */
+  bikePath?: BikePath;
   /** Streets added on top of the villages the route already has. */
   extraTowns?: TownDef[];
   /** Roads the route meets or passes, drawn only (real routes). Replaces the generated side spurs. */

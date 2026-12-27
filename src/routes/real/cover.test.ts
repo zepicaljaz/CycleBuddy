@@ -16,7 +16,9 @@ interface Track {
 }
 
 const ROADS = [
+  'monte-grappa-semonzo',
   'covadonga-cangas',
+  'furka-oberwald',
   'vrsic-kranjska-gora',
   'alpe-dhuez-bourg-doisans',
   'stelvio-prato',
@@ -31,8 +33,14 @@ const ROADS = [
   'madeleine-la-chambre',
   'tre-cime-misurina',
   'gamoniteiro-pola-de-lena',
+  'loze-brides-les-bains',
+  'bola-del-mundo-navacerrada',
   'zoncolan-ovaro',
+  'fedaia-caprile',
   'mangart-log-pod-mangartom',
+  'bonette-jausiers',
+  'hautacam-ayros-arbouix',
+  'los-machucos-bustablado',
 ];
 
 const TRACKS = import.meta.glob('./tracks/*.json', { eager: true, import: 'default' }) as Record<string, Track>;

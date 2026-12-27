@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import type { Route } from '../routes/route';
+import { ROUTE_DS, type Route } from '../routes/route';
 import { InstancedModel } from './batch';
 import { ESTATE_SPEC, wheelMatrices } from './cars';
 import { motorcycle } from './motorcycle';
 import { organizerCar, organizerWheel, ORGANIZER_PAINT, type OrganizerLivery } from './organizerCar';
 import { placement } from './geometry';
 import type { LaneUser } from './traffic';
-import type { TerrainField } from './terrainField';
+import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 
 const _m = new THREE.Matrix4();
 const _wheels = Array.from({ length: 4 }, () => new THREE.Matrix4());
@@ -112,7 +112,9 @@ export class RaceConvoy {
 
   /** Leaves the placed matrix in `_m`. `dir` is the way the vehicle faces along the road (-1: against the metres). */
   private place(model: InstancedModel, route: Route, field: TerrainField, s: number, lat: number, dir: 1 | -1): void {
-    const p = route.place(s, lat);
+    // On a bike path the car and bikes move in with the asphalt.
+    const half = route.halfWidth(Math.floor(route.wrap(s) / ROUTE_DS) % route.count);
+    const p = route.place(s, (lat * half) / ROAD_HALF_WIDTH);
     // Under a tunnel's roof the ground is the mountain over the bore: ride on the road.
     const roofed = route.work ? field.roofedRoad(p.x, p.z) : NaN;
     const y = roofed === roofed ? p.y : Math.max(p.y, field.heightAt(p.x, p.z));
