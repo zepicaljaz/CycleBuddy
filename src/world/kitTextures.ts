@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ATLAS } from './kitAtlas';
 import { keepShared } from './materials';
 import { bent } from './riderHips';
+import { rigged } from './riderStand';
 
 /*
  * The drawn team kits on the riders. Each kit is one image (src/assets/kits/<team>.webp, baked
@@ -249,8 +250,16 @@ diffuseColor.rgb = kitLayer < ${LEAD_FROM.toFixed(1)} ? texture(kitMap, vec3(vNo
   return keepShared(m);
 }
 
-let mats: { jersey: THREE.Material; shorts: THREE.Material } | null = null;
-/** The kit's surface for the jersey, and one that bends with the thighs. Built once. */
-export function kitMaterials(): { jersey: THREE.Material; shorts: THREE.Material } {
-  return (mats ??= { jersey: cloth(), shorts: bent(cloth()) });
+interface KitMaterials {
+  jersey: THREE.Material;
+  /** Bends with the thighs. */
+  shorts: THREE.Material;
+  /** The jersey of a rider out of the saddle: follows the skeleton in riderStand.ts. */
+  standing: THREE.Material;
+}
+
+let mats: KitMaterials | null = null;
+/** The kit's surfaces. Built once. */
+export function kitMaterials(): KitMaterials {
+  return (mats ??= { jersey: cloth(), shorts: bent(cloth()), standing: rigged(cloth()) });
 }

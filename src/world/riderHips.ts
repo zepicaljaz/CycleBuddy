@@ -270,7 +270,7 @@ export function bent<T extends THREE.Material>(m: T): T {
  * A copy of a shared surface. `clone()` drops `onBeforeCompile`, so a Lambert surface gets its sky
  * light (skyLit, matte's env intensity 1) again; without it the thighs would be darker than the arms.
  */
-function relit(m: THREE.Material): THREE.Material {
+export function relit(m: THREE.Material): THREE.Material {
   return m instanceof THREE.MeshLambertMaterial ? skyLit(m.clone(), 1) : m.clone();
 }
 

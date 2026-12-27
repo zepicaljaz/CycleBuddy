@@ -15,13 +15,13 @@ import { capped, JERSEY_HEM, stationsAt, table, torsoField, torsoRings, torsoSid
  * Bare arm: one tube along a smooth line from inside the sleeve, round the elbow, down the
  * forearm and over the hood to the fingertips, its section going from round to the flat hand.
  *
- * The arms do not move against the body (the hands stay on the hoods), so all of this is
- * built once and drawn with the body. Rider-local frame: +x forward, +y up, +z right. Metres.
+ * On a seated rider the arms do not move against the body (the hands stay on the hoods), so all
+ * of this is built once and drawn with the body. Out of the saddle riderStand.ts bends it. Rider-local frame: +x forward, +y up, +z right. Metres.
  */
 
 export const SHOULDER = v3(0.15, 1.34, 0.18);
-const UPPER_ARM = 0.29;
-const FOREARM = 0.255;
+export const UPPER_ARM = 0.29;
+export const FOREARM = 0.255;
 
 /** Upper arm from 4 cm inside the shoulder joint, so the deltoid bulge is part of the same tube. */
 export const upperArmR = (t: number) => table([0, 0.15, 0.32, 0.55, 0.88, 1], [0.05, 0.057, 0.049, 0.043, 0.037, 0.035], t);
@@ -75,7 +75,7 @@ export function armJoints(side: number): ArmJoints {
 }
 
 /** Fraction along the upper arm (s0 to elbow) of a point, and its distance from that axis. */
-function upperArmAt(j: ArmJoints, x: number, y: number, z: number): { t: number; u: number; r: number; len: number } {
+export function upperArmAt(j: ArmJoints, x: number, y: number, z: number): { t: number; u: number; r: number; len: number } {
   const dx = j.e.x - j.s0.x;
   const dy = j.e.y - j.s0.y;
   const dz = j.e.z - j.s0.z;
@@ -89,7 +89,7 @@ function upperArmAt(j: ArmJoints, x: number, y: number, z: number): { t: number;
 }
 
 /** The sleeve on its own: the upper arm's tube a little wider, domed inside the shoulder, past the hem (the mesh is cut there). */
-function sleeveField(j: ArmJoints, x: number, y: number, z: number): number {
+export function sleeveField(j: ArmJoints, x: number, y: number, z: number): number {
   const { t, u, r, len } = upperArmAt(j, x, y, z);
   const radius = upperArmR(Math.max(0, Math.min(1, t))) * SLEEVE_SCALE;
   if (u < 0) return ellipsoid(r, 0, u, radius, radius, SLEEVE_DOME);

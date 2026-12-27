@@ -30,6 +30,7 @@ import { buildSignCatalog } from '../world/roadSigns';
 import { buildSpectator, SPECTATOR_LOOKS, type SpectatorKind } from '../world/spectators';
 import { preloadPropAssets, propAsset, PROP_MODELS } from '../world/propAssets';
 import { skyLit } from '../world/skyLight';
+import { standScene } from './standScene';
 
 // Dev-only page for looking at models up close: /preview.html?scene=riders
 
@@ -510,6 +511,9 @@ scenes.canyon = () => {
     riders.update(poses, camera.position);
   };
 };
+
+/** Seated and out of the saddle side by side, with buttons for the view and the speed (standScene.ts). */
+scenes.stand = () => standScene({ scene, camera, controls, renderer: graphics.renderer, atmosphere, params, hud });
 
 const name = params.get('scene') ?? 'riders';
 const update = (scenes[name] ?? scenes.riders)();
