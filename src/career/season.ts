@@ -583,7 +583,7 @@ export class Career {
       rider.body.gcRank = rankOf(rider.body.riderId, rider.name);
       rider.body.gcGap = gapOf(rider.body.gcRank);
     }
-    const paint = paintContext(state, race, active);
+    const paint = paintContext(state, race, active, kind === 'tt');
     const dressed = [{ colors: playerKit, sprintPts: 0, komPts: 0, road: playerBody }, ...field.map((r) => ({ colors: r.colors, sprintPts: 0, komPts: 0, road: r.body }))];
     paintKits(dressed, paint);
     if (profile.bike) {
@@ -787,7 +787,7 @@ function starter(rider: Rider, teammate: boolean, national: boolean): RoadStarte
   };
 }
 
-function paintContext(state: CareerState, race: RaceDef, active: ActiveRace): PaintContext {
+function paintContext(state: CareerState, race: RaceDef, active: ActiveRace, timeTrial: boolean): PaintContext {
   const overnight = active.stageIndex > 0 && race.stages.length > 1;
   const jersey = !overnight ? 'none' : race.jerseys === 'pink' || race.jerseys === 'red' ? race.jerseys : 'yellow';
   return {
@@ -798,6 +798,8 @@ function paintContext(state: CareerState, race: RaceDef, active: ActiveRace): Pa
     komBase: overnight ? Object.fromEntries(active.kom.map((row) => [row.riderId, row.value])) : {},
     jersey,
     champions: state.champions,
+    timeTrial,
+    champ: race.champ,
   };
 }
 

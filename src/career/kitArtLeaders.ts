@@ -17,7 +17,7 @@ export interface LeaderArt {
 }
 
 type Ctx = CanvasRenderingContext2D;
-type Mark = (c: Ctx) => void;
+export type Mark = (c: Ctx) => void;
 
 const INK = '#232427';
 const WHITE = '#f3f2ee';
@@ -25,7 +25,7 @@ const WHITE = '#f3f2ee';
 // ---- Marks, drawn about their own centre in cm. ----
 
 /** The jersey maker's mark: a wheel rolling over two slopes. About 6 wide. */
-const maker = (wheel: string, left: string, right: string): Mark => (c) => {
+export const maker = (wheel: string, left: string, right: string): Mark => (c) => {
   shape(c, left, [[-3, 2.4], [-1.5, -0.1], [0.1, 2.4]]);
   shape(c, right, [[0.5, 2.4], [1.7, 0.5], [3, 2.4]]);
   c.strokeStyle = wheel;
@@ -175,7 +175,7 @@ interface Shorts {
   tag?: string;
 }
 
-function shorts(k: KitPens, o: Shorts): void {
+export function shorts(k: KitPens, o: Shorts): void {
   for (const l of k.legs) {
     l.fill(o.cloth).facets(0.09);
     // The dark centre panel between the seam lines.
@@ -190,7 +190,7 @@ function shorts(k: KitPens, o: Shorts): void {
 }
 
 /** Facets, zip with its puller, pockets: what is sewn last. */
-function finish(k: KitPens, collar: string, teeth: string, facets = 0.1): void {
+export function finish(k: KitPens, collar: string, teeth: string, facets = 0.1): void {
   for (const pen of k.body) pen.collar(collar).facets(facets);
   for (const s of k.sleeves) s.facets(facets);
   zip(k, teeth, 'rgba(0,0,0,.3)');
