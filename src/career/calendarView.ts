@@ -192,11 +192,11 @@ function raceBody(career: Career, race: RaceDef): string {
   const stages = `<section><h4>${race.stages.length === 1 ? 'The road' : 'Stages'}</h4>${stageList(race, state.year)}</section>`;
   const close = race.stages.length > 2 ? `<button type="button" class="btn" data-career="race" data-race="${race.id}" data-from="end">Close ${esc(race.name)}</button>` : '';
   if (done) return `${resultHtml(race, state)}${stages}${close}`;
-  if (race.level !== 'pro' || state.active?.raceId === race.id) {
-    const best = favourites(race, state).slice(0, 6).map((rider) => `<span>${kitMini(rider.teamId)}${esc(riderName(rider))}</span>`).join('');
-    return `<section><h4>Favourites</h4><p class="cw-favs">${best}</p></section>${stages}${close}`;
-  }
-  return `${proChoice(career, race)}${stages}${close}`;
+  // The same line on top of every race still to come, whether you ride it or not.
+  const names = favourites(race, state).slice(0, 6).map((rider) => `<span>${kitMini(rider.teamId)}${esc(riderName(rider))}</span>`).join('');
+  const best = `<section><h4>Favourites</h4><p class="cw-favs">${names}</p></section>`;
+  const choice = race.level === 'pro' && state.active?.raceId !== race.id ? proChoice(career, race) : '';
+  return `${best}${choice}${stages}${close}`;
 }
 
 /** Leave a Pro race to the second squad or ride it with them, and who starts. */

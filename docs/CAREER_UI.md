@@ -79,7 +79,8 @@ can read from the saddle; numbers in tabular figures; keep the low-poly look.
   the hardest day, stages, and what a win pays. Your place and the winner once it is held.
 - A click on a row opens the race in place, one at a time, and a second click closes it: the favourites on its
   start list (or the result once it is held), then every stage with its side profile and climbs. No page of its
-  own, so no way back to look for (the owner's wish, 2026-12-27). A Pro race also asks whether you leave it to the
+  own, so no way back to look for (the owner's wish, 2026-12-27). The favourites are on every race still to come,
+  ridden by you or not. A Pro race also asks whether you leave it to the
   second squad or ride it.
 
 ### Standings

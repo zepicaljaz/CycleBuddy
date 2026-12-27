@@ -217,6 +217,7 @@ describe('career screens render', () => {
     const career = new Career();
     career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     career.tab = 'calendar';
+    const ticked = career.state!.entered;
     for (const race of RACES) {
       career.calendarMonth = race.month;
       career.browseRace = race.id;
@@ -225,8 +226,14 @@ describe('career screens render', () => {
       expect((html.match(new RegExp(`data-stage="${race.id}:`, 'g')) ?? []).length, race.id).toBe(race.stages.length);
       expect((html.match(/aria-expanded="true"/g) ?? []).length, race.id).toBe(1);
       expect(html.includes('data-career="pro-ride"'), race.id).toBe(race.level === 'pro');
-      expect(html.includes('Favourites'), race.id).toBe(race.level !== 'pro');
+      // Favourites for every race still to come, ticked or not.
+      for (const entered of [[], [race.id]]) {
+        career.state!.entered = entered;
+        const favs = careerHtml(career, 'Test Rider').match(/<p class="cw-favs">(.*?)<\/p>/)?.[1] ?? '';
+        expect((favs.match(/<span>/g) ?? []).length, `${race.id} ${entered.length}`).toBe(6);
+      }
     }
+    career.state!.entered = ticked;
     career.skipNext();
     career.tab = 'calendar';
     career.calendarMonth = 1;
