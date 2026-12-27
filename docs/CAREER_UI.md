@@ -169,5 +169,3 @@ is in the best-rated tenth of the field; no race comes out in name order.
 ## Still open
 
 - Terrain badges are pill-shaped; make them plain coloured text or a left rule.
-- The season line on the race results has been checked with sample numbers; check it after a
-  real ridden stage before merging.

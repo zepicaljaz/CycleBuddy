@@ -75,6 +75,7 @@ describe('a save from before World Tour only', () => {
     expect(state).toMatchObject({ year: 2027, mustPick: true, bestPoints: 900, nation: 'ITA', flatWkg: 3.2, cyb: {}, done: [], champions: { ...FIRST_CHAMPIONS, euroTt: 'player' } });
     expect(state.palmares).toHaveLength(1);
     expect(career.tab).toBe('pick');
+    expect(career.draftNation).toBe('ITA');
     // 300 and 0.75 of 800: the 800 mark is open, the next is not.
     career.create('atlas', 'ITA', 3.4, 3.8, 4.3);
     expect(state.mustPick).toBe(true);

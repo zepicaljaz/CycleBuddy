@@ -380,6 +380,7 @@ export class Career {
       if (clashed) parsed.entered = resolved;
       const repaired = parsed.active ? repairClassifications(parsed.active) : false;
       this.state = parsed;
+      this.draftNation = parsed.nation;
       if (moved || adopted || clashed || repaired) this.save();
       this.tab = parsed.mustPick ? 'pick' : parsed.seasonOver ? 'transfer' : 'hub';
     } catch {

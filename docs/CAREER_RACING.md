@@ -248,9 +248,10 @@ the wall and made the flat stage's bunch split (1.8 groups at 90% instead of 1.2
 
 Measured on that stage with the player at the bunch's own power (time against the 10th rider, 3 seeds,
 before the first wall to the end of the third): the player gained 25-27 s on the first wall and 48-60 s over
-the three before, and 5-10 s and 1-5 s now. At a constant 2.1 W/kg
-he passed 56 and 67 riders on the first wall in two of three seeds before (5 in the third), and passes none now. This is `a rider holding steady power
-at the foot of a wall` in `raceMeasure.test.ts`, which fails on the old code.
+the three before, and 5-10 s and 1-5 s now.
+With the 2027 riders (154 starters) the gain over the three walls is 4 s at most. `a rider at the bunch's own
+power over three walls` in `raceMeasure.test.ts` holds it, and fails on the old code. It used to count riders
+passed at 2.1 W/kg, but that count depends on how far behind the bunch the rider happens to be.
 
 What is left: the player still gains a few seconds per wall, because a free rider keeps the speed he
 carries into the wall and a rider in a bunch of 140 cannot (the riders ahead are slower). A real rider in
