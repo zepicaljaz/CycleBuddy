@@ -129,15 +129,10 @@ export function adoptCalendar(state: CareerState): boolean {
 }
 
 /**
- * Who holds the four titles when a career starts, until the first October: the riders who stand
- * for the real champions of 2026. Each championship hands its title to the winner.
+ * Rider ids of the four champions when a career starts, until the first October. Empty for now: the
+ * owner names them once the rider list is complete. Each championship hands its title to the winner.
  */
-export const FIRST_CHAMPIONS: Required<Champions> = {
-  worldRoad: 'atlas-r5',
-  worldTt: 'bullion-evrault',
-  euroRoad: 'bullion-evrault',
-  euroTt: 'pearl-rogov',
-};
+export const FIRST_CHAMPIONS: Champions = {};
 const FIRST_YEAR = 2026;
 
 function blank(teamId: string, nation: string, flat: number, hill: number, mountain: number): CareerState {
