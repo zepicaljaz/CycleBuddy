@@ -156,6 +156,13 @@ Top to bottom:
 | Mountain | mountain 46 %, medium 20 %, endurance 16 %, stamina 10 %, time trial 8 % |
 | Time trial | time trial 72 %, flat 16 %, endurance 12 % (mountain TT mixes time trial and mountain) |
 
+A one-day classic over short walls is scored as a punchy hill even when its last metres are flat (Flandres Monument).
+
+Who wins, over 60 simulated seasons with the 2027 riders: Tomaz Pogacnik about nine one-day races a year, with
+75-80 % of the hilly classics and 70 % of the World Championships; Mathis Poelman, Ward van Aerde and Remi Evrault
+about three each, mostly the flat and short-wall ones. Pogacnik sits out the sprint races (`benched` in `squad.ts`).
+In races ridden with you, the live AI is more open: he won 4 of 15 test rides over the hilly classics and the Worlds.
+
 In stage races fatigue lowers the score each day (less for riders with good recovery). A
 small random spread (±1.6 on ratings of about 60–95) is added. Riders who share a bunch time
 keep the order they crossed the line.

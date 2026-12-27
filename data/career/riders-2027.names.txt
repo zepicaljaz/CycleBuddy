@@ -5,7 +5,7 @@
 # P88 sets the level of the best rating; mo me hi fl tt sp en st re set one rating.
 # Everything else is worked out by build-roster.mjs.
 [atlas]
-Tadej Pogačar|Tomaz|Pogacnik|G|P92 me90 hi89 tt89 fl80 sp77 en90 st90 re89
+Tadej Pogačar|Tomaz|Pogacnik|G|P92 me91 hi92 tt89 fl82 sp81 en91 st90 re89
 Isaac del Toro|Ivan|del Tarok|G|P87 me87 hi85 tt80 fl75 sp77 en85 st84 re83
 João Almeida|Jorge|Almera|G|P86 tt83 en86
 Adam Yates|Alfie|Yarrow|C|P84 hi79
@@ -36,7 +36,7 @@ Ivo Oliveira|Igor|Olivares|R|P76 tt77
 Rui Oliveira|Raul|Olivares|L|P75 sp76
 Adrià Pericas|Arnau|Perica|C|P77
 [ivory]
-Mathieu van der Poel|Mathis|Poelman|K|P90 hi90 sp85 fl87 me79 mo72 tt78 en86 st84 re86
+Mathieu van der Poel|Mathis|Poelman|K|P90 hi91 sp86 fl88 me81 mo72 tt78 en86 st84 re86
 Jasper Philipsen|Jens|Delaere|S|P90 fl84 hi78 en80
 Tibor Del Grosso|Timo|Delgrande|K|P80 sp76
 Iván García Cortina|Ignacio|Corterra|K|P78 sp78
@@ -638,7 +638,7 @@ Titouan Fontaine|Theo|Fontenay|S|P73
 Rémi Daumas|Remy|Daumier|C|P74
 Victor Loulergue|Virgile|Loulier|P|P74
 [alpinepost]
-Tom Pidcock|Toby|Pidmar|P|P89 hi89 me87 mo84 sp81 fl79 en84 st83 re84
+Tom Pidcock|Toby|Pidmar|P|P89 hi90 me88 mo84 sp82 fl80 en86 st83 re84
 Giulio Ciccone|Gianluca|Cicorelli|C|P83 hi83
 Mauro Schmid|Manuel|Schmied|P|P83 hi84 tt81
 Quinten Hermans|Quinlan|Hermanns|P|P80 hi81 sp77

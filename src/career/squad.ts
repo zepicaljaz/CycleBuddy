@@ -18,9 +18,15 @@ export function eligibleMates(teamId: string, race: RaceDef): Rider[] {
   return ridersOf(teamId).filter((rider) => (race.level === 'pro' ? rider.proRaces : !benched(rider, race)));
 }
 
+/** From this hills rating a leader for the big tours is a favourite in the classics too, and rides them. */
+const CLASSICS_WINNER = 88;
+
 function benched(rider: Rider, race: RaceDef): boolean {
   if (race.level === 'champ') return false;
-  if (rider.program === 'gc' && rider.attrs.mountain >= 89 && (race.profile === 'classic' || race.profile === 'sprint')) return true;
+  if (rider.program === 'gc' && rider.attrs.mountain >= 89) {
+    if (race.profile === 'sprint') return true;
+    if (race.profile === 'classic' && rider.attrs.hills < CLASSICS_WINNER) return true;
+  }
   if (rider.program === 'sprint' && rider.attrs.mountain < 76 && race.profile === 'gc' && !race.stages.some((stage) => segmentFinish(stage) === 'sprint' && segmentKind(stage) === 'road')) return true;
   return false;
 }
@@ -110,7 +116,6 @@ export function champField(race: RaceDef, nation: string): Slot[] {
   const european = race.champ === 'euro-road' || race.champ === 'euro-tt';
   for (const rider of RIDERS) {
     if (european && OVERSEAS.has(rider.country)) continue;
-    if (benched(rider, race) && rider.attrs.mountain >= 88 && race.profile === 'classic') continue;
     const list = byCountry.get(rider.country) ?? [];
     list.push(rider);
     byCountry.set(rider.country, list);

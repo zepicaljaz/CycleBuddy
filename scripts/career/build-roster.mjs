@@ -1,8 +1,7 @@
 // Builds the 2027 rosters: names and hand-set levels + published facts -> ratings, and a page to read them on.
 //   node scripts/career/build-roster.mjs
 // In:  data/career/riders-2027.names.txt (our names, types, levels), riders-2027.facts.json (team, country, birth year, sources)
-// Out: data/career/riders-2027.json (for the game, later), docs/career/ROSTERS_2027.html (to read)
-// Nothing in the game reads these files yet.
+// Out: data/career/riders-2027.json (the game reads it: src/career/roster.ts), docs/career/ROSTERS_2027.html (to read)
 import fs from 'node:fs';
 import { page } from './roster-page.mjs';
 

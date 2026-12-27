@@ -183,6 +183,24 @@ describe('career season', () => {
     expect(locked.map((slot) => slot.rider.id)).toEqual(pro.map((slot) => slot.rider.id));
   });
 
+  it('starts Pogacnik in the classics, not in the sprint races, and keeps pure tour riders out of both', () => {
+    const starts = (id: string, rider: string) => aiField(raceById(id)!, null, false).some((slot) => slot.rider.id === rider);
+    for (const id of ['flandres', 'ardenne-arrow', 'ardenne-peak', 'autumn', 'last-hill', 'san-mare']) expect(starts(id, 'atlas-tpogacnik'), id).toBe(true);
+    for (const id of ['opening-classic', 'lake-race', 'late-sprint']) expect(starts(id, 'atlas-tpogacnik'), id).toBe(false);
+    expect(starts('ardenne-peak', 'hive-jvinter')).toBe(false);
+  });
+
+  it('wins hilly classics and the world title mostly with Pogacnik, the other one-day races with the classics riders', () => {
+    const winners = (ids: string[]) => ids.flatMap((id) => Array.from({ length: 20 }, (_, i) => simulateRace(raceById(id)!, 2027 + i, 'SLO').overall[0].riderId));
+    const share = (list: string[], ...riders: string[]) => list.filter((id) => riders.includes(id)).length / list.length;
+    const hills = winners(['san-mare', 'ardenne-arrow', 'ardenne-peak', 'last-hill', 'world-road']);
+    expect(share(hills, 'atlas-tpogacnik')).toBeGreaterThan(0.55);
+    expect(share(hills, 'atlas-tpogacnik')).toBeLessThan(0.95);
+    const walls = winners(['flandres', 'autumn', 'ridge-race']);
+    expect(share(walls, 'atlas-tpogacnik')).toBeGreaterThan(0.08);
+    expect(share(walls, 'ivory-mpoelman', 'hive-wvanaerde', 'bullion-revrault', 'alpinepost-tpidmar')).toBeGreaterThan(0.5);
+  });
+
   it('sends only the second squads to the Pro races', () => {
     for (const race of RACES.filter((item) => item.level === 'pro')) {
       expect(aiField(race, null, false).every((slot) => slot.rider.proRaces), race.name).toBe(true);

@@ -55,9 +55,11 @@ export function simulateRace(race: RaceDef, year: number, nation: string): SimRa
     const speed = seg.kind === 'tt' ? (seg.finish === 'mountain' ? 22 : 48) : seg.finish === 'mountain' ? 30 : seg.finish === 'hill' ? 36 : 44;
     const base = (km / speed) * 3600;
     const gapScale = seg.kind === 'tt' ? 2.2 : seg.finish === 'sprint' ? 0.14 : seg.finish === 'hill' ? 1.15 : 3.1;
+    // A classic over short walls is decided on them, also when the last metres are flat.
+    const finish = race.profile === 'classic' && race.stages.length === 1 && punchy && seg.finish === 'sprint' ? 'hill' : seg.finish;
     const scored = slots.map((slot) => {
       const tired = fatigue.get(slot.rider.id) ?? 0;
-      const raw = quality(slot.rider, seg.finish, seg.kind, punchy) * (1 - tired) + (rng() - 0.5) * 3.2;
+      const raw = quality(slot.rider, finish, seg.kind, punchy) * (1 - tired) + (rng() - 0.5) * 3.2;
       return { rider: slot.rider, raw };
     }).sort((a, b) => b.raw - a.raw);
     const best = scored[0]?.raw ?? 1;

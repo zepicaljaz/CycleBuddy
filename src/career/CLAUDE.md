@@ -7,7 +7,7 @@ World Tour only since 2026-12-27: 22 teams with their 2027 riders. The season: c
 - `types.ts`: `CareerState` (saved, `version: 1`), race levels (`world`, `pro`, championships) and profiles.
 - `calendar.ts`: `RACES` (every race and its stages), stage km, terrain bands, `stageWindow`, `punchyStage`, race days and clashes. `stageRoute(world)` builds a stage's road (a real loop or a generated world); `ensureCareerRoads()` fetches the real loops the calendar rides, `careerRoadsReady()` says they are in.
 - `teams.ts`: the 22 teams and `TEAM_LEVELS` (points that open them: 0, 800, 1800, 3000). `roster.ts`: `RIDERS`, read from `data/career/riders-2027.json` (built by `scripts/career/build-roster.mjs` from the names and facts beside it: edit those, never the result), team averages of the three best (`teamSkill`) and stars. `proRaces` marks a team's bottom twelve.
-- `squad.ts`: who starts a race: all 22 teams (eight riders, seven of the bottom twelve in a Pro race), `aiField`, `champField`, the player's teammates.
+- `squad.ts`: who starts a race: all 22 teams (eight riders, seven of the bottom twelve in a Pro race), `aiField`, `champField`, the player's teammates. A leader for the big tours (mountain 89 and up) sits out the sprint races, and the classics too unless his hills rating is 88 or more: Pogacnik rides them (the owner's wish, 2026-12-27).
 - `simulate.ts`: races the player does not ride, scored from ratings (seeded by year + race id).
 - `classify.ts`: points tables (`FINISH_POINTS`, `cybPoints`; a Pro race pays 0.45). One points total, no second ranking.
 - `progress.ts`: read-only numbers for the screens (points meter, season marks, the day in the season, the transfer window, standings, wins). Never changes state.
