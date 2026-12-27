@@ -7,7 +7,7 @@ import { riderById, riderName, type Rider } from './roster';
 import { aiField, champField, fieldFromList, squadFor, startMateCount } from './squad';
 import { simulateRace, type SimRace, type SimRow } from './simulate';
 import { teamById, teamKit } from './teams';
-import type { ActiveRace, CareerState, ClassRow, Division, PalmaresEntry, ResultSheet, SavedRace } from './types';
+import type { ActiveRace, CareerState, Champions, ClassRow, Division, PalmaresEntry, ResultSheet, SavedRace } from './types';
 import type { Climb, Route } from '../routes/route';
 import type { RiderColors } from '../world/riders';
 
@@ -128,11 +128,23 @@ export function adoptCalendar(state: CareerState): boolean {
   return changed;
 }
 
+/**
+ * Who holds the four titles when a career starts, until the first October: the riders who stand
+ * for the real champions of 2026. Each championship hands its title to the winner.
+ */
+export const FIRST_CHAMPIONS: Required<Champions> = {
+  worldRoad: 'atlas-r5',
+  worldTt: 'bullion-evrault',
+  euroRoad: 'bullion-evrault',
+  euroTt: 'pearl-rogov',
+};
+const FIRST_YEAR = 2026;
+
 function blank(teamId: string, nation: string, flat: number, hill: number, mountain: number): CareerState {
   const entered = racesFor(teamId);
   return {
     version: 1,
-    year: 2026,
+    year: FIRST_YEAR,
     age: 24,
     nation,
     teamId,
@@ -155,7 +167,7 @@ function blank(teamId: string, nation: string, flat: number, hill: number, mount
     teamPoints: {},
     palmares: [],
     stageNotes: [],
-    champions: {},
+    champions: { ...FIRST_CHAMPIONS },
     offers: null,
   };
 }
@@ -323,7 +335,8 @@ export class Career {
       const parsed = JSON.parse(raw) as CareerState;
       if (parsed?.version !== 1 || !parsed.teamId || !teamById(parsed.teamId)) return;
       parsed.history = parsed.history ?? [];
-      parsed.champions = parsed.champions ?? {};
+      // A first season from before the titles had holders: fill in those not raced for yet.
+      parsed.champions = { ...(parsed.year === FIRST_YEAR ? FIRST_CHAMPIONS : {}), ...parsed.champions };
       parsed.cont = parsed.cont ?? {};
       parsed.ttWkg = parsed.ttWkg || 4.6;
       parsed.declined = parsed.declined ?? [];

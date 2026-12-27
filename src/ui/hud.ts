@@ -685,7 +685,7 @@ const JERSEY_PIP: Record<string, { color: string; title: string }> = {
   S: { color: '#128a3e', title: 'Points jersey' },
   M: { color: '#d0121a', title: 'Mountains jersey' },
   W: { color: '#f4f4f4', title: 'Youth jersey' },
-  C: { color: 'linear-gradient(#d8232a 20%, #f3cf2b 20% 40%, #232427 40% 60%, #35a03f 60% 80%, #2a72c8 80%)', title: 'World champion' },
+  C: { color: 'linear-gradient(#35a03f 20%, #f3cf2b 20% 40%, #232427 40% 60%, #d8232a 60% 80%, #2a72c8 80%)', title: 'World champion' },
   E: { color: '#1d57b3', title: 'European champion' },
 };
 

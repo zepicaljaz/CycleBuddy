@@ -20,7 +20,7 @@ const INK = '#232427';
 const WHITE = '#f5f4f1';
 const GREY = '#85878b';
 /** Top to bottom. The owner's order (2026-12-27), not the UCI's: theirs is blue, red, black, yellow, green. */
-const STRIPES = ['#d8232a', '#f3cf2b', INK, '#35a03f', '#2a72c8'];
+const STRIPES = ['#35a03f', '#f3cf2b', INK, '#d8232a', '#2a72c8'];
 
 /** Bands of equal height right round a panel, top to bottom. */
 function stripes(pen: Pen, colors: string[], from: number, to: number): void {

@@ -120,6 +120,15 @@ const STARS: StarSpec[] = [
   { team: 'bullion', first: 'Felix', last: 'Galler', country: 'AUT', age: 27, mass: 66, program: 'hill', base: 73, peak: { medium: 84, hills: 80, mountain: 78, flat: 74 } },
 ];
 
+/**
+ * Riders remade after the rosters are filled. The id, and with it every other rider's name and
+ * ratings, stays: a new line in STARS would shift the random picks of its whole team.
+ */
+const REMADE: (Omit<StarSpec, 'team'> & { id: string })[] = [
+  // Reigning world champion on the road when a career starts (FIRST_CHAMPIONS in season.ts).
+  { id: 'atlas-r5', first: 'Brandon', last: 'McNair', country: 'USA', age: 28, mass: 69, program: 'hill', base: 73, peak: { medium: 84, hills: 82, mountain: 80, tt: 83, flat: 78, endurance: 82, stamina: 80 } },
+];
+
 function starRider(spec: StarSpec): Rider {
   return {
     id: `${spec.team}-${spec.last.toLowerCase().replace(/[^a-z]/g, '')}`,
@@ -317,6 +326,10 @@ function build(): Rider[] {
         star: false,
       });
     }
+  }
+  for (const { id, base, peak, ...rest } of REMADE) {
+    const rider = riders.find((r) => r.id === id);
+    if (rider) Object.assign(rider, rest, { attrs: fill(base, peak), star: true });
   }
   const star = riders.find((r) => r.last === 'Novarik' && r.country === 'SLO');
   if (star) {

@@ -57,7 +57,7 @@ export const LEAD_COLORS: Record<LeadId, [jersey: string, accent: string, shorts
   leadred: ['#dc1f2b', '#f3f2ee', '#232427'],
   leadgreen: ['#22a84f', '#f3f2ee', '#232427'],
   leadpolka: ['#f5f4f1', '#d3222b', '#232427'],
-  champworld: ['#f5f4f1', '#d8232a', '#232427'],
+  champworld: ['#f5f4f1', '#35a03f', '#232427'],
   champeuro: ['#1d57b3', '#f2bd35', '#182140'],
 };
 
