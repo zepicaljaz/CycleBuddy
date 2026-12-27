@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Route } from '../routes/route';
 import { ROUTE_DS, SURFACE_CONCRETE, SURFACE_GRID, SURFACE_GROOVED, SURFACE_UNMARKED, WORK_BRIDGE, WORK_GALLERY, WORK_TUNNEL } from '../routes/route';
 import { withLamp } from './roadWorks';
+import { skyLit } from './skyLight';
 import { MARK_LEFT_BROKEN, MARK_LEFT_OFF, MARK_NO_CENTRE, MARK_RIGHT_BROKEN, MARK_RIGHT_OFF, type RoadOpening } from './roadMarks';
 
 const FULL: [number, number][] = [[0, 1]];
@@ -129,8 +130,12 @@ const PATH_LOOK = 5;
 /** Grooved concrete: one groove this often, metres, taking this share of it. */
 const GROOVE_EVERY = 0.5;
 const GROOVE_SHARE = 0.24;
-/** Where a bike path's grass verge meets the ground, under the asphalt's height. */
+/** Where the ground lies beside a bike path or a narrow lane, under the asphalt's height. */
 const LANE_FOOT = -0.31;
+/** The grass face at a narrow lane's edge: this far out and twice as far down, into the ground. */
+const LANE_BANK = 0.5;
+/** It takes the ground's colour this far out from the asphalt. */
+const LANE_LOOK = 2;
 const grass = new THREE.Color();
 /** How far a gravel shoulder reaching `outer` metres from the centre line falls at its outer edge. */
 const drop = (outer: number) => -0.22 * Math.min(1, Math.max(0, outer - H) / SHOULDER);
@@ -418,7 +423,7 @@ export function roadPoint(route: Route, s: number, lat: number): [number, number
  * The ridden road. `marks` (sideRoads.ts MARK_*, per sample) breaks an edge line across a side
  * road's mouth, and on a roundabout leaves out the centre line and the island side's edge line.
  * `openings` are the stretches where a side road's mouth takes over the shoulder and bank.
- * `hillside` is the hillside's colour at a point: along a bike path it runs right up to the asphalt.
+ * `hillside` is the hillside's colour at a point: along a bike path or a narrow lane it runs right up to the asphalt.
  */
 export function buildRoad(route: Route, marks: Uint8Array | null = null, openings: readonly RoadOpening[] = [], hillside: ((x: number, y: number, z: number) => ArrayLike<number>) | null = null): THREE.Group {
   const group = new THREE.Group();
@@ -433,6 +438,8 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
       ...ROAD_DEPTH,
     }),
   );
+
+  let turfMaterial: THREE.MeshLambertMaterial | null = null;
 
   const cells = roadCells(route);
   const shoulder = shoulderReach(route, cells);
@@ -479,6 +486,8 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
     const end = Math.min(route.count, start + samplesPerPiece);
     const pos: number[] = [];
     const col: number[] = [];
+    /** The grass faces beside a lane: a mesh of their own, in the ground's kind of material. */
+    const turf = { pos: [] as number[], col: [] as number[], normal: [] as number[] };
     const ox = route.x[start];
     const oz = route.z[start];
     const quad = (
@@ -556,8 +565,9 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
           if (u1 - u0 > 1e-4) quad(lerp(p, r, u0), lerp(q, t, u0), lerp(p, r, u1), lerp(q, t, u1), c);
         }
       };
-      const narrow = path || (!!route.lane && Math.min(route.lane[i0], route.lane[j0]) < H - 0.01);
-      /** Along a narrow lane: the gravel shoulder. Along a bike path: a hand's breadth of gravel, then the hillside's own ground out to `o0`, `o1`. */
+      // A road with narrow stretches (`SceneryDef.lane`) has no gravel anywhere, its full-width ends included.
+      const narrow = path || !!route.lane;
+      /** Along a road with narrow lanes: grass from the asphalt's edge. Along a bike path: a hand's breadth of gravel, then the hillside's own ground out to `o0`, `o1`. */
       const laneVerge = (side: number, o0: number, o1: number) => {
         const edge = (idx: number, out: number, dy: number) => {
           const [rx, rz] = rightVector(route, idx);
@@ -581,24 +591,27 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
           return hillside?.((p[0] + q[0]) / 2 + ox, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + oz);
         };
         if (deck) {
-          strip(in0, in1, 0, mid0, mid1, -0.03, -0.03, C.verge);
-          strip(mid0, mid1, -0.03, o0, o1, -0.03, -0.03, C.verge);
+          // A lane's bridge is asphalt from parapet to parapet.
+          strip(in0, in1, 0, mid0, mid1, -0.03, -0.03, path ? C.verge : C.asphalt);
+          strip(mid0, mid1, -0.03, o0, o1, -0.03, -0.03, path ? C.verge : C.asphalt);
           return;
         }
         if (!path) {
-          // A lane has the gravel shoulder of any other road, starting at its own edge. The ground
-          // beyond is the terrain itself: a strip drawn there read as a flat green board.
-          const g0 = Math.min(o0, in0 + SHOULDER);
-          const g1 = Math.min(o1, in1 + SHOULDER);
-          const y0 = drop(H + g0 - in0);
-          const y1 = drop(H + g1 - in1);
-          const face = (a0: number, a1: number, ya0: number, ya1: number, b0: number, b1: number, yb0: number, yb1: number, c: THREE.Color) => {
-            const p = edge(i, a0, ya0), q = edge(i, b0, yb0), r = edge(j, a1, ya1), t = edge(j, b1, yb1);
-            if (side > 0) quad(p, q, r, t, c);
-            else quad(q, p, t, r, c);
-          };
-          face(in0, in1, 0, 0, g0, g1, y0, y1, C.verge);
-          face(g0, g1, y0, y1, g0 + SKIRT_OUT, g1 + SKIRT_OUT, y0 - SKIRT_DOWN, y1 - SKIRT_DOWN, C.skirt);
+          // A lane is asphalt and then grass, with nothing between. The ground lies a little under
+          // the road, so a short steep face in the ground's own colour closes the step.
+          const p = edge(i, in0 + LANE_LOOK, LANE_FOOT), q = edge(j, in1 + LANE_LOOK, LANE_FOOT);
+          const own = hillside?.((p[0] + q[0]) / 2 + ox, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + oz);
+          const tone = own ? grass.setRGB(own[0], own[1], own[2]) : C.skirt;
+          const a = edge(i, in0, 0), b = edge(i, in0 + LANE_BANK, -2 * LANE_BANK), c = edge(j, in1, 0), d = edge(j, in1 + LANE_BANK, -2 * LANE_BANK);
+          turf.pos.push(...(side > 0 ? [a, b, c, b, d, c] : [b, a, d, a, c, d]).flat());
+          // Lit like the ground it belongs to, level across and as steep as the road, not as a bank of its own.
+          const [ax, ay, az] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+          const flat2 = ax * ax + az * az;
+          const long = Math.hypot(ax * ay, flat2, az * ay) || 1;
+          for (let k = 0; k < 6; k++) {
+            turf.normal.push((-ax * ay) / long, flat2 / long, (-az * ay) / long);
+            turf.col.push(tone.r * shade, tone.g * shade, tone.b * shade);
+          }
           return;
         }
         strip(in0, in1, 0, mid0, mid1, -0.03, -0.03, C.verge);
@@ -735,6 +748,19 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
     mesh.position.set(ox, 0, oz);
     mesh.receiveShadow = true;
     group.add(mesh);
+    if (turf.pos.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(turf.pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(turf.col, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(turf.normal, 3));
+      g.computeBoundingSphere();
+      turfMaterial ??= skyLit(new THREE.MeshLambertMaterial({ vertexColors: true }));
+      const bank = new THREE.Mesh(g, turfMaterial);
+      bank.name = 'lane-bank';
+      bank.position.set(ox, 0, oz);
+      bank.receiveShadow = true;
+      group.add(bank);
+    }
   }
   return group;
 }
