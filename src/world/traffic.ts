@@ -227,7 +227,7 @@ export class Traffic {
     this.group.name = 'traffic';
   }
 
-  /** Hill-climb races keep the road clear. */
+  /** Free ride and races keep the road clear. */
   setEnabled(on: boolean): void {
     this.enabled = on;
     this.group.visible = on;
