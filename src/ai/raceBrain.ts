@@ -162,7 +162,7 @@ const descentCache = new Map<string, number>();
  * Multiple of the slider this rider can hold for as long as they like, from their rating on this
  * slope against the best rating in today's field. The best rider holds about 9% over the slider,
  * a rider 11 points behind holds the slider exactly, 22 points behind about 9% under. Measured
- * against today's field because the slider is the bunch's tempo in every division. Day form moves it a little.
+ * against today's field because the slider is the bunch's tempo in every race. Day form moves it a little.
  */
 export function criticalRatio(rating: number, peer: number, form = 1): number {
   return clamp(1.09 + (rating - peer) / 120, 0.9, 1.12) + (form - 1) * 0.5;

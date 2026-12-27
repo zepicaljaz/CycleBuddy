@@ -1,29 +1,24 @@
 /**
- * /career: how a Career season works, told with the game's own numbers. The divisions and their
- * teams (career/teams.ts), the calendar (career/calendar.ts), the bunch pace and team orders set
- * before a race, and the points that bring contract offers (career/classify.ts).
+ * /career: how a Career season works, told with the game's own numbers. The World Tour teams and the
+ * points that open them (career/teams.ts), the calendar (career/calendar.ts), the bunch pace and team
+ * orders set before a race, and what a result pays (career/classify.ts).
  *
  * Loaded only on /career (home.ts, startSite): the calendar pulls in the route builder, which the
  * other pages don't need. The page writes no team names; the kits show the teams.
  */
-import { canEnter, MONTHS, raceKm, RACES, type RaceDef } from '../career/calendar';
-import { CONT_OFFER_WEIGHT, cybPoints, offerPoints, PRO_OFFER, WORLD_OFFER, WORLD_OFFER_SECOND } from '../career/classify';
+import { MONTHS, raceKm, RACES, type RaceDef } from '../career/calendar';
+import { cybPoints } from '../career/classify';
 import { teamPicture } from '../career/kitPictures';
+import { ridersOf } from '../career/roster';
 import { TEAM_ORDERS } from '../career/teamOrders';
-import { DIVISION_LABEL, FOCUS_LABEL, ROSTER_SIZE, TEAMS, teamsIn, type TeamDef } from '../career/teams';
-import type { CareerState, Division, Focus, RaceLevel, RaceProfile } from '../career/types';
+import { FOCUS_LABEL, TEAM_LEVELS, teamById, TEAMS, type TeamDef, type TeamLevel } from '../career/teams';
+import type { CareerState, Focus, RaceLevel, RaceProfile } from '../career/types';
 import { FREE_CAREER_MONTHS } from './offer';
 import { escapeHtml as esc, fmtInt } from './roadsView';
 
-const LADDER: Division[] = ['continental', 'pro', 'world'];
-
-const DIVISION_TEXT: Record<Division, string> = {
-  continental: 'Every career starts here. Continental and Pro races, one-day races and short stage races, and the championships in October.',
-  pro: `A Pro offer comes at ${PRO_OFFER} contract points. Pro teams can start every race on the calendar, World Tour races included.`,
-  world: `From ${fmtInt(WORLD_OFFER)} points. The grand tours, the monuments and the strongest riders there are. Continental races are behind you.`,
-};
-
-const LEVEL_LABEL: Record<RaceLevel, string> = { world: 'World Tour', pro: 'Pro', continental: 'Continental', champ: 'Championship' };
+const NUMBER = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+const LEVEL_NAME = ['Open now', 'Level two', 'Level three', 'The best three'];
+const LEVEL_LABEL: Record<RaceLevel, string> = { world: 'World Tour', pro: 'Pro', champ: 'Championship' };
 const PROFILE_LABEL: Record<RaceProfile, string> = { sprint: 'Flat', hilly: 'Hilly', classic: 'Classic', gc: 'Mountains', tt: 'Time trial' };
 const JERSEY_LABEL: Record<string, string> = { yellow: 'Leader in yellow', pink: 'Leader in pink', red: 'Leader in red' };
 
@@ -36,65 +31,54 @@ function sample(level: RaceLevel, stages = 1, champ?: RaceDef['champ']): RaceDef
   return { id: 'sample', name: '', month: 1, day: 1, level, profile: 'hilly', jerseys: 'none', champ, stages: Array.from({ length: stages }, () => ({ segment: '', name: '' })) };
 }
 
-interface ResultKind { id: string; label: string; book: 'cyb' | 'cont'; points: number; start: number; note?: string }
+interface ResultKind { id: string; label: string; points: number; start: number }
 
-/** Results for the contract sum. Pro and Continental races feed the Continental ranking (progress.ts, bookFor). */
+/** Results for the points sum. Every race pays into the same total. */
 const RESULTS: ResultKind[] = [
-  { id: 'cont-day', label: 'Continental one-day win', book: 'cont', points: cybPoints(sample('continental'), 'overall', 1), start: 2 },
-  { id: 'cont-gc', label: 'Continental stage race, overall win', book: 'cont', points: cybPoints(sample('continental', 4), 'overall', 1), start: 0 },
-  { id: 'pro-day', label: 'Pro one-day win', book: 'cont', points: cybPoints(sample('pro'), 'overall', 1), start: 3 },
-  { id: 'pro-gc', label: 'Pro stage race, overall win', book: 'cont', points: cybPoints(sample('pro', 5), 'overall', 1), start: 0 },
-  { id: 'wt-day', label: 'World Tour one-day win', book: 'cyb', points: cybPoints(sample('world'), 'overall', 1), start: 0, note: 'Pro and World Tour teams' },
-  { id: 'wt-ten', label: 'World Tour one-day, 10th', book: 'cyb', points: cybPoints(sample('world'), 'overall', 10), start: 0, note: 'Pro and World Tour teams' },
-  { id: 'gt-stage', label: 'Grand tour stage win', book: 'cyb', points: cybPoints(sample('world', 21), 'stage', 1), start: 0, note: 'Pro and World Tour teams' },
-  { id: 'worlds', label: 'World road race title', book: 'cyb', points: cybPoints(sample('champ', 1, 'world-road'), 'overall', 1), start: 0 },
+  { id: 'pro-day', label: 'Pro one-day win', points: cybPoints(sample('pro'), 'overall', 1), start: 1 },
+  { id: 'pro-gc', label: 'Pro stage race, overall win', points: cybPoints(sample('pro', 5), 'overall', 1), start: 0 },
+  { id: 'wt-day', label: 'World Tour one-day win', points: cybPoints(sample('world'), 'overall', 1), start: 2 },
+  { id: 'wt-ten', label: 'World Tour one-day, 10th', points: cybPoints(sample('world'), 'overall', 10), start: 5 },
+  { id: 'gt-stage', label: 'Grand tour stage win', points: cybPoints(sample('world', 21), 'stage', 1), start: 1 },
+  { id: 'gt-gc', label: 'Grand tour, overall win', points: cybPoints(sample('world', 21), 'overall', 1), start: 0 },
+  { id: 'worlds', label: 'World road race title', points: cybPoints(sample('champ', 1, 'world-road'), 'overall', 1), start: 0 },
 ];
 
-/** A team's jersey: the game's own picture where the kit is drawn (World Tour), else body in its colour, a band in the accent, shorts below. */
-function kit(team: TeamDef): string {
-  const picture = teamPicture(team.id);
-  if (picture) return `<img class="cr-kit drawn" src="${esc(picture)}" alt="" width="66" height="88" loading="lazy">`;
-  const { jersey, accent, shorts } = team.kit;
-  return `<svg class="cr-kit" viewBox="0 0 40 44" aria-hidden="true">
-    <path d="M13 3 L5 7 L1 17 L8 20 L10 15 L10 31 L30 31 L30 15 L32 20 L39 17 L35 7 L27 3 Q20 8 13 3 Z" fill="${esc(jersey)}"/>
-    <path d="M10 18 L30 18 L30 23 L10 23 Z" fill="${esc(accent)}"/>
-    <path d="M10 31 L30 31 L31 41 L22 41 L20 36 L18 41 L9 41 Z" fill="${esc(shorts)}"/>
-  </svg>`;
-}
+/** A team's jersey: the game's own picture. */
+const kit = (team: TeamDef): string => `<img class="cr-kit drawn" src="${esc(teamPicture(team.id) ?? '')}" alt="" width="66" height="88" loading="lazy">`;
 
-function divisions(): string {
-  const panel = (division: Division, i: number) => {
-    const teams = teamsIn(division);
+function levels(): string {
+  const panel = (level: TeamLevel, i: number) => {
+    const teams = level.teams.map((id) => teamById(id)!);
     const focus = (Object.keys(FOCUS_LABEL) as Focus[])
       .map((f) => [f, teams.filter((t) => t.focus === f).length] as const)
       .filter(([, n]) => n > 0)
       .map(([f, n]) => `${n} ${FOCUS_LABEL[f].toLowerCase()}`)
       .join(' · ');
-    const open = RACES.filter((race) => canEnter(race.level, division)).length;
-    return `<div class="cr-div-panel" id="div-${division}" role="tabpanel" aria-labelledby="div-tab-${division}"${i === 0 ? '' : ' hidden'}>
+    const riders = teams.reduce((sum, team) => sum + ridersOf(team.id).length, 0);
+    return `<div class="cr-div-panel" id="level-${level.need}" role="tabpanel" aria-labelledby="level-tab-${level.need}"${i === 0 ? '' : ' hidden'}>
       <dl class="cr-figures">
         <div><dt>${teams.length}</dt><dd>teams</dd></div>
-        <div><dt>${ROSTER_SIZE[division]}</dt><dd>riders a team</dd></div>
-        <div><dt>${open}<small> of ${RACES.length}</small></dt><dd>races open</dd></div>
+        <div><dt>${riders}</dt><dd>riders</dd></div>
       </dl>
-      <p>${esc(DIVISION_TEXT[division])}</p>
+      <p>${esc(level.text)}${level.need ? ' They stay open in every later season.' : ''}</p>
       <p class="cr-kits-head">Their kits <span>${esc(focus)}</span></p>
       <div class="cr-kits">${teams.map(kit).join('')}</div>
     </div>`;
   };
   return `
-    <section class="site-section" id="divisions">
+    <section class="site-section" id="teams">
       <div class="site-wrap">
         <p class="eyebrow reveal">Step 1 · Pick a team</p>
-        <h2 class="reveal">Three divisions, ${TEAMS.length} teams</h2>
-        <p class="section-lead reveal">You lead a Continental team in your first season. Every team has its own riders, with their own strengths, and its own kit. Pick a division to see it.</p>
+        <h2 class="reveal">${TEAMS.length} World Tour teams</h2>
+        <p class="section-lead reveal">You are in the World Tour from the first race. ${NUMBER[TEAM_LEVELS[0].teams.length]} teams are open to a new leader, and your points in a season open the stronger ones. Every team has its own riders, with their own strengths, and its own kit.</p>
         <div class="cr-divisions reveal">
-          <div class="cr-ladder" role="tablist" aria-label="Divisions">
-            ${[...LADDER].reverse().map((d) => `<button type="button" role="tab" id="div-tab-${d}" aria-controls="div-${d}" aria-selected="${d === 'continental'}" data-division="${d}" class="cr-rung cr-rung-${d}">
-              <b>${DIVISION_LABEL[d]}</b><span>${d === 'continental' ? 'Where you start' : d === 'pro' ? `${PRO_OFFER} points` : `${fmtInt(WORLD_OFFER)} points`}</span>
+          <div class="cr-ladder" role="tablist" aria-label="Team levels">
+            ${[...TEAM_LEVELS].reverse().map((level) => `<button type="button" role="tab" id="level-tab-${level.need}" aria-controls="level-${level.need}" aria-selected="${level.need === 0}" data-level-tab="${level.need}" class="cr-rung">
+              <b>${LEVEL_NAME[TEAM_LEVELS.indexOf(level)]}</b><span>${level.need ? `${fmtInt(level.need)} points in a season` : 'Where you start'}</span>
             </button>`).join('')}
           </div>
-          <div class="cr-div-panels">${LADDER.map(panel).join('')}</div>
+          <div class="cr-div-panels">${TEAM_LEVELS.map(panel).join('')}</div>
         </div>
       </div>
     </section>`;
@@ -109,7 +93,6 @@ function raceRow(race: RaceDef): string {
     <span class="cr-race-level"><i class="lvl-${race.level}"></i>${LEVEL_LABEL[race.level]}</span>
     <span>${stages} · ${PROFILE_LABEL[race.profile]}${extra}</span>
     <span class="cr-race-km">${fmtInt(Math.round(raceKm(race)))} km</span>
-    <em class="cr-race-shut">Not your division</em>
   </li>`;
 }
 
@@ -125,21 +108,20 @@ function calendar(): string {
       <p class="cr-month-name">${MONTHS[month]}${month < first + FREE_CAREER_MONTHS ? ' <span>In the free plan</span>' : ''}</p>
       <ol>${races.map(raceRow).join('')}</ol>
     </div>`).join('');
-  const switcher = LADDER.map((d) => `<button type="button" data-division="${d}" aria-pressed="${d === 'continental'}">${DIVISION_LABEL[d]}</button>`).join('');
+  const count = (level: RaceLevel) => RACES.filter((race) => race.level === level).length;
   return `
     <section class="site-section site-section-alt" id="season">
       <div class="site-wrap">
         <p class="eyebrow reveal">Step 2 · Choose your races</p>
-        <h2 class="reveal">${RACES.length} races from February to October</h2>
-        <p class="section-lead reveal">One-day races, week-long tours, three grand tours with their leader’s jerseys, and the European and World championships to close the season. When two races fall on the same day, you choose one. ${MONTHS[first]} and ${MONTHS[first + FREE_CAREER_MONTHS - 1]} are free.</p>
+        <h2 class="reveal">${RACES.length} races from ${MONTHS[first]} to ${MONTHS[months[months.length - 1]]}</h2>
+        <p class="section-lead reveal">One-day races, week-long tours, three grand tours with their leader’s jerseys, and the European and World championships to close the season. When two races fall on the same day, you choose one. Your team’s second squad rides the Pro races, and you can join them. ${MONTHS[first]} to ${MONTHS[first + FREE_CAREER_MONTHS - 1]} is free.</p>
         <div class="cr-season reveal">
           <div class="cr-season-top">
-            <div class="billing cr-switch" role="group" aria-label="Your division">${switcher}</div>
-            <p class="cr-open" id="season-open" aria-live="polite"></p>
+            <p class="cr-open"><b>${count('world')}</b> World Tour races, <b>${count('pro')}</b> Pro races and <b>${count('champ')}</b> championships</p>
           </div>
           <div class="cr-months" role="tablist" aria-label="Months">${tabs}</div>
           <div class="cr-month-lists">${lists}</div>
-          <p class="cr-key"><span><i class="lvl-continental"></i>Continental</span><span><i class="lvl-pro"></i>Pro</span><span><i class="lvl-world"></i>World Tour</span><span><i class="lvl-champ"></i>Championship</span><span><i class="free"></i>In the free plan</span></p>
+          <p class="cr-key"><span><i class="lvl-pro"></i>Pro</span><span><i class="lvl-world"></i>World Tour</span><span><i class="lvl-champ"></i>Championship</span><span><i class="free"></i>In the free plan</span></p>
         </div>
       </div>
     </section>`;
@@ -199,30 +181,33 @@ function raceDay(): string {
     </section>`;
 }
 
+const STEPS = TEAM_LEVELS.filter((level) => level.need > 0);
+const SCALE = STEPS[STEPS.length - 1].need;
+/** Teams open with this many points. */
+const teamsOpen = (points: number): number => TEAM_LEVELS.filter((level) => level.need <= points).reduce((sum, level) => sum + level.teams.length, 0);
+
 function contract(): string {
   const rows = RESULTS.map((r) => `<li class="cr-result">
-      <div><b>${esc(r.label)}</b><span>${r.points} ${r.book === 'cyb' ? 'CYB' : 'Continental'} ranking points${r.note ? ` · ${esc(r.note)}` : ''}</span></div>
+      <div><b>${esc(r.label)}</b><span>${r.points} points</span></div>
       <div class="cr-stepper">
         <button type="button" data-step="${r.id}" data-by="-1" aria-label="One fewer: ${esc(r.label)}">&minus;</button>
         <output data-count-of="${r.id}">${r.start}</output>
         <button type="button" data-step="${r.id}" data-by="1" aria-label="One more: ${esc(r.label)}">+</button>
       </div>
     </li>`).join('');
-  const scale = WORLD_OFFER_SECOND;
-  const mark = (at: number, label: string) => `<span class="cr-mark" style="left:${((at / scale) * 100).toFixed(2)}%"><b>${fmtInt(at)}</b><small>${label}</small></span>`;
+  const marks = STEPS.map((level) => `<span class="cr-mark" style="left:${((level.need / SCALE) * 100).toFixed(2)}%"><b>${fmtInt(level.need)}</b><small>${teamsOpen(level.need) === TEAMS.length ? `All ${TEAMS.length} teams` : `${level.teams.length} more teams`}</small></span>`).join('');
   return `
     <section class="site-section site-section-alt" id="contract">
       <div class="site-wrap">
         <p class="eyebrow reveal">Step 4 · Move up</p>
-        <h2 class="reveal">Results bring contract offers</h2>
-        <p class="section-lead reveal">Every result earns ranking points. World Tour races and the championships count in full, Pro and Continental races at ${Math.round(CONT_OFFER_WEIGHT * 100)} %. Offers come at the end of the season, and your own team always wants you back. Add results to see where a season takes you.</p>
+        <h2 class="reveal">Points open stronger teams</h2>
+        <p class="section-lead reveal">Every result earns points. Pro races pay less than half of what the World Tour pays. Pass a mark in one season and those teams stay open to you. You can change teams from 1 to 14 August or after the season, and your own team always wants you back. Add results to see where a season takes you.</p>
         <div class="cr-contract reveal">
           <ul class="cr-results">${rows}</ul>
           <div class="cr-sum" aria-live="polite">
-            <p class="cr-sum-label">Contract points</p>
+            <p class="cr-sum-label">Points in a season</p>
             <p class="cr-sum-big" id="contract-total">0</p>
-            <p class="cr-sum-how" id="contract-how"></p>
-            <div class="cr-meter"><i id="contract-fill"></i>${mark(PRO_OFFER, 'Pro')}${mark(WORLD_OFFER, 'World Tour')}${mark(WORLD_OFFER_SECOND, 'Two World Tour')}</div>
+            <div class="cr-meter"><i id="contract-fill"></i>${marks}</div>
             <p class="cr-sum-line" id="contract-line"></p>
             <button class="cr-reset" type="button" id="contract-reset">Start again</button>
           </div>
@@ -238,17 +223,16 @@ export function careerMain(): string {
       <div class="site-wrap">
         <p class="eyebrow">Career</p>
         <h1>Race a season as team leader</h1>
-        <p class="lede">Pick a team, choose your races, tell your teammates when to ride, and earn a contract with a bigger team. Every race is on your smart trainer, against a full bunch.</p>
+        <p class="lede">Pick a team, choose your races, tell your teammates when to ride, and earn a place in a stronger team. Every race is on your smart trainer, against a full bunch.</p>
         <dl class="cr-facts">
-          <div><dt>3</dt><dd>divisions</dd></div>
-          <div><dt>${TEAMS.length}</dt><dd>teams</dd></div>
+          <div><dt>${TEAMS.length}</dt><dd>World Tour teams</dd></div>
           <div><dt>${RACES.length}</dt><dd>races a season</dd></div>
           <div><dt>${FREE_CAREER_MONTHS}</dt><dd>months free</dd></div>
         </dl>
         <div class="hero-actions" id="hero-actions"></div>
       </div>
     </section>
-    ${divisions()}
+    ${levels()}
     ${calendar()}
     ${raceDay()}
     ${contract()}
@@ -256,8 +240,8 @@ export function careerMain(): string {
       <div class="site-wrap cta-inner">
         <div>
           <p class="eyebrow">Free to start</p>
-          <h2>${MONTHS[first]} and ${MONTHS[first + FREE_CAREER_MONTHS - 1]} are on us</h2>
-          <p class="section-lead">Create a free account, pick your team and ride the first two months of a season. Premium opens the rest of it, and the seasons after.</p>
+          <h2>${MONTHS[first]} to ${MONTHS[first + FREE_CAREER_MONTHS - 1]} is on us</h2>
+          <p class="section-lead">Create a free account, pick your team and ride the first ${NUMBER[FREE_CAREER_MONTHS].toLowerCase()} months of a season. Premium opens the rest of it, and the seasons after.</p>
         </div>
         <div class="hero-actions" id="cta-actions"></div>
       </div>
@@ -278,24 +262,10 @@ export function bindCareerPage(root: HTMLElement): void {
   const page = root.querySelector('.cr-intro');
   if (!page) return;
 
-  // Divisions and the calendar share one division: picking it in either place sets both.
-  const setDivision = (division: Division) => {
-    selectTab(root, 'data-division', division, (d) => `div-${d}`);
-    for (const b of root.querySelectorAll<HTMLButtonElement>('.cr-switch [data-division]')) b.setAttribute('aria-pressed', String(b.dataset.division === division));
-    let open = 0;
-    for (const row of root.querySelectorAll<HTMLElement>('.cr-race')) {
-      const ok = canEnter(row.dataset.level as RaceLevel, division);
-      row.classList.toggle('shut', !ok);
-      if (ok) open++;
-    }
-    for (const mark of root.querySelectorAll<HTMLElement>('.cr-marks i')) mark.classList.toggle('shut', !canEnter(mark.dataset.level as RaceLevel, division));
-    const note = root.querySelector('#season-open');
-    if (note) note.innerHTML = `<b>${open}</b> of ${RACES.length} races are open to ${division === 'world' ? 'a World Tour' : `a ${DIVISION_LABEL[division]}`} team`;
-  };
   root.addEventListener('click', (event) => {
-    const el = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-division], [data-month], [data-order], [data-step], #contract-reset') : null;
+    const el = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-level-tab], [data-month], [data-order], [data-step], #contract-reset') : null;
     if (!el) return;
-    if (el.dataset.division) setDivision(el.dataset.division as Division);
+    if (el.dataset.levelTab) selectTab(root, 'data-level-tab', el.dataset.levelTab, (need) => `level-${need}`);
     else if (el.dataset.month) selectTab(root, 'data-month', el.dataset.month, (m) => `month-${m}`);
     else if (el.dataset.order) setOrder(el.dataset.order as CareerState['tactic']);
     else if (el.dataset.step) step(el.dataset.step, Number(el.dataset.by));
@@ -346,36 +316,28 @@ export function bindCareerPage(root: HTMLElement): void {
     if (label) label.textContent = span.label;
   };
 
-  // Contract: the sum offers look at, against the marks.
+  // Points: the season's sum, against the marks that open teams.
   const counts: Record<string, number> = Object.fromEntries(RESULTS.map((r) => [r.id, r.start]));
   const step = (id: string, by: number) => {
     counts[id] = Math.max(0, Math.min(30, (counts[id] ?? 0) + by));
     drawContract();
   };
   const drawContract = () => {
-    let cyb = 0;
-    let cont = 0;
+    let total = 0;
     for (const r of RESULTS) {
       const out = root.querySelector(`[data-count-of="${r.id}"]`);
       if (out) out.textContent = String(counts[r.id]);
-      if (r.book === 'cyb') cyb += r.points * counts[r.id];
-      else cont += r.points * counts[r.id];
+      total += r.points * counts[r.id];
     }
-    const total = offerPoints(cyb, cont);
     const set = (id: string, html: string) => { const el = root.querySelector(`#${id}`); if (el) el.innerHTML = html; };
     set('contract-total', fmtInt(total));
-    set('contract-how', `${fmtInt(cyb)} CYB + ${Math.round(CONT_OFFER_WEIGHT * 100)} % of ${fmtInt(cont)} Continental`);
-    set('contract-line', total >= WORLD_OFFER_SECOND
-      ? 'Two World Tour teams want you.'
-      : total >= WORLD_OFFER
-        ? `A World Tour team wants you. <b>${fmtInt(WORLD_OFFER_SECOND - total)}</b> more and a second one joins in.`
-        : total >= PRO_OFFER
-          ? `Pro teams want you. <b>${fmtInt(WORLD_OFFER - total)}</b> more for the World Tour.`
-          : `<b>${fmtInt(PRO_OFFER - total)}</b> more for a Pro offer.`);
+    const next = STEPS.find((level) => level.need > total);
+    set('contract-line', next
+      ? `${teamsOpen(total)} teams are open to you. <b>${fmtInt(next.need - total)}</b> more opens ${next.teams.length} teams.`
+      : `All ${TEAMS.length} teams are open to you.`);
     const fill = root.querySelector<HTMLElement>('#contract-fill');
-    if (fill) fill.style.width = `${Math.min(100, (total / WORLD_OFFER_SECOND) * 100).toFixed(1)}%`;
+    if (fill) fill.style.width = `${Math.min(100, (total / SCALE) * 100).toFixed(1)}%`;
     for (const m of root.querySelectorAll<HTMLElement>('.cr-mark')) m.classList.toggle('passed', total >= Number(m.querySelector('b')?.textContent?.replace(/\D/g, '')));
   };
   drawContract();
-  setDivision('continental');
 }

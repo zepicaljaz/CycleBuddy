@@ -118,7 +118,7 @@ cyclebuddy/
 ├── scripts/real-track/        Offline builder for real roads (OSM + elevation) and their mapped landmarks (landmarks.mjs), town houses (buildings.mjs; Spain's land registry: catastro.mjs, `data/catastro/`; France's BD TOPO outlines: bdtopo.mjs, outlines.mjs, `data/ign/`), tunnels, bridges and toll booths (works.mjs); real loops: build-loop.mjs + loops.mjs (planned height profiles in design/); real routes (list A): routes.mjs configs, roadheight.mjs (national 1-10 m terrain models), sea.mjs (coastline to sea), check-loop.mjs (turn-by-turn check), sideroads.mjs (the OSM roads beside a route, look only), rockfaces.mjs (rock at set places beside a route, as high as the survey's slope), objects.mjs (power lines, railways, wind turbines, vineyards, farmland, hayracks and speed limits beside every real road), route-meta.mjs (region, towns, barrier runs and scenery from the config into a built route without routing it again)
 ├── scripts/blender/           Blender scripts that build the low-poly tree, rock, landmark, desert rock, vineyard, field crop, farm-building, pylon, railway, wind turbine and ski lift models (GLB)
 ├── scripts/kits/bake.mjs      Bakes the drawn team kits, or with `own` the player's jerseys, `leaders` the leaders' jerseys, `champions` the champions', to the images the riders wear (opens a page, needs a Mac's fonts)
-├── scripts/career/            2027 rosters and Career previews: build-roster.mjs (names + facts in `data/career/` to ratings and the roster page), roster-page.mjs, flags.mjs (the flag icons, drawn as SVG), build-previews.mjs + preview/ (the preview page's parts and two small champion's jerseys, drawn from feature/champion-jerseys). The game does not read any of it yet
+├── scripts/career/            2027 rosters: build-roster.mjs (names + facts in `data/career/` to ratings and the roster page), roster-page.mjs. The game reads the result, `data/career/riders-2027.json`
 ├── scripts/smoke.mjs          After a build: checks the production server serves the game
 ├── scripts/track-index.mjs    `npm run track-index`: regenerates the real-road length/climbing index
 ├── scripts/loop-index.mjs     `npm run loop-index`: regenerates the real loops' index (name, landscape, length, climbing)
@@ -145,7 +145,7 @@ cyclebuddy/
 ├── docs/CAREER_UI.md          Career screens: what they do, decisions, what is open
 ├── docs/CAREER_UI_PLAN.md     Career screens: the original audit and redesign plan
 ├── docs/career/ROSTERS_2027.html  Every rider of the 22 teams for 2027 with ratings, to read in a browser (built by scripts/career/build-roster.mjs)
-├── docs/previews/career-world-tour.html  Proposal, not built: Career with World Tour teams only, eight screens to click through (built by scripts/career/build-previews.mjs)
+├── docs/previews/career-world-tour.html  The approved preview of Career with World Tour teams only; the game is built from it (docs/CAREER_UI.md)
 ├── docs/PERFORMANCE.md        Budgets, how to measure, rules for hot paths, log of every perf change
 ├── docs/launch/              Going paid: pricing, Stripe payments, legal pages, admin backend, player data, marketing, hosting (start at its README.md)
 ├── README.md                  This file: what is where
@@ -272,7 +272,7 @@ cyclebuddy/
 
 | Folder | What it does |
 |---|---|
-| `career/` | `season.ts` (career state, classifications), `calendar.ts` (races, stages, terrain bands), `panel.ts` (career screens incl. the season page and the race brief), `kitPictures.ts` (the drawn team kits as pictures, also on the site's Career page), `progress.ts` (contract meter and season strip numbers), `simulate.ts` (races you don't ride), `squad.ts`, `roster.ts`, `teams.ts`, `jerseys.ts`, `kitArt.ts` + `kitArtMore.ts` + `kitPen.ts` (drawn World Tour kits), `kitArtLeaders.ts` (drawn leaders' jerseys), `kitArtChampions.ts` (the world and European champion's), `classify.ts` |
+| `career/` | `season.ts` (career state, classifications), `calendar.ts` (races, stages, terrain bands), `panel.ts` (career screens incl. the season page and the race brief), `calendarView.ts` (the calendar and a race's page), `lists.ts` (jerseys, titles, rider and team tables), `flags.ts` (flags drawn as SVG), `career.css`, `kitPictures.ts` (the drawn team kits as pictures, also on the site's Career page), `progress.ts` (points meter, season marks, transfer window, standings), `simulate.ts` (races you don't ride), `squad.ts`, `roster.ts`, `teams.ts`, `jerseys.ts`, `kitArt.ts` + `kitArtMore.ts` + `kitPen.ts` (drawn World Tour kits), `kitArtLeaders.ts` (drawn leaders' jerseys), `kitArtChampions.ts` (the world and European champion's), `classify.ts` |
 | `training/` | Plans, workouts, FTP test, progress ticks |
 | `analytics/` | The Analytics page, loaded only when opened: `metrics.ts` (load, fitness/fatigue/form, power curve, zones), `model.ts` (ride lists and totals), `view.ts` (the six pages), `charts.ts` (responsive charts), `shape.ts` (ride profile and power bars), `icons.ts` (line icons: ride kinds, units, actions). See `docs/ANALYTICS.md` |
 | `storage/` | IndexedDB with a memory fallback, account ride sync, FIT import/export, backups |

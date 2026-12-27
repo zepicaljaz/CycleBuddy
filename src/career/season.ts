@@ -1,18 +1,19 @@
 import type { RoadBody, RoadFeature, RoadPlan, RoadStarter } from '../ai/road';
-import { canEnter, climbScoresOnStage, formatDate, monthsFor, punchyStage, raceById, raceEnd, RACES, reverseSideName, risesOnCourse, sharesDay, segmentFinish, segmentKind, stageCourse, stageKm, type RaceDef, type RaceStage } from './calendar';
-import { buildOffers, cybPoints, FINISH_POINTS, finishJerseyPoints, offerPoints } from './classify';
-import { seasonSnapshot, seasonUpdate, type SeasonUpdate } from './progress';
+import { climbScoresOnStage, FIRST_YEAR, formatDate, punchyStage, raceById, RACES, reverseSideName, risesOnCourse, sharesDay, segmentFinish, segmentKind, stageCourse, type RaceDef, type RaceStage } from './calendar';
+import FIRST_TITLES from '../../data/career/champions-2027.json';
+import { cybPoints, FINISH_POINTS, finishJerseyPoints } from './classify';
+import { seasonSnapshot, seasonUpdate, teamProgress, transferWindow, WINDOW, type SeasonUpdate } from './progress';
 import { nationColors, paintKits, type PaintContext } from './jerseys';
 import { riderById, riderName, type Rider } from './roster';
 import { aiField, champField, fieldFromList, squadFor, startMateCount } from './squad';
 import { simulateRace, type SimRace, type SimRow } from './simulate';
-import { teamById, teamKit } from './teams';
-import type { ActiveRace, CareerState, Champions, ClassRow, Division, PalmaresEntry, ResultSheet, SavedRace } from './types';
+import { teamById, teamKit, teamNeed } from './teams';
+import type { ActiveRace, CareerState, Champions, ClassRow, ResultSheet, SavedRace } from './types';
 import type { Climb, Route } from '../routes/route';
 import type { RiderColors } from '../world/riders';
 
 const KEY = 'cyclebuddy-career';
-export type CareerTab = 'pick' | 'hub' | 'calendar' | 'rankings' | 'record' | 'team' | 'riders' | 'field' | 'brief' | 'offers';
+export type CareerTab = 'pick' | 'hub' | 'calendar' | 'rankings' | 'record' | 'team' | 'teams' | 'race' | 'brief' | 'transfer';
 export type CrowdLevel = 'quiet' | 'normal' | 'busy' | 'grand';
 
 export interface RaceClassifications {
@@ -70,16 +71,9 @@ function resolveClashes(ids: string[], year: number): string[] {
   return kept.map((race) => race.id);
 }
 
-function racesFor(teamId: string): string[] {
-  const team = teamById(teamId);
-  if (!team) return [];
-  const chosen: RaceDef[] = [];
-  for (const race of RACES) {
-    if (!canEnter(race.level, team.division)) continue;
-    if (chosen.some((other) => sharesDay(race, other))) continue;
-    chosen.push(race);
-  }
-  return chosen.map((race) => race.id);
+/** The races ticked for a new season: the World Tour and the championships. Pro races are left to the second squad. */
+function seasonRaces(): string[] {
+  return RACES.filter((race) => race.level !== 'pro').map((race) => race.id);
 }
 
 function sheetOf(rows: { riderId: string; name: string; teamId: string; value: number }[], points = false): ResultSheet[] {
@@ -95,13 +89,6 @@ function podiumOf(rows: { riderId: string; name: string; teamId: string }[]): { 
   }));
 }
 
-/** Races that already existed when calendars were first saved. An unticked one of these stays unticked. */
-const PRIOR_RACES = [
-  'lowland-trophy', 'riviera-tour', 'san-mare', 'valley-cup', 'italia-week', 'flandres', 'ardenne-arrow', 'ardenne-peak',
-  'regional-tour', 'basque-week', 'hill-cup', 'italy-tour', 'alpine-week', 'continental-alps', 'mountain-week', 'france-tour',
-  'highland-tour', 'northern-tour', 'plateau', 'spanish-tour', 'maple', 'harvest', 'autumn', 'euro-tt', 'euro-road', 'world-tt', 'world-road',
-];
-
 /** Tick races added since this career was saved, without turning races the player switched off back on. */
 export function adoptCalendar(state: CareerState): boolean {
   const known = new Set(RACES.map((race) => race.id));
@@ -109,7 +96,7 @@ export function adoptCalendar(state: CareerState): boolean {
   let changed = entered.length !== state.entered.length;
   state.entered = entered;
   if (!state.seenRaces) {
-    state.seenRaces = [...new Set([...PRIOR_RACES, ...state.entered, ...state.done, ...state.skipped])];
+    state.seenRaces = [...new Set([...state.entered, ...state.done, ...state.skipped])];
     changed = true;
   }
   const declined = new Set(state.declined ?? []);
@@ -119,7 +106,7 @@ export function adoptCalendar(state: CareerState): boolean {
     changed = true;
   }
   const seen = new Set(state.seenRaces);
-  const unseen = racesFor(state.teamId).filter((id) => !seen.has(id) && !declined.has(id) && !state.done.includes(id) && !state.skipped.includes(id));
+  const unseen = seasonRaces().filter((id) => !seen.has(id) && !declined.has(id) && !state.done.includes(id) && !state.skipped.includes(id));
   if (unseen.length) {
     state.entered = [...new Set([...state.entered, ...unseen])];
     state.seenRaces = [...state.seenRaces, ...unseen];
@@ -128,15 +115,61 @@ export function adoptCalendar(state: CareerState): boolean {
   return changed;
 }
 
+/** Rider ids of the four champions of 2026, named by the owner. Each October championship hands its title to the winner. */
+export const FIRST_CHAMPIONS: Champions = FIRST_TITLES;
+
+/** Marks a career made for, or moved to, the World Tour only teams and riders of 2027. */
+const EDITION = 2027;
+
 /**
- * Rider ids of the four champions when a career starts, until the first October. Empty for now: the
- * owner names them once the rider list is complete. Each championship hands its title to the winner.
+ * Moves a career from before the World Tour only Career into a new season. Its races were partly
+ * dropped and its riders replaced, so the season under way ends there. The results, the wins and
+ * the podiums stay on the record, and the season's points still open teams.
  */
-export const FIRST_CHAMPIONS: Champions = {};
-const FIRST_YEAR = 2026;
+export function adoptWorldTour(state: CareerState): boolean {
+  if (state.edition === EDITION) return false;
+  const old = state as CareerState & { cont?: Record<string, number>; offers?: unknown };
+  const mine = Object.entries(state.champions ?? {}).filter(([, id]) => id === 'player');
+  // Contract points, as the old Career counted them.
+  state.bestPoints = Math.round((old.cyb?.player ?? 0) + 0.75 * (old.cont?.player ?? 0));
+  delete old.cont;
+  delete old.offers;
+  if (!teamById(state.teamId)) {
+    state.teamId = START_TEAM;
+    state.mustPick = true;
+  }
+  startSeason(state, Math.max(FIRST_YEAR, state.year + 1));
+  state.champions = { ...FIRST_CHAMPIONS, ...Object.fromEntries(mine) };
+  state.edition = EDITION;
+  return true;
+}
+
+/** Keeps the results of the season and opens the calendar of the next one. */
+function startSeason(state: CareerState, year: number): void {
+  const entered = seasonRaces();
+  state.history = [...(state.history ?? []), ...state.races.map((race) => ({ ...race, time: undefined, sprint: undefined, mountains: undefined }))];
+  state.age += year - state.year;
+  state.year = year;
+  state.entered = entered;
+  state.seenRaces = [...entered];
+  state.declined = [];
+  state.enteredSeeded = true;
+  state.done = [];
+  state.skipped = [];
+  state.active = null;
+  state.races = [];
+  state.cyb = {};
+  state.wins = {};
+  state.stageWins = {};
+  state.teamPoints = {};
+  state.seasonOver = false;
+}
+
+/** The team marked first on the team list of a new career. */
+const START_TEAM = 'lottosun';
 
 function blank(teamId: string, nation: string, flat: number, hill: number, mountain: number): CareerState {
-  const entered = racesFor(teamId);
+  const entered = seasonRaces();
   return {
     version: 1,
     year: FIRST_YEAR,
@@ -157,13 +190,13 @@ function blank(teamId: string, nation: string, flat: number, hill: number, mount
     races: [],
     history: [],
     cyb: {},
-    cont: {},
     wins: {},
+    stageWins: {},
     teamPoints: {},
     palmares: [],
     stageNotes: [],
     champions: { ...FIRST_CHAMPIONS },
-    offers: null,
+    edition: EDITION,
   };
 }
 
@@ -305,22 +338,24 @@ export function stagePrimes(stage: RaceStage, oneDay = false): StagePrime[] {
 export class Career {
   state: CareerState | null = null;
   tab: CareerTab = 'pick';
-  draftTeam = 'slorising';
+  /** The team marked on Choose a team, and on Transfers (null there: the first team you can join). */
+  draftTeam = START_TEAM;
+  transferTeam: string | null = null;
   draftNation = 'SLO';
   draftFlat = 3.4;
   draftHill = 3.8;
   draftMountain = 4.3;
   /** Month shown on the calendar. Kept in memory so the page stays on the month you opened. */
   calendarMonth: number | null = null;
-  /** Calendar shows only your races: ticked, ridden, skipped and the one in progress. */
-  calendarMine = false;
+  /** Race opened from the calendar or the season page, and whether you ride it (a Pro race). */
+  browseRace: string | null = null;
+  proRide = false;
   /** Team opened from All teams. Null is the list of teams. */
   browseTeam: string | null = null;
-  riderSort: { key: string; dir: 1 | -1 } = { key: 'name', dir: 1 };
-  /** Standings page: the points tables, or the classifications of races already held. */
-  rankSheet: 'rankings' | 'results' = 'rankings';
-  /** Ranking shown on Standings. Null is the one your division scores in. */
-  rankTable: 'cont' | 'cyb' | 'wins' | 'cyb-teams' | 'cont-teams' | null = null;
+  /** Column a team's riders are sorted by, best first. Empty is the team's own order. */
+  riderSort = '';
+  /** List shown on Standings. */
+  rankTable: 'riders' | 'teams' | 'wins' = 'riders';
 
   load(): void {
     if (typeof localStorage === 'undefined') return;
@@ -328,30 +363,25 @@ export class Career {
       const raw = localStorage.getItem(KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw) as CareerState;
-      if (parsed?.version !== 1 || !parsed.teamId || !teamById(parsed.teamId)) return;
+      if (parsed?.version !== 1 || !parsed.teamId) return;
       parsed.history = parsed.history ?? [];
-      // A first season from before the titles had holders: fill in those not raced for yet.
-      parsed.champions = { ...(parsed.year === FIRST_YEAR ? FIRST_CHAMPIONS : {}), ...parsed.champions };
-      parsed.cont = parsed.cont ?? {};
       parsed.ttWkg = parsed.ttWkg || 4.6;
-      parsed.declined = parsed.declined ?? [];
       parsed.stageNotes = parsed.stageNotes ?? [];
-      const freshCalendar = !parsed.enteredSeeded;
-      if (freshCalendar) {
-        if (parsed.entered.length === 0) {
-          const skip = new Set([...parsed.done, ...parsed.skipped]);
-          parsed.entered = racesFor(parsed.teamId).filter((id) => !skip.has(id));
-        }
-        parsed.enteredSeeded = true;
-      }
+      const moved = adoptWorldTour(parsed);
+      if (!teamById(parsed.teamId)) return;
+      parsed.champions = parsed.champions ?? {};
+      parsed.declined = parsed.declined ?? [];
+      parsed.stageWins = parsed.stageWins ?? {};
+      // A race taken off the calendar cannot be finished.
+      if (parsed.active && !raceById(parsed.active.raceId)) parsed.active = null;
       const adopted = adoptCalendar(parsed);
       const resolved = resolveClashes(parsed.entered, parsed.year);
       const clashed = resolved.length !== parsed.entered.length || resolved.some((id, index) => id !== parsed.entered[index]);
       if (clashed) parsed.entered = resolved;
       const repaired = parsed.active ? repairClassifications(parsed.active) : false;
       this.state = parsed;
-      if (freshCalendar || adopted || clashed || repaired) this.save();
-      this.tab = parsed.offers?.length ? 'offers' : 'hub';
+      if (moved || adopted || clashed || repaired) this.save();
+      this.tab = parsed.mustPick ? 'pick' : parsed.seasonOver ? 'transfer' : 'hub';
     } catch {
       this.state = null;
     }
@@ -369,23 +399,18 @@ export class Career {
     if (typeof localStorage !== 'undefined') localStorage.removeItem(KEY);
   }
 
+  /** Starts a career, or gives one whose old team is gone a new team. Only a team that is open. */
   create(teamId: string, nation: string, flat: number, hill: number, mountain: number): void {
-    this.state = blank(teamId, nation, flat, hill, mountain);
+    const kept = this.state?.mustPick ? this.state : null;
+    if (!teamById(teamId) || teamNeed(teamId) > (kept?.bestPoints ?? 0)) return;
+    if (kept) {
+      kept.teamId = teamId;
+      kept.nation = nation;
+      kept.mustPick = false;
+    } else this.state = blank(teamId, nation, flat, hill, mountain);
     this.tab = 'hub';
     this.calendarMonth = null;
     this.save();
-  }
-
-  shiftCalendar(dir: number): void {
-    const team = this.team();
-    const year = this.state?.year ?? 2026;
-    if (!team || !dir) return;
-    const months = monthsFor(team.division, year);
-    if (!months.length) return;
-    const current = months.includes(this.calendarMonth ?? -1) ? this.calendarMonth! : months[0];
-    const index = months.indexOf(current) + dir;
-    if (index < 0 || index >= months.length) return;
-    this.calendarMonth = months[index];
   }
 
   team() {
@@ -402,18 +427,11 @@ export class Career {
     return RACES.find((race) => !state.done.includes(race.id) && state.entered.includes(race.id));
   }
 
-  toggleEnter(raceId: string): string {
-    const on = !this.state?.entered.includes(raceId);
-    return this.setEnter(raceId, on);
-  }
-
   /** Save a calendar tick. An unticked race stays off and is not offered as the next race. */
   setEnter(raceId: string, on: boolean): string {
     const state = this.state;
     const race = raceById(raceId);
-    const team = this.team();
-    if (!state || !race || !team || state.done.includes(raceId) || state.active?.raceId === raceId) return '';
-    if (!canEnter(race.level, team.division)) return '';
+    if (!state || !race || state.done.includes(raceId) || state.active?.raceId === raceId) return '';
     state.seenRaces = state.seenRaces ?? [];
     state.declined = state.declined ?? [];
     if (!state.seenRaces.includes(raceId)) state.seenRaces.push(raceId);
@@ -470,15 +488,31 @@ export class Career {
   /** Races you are not riding, up to the next one on your calendar or the end of the year. */
   simulateAhead(): string[] {
     const state = this.state;
-    if (!state || state.offers) return [];
+    if (!state || state.seasonOver) return [];
+    const notes = this.simulateWhile(() => true);
+    this.endSeason();
+    this.save();
+    return notes;
+  }
+
+  /** The second squad rides this Pro race without you. Races before it that you left out are ridden too. */
+  leaveToSquad(raceId: string): void {
+    const state = this.state;
+    const index = RACES.findIndex((race) => race.id === raceId);
+    if (!state || state.active || index < 0) return;
+    this.simulateWhile((race) => RACES.indexOf(race) <= index);
+    this.endSeason();
+    this.save();
+  }
+
+  private simulateWhile(due: (race: RaceDef) => boolean): string[] {
+    const state = this.state!;
     const notes: string[] = [];
     for (const race of RACES) {
       if (state.done.includes(race.id)) continue;
-      if (state.entered.includes(race.id)) break;
-      notes.push(this.finishSim(race, false));
+      if (state.entered.includes(race.id) || !due(race)) break;
+      notes.push(this.finishSim(race));
     }
-    this.maybeOffers();
-    this.save();
     return notes;
   }
 
@@ -496,7 +530,7 @@ export class Career {
     state.active = null;
     this.tab = 'hub';
     this.finishSim(race, true);
-    this.maybeOffers();
+    this.endSeason();
     this.save();
   }
 
@@ -629,7 +663,7 @@ export class Career {
   /** Counts a stage you rode, and says how the season moved: points gained, ranking, contract. */
   commit(rows: StageResultRow[]): { another: boolean; headline: string; classifications: RaceClassifications | null; season: SeasonUpdate | null } {
     const race = this.state?.active ? raceById(this.state.active.raceId) : undefined;
-    const before = this.state && race ? seasonSnapshot(this.state, race) : null;
+    const before = this.state && race ? seasonSnapshot(this.state) : null;
     const notes = this.state?.stageNotes?.length ?? 0;
     const result = this.commitStage(rows);
     // A counted stage always leaves a stage note; a stage that was not counted leaves none.
@@ -661,7 +695,7 @@ export class Career {
       time: player.time,
     });
     active.stageWinners.push({ name: winner.name, riderId: winner.riderId, label: stage?.name ?? 'Stage' });
-    if (race.stages.length > 1) addWin(state, winner.isPlayer ? 'player' : winner.riderId);
+    if (race.stages.length > 1) addWin((state.stageWins ??= {}), winner.isPlayer ? 'player' : winner.riderId);
 
     active.gc = mergeTime(active.gc, ordered, active.stageIndex);
     // A stage race keeps intermediate sprints and the climbs. A one-day race pays at the finish only:
@@ -676,7 +710,7 @@ export class Career {
     active.stageIndex += 1;
 
     if (race.stages.length > 1) {
-      ordered.slice(0, 12).forEach((row, index) => addCyb(state, race, row, cybPoints(race, 'stage', index + 1)));
+      ordered.slice(0, 12).forEach((row, index) => addPoints(state, row, cybPoints(race, 'stage', index + 1)));
     }
     const classifications = race.stages.length > 1 ? {
       time: active.gc.map((row) => ({ ...row })),
@@ -693,8 +727,8 @@ export class Career {
 
     const gcWinner = active.gc[0];
     const overall = race.stages.length === 1 ? ordered : active.gc;
-    overall.slice(0, 15).forEach((row, index) => addCyb(state, race, row, cybPoints(race, 'overall', index + 1)));
-    if (gcWinner) addWin(state, gcWinner.riderId === 'player' ? 'player' : gcWinner.riderId);
+    overall.slice(0, 15).forEach((row, index) => addPoints(state, row, cybPoints(race, 'overall', index + 1)));
+    if (gcWinner) addWin(state.wins, gcWinner.riderId);
     const playerPlace = placeOf(overall, 'player');
     if (playerPlace > 0 && playerPlace <= 10) {
       state.palmares.push({
@@ -729,39 +763,41 @@ export class Career {
     state.done.push(race.id);
     state.entered = state.entered.filter((id) => id !== race.id);
     state.active = null;
-    this.maybeOffers();
-    this.tab = state.offers ? 'offers' : 'hub';
+    this.endSeason();
+    this.tab = state.seasonOver ? 'transfer' : 'hub';
     this.save();
     const where = playerPlace ? ` You finished ${playerPlace}.` : '';
     return { another: false, headline: `${gcWinner?.name ?? winner.name} wins ${race.name}.${where}`, classifications };
   }
 
-  acceptOffer(teamId: string): void {
+  /**
+   * Signs with a team, or stays: in August for the rest of this season (the points come along),
+   * after the season for the next one, which it starts. Only while a window is open.
+   */
+  signTeam(teamId: string): boolean {
     const state = this.state;
-    if (!state?.offers?.some((offer) => offer.teamId === teamId)) return;
-    state.history = [...state.history, ...state.races.map((race) => ({ ...race, time: undefined, sprint: undefined, mountains: undefined }))];
-    state.teamId = teamId;
-    state.year += 1;
-    state.age += 1;
-    const next = racesFor(teamId);
-    state.entered = next;
-    state.seenRaces = [...next];
-    state.declined = [];
-    state.enteredSeeded = true;
-    state.done = [];
-    state.skipped = [];
-    state.active = null;
-    state.races = [];
-    state.cyb = {};
-    state.cont = {};
-    state.wins = {};
-    state.teamPoints = {};
-    state.offers = null;
-    this.tab = 'hub';
+    if (!state) return false;
+    const window = transferWindow(state);
+    const open = teamById(teamId) && (teamId === state.teamId || teamNeed(teamId) <= teamProgress(state).best);
+    if (!window || !open) return false;
+    if (window === 'summer') {
+      // The season is in August now: races left out before it are over.
+      this.simulateWhile((race) => race.month < WINDOW.month);
+      state.teamId = teamId;
+      this.tab = 'team';
+    } else {
+      state.bestPoints = teamProgress(state).best;
+      state.teamId = teamId;
+      startSeason(state, state.year + 1);
+      this.calendarMonth = null;
+      this.tab = 'hub';
+    }
+    this.transferTeam = null;
     this.save();
+    return true;
   }
 
-  private finishSim(race: RaceDef, skipped: boolean): string {
+  private finishSim(race: RaceDef, skipped = false): string {
     const state = this.state;
     if (!state) return '';
     const sim = simulateRace(race, state.year, state.nation);
@@ -770,13 +806,13 @@ export class Career {
     return `${race.name}: ${winner?.name ?? 'no result'} (${formatDate(race.month, race.day)})`;
   }
 
-  private maybeOffers(): void {
+  /** After the last race of the year you choose a team for the next one. */
+  private endSeason(): void {
     const state = this.state;
-    if (!state || state.offers || state.active) return;
+    if (!state || state.seasonOver || state.active) return;
     if (RACES.some((race) => !state.done.includes(race.id))) return;
-    // Pro and Continental results count too, or a Continental rider could only move up through championships.
-    state.offers = buildOffers(offerPoints(state.cyb.player ?? 0, state.cont?.player ?? 0), state.teamId);
-    this.tab = 'offers';
+    state.seasonOver = true;
+    this.tab = 'transfer';
   }
 }
 
@@ -833,8 +869,7 @@ function spanClimb(route: Route, start: number, end: number, name: string, id: s
 function crowdFor(race: RaceDef): CrowdLevel {
   if (race.champ || (race.level === 'world' && race.stages.length >= 6)) return 'grand';
   if (race.level === 'world') return 'busy';
-  if (race.level === 'pro') return 'normal';
-  return 'quiet';
+  return 'normal';
 }
 
 /** The same rider can arrive under a roster id on one stage and under their name on another. */
@@ -931,34 +966,32 @@ function placeOf(rows: { riderId: string }[], id: string): number {
   return index < 0 ? 0 : index + 1;
 }
 
-function addWin(state: CareerState, riderId: string): void {
-  state.wins[riderId] = (state.wins[riderId] ?? 0) + 1;
+function addWin(book: Record<string, number>, riderId: string): void {
+  book[riderId] = (book[riderId] ?? 0) + 1;
 }
 
-function addCyb(state: CareerState, race: RaceDef, row: { riderId: string; teamId: string; isPlayer?: boolean }, points: number): void {
+function addPoints(state: CareerState, row: { riderId: string; teamId: string; isPlayer?: boolean }, points: number): void {
   if (points <= 0) return;
   const id = row.isPlayer || row.riderId === 'player' ? 'player' : row.riderId;
-  const continental = race.level === 'pro' || race.level === 'continental';
-  const book = continental ? (state.cont ??= {}) : state.cyb;
-  book[id] = (book[id] ?? 0) + points;
+  state.cyb[id] = (state.cyb[id] ?? 0) + points;
   if (row.teamId) state.teamPoints[row.teamId] = (state.teamPoints[row.teamId] ?? 0) + points;
 }
 
 function applySim(state: CareerState, race: RaceDef, sim: SimRace, skipped: boolean): void {
   const award = (rows: SimRow[], kind: 'overall' | 'stage') => {
-    rows.slice(0, 15).forEach((row, index) => addCyb(state, race, row, cybPoints(race, kind, index + 1)));
+    rows.slice(0, 15).forEach((row, index) => addPoints(state, row, cybPoints(race, kind, index + 1)));
   };
   if (race.stages.length === 1) award(sim.overall, 'overall');
   else {
     for (const stage of sim.stages) {
       award(stage.rows, 'stage');
       const winner = stage.rows[0];
-      if (winner) addWin(state, winner.riderId);
+      if (winner) addWin((state.stageWins ??= {}), winner.riderId);
     }
     award(sim.overall, 'overall');
   }
   const winner = sim.overall[0];
-  if (winner) addWin(state, winner.riderId);
+  if (winner) addWin(state.wins, winner.riderId);
   if (race.champ && winner) {
     if (race.champ === 'world-road') state.champions.worldRoad = winner.riderId;
     if (race.champ === 'world-tt') state.champions.worldTt = winner.riderId;
@@ -983,14 +1016,14 @@ function applySim(state: CareerState, race: RaceDef, sim: SimRace, skipped: bool
   state.done.push(race.id);
 }
 
-export function teammatesFor(state: CareerState): { id: string; name: string; program: string }[] {
+export function teammatesFor(state: CareerState): { id: string; name: string; role: string }[] {
   const race = state.active ? raceById(state.active.raceId) : undefined;
   if (!race) return [];
   const chosen = state.active?.squad;
   const riders = chosen?.length
     ? chosen.map((id) => riderById(id)).filter((rider): rider is NonNullable<typeof rider> => !!rider)
     : squadFor(state.teamId, race, startMateCount(race));
-  return riders.map((rider) => ({ id: rider.id, name: riderName(rider), program: rider.program }));
+  return riders.map((rider) => ({ id: rider.id, name: riderName(rider), role: rider.role }));
 }
 
 /** Pick or drop a teammate before the first stage. The start list has a fixed size. */
@@ -1008,39 +1041,3 @@ export function pickSquad(state: CareerState, riderId: string): string {
   active.squad = [...squad, riderId];
   return '';
 }
-
-export function teamRanking(
-  points: Record<string, number>,
-  divisions: Division[],
-  limit: number,
-  pinId = '',
-): { id: string; name: string; division: Division; value: number; place: number }[] {
-  const ranked = Object.entries(points)
-    .flatMap(([id, value]) => {
-      const team = teamById(id);
-      return team && divisions.includes(team.division) ? [{ id, name: team.name, division: team.division, value }] : [];
-    })
-    .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name))
-    .map((row, index) => ({ ...row, place: index + 1 }));
-  const shown = ranked.slice(0, limit);
-  if (!pinId || shown.some((row) => row.id === pinId)) return shown;
-  const mine = ranked.find((row) => row.id === pinId);
-  return mine ? [...shown, mine] : shown;
-}
-
-export function rankingRows(map: Record<string, number>, limit: number, playerName = 'You'): { id: string; name: string; team: string; value: number }[] {
-  return Object.entries(map)
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([id, value]) => {
-      if (id === 'player') return { id, name: playerName || 'You', team: '', value };
-      const rider = riderById(id);
-      return { id, name: rider ? riderName(rider) : id, team: teamById(rider?.teamId ?? '')?.name ?? '', value };
-    });
-}
-
-export function palmaresOf(state: CareerState): PalmaresEntry[] {
-  return [...state.palmares].sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));
-}
-
-export { raceEnd, stageKm };

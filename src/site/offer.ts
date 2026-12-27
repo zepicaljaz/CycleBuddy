@@ -46,8 +46,8 @@ export function money(value: number): string {
 export const FREE_CLIMBS = ['vrsic-kranjska-gora', 'alpe-dhuez-bourg-doisans'] as const;
 /** The Free ride landscape open to every account (src/routes/regions.ts). */
 export const FREE_LANDSCAPE = 'green';
-/** Career: the first in-game months of a season are free. The season opens in February. */
-export const FREE_CAREER_MONTHS = 2;
+/** Career: the first in-game months of a season are free. The season opens in January. */
+export const FREE_CAREER_MONTHS = 3;
 
 /** What a plan includes: true (a tick), false (not in it), or words when it is only a part. */
 export type Included = boolean | string;
@@ -66,7 +66,7 @@ export const PLAN_FEATURES: { group: string; rows: { what: string; free: Include
     group: 'Race',
     rows: [
       { what: 'Hill climb races against AI riders', free: 'On the free climbs', premium: 'On every climb' },
-      { what: 'Career', free: 'February and March of a season', premium: 'The whole season, and the next' },
+      { what: 'Career', free: 'January to March of a season', premium: 'The whole season, and the next' },
     ],
   },
   {
@@ -97,7 +97,7 @@ export const PLAN_FEATURES: { group: string; rows: { what: string; free: Include
 
 /** The short lists in the two price blocks (homepage and /pricing). Premium's starts "Everything in Free, and". */
 export const PLAN_HIGHLIGHTS = {
-  free: ['Vršič and Alpe d’Huez', 'The Green Hills loops', 'February and March of a Career season', 'The FTP test and single workouts'],
+  free: ['Vršič and Alpe d’Huez', 'The Green Hills loops', 'January to March of a Career season', 'The FTP test and single workouts'],
   premium: ['Every real climb and real route', 'All four landscapes, both directions', 'The whole Career season, and the next', 'Every training plan and all of Analytics'],
 };
 

@@ -1,44 +1,26 @@
 import { punchScore } from '../ai/road';
-import { punchyStage, raceById, segmentFinish, segmentKind, type RaceDef } from './calendar';
-import { riderById, riderName, ridersOf, RIDERS, type Rider } from './roster';
-import { teamById, teamsIn, type TeamDef } from './teams';
+import { punchyStage, segmentFinish, segmentKind, type RaceDef } from './calendar';
+import { riderById, ridersOf, RIDERS, type Rider } from './roster';
+import { TEAMS } from './teams';
 import type { RaceProfile } from './types';
 
-const START_TEAMS = { world: 22, pro: 20, continental: 15 } as const;
-const START_RIDERS = { world: 8, pro: 7, continental: 7 } as const;
+/** Riders a team sends. All 22 teams start every race. */
+const startSize = (race: RaceDef): number => (race.level === 'world' ? 8 : 7);
 
 /** How many teammates ride with the player. The start list is this many, plus the player. */
 export function startMateCount(race: RaceDef): number {
   if (race.level === 'champ') return 0;
-  const per = race.level === 'world' ? START_RIDERS.world : race.level === 'pro' ? START_RIDERS.pro : START_RIDERS.continental;
-  return per - 1;
+  return startSize(race) - 1;
 }
 
-/** Riders the player may put on the start line. */
+/** Riders a team can start in this race: its second squad in a Pro race, else everyone the road suits. */
 export function eligibleMates(teamId: string, race: RaceDef): Rider[] {
-  return ridersOf(teamId).filter((rider) => !benched(rider, race));
-}
-
-function withPlayer(teams: TeamDef[], player: TeamDef | undefined, entered: boolean, count: number): TeamDef[] {
-  const list = teams.slice(0, count);
-  if (!entered || !player) return list;
-  if (list.some((team) => team.id === player.id)) return list;
-  return [...list.slice(0, Math.max(0, count - 1)), player];
-}
-
-export function invitedTeams(race: RaceDef, playerTeamId: string | null, playerEntered: boolean): TeamDef[] {
-  if (race.level === 'champ') return [];
-  const player = playerTeamId ? teamById(playerTeamId) : undefined;
-  if (race.level === 'world') return withPlayer(teamsIn('world'), player, playerEntered, START_TEAMS.world);
-  if (race.level === 'pro') return withPlayer(teamsIn('pro'), player, playerEntered, START_TEAMS.pro);
-  const continental = teamsIn('continental');
-  const ordered = player?.division === 'continental' ? [player, ...continental.filter((team) => team.id !== player.id)] : continental;
-  return withPlayer(ordered, player, playerEntered, START_TEAMS.continental);
+  return ridersOf(teamId).filter((rider) => (race.level === 'pro' ? rider.proRaces : !benched(rider, race)));
 }
 
 function benched(rider: Rider, race: RaceDef): boolean {
   if (race.level === 'champ') return false;
-  if (rider.program === 'gc' && rider.attrs.mountain >= 89 && (race.level === 'pro' || race.level === 'continental' || race.profile === 'classic' || race.profile === 'sprint')) return true;
+  if (rider.program === 'gc' && rider.attrs.mountain >= 89 && (race.profile === 'classic' || race.profile === 'sprint')) return true;
   if (rider.program === 'sprint' && rider.attrs.mountain < 76 && race.profile === 'gc' && !race.stages.some((stage) => segmentFinish(stage) === 'sprint' && segmentKind(stage) === 'road')) return true;
   return false;
 }
@@ -60,7 +42,7 @@ export function rate(rider: Rider, profile: RaceProfile, punchy = false): number
 }
 
 export function squadFor(teamId: string, race: RaceDef, count: number): Rider[] {
-  const pool = ridersOf(teamId).filter((r) => !benched(r, race));
+  const pool = eligibleMates(teamId, race);
   const picked: Rider[] = [];
   const wantsSprint = race.stages.some((stage) => segmentFinish(stage) === 'sprint' && segmentKind(stage) === 'road');
   if (wantsSprint) {
@@ -88,10 +70,10 @@ export interface Slot {
 
 /** Riders on the start line, not including the human. `chosen` replaces the player's automatic squad. */
 export function aiField(race: RaceDef, playerTeamId: string | null, playerEntered: boolean, chosen?: string[]): Slot[] {
-  const teams = invitedTeams(race, playerTeamId, playerEntered);
-  const per = race.level === 'world' ? START_RIDERS.world : race.level === 'pro' ? START_RIDERS.pro : START_RIDERS.continental;
+  if (race.level === 'champ') return [];
+  const per = startSize(race);
   const slots: Slot[] = [];
-  for (const team of teams) {
+  for (const team of TEAMS) {
     const mine = team.id === playerTeamId && playerEntered;
     const riders = mine ? playerSquad(team.id, race, per - 1, chosen) : squadFor(team.id, race, per);
     for (const rider of riders) slots.push({ rider, teammate: mine });
@@ -120,9 +102,14 @@ function playerSquad(teamId: string, race: RaceDef, count: number, chosen?: stri
 
 const MAJOR = new Set(['SLO', 'DEN', 'BEL', 'FRA', 'ESP', 'ITA', 'GBR', 'NED', 'NOR', 'AUS', 'COL', 'USA']);
 
+/** Countries of the rider list outside Europe. Their riders cannot start a European championship. */
+const OVERSEAS = new Set(['AUS', 'CAN', 'CHN', 'COL', 'ECU', 'ERI', 'KAZ', 'MEX', 'NZL', 'RSA', 'URU', 'USA', 'VEN']);
+
 export function champField(race: RaceDef, nation: string): Slot[] {
   const byCountry = new Map<string, Rider[]>();
+  const european = race.champ === 'euro-road' || race.champ === 'euro-tt';
   for (const rider of RIDERS) {
+    if (european && OVERSEAS.has(rider.country)) continue;
     if (benched(rider, race) && rider.attrs.mountain >= 88 && race.profile === 'classic') continue;
     const list = byCountry.get(rider.country) ?? [];
     list.push(rider);
@@ -136,16 +123,4 @@ export function champField(race: RaceDef, nation: string): Slot[] {
     for (const rider of ranked) slots.push({ rider, teammate: false });
   }
   return slots.sort((a, b) => rate(b.rider, race.profile, punch) - rate(a.rider, race.profile, punch)).slice(0, 88);
-}
-
-export function raceOrThrow(id: string): RaceDef {
-  const race = raceById(id);
-  if (!race) throw new Error(`Unknown race ${id}`);
-  return race;
-}
-
-export function teammateNames(teamId: string, race: RaceDef): string[] {
-  const per = race.level === 'world' ? START_RIDERS.world : START_RIDERS.pro;
-  const count = race.level === 'continental' ? START_RIDERS.continental : per;
-  return squadFor(teamId, race, count - 1).map(riderName);
 }

@@ -5,9 +5,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { analyticsHtml, type AnalyticsPage, type AnalyticsState } from './analytics/view';
 import { Career } from './career/season';
 import { ensureCareerRoads, RACES } from './career/calendar';
-import { buildOffers } from './career/classify';
-import { RIDERS, ridersOf } from './career/roster';
-import { DRAWN_KITS, TEAMS } from './career/teams';
+import { ridersOf } from './career/roster';
+import { TEAM_LEVELS, TEAMS } from './career/teams';
 import { careerHtml, seasonUpdateHtml } from './career/panel';
 import type { CareerTab } from './career/season';
 import { homeHtml, HOME_KEYS } from './game/homeView';
@@ -138,77 +137,120 @@ describe('career screens render', () => {
   // Stages on the real Free ride loops need their files before they build.
   beforeAll(() => ensureCareerRoads());
 
-  it('team pick, before a career exists: how it works, teams, pace folded away, start', () => {
-    const html = careerHtml(new Career());
+  it('team pick, before a career exists: every team by level, the marked one, your country, pace folded away', () => {
+    const career = new Career();
+    let html = careerHtml(career);
     expectClean(html, 'career pick');
-    expect(html).toContain('class="career-ladder"');
+    for (const level of TEAM_LEVELS) expect(html).toContain(`<h4>${level.title}</h4>`);
+    expect((html.match(/data-career="draft-team"/g) ?? []).length).toBe(TEAMS.length);
+    expect(html).toContain('Start with this team');
+    expect(html).toContain('data-career="nation"');
     expect(html).toContain('<details class="pick-pace">');
-    expect(html).toContain('data-career="draft-flat"');
-    expect(html).toContain('class="pick-go"');
-    expect(html).toContain('data-career="create"');
+    career.draftTeam = 'atlas';
+    html = careerHtml(career);
+    expect(html).toContain('Opens at 3000 points');
+    expect(html).toMatch(/data-career="create" data-team="atlas" disabled/);
   });
 
-  it('the season review before the offers', () => {
+  it('the season review, and the teams to choose from', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     const row = (riderId: string, name: string, time: number, isPlayer = false) => ({
-      riderId, name, teamId: 'slorising', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
+      riderId, name, teamId: 'lottosun', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
     });
     career.state!.active = { raceId: 'opening-classic', stageIndex: 0, gc: [], sprint: [], kom: [], stageWinners: [] };
     career.commit([row('player', 'You', 80, true), row('other', 'A. Rider', 90)]);
-    career.state!.cont = { ...career.state!.cont, player: 450 };
-    career.state!.offers = buildOffers(340, 'slorising');
-    career.tab = 'offers';
+    while (career.nextEntered()) career.skipNext();
+    career.simulateAhead();
+    career.state!.cyb.player = 1123;
+    expect(career.tab).toBe('transfer');
     const html = careerHtml(career, 'Test Rider');
     expectClean(html, 'career season review');
-    expect(html).toContain('Season 2026 is over');
-    expect(html).toContain('Pro offer · unlocked');
-    expect(html).toMatch(/World Tour offer · missed by \d+/);
-    expect(html).toContain('Move up');
-    expect((html.match(/data-career="sign"/g) ?? []).length).toBe(career.state!.offers.length);
+    expect(html).toContain('Season 2027 is over');
+    expect(html).toContain('New teams that want you');
+    expect(html).toContain('677 points short');
+    expect(html).toContain('This starts season 2028.');
+    expect((html.match(/data-career="transfer-team"/g) ?? []).length).toBe(TEAMS.length);
+  });
+
+  it('transfers with the window closed: the button says so', () => {
+    const career = new Career();
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
+    career.tab = 'transfer';
+    const html = careerHtml(career, 'Test Rider');
+    expectClean(html, 'career transfers, closed');
+    expect(html).toMatch(/data-career="sign"[^>]*disabled>The window is closed/);
   });
 
   it('every tab of a new career', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
-    const tabs: CareerTab[] = ['hub', 'calendar', 'rankings', 'record', 'team', 'riders', 'field'];
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
+    const tabs: CareerTab[] = ['hub', 'calendar', 'rankings', 'record', 'team', 'teams', 'transfer'];
     for (const tab of tabs) {
       career.tab = tab;
       expectClean(careerHtml(career, 'Test Rider'), `career ${tab}`);
     }
   });
 
-  it('lists show jerseys: every team with its picture, every rider in All riders with a small one', () => {
+  it('all teams: every jersey and its stars, and a team page with its riders, titles and flags', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
-    career.tab = 'riders';
-    expect(careerHtml(career, 'Test Rider').match(/class="kit-figure"/g)).toHaveLength(TEAMS.length);
-    career.tab = 'field';
-    const field = careerHtml(career, 'Test Rider');
-    expect(field.match(/class="kit-mini"/g)).toHaveLength(RIDERS.length);
-    for (const id of DRAWN_KITS) expect(field, id).toMatch(new RegExp(`class="kit-mini" src="[^"]*${id}[^"]*\\.webp`));
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
+    career.tab = 'teams';
+    let html = careerHtml(career, 'Test Rider');
+    expect(html.match(/class="cw-fig"/g)).toHaveLength(TEAMS.length);
+    const order = [...html.matchAll(/data-career="browse" data-team="(\w+)"/g)].map((hit) => hit[1]);
+    expect(order.slice(0, 4)).toEqual(['atlas', 'hive', 'bullion', 'crimson']);
+    for (const team of TEAMS) {
+      career.browseTeam = team.id;
+      html = careerHtml(career, 'Test Rider');
+      expectClean(html, `career team ${team.id}`);
+      expect((html.match(/class="cw-flag"/g) ?? []).length, team.id).toBe(ridersOf(team.id).length);
+    }
+    career.browseTeam = 'atlas';
+    career.riderSort = 'tt';
+    html = careerHtml(career, 'Test Rider');
+    expect(html).toContain('World Champion');
+    expect(html).toContain('data-key="tt" aria-pressed="true"');
   });
 
-  it('the season page mid-season: next race, contract meter, season strip, a stage race in progress', () => {
+  it('every race has a page, with a choice for a Pro race and its result once it is held', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
+    career.tab = 'race';
+    for (const race of RACES) {
+      career.browseRace = race.id;
+      const html = careerHtml(career, 'Test Rider');
+      expectClean(html, `career race ${race.id}`);
+      expect(html.includes('data-career="pro-ride"'), race.id).toBe(race.level === 'pro');
+    }
+    career.skipNext();
+    career.tab = 'race';
+    career.browseRace = 'opening-classic';
+    const html = careerHtml(career, 'Test Rider');
+    expectClean(html, 'career race, held');
+    expect(html).toContain(' won.');
+  });
+
+  it('the season page mid-season: next race, points meter, season strip, a stage race in progress', () => {
+    const career = new Career();
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     const row = (riderId: string, name: string, time: number, isPlayer = false) => ({
-      riderId, name, teamId: 'slorising', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
+      riderId, name, teamId: 'lottosun', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
     });
     career.state!.active = { raceId: 'opening-classic', stageIndex: 0, gc: [], sprint: [], kom: [], stageWinners: [] };
     career.commit([row('other', 'A. Rider', 90), row('player', 'You', 100, true)]);
-    career.state!.cont = { player: 120 };
+    career.state!.cyb = { player: 120 };
     career.tab = 'hub';
     let html = careerHtml(career, 'Test Rider');
     expectClean(html, 'career season page');
-    expect(html).toContain('class="season-next"');
+    expect(html).toContain('Next race');
     expect(html).toContain('role="meter"');
-    expect(html).toContain('to a Pro offer');
-    expect(html).toContain('season-dot ridden top');
+    expect(html).toContain('<strong>680 more</strong> opens 6 teams');
+    expect(html).toContain('Opening Classic, 24 January: you were 2nd');
     expect(html).not.toContain('menu-card');
 
     const stageRace = career.state!.entered.map((id) => RACES.find((race) => race.id === id)!).find((race) => race.stages.length > 1)!;
-    const gcRow = (riderId: string, name: string, value: number) => ({ riderId, name, teamId: 'slorising', country: 'SLO', age: 24, value });
+    const gcRow = (riderId: string, name: string, value: number) => ({ riderId, name, teamId: 'lottosun', country: 'SLO', age: 24, value });
     career.state!.active = {
       raceId: stageRace.id, stageIndex: 1, sprint: [], kom: [], stageWinners: [],
       gc: [gcRow('other', 'A. Rider', 3600), gcRow('player', 'You', 3642)],
@@ -221,18 +263,18 @@ describe('career screens render', () => {
 
   it('the season page when nothing is ticked', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     for (const id of [...career.state!.entered]) career.setEnter(id, false);
     const html = careerHtml(career, 'Test Rider');
     expectClean(html, 'career season page, empty');
     expect(html).toContain('Open the calendar');
   });
 
-  it('the calendar: key, your races marked, your place, and only your races', () => {
+  it('the calendar: a row a month, your races ticked, your place', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     const row = (riderId: string, name: string, time: number, isPlayer = false) => ({
-      riderId, name, teamId: 'slorising', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
+      riderId, name, teamId: 'lottosun', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
     });
     career.state!.active = { raceId: 'opening-classic', stageIndex: 0, gc: [], sprint: [], kom: [], stageWinners: [] };
     career.commit([row('other', 'A. Rider', 90), row('player', 'You', 100, true)]);
@@ -240,41 +282,35 @@ describe('career screens render', () => {
     career.setEnter(off, false);
     career.tab = 'calendar';
     career.calendarMonth = 2;
-    let html = careerHtml(career, 'Test Rider');
+    const html = careerHtml(career, 'Test Rider');
     expectClean(html, 'career calendar');
-    expect(html).toContain('class="cal-legend"');
-    expect(html).toContain('data-race="opening-classic"');
-    expect(html).toMatch(/race-chip tone-cont ridden" data-race="opening-classic">Opening Classic <b>2nd<\/b>/);
-    expect(html).toContain(`next" data-race="${career.nextEntered()!.id}"`);
-    expect(html).toContain(`off" data-race="${off}"`);
-    expect(html).toContain('win +');
-    career.calendarMine = true;
-    html = careerHtml(career, 'Test Rider');
-    expectClean(html, 'career calendar, my races');
-    expect(html).not.toContain(`data-race="${off}"`);
-    expect(html).toContain('data-race="opening-classic"');
+    expect((html.match(/class="cw-mrow/g) ?? []).length).toBe(10);
+    expect(html).toContain(`data-race="${career.nextEntered()!.id}" aria-label="Ride ${RACES.find((race) => race.id === career.nextEntered()!.id)!.name}" checked`);
+    expect(html).not.toMatch(new RegExp(`data-race="${off}" aria-label="[^"]*" checked`));
+    career.calendarMonth = 1;
+    const january = careerHtml(career, 'Test Rider');
+    expect(january).toContain('<b>2nd</b>');
+    expect(january).toContain('Won by A. Rider');
   });
 
   it('standings and record mid-season: where you are, your row, your totals', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     const row = (riderId: string, name: string, time: number, isPlayer = false) => ({
-      riderId, name, teamId: 'slorising', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
+      riderId, name, teamId: 'lottosun', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
     });
     career.state!.active = { raceId: 'opening-classic', stageIndex: 0, gc: [], sprint: [], kom: [], stageWinners: [] };
     career.commit([row('other', 'A. Rider', 90), row('player', 'You', 100, true)]);
     career.simulateAhead();
     career.tab = 'rankings';
-    for (const table of ['cyb', 'cont', 'wins', 'cyb-teams', 'cont-teams'] as const) {
+    for (const table of ['riders', 'teams', 'wins'] as const) {
       career.rankTable = table;
       const html = careerHtml(career, 'Test Rider');
       expectClean(html, `career standings ${table}`);
-      expect(html).toContain('class="stand-summary"');
+      expect(html, table).toContain('<tr class="me');
     }
-    career.rankTable = 'cont';
-    const cont = careerHtml(career, 'Test Rider');
-    expect(cont).toContain('Test Rider');
-    expect(cont).toMatch(/<b>\d+(st|nd|rd|th)<\/b> of \d+/);
+    career.rankTable = 'riders';
+    expect(careerHtml(career, 'Test Rider')).toContain('Test Rider');
     career.tab = 'record';
     const record = careerHtml(career, 'Test Rider');
     expectClean(record, 'career record');
@@ -284,7 +320,7 @@ describe('career screens render', () => {
 
   it('the race brief: stats, pace, teammates table, team orders, start', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     career.openBrief();
     expect(career.tab).toBe('brief');
     const html = careerHtml(career, 'Test Rider');
@@ -298,9 +334,9 @@ describe('career screens render', () => {
 
   it('the brief says what the race pays, and the gap in a stage race', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     const stageRace = career.state!.entered.map((id) => RACES.find((race) => race.id === id)!).find((race) => race.stages.length > 1)!;
-    const gcRow = (riderId: string, name: string, value: number) => ({ riderId, name, teamId: 'slorising', country: 'SLO', age: 24, value });
+    const gcRow = (riderId: string, name: string, value: number) => ({ riderId, name, teamId: 'lottosun', country: 'SLO', age: 24, value });
     career.state!.active = {
       raceId: stageRace.id, stageIndex: 2, sprint: [], kom: [], stageWinners: [],
       gc: [gcRow('other', 'A. Rider', 3600), gcRow('player', 'You', 3605)],
@@ -310,20 +346,20 @@ describe('career screens render', () => {
     const html = careerHtml(career, 'Test Rider');
     expectClean(html, 'career brief, stage race');
     expect(html).toContain('class="brief-stake"');
-    expect(html).toContain('Overall win');
+    expect(html).toContain('Win the race <b>420</b>');
     expect(html).toContain('2nd overall, 0:05 behind');
-    expect(html).toContain('to a Pro offer');
+    expect(html).toContain('opens 6 teams');
   });
 
   it('the brief from stage 2: your squad with place and gap, you and teammates marked in the standings', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     const stageRace = career.state!.entered.map((id) => RACES.find((race) => race.id === id)!).find((race) => race.stages.length > 1)!;
-    const mate = ridersOf('slorising')[0];
+    const mate = ridersOf('lottosun')[0];
     const gcRow = (riderId: string, name: string, teamId: string, value: number) => ({ riderId, name, teamId, country: 'SLO', age: 24, value });
     const gc = [gcRow('a', 'A. Leader', 'atlas', 3600)];
     for (let i = 0; i < 10; i++) gc.push(gcRow(`f${i}`, `F. Rider${i}`, 'atlas', 3610 + i));
-    gc.push(gcRow('player', 'You', 'slorising', 3700), gcRow(mate.id, 'M. Mate', 'slorising', 3783));
+    gc.push(gcRow('player', 'You', 'lottosun', 3700), gcRow(mate.id, 'M. Mate', 'lottosun', 3783));
     career.state!.active = { raceId: stageRace.id, stageIndex: 1, sprint: [], kom: [], stageWinners: [], gc, squad: [mate.id] };
     career.tab = 'brief';
     const html = careerHtml(career, 'Test Rider');
@@ -335,33 +371,28 @@ describe('career screens render', () => {
     expect(html).toContain('<tr class="gap"');
   });
 
-  it('standings list everyone with points, CYB first, teammates marked', () => {
+  it('standings show the top twelve and the riders around you', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
-    const mate = ridersOf('slorising')[0];
-    career.state!.cont = { player: 10, [mate.id]: 5 };
-    ridersOf('atlas').forEach((rider, i) => { career.state!.cont![rider.id] = 50 + i; });
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
+    career.state!.cyb = { player: 10 };
+    ridersOf('atlas').forEach((rider, i) => { career.state!.cyb[rider.id] = 50 + i; });
     career.tab = 'rankings';
-    let html = careerHtml(career, 'Test Rider');
-    expect(html.indexOf('data-table="cyb"')).toBeLessThan(html.indexOf('data-table="cont"'));
-    expect(html).toContain('data-table="cyb" class="on"');
-    career.rankTable = 'cont';
-    html = careerHtml(career, 'Test Rider');
-    expectClean(html, 'standings, everyone');
-    const ranked = Object.values(career.state!.cont).filter((value) => value > 0).length;
-    expect((html.match(/<td class="pos">/g) ?? []).length).toBe(ranked);
-    expect(html).toContain('<tr class="teammate">');
+    const html = careerHtml(career, 'Test Rider');
+    expectClean(html, 'standings, around you');
+    // Twelve, then the two in front of you and you: nobody is behind.
+    expect((html.match(/<tr class="/g) ?? []).length).toBe(15);
+    expect((html.match(/cw-gap/g) ?? []).length).toBe(1);
   });
 
   it('the season line on the race results', () => {
-    const update = { gained: 27, points: 117, book: 'cont' as const, rankBefore: 41, rankAfter: 18, next: { at: 300, label: 'Pro offer', goal: 'a Pro offer', left: 183 }, from: 0.18, to: 0.24 };
-    const html = seasonUpdateHtml(update, 'continental', 'Next race: North Week, February 22');
+    const update = { gained: 27, points: 117, rankBefore: 41, rankAfter: 18, next: { at: 800, opens: 6, label: '6 more teams', left: 683 }, from: 0.03, to: 0.04 };
+    const html = seasonUpdateHtml(update, 'Next race: Harbour Race, 28 February');
     expectClean(html, 'season update');
     expect(html).toContain('+27');
     expect(html).toContain('<b>41</b> → <b>18</b>');
-    expect(html).toContain('183</b> to a Pro offer');
-    const first = seasonUpdateHtml({ ...update, rankBefore: null, next: null }, 'continental');
+    expect(html).toContain('683 more</strong> opens 6 teams');
+    const first = seasonUpdateHtml({ ...update, rankBefore: null, next: null });
     expectClean(first, 'season update, first points');
-    expect(first).toContain('18th in the Continental ranking');
+    expect(first).toContain('18th in the standings');
   });
 });

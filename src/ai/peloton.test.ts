@@ -187,7 +187,7 @@ describe('AI hill-climb race', () => {
       player: { name: 'Me', massKg: 72, ftp: 250, colors: DEFAULT_COLORS },
     });
     const ai = sim.racers.filter((r) => !r.isPlayer);
-    const best = ai.find((r) => r.name === 'T. Novarik')!;
+    const best = ai.find((r) => r.name === 'T. Pogacnik')!;
     const faded = ai.filter((r) => r.fade);
     expect(best.fade).toBeUndefined();
     expect(faded.length).toBeGreaterThanOrEqual(19);
@@ -674,7 +674,7 @@ describe('AI hill-climb race', () => {
     const ai = sim.racers.filter((r) => !r.isPlayer);
     expect(ai).toHaveLength(75);
     const names = ai.map((r) => r.name);
-    expect(names[0]).toBe('T. Novarik');
+    expect(names[0]).toBe('T. Pogacnik');
     expect(names).toContain('J. Vinter');
     expect(names).not.toContain('T. Pogačnik');
     expect(new Set(names).size).toBe(75);
@@ -683,14 +683,14 @@ describe('AI hill-climb race', () => {
       expect(r.wkg).toBeGreaterThanOrEqual(2.99);
       expect(r.wkg).toBeLessThanOrEqual(5.001);
     }
-    const novarik = ai[0];
+    const pogacnik = ai[0];
     const vinter = ai.find((r) => r.name === 'J. Vinter')!;
     const last = ai[ai.length - 1];
-    expect(novarik.country).toBe('SLO');
-    expect(novarik.team).toBe('Atlas Emirates');
-    expect(novarik.mass).toBe(66);
-    expect(novarik.colors.jersey).toBe('#f4f4f4');
-    expect(novarik.wkg).toBeGreaterThan(vinter.wkg);
+    expect(pogacnik.country).toBe('SLO');
+    expect(pogacnik.team).toBe('Atlas Emirates');
+    expect(pogacnik.mass).toBe(66);
+    expect(pogacnik.colors.jersey).toBe('#f4f4f4');
+    expect(pogacnik.wkg).toBeGreaterThan(vinter.wkg);
     expect(vinter.wkg).toBeGreaterThan(last.wkg);
   });
 
@@ -720,13 +720,13 @@ describe('AI hill-climb race', () => {
     };
     const gaps = Array.from({ length: 24 }, (_, i) => {
       const ai = field(i + 1);
-      const novarik = ai.find((r) => r.name === 'T. Novarik')!;
+      const pogacnik = ai.find((r) => r.name === 'T. Pogacnik')!;
       const vinter = ai.find((r) => r.name === 'J. Vinter')!;
-      expect(novarik.wkg).toBeGreaterThan(vinter.wkg);
-      const next = Math.max(...ai.filter((r) => r !== novarik).map((r) => r.wkg));
+      expect(pogacnik.wkg).toBeGreaterThan(vinter.wkg);
+      const next = Math.max(...ai.filter((r) => r !== pogacnik).map((r) => r.wkg));
       // One even step of the 2 W/kg band over 39 chasers, give or take the jitter and whole watts.
-      expect(novarik.wkg - next).toBeGreaterThan(0.01);
-      expect(novarik.wkg - next).toBeLessThan(0.09);
+      expect(pogacnik.wkg - next).toBeGreaterThan(0.01);
+      expect(pogacnik.wkg - next).toBeLessThan(0.09);
       const ahead = ai.find((r) => r.name === riderName(closeA))!;
       const behind = ai.find((r) => r.name === riderName(closeB))!;
       return ahead.wkg - behind.wkg;

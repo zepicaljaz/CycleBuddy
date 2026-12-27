@@ -1,21 +1,21 @@
 // Flags for the career lists, drawn as small SVG pictures in one 3:2 shape so every row lines up.
 // Fine coats of arms are simplified: at 27 by 18 pixels only their colours and outline can be seen.
 const W = 30; const H = 20;
-const rect = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
-const sum = (list) => list.reduce((a, b) => a + b, 0);
+const rect = (x: number, y: number, w: number, h: number, fill: string): string => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+const sum = (list: number[]): number => list.reduce((a, b) => a + b, 0);
 /** Stripes across (h) or upright (v): colours, and their widths when they differ. */
-const h = (colors, parts = colors.map(() => 1)) => colors.map((c, i) => rect(0, sum(parts.slice(0, i)) / sum(parts) * H, W, parts[i] / sum(parts) * H + 0.02, c)).join('');
-const v = (colors) => colors.map((c, i) => rect(i * W / colors.length, 0, W / colors.length + 0.02, H, c)).join('');
-const star = (x, y, r, fill, points = 5, inner = 0.382, extra = '') => `<polygon fill="${fill}" ${extra} points="${Array.from({ length: points * 2 }, (_, i) => { const a = Math.PI * i / points - Math.PI / 2; const q = i % 2 ? r * inner : r; return `${(x + q * Math.cos(a)).toFixed(2)},${(y + q * Math.sin(a)).toFixed(2)}`; }).join(' ')}"/>`;
+const h = (colors: string[], parts: number[] = colors.map(() => 1)): string => colors.map((c, i) => rect(0, sum(parts.slice(0, i)) / sum(parts) * H, W, parts[i] / sum(parts) * H + 0.02, c)).join('');
+const v = (colors: string[]): string => colors.map((c, i) => rect(i * W / colors.length, 0, W / colors.length + 0.02, H, c)).join('');
+const star = (x: number, y: number, r: number, fill: string, points = 5, inner = 0.382, extra = ''): string => `<polygon fill="${fill}" ${extra} points="${Array.from({ length: points * 2 }, (_, i) => { const a = Math.PI * i / points - Math.PI / 2; const q = i % 2 ? r * inner : r; return `${(x + q * Math.cos(a)).toFixed(2)},${(y + q * Math.sin(a)).toFixed(2)}`; }).join(' ')}"/>`;
 /** Draws in the flag's own official grid, then fits it to a box. */
-const grid = (w, hh, body, x = 0, y = 0, bw = W, bh = H) => `<svg x="${x}" y="${y}" width="${bw}" height="${bh}" viewBox="0 0 ${w} ${hh}" preserveAspectRatio="none">${body}</svg>`;
-const nordic = (w, hh, field, bars) => grid(w, hh, rect(0, 0, w, hh, field) + bars.map(([x, y, t, c]) => rect(x, 0, t, hh, c) + rect(0, y, w, t, c)).join(''));
+const grid = (w: number, hh: number, body: string, x = 0, y = 0, bw = W, bh = H) => `<svg x="${x}" y="${y}" width="${bw}" height="${bh}" viewBox="0 0 ${w} ${hh}" preserveAspectRatio="none">${body}</svg>`;
+const nordic = (w: number, hh: number, field: string, bars: [number, number, number, string][]): string => grid(w, hh, rect(0, 0, w, hh, field) + bars.map(([x, y, t, c]) => rect(x, 0, t, hh, c) + rect(0, y, w, t, c)).join(''));
 const jack = (x = 0, y = 0, w = W, hh = H) => grid(60, 30, `<clipPath id="j"><path d="M30,15h30v15zv15h-30zh-30v-15zv-15h30z"/></clipPath>${rect(0, 0, 60, 30, '#012169')}<path d="M0,0 60,30M60,0 0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 60,30M60,0 0,30" clip-path="url(#j)" stroke="#c8102e" stroke-width="4"/><path d="M30,0v30M0,15h60" stroke="#fff" stroke-width="10"/><path d="M30,0v30M0,15h60" stroke="#c8102e" stroke-width="6"/>`, x, y, w, hh);
-const shield = (x, y, w, hh, fill, extra = '') => `<path fill="${fill}" ${extra} d="M${x},${y}h${w}v${hh * 0.55}q0,${hh * 0.3} ${-w / 2},${hh * 0.45}q${-w / 2},${-hh * 0.15} ${-w / 2},${-hh * 0.45}z"/>`;
-const rays = (x, y, r0, r1, n, fill) => Array.from({ length: n }, (_, i) => { const a = 2 * Math.PI * i / n; const p = (r, d) => `${(x + r * Math.cos(a + d)).toFixed(2)},${(y + r * Math.sin(a + d)).toFixed(2)}`; return `<polygon fill="${fill}" points="${p(r0, -0.13)} ${p(r1, 0)} ${p(r0, 0.13)}"/>`; }).join('');
+const shield = (x: number, y: number, w: number, hh: number, fill: string, extra = ''): string => `<path fill="${fill}" ${extra} d="M${x},${y}h${w}v${hh * 0.55}q0,${hh * 0.3} ${-w / 2},${hh * 0.45}q${-w / 2},${-hh * 0.15} ${-w / 2},${-hh * 0.45}z"/>`;
+const rays = (x: number, y: number, r0: number, r1: number, n: number, fill: string): string => Array.from({ length: n }, (_, i) => { const a = 2 * Math.PI * i / n; const p = (r: number, d: number) => `${(x + r * Math.cos(a + d)).toFixed(2)},${(y + r * Math.sin(a + d)).toFixed(2)}`; return `<polygon fill="${fill}" points="${p(r0, -0.13)} ${p(r1, 0)} ${p(r0, 0.13)}"/>`; }).join('');
 const LEAF = 'm4890 4430-45-863a95 95 0 0 1 111-98l859 151-116-320a65 65 0 0 1 20-73l941-762-212-99a65 65 0 0 1-34-79l186-572-542 115a65 65 0 0 1-73-38l-105-247-423 454a65 65 0 0 1-111-57l204-1052-327 189a65 65 0 0 1-91-27l-332-652-332 652a65 65 0 0 1-91 27l-327-189 204 1052a65 65 0 0 1-111 57l-423-454-105 247a65 65 0 0 1-73 38l-542-115 186 572a65 65 0 0 1-34 79l-212 99 941 762a65 65 0 0 1 20 73l-116 320 859-151a95 95 0 0 1 111 98l-45 863z';
 
-const FLAGS = {
+const FLAGS: Record<string, [name: string, body: string]> = {
   AUS: ['Australia', rect(0, 0, W, H, '#012169') + jack(0, 0, 15, 10) + star(7.5, 15, 2.9, '#fff', 7, 0.45) + [[22.5, 3.4, 1.5], [22.5, 16.6, 1.5], [18.7, 8.7, 1.5], [25.9, 7.4, 1.5]].map(([x, y, r]) => star(x, y, r, '#fff', 7, 0.45)).join('') + star(24, 10.8, 0.9, '#fff')],
   AUT: ['Austria', h(['#c8102e', '#fff', '#c8102e'])],
   BEL: ['Belgium', v(['#000', '#fdda24', '#ef3340'])],
@@ -60,11 +60,21 @@ const FLAGS = {
   VEN: ['Venezuela', h(['#ffcc00', '#00247d', '#cf142b']) + Array.from({ length: 8 }, (_, i) => { const a = Math.PI * (1.1 + 0.8 * i / 7); return star(15 + 5 * Math.cos(a), 13 + 5 * Math.sin(a), 0.75, '#fff'); }).join('')],
 };
 
-/** { SLO: { name: 'Slovenia', src: 'data:image/svg+xml,...' } } for the countries asked for. Throws when one has no drawing. */
-export function flags(codes) {
-  return Object.fromEntries([...new Set(codes)].sort().map((code) => {
-    if (!FLAGS[code]) throw new Error(`No flag drawn for ${code}`);
-    const [name, body] = FLAGS[code];
-    return [code, { name, src: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${body}</svg>`)}` }];
-  }));
+/** The country's name for a rider's code: SLO is Slovenia. */
+export const nationName = (code: string): string => FLAGS[code]?.[0] ?? code;
+
+/** Every country with a drawn flag, by name. */
+export const NATIONS: string[] = Object.keys(FLAGS).sort((a, b) => nationName(a).localeCompare(nationName(b)));
+
+const SRC = new Map<string, string>();
+
+/** The flag as an image address, or undefined for a country without a drawing. */
+export function flagSrc(code: string): string | undefined {
+  if (!FLAGS[code]) return undefined;
+  let src = SRC.get(code);
+  if (!src) {
+    src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${FLAGS[code][1]}</svg>`)}`;
+    SRC.set(code, src);
+  }
+  return src;
 }

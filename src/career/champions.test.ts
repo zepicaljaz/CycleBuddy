@@ -6,7 +6,7 @@ import type { Champions } from './types';
 
 const TITLES: [string, keyof Champions][] = [['euro-tt', 'euroTt'], ['euro-road', 'euroRoad'], ['world-tt', 'worldTt'], ['world-road', 'worldRoad']];
 /** Any riders who start the France Tour; not a choice of who the champions are. */
-const HOLDERS: Required<Champions> = { worldRoad: 'atlas-novarik', worldTt: 'bullion-evrault', euroRoad: 'bullion-evrault', euroTt: 'pearl-rogov' };
+const HOLDERS: Required<Champions> = { worldRoad: 'atlas-tpogacnik', worldTt: 'bullion-revrault', euroRoad: 'bullion-revrault', euroTt: 'iberiasun-progov' };
 const PROFILE = { name: 'You', weightKg: 70, skin: 'light' };
 
 beforeAll(() => ensureCareerRoads());
@@ -19,7 +19,7 @@ afterEach(() => vi.unstubAllGlobals());
 /** A World Tour career about to ride this race, stage counted from 0. */
 function before(raceId: string, stageIndex = 0): Career {
   const career = new Career();
-  career.create('hive', 'SLO', 3.4, 3.8, 4.3);
+  career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
   career.state!.active = { raceId, stageIndex, gc: [], sprint: [], kom: [], stageWinners: [] };
   career.state!.champions = { ...HOLDERS };
   return career;
@@ -31,10 +31,11 @@ function champions(career: Career): Record<string, string> {
 }
 
 describe('champions', () => {
-  it('names only known riders as the first champions', () => {
+  it('names the four riders the owner chose as the first champions', () => {
+    expect(Object.fromEntries(Object.entries(FIRST_CHAMPIONS).map(([title, id]) => [title, riderById(id)?.last]))).toEqual({ worldRoad: 'McNairn', worldTt: 'Evrault', euroRoad: 'Evrault', euroTt: 'Rogov' });
     for (const id of Object.values(FIRST_CHAMPIONS)) expect(riderById(id), id).toBeTruthy();
     const career = new Career();
-    career.create('hive', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     expect(career.state!.champions).toEqual(FIRST_CHAMPIONS);
   });
 
@@ -43,8 +44,8 @@ describe('champions', () => {
     const trial = race.stages.findIndex((s) => s.segment.includes('tt'));
     expect(trial).toBeGreaterThanOrEqual(0);
     const road = race.stages.findIndex((s) => !s.segment.includes('tt'));
-    expect(champions(before('france-tour', road))).toEqual({ 'atlas-novarik': 'champworld', 'bullion-evrault': 'champeuro' });
-    expect(champions(before('france-tour', trial))).toEqual({ 'bullion-evrault': 'champworld', 'pearl-rogov': 'champeuro' });
+    expect(champions(before('france-tour', road))).toEqual({ 'atlas-tpogacnik': 'champworld', 'bullion-revrault': 'champeuro' });
+    expect(champions(before('france-tour', trial))).toEqual({ 'bullion-revrault': 'champworld', 'iberiasun-progov': 'champeuro' });
   });
 
   it('hands each title to the October winner, and keeps it into the next season', () => {
@@ -58,36 +59,27 @@ describe('champions', () => {
     career.simulateAhead();
     const won = Object.fromEntries(TITLES.map(([race, title]) => [title, state.races.find((r) => r.raceId === race)!.winnerId]));
     expect(state.champions).toEqual(won);
-    career.acceptOffer(state.offers![0].teamId);
-    expect(career.state!.year).toBe(2027);
+    expect(career.signTeam('lottosun')).toBe(true);
+    expect(career.state!.year).toBe(2028);
     expect(career.state!.champions).toEqual(won);
     // Read back from the save, last year's holders do not return.
     const again = new Career();
     again.load();
     expect(again.state!.champions).toEqual(won);
-    again.state!.champions = { worldRoad: 'atlas-novarik' };
+    again.state!.champions = { worldRoad: 'atlas-tpogacnik' };
     again.save();
     again.load();
-    expect(again.state!.champions).toEqual({ worldRoad: 'atlas-novarik' });
+    expect(again.state!.champions).toEqual({ worldRoad: 'atlas-tpogacnik' });
   });
 
   it('puts you in the jersey after you win the title yourself', () => {
     const career = before('world-road');
-    const row = (riderId: string, time: number) => ({ riderId, name: riderId, teamId: 'hive', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer: riderId === 'player' });
-    career.commit([row('player', 3000), row('hive-vinter', 3010)]);
+    const row = (riderId: string, time: number) => ({ riderId, name: riderId, teamId: 'lottosun', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer: riderId === 'player' });
+    career.commit([row('player', 3000), row('hive-jvinter', 3010)]);
     expect(career.state!.champions).toEqual({ ...HOLDERS, worldRoad: 'player' });
     career.state!.active = { raceId: 'maple', stageIndex: 0, gc: [], sprint: [], kom: [], stageWinners: [] };
     const launch = career.launch(PROFILE)!;
     expect(launch.playerColors.kit).toBe('champworld');
     expect(launch.field.some((r) => r.colors.kit === 'champworld')).toBe(false);
-  });
-
-  it('keeps a title already raced for when an older first-season save is loaded', () => {
-    const career = before('maple');
-    career.state!.champions = { euroTt: 'grenat-gannotto' };
-    career.save();
-    const loaded = new Career();
-    loaded.load();
-    expect(loaded.state!.champions).toEqual({ ...FIRST_CHAMPIONS, euroTt: 'grenat-gannotto' });
   });
 });

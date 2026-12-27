@@ -1,11 +1,10 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { canEnter, ensureCareerRoads, RACES } from './calendar';
-import { CONT_OFFER_WEIGHT, cybPoints, PRO_OFFER, WORLD_OFFER } from './classify';
-import { bookFor, careerTotals, contractProgress, racePayout, rankIn, rankTop, seasonProgress, standingIn } from './progress';
+import { ensureCareerRoads, RACES, raceById } from './calendar';
+import { cybPoints } from './classify';
+import { careerDay, careerTotals, proRaceBefore, racePayout, rankIn, ranking, seasonProgress, standingIn, teamProgress, transferWindow, winRanking } from './progress';
 import { Career } from './season';
-import { teamsIn } from './teams';
 
-function fresh(teamId = 'slorising'): Career {
+function fresh(teamId = 'lottosun'): Career {
   const career = new Career();
   career.create(teamId, 'SLO', 3.4, 3.8, 4.3);
   return career;
@@ -14,7 +13,7 @@ function fresh(teamId = 'slorising'): Career {
 function rideOpeningClassic(career: Career, playerTime: number): void {
   career.state!.active = { raceId: 'opening-classic', stageIndex: 0, gc: [], sprint: [], kom: [], stageWinners: [] };
   const row = (riderId: string, name: string, time: number, isPlayer = false) => ({
-    riderId, name, teamId: 'slorising', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
+    riderId, name, teamId: 'lottosun', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
   });
   career.commit([row('other', 'A. Rider', 90), row('player', 'You', playerTime, true)]);
 }
@@ -22,49 +21,69 @@ function rideOpeningClassic(career: Career, playerTime: number): void {
 // Simulating a skipped race measures its stage, which rides a real loop.
 beforeAll(() => ensureCareerRoads());
 
-describe('contract progress', () => {
-  it('starts a Continental rider at zero, with the Pro offer next', () => {
-    const progress = contractProgress(fresh().state!);
-    expect(progress.points).toBe(0);
-    expect(progress.steps.map((step) => step.at)).toEqual([PRO_OFFER, WORLD_OFFER]);
-    expect(progress.next).toMatchObject({ at: PRO_OFFER, left: PRO_OFFER, label: 'Pro offer' });
-    expect(progress.scale).toBeGreaterThan(WORLD_OFFER);
+describe('points that open teams', () => {
+  it('starts at zero, with 800 next', () => {
+    const progress = teamProgress(fresh().state!);
+    expect(progress).toMatchObject({ points: 0, best: 0, scale: 3000 });
+    expect(progress.steps.map((step) => [step.at, step.opens, step.label])).toEqual([[800, 6, '6 more teams'], [1800, 5, '5 more teams'], [3000, 3, 'all 22 teams']]);
+    expect(progress.next).toMatchObject({ at: 800, left: 800, opens: 6 });
   });
 
-  it('counts Continental points at the offer weight, the way offers do', () => {
+  it('counts down to the next mark, and has nothing left past the last', () => {
     const state = fresh().state!;
-    state.cyb.player = 50;
-    state.cont = { player: 120 };
-    const progress = contractProgress(state);
-    expect(progress.points).toBe(Math.round(50 + 120 * CONT_OFFER_WEIGHT));
-    expect(progress.next?.left).toBe(PRO_OFFER - progress.points);
+    state.cyb.player = 1123;
+    expect(teamProgress(state).next).toMatchObject({ at: 1800, left: 677 });
+    state.cyb.player = 3000;
+    expect(teamProgress(state).next).toBeNull();
   });
 
-  it('has nothing left once every mark is passed, and the meter still fits the total', () => {
+  it('keeps a mark from an earlier season', () => {
     const state = fresh().state!;
-    state.cyb.player = WORLD_OFFER + 300;
-    const progress = contractProgress(state);
-    expect(progress.next).toBeNull();
-    expect(progress.scale).toBeGreaterThanOrEqual(progress.points);
-  });
-
-  it('gives a World Tour rider one mark: extra offers', () => {
-    const progress = contractProgress(fresh(teamsIn('world')[0].id).state!);
-    expect(progress.division).toBe('world');
-    expect(progress.steps).toHaveLength(1);
+    state.bestPoints = 900;
+    state.cyb.player = 100;
+    expect(teamProgress(state)).toMatchObject({ points: 100, best: 900 });
+    expect(teamProgress(state).next).toMatchObject({ at: 1800, left: 1700 });
   });
 });
 
 describe('race payout', () => {
-  it('weighs a Continental win like a contract offer does', () => {
-    const race = RACES.find((item) => item.id === 'opening-classic')!;
-    expect(racePayout(race).win).toBe(Math.round(cybPoints(race, 'overall', 1) * CONT_OFFER_WEIGHT));
-    expect(racePayout(race).stageWin).toBe(0);
+  it('pays a World Tour win in full and a Pro win at 0.45', () => {
+    expect(racePayout(raceById('opening-classic')!)).toEqual({ win: 200, stageWin: 0, tenth: 25 });
+    expect(racePayout(raceById('walloon-cup')!)).toEqual({ win: 90, stageWin: 0, tenth: 11 });
   });
 
   it('pays a stage win in a stage race', () => {
     const race = RACES.find((item) => item.stages.length > 1 && item.level === 'world')!;
     expect(racePayout(race).stageWin).toBe(cybPoints(race, 'stage', 1));
+  });
+});
+
+describe('the day in the season', () => {
+  it('opens the transfer window in August and after the season, and not before', () => {
+    const career = fresh();
+    const state = career.state!;
+    expect(transferWindow(state)).toBeNull();
+    while (career.nextEntered()!.month < 8) career.skipNext();
+    expect(careerDay(state).month).toBe(8);
+    expect(transferWindow(state)).toBe('summer');
+    while (career.nextEntered()!.month < 9) career.skipNext();
+    expect(transferWindow(state)).toBeNull();
+    while (career.nextEntered()) career.skipNext();
+    career.simulateAhead();
+    expect(state.seasonOver).toBe(true);
+    expect(transferWindow(state)).toBe('season');
+  });
+
+  it('points at the Pro race that comes before your next race', () => {
+    const career = fresh();
+    expect(proRaceBefore(career.state!)).toBeUndefined();
+    while (!proRaceBefore(career.state!)) career.skipNext();
+    const race = proRaceBefore(career.state!)!;
+    expect(race.level).toBe('pro');
+    expect(RACES.indexOf(race)).toBeLessThan(RACES.indexOf(career.nextEntered()!));
+    career.leaveToSquad(race.id);
+    expect(career.state!.done).toContain(race.id);
+    expect(career.state!.cyb.player ?? 0).toBe(0);
   });
 });
 
@@ -75,6 +94,7 @@ describe('season progress', () => {
     const all = season.months.flatMap((month) => month.races);
     expect(season.ridden).toBe(0);
     expect(season.total).toBe(career.state!.entered.length);
+    expect(all).toHaveLength(RACES.length);
     expect(all.filter((race) => race.status === 'next')).toHaveLength(1);
     expect(all.find((race) => race.status === 'next')?.id).toBe(career.nextEntered()?.id);
     expect(season.current).toBe(all.find((race) => race.status === 'next')?.month);
@@ -101,31 +121,28 @@ describe('season progress', () => {
     expect(season.total).toBe(before - 1);
   });
 
-  it('keeps races outside your division off the strip', () => {
+  it('marks a race you left out as raced without you', () => {
     const career = fresh();
-    const ids = new Set(seasonProgress(career.state!).months.flatMap((month) => month.races.map((race) => race.id)));
-    for (const race of RACES) if (!canEnter(race.level, 'continental')) expect(ids.has(race.id)).toBe(false);
+    const all = seasonProgress(career.state!).months.flatMap((month) => month.races);
+    expect(all.find((race) => race.id === 'walloon-cup')).toMatchObject({ status: 'off', pro: true });
   });
 });
 
 describe('season update after a stage', () => {
   it('reports the points a ridden race added and the ranking it scores in', () => {
     const career = fresh();
-    career.state!.cont = { player: 40, rival: 100, back: 10 };
-    const before = contractProgress(career.state!).points;
+    career.state!.cyb = { player: 40, rival: 100, back: 10 };
     career.state!.active = { raceId: 'opening-classic', stageIndex: 0, gc: [], sprint: [], kom: [], stageWinners: [] };
     const row = (riderId: string, name: string, time: number, isPlayer = false) => ({
-      riderId, name, teamId: 'slorising', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
+      riderId, name, teamId: 'lottosun', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
     });
     const result = career.commit([row('player', 'You', 90, true), row('other', 'A. Rider', 100)]);
     const race = RACES.find((item) => item.id === 'opening-classic')!;
     expect(result.season).not.toBeNull();
-    expect(result.season!.book).toBe('cont');
     expect(result.season!.rankBefore).toBe(2);
-    expect(result.season!.gained).toBe(contractProgress(career.state!).points - before);
+    expect(result.season!.points).toBe(40 + racePayout(race).win);
     expect(result.season!.gained).toBe(racePayout(race).win);
     expect(result.season!.to).toBeGreaterThan(result.season!.from);
-    expect(bookFor(race)).toBe('cont');
   });
 
   it('has no update for a stage that was not counted', () => {
@@ -156,16 +173,24 @@ describe('standings', () => {
     expect(standingIn({ player: 9, a: 4 })).toMatchObject({ place: 1, toNext: null, toTen: null });
   });
 
-  it('pins your row under the top when you are further down', () => {
-    const { top, pinned } = rankTop(map, 10);
-    expect(top).toHaveLength(10);
-    expect(pinned).toMatchObject({ id: 'player', place: 15 });
-    expect(rankTop(map, 20).pinned).toBeNull();
+  it('lists you without points too, last and without a place', () => {
+    const list = ranking({ a: 10, b: 5 }, ['player']);
+    expect(list.map((row) => [row.id, row.place])).toEqual([['a', 1], ['b', 2], ['player', null]]);
   });
 
   it('gives tied riders the same place', () => {
-    const { top } = rankTop({ a: 10, b: 10, c: 5 }, 5);
-    expect(top.map((row) => row.place)).toEqual([1, 1, 3]);
+    expect(ranking({ a: 10, b: 10, c: 5 }).map((row) => row.place)).toEqual([1, 1, 3]);
+  });
+
+  it('counts race and stage wins together, and always lists you', () => {
+    const state = fresh().state!;
+    state.wins = { a: 2, b: 1 };
+    state.stageWins = { b: 3 };
+    expect(winRanking(state)).toMatchObject([
+      { id: 'b', place: 1, races: 1, stages: 3, value: 4 },
+      { id: 'a', place: 2, races: 2, stages: 0, value: 2 },
+      { id: 'player', place: null, value: 0 },
+    ]);
   });
 });
 

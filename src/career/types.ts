@@ -1,8 +1,8 @@
 import type { RaceAttrs, RoadTactic } from '../ai/road';
 
-export type Division = 'world' | 'pro' | 'continental';
 export type Focus = 'sprint' | 'classics' | 'stage';
-export type RaceLevel = 'world' | 'pro' | 'continental' | 'champ';
+/** `pro` races are below the World Tour: every team sends riders of its second squad. */
+export type RaceLevel = 'world' | 'pro' | 'champ';
 export type RaceProfile = 'sprint' | 'hilly' | 'classic' | 'gc' | 'tt';
 export type JerseyColor = 'yellow' | 'pink' | 'red' | 'none';
 export type Program = 'gc' | 'sprint' | 'classic' | 'hill' | 'tt' | 'helper';
@@ -83,11 +83,6 @@ export interface PalmaresEntry {
   kind: 'stage' | 'overall' | 'one-day' | 'champ';
 }
 
-export interface ContractOffer {
-  teamId: string;
-  blurb: string;
-}
-
 export interface Champions {
   worldRoad?: string;
   worldTt?: string;
@@ -120,16 +115,24 @@ export interface CareerState {
   races: SavedRace[];
   /** Winners kept after you sign for a new season. */
   history: SavedRace[];
+  /** Points of every rider this season, World Tour, championships and Pro races together. */
   cyb: Record<string, number>;
-  /** Points from Pro and Continental races. */
-  cont?: Record<string, number>;
+  /** Races won: one-day races and the overall of a stage race. Stage wins are in `stageWins`. */
   wins: Record<string, number>;
+  stageWins?: Record<string, number>;
   teamPoints: Record<string, number>;
   palmares: PalmaresEntry[];
   /** Every stage the player has ridden, newest last. */
   stageNotes?: StageNote[];
   champions: Champions;
-  offers: ContractOffer[] | null;
+  /** The rider list this career was made or moved to. Missing: a save from before the World Tour only Career. */
+  edition?: number;
+  /** The most points of any finished season. A team this opened stays open. */
+  bestPoints?: number;
+  /** Every race of the year is done: choose the team for the next one. */
+  seasonOver?: boolean;
+  /** An old career whose team is gone: choose a new one before anything else. */
+  mustPick?: boolean;
 }
 
 export type { RaceAttrs };

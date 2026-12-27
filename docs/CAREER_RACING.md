@@ -64,7 +64,7 @@ measured against the slider for the slope, in `tickReserve` and `tickRoadReserve
 - Below it, it refills, faster the easier the effort: slowly in a steady bunch, quickly on a descent
   (on a descent the effort is measured against the flat slider).
 - It is measured against **today's field**, not a fixed number. The slider is the bunch's tempo in
-  every division, so a Continental field is not weaker against it than a World Tour field.
+  every race, so a Pro race field is not weaker against it than a World Tour field.
 - What a rider "spends" in a group is set by `shapeRoad`: riders in the wind pay the group's multiple;
   in the wheels on the flat they pay 80% of the slider plus half of any extra; on a climb 98% of it.
 - A sprint does not touch the reserve. The stamina bar (`energy`) is unchanged and still runs on its own.

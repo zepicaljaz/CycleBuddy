@@ -74,7 +74,7 @@ price, and the climb and route profiles and the workout bars grow taller.
 | 4 | **Ways to ride** | "Game modes: Four ways to ride", one plain line, then Free ride, Hill climb race, Career, Training in four columns divided by thin rules (no card grid), each with a small line drawing: a road over hills, riders racing to a summit, the season's months, a workout's intervals |
 | 5 | **Real climbs** (the main section) | A climb explorer: the climbs in one row that scrolls sideways ("Scroll" with a short line and two small arrows at the right, grouped by country), so more can be added without the section growing; above it a line, "New climbs and routes every week", with a green dot and a link to the weekly email; the chosen one, full width under the row, shows its length, climbing, average and steepest gradient, hairpins and summit height, one line about the road, the road from above (foot to summit), its kilometre-by-kilometre profile in the gradient colours, and **where the profile comes from** (the sources, named). A climb timed from 2 km or more up its road (Covadonga) is shown from the timed start. No Free marks on the climbs: this section shows them all alike, and what is free is on the pricing. A rider dot rides up the profile and along the road from above at the same time; pointing at either shows that kilometre |
 | 6 | **Real routes** | The famous loops in the same sideways row, shown the same way: country, length, climbing, the road from above, its profile with the passes marked, and the dot riding round both. The same "New climbs and routes every week" line |
-| 7 | **Career** | "Career mode: Your single-player pro career", saying at once it is you against an AI peloton, no other players needed. The calendar February to October as a strip, races per month, the free months marked. Team orders, jerseys, contracts. **How Career works** opens `/career` |
+| 7 | **Career** | "Career mode: Your single-player pro career", saying at once it is you against an AI peloton, no other players needed. The calendar January to October as a strip, races per month, the free months marked. Team orders, jerseys, contracts. **How Career works** opens `/career` |
 | 8 | **Training** | "18 training plans, built on your FTP", saying plainly what ERG does (the trainer sets each interval's power). Short: plans in ERG, FTP test, one workout drawn as power bars. Link to the full plans page |
 | 9 | **Your setup** | What you need: smart trainer (Bluetooth FTMS, or FE-C), Chrome or Edge on Mac or Windows. Trainer brands. No virtual trainer: it is switched off for players at launch. Rides to Strava or Garmin as FIT files |
 | 10 | **Pricing** | The two plans only: launch price with the regular price and its date, monthly / yearly, four ticked lines each. A link to **/pricing** for the rest |
@@ -181,7 +181,7 @@ One change from PRICING.md: the page shows **one launch price per billing period
 separate founder offer. Shown beside €4.99 a month, a €69 year (€5.75 a month) would cost more
 than paying monthly, and "the first 200 riders" is a promise only a server-side count can keep.
 If the founder offer comes back, it needs that count on the page (PRICING.md, Pricing page layout). Free: Vršič and Alpe d'Huez, the Green Hills loops, the first two
-months of a Career season (February and March), the FTP test and single workouts.
+months of a Career season (January to March), the FTP test and single workouts.
 
 ## Climbs and routes: shape and profile, no pictures
 
@@ -219,20 +219,17 @@ two frames stack.
 How a season works, in four steps, each one something to try. Every number comes from the game
 (`src/site/careerPage.ts` reads `src/career/`), so the page changes with it.
 
-1. **Pick a team.** The three divisions as a ladder (Continental at the bottom). Picking one shows
-   its teams, riders a team, the races it can start, what it takes to get there, and every team's
-   kit: the World Tour's as the game draws them, the others as simple sketches in their colours.
-   The page writes no team names; the drawn kits have theirs on the chest.
+1. **Pick a team.** The 22 World Tour teams in four levels: open from the start, from 800, 1800 and
+   3000 points. Picking a level shows its teams' kits as the game draws them. The page writes no team
+   names; the drawn kits have theirs on the chest.
 2. **Choose your races.** The season by month, each race a mark in its level's colour; pick a
    month to see its races (date, level, one day or stages, profile, distance, the grand tours'
-   leader's jersey). The division switch greys out the races that division can't start; it and
-   step 1 are the same choice. The free months are marked.
+   leader's jersey). The free months are marked.
 3. **Race them.** Bunch pace: the three sliders from the race brief, in W/kg, turned into watts for
    the weight you type. Team orders: the three orders, each drawn on a sketch of a stage (where the
    teammates work). The sketch is a drawing, not a real road.
-4. **Move up.** A contract sum: add results (Continental and Pro wins, stage race wins, World Tour
-   results, a grand tour stage, the world title) and see the points offers look at, CYB plus 75 % of
-   Continental, against the Pro, World Tour and second World Tour marks.
+4. **Move up.** A points sum: add results (World Tour and Pro wins, stage race wins, a grand tour
+   stage, the world title) and see which teams they open, against the 800, 1800 and 3000 marks.
 
 Then the free months and **Start free**.
 

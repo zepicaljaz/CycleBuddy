@@ -41,7 +41,7 @@ function ride(id: string, extra: Partial<RideSummary> = {}): RideSummary {
 const HILL: HillClimbRecord = {
   climbName: 'Vršič', lengthM: 10_600, gainM: 800, avgGrade: 0.075, weightKg: 75, ftp: 260, aiCount: 2, topWkg: 5, bottomWkg: 1,
   results: [
-    { name: 'T. Novarik', country: 'SLO', timeSec: 2060, wkg: 5, drop: 0 },
+    { name: 'T. Pogacnik', country: 'SLO', timeSec: 2060, wkg: 5, drop: 0 },
     { name: 'Me <b>', country: '', timeSec: 2400, wkg: 3.2, drop: 0, player: true },
     { name: 'J. Vinter', country: 'DEN', timeSec: 2500, wkg: 4.1, drop: 0.29 },
   ],
@@ -94,7 +94,7 @@ describe('your Hill climb races', () => {
     expect(rows[0].wkg).toBeCloseTo(3.2);
     expect(raceListHtml(rows)).toContain('5.0–1.0');
     const html = raceDetailHtml(rows[0], SAMPLES, 260);
-    expect(html).toContain('T. Novarik');
+    expect(html).toContain('T. Pogacnik');
     expect(html).toContain('29%');
     expect(html).toContain('+5:40');
     expect(html).toContain('Me &lt;b&gt;');
@@ -127,6 +127,6 @@ describe('your Hill climb races', () => {
     expect(mine.timeSec).toBeNull();
     expect(record.results[record.results.length - 1]).toBe(mine);
     expect(record.results.filter((r) => r.drop > 0).length).toBeGreaterThan(0);
-    expect(record.results.find((r) => r.name === 'T. Novarik')!.drop).toBe(0);
+    expect(record.results.find((r) => r.name === 'T. Pogacnik')!.drop).toBe(0);
   });
 });

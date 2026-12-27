@@ -110,7 +110,7 @@ const out = [...teams].flatMap(([teamId, riders]) => riders.map((r) => ({
 })));
 fs.writeFileSync(new URL('data/career/riders-2027.json', root), `[\n${out.map((r) => JSON.stringify(r)).join(',\n')}\n]\n`);
 
-const defs = [...read('src/career/teams.ts').matchAll(/^ {2}k\('([a-z]+)', '([^']+)', 'world'/gm)].map((m) => ({ id: m[1], name: m[2] }));
+const defs = [...read('src/career/teams.ts').matchAll(/^ {2}k\('([a-z]+)', '([^']+)', '/gm)].map((m) => ({ id: m[1], name: m[2] }));
 fs.mkdirSync(new URL('docs/career/', root), { recursive: true });
 fs.writeFileSync(new URL('docs/career/ROSTERS_2027.html', root), page({
   teams: defs.map((d) => ({ ...d, riders: teams.get(d.id), kit: `data:image/webp;base64,${fs.readFileSync(new URL(`src/assets/kits/figures/${d.id}.webp`, root)).toString('base64')}` })),
