@@ -3,13 +3,14 @@ import type { RealObjects } from '../routes/real/objects';
 import type { Fields } from './fields';
 import type { Hayracks } from './hayracks';
 import type { PowerLines } from './powerLines';
+import type { SkiLifts } from './skiLifts';
 import type { Vineyards } from './vineyards';
 import type { WindTurbines } from './windTurbines';
 
 /**
  * Puts what OpenStreetMap maps beside a real road where it is mapped (src/routes/real/objects/,
  * scripts/real-track/objects.mjs): farmland as crop fields, vineyards, hayracks at their outline,
- * power lines tower by tower, wind turbines. Nothing invented: a road where OSM maps no power line
+ * power lines tower by tower, wind turbines, ski lifts. Nothing invented: a road where OSM maps no power line
  * has none. The railways go through railway.ts (they level the ground first).
  * Rules: docs/WORLD_OBJECTS.md → "Real roads".
  */
@@ -68,10 +69,11 @@ function longAxis(ring: [number, number][]): [number, number] {
 
 export function placeRealObjects(
   real: RealObjects,
-  o: { fields: Fields; vines: Vineyards; racks: Hayracks; lines: PowerLines; turbines: WindTurbines },
+  o: { fields: Fields; vines: Vineyards; racks: Hayracks; lines: PowerLines; turbines: WindTurbines; lifts: SkiLifts },
 ): void {
   // Power lines first: their towers keep the fields, vines and racks off their feet.
   for (const l of real.powerLines) o.lines.add(l.towers, towerScale(l.kv));
+  for (const l of real.lifts ?? []) o.lifts.add(l, real.liftStations);
   // Turbines face the prevailing westerly.
   for (const t of real.turbines) o.turbines.add(t.x, t.z, Math.PI);
   for (const h of real.hayracks) o.racks.place(h.x, h.z, -h.angle, h.length, h.width);

@@ -1,3 +1,4 @@
+import { ROUTE_DS } from '../routes/route';
 import { LandCover, type Biome, type RockTone, type SceneryDef } from '../routes/types';
 import { clamp, lerp, smoothstep } from '../util/math';
 import { Noise2D } from '../util/noise';
@@ -223,7 +224,7 @@ function shapeNode(h: number, w1: number, e1: number, n1: number, s1: number, w2
 
 const TONED = new Map<string, Palette>();
 /** The biome's palette with the road's rock tone, cached per biome and tone. */
-function paletteFor(sc: Pick<SceneryDef, 'biome' | 'rockTone'>): Palette {
+export function paletteFor(sc: Pick<SceneryDef, 'biome' | 'rockTone'>): Palette {
   const biome = sc.biome ?? 'alpine';
   const base = BIOMES[biome];
   if (!sc.rockTone || biome === 'desert') return base;
@@ -1085,17 +1086,31 @@ export class ChunkBuilder {
 
     // Skirts hide cracks between chunks of different resolution.
     const skirt = Math.max(8, step * 1.5);
-    const edge = (ia: number, ja: number, ib: number, jb: number) => {
-      const ax = ia * step, az = ja * step, bx = ib * step, bz = jb * step;
-      const ha = hAt(ia, ja), hb = hAt(ib, jb);
+    // The skirt follows the ground's own edge: where the cell or its neighbour is refined, through
+    // the fine points. A straight line between the coarse corners stands above the ground there,
+    // across the road where the edge runs from the verge up a steep bank.
+    const hang = (ax: number, az: number, ha: number, bx: number, bz: number, hb: number) => {
       pushTri(ax, ha, az, bx, hb, bz, ax, ha - skirt, az, 0.8, 0.5);
       pushTri(bx, hb, bz, bx, hb - skirt, bz, ax, ha - skirt, az, 0.8, 0.5);
     };
+    /** The border edge from corner a to corner b, of cell (i, j), with (oi, oj) the cell across it. */
+    const edge = (ia: number, ja: number, ib: number, jb: number, i: number, j: number, oi: number, oj: number) => {
+      const parts = Math.max(lv(i, j), lv(oi, oj));
+      let px = ia * step, pz = ja * step, ph: number = hAt(ia, ja);
+      for (let p = 1; p <= parts; p++) {
+        const x = (ia + ((ib - ia) * p) / parts) * step, z = (ja + ((jb - ja) * p) / parts) * step;
+        const h = p === parts ? hAt(ib, jb) : field.heightAt(x0 + x, z0 + z);
+        hang(px, pz, ph, x, z, h);
+        px = x;
+        pz = z;
+        ph = h;
+      }
+    };
     for (let k = 0; k < segs; k++) {
-      edge(k + 1, 0, k, 0);
-      edge(k, segs, k + 1, segs);
-      edge(0, k, 0, k + 1);
-      edge(segs, k + 1, segs, k);
+      edge(k + 1, 0, k, 0, k, 0, k, -1);
+      edge(k, segs, k + 1, segs, k, segs - 1, k, segs);
+      edge(0, k, 0, k + 1, 0, k, -1, k);
+      edge(segs, k + 1, segs, k, segs - 1, k, segs, k);
     }
 
     const props = this.scatterProps(req);
@@ -1201,7 +1216,7 @@ export class ChunkBuilder {
         }
       }
     }
-    if (field.hasCover && (sc.biome ?? 'alpine') !== 'desert') this.cliffs(out, req);
+    if (field.hasCover && (sc.biome ?? 'alpine') !== 'desert' && sc.cliffProps !== false) this.cliffs(out, req);
     return new Float32Array(out);
   }
 
@@ -1214,6 +1229,8 @@ export class ChunkBuilder {
    * Glacier, water and built-up ground stay empty. The steepness here is the
    * DEM's over 25 m, so a road bank does not thin a wood.
    */
+  private scrubPts: number[] | null = null;
+
   private coverProp(
     out: number[], req: ChunkRequest, cls: number, x: number, z: number, d: number, h: number, treeline: number,
     ground: { y: number; slope: number }, r1: number, r2: number, r3: number, rs: number,
@@ -1231,6 +1248,11 @@ export class ChunkBuilder {
       sc.broadleaf ? true : biome === 'spruce' ? false : biome === 'moor' ? this.noise.noise(x / 300 + 40, z / 300) > 0.72 : h < 1100 && this.noise.noise(x / 300 + 40, z / 300) > 0.15;
     const tree = (keep: number) => {
       if (r3 >= keep) return false;
+      // A bushy stretch: four trees in five are a low shrub instead, and more shrubs beside them.
+      if (sc.scrubSpans && this.scrubby(x, z) && r2 < 0.88) {
+        out.push(lx, ground.y - 0.15 - sink * 0.5, lz, (0.9 + r2 * 0.8) * req.treeScale, r1 * Math.PI * 2, PROP_SCRUB);
+        return true;
+      }
       const broadleaf = broadleafAt();
       // Trees shrink in the last 200 m below the treeline, as they do up there.
       const high = h > treeline - 200;
@@ -1253,6 +1275,10 @@ export class ChunkBuilder {
       return;
     }
     if (cls === LandCover.meadow) {
+      if (sc.scrubSpans && r3 < 0.3 && this.scrubby(x, z)) {
+        out.push(lx, ground.y - 0.15 - sink * 0.5, lz, (0.7 + r2 * 0.8) * req.treeScale, r1 * Math.PI * 2, PROP_SCRUB);
+        return;
+      }
       if (h < treeline && tree(0.03 * (1 - smoothstep(0.7, 1.0, tan)))) return;
       if (req.propDetail === 0 && this.nearCliff(x, z)) this.boulder(out, req, x, z, d, ground, r1, r2, r3, 0.12, 'foot');
       return;
@@ -1269,7 +1295,7 @@ export class ChunkBuilder {
     }
     if (req.propDetail !== 0) return;
     if (cls === LandCover.rock) this.boulder(out, req, x, z, d, ground, r1, r2, r3, this.nearCliff(x, z) ? 0.2 : 0.07, 'rock');
-    else if (cls === LandCover.scree) {
+    else if (cls === LandCover.scree && sc.cliffProps !== false) {
       // Open scree is rubble: stones, not boulders. Blocks only where a cliff drops them.
       const cliff = this.nearCliff(x, z);
       this.boulder(out, req, x, z, d, ground, r1, r2, r3, cliff ? 0.25 : 0.12, cliff ? 'rock' : 'stone');
@@ -1277,6 +1303,26 @@ export class ChunkBuilder {
     }
     // On the face itself a few: a boulder does not stay on a wall.
     else if (cls === LandCover.cliff && ground.slope < 1.3) this.boulder(out, req, x, z, d, ground, r1, r2, r3, 0.04, 'rock');
+  }
+
+  /** Whether this point lies within 250 m of one of the scenery's bushy stretches. */
+  private scrubby(x: number, z: number): boolean {
+    const spans = this.field.scenery.scrubSpans!;
+    if (!this.scrubPts) {
+      // A road point every 40 m of each stretch, found once.
+      this.scrubPts = [];
+      for (const [from, to] of spans) {
+        for (let s = from; s <= to; s += 40) {
+          const p = this.field.roadPoint(Math.round(s / ROUTE_DS));
+          this.scrubPts.push(p.x, p.z);
+        }
+      }
+    }
+    const pts = this.scrubPts;
+    for (let k = 0; k < pts.length; k += 2) {
+      if ((pts[k] - x) ** 2 + (pts[k + 1] - z) ** 2 < 250 * 250) return true;
+    }
+    return false;
   }
 
   /**

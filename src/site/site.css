@@ -1,0 +1,822 @@
+/* The public pages: homepage, training plans, legal pages. The game's look: dark navy, one orange
+   accent, Poppins capitals, flat square plates like the ride HUD. The gradient colours on the
+   profiles are the game's roadbook scale (src/ui/roadbook.ts). No card grids, pills or emoji. */
+
+html.site { scroll-behavior: smooth; scroll-padding-top: 76px; }
+@media (prefers-reduced-motion: reduce) { html.site { scroll-behavior: auto; } }
+html.site main { display: block; }
+.site-page { font-variant-numeric: tabular-nums; }
+.skip-link { position: fixed; left: 12px; top: -60px; z-index: 60; padding: 10px 14px; background: #fff; color: #111; font-weight: 700; text-decoration: none; }
+.skip-link:focus { top: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.site :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.text-link { color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+.text-link::after { content: ' \2192'; }
+.text-link:hover { color: #ff9a55; }
+
+/* ---------------- Nav */
+.site-nav { gap: 24px; padding: 10px 28px; }
+.site-nav .brand .brand-logo { height: 30px; width: auto; display: block; }
+.site-links { gap: 26px; }
+.site-nav-actions { gap: 12px; }
+
+/* ---------------- Hero */
+/* Short enough that the numbers strip under it is on the first screen (the strip is about 130 px).
+   Its sides match the page's column (.site-wrap): 7vw in, or centred 2200 px on a very wide screen. */
+.hero { min-height: clamp(480px, calc(100vh - 140px), 720px); align-items: flex-end; padding: 0 max(7vw, calc((100% - 2200px) / 2)) 56px; overflow: hidden; }
+/* The still is the live world's first frame (home.ts, loadWorld) and sits exactly where the world's
+   canvas does: the whole window, cropped the same way, so the fade from one to the other can't be
+   seen. The hero shows its top. 1.6 s is HERO_FADE_S in home.ts. */
+.hero-still { position: absolute; top: 0; left: 0; z-index: 0; width: 100vw; height: 100vh; object-fit: cover; transition: opacity 1.6s ease; }
+html.hero-live-on .hero-still { opacity: 0; }
+.hero::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, rgba(12,18,24,0.9) 0%, rgba(12,18,24,0.72) 32%, rgba(12,18,24,0.2) 62%, rgba(12,18,24,0) 100%); pointer-events: none; }
+.hero .eyebrow { text-shadow: 0 2px 12px rgba(0,0,0,0.8); }
+.hero::after { z-index: 1; height: 40%; }
+.hero-copy { position: relative; z-index: 2; max-width: 620px; padding-top: 96px; }
+.hero-title { margin: 0 0 18px; font-size: clamp(44px, 5.4vw, 80px); line-height: 0.9; letter-spacing: 0.005em; text-shadow: 0 6px 30px rgba(0,0,0,0.45); }
+.hero .lede { max-width: 520px; margin-bottom: 20px; font-size: clamp(16px, 1.25vw, 19px); }
+.scroll-cue { position: absolute; z-index: 2; right: max(7vw, calc((100% - 2200px) / 2)); bottom: 36px; color: rgba(243,245,247,0.8); text-decoration: none; font-family: var(--display); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; font-size: 14px; text-shadow: 0 2px 10px rgba(0,0,0,0.6); }
+.scroll-cue::after { content: ''; display: block; width: 1px; height: 42px; margin: 8px auto 0; background: linear-gradient(to bottom, rgba(255,255,255,0.8), transparent); }
+.scroll-cue:hover { color: #fff; }
+.hero-live[hidden] { display: none; }
+.hero-live { position: absolute; z-index: 2; right: 28px; top: 78px; display: flex; align-items: center; gap: 10px; margin: 0; padding: 9px 14px; background: var(--plate); border-left: 3px solid var(--accent); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; font-family: var(--display); font-weight: 600; color: rgba(243,245,247,0.86); }
+.hero-live b { color: #fff; }
+/* ---------------- The way in (homePage.ts, intro; home.ts, bindIntro) */
+/* The first screen (hero and numbers strip) is held for --intro-run of scrolling (a spacer under it
+   in the same box: sticky can't move into padding) while the logo comes at you: dark with the logo and "Scroll", then the logo grows, its colour
+   fades so the letters turn into windows onto the climb, and the screen flies into the stem of the
+   "b" until the letter fills it (the dark never fades: it is pushed out past the edges). Then the
+   hero's words, the numbers and the nav come in. Each step is an animation tied to the scroll.
+   All but the zoom move only transform or opacity, so the browser's compositor runs them beside
+   the scrolling. The zoom is redrawn at its true size every frame (see .intro-zoom), which needs
+   the page's main thread: home.ts builds the 3D world (which holds the main thread for a few
+   seconds) only once the way in is passed. --a and --b: where in the run a step starts and ends (0 to 1). Browsers without
+   scroll timelines get the same animations paused and moved by home.ts through --intro-p.
+   The page has to scroll on the viewport, not on body, or neither sticky nor scroll timelines work. */
+html.site { --intro-run: 260vh; }
+/* Registered so home.ts can read the logo's width in pixels and work out how deep the zoom goes. */
+@property --logo-w { syntax: '<length>'; inherits: true; initial-value: 0px; }
+/* How many times the logo's size the zoom is at: animated (@keyframes intro-zoom), so registered as a number. */
+@property --zoom { syntax: '<number>'; inherits: true; initial-value: 1; }
+html.site body { overflow: visible; }
+.site-page { overflow-x: clip; }
+.intro { position: relative; }
+.intro-pin { position: sticky; top: 0; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+.intro-pin .hero { flex: 1 0 auto; }
+.intro-veil, .intro-end { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .intro::after { content: ''; display: block; height: var(--intro-run); }
+  /* Its own layer (contain), so the zoom's redraw each frame touches nothing else. */
+  .intro-veil { display: block; position: absolute; left: 0; top: 0; z-index: 6; width: 100%; height: 100vh; height: 100svh; overflow: hidden; contain: strict; will-change: transform; --logo-w: clamp(250px, 60vw, 980px); --hand: 0.393;
+    --z1: 1.09; --z2: 1.31; --z3: 1.71; --z4: 2.4; --z5: 3.6; --z6: 4.51; --z7: 5.73; --z8: 7.39; --z9: 9.66; --z10: 12.81; --z11: 17.22; --z12: 23.45; --z13: 32.36; --z14: 45.22; --z15: 64; }
+  @media (max-width: 560px) { .intro-veil { --logo-w: 80vw; } }
+  /* The logo's box, --zoom times its size, grown around the middle of the b's stem (x 99.83 of 210,
+     y 11.6 of 30; the stem is solid from x 96.95 to 102.7 and y 3.2 to about 19.5), which stays where
+     it is on the screen. The zoom ends when the stem covers the whole screen. How deep that is
+     depends on the screen: home.ts (bindIntro) works it out and sets the steps --z1 to --z15 on the
+     veil; the values there are for a laptop.
+     Two layers, handed over at 6 times (--hand, where in the run that is: home.ts sets it):
+     .intro-near zooms from 1 to 6 times with a transform, on the compositor, so it moves at once
+     even while the 3D world is being built (that holds the main thread for about 2 s). A zooming
+     layer is drawn once and then stretched, so its edges soften a little by 6 times.
+     .intro-zoom takes over from 6 times on: a box that grows, redrawn from the letters' outlines
+     at its true size every frame, sharp at any depth (stretched to 40 times, edges blurred over
+     40 pixels). It needs the main thread; the world is built behind the logo, before most
+     visitors get that far (home.ts, startSite). */
+  .intro-near { position: absolute; inset: 0; transform-origin: calc(50% - var(--logo-w) * 0.02462) calc(50% - var(--logo-w) * 0.01619); }
+  .intro-box { position: absolute; width: var(--logo-w); height: calc(var(--logo-w) / 7); left: calc(50% - var(--logo-w) / 2); top: calc(50% - var(--logo-w) / 14); }
+  .intro-zoom { position: absolute; width: calc(var(--logo-w) * var(--zoom)); height: calc(var(--logo-w) / 7 * var(--zoom));
+    left: calc(50% - var(--logo-w) * 0.02462 - var(--logo-w) * 0.47538 * var(--zoom));
+    top: calc(50% - var(--logo-w) * 0.01619 - var(--logo-w) * 0.05524 * var(--zoom)); }
+  /* The dark with the letters cut out (homePage.ts: a rectangle far bigger than any screen, then the
+     letters, with holes inside letters filled again by even-odd), and the logo in its colours over
+     the cut: both drawn from the same file in the same box, so the windows and the colours line up. */
+  .intro-dark, .intro-mark { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .intro-dark { overflow: visible; fill: #0c1218; fill-rule: evenodd; }
+  .intro-mark { background: var(--logo) 0 0 / 100% 100% no-repeat; }
+  .intro-cover { position: absolute; inset: 0; }
+  /* On load the logo comes up out of the dark. */
+  .intro-cover { background: #0c1218; pointer-events: none; animation: intro-cover 1.1s ease .15s both; }
+  .intro-cue { display: flex; flex-direction: column; align-items: center; gap: 16px; position: absolute; z-index: 2; left: 0; right: 0; width: max-content; margin: 0 auto; top: calc(50% + var(--logo-w) / 14 + 40px); padding: 10px 18px; border: 0; background: none; color: rgba(243,245,247,0.8); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.34em; text-indent: 0.34em; text-transform: uppercase; cursor: pointer; }
+  .intro-cue:hover { color: #fff; }
+  .intro-cue > * { animation: intro-cue-in .9s ease .7s both; }
+  .intro-cue i { position: relative; display: block; width: 1px; height: 56px; overflow: hidden; background: rgba(255,255,255,0.16); }
+  .intro-cue i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(255,255,255,0), #fff); animation: intro-drop 1.9s cubic-bezier(.55,0,.35,1) infinite; }
+  .intro-end { display: block; position: absolute; left: 0; top: 0; width: 1px; height: calc(var(--intro-run) * 0.66); visibility: hidden; pointer-events: none; }
+  /* Inside the b (home.ts sets .intro-done): the veil stops catching clicks, the nav takes them. */
+  html.intro-done .intro-veil { visibility: hidden; }
+  html.site:not(.site-plain):not(.intro-done) .site-nav, html.site:not(.site-plain):not(.intro-done) .site-nav > * { pointer-events: none; }
+
+  .intro-near, .intro-zoom, .intro-mark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
+    animation-duration: 1s; animation-timing-function: linear; animation-fill-mode: both; animation-play-state: paused;
+    animation-delay: calc(-1s * clamp(0, (var(--intro-p, 0) - var(--a)) / (var(--b) - var(--a)), 1));
+  }
+  /* Here (no scroll timelines: all of it runs on the main thread anyway) the handover is by opacity. */
+  .intro-near { --a: 0; --b: 0.646; animation-name: intro-near; opacity: clamp(0, (var(--hand) - var(--intro-p, 0)) * 100000, 1); }
+  .intro-zoom { --a: 0; --b: 0.646; animation-name: intro-zoom; opacity: clamp(0, (var(--intro-p, 0) - var(--hand)) * 100000 + 1, 1); }
+  /* Once faded the logo's colours stop being drawn: they would be redrawn ever bigger for nothing.
+     The dark never fades: the zoom pushes it past the screen's edges, and .intro-done hides it. */
+  .intro-mark { --a: 0.012; --b: 0.162; animation-name: intro-out; }
+  .intro-cue { --a: 0; --b: 0.048; animation-name: intro-cue-out; }
+  .hero::before { --a: 0.5; --b: 0.76; animation-name: intro-fade; }
+  .hero-copy > * { --a: 0.63; --b: 0.84; animation-name: intro-rise; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+  .hero-copy > :nth-child(2) { --a: 0.66; --b: 0.87; }
+  .hero-copy > :nth-child(3) { --a: 0.69; --b: 0.9; }
+  .hero-copy > :nth-child(4) { --a: 0.72; --b: 0.93; }
+  .hero-live, .hero .scroll-cue { --a: 0.82; --b: 0.98; animation-name: intro-fade; }
+  .numbers .ng { --a: 0.74; --b: 0.93; animation-name: intro-rise; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+  .numbers .ng:nth-child(2) { --a: 0.77; --b: 0.96; }
+  .numbers .ng:nth-child(3) { --a: 0.8; --b: 0.99; }
+  html.site:not(.site-plain) .site-nav { --a: 0.8; --b: 0.97; animation-name: intro-nav; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
+  @supports (animation-timeline: scroll()) {
+    .intro-near, .intro-zoom, .intro-mark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
+      animation-play-state: running; animation-delay: 0s; animation-duration: auto;
+      animation-timeline: scroll(root block);
+      animation-range: calc(var(--intro-run) * var(--a)) calc(var(--intro-run) * var(--b));
+    }
+    /* The handover, both sides on the main thread so they change in the same frame (never a frame
+       with neither: the page would show through). */
+    .intro-near { opacity: 1; animation-name: intro-near, intro-hide;
+      animation-range: 0 calc(var(--intro-run) * 0.646), calc(var(--intro-run) * var(--hand)) calc(var(--intro-run) * (var(--hand) + 0.001)); }
+    .intro-zoom { opacity: 1; animation-name: intro-zoom, intro-show;
+      animation-range: 0 calc(var(--intro-run) * 0.646), calc(var(--intro-run) * (var(--hand) - 0.001)) calc(var(--intro-run) * var(--hand)); }
+  }
+}
+/* Growing faster and faster, as if you ride up to it: step n is the full depth to the power (its place)^1.7. */
+@keyframes intro-zoom {
+  0% { --zoom: 1; } 10% { --zoom: var(--z1); } 20% { --zoom: var(--z2); } 30% { --zoom: var(--z3); } 40% { --zoom: var(--z4); }
+  50% { --zoom: var(--z5); } 55% { --zoom: var(--z6); } 60% { --zoom: var(--z7); } 65% { --zoom: var(--z8); } 70% { --zoom: var(--z9); }
+  75% { --zoom: var(--z10); } 80% { --zoom: var(--z11); } 85% { --zoom: var(--z12); } 90% { --zoom: var(--z13); } 95% { --zoom: var(--z14); } 100% { --zoom: var(--z15); }
+}
+@keyframes intro-out { to { opacity: 0; } }
+@keyframes intro-hide { to { visibility: hidden; } }
+@keyframes intro-show { from { visibility: hidden; } }
+/* The same zoom as a transform, up to the handover at 6 times. */
+@keyframes intro-near {
+  0% { transform: scale(1); } 10% { transform: scale(min(var(--z1), 6)); } 20% { transform: scale(min(var(--z2), 6)); } 30% { transform: scale(min(var(--z3), 6)); }
+  40% { transform: scale(min(var(--z4), 6)); } 50% { transform: scale(min(var(--z5), 6)); } 55% { transform: scale(min(var(--z6), 6)); } 60% { transform: scale(min(var(--z7), 6)); }
+  65% { transform: scale(min(var(--z8), 6)); } 70% { transform: scale(min(var(--z9), 6)); } 75% { transform: scale(min(var(--z10), 6)); } 80% { transform: scale(min(var(--z11), 6)); }
+  85% { transform: scale(min(var(--z12), 6)); } 90% { transform: scale(min(var(--z13), 6)); } 95% { transform: scale(min(var(--z14), 6)); } 100% { transform: scale(min(var(--z15), 6)); }
+}
+@keyframes intro-fade { from { opacity: 0; } }
+@keyframes intro-rise { from { opacity: 0; transform: translateY(56px); } }
+@keyframes intro-nav { from { opacity: 0; transform: translateY(-100%); } }
+@keyframes intro-cue-out { to { opacity: 0; transform: translateY(20px); } }
+@keyframes intro-cover { to { opacity: 0; } }
+@keyframes intro-cue-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes intro-drop { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
+
+.live-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(61,220,132,0.6); animation: live-pulse 2s infinite; }
+@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgba(61,220,132,0.6); } 70% { box-shadow: 0 0 0 9px rgba(61,220,132,0); } 100% { box-shadow: 0 0 0 0 rgba(61,220,132,0); } }
+
+/* ---------------- Numbers strip */
+.numbers { position: relative; z-index: 2; padding: 0 7vw; background: #0c1218; }
+/* Five numbers with orange rules, grouped under the way to ride each belongs to: a small label
+   and a thin line over the group, like a bracket. */
+.numbers-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 22px 18px; margin: 0 auto; padding: 26px 0 34px; }
+.ng { min-width: 0; }
+.ng-mode { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; white-space: nowrap; transition: color .2s; }
+.ng-mode::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.16); }
+.ng-mode:hover { color: var(--accent); }
+.ng dl { display: grid; grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); gap: 18px; margin: 0; }
+.ng dl div { padding: 2px 8px 2px 16px; border-left: 3px solid var(--accent); }
+.ng dt { font-family: var(--display); font-weight: 800; font-size: clamp(36px, 3.8vw, 54px); line-height: 0.95; font-variant-numeric: tabular-nums; }
+.ng dd { margin: 6px 0 0; color: var(--muted); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* ---------------- Sections */
+/* One column for the whole page, as wide as the hero's: 7vw in from each side, so the numbers strip,
+   the climbs and every section line up with the hero's words and its scroll cue. Centred past 2200 px.
+   Text inside keeps its own measure (h2, .section-lead, .rp-line); the FAQ and legal pages stay narrow. */
+.site-wrap { width: min(2200px, 100%); }
+/* Room round every section; headings and text a size down from the hero. */
+.site-section { padding: 128px 7vw; }
+.career-band { padding: 120px 7vw; }
+.cta-band { padding: 96px 7vw; }
+/* The intro of /pricing and /training-plans: in line with the hero and the page's column. */
+.page-intro { padding-left: max(7vw, calc((100% - 2200px) / 2)); padding-right: max(7vw, calc((100% - 2200px) / 2)); }
+.site-page .eyebrow { font-size: 13px; }
+/* Section headlines: 54 px at most, well under the hero's 80, with lines of even length (no word left alone). */
+.site-section h2, .career-band h2 { font-size: clamp(34px, 3.7vw, 54px); line-height: 0.95; text-wrap: balance; max-width: 18em; margin: 0 0 36px; }
+.section-lead { margin: -16px 0 44px; max-width: 640px; font-size: 16.5px; }
+/* Body text in the sections; :where() keeps it from outweighing any class that sets its own size. */
+:where(.site-section, .career-band) p { font-size: 15.5px; }
+/* A new road in a panel fades in. On the panel's children: the panel itself comes in with the scroll (.reveal). */
+.swap > * { animation: swap-in .45s ease; }
+@keyframes swap-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .swap > * { animation: none; } }
+
+/* ---------------- Motion as you scroll */
+/* A .reveal comes in as it scrolls into view: up from below, from the left (.from-left, and every
+   eyebrow and headline), from the right (.from-right) or growing (.grow). --i holds an element back
+   a step behind the one before it, for rows. Where the browser has scroll timelines the motion
+   follows the scroll itself and runs on the compositor; elsewhere it plays once as the element
+   comes into view (home.ts, watchReveal adds .in). Only transform and opacity move. --span: how
+   much scroll the motion takes: 60 % of the screen's height, so a line of text settles a little
+   above the middle, or for a tall block 48 % of its way across the screen, whichever is more. */
+.reveal { --from: translateY(64px); }
+.reveal.from-left, .eyebrow.reveal, h2.reveal { --from: translateX(-140px); }
+.reveal.from-right { --from: translateX(140px); }
+.reveal.grow { --from: translateY(96px) scale(0.9); }
+h2.reveal { --i: 1; }
+.section-lead.reveal { --i: 2; }
+/* The last two bands sit near the bottom of the page, where there is less scroll left to finish in. */
+.cta-band .reveal, .news-band .reveal { --span: 28%; }
+@media (prefers-reduced-motion: no-preference) {
+  .reveal { opacity: 0; transform: var(--from); transition: opacity 1.6s ease, transform 1.8s cubic-bezier(.33,.4,.3,1); transition-delay: calc(var(--i, 0) * 180ms); }
+  .reveal.in { opacity: 1; transform: none; }
+  @supports (animation-timeline: view()) {
+    .reveal, .reveal.in { opacity: 1; transform: none; transition: none; animation: reveal-in both cubic-bezier(.33,.4,.3,1); animation-timeline: view(); animation-range: cover calc(var(--i, 0) * 4%) cover calc(var(--span, max(60vh, 48%)) + var(--i, 0) * 4%); }
+    /* Inside the blocks: the months of the season come in from the right one after another, the
+       workout's bars rise, and each way to ride's drawing rolls in from the left. */
+    /* Timed by the strip's place on the page: on a phone the strip scrolls sideways, and the months'
+       own view() would be measured in it. */
+    .season-strip { view-timeline: --season block; }
+    .season-strip .sm { animation: reveal-in both cubic-bezier(.33,.4,.3,1); animation-timeline: --season; animation-range: cover calc(var(--i, 0) * 2.4%) cover calc(40% + var(--i, 0) * 2.4%); --from: translateX(96px); }
+    .workout-figure .power-bar { transform-origin: 50% 100%; animation: bars-rise both cubic-bezier(.33,.4,.3,1); animation-timeline: view(); animation-range: cover 10% cover 60%; }
+    .mode-glyph { animation: reveal-in both cubic-bezier(.33,.4,.3,1); animation-timeline: view(); animation-range: cover calc(var(--i, 0) * 4%) cover calc(58% + var(--i, 0) * 4%); --from: translateX(-90px); }
+  }
+}
+@keyframes reveal-in { from { opacity: 0; transform: var(--from); } }
+@keyframes bars-rise { from { transform: scaleY(0.08); } }
+
+/* ---------------- New every week: under the climbs' and the routes' lead (homePage.ts, weeklyNote) */
+.weekly-new { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: -20px 0 40px; color: rgba(243,245,247,0.92); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; }
+.weekly-new .live-dot { flex: none; }
+.weekly-new .text-link { font-size: 13px; }
+
+/* ---------------- Climb explorer */
+/* ---------------- Pickers: the climbs and the routes in a row that scrolls sideways (homePage.ts, picker) */
+.picker-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 12px; }
+.picker-count { margin: 0; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; }
+/* "Scroll" and a short line, as in the hero, then two small chevrons. */
+.picker-arrows { display: flex; align-items: center; gap: 2px; }
+.picker-hint { display: flex; align-items: center; gap: 10px; margin-right: 8px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; }
+.picker-hint::after { content: ''; width: 34px; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0.5), rgba(255,255,255,0)); }
+.picker-arrows button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: rgba(243,245,247,0.8); cursor: pointer; transition: color .2s; }
+.picker-arrows button:hover:not(:disabled) { color: var(--accent); }
+.picker-arrows button:disabled { opacity: 0.25; cursor: default; }
+.picker-arrows svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.picker.fits .picker-arrows { visibility: hidden; }
+.picker-strip { display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.picker-strip::-webkit-scrollbar { display: none; }
+/* A fade at an edge with more beyond it. */
+.picker-strip.more-after { mask-image: linear-gradient(90deg, #000 calc(100% - 80px), transparent); }
+.picker-strip.more-before { mask-image: linear-gradient(90deg, transparent, #000 80px); }
+.picker-strip.more-before.more-after { mask-image: linear-gradient(90deg, transparent, #000 80px, #000 calc(100% - 80px), transparent); }
+.pk-group { flex: none; }
+.pk-country { margin: 0 0 6px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
+.pk-row { display: flex; gap: 2px; }
+.pk-row button { flex: none; scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; min-width: 150px; padding: 12px 16px 11px; border: 0; border-bottom: 3px solid transparent; background: rgba(255,255,255,0.045); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.pk-row button:hover { background: rgba(255,255,255,0.08); }
+.pk-row b { font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
+.pk-row span { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+#climbs .pk-row button[aria-selected='true'] { background: #101820; border-bottom-color: var(--accent); }
+#routes .pk-row button[aria-selected='true'] { background: #0c1218; border-bottom-color: var(--accent); }
+
+/* ---------------- Climb and route panels (homePage.ts, roadPanel) */
+.climb-detail, .route-detail { min-width: 0; margin-top: 2px; padding: 28px 32px 24px; }
+.climb-detail { background: #101820; }
+.route-detail { background: #0c1218; }
+/* --map: the frames' height, and the width of the square map; taller on a wide screen (333 px at 2560),
+   so the profile does not turn into a thin strip. */
+.road-panel { --map: clamp(220px, 19vw, max(264px, 13vw)); }
+/* Two columns, so a long region (Vršič's) wraps beside the figures instead of pushing them under the name. */
+.rp-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 18px 48px; }
+.rp-where { margin: 0 0 8px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.rp-title h3 { margin: 0; font-size: clamp(26px, 2.4vw, 34px); line-height: 0.95; }
+.rp-figures { display: flex; margin: 0; }
+.rp-figures div { padding: 0 18px 0 14px; border-left: 1px solid var(--rule); }
+.rp-figures div:last-child { padding-right: 0; }
+.rp-figures dt { color: var(--label); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+.rp-figures dd { margin: 6px 0 0; font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rp-figures small, .price-big small { font-size: 0.55em; font-weight: 700; color: var(--muted); }
+.rp-line { max-width: 80ch; margin: 18px 0 0; font-size: 15px; line-height: 1.55; color: rgba(243,245,247,0.8); }
+/* The profile and the road from above: two frames of one height, each with its caption bar. */
+.rp-views { display: grid; grid-template-columns: minmax(0, 1fr) var(--map); gap: 14px; margin-top: 22px; }
+.rp-frame { min-width: 0; margin: 0; border: 1px solid var(--rule); }
+.climb-detail .rp-frame { background: #0c1218; }
+.route-detail .rp-frame { background: #101820; }
+.rp-frame figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 36px; padding: 0 14px; border-bottom: 1px solid var(--rule); color: var(--label); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+.rp-body { height: var(--map); }
+.rp-body > svg { display: block; width: 100%; height: 100%; }
+.climb-profile, .route-profile { overflow: visible; cursor: crosshair; touch-action: pan-y; }
+.rp-map .road-outline { padding: 9%; box-sizing: border-box; cursor: crosshair; touch-action: pan-y; }
+.readout { display: flex; gap: 12px; margin: 0; font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(243,245,247,0.6); font-variant-numeric: tabular-nums; }
+.readout [data-readout-value] { color: #fff; }
+.rp-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 28px; margin-top: 14px; }
+.pgrid { stroke: rgba(255,255,255,0.08); stroke-width: 1; }
+.paxis { fill: var(--label); font-size: 13px; font-family: var(--font); }
+.pg { fill: #fff; font-size: 14px; font-weight: 700; text-anchor: middle; font-family: var(--font); paint-order: stroke; stroke: rgba(0,0,0,0.45); stroke-width: 3px; }
+.pkm path { transition: filter .2s, opacity .2s; }
+.pkm path.on { filter: brightness(1.22) saturate(1.1); }
+.pline { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linejoin: round; }
+.pend { fill: #fff; font-size: 14px; font-weight: 700; font-family: var(--font); }
+.prider circle { fill: #fff; stroke: var(--accent); stroke-width: 4; }
+.ptick { stroke: rgba(255,255,255,0.5); stroke-width: 1; }
+.pname { fill: #fff; font-size: 13px; font-weight: 700; font-family: var(--display); letter-spacing: 0.04em; text-transform: uppercase; paint-order: stroke; stroke: #0c1218; stroke-width: 4px; }
+.o-under { fill: none; stroke: rgba(0,0,0,0.55); stroke-width: 30; stroke-linejoin: round; stroke-linecap: round; }
+.o-road { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.swap .o-road, .reveal.in .o-road { animation: draw-road 1.8s ease-out; }
+@keyframes draw-road { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .swap .o-road, .reveal.in .o-road { animation: none; } }
+.o-start { fill: var(--ok); stroke: #0c1218; stroke-width: 6; }
+.o-end { fill: #0c1218; stroke: #fff; stroke-width: 8; }
+.o-rider circle { fill: #fff; stroke: var(--accent); stroke-width: 12; }
+.cd-sources { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.cd-sources b { color: rgba(243,245,247,0.75); font-weight: 600; margin-right: 4px; }
+.grade-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 12.5px; }
+.grade-key li { display: flex; align-items: center; gap: 7px; }
+.grade-key span { display: block; width: 18px; height: 9px; }
+
+/* ---------------- Modes */
+/* Four columns, divided by thin rules, each with its line drawing (homePage.ts, modes). */
+.mode-cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.mode-cols li { display: flex; flex-direction: column; align-items: flex-start; padding: 4px 28px 0; border-left: 1px solid rgba(255,255,255,0.1); }
+.mode-cols li:first-child { padding-left: 0; border-left: 0; }
+.mode-cols .mode-kicker { margin: 18px 0 6px; }
+.mode-cols h3 { margin: 0 0 8px; font-size: clamp(18px, 1.6vw, 22px); line-height: 1.1; }
+.mode-cols p:not(.mode-kicker) { margin: 0 0 16px; line-height: 1.5; color: rgba(243,245,247,0.78); }
+.mode-cols .text-link { margin-top: auto; font-size: 13px; }
+.mode-glyph { display: block; width: 120px; height: 48px; overflow: visible; }
+.mg-line { fill: none; stroke: #fff; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.mg-fill { fill: rgba(255,255,255,0.07); }
+.mg-dot { fill: #fff; stroke: var(--accent); stroke-width: 2.6; }
+.mg-rival { fill: rgba(243,245,247,0.55); }
+.mg-flag { fill: var(--accent); stroke: #fff; stroke-width: 1.2; stroke-linejoin: round; }
+.mg-on { fill: var(--accent); }
+.mg-off { fill: rgba(243,245,247,0.3); }
+.mg-z1 { fill: #7f93a8; }
+.mg-z2 { fill: #3cba78; }
+.mg-z4 { fill: #ff7f2a; }
+.mg-z5 { fill: #e23b3b; }
+
+/* ---------------- Career */
+.season-strip { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; min-height: 150px; margin: 6px 0 10px; }
+.sm { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 10px 8px 8px; background: rgba(255,255,255,0.03); border-top: 2px solid rgba(255,255,255,0.1); }
+.sm.free { background: rgba(255,127,42,0.09); border-top-color: var(--accent); }
+.sm-marks { display: flex; flex-wrap: wrap-reverse; gap: 4px; }
+.sm-marks i, .season-key i { display: block; width: 16px; height: 16px; background: rgba(243,245,247,0.35); }
+.sm-marks i.lvl-pro, .season-key i.lvl-pro { background: rgba(243,245,247,0.75); }
+.sm-marks i.lvl-world, .season-key i.lvl-world { background: var(--accent); }
+.sm-marks i.lvl-champ, .season-key i.lvl-champ { background: #fff; outline: 2px solid #d9452f; outline-offset: -2px; }
+.season-key { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 14px; padding: 0; list-style: none; color: rgba(243,245,247,0.8); font-size: 14px; }
+.season-key li { display: flex; align-items: center; gap: 8px; }
+.season-key i { width: 12px; height: 12px; }
+.sm b { font-family: var(--display); font-weight: 800; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1; }
+.sm span { color: var(--muted); font-size: 13px; }
+.season-note { margin: 0 0 8px; color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
+.career-band .career-steps { margin-top: 30px; gap: 24px; align-items: start; }
+.career-band .career-steps li { display: grid; grid-template-columns: auto; gap: 6px; font: inherit; text-transform: none; letter-spacing: 0; }
+.career-band .career-steps span { margin: 0; font-family: var(--display); font-weight: 800; }
+.career-band .career-steps b { display: block; font-family: var(--display); font-size: 18px; letter-spacing: 0.03em; text-transform: uppercase; }
+.career-band .career-steps p { margin: 4px 0 0; line-height: 1.45; color: rgba(243,245,247,0.78); }
+
+/* ---------------- Training */
+.split-copy { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+.workout-figure { margin: 0; padding: 22px 22px 18px; background: #101820; border-top: 3px solid var(--accent); }
+.workout-figure figcaption { display: flex; flex-direction: column; gap: 4px; }
+.workout-figure figcaption .mode-kicker { margin: 0; }
+.workout-figure figcaption b { font-family: var(--display); font-size: 21px; letter-spacing: 0.03em; text-transform: uppercase; }
+.workout-figure figcaption > span:last-child { color: var(--muted); }
+/* Taller on a wide screen, where the figure is wide too (170 px at 2560). */
+.workout-figure .power-bar { width: 100%; height: clamp(120px, 7vw, 170px); margin: 18px 0 12px; gap: 2px; }
+.workout-figure p { margin: 0; color: rgba(243,245,247,0.8); line-height: 1.45; }
+
+/* ---------------- Setup */
+.setup-steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+.setup-steps li { display: grid; grid-template-columns: 1fr; align-content: start; gap: 10px; padding-top: 16px; border-top: 3px solid var(--accent); }
+.setup-steps li > span { font-family: var(--display); font-weight: 800; font-size: 24px; color: var(--accent); line-height: 1; }
+.setup-steps b { display: block; margin-bottom: 6px; font-family: var(--display); font-size: 18px; letter-spacing: 0.03em; text-transform: uppercase; }
+.setup-steps p { max-width: 52ch; margin: 0; line-height: 1.5; color: rgba(243,245,247,0.8); }
+.setup-steps .logo-row { margin: 16px 0 0; gap: 12px 22px; }
+.setup-steps .logo-plate img { height: 20px; max-width: 96px; }
+
+/* ---------------- Pricing */
+.price-plans { display: grid; grid-template-columns: 1fr 1.35fr; gap: 16px; margin-bottom: 16px; }
+.price-plan { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 26px 28px 28px; background: #101820; border-top: 3px solid rgba(255,255,255,0.2); }
+.price-plan.premium { border-top-color: var(--accent); background: linear-gradient(180deg, rgba(255,127,42,0.1), #101820 60%); }
+.price-plan .mode-kicker { margin: 0; }
+.plan-price, .plan-what { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; align-self: stretch; }
+.price-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; }
+.price-big { margin: 4px 0 0; font-family: var(--display); font-weight: 800; font-size: clamp(42px, 4.2vw, 56px); line-height: 1; }
+.price-sub { margin: 0 0 10px; max-width: 46ch; line-height: 1.5; color: rgba(243,245,247,0.82); }
+.price-sub b { color: #fff; }
+.price-plan .btn { margin-top: auto; }
+.billing { display: inline-flex; border: 1px solid rgba(255,255,255,0.2); }
+.billing button { padding: 7px 12px; border: 0; background: transparent; color: rgba(243,245,247,0.75); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.billing button[aria-pressed='true'] { background: #fff; color: #1c1208; }
+/* A plan's short list, ticked (homePage.ts, pricePlans). */
+.tick { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.plan-ticks-head { margin: 4px 0 0; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+.plan-ticks { display: grid; gap: 9px; margin: 2px 0 18px; padding: 0; list-style: none; }
+.plan-ticks li { display: flex; align-items: flex-start; gap: 10px; line-height: 1.35; color: rgba(243,245,247,0.88); }
+.plan-ticks .tick { margin-top: 1px; color: rgba(243,245,247,0.6); }
+.price-plan.premium .plan-ticks .tick { color: var(--accent); }
+.price-more { margin: 26px 0 0; }
+/* A wide screen: each plan's list beside its price, with a thin rule between, so the two plans are
+   not wide empty boxes. The button stays under the price. */
+@media (min-width: 1800px) {
+  .price-plan { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 44px; row-gap: 0; }
+  .plan-price { grid-column: 1; grid-row: 1; }
+  .plan-what { grid-column: 2; grid-row: 1 / span 2; padding-left: 40px; border-left: 1px solid rgba(255,255,255,0.1); }
+  .plan-what .plan-ticks { margin-bottom: 0; }
+  .price-plan > .btn { grid-column: 1; grid-row: 2; align-self: end; justify-self: start; margin-top: 22px; }
+}
+
+/* ---------------- /pricing (pricingPage.ts) */
+.pricing-intro { padding-bottom: 8px; }
+.pricing-intro h1 { max-width: 16ch; font-size: clamp(38px, 4.6vw, 60px); }
+.pricing-plans-band { padding-top: 40px; }
+.compare-table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+.compare-table th, .compare-table td { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left; vertical-align: middle; }
+.compare-table thead th { padding-top: 18px; padding-bottom: 14px; font-family: var(--display); font-weight: 800; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; color: #fff; border-bottom: 2px solid rgba(255,255,255,0.2); }
+.compare-table thead th:last-child { color: var(--accent); border-bottom-color: var(--accent); }
+.compare-table thead small { display: block; margin-top: 4px; font-family: var(--font); font-weight: 400; font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.compare-table tbody th { width: 38%; font-weight: 500; color: rgba(243,245,247,0.92); }
+.compare-table td { width: 31%; color: rgba(243,245,247,0.82); }
+.compare-table td.premium { color: #fff; background: rgba(255,127,42,0.04); }
+.compare-table td.yes .tick { width: 22px; height: 22px; color: rgba(243,245,247,0.75); }
+.compare-table td.premium .tick { color: var(--accent); }
+.compare-table td.part { line-height: 1.35; }
+.compare-table td.part.premium { display: table-cell; }
+.compare-table td.part .tick { width: 18px; height: 18px; margin: 0 8px -3px 0; }
+.compare-table .no { color: var(--label); font-size: 18px; }
+.compare-table .compare-group th { padding: 30px 16px 10px; border-bottom: 0; color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 12.5px; letter-spacing: 0.16em; text-transform: uppercase; }
+.compare-table tbody:first-of-type .compare-group th { padding-top: 22px; }
+.price-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 40px; margin: 0; padding: 0; list-style: none; }
+.price-notes li { display: flex; gap: 14px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.12); }
+.price-notes .tick { width: 22px; height: 22px; padding: 3px; box-sizing: content-box; color: #1c1208; background: var(--accent); border-radius: 50%; }
+.price-notes b { display: block; margin: 2px 0 6px; font-family: var(--display); font-size: 16px; letter-spacing: 0.03em; text-transform: uppercase; }
+.price-notes p { max-width: 52ch; margin: 0; line-height: 1.5; color: rgba(243,245,247,0.78); }
+.price-legal { margin: 40px 0 0; color: var(--muted); }
+.price-legal a { color: rgba(243,245,247,0.9); }
+
+/* ---------------- FAQ */
+/* One centred column: the heading, the questions centred in their rows, a line to write to us. */
+.faq-center { max-width: 880px; text-align: center; }
+.faq-center h2 { margin-left: auto; margin-right: auto; }
+.faq-center .faq { max-width: none; text-align: center; border-top: 1px solid rgba(255,255,255,0.12); }
+/* Rows divided by thin rules, no boxes. */
+.faq-center .faq details { border: 0; border-bottom: 1px solid rgba(255,255,255,0.12); }
+.faq-center .faq details:last-child { border-bottom: 1px solid rgba(255,255,255,0.12); }
+.faq-center .faq summary:hover { color: var(--accent); }
+.faq-center .faq summary { position: relative; justify-content: center; padding: 22px 56px; font-size: 16.5px; transition: color .2s; }
+.faq-center .faq summary::after, .faq-center .faq details[open] summary::after { content: none; }
+.faq-center .faq details[open] summary { color: var(--accent); }
+/* The plus in a ring, turning into a cross when open. */
+.faq-center .faq summary i { position: absolute; right: 4px; top: 50%; width: 28px; height: 28px; margin-top: -14px; border: 1px solid rgba(255,255,255,0.25); border-radius: 50%; transition: transform .25s ease, border-color .2s, background .2s; }
+.faq-center .faq summary i::before, .faq-center .faq summary i::after { content: ''; position: absolute; left: 50%; top: 50%; width: 12px; height: 2px; margin: -1px 0 0 -6px; background: var(--accent); }
+.faq-center .faq summary i::after { transform: rotate(90deg); }
+.faq-center .faq details[open] summary i { transform: rotate(45deg); border-color: var(--accent); background: rgba(255,127,42,0.12); }
+.faq-center .faq details p { max-width: 60ch; margin: -6px auto 0; padding: 0 28px 26px; font-size: 15.5px; }
+.faq-center .faq details[open] p { animation: swap-in .35s ease; }
+.faq-more { margin: 32px 0 0; color: var(--muted); }
+.faq-more a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.faq-more a:hover { text-decoration: underline; }
+
+/* ---------------- Weekly email (homePage.ts, newsletter; home.ts, bindNewsletter) */
+/* The words on the left, the address and the button on the right, level with the lead. */
+.news-band { padding-top: 104px; padding-bottom: 104px; }
+.news-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 64px; align-items: end; }
+.news-copy h2 { margin-bottom: 20px; }
+.news-copy .section-lead { margin: 0; }
+.news-form { justify-self: end; width: 100%; max-width: 620px; margin: 0; }
+.news-row { display: flex; gap: 10px; }
+.news-row input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border: 1px solid rgba(255,255,255,0.24); border-radius: 3px; background: #0c1218; color: var(--text); font: inherit; font-size: 16px; transition: border-color .2s; }
+.news-row input::placeholder { color: var(--label); }
+.news-row input:focus { border-color: var(--accent); }
+.news-row .btn { flex: none; }
+.news-note { margin: 12px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+.news-note a { color: rgba(243,245,247,0.9); }
+.news-note.error { color: #ff9a55; }
+.news-done { display: flex; align-items: center; gap: 14px; margin: 0; color: #fff; font-size: 17px; line-height: 1.45; outline: none; animation: swap-in .35s ease; }
+.news-done .tick { width: 22px; height: 22px; padding: 4px; box-sizing: content-box; color: #1c1208; background: var(--accent); border-radius: 50%; }
+
+/* ---------------- Final call and footer */
+.cta-band h2 { font-size: clamp(34px, 3.7vw, 52px); line-height: 0.95; text-wrap: balance; }
+.site-footer { padding: 52px 7vw 30px; border-top: 1px solid rgba(255,255,255,0.08); }
+.footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 32px; }
+.footer-grid .brand-logo { height: 28px; width: auto; }
+.footer-grid .footer-brand p { margin: 12px 0 0; max-width: 32ch; color: var(--muted); font-family: var(--font); font-weight: 400; font-size: 14.5px; letter-spacing: 0; text-transform: none; line-height: 1.5; }
+.footer-grid .footer-brand .footer-real { max-width: 40ch; margin-top: 14px; font-size: 13px; color: var(--label); }
+.footer-real a { color: rgba(243,245,247,0.82); }
+.footer-real a:hover { color: var(--accent); }
+.footer-grid p { margin: 0 0 10px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.footer-grid ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.footer-grid a { color: rgba(243,245,247,0.82); text-decoration: none; }
+.footer-grid a:hover { color: var(--accent); }
+.footer-business { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 36px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.08); color: var(--label); font-size: 12.5px; }
+
+/* ---------------- Plain pages (training plans, legal) */
+html.site-plain #scene { display: none; }
+.legal { padding: 120px 0 80px; max-width: 820px; }
+.legal h1 { font-size: clamp(42px, 5.4vw, 66px); line-height: 0.92; margin: 0 0 10px; }
+.legal-updated { margin: 0 0 18px; color: var(--muted); }
+.legal-draft { margin: 0 0 24px; padding: 12px 16px; background: rgba(255,127,42,0.1); border-left: 3px solid var(--accent); }
+.legal-lead { font-size: 19px; line-height: 1.5; }
+.legal-body h2 { margin: 34px 0 10px; font-size: 24px; letter-spacing: 0.03em; }
+.legal-body p, .legal-body li { line-height: 1.6; color: rgba(243,245,247,0.86); }
+.legal-body ul { padding-left: 20px; }
+.legal-body a { color: var(--accent); }
+.legal-table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 15px; }
+.legal-table th, .legal-table td { padding: 10px 10px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; vertical-align: top; line-height: 1.45; }
+.legal-table th { color: var(--label); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; }
+.auth-terms { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.auth-terms a { color: rgba(243,245,247,0.9); }
+
+/* ---------------- Narrower screens */
+@media (max-width: 1280px) {
+  /* The name over the figures: beside them it would be squeezed. */
+  .rp-head { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 1100px) {
+  .site-links { gap: 18px; }
+  .site-links a { font-size: 12px; }
+}
+@media (max-width: 980px) {
+  .site-links { display: none; }
+}
+@media (max-width: 860px) {
+  .hero { padding-bottom: 7vh; }
+  /* The copy spans the whole width here, so the shade does too. */
+  .hero::before { background: linear-gradient(180deg, rgba(12,18,24,0.3) 0%, rgba(12,18,24,0.6) 38%, rgba(12,18,24,0.82) 100%); }
+  .hero-live, .scroll-cue { display: none; }
+  /* The rides group on its own row, Career and Training under it. */
+  .numbers-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ng:first-child { grid-column: 1 / -1; }
+  .climb-detail, .route-detail { padding: 20px 16px; }
+  .split-copy, .price-plans { grid-template-columns: 1fr; gap: 24px; }
+  .road-panel { --map: 200px; }
+  /* The square map is narrow here: its caption keeps only "From above". */
+  .rp-map figcaption span + span { display: none; }
+  .mode-cols { grid-template-columns: 1fr 1fr; row-gap: 40px; }
+  .mode-cols li:nth-child(3) { padding-left: 0; border-left: 0; }
+  .season-strip { grid-template-columns: repeat(9, minmax(52px, 1fr)); overflow-x: auto; }
+  .career-band .career-steps, .setup-steps { grid-template-columns: 1fr 1fr; }
+  .price-notes { grid-template-columns: 1fr 1fr; }
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .cta-inner { flex-direction: column; align-items: flex-start; }
+  .news-inner { grid-template-columns: minmax(0, 1fr); }
+  .news-form { justify-self: start; }
+}
+@media (max-width: 560px) {
+  /* A phone: the profile, then the road from above as a strip the width of the screen. */
+  .rp-views { grid-template-columns: minmax(0, 1fr); }
+  .rp-profile .rp-body { height: 200px; }
+  .rp-map .rp-body { height: 210px; }
+  .rp-map figcaption span + span { display: inline; }
+  .rp-map .road-outline { padding: 14px; }
+  .rp-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 14px; width: 100%; }
+  .rp-figures div { padding-right: 8px; }
+  .rp-figures dd { font-size: 20px; }
+  .rp-foot { flex-direction: column; align-items: flex-start; }
+  .site-nav { padding: 10px 14px; gap: 10px; }
+  .site-nav .brand .brand-logo { height: 24px; }
+  .site-nav-actions .btn.ghost { display: none; }
+  .site-section, .career-band { padding: 84px 20px; }
+  .cta-band { padding: 72px 20px; }
+  .section-lead { margin-bottom: 32px; }
+  .picker-strip { margin: 0 -20px; padding: 0 20px; scroll-padding: 0 20px; }
+  .hero { padding: 0 20px 48px; }
+  .numbers { padding: 0 20px; }
+  .numbers-row { column-gap: 10px; }
+  .ng dl { gap: 10px; }
+  .ng dl div { padding-left: 10px; }
+  .ng dd { font-size: 11px; letter-spacing: 0.06em; }
+  .ng-mode { white-space: normal; }
+  .career-band .career-steps, .setup-steps { grid-template-columns: 1fr; }
+  /* A phone: the drawing beside the words, one way to ride under the other. */
+  .mode-cols { grid-template-columns: 1fr; row-gap: 0; }
+  .mode-cols li { display: grid; grid-template-columns: 84px minmax(0, 1fr); column-gap: 16px; padding: 22px 0; border-left: 0; border-top: 1px solid rgba(255,255,255,0.1); }
+  .mode-cols li:first-child { padding-top: 0; border-top: 0; }
+  .mode-cols li > * { grid-column: 2; }
+  .mode-cols .mode-glyph { grid-column: 1; grid-row: 1 / span 4; width: 84px; height: 34px; margin-top: 4px; }
+  .mode-cols .mode-kicker { margin-top: 0; }
+  .price-notes { grid-template-columns: 1fr; gap: 24px; }
+  .faq-center .faq summary { padding: 18px 44px; font-size: 15px; }
+  .faq-center .faq summary i { right: 0; width: 26px; height: 26px; margin-top: -13px; }
+  .faq-center .faq details p { padding: 0 8px 20px; }
+  .news-band { padding-top: 72px; padding-bottom: 72px; }
+  /* The address over the button, each the full width (flex: none, or the column squeezes the field). */
+  .news-row { flex-direction: column; }
+  .news-row input { flex: none; }
+  .compare-table { font-size: 14px; }
+  .compare-table th, .compare-table td { padding: 11px 6px; }
+  .compare-table thead th { font-size: 14px; }
+  .compare-table tbody th { width: 36%; }
+  .compare-table td.part .tick { display: none; }
+  .footer-grid { grid-template-columns: 1fr; }
+  .site-footer { padding: 40px 20px 24px; }
+}
+
+/* ---------------- /career (careerPage.ts): how a season works, every part something to try */
+.career-more { margin: 36px 0 0; }
+.cr-facts { display: flex; flex-wrap: wrap; gap: 12px 44px; margin: 28px 0 30px; }
+.cr-facts div { padding-left: 14px; border-left: 3px solid var(--accent); }
+.cr-facts dt { font-family: var(--display); font-weight: 800; font-size: clamp(34px, 3.2vw, 46px); line-height: 0.95; }
+.cr-facts dd { margin: 6px 0 0; color: var(--muted); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; }
+.cr-intro .lede { max-width: 58ch; }
+
+/* Step 1: the ladder, lowest rung at the bottom, and the chosen division beside it. */
+.cr-divisions { display: grid; grid-template-columns: minmax(240px, 340px) 1fr; gap: 0; background: #101820; }
+.cr-ladder { display: flex; flex-direction: column; gap: 2px; background: #0c1218; }
+.cr-rung { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 20px 22px; border: 0; border-left: 4px solid transparent; background: rgba(255,255,255,0.04); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.cr-rung:hover { background: rgba(255,255,255,0.08); }
+.cr-rung b { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: 0.03em; text-transform: uppercase; line-height: 1; }
+.cr-rung span { color: var(--muted); font-size: 13px; }
+.cr-rung[aria-selected='true'] { background: #101820; border-left-color: var(--accent); }
+.cr-div-panel { padding: 28px 32px 32px; }
+.cr-figures { display: flex; flex-wrap: wrap; gap: 12px 40px; margin: 0 0 18px; }
+.cr-figures dt { font-family: var(--display); font-weight: 800; font-size: 38px; line-height: 1; }
+.cr-figures dt small { font-size: 0.5em; color: var(--muted); }
+.cr-figures dd { margin: 4px 0 0; color: var(--muted); font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; }
+.cr-div-panel > p { max-width: 62ch; }
+.cr-kits-head { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 24px 0 10px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.cr-kits-head span { color: var(--muted); letter-spacing: 0.06em; text-transform: none; font-family: inherit; font-weight: 400; }
+.cr-kits { display: flex; flex-wrap: wrap; gap: 6px; }
+.cr-kit { width: 46px; height: 50px; padding: 4px; background: rgba(255,255,255,0.04); }
+/* The World Tour's drawn kits: big enough to tell the designs apart, eleven to a row on a laptop. */
+.cr-kit.drawn { width: 66px; height: 88px; padding: 0; background: none; }
+
+/* Step 2: the season. Months as columns of race marks; the chosen month's races below. */
+.cr-season-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-bottom: 18px; }
+.cr-open { margin: 0; color: var(--muted); }
+.cr-open b { color: var(--text); font-family: var(--display); font-size: 20px; }
+.cr-months { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 2px; }
+.cr-month { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-height: 140px; padding: 10px 10px 9px; border: 0; border-bottom: 3px solid transparent; background: rgba(255,255,255,0.04); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.cr-month:hover { background: rgba(255,255,255,0.08); }
+.cr-month[aria-selected='true'] { background: #0c1218; border-bottom-color: var(--accent); }
+.cr-month.free { box-shadow: inset 0 2px 0 var(--accent); }
+.cr-month b { font-family: var(--display); font-weight: 800; font-size: 20px; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1; }
+.cr-month-count { color: var(--muted); font-size: 13px; }
+.cr-marks { display: flex; flex-wrap: wrap-reverse; gap: 4px; }
+.cr-marks i, .cr-key i, .cr-race-level i { display: block; width: 14px; height: 14px; background: rgba(243,245,247,0.35); transition: opacity .25s; }
+:is(.cr-marks, .cr-key, .cr-race-level) i.lvl-pro { background: rgba(243,245,247,0.75); }
+:is(.cr-marks, .cr-key, .cr-race-level) i.lvl-world { background: var(--accent); }
+:is(.cr-marks, .cr-key, .cr-race-level) i.lvl-champ { background: #fff; outline: 2px solid #d9452f; outline-offset: -2px; }
+.cr-marks i.shut { opacity: 0.18; }
+.cr-month-lists { background: #0c1218; padding: 22px 24px 18px; }
+.cr-month-name { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; font-family: var(--display); font-weight: 800; font-size: 24px; letter-spacing: 0.03em; text-transform: uppercase; }
+.cr-month-name span { color: var(--accent); font-size: 12px; letter-spacing: 0.14em; }
+.cr-key i.free { height: 3px; width: 18px; background: var(--accent); }
+/* On very wide screens the race rows keep a readable width; the panel still spans the column. */
+.cr-month-list { max-width: 1320px; }
+.cr-month-list ol { list-style: none; margin: 0; padding: 0; }
+.cr-race { display: grid; grid-template-columns: 70px minmax(160px, 1.3fr) 150px minmax(180px, 1.6fr) 80px; align-items: baseline; gap: 4px 18px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,0.07); transition: opacity .25s; }
+.cr-race time { color: var(--muted); font-size: 14px; }
+.cr-race b { font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: 0.02em; text-transform: uppercase; }
+.cr-race span { color: rgba(243,245,247,0.8); font-size: 14.5px; }
+.cr-race-level { display: flex; align-items: center; gap: 8px; }
+.cr-race-level i { width: 10px; height: 10px; flex: none; }
+.cr-race-km { text-align: right; font-variant-numeric: tabular-nums; }
+.cr-race-shut { display: none; }
+.cr-race.shut { opacity: 0.38; }
+.cr-race.shut .cr-race-shut { display: block; grid-column: 2 / -1; color: var(--muted); font-size: 12.5px; font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; }
+.cr-key { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+.cr-key span { display: flex; align-items: center; gap: 8px; }
+
+/* Step 3: race day. Bunch pace on the left, team orders on the right. */
+.cr-raceday { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 2px; }
+.cr-pace, .cr-orders { padding: 28px 30px 30px; background: #101820; }
+.cr-raceday h3 { margin: 0 0 10px; font-family: var(--display); font-weight: 800; font-size: 24px; letter-spacing: 0.03em; text-transform: uppercase; }
+.cr-pace > p { max-width: 52ch; color: rgba(243,245,247,0.8); }
+.cr-weight { display: inline-flex; align-items: center; gap: 10px; margin: 6px 0 16px; color: var(--muted); font-size: 14px; }
+.cr-weight input { width: 76px; height: 40px; padding: 0 10px; border: 1px solid rgba(255,255,255,0.22); background: #0c1218; color: var(--text); font: 700 18px var(--display); font-variant-numeric: tabular-nums; }
+.cr-pace-rows { display: grid; gap: 14px; }
+.cr-pace-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 44px 34px 72px; align-items: center; gap: 12px; }
+.cr-pace-row > span { font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; }
+.cr-pace-row b { font-family: var(--display); font-weight: 800; font-size: 22px; text-align: right; }
+.cr-pace-row small { color: var(--muted); font-size: 11px; }
+.cr-pace-row output { font-family: var(--display); font-weight: 700; font-size: 18px; text-align: right; color: var(--accent); }
+.cr-pace-row input[type='range'] { appearance: none; -webkit-appearance: none; width: 100%; height: 6px; margin: 0; background: linear-gradient(to right, var(--accent) var(--fill, 50%), rgba(255,255,255,0.16) var(--fill, 50%)); cursor: pointer; }
+.cr-pace-row input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border: 0; background: #fff; }
+.cr-pace-row input[type='range']::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 0; background: #fff; }
+.cr-order-pick { display: grid; gap: 2px; margin-bottom: 18px; }
+.cr-order-pick button { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border: 0; border-left: 3px solid transparent; background: rgba(255,255,255,0.04); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.cr-order-pick button:hover { background: rgba(255,255,255,0.08); }
+.cr-order-pick button[aria-checked='true'] { background: #0c1218; border-left-color: var(--accent); }
+.cr-order-pick b { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; }
+.cr-order-pick span { color: var(--muted); font-size: 14px; }
+.cr-stage { margin: 0; }
+.cr-stage svg { display: block; width: 100%; height: 150px; }
+.cr-band { fill: rgba(255,127,42,0.2); transform-origin: 0 0; transition: transform .6s cubic-bezier(.3,.7,.2,1); }
+.cr-ground { fill: rgba(255,255,255,0.06); transition: d .6s ease; }
+.cr-line { fill: none; stroke: #fff; stroke-width: 3; vector-effect: non-scaling-stroke; transition: d .6s ease; }
+.cr-finish { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.cr-stage figcaption { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; color: var(--muted); font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; }
+.cr-stage figcaption b { color: var(--accent); font-family: var(--display); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .cr-band, .cr-ground, .cr-line { transition: none; } }
+
+/* Step 4: the contract sum. Results with steppers, the total and its meter beside them. */
+.cr-contract { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, 1fr); gap: 2px; }
+.cr-results { list-style: none; margin: 0; padding: 8px 26px; background: #0c1218; }
+.cr-result { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,0.07); }
+.cr-result:first-child { border-top: 0; }
+.cr-result b { display: block; font-family: var(--display); font-weight: 700; font-size: 15.5px; letter-spacing: 0.03em; text-transform: uppercase; }
+.cr-result span { color: var(--muted); font-size: 13.5px; }
+.cr-stepper { display: flex; align-items: center; flex: none; }
+.cr-stepper button { width: 40px; height: 40px; border: 1px solid rgba(255,255,255,0.2); background: transparent; color: var(--text); font-size: 20px; line-height: 1; cursor: pointer; }
+.cr-stepper button:hover { background: rgba(255,255,255,0.08); }
+.cr-stepper output { width: 44px; text-align: center; font-family: var(--display); font-weight: 800; font-size: 20px; }
+.cr-sum { display: flex; flex-direction: column; align-items: flex-start; padding: 28px 30px; background: #0c1218; }
+.cr-sum-label { margin: 0; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; }
+.cr-sum-big { margin: 6px 0 4px; font-family: var(--display); font-weight: 800; font-size: clamp(60px, 6vw, 92px); line-height: 0.95; }
+.cr-sum-how { margin: 0 0 34px; color: var(--muted); font-size: 14px; }
+.cr-meter { position: relative; align-self: stretch; height: 12px; margin: 0 0 58px; background: rgba(255,255,255,0.1); }
+.cr-meter > i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); transition: width .4s ease; }
+.cr-mark { position: absolute; top: -6px; display: flex; flex-direction: column; align-items: center; transform: translateX(-50%); padding-top: 26px; border-left: 0; }
+.cr-mark::before { content: ''; position: absolute; top: 0; left: 50%; width: 2px; height: 24px; background: rgba(255,255,255,0.45); }
+.cr-mark:last-of-type { align-items: flex-end; transform: translateX(-100%); }
+.cr-mark:last-of-type::before { left: auto; right: 0; }
+.cr-mark b { font-family: var(--display); font-weight: 800; font-size: 15px; }
+.cr-mark small { color: var(--muted); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.cr-mark.passed::before { background: var(--accent); }
+.cr-mark.passed b { color: var(--accent); }
+.cr-sum-line { margin: 0 0 18px; font-size: 17px; max-width: 40ch; }
+.cr-sum-line b { font-family: var(--display); color: var(--accent); }
+.cr-reset { margin-top: auto; padding: 0; border: 0; background: none; color: var(--muted); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+.cr-reset:hover { color: var(--text); }
+
+@media (max-width: 1100px) {
+  .cr-raceday, .cr-contract { grid-template-columns: 1fr; }
+  .cr-race { grid-template-columns: 64px minmax(0, 1fr) 70px; }
+  .cr-race .cr-race-level { grid-column: 2; }
+  .cr-race > span:nth-of-type(2) { grid-column: 2 / -1; }
+  .cr-race-km { grid-row: 1; grid-column: 3; }
+}
+@media (max-width: 860px) {
+  .cr-divisions { grid-template-columns: 1fr; }
+  .cr-ladder { flex-direction: row-reverse; }
+  .cr-rung { border-left: 0; border-bottom: 3px solid transparent; padding: 14px 12px; }
+  .cr-rung[aria-selected='true'] { border-bottom-color: var(--accent); }
+  .cr-rung b { font-size: 16px; }
+  .cr-months { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
+  .cr-month { flex: 0 0 74px; min-height: 120px; scroll-snap-align: start; }
+}
+@media (max-width: 560px) {
+  .cr-div-panel, .cr-pace, .cr-orders, .cr-sum { padding: 22px 18px; }
+  .cr-results { padding: 4px 18px; }
+  .cr-month-lists { padding: 18px 16px 14px; }
+  .cr-pace-row { grid-template-columns: 88px minmax(0, 1fr) 36px 58px; gap: 10px; }
+  .cr-pace-row > span { font-size: 12.5px; }
+  .cr-pace-row b { font-size: 19px; }
+  .cr-pace-row output { font-size: 16px; }
+  .cr-pace-row small { display: none; }
+  .cr-result b { font-size: 14px; }
+  .cr-kit { width: 38px; height: 42px; }
+  .cr-kit.drawn { width: 48px; height: 64px; }
+}
+
+/* ---------------- /training-plans, Try it (trainingPage.ts, tryIt): FTP to watts, one workout to look through */
+.tr-tools { display: grid; grid-template-columns: minmax(300px, 0.8fr) minmax(0, 1.6fr); gap: 2px; }
+.tr-zones, .tr-workout { padding: 26px 28px 28px; background: #0c1218; }
+.tr-ftp { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
+.tr-ftp input { width: 110px; height: 52px; padding: 0 12px; border: 1px solid rgba(255,255,255,0.25); background: #101820; color: var(--text); font: 800 28px var(--display); font-variant-numeric: tabular-nums; }
+.tr-ftp input:focus { border-color: var(--accent); outline: none; }
+.tr-zone-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.tr-zone-list li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 9px 12px 9px 16px; background: rgba(255,255,255,0.035); }
+.tr-zone-list li::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--zone); }
+.tr-zone-list i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--zone); opacity: 0.5; }
+.tr-zone-list b { font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; }
+.tr-zone-list span { grid-column: 1; color: var(--muted); font-size: 12.5px; }
+.tr-zone-list output { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-family: var(--display); font-weight: 800; font-size: 19px; white-space: nowrap; }
+.tr-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-bottom: 12px; }
+.tr-pick label { display: flex; align-items: center; gap: 10px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.tr-pick select { height: 42px; max-width: 260px; padding: 0 10px; border: 1px solid rgba(255,255,255,0.25); background: #101820; color: var(--text); font-family: inherit; font-weight: 600; font-size: 15px; letter-spacing: 0; text-transform: none; }
+.tr-weeks { display: flex; flex-wrap: wrap; gap: 2px; }
+.tr-weeks::before { content: 'Week'; align-self: center; margin-right: 8px; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.tr-weeks button { width: 38px; height: 38px; border: 0; background: rgba(255,255,255,0.05); color: var(--text); font: 800 15px var(--display); cursor: pointer; }
+.tr-weeks button:hover { background: rgba(255,255,255,0.1); }
+.tr-weeks button[aria-pressed='true'] { background: #fff; color: #1c1208; }
+.tr-rides { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 20px; }
+.tr-rides button { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px 8px; border: 0; border-bottom: 3px solid transparent; background: rgba(255,255,255,0.05); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.tr-rides button:hover { background: rgba(255,255,255,0.1); }
+.tr-rides button[aria-pressed='true'] { background: #101820; border-bottom-color: var(--accent); }
+.tr-rides b { font-family: var(--display); font-weight: 700; font-size: 13.5px; letter-spacing: 0.03em; text-transform: uppercase; }
+.tr-rides span { color: var(--muted); font-size: 12px; }
+.tr-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 10px; }
+.tr-chart-head b { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: 0.03em; text-transform: uppercase; }
+.tr-chart-head span { color: var(--muted); font-size: 14px; }
+.tr-chart { position: relative; height: clamp(150px, 14vw, 240px); cursor: crosshair; touch-action: pan-y; }
+.tr-chart svg { display: block; width: 100%; height: 100%; }
+.tr-chart polygon.open { opacity: 0.55; }
+.tr-ftp-line { stroke: rgba(255,255,255,0.5); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.tr-cursor { position: absolute; top: -6px; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,0.4); pointer-events: none; }
+.tr-readout { display: grid; grid-template-columns: repeat(4, auto) minmax(0, 1fr); align-items: end; gap: 10px 30px; margin-top: 16px; }
+.tr-readout small { display: block; color: var(--label); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; }
+.tr-readout b { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1.1; white-space: nowrap; }
+#try-watts { color: var(--accent); }
+.tr-readout p { margin: 0; color: rgba(243,245,247,0.8); font-size: 14.5px; }
+.tr-note { margin: 18px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; color: var(--muted); font-size: 14px; }
+@media (max-width: 1100px) {
+  .tr-tools { grid-template-columns: 1fr; }
+  .tr-readout { grid-template-columns: repeat(4, auto); }
+  .tr-readout p { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .tr-zones, .tr-workout { padding: 20px 16px; }
+  .tr-readout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tr-readout b { font-size: 22px; }
+  .tr-pick select { max-width: 100%; }
+}
+.tr-ftp-tag { position: absolute; right: 0; transform: translateY(-120%); color: rgba(255,255,255,0.6); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; pointer-events: none; }

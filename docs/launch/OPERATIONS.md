@@ -53,6 +53,14 @@ licence is ([`ATTRIBUTION.md`](../../ATTRIBUTION.md)).
 - **Support mailbox:** support@<domain> (Hostinger email works here), on the site footer and
   in the game.
 - Secrets (API keys) go into the Vercel environment, never the repo.
+- **The weekly email** (the homepage's sign-up, `#newsletter`). Built: the form, and
+  `POST /api/newsletter` keeps the address in the `newsletter` collection (address, when it was
+  given, which wording it agreed to, `confirmed: false`, an unsubscribe token; no IP, no name).
+  Still to build with the sending service, before the first weekly email: a confirmation email
+  for each new address (double opt-in; only `confirmed` addresses get the weekly email), a
+  one-click unsubscribe link in every email (it deletes the address, as the Privacy Policy
+  says), and the sending itself. The service needs to send bulk mail with an unsubscribe header
+  (e.g. Brevo, Resend, Buttondown); an EU one keeps the addresses in the EU.
 
 ## Support
 
@@ -64,8 +72,8 @@ licence is ([`ATTRIBUTION.md`](../../ATTRIBUTION.md)).
 ## Help / FAQ page
 
 1. Which trainers work (FTMS and FE-C over Bluetooth), heart-rate straps.
-2. **Browsers: Chrome and Edge** on Windows, macOS, Linux, Android. Not Safari, not iPhone or
-   iPad. Say this first.
+2. **Browsers: Chrome and Edge** on a Mac or Windows computer with Bluetooth (what the game
+   supports). Not Safari, Firefox, iPhone or iPad. Say this first.
 3. What's free, what's Premium.
 4. How to cancel; refunds; what happens to my rides.
 5. Getting rides onto Strava or Garmin (FIT export).

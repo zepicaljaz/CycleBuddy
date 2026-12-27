@@ -1,5 +1,4 @@
 import type { TimeOfDay } from '../world/atmosphere';
-import type { BikeBrand } from '../world/bikes';
 import type { GraphicsQuality } from '../world/graphics';
 import type { RiderColors } from '../world/riders';
 import type { CameraMode } from '../world/world';
@@ -19,10 +18,6 @@ export interface Profile {
   /** 0..100: how much of the real gradient the trainer simulates. */
   difficulty: number;
   colors: RiderColors;
-  /** Spent in Equipment. One Coin for each full kilometre of a saved ride. */
-  coins: number;
-  ownedFrames: BikeBrand[];
-  ownedWheels: BikeBrand[];
   graphics: GraphicsQuality;
   timeOfDay: TimeOfDay;
   /** Last camera chosen while riding. */

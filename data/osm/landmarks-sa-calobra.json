@@ -1,0 +1,216 @@
+{
+ "query": "[out:json][timeout:60];(nwr[\"tourism\"~\"^(alpine_hut|wilderness_hut)$\"](39.82455,2.79112,39.85362,2.82100);nwr[\"building\"=\"hut\"][\"name\"](39.82455,2.79112,39.85362,2.82100);nwr[\"amenity\"=\"restaurant\"](39.82455,2.79112,39.85362,2.82100);nwr[\"historic\"~\"^(wayside_shrine|wayside_cross)$\"](39.82455,2.79112,39.85362,2.82100);nwr[\"name\"~\"Ruska kapelica\"](39.82455,2.79112,39.85362,2.82100););out tags geom;",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-22T15:30:35Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "node",
+   "id": 566292167,
+   "lat": 39.8474265,
+   "lon": 2.7981175,
+   "tags": {
+    "addr:city": "Port Sa Calobra",
+    "addr:housenumber": "23B",
+    "addr:postcode": "07315",
+    "addr:street": "Carrer Port de Sa Calobra",
+    "amenity": "restaurant",
+    "cuisine": "mediterranean;spanish",
+    "name": "Ses Taronges",
+    "phone": "+34622069544",
+    "reservation": "recommended",
+    "stars": "5",
+    "website": "https://sestaronges.com/"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3456151198,
+   "lat": 39.8505004,
+   "lon": 2.8003759,
+   "tags": {
+    "amenity": "restaurant",
+    "entrance": "yes",
+    "name": "Mar Azul",
+    "outdoor_seating": "terrace",
+    "self_service": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3571097616,
+   "lat": 39.8509462,
+   "lon": 2.7997742,
+   "tags": {
+    "addr:housenumber": "8",
+    "addr:postcode": "07315",
+    "addr:street": "Carrer Port de Sa Calobra",
+    "amenity": "restaurant",
+    "name": "Bar Playa",
+    "outdoor_seating": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3571097620,
+   "lat": 39.8513868,
+   "lon": 2.8009463,
+   "tags": {
+    "addr:housenumber": "12",
+    "addr:postcode": "07315",
+    "addr:street": "Urbanizacion Sa Calobra, 12",
+    "amenity": "restaurant",
+    "name": "Brisamar",
+    "outdoor_seating": "yes",
+    "self_service": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3571097636,
+   "lat": 39.8502769,
+   "lon": 2.7996615,
+   "tags": {
+    "addr:housenumber": "20",
+    "addr:postcode": "07315",
+    "addr:street": "Carrer Port de Sa Calobra",
+    "amenity": "restaurant",
+    "name": "La Calobra",
+    "outdoor_seating": "terrace"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9084024170,
+   "lat": 39.8507186,
+   "lon": 2.8001787,
+   "tags": {
+    "amenity": "restaurant",
+    "level": "1",
+    "name": "Café Rico",
+    "outdoor_seating": "yes",
+    "self_service": "yes",
+    "toilets": "yes"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10056027217,
+   "lat": 39.8506125,
+   "lon": 2.8000904,
+   "tags": {
+    "amenity": "restaurant",
+    "level": "1",
+    "name": "Es Port"
+   }
+  },
+  {
+   "type": "way",
+   "id": 155810661,
+   "bounds": {
+    "minlat": 39.8318431,
+    "minlon": 2.8160674,
+    "maxlat": 39.8320433,
+    "maxlon": 2.8163236
+   },
+   "geometry": [
+    {
+     "lat": 39.8319917,
+     "lon": 2.8160674
+    },
+    {
+     "lat": 39.8320433,
+     "lon": 2.8161282
+    },
+    {
+     "lat": 39.8319566,
+     "lon": 2.816253
+    },
+    {
+     "lat": 39.831941,
+     "lon": 2.8162345
+    },
+    {
+     "lat": 39.8318791,
+     "lon": 2.8163236
+    },
+    {
+     "lat": 39.8318431,
+     "lon": 2.8162812
+    },
+    {
+     "lat": 39.8319917,
+     "lon": 2.8160674
+    }
+   ],
+   "tags": {
+    "addr:postcode": "07315",
+    "addr:street": "Nus Sa Corbata",
+    "amenity": "restaurant",
+    "building": "yes",
+    "name": "Bar \"coll dels reis\", 07315 Escorca, Illes Balears, Spanien",
+    "name:es": "Bar \"Coll dels reis\"",
+    "outdoor_seating": "terrace",
+    "source": "ideib WMS layer;survey"
+   }
+  },
+  {
+   "type": "way",
+   "id": 981502261,
+   "bounds": {
+    "minlat": 39.8509755,
+    "minlon": 2.7993847,
+    "maxlat": 39.8511348,
+    "maxlon": 2.7994972
+   },
+   "geometry": [
+    {
+     "lat": 39.8510278,
+     "lon": 2.7994972
+    },
+    {
+     "lat": 39.8511348,
+     "lon": 2.7994341
+    },
+    {
+     "lat": 39.8511152,
+     "lon": 2.7993847
+    },
+    {
+     "lat": 39.8510954,
+     "lon": 2.7993955
+    },
+    {
+     "lat": 39.8510901,
+     "lon": 2.7993854
+    },
+    {
+     "lat": 39.8509873,
+     "lon": 2.7994456
+    },
+    {
+     "lat": 39.8509755,
+     "lon": 2.7994642
+    },
+    {
+     "lat": 39.8510278,
+     "lon": 2.7994972
+    }
+   ],
+   "tags": {
+    "building": "yes",
+    "building:levels": "1",
+    "capacity": "10",
+    "drinking_water": "yes",
+    "fee": "yes",
+    "name": "Refugi Port de Sa Calobra",
+    "operator": "Ajuntament d'Escora",
+    "reservation": "required",
+    "shower": "yes",
+    "tourism": "wilderness_hut",
+    "website": "http://ajescorca2.net/refugi/"
+   }
+  }
+ ]
+}

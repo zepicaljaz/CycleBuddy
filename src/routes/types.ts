@@ -48,13 +48,39 @@ export interface TreeHints {
   broadleaves?: string[];
 }
 
+/** Rock faces beside the road (world/crags.ts). */
+export interface CragSpec {
+  /**
+   * Faces where the survey and the map say rock stands (scripts/real-track/crags.mjs, routes/real/crags.json):
+   * from `from` metres along the route, on `side` (-1 left of travel, 1 right), a height every `step` metres.
+   */
+  faces?: { from: number; side: number; h: number[] }[];
+  step?: number;
+  /** Set places with rock on both sides: metres along the route, face height, gap from the asphalt, overhang. */
+  gates?: { from: number; to: number; height: number; gap: number; overhang?: number; taper?: boolean; note?: string }[];
+}
+
 export interface SceneryDef {
+  /** The ground falls away from just past the verge as the real ground does, not from a wide flat shelf. */
+  tightVerge?: boolean;
+  /** Rock faces at the road's edge. */
+  crags?: CragSpec;
+  /** False: no generic cliff models or scree patches (the road has its own rock faces). */
+  cliffProps?: boolean;
+  /** Stretches (metres along the route) where most trees give way to low bushes. */
+  scrubSpans?: [number, number][];
+  /** A road passing under its own bridge goes through a masonry arch. */
+  underpassArch?: boolean;
   /** Height of procedural mountains around the road, metres. */
   mountainHeight: number;
   /** Multiplies tree and bush colours (r, g, b): Mallorca's dusty olive-grey pines, oaks and olives. */
   foliageTint?: [number, number, number];
   /** Share of house plots and front gardens behind a hedge (real routes: Lake Como's villages). Default by building style. */
   hedges?: number;
+  /** False: no invented farm tractors ploughing beside the road. */
+  tractors?: boolean;
+  /** False: houses set far back from a real road stand in open ground, without a drive and hedged plot to the road. */
+  backGardens?: boolean;
   treeline: number;
   snowline: number;
   /** Metres. Above this the ground is loose gravel. Omitted on routes that stay grass or rock. */
@@ -206,6 +232,18 @@ export interface TrackPlaces {
   lots: MapPolygon[];
   /** Made-up rivers beside a planned loop: a line with the water's height at each point, `w` wide. */
   rivers?: River[];
+  /** Radio masts where the map has them (the Gamoniteiro's summit). */
+  masts?: { x: number; z: number }[];
+  /**
+   * Steep ground beside the road that the terrain grid is too coarse to show: a line along the
+   * road with its height at each point, rising on `side` (1 the rider's left going up, -1 the
+   * right) to `height` metres over it.
+   */
+  banks?: { x: number[]; z: number[]; y: number[]; side: 1 | -1; height: number }[];
+  /** Houses placed by hand: metres along the road and the side (+1 right going up). */
+  houses?: { s: number; side: 1 | -1 }[];
+  /** A roadside monument to a rider, at its mapped place. */
+  monument?: { x: number; z: number; plate: string };
   /** Present when this road uses mapped ground cover instead of a forest everywhere. */
   cover?: TrackCover;
 }
@@ -217,6 +255,8 @@ export interface TrackPlaces {
  * the bottom, so it is a closed lap like every other route.
  */
 export interface TrackDef {
+  /** Latitude and longitude of the local origin (x east, z south, metres). */
+  origin?: { lat: number; lon: number };
   x: number[];
   z: number[];
   y: number[];
@@ -228,6 +268,8 @@ export interface TrackDef {
   hairpins?: 'up' | 'down';
   /** Published number of hairpins on the climb; the sharpest bends of the real line get the signs. */
   hairpinCount?: number;
+  /** Hairpin signs at their real places: [number, x, z], from the foot up. Overrides the bend finder. */
+  hairpinSigns?: [number, number, number][];
   /** Height grids (fine first) in a binary file under src/assets/terrain, loaded when the ride starts. */
   terrain?: { file: string; grids: DemGridInfo[]; cover?: TrackLandCover };
   /** Where the data comes from, for the credits. */

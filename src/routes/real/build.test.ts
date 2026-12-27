@@ -54,17 +54,22 @@ describe('real road climbs', () => {
     expect(roads.map((c) => c.id).sort()).toEqual([
       'alpe-dhuez-bourg-doisans',
       'angliru-la-vega',
+      'covadonga-cangas',
       'galibier-valloire',
+      'gamoniteiro-pola-de-lena',
       'gavia-ponte-di-legno',
       'giau-selva',
       'krvavec-cerklje',
       'madeleine-la-chambre',
       'mangart-log-pod-mangartom',
+      'mortirolo-mazzo',
+      'sa-calobra',
       'stelvio-prato',
       'tourmalet-luz',
       'tre-cime-misurina',
       'ventoux-bedoin',
       'vrsic-kranjska-gora',
+      'zoncolan-ovaro',
     ]);
     expect(roads.map((c) => c.name)).toEqual([...roads.map((c) => c.name)].sort((a, b) => a.localeCompare(b)));
     for (const climb of roads) expect(hasRealRoad(climb.id)).toBe(true);

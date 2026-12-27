@@ -1,5 +1,5 @@
 // The countryside objects that really stand beside each real road, from OpenStreetMap:
-// power lines on lattice towers, railways, wind turbines, vineyards, farmland, hayracks
+// power lines on lattice towers, railways, wind turbines, ski lifts, vineyards, farmland, hayracks
 // (kozolci, `building=hayrack`) and the speed limits signed on the ridden road itself.
 //   node scripts/real-track/objects.mjs [id ...]           (uses the cached Overpass answers)
 //   node scripts/real-track/objects.mjs --fetch [id ...]   (asks Overpass again)
@@ -31,6 +31,7 @@ const REACH = {
   power: 2200,
   rail: 2500,
   wind: 6000,
+  lift: 2200,
   vineyard: 500,
   farmland: 260,
   hayrack: 300,
@@ -242,6 +243,8 @@ way["power"="line"]${box(REACH.power)};
 node["power"~"^(tower|portal|terminal)$"]${box(REACH.power)};
 way["railway"~"^(rail|narrow_gauge|light_rail)$"]${box(REACH.rail)};
 node["generator:source"="wind"]${box(REACH.wind)};
+way["aerialway"]${box(REACH.lift)};
+node["aerialway"="pylon"]${box(REACH.lift)};
 );out body geom;`;
     const q2 = `[out:json][timeout:170];(
 ${around(REACH.vineyard, wide).map((a) => `nwr["landuse"="vineyard"]${a};`).join('\n')}
@@ -339,6 +342,34 @@ ${around(25, near).map((a) => `way["highway"]["maxspeed:forward"]${a};`).join('\
     turbines.push({ osm: e.id, x: r1(p.x), z: r1(p.z), height: parseFloat(t.height ?? '') || null, nearest: Math.round(dist(p.x, p.z)) });
   }
 
+  // Ski lifts: cable cars, chairlifts and drag lifts with the pylons mapped on their lines, and
+  // the station buildings mapped at their ends. Magic carpets, goods ropeways and zip lines are
+  // left out. A road fetched before lifts were asked for has none until `--fetch`.
+  const LIFT_KIND = { cable_car: 'cable', gondola: 'gondola', mixed_lift: 'gondola', chair_lift: 'chair', platter: 'drag', 't-bar': 'drag', 'j-bar': 'drag', drag_lift: 'drag', rope_tow: 'drag' };
+  const at = (p) => `${p.lat.toFixed(6)},${p.lon.toFixed(6)}`;
+  const pylons = new Set(els.filter((e) => e.type === 'node' && e.tags?.aerialway === 'pylon').map(at));
+  const stationWays = els.filter((e) => e.type === 'way' && e.tags?.aerialway === 'station' && e.geometry?.length >= 4).map((e) => outline(geo(e.geometry).slice(0, -1)));
+  /** A line's middle station (a cable car's in two sections): a point inside or beside a station building. */
+  const atStation = (p) => stationWays.some((s) => Math.hypot(s.x - p.x, s.z - p.z) < s.length / 2 + 4);
+  const lifts = [];
+  const liftStations = [];
+  for (const e of els) {
+    const kind = e.type === 'way' && e.geometry ? LIFT_KIND[e.tags?.aerialway] : null;
+    if (kind) {
+      const pts = geo(e.geometry);
+      const near = Math.min(...pts.map((p) => dist(p.x, p.z)));
+      if (near > REACH.lift) continue;
+      // The two ends (where the stations are) and every mapped pylon between them, in order.
+      const line = pts.filter((p, k) => k === 0 || k === pts.length - 1 || pylons.has(at(e.geometry[k])) || atStation(p));
+      const seats = parseInt(e.tags['aerialway:occupancy'] ?? '', 10);
+      lifts.push({ osm: e.id, kind, name: e.tags.name ?? null, seats: Number.isFinite(seats) ? seats : null, points: line.map((p) => [r1(p.x), r1(p.z)]), nearest: Math.round(near) });
+    } else if (e.type === 'way' && e.tags?.aerialway === 'station' && e.geometry?.length >= 4) {
+      const box = outline(geo(e.geometry).slice(0, -1));
+      const d = dist(box.x, box.z);
+      if (d <= REACH.lift) liftStations.push({ osm: e.id, name: e.tags.name ?? null, ...box, nearest: Math.round(d) });
+    }
+  }
+
   // Vineyards, farmland and hayracks: outlines.
   const rings = (e) => {
     if (e.type === 'way' && e.geometry) return [geo(e.geometry)];
@@ -395,6 +426,7 @@ ${around(25, near).map((a) => `way["highway"]["maxspeed:forward"]${a};`).join('\
     powerLines,
     railways,
     turbines,
+    ...(lifts.length ? { lifts, liftStations } : {}),
     vineyards,
     farmland,
     hayracks,

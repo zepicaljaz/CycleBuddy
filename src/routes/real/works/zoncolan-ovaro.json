@@ -1,0 +1,45 @@
+{
+ "source": "Tunnels, galleries, bridges and toll booths © OpenStreetMap contributors (ODbL).",
+ "works": [
+  {
+   "kind": "tunnel",
+   "from": 8954,
+   "to": 9101.1,
+   "osm": [
+    173975889
+   ],
+   "name": "Strada Liariis Monte Zoncolan",
+   "length": 147
+  },
+  {
+   "kind": "tunnel",
+   "from": 9127.8,
+   "to": 9195.8,
+   "osm": [
+    36000433
+   ],
+   "name": "Strada Liariis Monte Zoncolan",
+   "length": 68
+  },
+  {
+   "kind": "bridge",
+   "from": 9227.5,
+   "to": 9256.2,
+   "osm": [
+    285326080
+   ],
+   "name": "Strada Liariis Monte Zoncolan",
+   "length": 29
+  },
+  {
+   "kind": "tunnel",
+   "from": 9263.6,
+   "to": 9377,
+   "osm": [
+    36000431
+   ],
+   "name": "Strada Liariis Monte Zoncolan",
+   "length": 113
+  }
+ ]
+}

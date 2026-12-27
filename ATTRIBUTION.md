@@ -3,7 +3,8 @@
 Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are built by
 `scripts/real-track/build.mjs` from:
 
-- **Road lines (Vršič, Alpe d'Huez, the Stelvio from Prato, the D 974 up Mont Ventoux from Bédoin, the D 918 up the Tourmalet from Luz-Saint-Sauveur, the RI-2 and Carretera a L'Angliru from La Vega, the D 902 up the Galibier from Valloire, the SP 638 up Passo Giau from Selva di Cadore, the streets of Ponte di Legno and the SS 300 up the Passo di Gavia, the D 213 up the Col de la Madeleine from La Chambre, road 639 from Dvorje through Grad and on to Plaža on Krvavec, the SP 49 from Misurina and the Strada per il Rifugio Auronzo to Tre Cime di Lavaredo, road 203 from Log pod Mangartom over the Predel viaduct and the Mangart road (Cesta na Mangart) to Mangart Saddle), Lake Jasna, the Vršič parking lots, the Angliru summit parking, the meadows and woods along the Angliru, the Galibier summit parking, the Passo Giau parking, Lago Nero, Lago Bianco and the parking on the Passo di Gavia, the parking on the Col de la Madeleine, and Lago di Misurina, Lago d'Antorno and the parking along the road to Rifugio Auronzo, and the parking on the Mangart road:** © OpenStreetMap contributors,
+- **Lagos de Covadonga:** road line, lakes, parking, rivers, buildings, tunnel and bridges, power lines and ground types © OpenStreetMap contributors (ODbL), read from the OpenStreetMap API. Near terrain and the road height past the published profile: MDT05 © Instituto Geográfico Nacional (CC BY 4.0). Road profile: cols-cyclisme.com.
+- **Road lines (Vršič, Alpe d'Huez, the Stelvio from Prato, the D 974 up Mont Ventoux from Bédoin, the D 918 up the Tourmalet from Luz-Saint-Sauveur, the RI-2 and Carretera a L'Angliru from La Vega, the D 902 up the Galibier from Valloire, the SP 638 up Passo Giau from Selva di Cadore, the streets of Ponte di Legno and the SS 300 up the Passo di Gavia, the D 213 up the Col de la Madeleine from La Chambre, road 639 from Dvorje through Grad and on to Plaža on Krvavec, the SP 49 from Misurina and the Strada per il Rifugio Auronzo to Tre Cime di Lavaredo, road 203 from Log pod Mangartom over the Predel viaduct and the Mangart road (Cesta na Mangart) to Mangart Saddle), Lake Jasna, the Vršič parking lots, the Angliru summit parking, the meadows and woods along the Angliru, the Galibier summit parking, the Passo Giau parking, Lago Nero, Lago Bianco and the parking on the Passo di Gavia, the parking on the Col de la Madeleine, and Lago di Misurina, Lago d'Antorno and the parking along the road to Rifugio Auronzo, and the parking on the Mangart road, and the road up the Gamoniteiro from Pola de Lena with its streams and summit masts:** © OpenStreetMap contributors,
   available under the Open Database License (ODbL). The track files are derived
   databases and are shared under the same licence. Raw extracts are in `data/osm/`.
 - **Land cover** (`src/assets/terrain/*.cover.bin`, built by `scripts/real-track/cover.mjs`):
@@ -33,12 +34,20 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   The 28 planned loops (`design: true`, 2026-12-14) and the 13 replacement loops (2026-12-18) follow the same road lines and terrain data,
   but their road height is a planned profile (`scripts/real-track/design/`); their villages,
   rivers and some lakes are made up.
+- **Monte Zoncolan** (`tracks/zoncolan-ovaro.json`, `objects/zoncolan-ovaro.json`): the road,
+  streams, car parks, towns, shrines, tunnels, ski lifts and power line from Ovaro,
+  © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*zoncolan*`). Profile read from the
+  cols-cyclisme chart.
+- **Alto del Gamoniteiro** (`tracks/gamoniteiro-pola-de-lena.json`, its `.bin`): the road's
+  shape within each published kilometre and the ground within 2 km of the road from MDT05 5 m,
+  © Instituto Geográfico Nacional de España (CNIG), CC BY 4.0. Profile read from the
+  altimetrias.net chart, checked against altigraphs.com.
 - **Real routes** (`src/routes/real/routes/*.json`, list A, built by
   `scripts/real-track/build-loop.mjs` with `scripts/real-track/roadheight.mjs`): road line,
   bridges, tunnels, coastline and lakes from OpenStreetMap via BRouter and Overpass (ODbL, as
   above). Road height from the national terrain models, sampled every 10 m along the road:
   - France (Col de Vence, Lake Annecy): IGN RGE ALTI 1 m, © IGN, Licence Ouverte 2.0.
-  - Spain (Mallorca, Els Àngels): MDT05, © Instituto Geográfico Nacional (CNIG), CC BY 4.0.
+  - Spain (Mallorca, Els Àngels, and the run-in from the port to Sa Calobra's climb, and the rock faces beside it): MDT05, © Instituto Geográfico Nacional (CNIG), CC BY 4.0.
   - Italy (Madonna del Ghisallo): DTM 5x5, © Regione Lombardia (geoportale.regione.lombardia.it).
   - USA (Old La Honda): USGS 3D Elevation Program, public domain.
   - Netherlands (Vaals): AHN DTM 0.5 m, Rijkswaterstaat, CC0.

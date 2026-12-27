@@ -106,7 +106,7 @@ Starts checked against (Nov 2026): [Ventoux, fr.wikipedia](https://fr.wikipedia.
 [a 2017 report of the hill climb's short course](https://team-bikeworks.at/glocknerkoenig-classic-und-glocknerkoenig-light/)
 (1,115 m, 12.5 km to Fuscher Törl); Vršič, the cols-cyclisme profile from the bridge (the
 amateur race times 11 km from Kranjska Gora, below where our road begins). Lagos de
-Covadonga is not settled: La Vuelta's figure is quoted as 12.5 km with no start named.
+Covadonga is timed from km 5 of the cols-cyclisme profile (see its section below).
 
 ## Alpe d'Huez
 
@@ -201,6 +201,75 @@ Built with `node scripts/real-track/build.mjs angliru`. Same rules as Vršič, w
 - La Vega is the opening half kilometre. The summit parking is the OpenStreetMap polygon, paved flat beside the road.
 - The treeline is 1,500 m, so the summit parking stays open. The one open stretch below that is the flat kilometre at Viapará, from 5 km to 6 km: Street View there is pasture, and the trees stay off the verge for 80 m either side. Above 6 km the woods are the usual forest again. OpenStreetMap's hand-mapped cover is in `data/osm/angliru-landcover.json`. It does not draw that shelf as meadow. The forest polygons tagged EU CORINE land cover 2006 are a coarse class and are not used.
 
+## Alto del Gamoniteiro from Pola de Lena
+
+Built with `node scripts/real-track/build.mjs gamoniteiro`. Same rules as Vršič, with these choices:
+
+- The line is the AS-230 from the centre of Pola de Lena toward La Cobertoria, then the narrow
+  road that turns right at 8.7 km and ends below the masts of El Gamoniteiru: 15.04 km on the
+  map against the published 15.11 km. It follows the town's one-way streets. The way ids are in
+  `data/osm/gamoniteiro-road.json`, fetched from the OpenStreetMap API.
+- The profile is the altimetrias chart (height at every kilometre, 307 m to 1,772 m). Altigraphs
+  agrees within 0.5 points on every kilometre.
+- **Road shape inside each kilometre from LiDAR** (approved exception, 22 Dec 2026): Spain's
+  MDT05 5 m model, IGN. The published height at every kilometre stays; a slope is at most
+  4 points from its kilometre's average and never over 17 %, the steepest ramp the chart
+  prints. About 13 % of the metres are held to those limits. The chart's heights and the LiDAR
+  heights differ by at most 4 m at each kilometre. Bridges are carried straight
+  (`cfg.lidar` in `build.mjs`).
+- **Mountains:** a 10 m grid within 2 km of the road from the same model (`cfg.fine`), Terrain
+  Tiles at 100 m beyond.
+- The summit is a dead end, so the ride turns there in the usual balloon and comes back down;
+  the same at Pola de Lena.
+- **Water:** OpenStreetMap's Río Naredo and El Reguerón, the stretches within 200 m of the road
+  (`places.rivers`, built from `rivers` in the places file). The water sits on the ground and
+  never runs uphill.
+- **Masts:** the two `man_made=tower` nodes on the summit (`places.masts`,
+  `world/summitMasts.ts`). Their height in the game is its own; OpenStreetMap gives none.
+- **No tunnels.** OSM's one `tunnel=yes` way at 0.25 km is the railway crossing over the road
+  (`NOT_TUNNELS`). One bridge at 5.15 km.
+- No landmarks (huts, shrines) are mapped beside the road, so it is not in `landmarks.mjs`.
+- Towns from OpenStreetMap's buildings: Pola de Lena, Palaciós, Piedracea.
+- Scenery: beech woods and grazed limestone karst above about 1,300 m (`sceneryNote`). The road
+  is drawn 7.6 m wide like every road; the real upper road is narrower.
+
+**Changes after the first ride (2026-12-22):** tracks side by side share one height (`levelBeside`) and one set of barriers outside them all; the crossing test compares both sides against one road sample (on a road ridden up and down it used to mix the two ways and lose a crossing). Palaciós and Piedracea have 6 and 5 houses OpenStreetMap does not map (`ADDED` in `buildings.mjs`). A stream falling faster than 1 in 4 is not drawn (it stood as a blue wall at km 5.7). Past the elevation data the ground goes on at the edge's height, on every real road: the generated mountains showed there as sharp peaks. The summit masts follow a photo (heights read off it).
+
+## Monte Zoncolan from Ovaro
+
+Built with `node scripts/real-track/build.mjs zoncolan`. Same rules as Vršič, with these choices:
+
+- The line is from the SR355 junction in Ovaro through Lenzone and Liariis, up the Strada
+  Liariis-Monte Zoncolan to the summit parking: 9.87 km on the map against the chart's 10.2 km
+  (Italian sources quote 10.1). The way ids are in `data/osm/zoncolan-road.json`.
+- The profile is the cols-cyclisme chart (525 m to 1,730 m), its printed piece gradients. The
+  chart's landmarks at km 2.2 (start of the Strada Liariis) and km 9.58 (the third tunnel) pin
+  the profile to the map (`anchors`). Because the mapped road is 3 % shorter, the pieces are
+  squeezed and ride a little steeper: the 20.3 % piece is about 21 %.
+- The summit is a dead end for the game: the ride turns in the usual balloon and comes back
+  down the same road; the same in Ovaro.
+- **Tunnels:** the three near the summit (147, 68 and 113 m) and the short bridge between the
+  second and third, from OSM.
+- **Water:** only the Torrente Degano (`data/osm/zoncolan-streams.json`, drawn by
+  `rivers.mjs`, `streamReach` 900 m; OSM gives no width, 16 m is the game's). OpenStreetMap also
+  maps small mountain streams along the road (Rio Strighi, Rio Muss); the player found no water
+  there (at about 1, 1.6 and 8.7 km), so they are left out.
+- **Bank before the tunnels** (`banks`): from 8.25 to 8.95 km a steep rock and grass wall stands
+  on the left. The 25 m terrain grid shows level or falling ground there; Street View shows the
+  wall (checked 22 Dec 2026). Up to 28 m at 0.9 per metre from the verge; its height is the
+  game's.
+- **Hairpin at 9.6 km** (`reshape`): the mapped line turns on under 4 m there. Redrawn through
+  seven guide points to about 11 m, the road's length kept within a metre.
+- **Ski lifts:** the chairlifts, the Funifor cable car and the Arvenis drag lift, tower by
+  tower (`objects/zoncolan-ovaro.json`, `docs/WORLD_OBJECTS.md` → "Ski lifts").
+- Towns from OpenStreetMap's buildings: Ovaro, Lenzone, Liariis. Six car parks, three wayside
+  shrines and one power line.
+  Liariis's village square (`Piazza Pantò`, mapped as parking) is left out: it slopes, and a
+  parked car hung in the air on it.
+- Not built: OSM's information boards along the climb, which carry the names of real riders.
+- Scenery: forest to about 1,800 m, ski pastures, grey limestone (`sceneryNote`). The road is
+  drawn 7.6 m wide like every road; the real one is much narrower.
+
 ## Col du Galibier from Valloire
 
 Built with `node scripts/real-track/build.mjs galibier`. Same rules as Vršič, with these choices:
@@ -287,6 +356,33 @@ Built with `node scripts/real-track/build.mjs gavia`. Same rules as Vršič, wit
   delle Vette statue at the pass (node 2412974879) is 82 m off and is not placed. The
   memorial chapel 7 m from the road near Ponte dei Buoi (way 712705598, `building=chapel`)
   is not a kind `landmarks.mjs` reads yet.
+
+## Passo del Mortirolo from Mazzo di Valtellina
+
+Built with `node scripts/real-track/build.mjs mortirolo`. Same rules as Vršič, with these choices:
+
+- The line starts at the Via Roma junction in Mazzo, goes through Via Mortirolo, Via
+  Albertinelli, Via Pedenali and Via Valle to the "Inizio salita Mortirolo" board, then the
+  road with the numbered signs and the SS 42 dir/A to OpenStreetMap pass node 6594302563.
+  The shortest way (Strada per San Matteo) is 1 km short and is not the climb.
+  12.25 km against the published 12.4 km (1.2 % short). The data is from
+  api.openstreetmap.org (map call), 22 Dec 2026, stored as slices of the ways.
+- **Hand-placed houses** (`houses`, [metres up the road, side]): three at km 3.90 to 3.99,
+  asked for by the player where the map has no building. `track.places.houses`, built with
+  their yards by `placedHouses` in `world/settlement.ts`.
+- **Hairpin signs** stand where OpenStreetMap maps the real boards (`hairpinBoards`,
+  `data/osm/mortirolo-tornanti.json`): 33 at the foot, 1 near the top. Board 31 is not mapped
+  and stands on the sharpest bend between 32 and 30. `track.hairpinSigns` overrides the
+  bend finder (`findHairpins`), so another road with mapped boards gets the same.
+- **Streams** (`streams`, `data/osm/mortirolo-water.json`, `rivers.mjs`): the mapped streams
+  and the Adda within 400 m (`streamReach`), drawn as `places.rivers`. Ways mapped in a
+  tunnel are left out of the file. None comes nearer the road than about 70 m, so most are
+  hidden in the woods.
+- **Pantani's monument** (`monument`): at its OpenStreetMap place, drawn in
+  `mappedPlaces.ts` (a stone block, the name and a steel cyclist; not a copy of the real one).
+- No tunnels, galleries or bridges are mapped on the line. Mazzo is built from its mapped
+  buildings. Rock: grey (Scisti di Edolo). Treeline 2,050 m, measured from the land cover.
+- Up and down are the same road, with the usual balloon turns.
 
 ## Col de la Madeleine from La Chambre
 
@@ -480,6 +576,67 @@ Built with `node scripts/real-track/build.mjs mangart`. Same rules as Vršič, w
   below 1,556 m, 95 % below 1,658 m). Biome limestone, as Vršič. No rock tone or tree models:
   no source read names them (`sceneryNote`).
 
+## Lagos de Covadonga from Soto de Cangas
+
+Built with `node scripts/real-track/build.mjs covadonga`. Same rules as Vršič, with these choices:
+
+- The line is the AS-262 from the junction in Soto de Cangas to Covadonga (6.2 km), then the CO-4 to the end of the paved road past Lago de la Ercina (18.9 km in all). The road file was cut from the OpenStreetMap API on 22 Dec 2026 (Overpass was down), ways sliced to the ridden part; lakes, parking, rivers, buildings, landmarks, objects and ground types came from the same API.
+- The published profile is the cols-cyclisme chart (16 km, 78 m to 1,092 m) and names no start point on a map. Lined up against IGN's 5 m heights it fits best 0.4-0.7 km past the junction (rms about 10 m), so it is pinned from road km 0.6 to km 16.6. The road measures 15.96 km there against 16.00 published. It is timed from km 5 of the profile, about 600 m below the basilica, to the end of the road at Lago de la Ercina: 13.3 km.
+- **Past the profile the height is surveyed, not published** (`lidarTail`): the last 2.3 km follow IGN MDT05 (5 m), smoothed over 80 m: 1,092 m up to 1,103 m, down to Lago Enol at 1,066 m, up to Ercina at 1,115 m. They are part of the timed climb (`tailInClimb`; `kmGrades` 17 to the end in `climbs.json` are these measured heights). With the finish at 1,092 m the ride counted as on its way back for 2.3 km, so the mini map painted the return leg's colours over the road still being climbed.
+- The "Mirador de los Canónigos" car park was left out of the places file (asked for, Dec 2026). No farm tractors (`tractors: false`); village houses set back from the road get no drive or hedged plot (`backGardens: false`), which striped the fields of Soto.
+- The near terrain grid (25 m, within 4 km) is MDT05 too (`lidar: 'ign-es'`); the far grid is Terrain Tiles.
+- **Rivers** (`streams`, `rivers.mjs`): OpenStreetMap rivers and streams within 220 m, as `track.places.rivers`. Water heights are sampled from the road's own near grid and only fall downstream. Widths are the way's `width` tag, else 9 m for a river and 3 m for a stream.
+- One 27 m tunnel at 2.5 km and two short bridges on the AS-262. The CO-4 has none.
+- The bends stay as mapped (`minRadius: 0`). The balloon turns at both ends mean the ride comes back down this road.
+- The basilica and the Santa Cueva chapel with its waterfall (`world/covadonga.ts`) stand at their OpenStreetMap positions. The models are low-poly likenesses, not surveys; the end of the nave the towers stand on was not checked against photos.
+- No boats on Lago Enol or Lago de la Ercina (`boats.ts`): they are in the national park.
+
+## Sa Calobra (Coll dels Reis)
+
+Built with `node scripts/real-track/build.mjs calobra`. Same rules as Vršič, with these choices:
+
+- The line is the Ma-2141 from Port de Sa Calobra (the up leg of the port's one-way loop) to
+  140 m past the Coll dels Reis, where the last way in `data/osm/sa-calobra-road.json` is cut.
+  The turnaround at the pass and at the port is the usual small balloon.
+- The profile is cols-cyclisme's 9.39 km, 62 to 731 m. The mapped road below the pass gives 9.36 km.
+  OSM tags the pass node `ele=682`; the elevation data (724-726 m) agrees with the profile, so
+  the profile wins.
+- The 665 m from the port to the profile's foot take their height from Spain's MDT05 (`runIn`):
+  23 m at the start, 66 m at the foot, shifted to meet 62 m. The 30 m tiles put the port at 49 m.
+- The climb is timed from the port (`climbFromStart`: the run-in is part of section 1), so
+  `climbs.json` describes 10.03 km from 23 m, its per-km figures taken from the built road.
+  `build.mjs` still builds from the published profile in the research file.
+- The sea is the OpenStreetMap coastline (`sea`, as on the real routes).
+- Three short bridges from `works.mjs`. OSM also tags a 28 m tunnel 2.5 km in; the road is open
+  there (`NOT_TUNNELS`).
+- **The knot (Nus de sa Corbata).** The road turns round and passes under its own 13 m bridge,
+  about 540 m below the pass; the two are 10 m apart in height. The nearest road in plan is as
+  often the deck as the road below, so `TerrainField.underOwnBridge` sets the ground there by
+  the road below. With `underpassArch`, `buildKnotArch` (`roadWorks.ts`) draws the masonry
+  arch and its long wing walls, and no earth bank is left in front of them.
+- The near terrain is MDT05 on a 10 m grid within 1.5 km (`fine`). The road's gradient is
+  still the published profile.
+- Car parks between two road levels more than 8 m apart are left out (`lotMaxSpread`), and any
+  at the pass (`noLotAtSummit`).
+- **Rock at the road** (`crags`, `world/crags.ts`): placed from measurements, not by a rule in
+  the game. `node scripts/real-track/crags.mjs sa-calobra` reads MDT05 beside the road every
+  5 m on each side, and the cliffs OpenStreetMap maps (`data/osm/sa-calobra-walls.json`). A face
+  stands where the ground rises 4.1 m or more 4 m from the edge (3.1 m from 2.5 to 8.5 km, 2 m
+  beside a mapped cliff; `rise` and `mid` in the script), as high as the slope behind it, never
+  inside a hairpin (or within 20 m of one), smoothed along the road and tapered over 15 m at each
+  end: about 5.3 km of roadside, median 7.5 m, at most 15 m (`routes/real/crags.json`). The
+  lower threshold mid-climb was set by eye after a ride: the strict rule left too little rock.
+  Two set gates stand as well: sa Bretxa
+  (OpenStreetMap node, 2.67 km) and the cutting at the Coll dels Reis. The ground rises behind
+  each face, so it is the hillside's own edge. Signs move in front of the rock; walls, fences,
+  props and buildings are left out where it stands (`TerrainField.inCrag`).
+  `tightVerge` lets the ground fall from just past the verge, not from
+  a 28 m shelf. `cliffProps: false` drops the generic cliff models and scree patches.
+- Also: timber rail on the drops (`roadside`), stone rather than metal on the bends, bushes
+  instead of most trees from 4.9 to 6.1 km (`scrubSpans`), no summit crowd barriers.
+- Ground: `mediterranean` with `limestone` rock, as on the Sóller and Valldemossa real route.
+- Land cover: OpenStreetMap and ESA WorldCover.
+
 ## Corners: no elbows
 
 OpenStreetMap maps a village junction as two streets meeting in one node. The builders keep
@@ -560,7 +717,7 @@ in `data/osm/works-tolls.json`). Re-run it after a track is rebuilt. Kinds:
   `tunnel=avalanche_protector`: a gallery. `bridge=*`: a bridge (`bridge:structure` kept).
   Pieces of one structure mapped as two ways less than 4 m apart are one.
 - On the roads now: Mangart 5 tunnels and the Predel viaduct; Stelvio 25 m and 348 m; Gavia
-  534 m; Alpe d'Huez 49 m. Galleries: Madeleine 23 m, and Giau 41, 40 and 179 m. OSM tags
+  534 m; Alpe d'Huez 49 m; Zoncolan 147, 68 and 113 m. Galleries: Madeleine 23 m, and Giau 41, 40 and 179 m. OSM tags
   Giau's as `tunnel=yes`, but every description calls them avalanche galleries, so `works.mjs`
   overrides those three ways (`GALLERIES`, sources in the script). A way OSM gets wrong like
   that goes in `GALLERIES` with its source. A bridge's height over the valley floor and its
@@ -853,6 +1010,12 @@ about 10 m of the asphalt whose corners span more than a metre, and any cell
 within about 40 m whose face is steeper than the cut, is refined to 1 m too.
 Cells coarser than 16 m stay coarse. This is decided when the world is built, so the
 next road gets it without a change to the builder.
+
+Where the way down rides the road it came up (`Route.retraceOf`), its samples take the uphill
+side of the first pass, turned round (`FieldInput.retraced`, passed by `workInput`). Judged
+sample by sample the two copies could disagree, and the nearer one left 6 m slots beside
+hairpins. Do not drop the second pass from the ground hash instead: the ground over other
+climbs' tunnels then stands above the road.
 
 The fine edge follows the slope and the coarse edge is the straight line
 between the same corners. On a steep face that crack is a hole you can see

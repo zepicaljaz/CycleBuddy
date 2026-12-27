@@ -7,6 +7,7 @@ import { Graphics, QUALITY, type GraphicsQuality } from './graphics';
 import { SHARED_MATERIALS } from './materials';
 import type { OrganizerLivery } from './organizerCar';
 import { perfOverlay } from './perf';
+import { uploadKits } from './kitTextures';
 import { RiderRenderer, type RiderColors, type RiderPose } from './riders';
 import { buildRoad, rightVector } from './road';
 import { FLY_SPEED, FlyPath, type FlyView } from './flyPath';
@@ -138,6 +139,7 @@ export class World {
     input.clear = this.scenery.clear;
     input.pads = this.scenery.pads;
     input.walls = this.scenery.underlay;
+    input.crags = this.scenery.cragGround;
     input.sideRoads = this.scenery.sideRoads;
     this.graphics = graphics ?? new Graphics(canvas, this.scene, this.camera);
     if (graphics) graphics.setTarget(this.scene, this.camera);
@@ -322,6 +324,7 @@ export class World {
     this.flock.update(dt, this.camera.position);
     this.viewMode = this.tunnelView(focusS);
     if (poses[0]) poses[0].cockpit = this.viewMode === 'first' && poses[0].visible;
+    uploadKits(this.graphics.renderer);
     this.riders.update(poses, this.camera.position);
     const pose = this.poseAt(focusS, focusLat, this.tmpPose);
     this.focus.set(pose.x, pose.y, pose.z);

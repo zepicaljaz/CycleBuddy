@@ -1,11 +1,10 @@
 import type { Profile, RideCamera, RideMap } from '../storage/types';
 import type { TimeOfDay } from '../world/atmosphere';
-import { BRAND_IDS, type BikeBrand } from '../world/bikes';
 import type { GraphicsQuality } from '../world/graphics';
 import { DEFAULT_COLORS, type RiderColors } from '../world/riders';
-import { settleEquipment } from './coins';
+import { DEFAULT_KIT, settleLook } from './playerKits';
 
-/** The rider record stored on the account. Preferences travel with the Coins and the kit. */
+/** The rider record stored on the account: the rider, the look and the preferences. */
 export interface AccountProfile {
   name: string;
   weightKg: number;
@@ -14,9 +13,6 @@ export interface AccountProfile {
   ftp: number;
   difficulty: number;
   colors: RiderColors;
-  coins: number;
-  ownedFrames: BikeBrand[];
-  ownedWheels: BikeBrand[];
   graphics: GraphicsQuality;
   timeOfDay: TimeOfDay;
   camera: RideCamera;
@@ -43,15 +39,14 @@ function kitKey(profile: Profile): string {
       shorts: colors.shorts,
       helmet: colors.helmet,
       frame: colors.frame,
+      frameText: colors.frameText ?? null,
       wheels: colors.wheels,
       shoes: colors.shoes,
       skin: colors.skin,
       bike: colors.bike,
       wheelBrand: colors.wheelBrand ?? colors.bike,
+      kit: colors.kit ?? null,
     },
-    coins: profile.coins,
-    ownedFrames: [...profile.ownedFrames].sort(),
-    ownedWheels: [...profile.ownedWheels].sort(),
     graphics: profile.graphics,
     timeOfDay: profile.timeOfDay,
     camera: profile.camera,
@@ -59,83 +54,54 @@ function kitKey(profile: Profile): string {
   });
 }
 
-/** Owned parts count first, then the Coin balance. A fresh computer does not outrank a garage. */
-function richness(profile: Profile): number {
-  return (profile.ownedFrames.length + profile.ownedWheels.length) * 1_000_000 + profile.coins;
-}
-
-function unionBrands(a: BikeBrand[], b: BikeBrand[]): BikeBrand[] {
-  const owned = new Set([...a, ...b]);
-  return BRAND_IDS.filter((id) => owned.has(id));
-}
-
-/** The numbers a brand-new install shows before anyone saves a rider. */
+/** The numbers and the look a brand-new install shows before anyone saves a rider. */
 const STARTER_WEIGHT_KG = 72;
 const STARTER_FTP = 230;
 
-/** A profile that was never given a real weight, FTP, or garage. */
-function bareStarter(profile: Profile): boolean {
-  return profile.weightKg === STARTER_WEIGHT_KG
-    && profile.ftp === STARTER_FTP
-    && profile.coins === 0
-    && profile.ownedFrames.length === 1
-    && profile.ownedWheels.length === 1;
+function starterLook(colors: RiderColors): boolean {
+  return (colors.kit ?? DEFAULT_KIT.id) === DEFAULT_KIT.id && colors.bike === 'montvar' && (colors.wheelBrand ?? colors.bike) === 'montvar';
 }
 
-/** Weight, FTP and name follow the latest real save. The starter 72 kg / 230 W does not replace one. */
-function bodySource(local: Profile, account: Profile): Profile {
-  if (bareStarter(local) && !bareStarter(account)) return account;
-  if (bareStarter(account) && !bareStarter(local)) return local;
-  return local.updatedAt > account.updatedAt ? local : account;
+/**
+ * `profile` is a new computer's untouched rider, not a change to `other`: a rider who edits their own
+ * numbers rarely lands on the starter's weight, FTP and look all at once. server/profile.js has the same rule.
+ */
+function freshInstall(profile: Profile, other: Profile): boolean {
+  if (profile.weightKg !== STARTER_WEIGHT_KG || profile.ftp !== STARTER_FTP || !starterLook(profile.colors)) return false;
+  return Number(other.weightKg !== STARTER_WEIGHT_KG) + Number(other.ftp !== STARTER_FTP) + Number(!starterLook(other.colors)) > 1;
 }
 
 function asProfile(local: Profile, remote: AccountProfile): Profile {
-  return settleEquipment({
+  return {
     ...local,
     name: remote.name,
     weightKg: remote.weightKg,
     heightCm: remote.heightCm ?? local.heightCm ?? null,
     ftp: remote.ftp,
     difficulty: remote.difficulty,
-    colors: { ...DEFAULT_COLORS, ...remote.colors },
-    coins: remote.coins,
-    ownedFrames: remote.ownedFrames,
-    ownedWheels: remote.ownedWheels,
+    colors: settleLook({ ...DEFAULT_COLORS, ...remote.colors }),
     graphics: remote.graphics,
     timeOfDay: remote.timeOfDay,
     camera: remote.camera,
     map: remote.map,
     updatedAt: remote.updatedAt,
-  });
+  };
 }
 
 /**
  * Choose the profile this computer should keep.
- * A computer with no saved profile takes the account, including weight and FTP.
- * Otherwise the fuller garage wins. Weight, FTP and name still follow the latest real save,
- * so the starter 72 kg / 230 W on a new computer cannot replace them.
- * Owned parts from both sides stay owned.
+ * A computer with no saved profile takes the account's. Otherwise the latest save wins, except that
+ * the starter rider of a new computer never replaces a real one.
  */
 export function mergeAccountProfile(local: Profile, remote: AccountProfile | null, hadLocal: boolean): { profile: Profile; upload: boolean } {
   if (!remote) return { profile: local, upload: hadLocal };
   const account = asProfile(local, remote);
   if (!hadLocal) return { profile: account, upload: false };
-  const winner = richness(local) === richness(account)
-    ? (kitKey(local) === kitKey(account) || local.updatedAt <= account.updatedAt ? account : local)
-    : (richness(local) > richness(account) ? local : account);
-  const body = bodySource(local, account);
-  const profile = settleEquipment({
-    ...winner,
-    id: 'me',
-    createdAt: local.createdAt,
-    name: body.name,
-    weightKg: body.weightKg,
-    heightCm: body.heightCm ?? null,
-    ftp: body.ftp,
-    ownedFrames: unionBrands(local.ownedFrames, account.ownedFrames),
-    ownedWheels: unionBrands(local.ownedWheels, account.ownedWheels),
-  });
-  return { profile, upload: kitKey(profile) !== kitKey(account) };
+  const own = { ...local, colors: settleLook(local.colors) };
+  const keepsOwn = kitKey(own) !== kitKey(account) && !freshInstall(own, account)
+    && (freshInstall(account, own) || own.updatedAt > account.updatedAt);
+  const profile: Profile = keepsOwn ? { ...own, heightCm: own.heightCm ?? null } : account;
+  return { profile, upload: keepsOwn };
 }
 
 /** Everything the account stores, except the timestamp, so a resave does not look like a change. */
@@ -146,22 +112,18 @@ export function riderRecordKey(profile: Profile): string {
 }
 
 export function accountProfileBody(profile: Profile): AccountProfile {
-  const settled = settleEquipment(profile);
   return {
-    name: settled.name,
-    weightKg: settled.weightKg,
-    heightCm: settled.heightCm ?? null,
-    ftp: settled.ftp,
-    difficulty: settled.difficulty,
-    colors: { ...settled.colors, wheelBrand: settled.colors.wheelBrand ?? settled.colors.bike },
-    coins: settled.coins,
-    ownedFrames: settled.ownedFrames,
-    ownedWheels: settled.ownedWheels,
-    graphics: settled.graphics,
-    timeOfDay: settled.timeOfDay,
-    camera: settled.camera,
-    map: settled.map,
-    updatedAt: settled.updatedAt,
+    name: profile.name,
+    weightKg: profile.weightKg,
+    heightCm: profile.heightCm ?? null,
+    ftp: profile.ftp,
+    difficulty: profile.difficulty,
+    colors: settleLook(profile.colors),
+    graphics: profile.graphics,
+    timeOfDay: profile.timeOfDay,
+    camera: profile.camera,
+    map: profile.map,
+    updatedAt: profile.updatedAt,
   };
 }
 

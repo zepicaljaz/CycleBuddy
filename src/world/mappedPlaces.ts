@@ -9,6 +9,8 @@ import { textTexture } from './textures';
 
 const GRAVEL = 0x6e675c;
 const WATER = 0x3f8b86;
+/** Longest triangle side on a gravel lot, metres. */
+const LOT_EDGE = 3;
 
 /**
  * Lake Jasna and the Vršič parking lots. The polygons are already in the road's
@@ -71,11 +73,15 @@ export function buildMappedPlaces(route: Route, field: TerrainField, site: Site 
     }
   }
 
+  if (places.monument) group.add(monument(route, field, site, places.monument));
+
   for (const lot of places.lots) {
+    // Cut into small triangles: a few big ones between the outline's corners let the ground
+    // show through the gravel in green patches.
     const geom = polygonGeometry(lot.x, lot.z, (x, z) => {
       const p = clearOfRoad(route, field, x, z, ROAD_HALF_WIDTH + 0.5);
-      return { x: p.x, y: field.heightAt(p.x, p.z) + 0.05, z: p.z };
-    });
+      return { x: p.x, y: field.heightAt(p.x, p.z) + 0.1, z: p.z };
+    }, LOT_EDGE);
     const mesh = new THREE.Mesh(geom, gravel);
     mesh.name = lot.name;
     mesh.receiveShadow = true;
@@ -88,18 +94,98 @@ export function buildMappedPlaces(route: Route, field: TerrainField, site: Site 
   return group;
 }
 
-function polygonGeometry(xs: number[], zs: number[], place: (x: number, z: number) => { x: number; y: number; z: number }): THREE.BufferGeometry {
-  const ring = xs.map((x, i) => place(x, zs[i]));
-  const shape = new THREE.Shape();
-  shape.moveTo(ring[0].x, ring[0].z);
-  for (let i = 1; i < ring.length; i++) shape.lineTo(ring[i].x, ring[i].z);
-  shape.closePath();
-  const geom = new THREE.ShapeGeometry(shape);
-  const pos = geom.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const p = place(pos.getX(i), pos.getY(i));
-    pos.setXYZ(i, p.x, p.y, p.z);
+/**
+ * A rider's monument beside the road: a stone block with a standing slab, the name on it and a
+ * steel cyclist on top, turned to face the road. It stands at its mapped place, or just past the
+ * verge where that is closer to the asphalt.
+ */
+function monument(route: Route, field: TerrainField, site: Site | null, at: { x: number; z: number; plate: string }): THREE.Group {
+  const p = clearOfRoad(route, field, at.x, at.z, ROAD_HALF_WIDTH + 3);
+  const near = field.nearestRoad(p.x, p.z);
+  const g = new THREE.Group();
+  g.name = 'monument';
+  g.position.set(p.x, field.heightAt(p.x, p.z) - 0.1, p.z);
+  if (near) g.rotation.y = Math.atan2(route.x[near.i] - p.x, route.z[near.i] - p.z);
+  const stone = new THREE.MeshStandardMaterial({ color: 0x8d8a82, roughness: 0.95, flatShading: true });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x2b2e33, roughness: 0.55, metalness: 0.5, flatShading: true });
+  const face = new THREE.MeshStandardMaterial({ map: textTexture([{ text: at.plate, size: 88, color: '#2a2722', weight: '800' }], '#b9b4a8', 512, 128), roughness: 0.8 });
+  const add = (geom: THREE.BufferGeometry, mat: THREE.Material | THREE.Material[], x: number, y: number, z = 0, roll = 0) => {
+    const m = new THREE.Mesh(geom, mat);
+    m.position.set(x, y, z);
+    m.rotation.z = roll;
+    m.castShadow = true;
+    g.add(m);
+  };
+  add(new THREE.BoxGeometry(3.2, 0.5, 1.3), stone, 0, 0.25);
+  add(new THREE.BoxGeometry(2.5, 1.5, 0.45), stone, 0, 1.25);
+  add(new THREE.BoxGeometry(1.9, 0.48, 0.04), [stone, stone, stone, stone, face, stone], 0, 1.4, 0.24);
+  // The cyclist: two wheels, a frame, legs, a crouched back and a head.
+  for (const x of [-0.55, 0.55]) add(new THREE.TorusGeometry(0.36, 0.045, 5, 14), steel, x, 2.4);
+  const bar = (x0: number, y0: number, x1: number, y1: number, t = 0.07) =>
+    add(new THREE.BoxGeometry(Math.hypot(x1 - x0, y1 - y0), t, t), steel, (x0 + x1) / 2, (y0 + y1) / 2, 0, Math.atan2(y1 - y0, x1 - x0));
+  bar(-0.55, 2.4, -0.05, 2.45);
+  bar(-0.55, 2.4, -0.2, 2.9);
+  bar(-0.05, 2.45, -0.2, 2.9);
+  bar(-0.2, 2.9, 0.38, 2.9);
+  bar(-0.05, 2.45, 0.38, 2.9);
+  bar(0.38, 2.9, 0.55, 2.4);
+  bar(-0.2, 2.95, 0.02, 2.7, 0.11);
+  bar(0.02, 2.7, -0.05, 2.45, 0.1);
+  bar(-0.2, 3.0, 0.22, 3.34, 0.2);
+  bar(0.18, 3.3, 0.42, 2.98, 0.08);
+  add(new THREE.IcosahedronGeometry(0.15, 0), steel, 0.36, 3.45);
+  site?.occupy(p.x, p.z, g.rotation.y, 3.6, 2, 2.5);
+  site?.solid(p.x, p.z, g.rotation.y, 3.2, 1.3, g.position.y, 3.6);
+  return g;
+}
+
+/** A filled outline, each corner put where `place` says. With `maxEdge` the inside is cut finer and placed too. */
+function polygonGeometry(
+  xs: number[],
+  zs: number[],
+  place: (x: number, z: number) => { x: number; y: number; z: number },
+  maxEdge = Infinity,
+): THREE.BufferGeometry {
+  const ring = xs.map((x, i) => new THREE.Vector2(x, zs[i]));
+  const faces = THREE.ShapeUtils.triangulateShape(ring, []);
+  const pts = ring.map((p) => p.clone());
+  const mids = new Map<string, number>();
+  const mid = (a: number, b: number) => {
+    const key = a < b ? `${a},${b}` : `${b},${a}`;
+    let m = mids.get(key);
+    if (m === undefined) {
+      m = pts.push(pts[a].clone().lerp(pts[b], 0.5)) - 1;
+      mids.set(key, m);
+    }
+    return m;
+  };
+  // Halve the longest edge until none is over maxEdge. Every edge over it gets split from both
+  // sides at the same midpoint, so no cracks open.
+  const index: number[] = [];
+  const cut = (a: number, b: number, c: number): void => {
+    const ab = pts[a].distanceToSquared(pts[b]);
+    const bc = pts[b].distanceToSquared(pts[c]);
+    const ca = pts[c].distanceToSquared(pts[a]);
+    const longest = Math.max(ab, bc, ca);
+    if (!(longest > maxEdge * maxEdge)) {
+      index.push(a, b, c);
+      return;
+    }
+    // Turn the triangle so its longest edge is a-b.
+    const [p, q, r] = longest === ab ? [a, b, c] : longest === bc ? [b, c, a] : [c, a, b];
+    const m = mid(p, q);
+    cut(p, m, r);
+    cut(m, q, r);
+  };
+  for (const [a, b, c] of faces) cut(a, b, c);
+  const position: number[] = [];
+  for (const p of pts) {
+    const q = place(p.x, p.y);
+    position.push(q.x, q.y, q.z);
   }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geom.setIndex(index);
   geom.computeVertexNormals();
   geom.computeBoundingSphere();
   return geom;

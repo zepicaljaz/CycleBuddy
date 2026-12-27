@@ -160,8 +160,11 @@ export function planRouteSigns(site: Site, towns: TownSpan[], spurs: Junction[],
       if (s < 0 || s > route.length) continue;
       const i = Math.min(route.count - 1, Math.floor(s / ROUTE_DS));
       if (nearWork(route, i, 15)) continue;
-      const p = site.at(s, side * lat);
-      if (field.onLake(p.x, p.z) || field.overWater(p.x, p.z) || field.onSideRoad(p.x, p.z, 1 + width / 2)) continue;
+      let p = site.at(s, side * lat);
+      // Where rock stands at the road's edge, the sign stands on the verge in front of it.
+      const walled = !width && field.inCrag(p.x, p.z);
+      if (walled) p = site.at(s, side * (EDGE + 0.55));
+      if (field.inCrag(p.x, p.z) || field.onLake(p.x, p.z) || field.overWater(p.x, p.z) || field.onSideRoad(p.x, p.z, 1 + width / 2)) continue;
       if (field.roadDistance(p.x, p.z) < EDGE + 1 + (width ? width / 2 - 0.6 : 0)) continue;
       const g = field.heightAt(p.x, p.z);
       const y = site.roadY(s);
@@ -173,7 +176,7 @@ export function planRouteSigns(site: Site, towns: TownSpan[], spurs: Junction[],
         if (Math.abs(field.heightAt(a.x, a.z) - y) > 1.4 || Math.abs(field.heightAt(b.x, b.z) - y) > 1.4) continue;
         if ([a, b].some((q) => field.onLake(q.x, q.z) || field.overWater(q.x, q.z) || field.onSideRoad(q.x, q.z, 0.6))) continue;
       }
-      if (!site.free(p.x, p.z, 0, room, room)) continue;
+      if (!walled && !site.free(p.x, p.z, 0, room, room)) continue;
       if (out.some((o) => o.dir === dir && Math.abs(o.s - s) < 30 && Math.hypot(o.x - p.x, o.z - p.z) < 30)) continue;
       const yaw = dir > 0 ? Math.atan2(-p.tx, -p.tz) : Math.atan2(p.tx, p.tz);
       out.push({ face, x: p.x, y: g, z: p.z, yaw, s, dir });

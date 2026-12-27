@@ -32,8 +32,7 @@ In order. Each step says how you know it's done.
 - Done when: each is in and playtested.
 
 ## 5. Make progress cheat-proof
-- Coins are kept in the browser and can be edited. Move coins and purchases to the server.
-- Then climb leaderboards in W/kg bands.
+- Climb leaderboards in W/kg bands, on results the server has checked.
 
 ## 6. More ways to race
 - Points race, elimination, chase/handicap; use them in Pro race and Career.

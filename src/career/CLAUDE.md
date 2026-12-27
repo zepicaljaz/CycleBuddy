@@ -12,7 +12,16 @@ The season: calendar, teams, riders, entries, results, classifications, jerseys,
 - `classify.ts`: points tables (`FINISH_POINTS`, CYB / continental points) and contract offer marks.
 - `progress.ts`: read-only numbers for the screens (contract meter, season strip, standings). Never changes state.
 - `jerseys.ts`: kit colours, leader's jerseys, national champion kits.
-- `panel.ts`: every Career screen as an HTML string (`careerHtml`, `seasonUpdateHtml`).
+- `kitArt.ts` (15 teams), `kitArtMore.ts` (the other 7), `kitPen.ts`: all 22 World Tour kits drawn in detail on a cloth atlas (front, back, sleeves, legs, in cm; layout in `src/world/kitAtlas.ts`). Our own names, sponsors and emblems only, never a real team's marks; `modelledOn` is for `/kits.html` and never shown in the game. The game does not run this code: it loads images baked from it (`src/assets/kits/`), because the lettering uses the Mac's fonts.
+  - Change or add a kit: edit `kitArt.ts` or `kitArtMore.ts`, look at `/kits.html`, add a new team to `DRAWN_KITS` in `teams.ts` (and set its colours there: jersey = bottles, helmet = the main colour of the drawn jersey's top, frame, and shorts for the moment before the image is in), run `node scripts/kits/bake.mjs` on a Mac and open the address it prints, then check `/preview.html?scene=kits`. Commit the images with the drawing.
+  - `teamKit` gives a drawn team's riders `kit: <team id>`. `coat` in `jerseys.ts` (leader's, champion's, national) removes it, and `same` compares it.
+  - The real teams behind the kits in `kitArtMore.ts`: North Fuel, Gold Hour and Credit Rouge follow from `KITS` in `src/ai/climbers.ts` (same first colours); the other four were picked by country and theme.
+  - The player's own jerseys for the other modes are drawn with the same pens (`src/game/playerKitArt.ts`, `playerKitArtMore.ts`, `playerKitArtCraft.ts`, `playerKitArtClub.ts`): a change to a helper in `kitArt.ts`, `kitArtMore.ts` or `kitPen.ts` changes both sets, so bake both.
+- `panel.ts`: every Career screen as an HTML string (`careerHtml`, `seasonUpdateHtml`). `kitFigure(team)` draws a team's jersey, `kitMini(teamId)` the small one beside a name; a new list of riders or teams uses it. The results screen after a race (`showResults` in `game/app.ts`) uses it too.
+- `kitPictures.ts`: `teamPicture(teamId)`, the baked front view of a drawn kit (`src/assets/kits/figures/`), for these screens and the site's `/career` page.
+- `teamOrders.ts`: the three team orders and what the teammates do. The race brief and the site's `/career` page both show them.
+
+The public `/career` page (`src/site/careerPage.ts`) reads `RACES`, `TEAMS`, `cybPoints`/`offerPoints` and the offer marks straight from here, so it changes with the game. It shows kits (the drawn World Tour ones as pictures, the others as sketches in the team's colours) and writes no team names; the drawn kits carry their own lettering.
 
 Docs: [docs/CAREER_UI.md](../../docs/CAREER_UI.md) (screens and decisions), [docs/CAREER_RACING.md](../../docs/CAREER_RACING.md) (how a stage is raced).
 

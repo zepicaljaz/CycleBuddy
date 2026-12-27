@@ -42,3 +42,4 @@ What the rider sees during a ride, plus shared DOM helpers. Menu screens are bui
 - `ProfileChart.draw()` samples 301 elevations and builds the `ys` array on every call, before it checks the cache key; only the drawing is cached.
 - `Hud.updateSide()` rebuilds the side panel with `innerHTML` every 400 ms without the changed-value check, so listeners inside it are lost each time; wire clicks on a parent.
 - `CssSize` reads 0 until the ResizeObserver fires on hidden elements; `ProfileChart` clamps to 10 px.
+- The climb panel is the same height for every climb: the name never wraps at full size (`fitClimbName` in `hud.ts` shrinks it, or gives two small lines) and the grade badge has one width.

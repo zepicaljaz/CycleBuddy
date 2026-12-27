@@ -55,7 +55,21 @@ const FAMILY: Record<string, { tris: [number, number]; width: [number, number]; 
   // Wind turbine: the tower and the rotor are separate models so the rotor can turn.
   turbine: { tris: [100, 400], width: [5, 12], height: [40, 50] },
   turbine_rotor: { tris: [80, 300], width: [30, 45], height: [28, 40] },
+  // Ski lifts: towers and stations on the ground, and what hangs from the rope.
+  lift_tower: { tris: [300, 600], width: [3, 7], height: [10, 14] },
+  lift_chair: { tris: [80, 200], width: [1, 3], height: [3.5, 4.6] },
+  lift_station: { tris: [300, 600], width: [12, 15], height: [7, 10] },
+  cable_tower: { tris: [150, 400], width: [5, 15], height: [24, 30] },
+  cable_cabin: { tris: [200, 400], width: [4, 6], height: [6, 7.5] },
+  cable_station: { tris: [250, 500], width: [18, 21], height: [14, 17] },
+  drag_tower: { tris: [80, 200], width: [0.5, 4], height: [6, 8] },
+  drag_hanger: { tris: [24, 80], width: [0.3, 0.8], height: [4, 5] },
 };
+/** Ski-lift models that hang from the rope: their origin is the grip, on top. */
+const LIFT_HANGS = ['lift_chair', 'cable_cabin', 'drag_hanger'];
+const LIFT_FAMILY = (name: string): string | undefined => (/^(lift|cable|drag)_/.test(name) ? name.replace(/_far$/, '') : undefined);
+/** Lift footings and station walls run this far below y = 0: lifts stand on steep ground. */
+const LIFT_SINK = 3.1;
 
 const RAIL_FAMILY: Record<string, string> = {
   train_loco: 'train_body',
@@ -107,14 +121,16 @@ const familyOf = (name: string) =>
   PYLON_FAMILY[name] ??
   railFamily(name) ??
   TURBINE_FAMILY[name] ??
+  LIFT_FAMILY(name) ??
   (name.startsWith('mugo') ? 'mugo' : name.startsWith('boulder') ? 'boulder' : name.startsWith('scree') ? 'scree' : name.startsWith('cliff') ? 'cliff' : name.startsWith('vine') ? 'vine' : name.startsWith('crop') ? 'crop' : name.startsWith('hay_bale') ? 'bale' : 'tree');
 
 describe('prop models (GLB)', () => {
   it('has a file for every registered model, and a far version of every tree', () => {
     const names = new Set(files.map((f) => f.replace(/\.glb$/, '')));
-    const all = [...PROP_MODELS.trees, ...PROP_MODELS.boulders, ...PROP_MODELS.scree, ...PROP_MODELS.cliffs, ...PROP_MODELS.landmarks, ...PROP_MODELS.desert, ...PROP_MODELS.desertArch, ...PROP_MODELS.vineyard, ...PROP_MODELS.crops, ...PROP_MODELS.farm, ...PROP_MODELS.pylons, ...PROP_MODELS.turbines];
+    const all = [...PROP_MODELS.trees, ...PROP_MODELS.boulders, ...PROP_MODELS.scree, ...PROP_MODELS.cliffs, ...PROP_MODELS.landmarks, ...PROP_MODELS.desert, ...PROP_MODELS.desertArch, ...PROP_MODELS.vineyard, ...PROP_MODELS.crops, ...PROP_MODELS.farm, ...PROP_MODELS.pylons, ...PROP_MODELS.turbines, ...PROP_MODELS.lifts];
     for (const n of all) expect(names.has(n), n).toBe(true);
     for (const n of [...PROP_MODELS.trees, ...DESERT_FAR, 'vine_a', 'vine_b', ...PROP_MODELS.crops.filter((c) => c !== 'hay_bale'), ...PROP_MODELS.farm, ...PROP_MODELS.pylons, ...PROP_MODELS.turbines]) expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
+    for (const n of PROP_MODELS.lifts.filter((l) => l !== 'drag_hanger')) expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
     for (const n of PROP_MODELS.railway) {
       expect(names.has(n), n).toBe(true);
       expect(names.has(`${n}_far`), `${n}_far`).toBe(true);
@@ -126,7 +142,7 @@ describe('prop models (GLB)', () => {
     it(`${name}: small, only POSITION/NORMAL/COLOR_0, within budget and size, on the ground`, async () => {
       const { gltf, bytes } = await load(file);
       // Plain GLB is about 70-100 bytes a triangle; landmarks (one copy per road) may be bigger.
-      expect(bytes).toBeLessThan((LANDMARK_FAMILY[name] || DESERT_FAMILY(name) || FARM_FAMILY[name] || PYLON_FAMILY[name] || railFamily(name) ? 64 : 30) * 1024);
+      expect(bytes).toBeLessThan((LANDMARK_FAMILY[name] || DESERT_FAMILY(name) || FARM_FAMILY[name] || PYLON_FAMILY[name] || railFamily(name) || LIFT_FAMILY(name) ? 64 : 30) * 1024);
       const json = gltf.parser.json;
       expect(json.meshes).toHaveLength(1);
       expect(json.images ?? []).toHaveLength(0);
@@ -170,6 +186,13 @@ describe('prop models (GLB)', () => {
         expect(box.max.y).toBeGreaterThan(5);
         // Depth: the spinner nose sticks out 2.9 m in front (+Z), so the box centre sits ~1 m forward.
         expect(Math.abs(box.min.z + box.max.z) / 2).toBeLessThan(2);
+      } else if (LIFT_HANGS.includes(LIFT_FAMILY(name) ?? '')) {
+        expect(box.max.y).toBeLessThan(0.5);
+        expect(box.min.y).toBeLessThan(-3);
+      } else if (LIFT_FAMILY(name)) {
+        // The far towers may stop at ground level: the footings are detail.
+        expect(box.min.y).toBeLessThan(0.3);
+        expect(box.min.y).toBeGreaterThanOrEqual(-LIFT_SINK);
       } else if (railFamily(name) === 'train_body') {
         expect(box.min.y).toBeGreaterThanOrEqual(BODY_FLOOR[0]);
         expect(box.min.y).toBeLessThanOrEqual(BODY_FLOOR[1]);

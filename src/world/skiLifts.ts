@@ -1,0 +1,454 @@
+import * as THREE from 'three';
+import type { LiftKind, RealObjects } from '../routes/real/objects';
+import { markRange } from './batch';
+import { LodInstances } from './lodInstances';
+import { keepShared, material } from './materials';
+import { cableMaterial } from './powerLines';
+import { propAsset } from './propAssets';
+import type { Site } from './site';
+
+/**
+ * Ski lifts (scripts/blender/skilift.py) where OpenStreetMap maps them beside a real road:
+ * chairlifts, cable cars and drag lifts, tower by tower on the mapped pylons, with a station at
+ * each end, sagging ropes, and chairs and cabins that move. A generated world has none.
+ * Rules: docs/WORLD_OBJECTS.md → "Ski lifts".
+ */
+
+interface Spec {
+  /** Rope height above the ground at a tower and in a station, and half the distance between the sides (m). */
+  top: number;
+  station: number;
+  gauge: number;
+  /** Sag as a share of the span. */
+  sag: number;
+  /** The rope stays this far above the ground along a span, away from the stations. */
+  need: number;
+  /** A tower may be made this much taller to keep that. */
+  stretch: number;
+  /** Where the rope starts and leaves a station, metres from its origin toward the line. */
+  inner: number;
+  outer: number;
+  /** Ropes a side, as offsets from the gauge. */
+  ropes: number[];
+  tower: string;
+  end: string;
+  /** What hangs from the rope, its size, one every so many metres a side (0: one a side), and its speed. */
+  carrier: string;
+  carrierScale: number;
+  spacing: number;
+  speed: number;
+  /** Half width of the corridor cut through a wood. */
+  clearing: number;
+}
+
+// Rope heights and gauges as in scripts/blender/skilift.py.
+export const LIFT_SPECS: Record<LiftKind, Spec> = {
+  chair: { top: 10, station: 4.2, gauge: 2.6, sag: 0.012, need: 6, stretch: 1.8, inner: -3, outer: 6.6, ropes: [0], tower: 'lift_tower', end: 'lift_station', carrier: 'lift_chair', carrierScale: 1, spacing: 42, speed: 2.4, clearing: 9 },
+  gondola: { top: 10, station: 4.2, gauge: 2.6, sag: 0.012, need: 5.5, stretch: 1.8, inner: -3, outer: 6.6, ropes: [0], tower: 'lift_tower', end: 'lift_station', carrier: 'cable_cabin', carrierScale: 0.45, spacing: 70, speed: 4, clearing: 9 },
+  cable: { top: 24, station: 8, gauge: 5, sag: 0.018, need: 10, stretch: 1.7, inner: 3, outer: 9.4, ropes: [-0.55, 0.55], tower: 'cable_tower', end: 'cable_station', carrier: 'cable_cabin', carrierScale: 1, spacing: 0, speed: 7, clearing: 11 },
+  drag: { top: 6.5, station: 4, gauge: 1.6, sag: 0.008, need: 4.8, stretch: 1.3, inner: 0, outer: 0, ropes: [0], tower: 'drag_tower', end: 'drag_tower', carrier: 'drag_hanger', carrierScale: 1, spacing: 22, speed: 2.5, clearing: 6 },
+};
+
+/** A tower mapped this close to the road moves along its line. */
+const ROAD_CLEAR = 8;
+/** Over the road the ropes stay at least this high: what hangs from them clears a rider. */
+const ROAD_NEED = 11;
+/** Moving chairs and cabins are drawn within this distance of their lift, the full model within NEAR. */
+const CARRIER_RANGE = 2500;
+const NEAR = 350;
+/** Ropes are drawn while their lift is within this distance. */
+const ROPE_RANGE = 3500;
+/** A cabin waits this long at each end (s). */
+const DWELL = 25;
+
+/** The ground a lift stands on. */
+export interface LiftGround {
+  heightAt(x: number, z: number): number;
+  roadDistance(x: number, z: number): number;
+}
+
+export interface LiftNode {
+  x: number;
+  y: number;
+  z: number;
+  /** Tower height as a share of the model's (1 at the stations). */
+  scale: number;
+  /** An end station, a support under a station in the middle of a line, or a tower. */
+  type: 'end' | 'middle' | 'tower';
+}
+
+/**
+ * The supports of a lift along its mapped points (x, z): the two ends and every pylon between
+ * them. A tower on the road moves along its line. Where a rope would come too close to the
+ * ground, the towers either side are made taller, and if that is not enough a tower is added
+ * where it comes closest (the terrain grid is coarser than the slope the real lift was built on).
+ */
+export function planLift(points: [number, number][], kind: LiftKind, ground: LiftGround, middle: (x: number, z: number) => boolean = () => false): LiftNode[] {
+  const spec = LIFT_SPECS[kind];
+  const node = (x: number, z: number, type: LiftNode['type']): LiftNode => ({ x, y: ground.heightAt(x, z), z, scale: 1, type });
+  const nodes = points.map(([x, z], i) => {
+    if (i === 0 || i === points.length - 1) return node(x, z, 'end');
+    if (ground.roadDistance(x, z) < ROAD_CLEAR) {
+      const [nx, nz] = points[i + 1];
+      const [px, pz] = points[i - 1];
+      for (const d of [8, -8, 16, -16, 24, -24]) {
+        const [tx, tz] = d > 0 ? [nx, nz] : [px, pz];
+        const l = Math.hypot(tx - x, tz - z) || 1;
+        const qx = x + ((tx - x) / l) * Math.abs(d);
+        const qz = z + ((tz - z) / l) * Math.abs(d);
+        if (ground.roadDistance(qx, qz) >= ROAD_CLEAR) return node(qx, qz, 'tower');
+      }
+    }
+    return node(x, z, middle(x, z) ? 'middle' : 'tower');
+  });
+
+  const height = (n: LiftNode) => (n.type === 'end' ? spec.station : spec.top * n.scale);
+  // The worst place along a span: how much too low the rope is there (m), and where (0-1).
+  const worst = (a: LiftNode, b: LiftNode): { short: number; t: number } => {
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const span = Math.hypot(dx, dz);
+    let out = { short: 0, t: 0.5 };
+    if (span < 1) return out;
+    const sx = (-dz / span) * spec.gauge;
+    const sz = (dx / span) * spec.gauge;
+    const steps = Math.max(4, Math.ceil(span / 6));
+    for (let k = 1; k < steps; k++) {
+      const t = k / steps;
+      const x = a.x + dx * t;
+      const z = a.z + dz * t;
+      // Near a station the chairs come down to the ground to be boarded.
+      const fromEnd = Math.min(a.type === 'end' ? t * span : Infinity, b.type === 'end' ? (1 - t) * span : Infinity);
+      let need = Math.min(spec.need, 1.5 + fromEnd * 0.2);
+      if (ground.roadDistance(x, z) < 7) need = Math.max(need, ROAD_NEED);
+      const wire = a.y + height(a) + (b.y + height(b) - a.y - height(a)) * t - span * spec.sag * 4 * t * (1 - t);
+      const floor = Math.max(ground.heightAt(x, z), ground.heightAt(x + sx, z + sz), ground.heightAt(x - sx, z - sz));
+      const short = need - (wire - floor);
+      if (short > out.short) out = { short, t };
+    }
+    return out;
+  };
+
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i + 1 < nodes.length; i++) {
+      const { short } = worst(nodes[i], nodes[i + 1]);
+      if (short <= 0) continue;
+      for (const n of [nodes[i], nodes[i + 1]]) {
+        if (n.type !== 'end') n.scale = Math.min(spec.stretch, n.scale + (short + 0.3) / spec.top);
+      }
+    }
+  }
+  const most = nodes.length + 40;
+  for (let i = 0; i + 1 < nodes.length && nodes.length < most; ) {
+    const a = nodes[i];
+    const b = nodes[i + 1];
+    const span = Math.hypot(b.x - a.x, b.z - a.z);
+    const { short, t } = worst(a, b);
+    if (short <= 0.3 || span < 44) {
+      i++;
+      continue;
+    }
+    const u = Math.min(1 - 20 / span, Math.max(20 / span, t));
+    nodes.splice(i + 1, 0, node(a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u, 'tower'));
+  }
+  return nodes;
+}
+
+/** One side's rope as a polyline, with the metres along it at each point. */
+interface Rope {
+  p: Float32Array;
+  at: Float32Array;
+  /** Where the carriers start and end: between the two stations' mouths. */
+  from: number;
+  to: number;
+}
+
+export function ropeOf(nodes: LiftNode[], kind: LiftKind, side: 1 | -1, offset = 0): Rope {
+  const spec = LIFT_SPECS[kind];
+  const lat = side * spec.gauge + offset;
+  const unit = (a: LiftNode, b: LiftNode): [number, number] => {
+    const l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    return [(b.x - a.x) / l, (b.z - a.z) / l];
+  };
+  // The supports, with each station's two points; `dir` is the way of the line there (first to last).
+  const sup: { x: number; y: number; z: number; flat: boolean }[] = [];
+  const last = nodes.length - 1;
+  nodes.forEach((n, i) => {
+    const [dx, dz] = unit(nodes[Math.max(0, i - 1)], nodes[Math.min(last, i + 1)]);
+    const push = (along: number, y: number, flat: boolean) => sup.push({ x: n.x + dx * along - dz * lat, y, z: n.z + dz * along + dx * lat, flat });
+    if (n.type !== 'end') push(0, n.y + spec.top * n.scale, false);
+    else if (i === 0) {
+      push(spec.inner, n.y + spec.station, false);
+      push(spec.outer, n.y + spec.station, true);
+    } else {
+      push(-spec.outer, n.y + spec.station, false);
+      push(-spec.inner, n.y + spec.station, true);
+    }
+  });
+  const p: number[] = [sup[0].x, sup[0].y, sup[0].z];
+  const at: number[] = [0];
+  let run = 0;
+  let from = 0;
+  let to = 0;
+  for (let i = 0; i + 1 < sup.length; i++) {
+    const a = sup[i];
+    const b = sup[i + 1];
+    const span = Math.hypot(b.x - a.x, b.z - a.z);
+    const inStation = b.flat;
+    const steps = inStation ? 1 : Math.max(1, Math.ceil(span / 12));
+    if (i === 1) from = run;
+    if (i === sup.length - 2) to = run;
+    for (let k = 1; k <= steps; k++) {
+      const t = k / steps;
+      const x = a.x + (b.x - a.x) * t;
+      const y = a.y + (b.y - a.y) * t - (inStation ? 0 : span * spec.sag * 4 * t * (1 - t));
+      const z = a.z + (b.z - a.z) * t;
+      const n = p.length;
+      run += Math.hypot(x - p[n - 3], y - p[n - 2], z - p[n - 1]);
+      p.push(x, y, z);
+      at.push(run);
+    }
+  }
+  return { p: Float32Array.from(p), at: Float32Array.from(at), from, to };
+}
+
+interface Lift {
+  kind: LiftKind;
+  nodes: LiftNode[];
+  /** Metres between the two sides' carriers along the rope, the two ropes they ride, and their size across. */
+  sides: [Rope, Rope];
+  width: number;
+  /** Centre and radius (x, z). */
+  x: number;
+  z: number;
+  r: number;
+  lines: THREE.LineSegments | null;
+}
+
+interface Carriers {
+  near: THREE.InstancedMesh;
+  far: THREE.InstancedMesh | null;
+  nn: number;
+  nf: number;
+}
+
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _p = new THREE.Vector3();
+const _s = new THREE.Vector3();
+const _y = new THREE.Vector3(0, 1, 0);
+
+let ropeMat: THREE.LineBasicMaterial | null = null;
+
+export class SkiLifts {
+  readonly towers = new LodInstances('ski-lifts', { near: 650, far: 5000, mat: 'matte', shadows: true, nearShadowsOnly: true });
+  readonly group = new THREE.Group();
+  readonly lifts: Lift[] = [];
+  private carriers = new Map<string, Carriers>();
+  private time = 0;
+  private seenAt = new THREE.Vector2(Infinity, Infinity);
+
+  constructor(readonly site: Site) {
+    this.group.name = 'ski-lifts';
+  }
+
+  get count(): number {
+    return this.lifts.length;
+  }
+
+  add(lift: NonNullable<RealObjects['lifts']>[number], stations: NonNullable<RealObjects['liftStations']> = []): void {
+    const spec = LIFT_SPECS[lift.kind];
+    if (lift.points.length < 2 || !LodInstances.has(spec.tower)) return;
+    const site = this.site;
+    const mid = (x: number, z: number) => stations.some((s) => Math.hypot(s.x - x, s.z - z) < s.length / 2 + 4);
+    const nodes = planLift(lift.points, lift.kind, site.field, mid);
+    const last = nodes.length - 1;
+    nodes.forEach((n, i) => {
+      const prev = nodes[Math.max(0, i - 1)];
+      const next = nodes[Math.min(last, i + 1)];
+      // The line runs along a model's +X; a station's line leaves toward +X.
+      const flip = i === last && n.type === 'end' ? -1 : 1;
+      const yaw = Math.atan2(-(next.z - prev.z) * flip, (next.x - prev.x) * flip);
+      this.towers.block(n.x, n.z);
+      if (n.type === 'end' && lift.kind !== 'drag') {
+        this.place(spec.end, n.x, this.footing(n, yaw), n.z, yaw, 1);
+        const big = lift.kind === 'cable';
+        site.occupy(n.x, n.z, yaw, big ? 20 : 15, big ? 17 : 12, 2);
+        site.solid(n.x, n.z, yaw, big ? 18 : 13, big ? 15 : 7, n.y, big ? 13 : 7);
+        site.props.clearing(n.x, n.z, big ? 18 : 14);
+        return;
+      }
+      if (n.type === 'middle') this.place(spec.end, n.x, this.footing(n, yaw), n.z, yaw, 1);
+      const scale = n.type === 'end' ? spec.station / spec.top : n.scale;
+      this.place(spec.tower, n.x, n.y, n.z, yaw, scale);
+      const wide = lift.kind === 'cable' ? 14 : 2;
+      site.occupy(n.x, n.z, yaw, 4, wide, 1);
+      site.solid(n.x, n.z, yaw, 1.5, wide, n.y, spec.top * scale);
+    });
+    // The corridor a lift cuts through a wood.
+    for (let i = 0; i < last; i++) {
+      const a = nodes[i];
+      const b = nodes[i + 1];
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      for (let d = 0; d <= len; d += spec.clearing) site.props.clearing(a.x + ((b.x - a.x) * d) / len, a.z + ((b.z - a.z) * d) / len, spec.clearing);
+    }
+    let x = 0;
+    let z = 0;
+    for (const n of nodes) {
+      x += n.x / nodes.length;
+      z += n.z / nodes.length;
+    }
+    this.lifts.push({
+      kind: lift.kind,
+      nodes,
+      sides: [ropeOf(nodes, lift.kind, 1), ropeOf(nodes, lift.kind, -1)],
+      // A two-seat chair is narrower, a six-seat one wider, than the model's four.
+      width: lift.kind === 'chair' && lift.seats ? Math.min(1.35, Math.max(0.6, lift.seats / 4)) : 1,
+      x,
+      z,
+      r: Math.max(...nodes.map((n) => Math.hypot(n.x - x, n.z - z))),
+      lines: null,
+    });
+  }
+
+  /** A station's floor: bedded so its walls (2.5 m below the floor) reach the low corner. */
+  private footing(n: LiftNode, yaw: number): number {
+    const c = Math.cos(yaw) * 6;
+    const s = Math.sin(yaw) * 6;
+    const f = this.site.field;
+    const low = Math.min(f.heightAt(n.x + c, n.z - s), f.heightAt(n.x - c, n.z + s), f.heightAt(n.x + s / 2, n.z + c / 2), f.heightAt(n.x - s / 2, n.z - c / 2));
+    return Math.min(n.y, low + 2.2);
+  }
+
+  private place(model: string, x: number, y: number, z: number, yaw: number, scaleY: number): void {
+    this.towers.add(model, new THREE.Matrix4().makeRotationY(yaw).scale(new THREE.Vector3(1, scaleY, 1)).setPosition(x, y, z));
+  }
+
+  build(): THREE.Group {
+    this.group.add(this.towers.build());
+    const totals = new Map<string, number>();
+    for (const l of this.lifts) {
+      const model = LIFT_SPECS[l.kind].carrier;
+      totals.set(model, (totals.get(model) ?? 0) + 2 * this.perSide(l));
+      l.lines = this.ropes(l);
+      this.group.add(l.lines);
+    }
+    for (const [model, n] of totals) {
+      const mesh = (far: boolean): THREE.InstancedMesh | null => {
+        // `propAsset` hands back the near model when there is no far one.
+        const g = propAsset(model, far);
+        if (!g || (far && g === propAsset(model))) return null;
+        const m = new THREE.InstancedMesh(g, material('matte'), n);
+        m.name = `ski-lifts:${model}${far ? ':far' : ''}:moving`;
+        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        m.frustumCulled = false;
+        m.castShadow = !far;
+        m.count = 0;
+        m.visible = false;
+        this.group.add(m);
+        return m;
+      };
+      const near = mesh(false);
+      if (near) this.carriers.set(model, { near, far: mesh(true), nn: 0, nf: 0 });
+    }
+    return this.group;
+  }
+
+  private perSide(l: Lift): number {
+    const spec = LIFT_SPECS[l.kind];
+    if (!spec.spacing) return 1;
+    return Math.max(1, Math.floor((l.sides[0].to - l.sides[0].from) / spec.spacing));
+  }
+
+  /** Every rope of a lift as one set of line segments, kept relative to its centre. */
+  private ropes(l: Lift): THREE.LineSegments {
+    const pos: number[] = [];
+    for (const side of [1, -1] as const) {
+      for (const offset of LIFT_SPECS[l.kind].ropes) {
+        const { p } = ropeOf(l.nodes, l.kind, side, offset);
+        for (let i = 0; i + 5 < p.length; i += 3) pos.push(p[i] - l.x, p[i + 1], p[i + 2] - l.z, p[i + 3] - l.x, p[i + 4], p[i + 5] - l.z);
+      }
+    }
+    if (!ropeMat) ropeMat = keepShared(cableMaterial());
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geom.computeBoundingSphere();
+    const seg = new THREE.LineSegments(geom, ropeMat);
+    seg.position.set(l.x, 0, l.z);
+    seg.matrixAutoUpdate = false;
+    seg.updateMatrix();
+    seg.name = 'lift-ropes';
+    return seg;
+  }
+
+  update(dt: number, eye: THREE.Vector3): void {
+    this.towers.update(eye);
+    this.time += dt;
+    const mx = eye.x - this.seenAt.x;
+    const mz = eye.z - this.seenAt.y;
+    if (mx * mx + mz * mz > 400) {
+      this.seenAt.set(eye.x, eye.z);
+      for (const l of this.lifts) if (l.lines) l.lines.visible = Math.hypot(l.x - eye.x, l.z - eye.z) < l.r + ROPE_RANGE;
+    }
+    for (const c of this.carriers.values()) c.nn = c.nf = 0;
+    for (const l of this.lifts) {
+      if (Math.hypot(l.x - eye.x, l.z - eye.z) > l.r + CARRIER_RANGE) continue;
+      const spec = LIFT_SPECS[l.kind];
+      const c = this.carriers.get(spec.carrier);
+      if (!c) continue;
+      const n = this.perSide(l);
+      for (let s = 0; s < 2; s++) {
+        const rope = l.sides[s];
+        const len = rope.to - rope.from;
+        // One side goes up the line, the other comes back.
+        const way = s === 0 ? 1 : -1;
+        for (let k = 0; k < n; k++) {
+          let d: number;
+          if (spec.spacing) {
+            const u = (((k * len) / n + this.time * spec.speed) % len + len) % len;
+            d = way > 0 ? rope.from + u : rope.to - u;
+          } else {
+            // A cable car's two cabins shuttle past each other, waiting at the ends.
+            const trip = len / spec.speed;
+            const phase = this.time % (2 * (trip + DWELL));
+            const u = phase < trip + DWELL ? Math.min(1, phase / trip) : 1 - Math.min(1, (phase - trip - DWELL) / trip);
+            d = rope.from + len * (way > 0 ? u : 1 - u);
+          }
+          this.hang(c, rope, d, way, spec.carrierScale, l.width, eye);
+        }
+      }
+    }
+    for (const c of this.carriers.values()) {
+      for (const [mesh, n] of [[c.near, c.nn], [c.far, c.nf]] as const) {
+        if (!mesh) continue;
+        mesh.count = n;
+        mesh.visible = n > 0;
+        if (n) markRange(mesh.instanceMatrix, n * 16);
+      }
+    }
+  }
+
+  /** One carrier `d` metres along a rope, facing the way it travels. */
+  private hang(c: Carriers, rope: Rope, d: number, way: number, scale: number, width: number, eye: THREE.Vector3): void {
+    const { p, at } = rope;
+    let lo = 0;
+    let hi = at.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (at[mid] <= d) lo = mid;
+      else hi = mid;
+    }
+    const t = (d - at[lo]) / (at[hi] - at[lo] || 1);
+    const i = lo * 3;
+    const j = hi * 3;
+    _p.set(p[i] + (p[j] - p[i]) * t, p[i + 1] + (p[j + 1] - p[i + 1]) * t, p[i + 2] + (p[j + 2] - p[i + 2]) * t);
+    // What hangs from a rope hangs straight down: only its heading turns.
+    _q.setFromAxisAngle(_y, Math.atan2(-(p[j + 2] - p[i + 2]) * way, (p[j] - p[i]) * way));
+    _s.set(scale, scale, scale * width);
+    _m.compose(_p, _q, _s);
+    const dx = _p.x - eye.x;
+    const dz = _p.z - eye.z;
+    if (dx * dx + dz * dz < NEAR * NEAR || !c.far) c.near.setMatrixAt(c.nn++, _m);
+    else c.far.setMatrixAt(c.nf++, _m);
+  }
+}

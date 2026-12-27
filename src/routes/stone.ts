@@ -18,6 +18,7 @@ const ROADS: Record<string, readonly WallStone[]> = {
   // Real roads.
   'vrsic-kranjska-gora': ['limestone', 'limestone', 'grey'], // dolomite over grey limestone
   'stelvio-prato': ['rust', 'grey', 'rust', 'slate'], // quartz phyllite, dolomite on top
+  'mortirolo-mazzo': ['grey', 'slate', 'rust'], // Edolo schists: mica schist and phyllite
   'gavia-ponte-di-legno': ['slate', 'grey', 'rust', 'slate', 'granite'], // mostly phyllite and mica schist, less gneiss and granite
   'alpe-dhuez-bourg-doisans': ['granite', 'grey', 'granite', 'rust'], // crystalline: gneiss, granite, schist
   'ventoux-bedoin': ['cream', 'limestone'], // bare limestone
@@ -26,8 +27,11 @@ const ROADS: Record<string, readonly WallStone[]> = {
   'madeleine-la-chambre': ['slate', 'slate', 'grey'], // Aalenian clay shales with limier bands
   'giau-selva': ['limestone', 'cream'], // dolomite
   'tre-cime-misurina': ['limestone', 'cream'], // dolomite (Dolomia Principale)
+  'covadonga-cangas': ['limestone', 'grey'],
   'angliru-la-vega': ['limestone', 'mossy', 'grey'],
   'krvavec-cerklje': ['limestone', 'mossy', 'grey'],
+  'zoncolan-ovaro': ['limestone', 'grey', 'grey'], // Carnic Alps limestone and dolomite
+  'sa-calobra': ['cream', 'limestone', 'ochre'],
   // Generated worlds.
   riviera: ['cream', 'ochre'],
   cypress: ['ochre', 'cream', 'brown'],

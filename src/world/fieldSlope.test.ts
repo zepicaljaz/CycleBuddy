@@ -16,6 +16,7 @@ import { PowerLines } from './powerLines';
 import { PROP_MODELS, registerPropAsset, toPropGeometry } from './propAssets';
 import { Props } from './props';
 import { placeRealObjects } from './realObjects';
+import { SkiLifts } from './skiLifts';
 import { planJunctions, planTowns } from './scenery';
 import { Site, styleFor } from './site';
 import { TerrainField } from './terrainField';
@@ -78,7 +79,7 @@ describe('crop fields and slopes', () => {
       const towns = planTowns(route);
       const fields = new Fields(site);
       if (real) {
-        placeRealObjects(real, { fields, vines: new Vineyards(site), racks: new Hayracks(site), lines: new PowerLines(site), turbines: new WindTurbines(site) });
+        placeRealObjects(real, { fields, vines: new Vineyards(site), racks: new Hayracks(site), lines: new PowerLines(site), turbines: new WindTurbines(site), lifts: new SkiLifts(site) });
       } else {
         planFields(site, fields, towns, planJunctions(route, field), countrysideOf(route.def));
       }

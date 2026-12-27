@@ -102,6 +102,13 @@ export const PROP_MODELS = {
    * windTurbines.ts.
    */
   turbines: ['wind_turbine', 'wind_turbine_rotor'],
+  /**
+   * Ski lifts (scripts/blender/skilift.py). Towers and stations stand on the ground under the
+   * middle of the line, which runs along X; `lift_chair`, `cable_cabin` and `drag_hanger` hang
+   * from their grip on the rope at the origin (the hanger has no far version). Rope heights and
+   * gauges are in skiLifts.ts. Placed there, only where OpenStreetMap maps a lift.
+   */
+  lifts: ['lift_tower', 'lift_chair', 'lift_station', 'cable_tower', 'cable_cabin', 'cable_station', 'drag_tower', 'drag_hanger'],
 } as const;
 
 /** Where `wind_turbine_rotor` goes on `wind_turbine`, in the tower's own frame (metres). */

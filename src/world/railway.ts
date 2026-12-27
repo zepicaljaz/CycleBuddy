@@ -78,9 +78,45 @@ export function planRailways(site: Site, cs: Countryside, real: RealObjects | nu
     const p = generatedPath(site, spurs);
     if (p) paths.push(p);
   }
+  levelBeside(paths);
   const records: number[] = [];
   for (const p of paths) reserve(site, p, records);
   return { paths, records };
+}
+
+/** Tracks this close side by side share one height; out to `LEVEL_FADE` they ease back to their own. */
+const LEVEL_NEAR = 14;
+const LEVEL_FADE = 30;
+/** Samples of one line this far apart along it are another track (a line mapped out and back). */
+const LEVEL_APART = 12;
+
+/**
+ * Puts tracks that run side by side on one height (Domen's brother, 2026-12-22: a lower track beside
+ * a higher one shows). The first track's height holds; every later sample beside one takes it.
+ */
+export function levelBeside(paths: RailPath[]): void {
+  const done: { p: RailPath; i: number }[] = [];
+  for (const p of paths) {
+    for (let k = 0; k < p.x.length; k++) {
+      let best = LEVEL_FADE;
+      let y = 0;
+      for (const d of done) {
+        if (d.p === p && k - d.i < LEVEL_APART) continue;
+        // The nearest point on the piece from this sample to the next, so heights match between samples.
+        const j = Math.min(d.p.x.length - 1, d.i + 1);
+        const dx = d.p.x[j] - d.p.x[d.i];
+        const dz = d.p.z[j] - d.p.z[d.i];
+        const t = Math.max(0, Math.min(1, ((p.x[k] - d.p.x[d.i]) * dx + (p.z[k] - d.p.z[d.i]) * dz) / (dx * dx + dz * dz || 1)));
+        const dist = Math.hypot(d.p.x[d.i] + dx * t - p.x[k], d.p.z[d.i] + dz * t - p.z[k]);
+        if (dist < best) {
+          best = dist;
+          y = d.p.y[d.i] + (d.p.y[j] - d.p.y[d.i]) * t;
+        }
+      }
+      if (best < LEVEL_FADE) p.y[k] = y + (p.y[k] - y) * smoothstep(LEVEL_NEAR, LEVEL_FADE, best);
+      done.push({ p, i: k });
+    }
+  }
 }
 
 /** OSM splits a line into ways (at bridges, tunnels, stations): pieces that meet end to end are joined. */
@@ -227,31 +263,46 @@ const CROSSING_GRADE = 0.03;
 function crossingsOf(site: Site, xs: number[], zs: number[]): { i: number; s: number; elev: number }[] {
   const { route, field } = site;
   const out: { i: number; s: number; elev: number }[] = [];
-  const side = (i: number) => {
-    const nr = field.nearestRoad(xs[i], zs[i]);
-    if (!nr || nr.i >= route.count) return 0;
-    return Math.sign((xs[i] - route.x[nr.i]) * -route.tz[nr.i] + (zs[i] - route.z[nr.i]) * route.tx[nr.i]);
-  };
   for (let i = 0; i + 1 < xs.length; i++) {
+    const near = field.nearestRoad((xs[i] + xs[i + 1]) / 2, (zs[i] + zs[i + 1]) / 2);
+    if (!near || near.i >= route.count || near.d > STEP + ROAD_HALF_WIDTH) continue;
+    // Both ends against the same road sample: on a road ridden up and back down, the nearest sample
+    // can be either way's, and their left and right are swapped.
+    const side = (k: number) => Math.sign((xs[k] - route.x[near.i]) * -route.tz[near.i] + (zs[k] - route.z[near.i]) * route.tx[near.i]);
     const a = side(i);
     const b = side(i + 1);
     if (!a || !b || a === b) continue;
     // The pair straddles the road: find the point on the segment nearest the road's line.
     let best = Infinity;
-    let at: { s: number; elev: number } | null = null;
+    let at = -1;
     for (let t = 0; t <= 1.0001; t += 0.05) {
-      const x = xs[i] + (xs[i + 1] - xs[i]) * t;
-      const z = zs[i] + (zs[i + 1] - zs[i]) * t;
-      const nr = field.nearestRoad(x, z);
+      const nr = field.nearestRoad(xs[i] + (xs[i + 1] - xs[i]) * t, zs[i] + (zs[i + 1] - zs[i]) * t);
       if (nr && nr.d < best && nr.i < route.count) {
         best = nr.d;
-        at = { s: nr.i * ROUTE_DS, elev: route.y[nr.i] };
+        at = nr.i;
       }
     }
+    if (at < 0 || best >= ROAD_HALF_WIDTH) continue;
+    const k = outwardSample(site, at);
     // Where the road is on a bridge (or in a tunnel) the line passes under it: no crossing.
-    if (at && best < ROAD_HALF_WIDTH && !nearWork(route, Math.round(at.s / ROUTE_DS), 6)) out.push({ i: field.roadDistance(xs[i], zs[i]) <= field.roadDistance(xs[i + 1], zs[i + 1]) ? i : i + 1, ...at });
+    if (!nearWork(route, k, 6)) out.push({ i: field.roadDistance(xs[i], zs[i]) <= field.roadDistance(xs[i + 1], zs[i + 1]) ? i : i + 1, s: k * ROUTE_DS, elev: route.y[k] });
   }
   return out;
+}
+
+/** The first road sample at sample `i`'s place: the way up, on a road ridden up and back down. */
+function outwardSample(site: Site, i: number): number {
+  const { route } = site;
+  for (let k = 0; k < i; k++) {
+    if (Math.hypot(route.x[k] - route.x[i], route.z[k] - route.z[i]) > 1.2) continue;
+    // Closest of this pass.
+    let best = k;
+    for (let q = k + 1; q < Math.min(i, k + 4); q++) {
+      if (Math.hypot(route.x[q] - route.x[i], route.z[q] - route.z[i]) < Math.hypot(route.x[best] - route.x[i], route.z[best] - route.z[i])) best = q;
+    }
+    return i - best > 8 ? best : i;
+  }
+  return i;
 }
 
 /** Holds the profile to each pin's height, easing away from it at no more than `grade`. */
@@ -928,6 +979,7 @@ export class Railways {
         ri = nr.i;
       }
     }
+    if (ri >= 0) ri = outwardSample(this.site, ri);
     if (ri < 0 || best > 1.5 || !(L.path.crossings ?? []).some((c) => Math.abs(c - ri * ROUTE_DS) < 20)) return;
 
     // The deck: strips along the line, 1 m apart, each at the road's top on the asphalt and at the

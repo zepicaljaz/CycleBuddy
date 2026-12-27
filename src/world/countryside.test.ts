@@ -19,6 +19,7 @@ import { planRailways, Railways } from './railway';
 import { ROUTE_DS } from '../routes/route';
 import { RAIL_TOP } from './trainMotion';
 import { placeRealObjects } from './realObjects';
+import { SkiLifts } from './skiLifts';
 import { planRouteSigns, signRules } from './routeSigns';
 import { planJunctions, planTowns } from './scenery';
 import { EDGE, Site, styleFor } from './site';
@@ -62,7 +63,7 @@ function lay(route: Route, cs: Countryside) {
   const racks = new Hayracks(site);
   const vines = new Vineyards(site);
   const rocks = new DesertRocks(site);
-  if (real) placeRealObjects(real, { fields, vines, racks, lines, turbines });
+  if (real) placeRealObjects(real, { fields, vines, racks, lines, turbines, lifts: new SkiLifts(site) });
   else {
     planPowerLines(site, lines, towns, cs);
     planWindFarm(site, turbines, cs);

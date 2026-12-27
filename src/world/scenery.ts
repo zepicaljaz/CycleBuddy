@@ -10,7 +10,9 @@ import { placeLakeIsland } from './island';
 import { placeAlpineHotel } from './alpineHotel';
 import { placeModernHotel } from './modernHotel';
 import { ventouxAntennaGroup } from './ventouxAntenna';
+import { summitMastGroup } from './summitMasts';
 import { placeAlpineRestaurants } from './alpineRestaurant';
+import { placeCovadonga } from './covadonga';
 import { placeMappedLandmarks } from './landmarks';
 import { buildFarms, placeMotorhomes } from './farms';
 import { fencePost, fenceSpan, guardrailBeam, guardrailPost, postLeg, stoneFooting, stoneWall, timberRailBeam, timberRailPost, woodPost, woodRails } from './fences';
@@ -32,6 +34,7 @@ import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 import { textTexture } from './textures';
 import { countrysideOf, realSignStyle } from '../routes/countryside';
 import { hasRealObjects, realObjectsOf } from '../routes/real/objects';
+import { buildCrags, planCrags } from './crags';
 import { DesertRocks, planDesertRocks } from './desertRocks';
 import { Fields, planFields } from './fields';
 import { Hayracks, planHayracks } from './hayracks';
@@ -41,6 +44,7 @@ import { placeRealObjects } from './realObjects';
 import { buildRouteSigns, planRouteSigns, signRules, type RouteSigns } from './routeSigns';
 import { planVineyards, Vineyards } from './vineyards';
 import { planWindFarm, WindTurbines } from './windTurbines';
+import { SkiLifts } from './skiLifts';
 
 function placeOnRoute(route: Route, idx: number, lateral: number) {
   const [rx, rz] = rightVector(route, idx);
@@ -77,6 +81,8 @@ export interface Scenery {
   walls: RetainingWalls;
   /** The side roads the ground is levelled under (TerrainField.setSideRoads); empty without any. */
   sideRoads: Float32Array;
+  /** Rock faces the ground rises behind (TerrainField.setCrags); empty without any. */
+  cragGround: Float32Array;
   /** How the ridden road's own lines are painted per sample (sideRoads.ts MARK_*), on real routes. */
   roadMarks: Uint8Array | null;
   /** Where a side road's mouth takes over the ridden road's shoulder (road.ts). */
@@ -118,10 +124,23 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   const country = { group: new THREE.Group(), update: [] as ((dt: number, eye: THREE.Vector3) => void)[] };
   country.group.name = 'countryside';
   let signs: RouteSigns | null = null;
+  // Rock faces at the road's edge, before anything is built: the ground rises behind them, and
+  // nothing is put inside one (they also take no rail, and nothing grows in them).
+  const spec = route.def.scenery.crags;
+  const crags = spec && !corridor ? planCrags(route, field, spec, (s) => coversTown(towns, s, 25)) : null;
+  const cragGround = crags?.ground ?? new Float32Array(0);
+  field.setCrags(cragGround);
+  if (cragGround.length) {
+    const before = props.keepOff;
+    props.keepOff = (x, y, z) => field.inCrag(x, z) || !!before?.(x, y, z);
+  }
   if (!corridor) {
     group.add(buildJunctions(route, field, spurs));
     site = new Site(route, field, props, styleFor(route));
     if (sidePlan) occupySideRoads(site, sidePlan);
+    for (const run of crags?.runs ?? []) {
+      for (const st of run.st) site.reserveStrip(st.i * ROUTE_DS, st.i * ROUTE_DS + 2, ROAD_HALF_WIDTH + st.gap - 0.2, ROAD_HALF_WIDTH + st.gap + 8, run.side);
+    }
     // No house, car park or hut in a tunnel's cutting or against a bridge.
     for (const w of route.works) {
       const pad = w.kind === 'tunnel' || w.kind === 'gallery' ? WORK_APPROACH : w.kind === 'toll' ? 10 : 4;
@@ -146,22 +165,25 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     signals = buildSettlements(site, towns, junctions, undefined, railways.roadGaps());
     const fields = new Fields(site);
     buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
-    placeMotorhomes(site, route.climbs);
+    // A road walled in by rock has no room to park a motorhome beside it.
+    if (!route.def.scenery.crags) placeMotorhomes(site, route.climbs);
     buildWaterfront(site);
     placeMappedLakeBoats(site);
     placeLakeIsland(site);
     placeAlpineHotel(site);
     placeModernHotel(site);
+    placeCovadonga(site);
     placeAlpineRestaurants(site);
     // After everything hand-placed, so a mapped hut never lands on a pass restaurant or hotel.
     placeMappedLandmarks(site);
     // The countryside: pylons and turbines first (tall, few), then what covers ground.
     const lines = new PowerLines(site);
     const turbines = new WindTurbines(site);
+    const lifts = new SkiLifts(site);
     const racks = new Hayracks(site);
     const vines = new Vineyards(site);
     const rocks = new DesertRocks(site);
-    if (real) placeRealObjects(real, { fields, vines, racks, lines, turbines });
+    if (real) placeRealObjects(real, { fields, vines, racks, lines, turbines, lifts });
     else if (!realRoad) {
       planPowerLines(site, lines, towns, cs);
       planWindFarm(site, turbines, cs);
@@ -170,9 +192,10 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
       planHayracks(site, racks, towns, cs);
       planFields(site, fields, towns, junctions, cs);
     }
-    country.group.add(lines.build(), turbines.build(), racks.build(), vines.build(), rocks.build(), fields.build());
+    country.group.add(lines.build(), lifts.build(), turbines.build(), racks.build(), vines.build(), rocks.build(), fields.build());
     country.update.push((dt, eye) => {
       lines.update(eye);
+      lifts.update(dt, eye);
       turbines.update(dt, eye);
       racks.update(eye);
       vines.update(eye);
@@ -192,6 +215,9 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   for (let i = 0; i < wallCircles.length; i += 3) props.clearing(wallCircles[i], wallCircles[i + 1], wallCircles[i + 2]);
   const views = portalViews(route, field);
   for (let i = 0; i < views.length; i += 3) props.clearing(views[i], views[i + 1], views[i + 2]);
+  if (crags) {
+    for (let i = 0; i < crags.clearings.length; i += 3) props.clearing(crags.clearings[i], crags.clearings[i + 1], crags.clearings[i + 2]);
+  }
   const stones = wallStones(route.def);
   const tint = new ChunkBuilder(field, route.def.seed);
   const stonework = buildRetainingWalls(walls, (x, y, z) => tint.faceColor(x, y, z, 1, 1, 0.5), (bend) => stoneOf(stones, bend, route.def.seed));
@@ -216,6 +242,10 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   if (furniture) {
     for (const si of [0, 1]) for (let i = 0; i < route.count; i++) if (furniture.walls[si][i]) roadside[si][i] = 0;
   }
+  if (crags) {
+    for (const si of [0, 1]) for (let i = 0; i < route.count; i++) if (crags.covered[si][i]) roadside[si][i] = 0;
+    group.add(buildCrags(route, field, crags));
+  }
   const fences = buildFences(route, field, junctions, towns, roadside);
   const roadsideFences = buildRoadsideFences(route, field, junctions, towns, roadside, site?.openings);
   group.add(fences, roadsideFences);
@@ -223,11 +253,14 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   if (furniture) {
     group.add(furniture.group);
     group.add(buildArches(route, field));
-    group.add(buildCrowds(route, junctions));
+    // No crowd barriers where the summit is a narrow rock cutting.
+    if (!crags) group.add(buildCrowds(route, junctions));
   }
   group.add(buildMappedPlaces(route, field, site));
   const antenna = ventouxAntennaGroup(route, field);
   if (antenna) group.add(antenna);
+  const masts = summitMastGroup(route, field);
+  if (masts) group.add(masts);
   group.add(props.build(), country.group);
   const countryUpdate = country.update;
   return {
@@ -236,6 +269,7 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     clear,
     pads,
     underlay,
+    cragGround,
     solids,
     walls,
     sideRoads: levelled,
@@ -648,7 +682,7 @@ function buildFences(route: Route, field: TerrainField, junctions: Junction[], t
           continue;
         }
         const p = placeOnRoute(route, k, lateral);
-        if (field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.cleared(p.x, p.z)) {
+        if (field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.cleared(p.x, p.z) || field.inCrag(p.x, p.z)) {
           prev = null;
           continue;
         }
@@ -986,7 +1020,8 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
       const blocked = configured
         ? field.roadDistance(ox, oz) < ROAD_HALF_WIDTH + 1.2 || drop(p.x, p.z) > 1.6
         : drop(p.x, p.z) > 1.2 || drop(ox, oz) > 1.2;
-      if (field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.4 || blocked) {
+      const rock = placeOnRoute(route, i, side * (ROAD_HALF_WIDTH + 1.8));
+      if (field.inCrag(rock.x, rock.z) || field.onLake(p.x, p.z) || field.blocksProp(p.x, p.z) || field.roadDistance(p.x, p.z) < ROAD_HALF_WIDTH + 0.4 || blocked) {
         prev = null;
         continue;
       }
