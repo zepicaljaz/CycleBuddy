@@ -46,7 +46,7 @@ function roadCells(route: Route): Map<number, number[]> {
  */
 export function shoulderReach(route: Route, cells = roadCells(route)): { left: Float32Array; right: Float32Array } {
   const n = route.count;
-  const full = ROAD_HALF_WIDTH + 1.4;
+  const full = ROAD_HALF_WIDTH + SHOULDER;
   const rawL = new Float32Array(n);
   const rawR = new Float32Array(n);
   for (let i = 0; i < n; i++) {
@@ -119,6 +119,8 @@ const C = {
  */
 export const ROAD_DEPTH = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 };
 export const ON_ROAD_DEPTH = { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 };
+/** Width of the gravel shoulder where nothing is in its way. */
+const SHOULDER = 1.4;
 /** The bank at the road's outer edge: this far out and this far down. */
 const SKIRT_OUT = 0.3;
 const SKIRT_DOWN = 1.2;
@@ -127,11 +129,11 @@ const PATH_LOOK = 5;
 /** Grooved concrete: one groove this often, metres, taking this share of it. */
 const GROOVE_EVERY = 0.5;
 const GROOVE_SHARE = 0.24;
-/** Where a narrow lane's grass verge meets the ground, under the asphalt's height. */
+/** Where a bike path's grass verge meets the ground, under the asphalt's height. */
 const LANE_FOOT = -0.31;
 const grass = new THREE.Color();
 /** How far a gravel shoulder reaching `outer` metres from the centre line falls at its outer edge. */
-const drop = (outer: number) => -0.22 * Math.min(1, Math.max(0, outer - H) / 1.4);
+const drop = (outer: number) => -0.22 * Math.min(1, Math.max(0, outer - H) / SHOULDER);
 const shoulders = new WeakMap<Route, { left: Float32Array; right: Float32Array }>();
 function shoulderOf(route: Route): { left: Float32Array; right: Float32Array } {
   let s = shoulders.get(route);
@@ -416,7 +418,7 @@ export function roadPoint(route: Route, s: number, lat: number): [number, number
  * The ridden road. `marks` (sideRoads.ts MARK_*, per sample) breaks an edge line across a side
  * road's mouth, and on a roundabout leaves out the centre line and the island side's edge line.
  * `openings` are the stretches where a side road's mouth takes over the shoulder and bank.
- * `hillside` is the hillside's colour at a point: along a narrow lane or a bike path it runs right up to the asphalt.
+ * `hillside` is the hillside's colour at a point: along a bike path it runs right up to the asphalt.
  */
 export function buildRoad(route: Route, marks: Uint8Array | null = null, openings: readonly RoadOpening[] = [], hillside: ((x: number, y: number, z: number) => ArrayLike<number>) | null = null): THREE.Group {
   const group = new THREE.Group();
@@ -555,7 +557,7 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
         }
       };
       const narrow = path || (!!route.lane && Math.min(route.lane[i0], route.lane[j0]) < H - 0.01);
-      /** Along a narrow lane or a bike path: a hand's breadth of crumbled gravel, then the hillside's own ground out to `o0`, `o1`. */
+      /** Along a narrow lane: the gravel shoulder. Along a bike path: a hand's breadth of gravel, then the hillside's own ground out to `o0`, `o1`. */
       const laneVerge = (side: number, o0: number, o1: number) => {
         const edge = (idx: number, out: number, dy: number) => {
           const [rx, rz] = rightVector(route, idx);
@@ -576,40 +578,49 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
         };
         const hillsideAt = (out0: number, out1: number) => {
           const p = edge(i, out0, 0), q = edge(j, out1, 0);
-          return path ? hillside?.((p[0] + q[0]) / 2 + ox, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + oz) : hillside?.(p[0] + ox, p[1], p[2] + oz);
+          return hillside?.((p[0] + q[0]) / 2 + ox, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + oz);
         };
-        const own = deck || path ? null : hillsideAt((mid0 + o0) / 2, (mid0 + o0) / 2);
-        strip(in0, in1, 0, mid0, mid1, -0.03, -0.03, C.verge);
-        const turf = own ? grass.setRGB(own[0], own[1], own[2]) : C.verge;
         if (deck) {
-          strip(mid0, mid1, -0.03, o0, o1, -0.03, -0.03, turf);
+          strip(in0, in1, 0, mid0, mid1, -0.03, -0.03, C.verge);
+          strip(mid0, mid1, -0.03, o0, o1, -0.03, -0.03, C.verge);
           return;
         }
-        if (path) {
-          // The strip is wide beside a bike path: in turf-sized triangles, each in the hillside's
-          // colour where it lies, so it is the same ground as the slope it runs into.
-          const [rx, rz] = rightVector(route, i);
-          for (let k = 0; k < 2; k++) {
-            const [u, v] = [k / 2, (k + 1) / 2];
-            const a0 = mid0 + (o0 - mid0) * u, b0 = mid0 + (o0 - mid0) * v, a1 = mid1 + (o1 - mid1) * u, b1 = mid1 + (o1 - mid1) * v;
-            const ya = -0.03 + (LANE_FOOT + 0.03) * u, yb = -0.03 + (LANE_FOOT + 0.03) * v;
-            const p = edge(i, a0, ya), q = edge(i, b0, yb), r = edge(j, a1, ya), t = edge(j, b1, yb);
-            const [near, far] = side > 0 ? [[p, q, r], [q, t, r]] : [[q, p, t], [p, r, t]];
-            for (const tri of [near, far]) {
-              const mx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3 + ox, my = (tri[0][1] + tri[1][1] + tri[2][1]) / 3, mz = (tri[0][2] + tri[1][2] + tri[2][2]) / 3 + oz;
-              const c = hillside?.(mx + rx * side * PATH_LOOK, my, mz + rz * side * PATH_LOOK);
-              const tone = c ? grass.setRGB(c[0], c[1], c[2]) : C.verge;
-              pos.push(...tri[0], ...tri[1], ...tri[2]);
-              for (let n = 0; n < 3; n++) col.push(tone.r * shade, tone.g * shade, tone.b * shade);
-            }
+        if (!path) {
+          // A lane has the gravel shoulder of any other road, starting at its own edge. The ground
+          // beyond is the terrain itself: a strip drawn there read as a flat green board.
+          const g0 = Math.min(o0, in0 + SHOULDER);
+          const g1 = Math.min(o1, in1 + SHOULDER);
+          const y0 = drop(H + g0 - in0);
+          const y1 = drop(H + g1 - in1);
+          const face = (a0: number, a1: number, ya0: number, ya1: number, b0: number, b1: number, yb0: number, yb1: number, c: THREE.Color) => {
+            const p = edge(i, a0, ya0), q = edge(i, b0, yb0), r = edge(j, a1, ya1), t = edge(j, b1, yb1);
+            if (side > 0) quad(p, q, r, t, c);
+            else quad(q, p, t, r, c);
+          };
+          face(in0, in1, 0, 0, g0, g1, y0, y1, C.verge);
+          face(g0, g1, y0, y1, g0 + SKIRT_OUT, g1 + SKIRT_OUT, y0 - SKIRT_DOWN, y1 - SKIRT_DOWN, C.skirt);
+          return;
+        }
+        strip(in0, in1, 0, mid0, mid1, -0.03, -0.03, C.verge);
+        // The strip is wide beside a bike path: in turf-sized triangles, each in the hillside's
+        // colour where it lies, so it is the same ground as the slope it runs into.
+        const [rx, rz] = rightVector(route, i);
+        for (let k = 0; k < 2; k++) {
+          const [u, v] = [k / 2, (k + 1) / 2];
+          const a0 = mid0 + (o0 - mid0) * u, b0 = mid0 + (o0 - mid0) * v, a1 = mid1 + (o1 - mid1) * u, b1 = mid1 + (o1 - mid1) * v;
+          const ya = -0.03 + (LANE_FOOT + 0.03) * u, yb = -0.03 + (LANE_FOOT + 0.03) * v;
+          const p = edge(i, a0, ya), q = edge(i, b0, yb), r = edge(j, a1, ya), t = edge(j, b1, yb);
+          const [near, far] = side > 0 ? [[p, q, r], [q, t, r]] : [[q, p, t], [p, r, t]];
+          for (const tri of [near, far]) {
+            const mx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3 + ox, my = (tri[0][1] + tri[1][1] + tri[2][1]) / 3, mz = (tri[0][2] + tri[1][2] + tri[2][2]) / 3 + oz;
+            const c = hillside?.(mx + rx * side * PATH_LOOK, my, mz + rz * side * PATH_LOOK);
+            const tone = c ? grass.setRGB(c[0], c[1], c[2]) : C.verge;
+            pos.push(...tri[0], ...tri[1], ...tri[2]);
+            for (let n = 0; n < 3; n++) col.push(tone.r * shade, tone.g * shade, tone.b * shade);
           }
-          const foot = hillsideAt(o0, o1);
-          strip(o0, o1, LANE_FOOT, o0 + SKIRT_OUT, o1 + SKIRT_OUT, LANE_FOOT - SKIRT_DOWN, LANE_FOOT - SKIRT_DOWN, foot ? grass.setRGB(foot[0], foot[1], foot[2]) : C.verge);
-          return;
         }
-        // Down to the ground itself, which lies 0.3 m under the road there, and on into it.
-        strip(mid0, mid1, -0.03, o0, o1, LANE_FOOT, LANE_FOOT, turf);
-        strip(o0, o1, LANE_FOOT, o0 + SKIRT_OUT, o1 + SKIRT_OUT, LANE_FOOT - SKIRT_DOWN, LANE_FOOT - SKIRT_DOWN, turf);
+        const foot = hillsideAt(o0, o1);
+        strip(o0, o1, LANE_FOOT, o0 + SKIRT_OUT, o1 + SKIRT_OUT, LANE_FOOT - SKIRT_DOWN, LANE_FOOT - SKIRT_DOWN, foot ? grass.setRGB(foot[0], foot[1], foot[2]) : C.verge);
       };
       /** A band right across the road between two shares of the segment, cut along its own triangles, so names painted on it lie flat. */
       const band = (u0: number, u1: number, c: THREE.Color) => {

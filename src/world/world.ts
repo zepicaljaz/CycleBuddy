@@ -150,8 +150,8 @@ export class World {
     this.terrain.shadowView.frustum = this.atmosphere.sun.shadow.getFrustum();
     this.scene.add(this.terrain.group);
 
-    // A narrow lane or a bike path has the hillside's own grass up to its edge.
-    const tint = route.lane || route.narrow ? new ChunkBuilder(this.field, route.def.seed) : null;
+    // A bike path has the hillside's own grass up to its edge.
+    const tint = route.narrow ? new ChunkBuilder(this.field, route.def.seed) : null;
     this.routeGroup.add(buildRoad(route, this.scenery.roadMarks, this.scenery.roadOpenings, tint && ((x, y, z) => tint.faceColor(x, y, z, 1, 1, 0.5))));
     if (route.works.length) this.routeGroup.add(buildRoadWorks(route, this.field));
     this.routeGroup.add(this.scenery.group);
