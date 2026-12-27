@@ -68,7 +68,7 @@ npm start               # production server (after a build)
 
 | Key | Mode | What it is |
 |---|---|---|
-| 1 | Free ride | Free laps on any loop, picked by landscape (Green Hills, Limestone Hills, Sprucelands, Desert), plus Real climbs and Real routes. Loops can be ridden in reverse. Own links: `/play/free-ride`, `/play/free-ride/<list>` |
+| 1 | Free ride | Free laps on any loop, picked by landscape (Green Hills, Limestone Hills, Sprucelands, Desert), plus Real climbs and Real routes. Loops and Real routes can be ridden in reverse, Real climbs only up. Own links: `/play/free-ride`, `/play/free-ride/<list>` |
 | 2 | Hill climb race | Mass start at the foot, first to the top. Every climb of 3 km or more on every road, both sides, at `/play/hill-climb` |
 | 3 | Training plans | Training plans and workouts in ERG, FTP tests, on the same lists as Free ride: Real climbs, Real routes and the four landscapes. Own links: `/play/training`, `/play/training/<plan>`, `/play/training/<plan>/road[/<list>]` |
 | 4 | Career mode | A season as a team leader: calendar, squad, team orders, classifications, contracts |
@@ -167,6 +167,7 @@ cyclebuddy/
 | `game/homeView.ts` | Home menu: modes 1–4 (Pro race hidden), climb of the day, build stamp |
 | `game/playPath.ts` | The paths under `/play`: Career, Hill climb, Free ride (and each list) and Training (plans, a plan, its road list), and how a path opens its screen |
 | `game/hillClimbs.ts` | Hill climb list: every climb of 3 km or more on every road (loops, real-road loops, Real routes, real climbs), both sides, and the two categories (CycleBuddy climbs, Real climbs) |
+| `game/roadPicker.ts`, `game/roadDetail.ts`, `game/roadProfile.ts` | Choosing a road in Free ride, Hill climb race and Training plans: the name list with search and sorting on the left; the chosen climb or route on the right, every part in a fixed place; its side profile, measured on the ridden road in the ride's gradient colours |
 | `game/raceHistory.ts` | Hill climb → My races: the list of your races and one race in full (power every 2 minutes over the road, your figures, the AI field and finishing order) |
 | `game/quickRace.ts`, `game/proRaceView.ts` | Pro race: builds a stage launch, and its setup page |
 | `game/recorder.ts` | One sample per second of riding, ride statistics |
@@ -252,6 +253,7 @@ cyclebuddy/
 | `minimap.ts` | Nearby-road, wider-road and full-loop map |
 | `riderTag.ts` | The label over the AI rider under the mouse: W/kg, plus name and overall standing where the ride has them |
 | `profileChart.ts` | Elevation profiles (HUD, cards, stages) |
+| `roadPanel.ts`, `roadPanel.css` | One climb or route shown whole: figures, side profile and road from above with a dot riding both. The homepage's panel; the road picker takes the road from above and the dot from it |
 | `roadAhead.ts`, `roadbook.ts`, `rideBar.ts`, `climbPace.ts` | Road-ahead panel, roadbook profile, lap bar and climb banner numbers, gap to your best |
 | `helpContent.ts` | Trainer setup and help text, and the data Credits (home menu → Credits) |
 | `dom.ts` | Small DOM helpers (`$`, `esc`) and the gradient colours |

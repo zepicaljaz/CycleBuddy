@@ -130,7 +130,8 @@ export function hairpinTrace(length: number, pins: number[], seed: number): Sect
   return { kind: 'traced', steps };
 }
 
-function difficultyFor(gain: number): Difficulty {
+/** A climb's type, by the metres it climbs. */
+export function climbDifficulty(gain: number): Difficulty {
   if (gain >= 1300) return 'epic';
   if (gain >= 500) return 'mountain';
   return 'hilly';
@@ -239,7 +240,7 @@ const MEASURED_CRAGS: Record<string, Pick<CragSpec, 'faces' | 'step'>> = measure
 
 /** Difficulty of a climb on its real road, without its track (the list shows it before tracks arrive). */
 export function realRoadDifficulty(c: RealClimb): Difficulty {
-  return difficultyFor(c.summitElevation - c.startElevation);
+  return climbDifficulty(c.summitElevation - c.startElevation);
 }
 
 /** The climb on a road whose section 1 is its published profile, timed from `timedFromKm` along it. */
@@ -368,7 +369,7 @@ export function realClimbRoute(c: RealClimb): RouteDef {
     publishedClimbsOnly: true,
     name: c.name,
     description: c.description,
-    difficulty: difficultyFor(gain),
+    difficulty: climbDifficulty(gain),
     seed,
     startElevation: c.startElevation,
     sections,
@@ -549,7 +550,7 @@ export function realStageRoute(stage: RealStage, climbs: Map<string, RealClimb>)
     publishedClimbsOnly: true,
     name: stage.name,
     description: stage.description,
-    difficulty: difficultyFor(gain / Math.max(1, climbDefs.length) + (stage.terrain === 'mountain' ? 600 : 0)),
+    difficulty: climbDifficulty(gain / Math.max(1, climbDefs.length) + (stage.terrain === 'mountain' ? 600 : 0)),
     seed,
     startElevation: stage.startElevation,
     sections,
