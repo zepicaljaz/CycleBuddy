@@ -305,10 +305,13 @@ Built with `node scripts/real-track/build.mjs machucos` (then `works.mjs`, `obje
   lightly (`sigma` and `soften` 6 m) and limited at 28 %, the figure on the road's own sign.
 - **Narrow lane** (`SceneryDef.lane`): 4.8 m wide above the river, no lines. The real one is about
   3.5 to 4 m; a group needs the rest. `Route.laneLat` presses every rider, car and painted name
-  into it, so the race code keeps its 7.6 m road. It is asphalt and then grass, all
-  along this road: no gravel, and no strip in the hillside's colour either (the player's choice after
-  two rides). The ground lies about 0.4 m under the asphalt, so a steep grass face 0.5 m wide runs
-  from the edge down into it, in the ground's own colour and material (`LANE_BANK`, `lane-bank`).
+  into it, so the race code keeps its 7.6 m road. Its edge, all along
+  this road (the player's choice after three rides): no gravel shoulder and no strip beside it, only
+  the asphalt's own side, 0.15 m wide and 0.27 m high everywhere, in the browns of any other road's
+  edge (`LIP_OUT`, `LIP_DOWN`). The ground lies 0.3 m under the asphalt along it: the way back down
+  no longer counts as a carriageway of its own there (`TerrainField.twin`; on a ramp it pulled the
+  ground up to a metre lower), and a rock face's ground stops at the lane. Where a coarse ground
+  triangle still dips, grass in the ground's own colour and light fills in (mesh `lane-bank`).
 - **Concrete** (`concrete`): the two grooved ramps OpenStreetMap tags `surface=concrete` and the ford
   the chart draws grey. Three cattle grids (`cattleGrids`) from the chart. Other short concrete
   patches may exist; nothing published places them.

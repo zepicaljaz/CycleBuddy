@@ -45,13 +45,14 @@ function cpuMs(): number {
 const fs = (globalThis as unknown as { process: { getBuiltinModule(m: string): { readFileSync(u: URL): Uint8Array } } }).process.getBuiltinModule('node:fs');
 
 /** A real road with its height grids, as the game builds it once they have loaded. */
-function realField(id: string): { route: Route; field: TerrainField } {
+/** `asRidden`: with the way back down and the structures marked, as a ride builds it. */
+function realField(id: string, asRidden = false): { route: Route; field: TerrainField } {
   const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
   const t = route.def.track!.terrain!;
   const raw = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));
   const words = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);
   const dem = splitGrids(words, t.grids)!.map(({ info, data }) => ({ ...info, data, scale: 0.1 }));
-  return { route, field: new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, dem }) };
+  return { route, field: new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, dem, ...(asRidden ? workInput(route) : {}) }) };
 }
 
 /**
@@ -273,6 +274,25 @@ describe('terrain field', () => {
     }
     // Before: 9.3 m. After: 2.8 m, at the loop neck.
     expect(worst, `ground steps up beside the summit road at ${at} m`).toBeLessThan(3.5);
+  });
+
+  it('los-machucos-bustablado: the ground lies at one depth along both edges of the lane', () => {
+    // The lane has no gravel to hide the step: on ramps the ground lay up to a metre lower than on
+    // the flat, and beside a rock face it covered the road's side (second and third ride).
+    const { route, field } = realField('los-machucos-bustablado', true);
+    let n = 0;
+    let off = 0;
+    for (let s = 10; s < 9200; s += 4) {
+      const p = route.place(s, 0);
+      const half = route.lane![Math.floor(s / ROUTE_DS)] + 0.2;
+      if (route.work?.[Math.floor(s / ROUTE_DS)]) continue;
+      for (const side of [-half, half]) {
+        n++;
+        const depth = p.y - field.groundMesh(p.x - p.tz * side, p.z + p.tx * side).y;
+        if (depth < 0.24 || depth > 0.4) off++;
+      }
+    }
+    expect(off / n).toBeLessThan(0.005);
   });
 
   it('los-machucos-bustablado: no ditch beside the narrow lane between its hairpins', () => {

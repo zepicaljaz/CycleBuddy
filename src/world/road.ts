@@ -132,10 +132,14 @@ const GROOVE_EVERY = 0.5;
 const GROOVE_SHARE = 0.24;
 /** Where the ground lies beside a bike path or a narrow lane, under the asphalt's height. */
 const LANE_FOOT = -0.31;
-/** The grass face at a narrow lane's edge: this far out and twice as far down, into the ground. */
-const LANE_BANK = 0.5;
-/** It takes the ground's colour this far out from the asphalt. */
-const LANE_LOOK = 2;
+/** The brown side of a narrow lane's asphalt: this wide and this high, all along. The ground lies just under its foot (`LANE_FOOT`). */
+const LIP_OUT = 0.15;
+const LIP_DOWN = 0.27;
+/** From its foot the grass runs out this far from the asphalt, falling this much per metre, to meet lower ground. */
+const LANE_RUN = 2.2;
+const LANE_FALL = 0.25;
+/** It takes the ground's colour this far out from itself. */
+const LANE_LOOK = 1;
 const grass = new THREE.Color();
 /** How far a gravel shoulder reaching `outer` metres from the centre line falls at its outer edge. */
 const drop = (outer: number) => -0.22 * Math.min(1, Math.max(0, outer - H) / SHOULDER);
@@ -486,7 +490,7 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
     const end = Math.min(route.count, start + samplesPerPiece);
     const pos: number[] = [];
     const col: number[] = [];
-    /** The grass faces beside a lane: a mesh of their own, in the ground's kind of material. */
+    /** The grass beside a lane: a mesh of their own, in the ground's kind of material. */
     const turf = { pos: [] as number[], col: [] as number[], normal: [] as number[] };
     const ox = route.x[start];
     const oz = route.z[start];
@@ -567,7 +571,7 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
       };
       // A road with narrow stretches (`SceneryDef.lane`) has no gravel anywhere, its full-width ends included.
       const narrow = path || !!route.lane;
-      /** Along a road with narrow lanes: grass from the asphalt's edge. Along a bike path: a hand's breadth of gravel, then the hillside's own ground out to `o0`, `o1`. */
+      /** Along a road with narrow lanes: a low brown side, then grass. Along a bike path: a hand's breadth of gravel, then the hillside's own ground out to `o0`, `o1`. */
       const laneVerge = (side: number, o0: number, o1: number) => {
         const edge = (idx: number, out: number, dy: number) => {
           const [rx, rz] = rightVector(route, idx);
@@ -597,20 +601,30 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
           return;
         }
         if (!path) {
-          // A lane is asphalt and then grass, with nothing between. The ground lies a little under
-          // the road, so a short steep face in the ground's own colour closes the step.
-          const p = edge(i, in0 + LANE_LOOK, LANE_FOOT), q = edge(j, in1 + LANE_LOOK, LANE_FOOT);
-          const own = hillside?.((p[0] + q[0]) / 2 + ox, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2 + oz);
-          const tone = own ? grass.setRGB(own[0], own[1], own[2]) : C.skirt;
-          const a = edge(i, in0, 0), b = edge(i, in0 + LANE_BANK, -2 * LANE_BANK), c = edge(j, in1, 0), d = edge(j, in1 + LANE_BANK, -2 * LANE_BANK);
-          turf.pos.push(...(side > 0 ? [a, b, c, b, d, c] : [b, a, d, a, c, d]).flat());
-          // Lit like the ground it belongs to, level across and as steep as the road, not as a bank of its own.
+          // A lane's asphalt has a side of one height all along, in the browns of any other road's
+          // edge and only a hand's breadth wide, and the grass starts at its foot.
+          strip(in0, in1, 0, in0 + LIP_OUT * 0.6, in1 + LIP_OUT * 0.6, -LIP_DOWN * 0.5, -LIP_DOWN * 0.5, C.verge);
+          strip(in0 + LIP_OUT * 0.6, in1 + LIP_OUT * 0.6, -LIP_DOWN * 0.5, in0 + LIP_OUT, in1 + LIP_OUT, -LIP_DOWN, -LIP_DOWN, C.skirt);
+          // Where the ground lies lower than that foot, a gentle grass slope runs out until it is under it.
+          const [rx, rz] = rightVector(route, i);
+          const run0 = Math.min(LANE_RUN, o0 - in0 + SKIRT_OUT), run1 = Math.min(LANE_RUN, o1 - in1 + SKIRT_OUT);
+          const foot = (run: number) => -LIP_DOWN - (run - LIP_OUT) * LANE_FALL;
+          const a = edge(i, in0 + LIP_OUT, -LIP_DOWN), c = edge(j, in1 + LIP_OUT, -LIP_DOWN);
+          const b = edge(i, in0 + run0, foot(run0)), d = edge(j, in1 + run1, foot(run1));
+          const e = edge(i, in0 + run0 + SKIRT_OUT, foot(run0) - SKIRT_DOWN), g = edge(j, in1 + run1 + SKIRT_OUT, foot(run1) - SKIRT_DOWN);
+          // Lit like the ground it belongs to: level across and as steep as the road.
           const [ax, ay, az] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
           const flat2 = ax * ax + az * az;
           const long = Math.hypot(ax * ay, flat2, az * ay) || 1;
-          for (let k = 0; k < 6; k++) {
-            turf.normal.push((-ax * ay) / long, flat2 / long, (-az * ay) / long);
-            turf.col.push(tone.r * shade, tone.g * shade, tone.b * shade);
+          for (const tri of [[a, b, c], [b, d, c], [b, e, d], [e, g, d]]) {
+            const mx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3 + ox, my = (tri[0][1] + tri[1][1] + tri[2][1]) / 3, mz = (tri[0][2] + tri[1][2] + tri[2][2]) / 3 + oz;
+            const own = hillside?.(mx + rx * side * LANE_LOOK, my, mz + rz * side * LANE_LOOK);
+            const tone = own ? grass.setRGB(own[0], own[1], own[2]) : C.skirt;
+            turf.pos.push(...(side > 0 ? tri : [tri[1], tri[0], tri[2]]).flat());
+            for (let k = 0; k < 3; k++) {
+              turf.normal.push((-ax * ay) / long, flat2 / long, (-az * ay) / long);
+              turf.col.push(tone.r * shade, tone.g * shade, tone.b * shade);
+            }
           }
           return;
         }

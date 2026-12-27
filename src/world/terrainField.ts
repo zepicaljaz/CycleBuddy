@@ -538,6 +538,8 @@ export class TerrainField {
   private readonly hash: SampleCells;
   /** The same without the road deep inside tunnels (`buried`): what the ground is shaped from. */
   private readonly groundHash: SampleCells;
+  /** On a road with narrow lanes: the sample of the way up each sample lies on (itself on the way up). */
+  private twin: Int32Array | null = null;
   private readonly noise: Noise2D;
   private readonly coarse: Float32Array;
   private readonly coarseW: number;
@@ -694,6 +696,7 @@ export class TerrainField {
         const on = Math.round(input.retraced[i]);
         if (on >= 0 && on < this.n) this.uphill[i] = -this.uphill[on];
       }
+      if (input.scenery.lane) this.twin = Int32Array.from(input.retraced, (on, i) => (on >= 0 && on < this.n ? Math.round(on) % this.n : i));
     }
 
     // The real ground under each road sample, relative to the road (DEM minus road). On a
@@ -2462,6 +2465,8 @@ export class TerrainField {
     if (this.flats.length) h = this.layFlat(x, z, h);
     if (this.infields) h = this.infields.at(x, z, h);
     if (this.crags) h = this.raiseCrag(x, z, h);
+    // A rock face's ground may not climb over a narrow lane's edge: its low side is in sight all along.
+    if (this.crags && this.twin && roadI >= 0 && d < ROAD_HALF_WIDTH) h = Math.min(h, roadElev - 0.3);
     h = this.applyPads(x, z, this.raiseIsland(x, z, h, d));
     h = this.paveLot(x, z, h, d, roadElev);
     return h;
@@ -3493,6 +3498,7 @@ export class TerrainField {
   private carriagewayCap(x: number, z: number, roadI: number, roadElev: number): number {
     const limit = ROAD_HALF_WIDTH + 0.85;
     let cap = roadElev;
+    const twin = this.twin;
     const reach2 = (limit + 4) * (limit + 4);
     const cx = Math.floor(x / HASH_CELL);
     const cz = Math.floor(z / HASH_CELL);
@@ -3505,6 +3511,9 @@ export class TerrainField {
           let along = Math.abs(i - roadI);
           if (along > this.n / 2) along = this.n - along;
           if (along < 12) continue;
+          // The way down on the same asphalt is no other carriageway: its samples a few metres down a
+          // ramp pulled the ground up to a metre under a lane's edge, which has no gravel to hide it.
+          if (twin && Math.abs(twin[i] - twin[roadI]) < 12) continue;
           const ddx = this.rx[i] - x;
           const ddz = this.rz[i] - z;
           if (ddx * ddx + ddz * ddz > reach2) continue;

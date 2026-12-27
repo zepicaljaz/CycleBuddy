@@ -114,30 +114,34 @@ function coverage(route: Route, layers: ReturnType<typeof surface>, from: number
 }
 
 describe('a road with narrow lanes', () => {
-  it('is asphalt and then the hillside: no gravel or earth strip beside it', () => {
+  it('is asphalt with a low brown side of one height, then the hillside: no gravel strip', () => {
     const { route } = roads.find((r) => r.id === 'los-machucos-bustablado')!;
     const green = [0.1, 0.5, 0.1];
     const meshes = buildRoad(route, null, [], () => green).children as THREE.Mesh[];
     let brown = 0;
-    let banks = 0;
     let wide = 0;
+    let uneven = 0;
+    let banks = 0;
     for (const mesh of meshes) {
       const pos = mesh.geometry.getAttribute('position');
       const col = mesh.geometry.getAttribute('color');
       if (mesh.name === 'lane-bank') {
-        for (let v = 0; v < pos.count; v += 6) {
-          banks++;
-          // Seen from above the grass face is a hand's breadth or two, never a strip.
-          if (Math.hypot(pos.getX(v) - pos.getX(v + 1), pos.getZ(v) - pos.getZ(v + 1)) > 0.55) wide++;
-        }
+        banks += pos.count / 12;
         continue;
       }
-      // Asphalt, lines and concrete are greys; gravel and earth are redder than blue.
-      for (let v = 0; v < pos.count; v += 3) if (col.getX(v) > col.getZ(v) * 1.4) brown++;
+      // Asphalt, lines and concrete are greys; the side's earth is redder than blue. Two triangles a quad.
+      for (let v = 0; v < pos.count; v += 6) {
+        if (col.getX(v) <= col.getZ(v) * 1.4) continue;
+        brown++;
+        // Its first edge runs outwards: a hand's breadth at most, half the side's height.
+        if (Math.hypot(pos.getX(v) - pos.getX(v + 1), pos.getZ(v) - pos.getZ(v + 1)) > 0.12) wide++;
+        if (Math.abs(Math.abs(pos.getY(v) - pos.getY(v + 1)) - 0.135) > 0.01) uneven++;
+      }
     }
-    expect(brown).toBe(0);
+    expect(brown).toBeGreaterThan(8000);
     expect(banks).toBeGreaterThan(4000);
     expect(wide).toBe(0);
+    expect(uneven).toBe(0);
   });
 });
 
