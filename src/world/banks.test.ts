@@ -14,7 +14,7 @@ await ensureAllTracks();
 const fs = (globalThis as unknown as { process: { getBuiltinModule(m: string): { readFileSync(u: URL): Uint8Array } } }).process.getBuiltinModule('node:fs');
 
 describe('the bank before the first tunnel on Zoncolan', () => {
-  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('zoncolan-ovaro')!));
+  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('zoncolan-ovaro')!)).wide;
   const def = route.def;
   const t = def.track!.terrain!;
   const raw = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));

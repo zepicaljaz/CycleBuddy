@@ -1005,8 +1005,9 @@ export function buildRoadWorks(route: Route, field: TerrainField): THREE.Group {
   const parts: THREE.Object3D[] = [];
   // The ground's colours, for the earth on gallery roofs.
   const tint = new ChunkBuilder(field, route.def.seed);
-  for (const w of route.works) {
+  for (const [k, w] of route.works.entries()) {
     if (!inRoute(route, w)) continue;
+    const first = parts.length;
     if (w.kind === 'tunnel') {
       buildBore(route, w, rock, parts);
       buildPortal(route, w.from, -1, parts);
@@ -1014,6 +1015,8 @@ export function buildRoadWorks(route: Route, field: TerrainField): THREE.Group {
     } else if (w.kind === 'gallery') buildGallery(route, field, w, parts, tint);
     else if (w.kind === 'bridge') buildBridge(route, field, w, parts);
     else if (w.kind === 'toll') buildToll(route, w, parts);
+    // Which structure it is: on a narrower road each moves in with its own stretch (trimScene.ts).
+    for (let p = first; p < parts.length; p++) parts[p].userData.work = k;
   }
   if (parts.length) group.add(...parts);
   return group;

@@ -7,7 +7,7 @@ import { ROAD_HALF_WIDTH } from './terrainField';
 await ensureTrack('furka-oberwald');
 
 describe('the Hotel Belvedere on the Furka', () => {
-  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('furka-oberwald')!));
+  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('furka-oberwald')!)).wide;
   // The hotel's point on the road's own map, and the direction of its long axis (belvedere.ts).
   const [ox, oz] = [1374.61, -2010.18], [ax, az] = [0.6, 0.8];
 

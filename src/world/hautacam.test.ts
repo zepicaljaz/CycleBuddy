@@ -24,7 +24,7 @@ const FS = 'node:fs';
 const fs = await import(/* @vite-ignore */ FS);
 
 await ensureTrack('hautacam-ayros-arbouix');
-const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('hautacam-ayros-arbouix')!));
+const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('hautacam-ayros-arbouix')!)).wide; // laid out at 7.6 m, then moved in (roadTrim.ts)
 const { scenery, track } = route.def;
 const raw: Uint8Array = fs.readFileSync(new URL(`../assets/terrain/${track!.terrain!.file}`, import.meta.url));
 const dem = splitGrids(new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2), track!.terrain!.grids)!.map(({ info, data }) => ({ ...info, data, scale: 0.1 }));

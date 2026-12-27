@@ -131,6 +131,7 @@ cyclebuddy/
 ├── public/site/               Homepage pictures: the hero still at three widths (`hero-giau-<width>.webp`, scripts/hero-still.mjs)
 ├── logo/                      Logo source files
 ├── docs/REAL_ROADS.md         How real roads are built
+├── docs/ROAD_WIDTHS.md         Which kilometres of each real road are narrower than 7.6 m, and how wide
 ├── docs/WORLD_OBJECTS.md      Fields, vineyards, hayracks, power lines, wind turbines, railways, desert rocks, road signs: rules and which world gets what
 ├── docs/REVERSE_SIDES.md      Reverse sides: how each climb's far side is found and timed, and the table of both sides
 ├── docs/FREE_RIDE_LOOPS.md    Plan: 10 famous real routes (not built) and 13 landscape loops on real roads (built); research data in data/loops/
@@ -205,7 +206,7 @@ cyclebuddy/
 | `routes/flora.ts` | Tree sets per kind of world (Alps, Dolomites, Jura, Pyrenees, uplands, lowland, Mediterranean...): which Blender tree models a generated world grows |
 | `routes/regions.ts` | The six Free ride landscapes, the loops in each, and the Real climbs category |
 | `routes/sections.ts`, `grades.ts`, `types.ts`, `validate.ts` | Section shapes, gradient resolution, types, definition checks |
-| `routes/real/` | Real climbs and stages: `climbs.json`, `stages.json`, checks (`data.ts`), builders (`build.ts`), real tracks (`tracks/`, loaded on demand), real loops in the Free ride landscapes (`loops.ts`, `loops/`, `loopIndex.json`, `npm run loop-index`), real routes in their own Free ride category (`routes/`, `routeIndex.json`, `npm run route-index`), real town houses (`towns/`, loaded with the track), the building plan's random numbers per ridden road (`keptDraws.json`), tunnels, galleries, bridges and toll booths (`works/`, loaded with the track), the measured rock faces beside Sa Calobra (`crags.json`, built by `scripts/real-track/crags.mjs`), the side roads beside each real route (`sideroads/`, loaded with the route), what OpenStreetMap maps beside each real road for the countryside objects (`objects/`, `objects.ts`, loaded with the road), their length/climbing index (`trackIndex.json`, `npm run track-index`), terrain and land-cover loading (`terrain.ts`) |
+| `routes/real/` | Real climbs and stages: `climbs.json`, `stages.json`, checks (`data.ts`), builders (`build.ts`), real tracks (`tracks/`, loaded on demand), real loops in the Free ride landscapes (`loops.ts`, `loops/`, `loopIndex.json`, `npm run loop-index`), real routes in their own Free ride category (`routes/`, `routeIndex.json`, `npm run route-index`), real town houses (`towns/`, loaded with the track), the building plan's random numbers per ridden road (`keptDraws.json`), tunnels, galleries, bridges and toll booths (`works/`, loaded with the track), how wide each real road is where it is narrower than 7.6 m (`widths.json`), the measured rock faces beside Sa Calobra (`crags.json`, built by `scripts/real-track/crags.mjs`), the side roads beside each real route (`sideroads/`, loaded with the route), what OpenStreetMap maps beside each real road for the countryside objects (`objects/`, `objects.ts`, loaded with the road), their length/climbing index (`trackIndex.json`, `npm run track-index`), terrain and land-cover loading (`terrain.ts`) |
 
 **The 3D world** (`world/`)
 
@@ -241,6 +242,7 @@ cyclebuddy/
 | `props.ts`, `batch.ts`, `models.ts`, `geometry.ts`, `materials.ts`, `textures.ts` | Shared model building, merging and instancing |
 | `isosurface.ts` | Meshes a blended distance field (surface nets) for organic shapes a loft cannot make in one piece |
 | `propAssets.ts` | Loads the Blender tree, rock, landmark, desert rock, vine, crop, farm-building, pylon, wind turbine and ski lift models (`assets/models/`) on ride start; terrain falls back to the code-built ones in `models.ts` |
+| `roadTrim.ts`, `trimScene.ts` | Real roads narrower than 7.6 m: the one map that moves everything beside the road in with its edge (also in the terrain workers), and moving the built scene with it |
 | `roadWorks.ts` | Tunnels (rock bore, portal walls), avalanche galleries, bridges (parapets, deck, piers, the arch viaduct) and toll booths from `Route.works`, the bike's lamp for tunnels (`withLamp`, `setLamp`) and the tree-free views out of each portal (`portalViews`) |
 | `trainMotion.ts` | How a train follows its track (used by `railway.ts`): a smoothed `TrackLine`, cant ramped in over 60 m, bogies on the rails and each body on the chord between them (`placeTrain`), track pieces bent along the line (`bendTrackPiece`) |
 | `landmarks.ts` | OpenStreetMap landmarks on the real roads (Russian Chapel, mountain huts, wayside shrines and crosses, the Bonette's barracks and bunkers), from `routes/real/landmarks.json` |
@@ -415,6 +417,7 @@ look of a spot a few seconds. Screenshots are never committed.
 | `CHANGES.md` | What changed in each version |
 | `NEXT_STEPS.md` | What to do next |
 | `docs/REAL_ROADS.md` | Building a real road 1:1 |
+| `docs/ROAD_WIDTHS.md` | Real road widths: the exact list, kilometre by kilometre, with sources |
 | `docs/WORLD_OBJECTS.md` | Countryside objects and road signs: where each goes, which worlds have them |
 | `docs/ANALYTICS.md` | The Analytics page: metrics, formulas, sources |
 | `docs/CAREER_UI.md` | Career screens: what they do, the decisions behind them, what is still open |

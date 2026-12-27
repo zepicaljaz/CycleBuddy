@@ -47,7 +47,7 @@ const fs = (globalThis as unknown as { process: { getBuiltinModule(m: string): {
 /** A real road with its height grids, as the game builds it once they have loaded. */
 /** `asRidden`: with the way back down and the structures marked, as a ride builds it. */
 function realField(id: string, asRidden = false): { route: Route; field: TerrainField } {
-  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
+  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).wide;
   const t = route.def.track!.terrain!;
   const raw = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));
   const words = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);
@@ -346,7 +346,7 @@ describe('terrain field', () => {
 
   for (const id of ['alpe-dhuez-bourg-doisans', 'vrsic-kranjska-gora', 'stelvio-prato', 'ventoux-bedoin', 'tourmalet-luz', 'angliru-la-vega', 'galibier-valloire', 'giau-selva', 'krvavec-cerklje', 'gavia-ponte-di-legno', 'madeleine-la-chambre', 'tre-cime-misurina', 'gamoniteiro-pola-de-lena', 'mortirolo-mazzo', 'zoncolan-ovaro', 'bonette-jausiers', 'loze-brides-les-bains', 'bola-del-mundo-navacerrada', 'hautacam-ayros-arbouix', 'furka-oberwald', 'los-machucos-bustablado', 'fedaia-caprile']) {
     it(`${id}: a hairpin bank does not cross the asphalt or drop the rail`, () => {
-      const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
+      const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).wide;
       const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, town: townMask(route) });
       let overRoad = 0;
       let railGap = 0;
@@ -388,7 +388,7 @@ describe('terrain field', () => {
     });
 
     it(`${id}: the bank between hairpin legs is a slope that follows the road`, () => {
-      const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
+      const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).wide;
       const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery });
       const otherAt = (i: number) => {
         let best = -1;
@@ -458,7 +458,7 @@ describe('a real road ridden down the way it came up', () => {
   // side was uphill: narrow 6 m slots outside Mortirolo's hairpin at 4.96 km.
   it('has no slots in the bank outside the hairpin', async () => {
     await ensureAllTracks();
-    const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('mortirolo-mazzo')!));
+    const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('mortirolo-mazzo')!)).wide;
     const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, ...workInput(route) });
     const p = route.sample(4968);
     const cx = p.x - 4, cz = p.z - 6;

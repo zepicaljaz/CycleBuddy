@@ -15,7 +15,7 @@ const fs = (globalThis as unknown as { process: { getBuiltinModule(m: string): {
 
 /** A real road with its height grids, as the game builds it once they have loaded. */
 function realField(id: string): { route: Route; field: TerrainField } {
-  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
+  const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).wide;
   const t = route.def.track!.terrain!;
   const raw = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));
   const words = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);

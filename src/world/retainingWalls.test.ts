@@ -8,7 +8,9 @@ import { getRoute, ROUTE_DS, type Route } from '../routes/route';
 import { REAL_CLIMBS } from '../routes/real/data';
 import { STONE_ROADS, WALL_STONES, wallStones } from '../routes/stone';
 import { buildRetainingWalls, stoneOf } from './retainingWallMesh';
-import { bendMiddles, hairpinZone, planRetainingWalls, type RetainingWalls } from './retainingWalls';
+import { bendMiddles, hairpinZone, movedRuns, planRetainingWalls, type RetainingWalls, wallFaces } from './retainingWalls';
+import { asphaltReach } from './road';
+import { planTrim } from './roadTrim';
 import { buildRaceCrowd, standAt } from './scenery';
 import { ChunkBuilder } from './terrainChunk';
 import { ROAD_HALF_WIDTH, TerrainField } from './terrainField';
@@ -31,7 +33,7 @@ function build(id: string): Built {
   let b = cache.get(id);
   if (b) return b;
   const real = REAL_CLIMB_MAP.get(id);
-  const route = getRoute(real ? realClimbRoute(real) : getRouteDef(id));
+  const route = getRoute(real ? realClimbRoute(real) : getRouteDef(id)).wide; // laid out at 7.6 m, then moved in (roadTrim.ts)
   let dem = null;
   const t = real ? route.def.track!.terrain! : null;
   if (t) {
@@ -309,6 +311,45 @@ describe('retaining walls', () => {
     expect(tris).toBeLessThan(450_000);
     built.update(eye.set(n.x + 20000, n.top, n.z));
     expect(built.group.children.length).toBe(upFront);
+  });
+
+  it('move in whole to a narrower road, off its asphalt, with their stones as big as before', () => {
+    const { route, walls } = build('stelvio-prato');
+    const trim = planTrim(route, asphaltReach(route), wallFaces(route, walls));
+    const runs = movedRuns(route, walls, trim);
+    expect(runs.length).toBe(walls.runs.length);
+    let moved = 0;
+    let near = 0;
+    runs.forEach((run, r) => run.nodes.forEach((n, k) => {
+      const was = walls.runs[r].nodes[k];
+      const d = Math.hypot(n.x - was.x, n.z - was.z);
+      if (d > 0.3) moved++;
+      expect(d).toBeLessThan(5);
+      // Height, foot in the ground and the way it faces stay; the bench only reaches further back.
+      expect([n.top, n.low, n.base, n.nx, n.nz]).toEqual([was.top, was.low, was.base, was.nx, was.nz]);
+      expect(n.depth).toBeGreaterThan(0);
+      const i = trim.nearest(n.x, n.z);
+      if (i < 0) return;
+      const off = Math.hypot(n.x - route.x[i], n.z - route.z[i]) - (ROAD_HALF_WIDTH - route.trim![i]);
+      if (off < 0.15) near++;
+    }));
+    expect(moved).toBeGreaterThan(200);
+    expect(near).toBe(0);
+  });
+
+  it('bend no more sharply beside a narrower road than they did', () => {
+    const { route, walls } = build('mortirolo-mazzo');
+    const runs = movedRuns(route, walls, planTrim(route, asphaltReach(route), wallFaces(route, walls)));
+    const turn = (n: { x: number; z: number }[], k: number): number => {
+      const ax = n[k].x - n[k - 1].x, az = n[k].z - n[k - 1].z, bx = n[k + 1].x - n[k].x, bz = n[k + 1].z - n[k].z;
+      return Math.atan2(ax * bz - az * bx, ax * bx + az * bz);
+    };
+    runs.forEach((run, r) => {
+      for (let k = 1; k < run.nodes.length - 1; k++) {
+        const more = Math.abs(turn(run.nodes, k) - turn(walls.runs[r].nodes, k));
+        expect(more * 57.3, `wall ${r}, foot ${k}`).toBeLessThan(12);
+      }
+    });
   });
 
   it('is the same plan every time', () => {

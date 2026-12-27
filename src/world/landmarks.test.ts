@@ -15,7 +15,7 @@ const TRACK_IDS = Object.keys(LANDMARKS).filter((k) => Array.isArray((LANDMARKS 
 await Promise.all(TRACK_IDS.filter(isRealRoute).map(ensureLoop));
 
 function world(id: string) {
-  const route = getRoute(isRealRoute(id) ? realLoopRoute(id) : realClimbRoute(REAL_CLIMB_MAP.get(id)!));
+  const route = getRoute(isRealRoute(id) ? realLoopRoute(id) : realClimbRoute(REAL_CLIMB_MAP.get(id)!)).wide;
   const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, places: route.def.track?.places });
   return { route, field };
 }

@@ -13,7 +13,7 @@ const FS = 'node:fs';
 const fs = await import(/* @vite-ignore */ FS);
 
 await ensureTrack('bonette-jausiers');
-const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('bonette-jausiers')!));
+const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('bonette-jausiers')!)).wide;
 const { scenery, track } = route.def;
 const raw: Uint8Array = fs.readFileSync(new URL(`../assets/terrain/${track!.terrain!.file}`, import.meta.url));
 const words = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);

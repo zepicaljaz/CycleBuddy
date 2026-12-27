@@ -29,7 +29,7 @@ beforeAll(async () => {
     registerPropAsset(name, toPropGeometry((await new GLTFLoader().parseAsync(u8.slice().buffer, '')).scene as THREE.Object3D)!);
   }
   await ensureLoop('sella-ronda');
-  const route = getRoute(realLoopRoute('sella-ronda'));
+  const route = getRoute(realLoopRoute('sella-ronda')).wide;
   await loadRealObjects(route);
   const real = realObjectsOf('sella-ronda')!;
   lifts = real.lifts!;

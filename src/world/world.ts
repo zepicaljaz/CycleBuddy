@@ -19,6 +19,8 @@ import { ChunkBuilder } from './terrainChunk';import { Traffic, type LaneUser } 
 import { VergeGrass } from './verge';
 import { Water } from './water';
 import { ROUTE_DS, WORK_GALLERY, WORK_TUNNEL } from '../routes/route';
+import type { RoadTrim } from './roadTrim';
+import { trimScene, trimWorks } from './trimScene';
 import { buildRoadWorks, setLamp, workInput } from './roadWorks';
 
 /** Metres past a tunnel's exit the camera stays in first person. */
@@ -62,6 +64,9 @@ export class World {
   private terrain: TerrainManager;
   private waterSim: Water | null = null;
   private routeGroup = new THREE.Group();
+  /** The map from the 7.6 m layout to a narrower real road, null on a road of full width. */
+  private trim: RoadTrim | null = null;
+  private readonly trimTmp = { x: 0, z: 0 };
   private scenery: Scenery;
   cameraMode: CameraMode = 'flyover';
   /**
@@ -129,18 +134,25 @@ export class World {
     timeOfDay: TimeOfDay,
     options?: WorldOptions,
   ) {
-    const towns = options?.corridor ? [] : planTowns(route);
-    const town = townMask(route, towns);
+    // Where the real road is narrower than 7.6 m the world is laid out on the full road and all of
+    // it is then moved in to the narrower one, ground and walls and rails together (roadTrim.ts).
+    const plan = route.wide;
+    const towns = options?.corridor ? [] : planTowns(plan);
+    const town = townMask(plan, towns);
     const input: FieldInput = { x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, town, path: route.narrowSpan, dem: route.terrain, cover: route.cover, places: route.def.track?.places, ...workInput(route) };
     this.field = new TerrainField(input);
     // Buildings and yards first, so the terrain workers know where trees must not grow.
     this.roadWriting = options?.roadWriting;
-    this.scenery = buildScenery(route, this.field, towns, options?.corridor ?? false, this.roadWriting);
+    this.scenery = buildScenery(plan, this.field, towns, options?.corridor ?? false, this.roadWriting);
     input.clear = this.scenery.clear;
     input.pads = this.scenery.pads;
     input.walls = this.scenery.underlay;
     input.crags = this.scenery.cragGround;
     input.sideRoads = this.scenery.sideRoads;
+    if (route.trim) {
+      this.trim = this.scenery.trim;
+      input.trim = this.trim?.data;
+    }
     this.graphics = graphics ?? new Graphics(canvas, this.scene, this.camera);
     if (graphics) graphics.setTarget(this.scene, this.camera);
 
@@ -151,10 +163,21 @@ export class World {
     this.terrain.shadowView.frustum = this.atmosphere.sun.shadow.getFrustum();
     this.scene.add(this.terrain.group);
 
-    // A narrow lane or a bike path has the hillside's own grass up to its edge.
-    const tint = route.lane || route.narrow ? new ChunkBuilder(this.field, route.def.seed) : null;
-    this.routeGroup.add(buildRoad(route, this.scenery.roadMarks, this.scenery.roadOpenings, tint && ((x, y, z) => tint.faceColor(x, y, z, 1, 1, 0.5))));
-    if (route.works.length) this.routeGroup.add(buildRoadWorks(route, this.field));
+    // A narrow lane or a bike path has the hillside's own grass up to its edge, a narrower road between two hairpin legs.
+    const tint = route.lane || route.narrow || route.trim ? new ChunkBuilder(this.field, route.def.seed) : null;
+    this.routeGroup.add(buildRoad(route, this.scenery.roadMarks, this.scenery.roadOpenings, tint && ((x, y, z) => tint.faceColor(x, y, z, 1, 1, 0.5)), this.scenery.beside));
+    if (route.works.length) {
+      const works = buildRoadWorks(plan, this.field);
+      if (this.trim) trimWorks(this.trim, route, works);
+      this.routeGroup.add(works);
+    }
+    if (this.trim) {
+      trimScene(this.trim, this.scenery.group);
+      // The boxes the camera stays out of go with their houses.
+      const boxes = this.scenery.solids;
+      const spot = { x: 0, z: 0 };
+      for (let i = 0; i < boxes.length; i += 8) if (this.trim.move(boxes[i], boxes[i + 1], spot)) [boxes[i], boxes[i + 1]] = [spot.x, spot.z];
+    }
     this.routeGroup.add(this.scenery.group);
     this.scene.add(this.routeGroup);
 
@@ -165,7 +188,7 @@ export class World {
     }
 
     if (!options?.corridor) {
-      this.grass = new VergeGrass(route, this.field);
+      this.grass = new VergeGrass(plan, this.field, this.trim);
       this.scene.add(this.grass.mesh);
     }
 
@@ -282,7 +305,8 @@ export class World {
     this.convoy.setEnabled(!!climb, livery);
     if (!climb) return;
     const painted = this.roadWriting != null && writingSpans(this.route, this.roadWriting).length > 0;
-    this.raceFinish = buildRaceFinish(this.route, climb, this.field, crowd, painted, this.scenery.walls);
+    this.raceFinish = buildRaceFinish(this.route.wide, climb, this.field, crowd, painted, this.scenery.walls);
+    if (this.trim) trimScene(this.trim, this.raceFinish);
     this.raceCrowd = raceCrowdCells(this.raceFinish);
     this.routeGroup.add(this.raceFinish);
     // A reverse side tops out under its climb's own summit arch, or its own where the road climbs on past it.
@@ -527,6 +551,11 @@ export class World {
   /** The smoothed camera can dip under a slope even when the destination sits above it. */
   /** The ground the camera stays above: the terrain, or the retaining wall built out in front of it. */
   private groundAt(x: number, z: number): number {
+    // The field and the walls know the road at its full width.
+    if (this.trim?.back(x, z, this.trimTmp)) {
+      x = this.trimTmp.x;
+      z = this.trimTmp.z;
+    }
     // Under a tunnel's roof the ground is the mountain over the bore: stay on the road.
     const roofed = this.field.roofedRoad(x, z);
     if (roofed === roofed) return roofed;

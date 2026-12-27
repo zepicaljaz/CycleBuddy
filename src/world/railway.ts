@@ -7,6 +7,7 @@ import { merge, paint } from './geometry';
 import { keepShared, material } from './materials';
 import { ON_ROAD_DEPTH } from './road';
 import { propAsset } from './propAssets';
+import type { RoadTrim } from './roadTrim';
 import type { Junction } from './scenery';
 import { FRONT, type Site } from './site';
 import { ROAD_HALF_WIDTH } from './terrainField';
@@ -770,6 +771,7 @@ export class Railways {
   private lines: Line[] = [];
   private chunks: Chunk[] = [];
   private vehicles: Vehicle[] = [];
+  private trim: RoadTrim | null = null;
   private rng: () => number;
   private wait: number;
   private active: Line | null = null;
@@ -790,6 +792,8 @@ export class Railways {
     paths: RailPath[],
   ) {
     this.group.name = 'railway';
+    // Beside a narrower road the track moves in with everything else: the trains follow it.
+    this.group.userData.trim = (map: RoadTrim) => (this.trim = map);
     // Dev preview: `group.userData.railways.soon()` sends the next train now.
     this.group.userData.railways = this;
     this.rng = mulberry32(site.route.def.seed + 991);
@@ -1198,6 +1202,8 @@ export class Railways {
         m.visible = false;
         m.rotation.order = 'YZX';
         m.frustumCulled = true;
+        // Placed every frame (update), so its model stays as it is.
+        m.userData.fits = true;
         this.group.add(m);
       }
       this.vehicles.push({ kind, body, bogies });
@@ -1344,6 +1350,10 @@ export class Railways {
       const inside = sf < 0 || sf > len || sr < 0 || sr > len || (hf === 1 && hr === 1);
       line.at(sf, _front);
       line.at(sr, _rear);
+      if (this.trim) {
+        this.trim.move(_front.x, _front.z, _front);
+        this.trim.move(_rear.x, _rear.z, _rear);
+      }
       const fy = _front.y + RAIL_TOP - SINK + 0.04;
       const ry = _rear.y + RAIL_TOP - SINK + 0.04;
       const mx = (_front.x + _rear.x) / 2;

@@ -20,7 +20,7 @@ import { ROAD_HALF_WIDTH, TerrainField } from './terrainField';
 const FS = 'node:fs';
 const fs = await import(/* @vite-ignore */ FS);
 await ensureTrack('furka-oberwald');
-const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('furka-oberwald')!));
+const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('furka-oberwald')!)).wide;
 const { scenery, track } = route.def;
 const L = -1, R = 1;
 

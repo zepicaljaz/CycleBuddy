@@ -6,13 +6,20 @@ import type { RealClimb, RealStage, StagePoint } from './types';
 import TRACK_INDEX from './trackIndex.json';
 import { kmPieces, piecesGain, piecesToGrades, type GradePiece } from '../grades';
 import measuredCrags from './crags.json';
-import type { CragSpec } from '../types';
+import roadWidths from './widths.json';
+import type { CragSpec, WidthSpan } from '../types';
 
 export { kmPieces, piecesGain, piecesToGrades, type GradePiece };
 
 /** Two legs of a hairpin are this far off the valley line, in degrees. The builder clamps at about 73°. */
 const PIN_DEG = 72;
 const PIN_R = 13;
+
+/** Where a real road is narrower than the game's 7.6 m (docs/ROAD_WIDTHS.md), or nothing. Never a landscape loop. */
+export function widthsOf(id: string): { widths?: WidthSpan[] } {
+  const widths = (roadWidths as Record<string, WidthSpan[]>)[id];
+  return widths ? { widths } : {};
+}
 
 export function hashId(id: string): number {
   let h = 2166136261;
@@ -358,6 +365,7 @@ function trackClimbRoute(c: RealClimb, t: TrackFile): RouteDef {
     works: REAL_WORKS.get(c.id)?.works,
     roadside: c.roadside,
     bikePath: c.bikePath,
+    ...widthsOf(c.id),
   };
 }
 

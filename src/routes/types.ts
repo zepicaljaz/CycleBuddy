@@ -161,6 +161,13 @@ export interface LaneSpan {
   note?: string;
 }
 
+/** A stretch where the real road is narrower than the game's 7.6 m: its asphalt's full width, metres (`Route.trim`). */
+export interface WidthSpan {
+  from: number;
+  to: number;
+  width: number;
+}
+
 /** A stretch laid in concrete: metres along the route, `grooved` across for grip on a steep ramp. */
 export interface ConcreteSpan {
   from: number;
@@ -558,6 +565,8 @@ export interface RouteDef {
   works?: RoadWork[];
   /** A real road that narrows to a bike path: from `fromM` metres up the road to its top (and back down). */
   bikePath?: BikePath;
+  /** Where the real road is narrower than 7.6 m, metres along the route (real/widths.json, docs/ROAD_WIDTHS.md). */
+  widths?: WidthSpan[];
   /** Streets added on top of the villages the route already has. */
   extraTowns?: TownDef[];
   /** Roads the route meets or passes, drawn only (real routes). Replaces the generated side spurs. */
