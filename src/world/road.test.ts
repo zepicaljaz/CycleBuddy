@@ -113,6 +113,34 @@ function coverage(route: Route, layers: ReturnType<typeof surface>, from: number
   return { none: none / n, twice: twice / n };
 }
 
+describe('a road with narrow lanes', () => {
+  it('is asphalt and then the hillside: no gravel or earth strip beside it', () => {
+    const { route } = roads.find((r) => r.id === 'los-machucos-bustablado')!;
+    const green = [0.1, 0.5, 0.1];
+    const meshes = buildRoad(route, null, [], () => green).children as THREE.Mesh[];
+    let brown = 0;
+    let banks = 0;
+    let wide = 0;
+    for (const mesh of meshes) {
+      const pos = mesh.geometry.getAttribute('position');
+      const col = mesh.geometry.getAttribute('color');
+      if (mesh.name === 'lane-bank') {
+        for (let v = 0; v < pos.count; v += 6) {
+          banks++;
+          // Seen from above the grass face is a hand's breadth or two, never a strip.
+          if (Math.hypot(pos.getX(v) - pos.getX(v + 1), pos.getZ(v) - pos.getZ(v + 1)) > 0.55) wide++;
+        }
+        continue;
+      }
+      // Asphalt, lines and concrete are greys; gravel and earth are redder than blue.
+      for (let v = 0; v < pos.count; v += 3) if (col.getX(v) > col.getZ(v) * 1.4) brown++;
+    }
+    expect(brown).toBe(0);
+    expect(banks).toBeGreaterThan(4000);
+    expect(wide).toBe(0);
+  });
+});
+
 describe('a real road is drawn once', () => {
   it('has nine real roads to check', () => {
     expect(roads.length).toBeGreaterThanOrEqual(9);

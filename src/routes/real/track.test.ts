@@ -52,7 +52,7 @@ describe('timed start lines on the real roads', () => {
     ['mortirolo-mazzo', 0],
     ['bonette-jausiers', 970],
     ['loze-brides-les-bains', 0],
-    ['los-machucos-bustablado', 750],
+    ['los-machucos-bustablado', 230],
   ] as const) {
     it(`${id} is timed from ${past} m up its profile`, () => {
       const climb = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).climbs[0];
@@ -2350,9 +2350,12 @@ describe('Los Machucos from Bustablado on its real road', () => {
     }
   });
 
-  it('times the 6.8 km to the cow, with road left to ride past the finish', () => {
-    expect(Math.abs(climb.length - 6800)).toBeLessThan(40);
-    expect(climb.gain).toBeGreaterThan(580);
+  it('times 7.3 km from the first steep ramp to the cow, with road left to ride past the finish', () => {
+    expect(Math.abs(climb.length - 7320)).toBeLessThan(40);
+    expect(climb.gain).toBeGreaterThan(620);
+    // The line lies right below the ramp: over 11 % just past it, gentler before.
+    expect(route.gradeAt(climb.start + 15)).toBeGreaterThan(0.11);
+    expect(route.gradeAt(climb.start - 20)).toBeLessThan(0.08);
     expect(climb.roadEnd! - climb.end).toBeGreaterThan(1200);
     const near = Math.hypot(places.cow!.x - route.x[Math.round(climb.end / ROUTE_DS)], places.cow!.z - route.z[Math.round(climb.end / ROUTE_DS)]);
     expect(near).toBeLessThan(60);

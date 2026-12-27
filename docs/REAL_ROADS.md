@@ -296,15 +296,19 @@ Built with `node scripts/real-track/build.mjs machucos` (then `works.mjs`, `obje
 - **Line:** the CA-655 through Bustablado and Camino de Los Machucos to the Collado de la Espina,
   8.85 km on the map against 8.87 km on the chart. The ride turns at the pass in the usual balloon
   and comes back down the same road.
-- **Timed climb:** the 6.8 km of the pro race, from km 0.75 (`timedFromKm`) to the monument to the
-  Pasiega cow at km 7.55 (`timedToKm`). `ClimbDef.endFrac` ends the climb there; `Climb.roadEnd` is
+- **Timed climb:** 7.3 km, from the first steep ramp in the village at km 0.23 (`timedFromKm`; the
+  player's choice after the first ride, the pro race's 6.8 km start at km 0.75) to the monument to
+  the Pasiega cow at km 7.55 (`timedToKm`), the race's finish. `ClimbDef.endFrac` ends the climb there; `Climb.roadEnd` is
   where the road stops climbing for good, so the 1.3 km on to the pass still belongs to it.
 - **Profile:** the altimetrias chart's height at every kilometre; the shape inside each kilometre
   from MDT05 5 m, as on the Gamoniteiro. The survey has the known ramps, so it is smoothed
   lightly (`sigma` and `soften` 6 m) and limited at 28 %, the figure on the road's own sign.
 - **Narrow lane** (`SceneryDef.lane`): 4.8 m wide above the river, no lines. The real one is about
   3.5 to 4 m; a group needs the rest. `Route.laneLat` presses every rider, car and painted name
-  into it, so the race code keeps its 7.6 m road.
+  into it, so the race code keeps its 7.6 m road. It is asphalt and then grass, all
+  along this road: no gravel, and no strip in the hillside's colour either (the player's choice after
+  two rides). The ground lies about 0.4 m under the asphalt, so a steep grass face 0.5 m wide runs
+  from the edge down into it, in the ground's own colour and material (`LANE_BANK`, `lane-bank`).
 - **Concrete** (`concrete`): the two grooved ramps OpenStreetMap tags `surface=concrete` and the ford
   the chart draws grey. Three cattle grids (`cattleGrids`) from the chart. Other short concrete
   patches may exist; nothing published places them.
