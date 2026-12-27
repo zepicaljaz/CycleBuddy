@@ -1,12 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureTrack, realClimbRoute } from '../routes/real/build';
 import { REAL_CLIMB_MAP } from '../routes/real/data';
+import { loadRealObjects, realObjectsOf } from '../routes/real/objects';
 import { splitGrids } from '../routes/real/terrain';
 import { getRoute, ROUTE_DS } from '../routes/route';
 import { type CragPlan, planCrags } from './crags';
 import { planRetainingWalls } from './retainingWalls';
 import { workInput } from './roadWorks';
-import { planTowns, townMask } from './scenery';
+import { Props } from './props';
+import { planRailways } from './railway';
+import { planJunctions, planTowns, townMask } from './scenery';
+import { Site, styleFor } from './site';
 import { ROAD_HALF_WIDTH, TerrainField } from './terrainField';
 
 /**
@@ -50,7 +54,7 @@ describe('the Furka after its first ride', () => {
   });
 
   it('falls away beside the road where a mound stood', () => {
-    for (const [from, to, side] of [[5415, 5570, R], [7900, 8340, L], [11810, 12250, L], [13320, 13470, L], [13565, 13650, L]]) {
+    for (const [from, to, side] of [[5415, 5570, R], [7080, 7320, R], [7900, 8340, L], [11810, 12250, L], [13320, 13470, L], [13565, 13650, L]]) {
       for (let m = from; m <= to; m += 15) {
         let last = 0;
         for (const lat of [6, 8, 10, 13, 16, 20, 25, 30]) {
@@ -130,6 +134,22 @@ describe('the Furka after its first ride', () => {
           expect(Math.hypot(p.x - n.x, p.z - n.z), `${m} m`).toBeGreaterThan(2);
         }
       }
+    }
+  });
+
+  it('draws no railway at the start: its tunnel mouth stood on the road', async () => {
+    await loadRealObjects(route);
+    const real = realObjectsOf(route.def.id);
+    expect(real!.railways.length).toBeGreaterThan(0);
+    const rail = planRailways(new Site(route, field, new Props(), styleFor(route)), {} as Parameters<typeof planRailways>[1], real, []);
+    expect(rail.paths).toEqual([]);
+    expect(rail.records).toEqual([]);
+  });
+
+  it('has no made-up side road on the slope at 7 km', () => {
+    for (const j of planJunctions(route, field)) {
+      const p = route.place(j.idx * ROUTE_DS, 0), q = route.place(6790, 0);
+      expect(Math.hypot(p.x - q.x, p.z - q.z)).toBeGreaterThan(40);
     }
   });
 

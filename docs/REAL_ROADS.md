@@ -276,6 +276,10 @@ Built with `node scripts/real-track/build.mjs furka`. Same rules as Vršič, wit
   - Drops and ditches (`fixes.survey`): right 5.36-5.57 and 14.72-14.93 km, left 7.88-8.46 (from 8.36 the hill is on the left), 9.06-9.24,
     11.74-12.29, 13.30-13.48, 13.56-13.68 and 15.16-15.45 km. `noWalls` over the same stretches: a
     changed bank grows stone walls the ride never saw.
+  - Second ride (same day): the railway is out (`fixes.noRailway`). The main line dives under the road at
+    0.37 km, and its tunnel mouth stood on the asphalt; nothing is built where it ran. Right 6.99-7.32 km
+    falls to the river as surveyed (`survey`, `noWalls`). The opened slope made room for a generated side road
+    and a house that were not there on the ride: `fixes.noSpurs`, `noBuildings`.
   - `crags.clearFoot` (12.29-12.72 km and the hotel): round the outside of a bend the ground behind one
     piece of a face came out in front of the next.
   - `fixes.infields` (12.73-12.87 km, `world/infield.ts`): the car park inside the bridge's bend. The

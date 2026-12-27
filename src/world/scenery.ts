@@ -326,6 +326,7 @@ export function planJunctions(route: Route, field: TerrainField): Junction[] {
   const out: Junction[] = [];
   const water = route.def.scenery.waterLevel;
   const treeline = route.def.scenery.treeline;
+  const noSpurs = route.def.scenery.fixes?.noSpurs;
   let s = 700;
   while (s < route.length - 500) {
     const idx = Math.min(route.count - 1, Math.floor(s / ROUTE_DS));
@@ -351,7 +352,8 @@ export function planJunctions(route: Route, field: TerrainField): Junction[] {
         const clearOfRoad = field.roadDistance(far.x, far.z) > 16;
         // Never into a lake; a river is bridged, and the road ends on the far bank.
         const dry = (water === null || yFar > water + 1.5) && !field.overWater(far.x, far.z);
-        if (slope < 0.14 && clearOfRoad && dry) {
+        const kept = noSpurs?.some((q) => q.side === side && s >= q.from && s <= q.to);
+        if (slope < 0.14 && clearOfRoad && dry && !kept) {
           out.push({ idx, side, length });
           placed = true;
         }

@@ -81,6 +81,9 @@ export function planRailways(site: Site, cs: Countryside, real: RealObjects | nu
   levelBeside(paths);
   const records: number[] = [];
   for (const p of paths) reserve(site, p, records);
+  // Left out after a ride: not drawn, no bed in the ground. Its corridor stays taken, or the
+  // villages would fill it and every house after that would be another one.
+  if (site.route.def.scenery.fixes?.noRailway) return { paths: [], records: [] };
   return { paths, records };
 }
 

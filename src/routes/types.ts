@@ -123,6 +123,10 @@ export interface RoadFixes {
   flat?: (RoadSpan & { slope: number; reach: number })[];
   /** The ground beside the road as the real height grid has it: no ditch, mound or bank there that the slope does not have. */
   survey?: SurveySpan[];
+  /** No generated side road leaves the road here (metres of the lap: one can be placed from the way back down). */
+  noSpurs?: RoadSpan[];
+  /** The mapped railway is not drawn (a line that dives under the road has its portal in the open). Nothing is built where it ran. */
+  noRailway?: boolean;
   /** The patch inside a hairpin, from one leg to the other, as one smooth surface between the two (`side`: the inside). A car park there reaches the road's edge or the bridge's parapet. */
   infields?: RoadSpan[];
   /** Even ground triangles out to `reach` metres (2 m at the verge, then 4 m), not 1 m ones against 8 m ones. */
