@@ -182,6 +182,13 @@ export interface SceneryDef {
   tightVerge?: boolean;
   /** With `tightVerge`: between two legs of a hairpin the ground is never cut below its real slope (no level bench). */
   naturalBanks?: boolean;
+  /**
+   * The ground beside the road starts from the leg it lies by, never the mean of the hairpin legs nearby,
+   * and no made bank stands higher than the real hillside: no mounds beside the road (Sella Ronda).
+   */
+  legGround?: boolean;
+  /** Ski lift stations on a slope dig a level cutting out of it, so no cabin or chair runs through the ground (`SkiLifts`). */
+  liftCuttings?: boolean;
   /** A guardrail above the drops where the rules would lay stone blocks: steel, and timber from `woodFrom` metres on (Monte Grappa). */
   railOverDrops?: { woodFrom: number };
   /**

@@ -548,6 +548,22 @@ place before its fixes. To add a road: run `buildScenery` on the version that wa
 edit, and save `site.marks` under the route's id. If its towns are mapped again
 (`buildings.mjs --fetch`), take the road out or record it anew.
 
+## Sella Ronda after the first ride
+
+27 Dec 2026 (Aljaž): ground rising beside the road, longest on the right at 12.12-12.43 km, and a gondola
+at 28.95 km whose cabins went through the slope. A scan of the lap (cross-sections every 10 m, both sides, 7-62 m
+out, compared with the height grid) found 214 mounds over 1.2 m, up to 8 m, all from three rules:
+
+- the ground started from the mean height of the hairpin legs nearby, metres over the lower one;
+- the bank between two legs also rose outside the bend's mouth, toward a leg 45 m off;
+- the rock cut's bank was laid on top of a hillside that already rises by itself.
+
+`scenery.legGround` corrects all three. What is left are swells of 2-2.8 m, 30-40 m out, mostly on the flat round
+Corvara, a pond's bank at 37.5 km and the slope between two legs at 46.03 km. The houses are kept by
+`keptDraws.json`, the stone blocks along the road by `fixes.rails`; the retaining walls that held up a mound went
+with it. Lifts: `scenery.liftCuttings`, `docs/WORLD_OBJECTS.md` → "Ski lifts". Do not run `route-meta.mjs` for this
+route without need: it moves the towns by 1-2 m, and the houses with them.
+
 ## Col du Galibier from Valloire
 
 Built with `node scripts/real-track/build.mjs galibier`. Same rules as Vršič, with these choices:

@@ -22,7 +22,13 @@ export const ROUTES = {
     region: 'Dolomites',
     description: 'Four Dolomite passes round the Sella massif: Gardena, Campolongo, Pordoi and Sella, with Colfosco, Corvara and Arabba between them.',
     difficulty: 'mountain',
-    scenery: { mountainHeight: 1700, treeline: 2150, snowline: 2900, waterLevel: null, forestDensity: 0.7, rockTone: 'pale', flora: 'dolomites' },
+    scenery: { mountainHeight: 1700, treeline: 2150, snowline: 2900, waterLevel: null, forestDensity: 0.7, rockTone: 'pale', flora: 'dolomites', legGround: true, liftCuttings: true,
+      // `legGround` (Aljaž, Dec 2026) took away the mounds beside the road, and with them the drops the
+      // rules put stone blocks along: they stay where they stood on the ride ([side, from, to] in metres).
+      fixes: { rails: [
+        ...[[-1, 6218, 6266], [-1, 6268, 6286], [-1, 6950, 6994], [-1, 7016, 7018], [-1, 7330, 7354], [1, 8738, 8784], [1, 14072, 14100], [1, 16474, 16496], [1, 16642, 16662], [-1, 16752, 16760], [1, 16832, 16844], [1, 17110, 17184], [1, 17428, 17508], [1, 17738, 17784], [1, 22300, 22334], [-1, 25910, 25920], [1, 25996, 26030], [1, 26526, 26528], [1, 26530, 26548], [1, 27562, 27570], [-1, 33428, 33448], [-1, 35590, 35598], [-1, 36580, 36596], [-1, 45864, 45910], [1, 45900, 45902]].map(([side, from, to]) => ({ from, to, side, kind: 'blocks' })),
+        ...[[1, 17706, 17708], [1, 26468, 26470], [1, 26516, 26518], [1, 27548, 27550]].map(([side, from, to]) => ({ from, to, side, kind: 'none' })),
+      ] } },
     profile: 'car-eco',
     // Start on the Sella descent 0.76 km before the Plan de Gralba junction (SS242/SS243), then
     // over Gardena, Campolongo, Pordoi and Sella back to it. In Arabba the line leaves the SP244
