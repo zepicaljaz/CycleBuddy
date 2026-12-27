@@ -167,7 +167,22 @@
 .t-france { --tone: #ffe100; --ink: #1a1400; }
 .t-spain { --tone: #e5352b; --ink: #fff; }
 .t-champ { --tone: #fff; --ink: #101820; }
+.cw-hint { font-size: 17px; margin: 6px 0 10px; }
+.cw-turn { scroll-margin-top: 14px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 16px; }
+.cw-turn > :last-child { justify-self: end; }
+.cw-turn h3 { margin: 0; }
 .cw-races td { padding-block: 9px; }
+.cw-race { cursor: pointer; scroll-margin-top: 12px; }
+.cw-race:hover { background: rgba(255, 255, 255, 0.05); }
+.cw-race.open { background: rgba(255, 127, 42, 0.14); }
+.cw-arrow { width: 20px; height: 20px; vertical-align: middle; color: var(--muted); }
+.cw-race:hover .cw-arrow { color: var(--text); }
+.cw-race.open .cw-arrow { transform: rotate(180deg); color: var(--accent); }
+.cw-table .cw-fold > td { height: auto; padding: 18px 16px 24px; overflow: visible; white-space: normal; background: rgba(255, 255, 255, 0.03); }
+.cw-fold > td > * + section, .cw-fold > td > * + .btn { margin-top: 20px; }
+.cw-fold small { display: inline; }
+.cw .cw-favs { margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 8px 26px; font-size: 17px; }
+.cw-favs span { display: inline-flex; align-items: center; gap: 8px; }
 .cw-races .cw-profile { width: 130px; height: 32px; }
 .cw-races input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; vertical-align: middle; }
 .cw-races small { display: block; font-size: 14.5px; color: var(--muted); font-weight: 400; }
@@ -211,6 +226,11 @@
   .cw-chosen dl { margin: 6px 0; font-size: 15px; }
   .cw-chosen :is(.btn, .btn + p, .cw-nation) { grid-column: 1 / -1; }
   .cw-hide { display: none; }
+  /* Kept at no width, so an open race still spans the whole list. */
+  .cw-races > colgroup > .cw-hide { display: table-column; width: 0 !important; }
+  .cw-races > * > .cw-race > .cw-hide, .cw-races > thead > tr > .cw-hide { display: table-cell; padding: 0; font-size: 0; }
+  .cw-races > * > .cw-race > .cw-hide > * { display: none; }
+  .cw-table .cw-fold > td { padding: 14px 8px 20px; }
   .cw-table .cw-name { font-size: 15px; white-space: normal; }
   .cw-table :is(th, td) { padding-inline: 5px; }
   .cw-teams col:first-child, .cw-table :is(.cw-c1, .cw-c2) { width: 46px !important; }

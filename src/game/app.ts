@@ -1039,11 +1039,6 @@ export class App {
         this.render();
         return;
       }
-      if (this.career.tab === 'race') {
-        this.career.tab = 'calendar';
-        this.render();
-        return;
-      }
       this.career.tab = 'hub';
       this.render();
       return;
@@ -3597,6 +3592,22 @@ export class App {
     (same instanceof HTMLTableRowElement ? same.querySelector<HTMLElement>('button') : same)?.focus({ preventScroll: true });
   }
 
+  /**
+   * Opens a race in the calendar's list, or closes the open one. From its row it opens where it is. From the
+   * year above (`year`), the Season page (`hub`) or the button under its stages (`end`) the list moves to it.
+   */
+  private openCareerRace(id: string, from: string | undefined): void {
+    const race = raceById(id);
+    if (!race) return;
+    const close = this.career.browseRace === id && from !== 'year' && from !== 'hub';
+    this.career.browseRace = close ? null : id;
+    this.career.proRide = !!this.career.state?.entered.includes(id);
+    this.career.tab = 'calendar';
+    if (from === 'year' || from === 'hub') this.career.calendarMonth = race.month;
+    this.renderCareer();
+    if (from) this.panel.querySelector(`.cw-race[data-race="${id}"]`)?.scrollIntoView({ block: from === 'end' ? 'center' : 'start' });
+  }
+
   private bindCareer(): void {
     if (!careerRoadsReady()) {
       void ensureCareerRoads()
@@ -3654,6 +3665,7 @@ export class App {
       if (target.dataset.career === 'enter' && target.dataset.race) {
         const note = this.career.setEnter(target.dataset.race, target.checked);
         if (note) toast(note, 'info', 4600);
+        if (this.career.browseRace === target.dataset.race) this.career.proRide = target.checked;
         this.renderCareer();
       }
       if (target.dataset.career === 'pro-ride') {
@@ -3681,6 +3693,7 @@ export class App {
       if (act === 'tab' && button.dataset.tab) {
         this.career.browseTeam = null;
         this.career.transferTeam = null;
+        this.career.browseRace = null;
         this.career.tab = button.dataset.tab as typeof this.career.tab;
         this.render();
       } else if (act === 'browse') {
@@ -3696,10 +3709,7 @@ export class App {
         this.career.transferTeam = button.dataset.team;
         this.renderCareer();
       } else if (act === 'race' && button.dataset.race) {
-        this.career.browseRace = button.dataset.race;
-        this.career.proRide = !!this.career.state?.entered.includes(button.dataset.race);
-        this.career.tab = 'race';
-        this.render();
+        this.openCareerRace(button.dataset.race, button.dataset.from);
       } else if (act === 'ride-pro' && this.career.browseRace) {
         const id = this.career.browseRace;
         const note = this.career.setEnter(id, true);
@@ -3755,7 +3765,9 @@ export class App {
         URL.revokeObjectURL(url);
       } else if (act === 'month') {
         this.career.calendarMonth = Number(button.dataset.month) || null;
+        this.career.browseRace = null;
         this.renderCareer();
+        if (button.dataset.from) this.panel.querySelector('.cw-turn')?.scrollIntoView({ block: 'start' });
       } else if (act === 'reset') {
         if (confirm('Delete this career and start again?')) {
           this.career.reset();

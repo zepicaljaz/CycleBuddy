@@ -13,7 +13,7 @@ import type { Climb, Route } from '../routes/route';
 import type { RiderColors } from '../world/riders';
 
 const KEY = 'cyclebuddy-career';
-export type CareerTab = 'pick' | 'hub' | 'calendar' | 'rankings' | 'record' | 'team' | 'teams' | 'race' | 'brief' | 'transfer';
+export type CareerTab = 'pick' | 'hub' | 'calendar' | 'rankings' | 'record' | 'team' | 'teams' | 'brief' | 'transfer';
 export type CrowdLevel = 'quiet' | 'normal' | 'busy' | 'grand';
 
 export interface RaceClassifications {
@@ -549,7 +549,7 @@ export class Career {
       sprint: [],
       kom: [],
       stageWinners: [],
-      squad: squadFor(this.state.teamId, race, startMateCount(race)).map((rider) => rider.id),
+      squad: squadFor(this.state.teamId, race, startMateCount(race), this.state.year).map((rider) => rider.id),
     };
     this.tab = 'brief';
     this.save();
@@ -596,7 +596,7 @@ export class Career {
       ? fieldFromList(active.startList ?? [], team.id)
       : race.level === 'champ'
         ? champField(race, state.nation)
-        : aiField(race, team.id, true, active.squad);
+        : aiField(race, team.id, true, active.squad, state.year);
     if (race.stages.length > 1 && !recall) {
       active.startList = slots.map((slot) => slot.rider.id);
       this.save();
@@ -1023,7 +1023,7 @@ export function teammatesFor(state: CareerState): { id: string; name: string; ro
   const chosen = state.active?.squad;
   const riders = chosen?.length
     ? chosen.map((id) => riderById(id)).filter((rider): rider is NonNullable<typeof rider> => !!rider)
-    : squadFor(state.teamId, race, startMateCount(race));
+    : squadFor(state.teamId, race, startMateCount(race), state.year);
   return riders.map((rider) => ({ id: rider.id, name: riderName(rider), role: rider.role }));
 }
 
@@ -1033,7 +1033,7 @@ export function pickSquad(state: CareerState, riderId: string): string {
   const race = active ? raceById(active.raceId) : undefined;
   if (!active || !race || active.stageIndex > 0) return '';
   const need = startMateCount(race);
-  const squad = active.squad ?? squadFor(state.teamId, race, need).map((rider) => rider.id);
+  const squad = active.squad ?? squadFor(state.teamId, race, need, state.year).map((rider) => rider.id);
   if (squad.includes(riderId)) {
     active.squad = squad.filter((id) => id !== riderId);
     return '';

@@ -1,11 +1,9 @@
-import { punchScore } from '../ai/road';
-import { punchyStage, segmentFinish, segmentKind, type RaceDef } from './calendar';
+import type { RaceDef } from './calendar';
+import { favoursPunch, inOrder, rate, startSize, suited, teamPlan } from './programme';
 import { riderById, ridersOf, RIDERS, type Rider } from './roster';
 import { TEAMS } from './teams';
-import type { RaceProfile } from './types';
 
-/** Riders a team sends. All 22 teams start every race. */
-const startSize = (race: RaceDef): number => (race.level === 'world' ? 8 : 7);
+export { favoursPunch, rate };
 
 /** How many teammates ride with the player. The start list is this many, plus the player. */
 export function startMateCount(race: RaceDef): number {
@@ -13,60 +11,17 @@ export function startMateCount(race: RaceDef): number {
   return startSize(race) - 1;
 }
 
-/** Riders a team can start in this race: its second squad in a Pro race, else everyone the road suits. */
-export function eligibleMates(teamId: string, race: RaceDef): Rider[] {
-  return ridersOf(teamId).filter((rider) => (race.level === 'pro' ? rider.proRaces : !benched(rider, race)));
+/**
+ * Riders a team can start in this race, the best for it first. With a year: the ones its season plan
+ * leaves free (`programme.ts`). Without one, as in the Pro race outside Career: everyone the road suits.
+ */
+export function eligibleMates(teamId: string, race: RaceDef, year?: number): Rider[] {
+  if (race.level === 'champ') return [];
+  return year === undefined ? inOrder(suited(teamId, race), race) : teamPlan(teamId, year).pool.get(race.id) ?? [];
 }
 
-/** From this hills rating a leader for the big tours is a favourite in the classics too, and rides them. */
-const CLASSICS_WINNER = 88;
-
-function benched(rider: Rider, race: RaceDef): boolean {
-  if (race.level === 'champ') return false;
-  if (rider.program === 'gc' && rider.attrs.mountain >= 89) {
-    if (race.profile === 'sprint') return true;
-    if (race.profile === 'classic' && rider.attrs.hills < CLASSICS_WINNER) return true;
-  }
-  if (rider.program === 'sprint' && rider.attrs.mountain < 76 && race.profile === 'gc' && !race.stages.some((stage) => segmentFinish(stage) === 'sprint' && segmentKind(stage) === 'road')) return true;
-  return false;
-}
-
-/** A hilly or classic race whose road is the short walls. */
-export function favoursPunch(race: RaceDef): boolean {
-  return (race.profile === 'hilly' || race.profile === 'classic')
-    && race.stages.some((stage) => segmentKind(stage) === 'road' && punchyStage(stage));
-}
-
-export function rate(rider: Rider, profile: RaceProfile, punchy = false): number {
-  const a = rider.attrs;
-  if (punchy && (profile === 'hilly' || profile === 'classic')) return a.hills * 1.45 + a.sprint * 1.2 + a.flat * 0.4;
-  if (profile === 'gc') return a.mountain * 2 + a.medium + a.tt * 0.45 + a.endurance * 0.25;
-  if (profile === 'sprint') return a.sprint * 2 + a.flat * 0.8;
-  if (profile === 'classic') return a.hills * 1.5 + a.sprint * 0.7 + a.flat * 0.45;
-  if (profile === 'tt') return a.tt * 2 + a.flat * 0.4;
-  return a.hills * 1.35 + a.medium + a.sprint * 0.25;
-}
-
-export function squadFor(teamId: string, race: RaceDef, count: number): Rider[] {
-  const pool = eligibleMates(teamId, race);
-  const picked: Rider[] = [];
-  const wantsSprint = race.stages.some((stage) => segmentFinish(stage) === 'sprint' && segmentKind(stage) === 'road');
-  if (wantsSprint) {
-    const sprinter = [...pool].sort((a, b) => b.attrs.sprint - a.attrs.sprint)[0];
-    if (sprinter) picked.push(sprinter);
-  }
-  const wantsPunch = race.profile === 'gc' && race.stages.some((stage) => segmentKind(stage) === 'road' && punchyStage(stage));
-  if (wantsPunch) {
-    const puncher = [...pool].sort((a, b) => punchScore(b.attrs) - punchScore(a.attrs))[0];
-    if (puncher && !picked.includes(puncher)) picked.push(puncher);
-  }
-  const punch = favoursPunch(race);
-  const ranked = [...pool].sort((a, b) => rate(b, race.profile, punch) - rate(a, race.profile, punch));
-  for (const rider of ranked) {
-    if (picked.length >= count) break;
-    if (!picked.includes(rider)) picked.push(rider);
-  }
-  return picked.slice(0, count);
+export function squadFor(teamId: string, race: RaceDef, count: number, year?: number): Rider[] {
+  return eligibleMates(teamId, race, year).slice(0, count);
 }
 
 export interface Slot {
@@ -75,13 +30,13 @@ export interface Slot {
 }
 
 /** Riders on the start line, not including the human. `chosen` replaces the player's automatic squad. */
-export function aiField(race: RaceDef, playerTeamId: string | null, playerEntered: boolean, chosen?: string[]): Slot[] {
+export function aiField(race: RaceDef, playerTeamId: string | null, playerEntered: boolean, chosen?: string[], year?: number): Slot[] {
   if (race.level === 'champ') return [];
   const per = startSize(race);
   const slots: Slot[] = [];
   for (const team of TEAMS) {
     const mine = team.id === playerTeamId && playerEntered;
-    const riders = mine ? playerSquad(team.id, race, per - 1, chosen) : squadFor(team.id, race, per);
+    const riders = mine ? playerSquad(team.id, race, per - 1, chosen, year) : squadFor(team.id, race, per, year);
     for (const rider of riders) slots.push({ rider, teammate: mine });
   }
   return slots;
@@ -98,11 +53,11 @@ export function fieldFromList(ids: string[], playerTeamId: string): Slot[] {
   return slots;
 }
 
-function playerSquad(teamId: string, race: RaceDef, count: number, chosen?: string[]): Rider[] {
+function playerSquad(teamId: string, race: RaceDef, count: number, chosen?: string[], year?: number): Rider[] {
   const known = new Map(ridersOf(teamId).map((rider) => [rider.id, rider]));
   const picked = (chosen ?? []).map((id) => known.get(id)).filter((rider): rider is Rider => !!rider);
-  if (!picked.length) return squadFor(teamId, race, count);
-  const fill = squadFor(teamId, race, count + picked.length).filter((rider) => !picked.includes(rider));
+  if (!picked.length) return squadFor(teamId, race, count, year);
+  const fill = squadFor(teamId, race, count + picked.length, year).filter((rider) => !picked.includes(rider));
   return [...picked, ...fill].slice(0, count);
 }
 

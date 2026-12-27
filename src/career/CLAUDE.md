@@ -7,6 +7,7 @@ World Tour only since 2026-12-27: 22 teams with their 2027 riders. The season: c
 - `types.ts`: `CareerState` (saved, `version: 1`), race levels (`world`, `pro`, championships) and profiles.
 - `calendar.ts`: `RACES` (every race and its stages), stage km, terrain bands, `stageWindow`, `punchyStage`, race days and clashes. `stageRoute(world)` builds a stage's road (a real loop or a generated world); `ensureCareerRoads()` fetches the real loops the calendar rides, `careerRoadsReady()` says they are in.
 - `teams.ts`: the 22 teams and `TEAM_LEVELS` (points that open them: 0, 800, 1800, 3000). `roster.ts`: `RIDERS`, read from `data/career/riders-2027.json` (built by `scripts/career/build-roster.mjs` from the names and facts beside it: edit those, never the result), team averages of the three best (`teamSkill`) and stars. `proRaces` marks a team's bottom twelve.
+- `programme.ts`: the season plan of every team, seeded by the year: who rests, who starts, never two races on one day. Pass the year to `aiField`, `squadFor` and `eligibleMates` in Career; without it (Pro race, `raceMeasure.ts`) every team sends its best.
 - `squad.ts`: who starts a race: all 22 teams (eight riders, seven of the bottom twelve in a Pro race), `aiField`, `champField`, the player's teammates. A leader for the big tours (mountain 89 and up) sits out the sprint races, and the classics too unless his hills rating is 88 or more: Pogacnik rides them (the owner's wish, 2026-12-27).
 - `simulate.ts`: races the player does not ride, scored from ratings (seeded by year + race id).
 - `classify.ts`: points tables (`FINISH_POINTS`, `cybPoints`; a Pro race pays 0.45). One points total, no second ranking.
@@ -21,7 +22,7 @@ World Tour only since 2026-12-27: 22 teams with their 2027 riders. The season: c
   - `teamKit` gives a drawn team's riders `kit: <team id>`. `coat` in `jerseys.ts` (champion's, national, youth) removes it, `wearLead` puts a leader's jersey in its place, and `same` compares it.
   - The real teams behind the kits in `kitArtMore.ts`: North Fuel, Gold Hour and Credit Rouge follow from `KITS` in `src/ai/climbers.ts` (same first colours); the other four were picked by country and theme.
   - The player's own jerseys for the other modes are drawn with the same pens (`src/game/playerKitArt.ts`, `playerKitArtMore.ts`, `playerKitArtCraft.ts`, `playerKitArtClub.ts`): a change to a helper in `kitArt.ts`, `kitArtMore.ts` or `kitPen.ts` changes both sets, so bake both.
-- `panel.ts`: the Career screens as HTML strings (`careerHtml`, `seasonUpdateHtml`); `calendarView.ts` the calendar and a race's page; `career.css` their styles (`cw-` classes; the brief and the record are in `src/styles.css`).
+- `panel.ts`: the Career screens as HTML strings (`careerHtml`, `seasonUpdateHtml`); `calendarView.ts` the calendar, where a race opens in the list; `career.css` their styles (`cw-` classes; the brief and the record are in `src/styles.css`).
 - `lists.ts`: what the lists share. `kitFigure(team)` draws a team's jersey, `kitMini(teamId)` the small one beside a name; `riderTable` and `teamTable` have fixed columns, so nothing moves with what a row holds. The results screen after a race (`showResults` in `game/app.ts`) uses the small jerseys too. `flags.ts`: flags as SVG, never emoji.
 - `kitPictures.ts`: `teamPicture(teamId)`, the baked front view of a drawn kit (`src/assets/kits/figures/`), for these screens and the site's `/career` page.
 - `teamOrders.ts`: the three team orders and what the teammates do. The race brief and the site's `/career` page both show them.
@@ -57,6 +58,7 @@ Change points or the marks that open teams: edit `classify.ts` or `TEAM_LEVELS` 
   Its `career stage roads` test fails when a stage rides a retired world, or a road Free ride does not list under the same name, or two Free ride roads share a name.
 - `npx vitest run src/career/champions.test.ts`: champions' jerseys in a race, the October handover, saved titles.
 - `npx vitest run src/career/progress.test.ts`: points meter, payouts, season marks, transfer window, standings, wins, totals.
+- `npx vitest run src/career/programme.test.ts`: start lists full, varied and without clashes; Pogacnik in the France Tour.
 - `npx vitest run src/career/transfers.test.ts`: which teams are open, changing team, the next season, saves from before World Tour only.
 - `npx vitest run src/screens.test.ts`: every Career tab renders without "undefined", "NaN" or an empty screen.
 

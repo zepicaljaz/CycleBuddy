@@ -40,7 +40,7 @@ export function quality(rider: Rider, finish: string, kind: string, punchy = fal
 /** Result of a race the human did not ride. The player's team may still start. */
 export function simulateRace(race: RaceDef, year: number, nation: string): SimRace {
   const rng = mulberry32(hashString(`${year}:${race.id}`));
-  const slots = race.level === 'champ' ? champField(race, nation) : aiField(race, null, false);
+  const slots = race.level === 'champ' ? champField(race, nation) : aiField(race, null, false, undefined, year);
   const byId = new Map(slots.map((slot) => [slot.rider.id, slot.rider]));
   const fatigue = new Map<string, number>();
   const gc = new Map<string, SimRow>();

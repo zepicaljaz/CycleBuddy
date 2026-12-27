@@ -2,7 +2,7 @@
  * Every Career screen as an HTML string. The lists and jerseys are in lists.ts, the calendar and the
  * page of one race in calendarView.ts, the styles in career.css (classes that start with `cw-`).
  */
-import { calendarHtml, clock, placeWord, raceHtml, raceKind, rowTone, stageProfile } from './calendarView';
+import { calendarHtml, clock, placeWord, raceKind, rowTone, stageProfile } from './calendarView';
 import { formatDate, raceDays, RACES, stageWindow, terrainBand, terrainLabel, type RaceDef } from './calendar';
 import { NATIONS, nationName } from './flags';
 import { chosenTeam, cols, esc, kitFigure, kitMini, opensAt, riderTable, stars, teamIdByName, teamLeads, teamTable, teamTitles, teamWall, titles } from './lists';
@@ -20,8 +20,7 @@ const LINKS: [CareerTab, string][] = [['calendar', 'Calendar'], ['rankings', 'St
 
 /** The Career pages, along the top of every one of them. */
 function links(career: Career): string {
-  const here = career.tab === 'race' ? 'calendar' : career.tab;
-  const link = ([tab, text]: [CareerTab, string]) => `<button type="button" class="cw-link" data-career="tab" data-tab="${tab}" ${tab === here ? 'aria-current="page"' : ''}>${text}</button>`;
+  const link = ([tab, text]: [CareerTab, string]) => `<button type="button" class="cw-link" data-career="tab" data-tab="${tab}" ${tab === career.tab ? 'aria-current="page"' : ''}>${text}</button>`;
   return `<nav class="cw-links" aria-label="Career pages">${career.tab === 'hub' ? '' : link(['hub', 'Season'])}${LINKS.map(link).join('')}</nav>`;
 }
 
@@ -31,11 +30,10 @@ export function careerHtml(career: Career, playerName = 'You'): string {
   if (career.tab === 'brief') return page('Next race', briefHtml(career, playerName));
   if (career.tab === 'record') return page('Record', recordHtml(career));
   const body = career.tab === 'calendar' ? calendarHtml(career)
-    : career.tab === 'race' ? raceHtml(career)
-      : career.tab === 'rankings' ? standingsHtml(career, playerName)
-        : career.tab === 'team' ? teamHtml(career)
-          : career.tab === 'teams' ? teamsHtml(career)
-            : transferHtml(career);
+    : career.tab === 'rankings' ? standingsHtml(career, playerName)
+      : career.tab === 'team' ? teamHtml(career)
+        : career.tab === 'teams' ? teamsHtml(career)
+          : transferHtml(career);
   return `<div class="career cw"><div class="cw-in">${links(career)}${body}</div></div>`;
 }
 
@@ -121,7 +119,7 @@ function hubNext(career: Career): string {
 function hubPro(state: CareerState): string {
   const race = proRaceBefore(state);
   if (!race) return '';
-  return `<section><p class="cw-label pro">Pro race before that</p><h4>${esc(race.name)}, ${formatDate(race.month, race.day)}</h4><div class="cw-go"><p>Your second squad rides it. You can join them.</p><button class="btn" type="button" data-career="race" data-race="${race.id}">Look at the race</button></div></section>`;
+  return `<section><p class="cw-label pro">Pro race before that</p><h4>${esc(race.name)}, ${formatDate(race.month, race.day)}</h4><div class="cw-go"><p>Your second squad rides it. You can join them.</p><button class="btn" type="button" data-career="race" data-race="${race.id}" data-from="hub">Look at the race</button></div></section>`;
 }
 
 /** "Win the race 420, a stage 45, 10th place 55 points". */
@@ -382,7 +380,7 @@ function briefHtml(career: Career, playerName = 'You'): string {
   const need = startMateCount(race);
   const chosen = new Set(active.squad ?? teammatesFor(state).map((rider) => rider.id));
   const picking = active.stageIndex === 0 && need > 0;
-  const pool = picking ? eligibleMates(state.teamId, race) : [];
+  const pool = picking ? eligibleMates(state.teamId, race, state.year) : [];
   const mateRow = (rider: (typeof pool)[number]) => {
     const { flat, mountain, sprint } = rider.attrs;
     const top = Math.max(flat, mountain, sprint);
@@ -394,7 +392,7 @@ function briefHtml(career: Career, playerName = 'You'): string {
   const mates = picking
     ? [pool.slice(0, half), pool.slice(half)].filter((col) => col.length).map((col) => `<div class="mate-col">${mateHead}${col.map(mateRow).join('')}</div>`).join('')
     : squadStanding(state, active, playerName);
-  const stars = aiField(race, state.teamId, true, active.squad)
+  const stars = aiField(race, state.teamId, true, active.squad, state.year)
     .sort((a, b) => rate(b.rider, race.profile, favoursPunch(race)) - rate(a.rider, race.profile, favoursPunch(race)))
     .slice(0, 8)
     .map((slot) => `<li><b>${kitMini(slot.rider.teamId)}${esc(riderName(slot.rider))}</b><span>${esc(teamById(slot.rider.teamId)?.name ?? slot.rider.country)}</span></li>`)

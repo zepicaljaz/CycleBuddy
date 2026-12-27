@@ -213,22 +213,29 @@ describe('career screens render', () => {
     expect(html).toContain('data-key="tt" aria-pressed="true"');
   });
 
-  it('every race has a page, with a choice for a Pro race and its result once it is held', () => {
+  it('every race opens in the calendar with its stages, a choice for a Pro race and its result once it is held', () => {
     const career = new Career();
     career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
-    career.tab = 'race';
+    career.tab = 'calendar';
     for (const race of RACES) {
+      career.calendarMonth = race.month;
       career.browseRace = race.id;
       const html = careerHtml(career, 'Test Rider');
       expectClean(html, `career race ${race.id}`);
+      expect((html.match(new RegExp(`data-stage="${race.id}:`, 'g')) ?? []).length, race.id).toBe(race.stages.length);
+      expect((html.match(/aria-expanded="true"/g) ?? []).length, race.id).toBe(1);
       expect(html.includes('data-career="pro-ride"'), race.id).toBe(race.level === 'pro');
+      expect(html.includes('Favourites'), race.id).toBe(race.level !== 'pro');
     }
     career.skipNext();
-    career.tab = 'race';
+    career.tab = 'calendar';
+    career.calendarMonth = 1;
     career.browseRace = 'opening-classic';
     const html = careerHtml(career, 'Test Rider');
     expectClean(html, 'career race, held');
     expect(html).toContain(' won.');
+    career.browseRace = null;
+    expect(careerHtml(career, 'Test Rider')).not.toContain('stage-profile');
   });
 
   it('the season page mid-season: next race, points meter, season strip, a stage race in progress', () => {

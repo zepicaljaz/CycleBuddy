@@ -1,10 +1,10 @@
-/** The calendar of the year, and the page of one race (career/panel.ts puts them in the Career window). */
+/** The calendar of the year, with a race's stages opening in the list (career/panel.ts puts it in the Career window). */
 import { MONTHS, raceDays, raceMonths, RACES, raceSpan, sharesDay, stageCourse, stageWindow, terrainBadge, terrainBand, terrainLabel, type RaceDef, type RaceStage } from './calendar';
 import { cols, esc, flag, kitMini, ratingCell } from './lists';
 import { nextRace, racePayout } from './progress';
 import { riderName, type Rider } from './roster';
 import type { Career } from './season';
-import { aiField, eligibleMates, favoursPunch, rate, squadFor } from './squad';
+import { aiField, champField, favoursPunch, rate, squadFor } from './squad';
 import { teamById, teamCode } from './teams';
 import type { CareerState, RaceProfile } from './types';
 
@@ -71,9 +71,13 @@ function bar(race: RaceDef, month: number, state: CareerState): string {
   const label = [race.name, race.name.split(' ').slice(0, -1).join(' '), race.name.split(' ')[0]].find((text) => text && (fits || need(text) <= gap)) ?? '';
   const mine = state.active?.raceId === race.id || state.entered.includes(race.id) || placeIn(state, race) !== null;
   const text = `${race.name}, ${raceSpan(race, state.year)}`;
-  return `<button type="button" class="cw-ev ${pro ? 'p' : 'w'} t-${TONE[race.id] ?? race.level} ${fits ? '' : 'short'} ${mine ? '' : 'skip'}" style="left:${((first - 1) / 31) * 100}%;width:calc(${(days.length / 31) * 100}% - 2px)" data-career="month" data-month="${month}" title="${esc(text)}" aria-label="${esc(text)}">${label ? `<span>${esc(label)}</span>` : ''}</button>`;
+  return `<button type="button" class="cw-ev ${pro ? 'p' : 'w'} t-${TONE[race.id] ?? race.level} ${fits ? '' : 'short'} ${mine ? '' : 'skip'}" style="left:${((first - 1) / 31) * 100}%;width:calc(${(days.length / 31) * 100}% - 2px)" data-career="race" data-race="${race.id}" data-from="year" title="${esc(text)}" aria-label="${esc(text)}">${label ? `<span>${esc(label)}</span>` : ''}</button>`;
 }
 
+/** The arrow of a race that opens in the list. */
+const ARROW = '<svg class="cw-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5.5 8 10.5 13 5.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+
+/** The year, and the races of one month under it. A race opens in the list, with the side profile of every stage. */
 export function calendarHtml(career: Career): string {
   const state = career.state!;
   const months = raceMonths(state.year);
@@ -89,12 +93,16 @@ export function calendarHtml(career: Career): string {
         : `<input type="checkbox" data-career="enter" data-race="${race.id}" aria-label="Ride ${esc(race.name)}" ${state.entered.includes(race.id) ? 'checked' : ''}>`;
     const clash = done || active ? undefined : RACES.find((other) => other !== race && !state.done.includes(other.id) && sharesDay(race, other, state.year));
     const winner = done ? state.races.find((item) => item.raceId === race.id && item.year === state.year)?.winnerName : '';
-    return `<tr><td>${box}</td><td><button type="button" class="cw-name" data-career="race" data-race="${race.id}">${esc(race.name)}</button><small><span class="cw-kind ${race.level}">${raceKind(race)}</span>, ${raceSpan(race, state.year)}</small>${clash ? `<small class="cw-warn">Same days as ${esc(clash.name)}. You can ride one of them.</small>` : ''}${winner ? `<small>Won by ${esc(winner)}</small>` : ''}</td><td class="cw-hide">${TERRAIN[race.profile]}</td><td class="cw-hide">${stageProfile(hardest(race), 60)}</td><td class="r">${race.stages.length}</td><td class="r">${racePayout(race).win}</td></tr>`;
+    const open = career.browseRace === race.id;
+    return `<tr class="cw-race ${open ? 'open' : ''}" data-career="race" data-race="${race.id}"><td>${box}</td><td><button type="button" class="cw-name" aria-expanded="${open}">${esc(race.name)}</button><small><span class="cw-kind ${race.level}">${raceKind(race)}</span>, ${raceSpan(race, state.year)}</small>${clash ? `<small class="cw-warn">Same days as ${esc(clash.name)}. You can ride one of them.</small>` : ''}${winner ? `<small>Won by ${esc(winner)}</small>` : ''}</td><td class="cw-hide">${TERRAIN[race.profile]}</td><td class="cw-hide">${stageProfile(hardest(race), 60)}</td><td class="r">${race.stages.length}</td><td class="r">${racePayout(race).win}</td><td class="r">${ARROW}</td></tr>${open ? `<tr class="cw-fold"><td colspan="7">${raceBody(career, race)}</td></tr>` : ''}`;
   }).join('');
+  const at = months.indexOf(month);
+  const turn = (to: number | undefined, side: string) => (to ? `<button type="button" class="cw-link" data-career="month" data-month="${to}">${side === 'back' ? `← ${MONTHS[to]}` : `${MONTHS[to]} →`}</button>` : '<span></span>');
   return `<h3>Calendar ${state.year}</h3>
+    <p class="cw-hint">Click a race to see the side profile of every stage. Tick the ones you want to ride in the list below the year.</p>
     <p class="cw-key"><span><i class="cw-dot done"></i>World Tour</span><span><i class="cw-dot pro done"></i>Pro race</span><span><i class="cw-dot"></i>Outline: you skip it</span></p>
-    <div class="cw-year">${months.map((at) => `<div class="cw-mrow ${at === month ? 'on' : ''}"><button type="button" data-career="month" data-month="${at}" aria-label="${MONTHS[at]}">${MONTHS[at].slice(0, 3)}</button><div class="cw-lane">${inMonth(at).map((race) => bar(race, at, state)).join('')}</div></div>`).join('')}</div>
-    <section class="cw-sect"><h4>${MONTHS[month]}</h4><table class="cw-table cw-races">${cols([[58], [0], [110, 'cw-hide'], [160, 'cw-hide'], [70], [60]])}<thead><tr><th>Ride</th><th>Race</th><th class="cw-hide">Terrain</th><th class="cw-hide">Hardest day</th><th class="r">Stages</th><th class="r">Win</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+    <div class="cw-year">${months.map((at) => `<div class="cw-mrow ${at === month ? 'on' : ''}"><button type="button" data-career="month" data-month="${at}" data-from="year" aria-label="${MONTHS[at]}">${MONTHS[at].slice(0, 3)}</button><div class="cw-lane">${inMonth(at).map((race) => bar(race, at, state)).join('')}</div></div>`).join('')}</div>
+    <section class="cw-sect"><div class="cw-turn">${turn(months[at - 1], 'back')}<h3>${MONTHS[month]} ${state.year}</h3>${turn(months[at + 1], 'on')}</div><table class="cw-table cw-races">${cols([[58], [0], [110, 'cw-hide'], [160, 'cw-hide'], [70], [60], [44]])}<thead><tr><th>Ride</th><th>Race</th><th class="cw-hide">Terrain</th><th class="cw-hide">Hardest day</th><th class="r">Stages</th><th class="r">Win</th><th></th></tr></thead><tbody>${rows}</tbody></table></section>`;
 }
 
 function stageNote(kind: string, finish: string, climbs: { name: string }[], summitFinish: boolean): string {
@@ -162,7 +170,7 @@ function resultHtml(race: RaceDef, state: CareerState): string {
     place ? `You were ${placeWord(place)}.` : '',
     mate ? `Your team's best was ${esc(mate.name)}, ${placeWord(best + 1)}.` : '',
   ].filter(Boolean).join(' ');
-  return `<section class="cw-sect"><h4>Result</h4><p>${lines}</p><div class="cw-results">${resultTable(race.stages.length === 1 ? 'Finish' : 'Time', saved.time ?? [], 'time', state.teamId)}${race.stages.length === 1 ? '' : `${resultTable('Sprint', saved.sprint ?? [], 'pts', state.teamId)}${resultTable('Mountains', saved.mountains ?? [], 'pts', state.teamId)}`}</div></section>`;
+  return `<section><h4>Result</h4><p>${lines}</p><div class="cw-results">${resultTable(race.stages.length === 1 ? 'Finish' : 'Time', saved.time ?? [], 'time', state.teamId)}${race.stages.length === 1 ? '' : `${resultTable('Sprint', saved.sprint ?? [], 'pts', state.teamId)}${resultTable('Mountains', saved.mountains ?? [], 'pts', state.teamId)}`}</div></section>`;
 }
 
 function squadList(title: string, riders: Rider[], withTeam: boolean): string {
@@ -170,22 +178,31 @@ function squadList(title: string, riders: Rider[], withTeam: boolean): string {
   return `<section><h4>${title}</h4><table class="cw-table">${cols([[0], [88], [150, 'cw-hide'], [58, 'cw-n2'], [58, 'cw-n2'], [62, 'cw-n3']])}<thead><tr><th>Rider</th><th>Country</th><th class="cw-hide">${withTeam ? 'Team' : 'Role'}</th><th class="r">Hills</th><th class="r">Flat</th><th class="r">Sprint</th></tr></thead><tbody>${rows}</tbody></table></section>`;
 }
 
-/** One race: its road, and its result once it is held. A Pro race also asks whether you ride it. */
-export function raceHtml(career: Career): string {
-  const state = career.state!;
-  const race = RACES.find((item) => item.id === career.browseRace);
-  if (!race) return '<p>That race is missing.</p>';
-  const pro = race.level === 'pro';
-  const done = state.done.includes(race.id);
-  const active = state.active?.raceId === race.id;
-  const pay = racePayout(race);
-  const oneDay = race.stages.length === 1;
-  const window = stageWindow(race.stages[0]);
-  const facts = oneDay ? `${window.km.toFixed(1)} km, ${Math.round(window.ascent)} m of climbing` : `${race.stages.length} stages`;
-  const head = `<p class="cw-label ${pro ? 'pro' : ''}">${raceKind(race)}</p><h3 class="cw-huge">${esc(race.name)}</h3><p class="cw-when">${raceSpan(race, state.year)}. ${facts}</p>${stageProfile(oneDay ? race.stages[0] : hardest(race))}`;
-  const stages = `<section class="cw-sect"><h4>${oneDay ? 'The road' : 'Stages'}</h4>${stageList(race, state.year)}</section>`;
-  if (!pro || done || active) return `${head}${done ? resultHtml(race, state) : ''}${stages}`;
+/** The best riders on the start line for this road, before the race. */
+function favourites(race: RaceDef, state: CareerState): Rider[] {
+  const punch = favoursPunch(race);
+  const slots = race.level === 'champ' ? champField(race, state.nation) : aiField(race, null, false, undefined, state.year);
+  return slots.map((slot) => slot.rider).sort((a, b) => rate(b, race.profile, punch) - rate(a, race.profile, punch));
+}
 
+/** An open race in the list: its result or who starts, then every stage. A Pro race also asks whether you ride it. */
+function raceBody(career: Career, race: RaceDef): string {
+  const state = career.state!;
+  const done = state.done.includes(race.id);
+  const stages = `<section><h4>${race.stages.length === 1 ? 'The road' : 'Stages'}</h4>${stageList(race, state.year)}</section>`;
+  const close = race.stages.length > 2 ? `<button type="button" class="btn" data-career="race" data-race="${race.id}" data-from="end">Close ${esc(race.name)}</button>` : '';
+  if (done) return `${resultHtml(race, state)}${stages}${close}`;
+  if (race.level !== 'pro' || state.active?.raceId === race.id) {
+    const best = favourites(race, state).slice(0, 6).map((rider) => `<span>${kitMini(rider.teamId)}${esc(riderName(rider))}</span>`).join('');
+    return `<section><h4>Favourites</h4><p class="cw-favs">${best}</p></section>${stages}${close}`;
+  }
+  return `${proChoice(career, race)}${stages}${close}`;
+}
+
+/** Leave a Pro race to the second squad or ride it with them, and who starts. */
+function proChoice(career: Career, race: RaceDef): string {
+  const state = career.state!;
+  const pay = racePayout(race);
   const next = nextRace(state);
   const entered = state.entered.includes(race.id);
   // It is up now when no race you ride comes before it.
@@ -197,10 +214,7 @@ export function raceHtml(career: Career): string {
     : now ? '<button class="btn primary" type="button" data-career="leave-pro" data-now="1">See the result</button>'
       : entered ? '<button class="btn primary" type="button" data-career="leave-pro">Take it off my calendar</button>' : `<p>Your second squad rides it when the season gets there.</p>`;
   const choice = `<div class="cw-choice" role="radiogroup" aria-label="Who rides"><label><input type="radio" name="cw-ride" data-career="pro-ride" data-ride="0" ${ride ? '' : 'checked'}><b>Leave it to the second squad</b><span class="cw-hide">You see the result, no points for you</span></label><label><input type="radio" name="cw-ride" data-career="pro-ride" data-ride="1" ${ride ? 'checked' : ''}><b>Ride it with them</b><span>Win ${pay.win}, 10th place ${pay.tenth} points</span></label></div>`;
-  const punch = favoursPunch(race);
-  const best = (riders: Rider[]) => riders.sort((a, b) => rate(b, race.profile, punch) - rate(a, race.profile, punch));
-  const watch = best(aiField(race, null, false).map((slot) => slot.rider).filter((rider) => rider.teamId !== state.teamId)).slice(0, 7);
-  return `${head}${choice}${button}
-    <div class="cw-cols">${squadList('Your second squad', best(squadFor(state.teamId, race, Math.min(7, eligibleMates(state.teamId, race).length))), false)}${squadList('Riders to watch', watch, true)}</div>
-    ${oneDay ? '' : stages}`;
+  const watch = favourites(race, state).filter((rider) => rider.teamId !== state.teamId).slice(0, 7);
+  return `${choice}${button}
+    <div class="cw-cols">${squadList('Your second squad', squadFor(state.teamId, race, 7, state.year), false)}${squadList('Riders to watch', watch, true)}</div>`;
 }
