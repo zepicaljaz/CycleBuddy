@@ -5,7 +5,7 @@
 # P88 sets the level of the best rating; mo me hi fl tt sp en st re set one rating.
 # Everything else is worked out by build-roster.mjs.
 [atlas]
-Tadej Pogačar|Tomaz|Pogacnik|G|P90 me90 hi89 tt86 fl80 sp77 en90 st90 re89
+Tadej Pogačar|Tomaz|Pogacnik|G|P92 me90 hi89 tt89 fl80 sp77 en90 st90 re89
 Isaac del Toro|Ivan|del Tarok|G|P87 me87 hi85 tt80 fl75 sp77 en85 st84 re83
 João Almeida|Jorge|Almera|G|P86 tt83 en86
 Adam Yates|Alfie|Yarrow|C|P84 hi79

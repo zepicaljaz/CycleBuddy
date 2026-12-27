@@ -55,9 +55,14 @@ for (const [i, a] of world.entries()) {
   for (const b of world.slice(i + 1)) if (num(a.from) <= num(b.to) && num(b.from) <= num(a.to)) throw new Error(`${a.name} and ${b.name} are on the same days`);
 }
 const KEYS = ['flat', 'hills', 'medium', 'mountain', 'tt', 'sprint', 'endurance', 'stamina', 'recovery'];
-const riders = JSON.parse(read('data/career/riders-2027.json')).map((r) => ({ n: `${r.first[0]}. ${r.last}`, c: r.country, t: r.teamId, y: r.age, o: r.role, p: r.proRaces ? 1 : 0, a: KEYS.map((k) => r.attrs[k]) }));
+const champions = JSON.parse(read('data/career/champions-2027.json'));
+const all = JSON.parse(read('data/career/riders-2027.json'));
+for (const id of Object.values(champions)) if (!all.some((r) => r.id === id)) throw new Error(`No rider ${id} for a champion's title`);
+const picture = (path) => `data:image/webp;base64,${fs.readFileSync(root + path).toString('base64')}`;
+const champKits = { world: picture('scripts/career/preview/champworld.webp'), euro: picture('scripts/career/preview/champeuro.webp') };
+const riders = all.map((r) => ({ w: Object.keys(champions).filter((title) => champions[title] === r.id), n: `${r.first[0]}. ${r.last}`, c: r.country, t: r.teamId, y: r.age, o: r.role, p: r.proRaces ? 1 : 0, a: KEYS.map((k) => r.attrs[k]) }));
 
-const data = JSON.stringify({ races, teams, riders }).replace(/</g, '\\u003c');
+const data = JSON.stringify({ races, teams, riders, champKits }).replace(/</g, '\\u003c');
 const html = read('scripts/career/preview/page.html')
   .replace('/*CSS*/', () => read('scripts/career/preview/page.css'))
   .replace('/*DATA*/', () => `const DATA=${data};`)

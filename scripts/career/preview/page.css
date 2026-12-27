@@ -17,7 +17,7 @@ p { margin: 0; } button { font: inherit; color: inherit; cursor: pointer; }
 .btn.plain { background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.3); font-size: 15px; padding: 10px 16px; }
 .btn:disabled { background: #3a434d; color: #c5ccd3; box-shadow: none; cursor: default; }
 .fig { display: block; object-fit: contain; flex: none; } .mini { width: 44px; height: 30px; object-fit: cover; object-position: top; flex: none; }
-.a { color: #ffa05c; font-weight: 700; } .b { color: #ffd65a; } .c { color: #8fdc9a; }
+.top { color: #ff5a4f; font-weight: 700; } .a { color: #ffa05c; font-weight: 700; } .b { color: #ffd65a; } .c { color: #8fdc9a; }
 
 /* Choosing a team, now and in the transfer window */
 .pick { display: grid; grid-template-columns: minmax(0,1fr) 340px; gap: 0 34px; align-items: start; }
@@ -31,6 +31,13 @@ thead th { font-size: 13.5px; font-weight: 500; color: var(--muted); } .r { text
 .chosen { position: sticky; top: 14px; border-left: 1px solid var(--line); padding-left: 30px; margin-top: 22px; } .chosen .fig { width: 168px; height: 224px; margin: 0 auto 8px; }
 .chosen dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; margin: 12px 0 18px; } dt { color: var(--muted); } dd { margin: 0; font-weight: 500; }
 .chosen .btn { width: 100%; } .chosen .btn + p { margin-top: 12px; color: var(--muted); font-size: 15px; }
+
+/* Champions' jerseys, all teams */
+.rank .mini { vertical-align: middle; margin: -4px 10px -4px 0; } .title { display: inline-flex; align-items: center; gap: 4px; margin-left: 10px; font-size: 14px; font-weight: 400; color: var(--muted); vertical-align: middle; } .title img { width: 32px; height: 22px; object-fit: cover; object-position: top; margin: -3px 0; }
+.champs { list-style: none; margin: 14px 0 0; padding: 12px 0; border-block: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 12px 24px; } .champs button { appearance: none; background: none; border: 0; padding: 0; display: flex; align-items: center; gap: 12px; text-align: left; } .champs button:hover b { text-decoration: underline; } .champs .fig { width: 48px; height: 64px; } .champs b { display: block; font-size: 18px; } .champs span { color: var(--muted); font-size: 15px; display: block; }
+.browse { display: grid; grid-template-columns: 236px minmax(0,1fr); gap: 0 30px; margin-top: 18px; } .list { list-style: none; margin: 0; padding: 0; } .list button { appearance: none; background: none; border: 0; border-left: 3px solid transparent; width: 100%; display: flex; align-items: center; gap: 10px; padding: 5px 6px; text-align: left; font-weight: 500; } .list button:hover { background: rgba(255,255,255,.07); } .list [aria-current] { background: rgba(255,127,42,.17); border-color: var(--accent); } .list .title { margin-left: auto; gap: 0; } .list .title span { display: none; }
+.find { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-top: 16px; } .find label { color: var(--muted); font-size: 15px; } .find input, .find select { display: block; margin-top: 3px; width: 300px; max-width: 100%; font: inherit; font-size: 16px; color: var(--text); background: #19212b; border: 1px solid rgba(255,255,255,.35); border-radius: 3px; padding: 9px 10px; } .find .teamSel { display: none; }
+.sort { appearance: none; background: none; border: 0; padding: 0; color: inherit; } .sort:hover { color: #fff; } .sort[aria-pressed=true] { color: var(--accent); font-weight: 700; } .all th, .all td { padding-inline: 6px; }
 
 /* Season page */
 .head { display: flex; align-items: center; gap: 16px; } .head .fig { width: 60px; height: 80px; } .head p { color: var(--muted); font-size: 17px; }
@@ -63,6 +70,6 @@ thead th { font-size: 13.5px; font-weight: 500; color: var(--muted); } .r { text
   .bar, .note { padding-inline: 16px; } .screen { padding: 16px; border-radius: 0; }
   .pick, .two, .cols { grid-template-columns: minmax(0,1fr); } .cols > * + * { margin-top: 26px; }
   .chosen { position: static; order: -1; border: 0; padding: 0; margin-top: 16px; display: grid; grid-template-columns: 92px 1fr; gap: 0 16px; } .chosen .fig { width: 92px; height: 123px; margin: 0; } .chosen dl { margin: 6px 0; font-size: 15px; } .chosen .btn, .chosen .btn + p { grid-column: 1 / -1; }
-  .teams .who, .hide { display: none; } .teams .name { white-space: normal; text-align: left; } th, td { padding-inline: 5px; }
+  .teams .who, .hide, .list { display: none; } .find .teamSel { display: block; } .browse, .champs { grid-template-columns: minmax(0,1fr); } .find label { width: 100%; } .find input, .find select { width: 100%; } .rank .title span { display: none; } .teams .name { white-space: normal; text-align: left; } th, td { padding-inline: 5px; }
   .year { overflow-x: auto; } .mrow { min-width: 1180px; } .races td { white-space: normal; } h2 { font-size: 26px; }
 }

@@ -10,7 +10,7 @@ const FOLLOWS = {
 };
 const HEAD = { fl: 'Flat', hi: 'Hill', me: 'Med', mo: 'Mtn', tt: 'TT', sp: 'Spr', en: 'End', st: 'Sta', re: 'Rec' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const tone = (v) => (v >= 85 ? 'a' : v >= 80 ? 'b' : v >= 75 ? 'c' : '');
+const tone = (v) => (v > 90 ? 'top' : v >= 85 ? 'a' : v >= 80 ? 'b' : v >= 75 ? 'c' : '');
 const sure = (r) => r.sources.some((s) => s !== 'transfer lists');
 
 function row(r) {
@@ -45,7 +45,7 @@ main{padding:24px 28px 60px;min-width:0}.intro{max-width:72ch}.intro p{margin:10
 section{margin-top:44px}section header{display:flex;align-items:center;gap:16px;margin-bottom:8px}section header p{margin:4px 0 0;color:var(--muted);font-size:16px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:900px;font-variant-numeric:tabular-nums}
 thead th{color:var(--muted);font-size:13px;font-weight:600;text-align:left;border-bottom:1px solid rgba(255,255,255,.3)}th,td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}tbody th{text-align:left;font-weight:400}.n{text-align:right}thead .n{text-align:right}
-td small{color:var(--muted);margin-left:8px;font-size:12.5px}.real{color:#c9d3dc}.a{color:#ffa05c;font-weight:700}.b{color:#ffd65a}.c{color:#8fdc9a}.best{font-weight:800;font-size:16px}
+td small{color:var(--muted);margin-left:8px;font-size:12.5px}.real{color:#c9d3dc}.top{color:#ff5a4f;font-weight:700}.a{color:#ffa05c;font-weight:700}.b{color:#ffd65a}.c{color:#8fdc9a}.best{font-weight:800;font-size:16px}
 .cut td{padding:14px 8px 6px;color:var(--accent);font-weight:600;border-bottom-color:rgba(255,127,42,.5)}tr[hidden],section[hidden]{display:none}
 .notes{max-width:80ch;margin-top:60px;border-top:1px solid var(--line);padding-top:20px;color:var(--muted)}.notes h2{color:var(--text);font-size:20px}.notes a{color:#ffa05c}
 @media(max-width:1240px){body{font-size:14px;grid-template-columns:196px minmax(0,1fr)}aside{padding-left:14px}nav small{display:none}main{padding:20px 16px 60px}table{min-width:0}th,td{padding:6px 5px}td.real{white-space:normal}td small{display:block;margin:0}}
@@ -54,7 +54,7 @@ td small{color:var(--muted);margin-left:8px;font-size:12.5px}.real{color:#c9d3dc
 <aside><label>Find a rider<input id="q" type="search" placeholder="Our name or the real one"></label><nav aria-label="Teams">${teams.map((t) => `<a href="#${t.id}"><img src="${t.kit}" alt=""><span><b>${esc(t.name)}</b><small>${esc(FOLLOWS[t.id])}</small></span></a>`).join('')}</nav></aside>
 <main><div class="intro"><h1>Career rosters 2027</h1>
 <p>${count} riders in 22 teams, each one following a real rider on their 2027 team. The bottom ${PRO_SQUAD} of every team ride the Pro races.</p>
-<ul class="key"><li><span class="a">85 and up</span> the best in the world</li><li><span class="b">80 to 84</span> can win World Tour races</li><li><span class="c">75 to 79</span> strong</li><li>under 75: a helper on this road</li></ul>
+<ul class="key"><li><span class="top">Over 90</span> the very best</li><li><span class="a">85 to 90</span> world class</li><li><span class="b">80 to 84</span> can win World Tour races</li><li><span class="c">75 to 79</span> strong</li><li>under 75: a helper on this road</li></ul>
 <p>Med is medium mountains, End endurance, Sta stamina, Rec recovery. A star after a real name means only news reports put the rider in that team, not a full team list. A question mark after an age means it is a guess.</p></div>
 ${teams.map(section).join('')}
 <div class="notes"><h2>Where this comes from</h2>

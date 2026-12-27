@@ -117,7 +117,7 @@ cyclebuddy/
 ├── scripts/real-track/        Offline builder for real roads (OSM + elevation) and their mapped landmarks (landmarks.mjs), town houses (buildings.mjs; Spain's land registry: catastro.mjs, `data/catastro/`; France's BD TOPO outlines: bdtopo.mjs, outlines.mjs, `data/ign/`), tunnels, bridges and toll booths (works.mjs); real loops: build-loop.mjs + loops.mjs (planned height profiles in design/); real routes (list A): routes.mjs configs, roadheight.mjs (national 1-10 m terrain models), sea.mjs (coastline to sea), check-loop.mjs (turn-by-turn check), sideroads.mjs (the OSM roads beside a route, look only), rockfaces.mjs (rock at set places beside a route, as high as the survey's slope), objects.mjs (power lines, railways, wind turbines, vineyards, farmland, hayracks and speed limits beside every real road), route-meta.mjs (region, towns, barrier runs and scenery from the config into a built route without routing it again)
 ├── scripts/blender/           Blender scripts that build the low-poly tree, rock, landmark, desert rock, vineyard, field crop, farm-building, pylon, railway, wind turbine and ski lift models (GLB)
 ├── scripts/kits/bake.mjs      Bakes the drawn team kits, or with `own` the player's jerseys, `leaders` the leaders' jerseys, to the images the riders wear (opens a page, needs a Mac's fonts)
-├── scripts/career/            2027 rosters and Career previews: build-roster.mjs (names + facts in `data/career/` to ratings and the roster page), roster-page.mjs, build-previews.mjs + preview/ (the preview page's parts). The game does not read any of it yet
+├── scripts/career/            2027 rosters and Career previews: build-roster.mjs (names + facts in `data/career/` to ratings and the roster page), roster-page.mjs, build-previews.mjs + preview/ (the preview page's parts and two small champion's jerseys, drawn from feature/champion-jerseys). The game does not read any of it yet
 ├── scripts/smoke.mjs          After a build: checks the production server serves the game
 ├── scripts/track-index.mjs    `npm run track-index`: regenerates the real-road length/climbing index
 ├── scripts/loop-index.mjs     `npm run loop-index`: regenerates the real loops' index (name, landscape, length, climbing)
@@ -128,7 +128,7 @@ cyclebuddy/
 ├── tests/                     House-rule tests (versions, README map, no secrets, no alert()); site.test.js: the homepage's climbs and routes are in step with the game
 ├── .github/workflows/test.yml Checks every pull request: types, tests, build, smoke
 ├── data/                      Climb research data and OSM extracts; DEM cache (not in git)
-├── data/career/               2027 riders: `riders-2027.names.txt` (our names, types and levels, edit this one), `riders-2027.facts.json` (team, country, birth year, 2026 ranking points, sources), `riders-2027.json` (the result)
+├── data/career/               2027 riders: `riders-2027.names.txt` (our names, types and levels, edit this one), `riders-2027.facts.json` (team, country, birth year, 2026 ranking points, sources), `riders-2027.json` (the result), `champions-2027.json` (who starts the first season in the world and European champion's jerseys)
 ├── public/route-previews/     Free ride picker pictures: one still per loop, `real-climbs.jpg` for Real climbs and `real-routes.jpg` for Real routes
 ├── public/site/               Homepage pictures: the hero still at three widths (`hero-giau-<width>.webp`, scripts/hero-still.mjs)
 ├── logo/                      Logo source files
@@ -144,7 +144,7 @@ cyclebuddy/
 ├── docs/CAREER_UI.md          Career screens: what they do, decisions, what is open
 ├── docs/CAREER_UI_PLAN.md     Career screens: the original audit and redesign plan
 ├── docs/career/ROSTERS_2027.html  Every rider of the 22 teams for 2027 with ratings, to read in a browser (built by scripts/career/build-roster.mjs)
-├── docs/previews/career-world-tour.html  Proposal, not built: Career with World Tour teams only, seven screens to click through (built by scripts/career/build-previews.mjs)
+├── docs/previews/career-world-tour.html  Proposal, not built: Career with World Tour teams only, eight screens to click through (built by scripts/career/build-previews.mjs)
 ├── docs/PERFORMANCE.md        Budgets, how to measure, rules for hot paths, log of every perf change
 ├── docs/launch/              Going paid: pricing, Stripe payments, legal pages, admin backend, player data, marketing, hosting (start at its README.md)
 ├── README.md                  This file: what is where
