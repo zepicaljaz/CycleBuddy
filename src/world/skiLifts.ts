@@ -6,6 +6,7 @@ import { keepShared, material } from './materials';
 import { cableMaterial } from './powerLines';
 import { propAsset } from './propAssets';
 import type { Props } from './props';
+import type { RoadTrim } from './roadTrim';
 import type { Site } from './site';
 import { ROAD_HALF_WIDTH } from './terrainField';
 
@@ -330,12 +331,15 @@ export class SkiLifts {
   readonly group = new THREE.Group();
   readonly lifts: Lift[] = [];
   private stations: Station[] = [];
+  private trim: RoadTrim | null = null;
   private carriers = new Map<string, Carriers>();
   private time = 0;
   private seenAt = new THREE.Vector2(Infinity, Infinity);
 
   constructor(readonly site: Site) {
     this.group.name = 'ski-lifts';
+    // Beside a narrower road the ropes move in with everything else: chairs and cabins follow them.
+    this.group.userData.trim = (map: RoadTrim) => (this.trim = map);
   }
 
   get count(): number {
@@ -660,6 +664,7 @@ export class SkiLifts {
     const i = lo * 3;
     const j = hi * 3;
     _p.set(p[i] + (p[j] - p[i]) * t, p[i + 1] + (p[j + 1] - p[i + 1]) * t, p[i + 2] + (p[j + 2] - p[i + 2]) * t);
+    this.trim?.move(_p.x, _p.z, _p);
     // What hangs from a rope hangs straight down: only its heading turns.
     _q.setFromAxisAngle(_y, Math.atan2(-(p[j + 2] - p[i + 2]) * way, (p[j] - p[i]) * way));
     _s.set(scale, scale, scale * width);

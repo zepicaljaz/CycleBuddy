@@ -1154,6 +1154,45 @@ Steepbank's corner 8.4 m. What is left under 5 m is S-bends and corners opened a
 limit allows (3.8 m at worst), and where Mangart's summit loop meets the road again. The test
 (`roundCorners.test.ts`) fails on any corner under 3.5 m outside a hairpin.
 
+## Road widths
+
+The game's road is 7.6 m wide. Where the real one is narrower, `src/routes/real/widths.json` gives its width: per road
+id, `from`/`to` in metres from the start line on the way up (valley included), `width` 4.0, 4.8, 5.5 or 6.2 m. The list,
+its sources and what was measured: `docs/ROAD_WIDTHS.md`. Landscape loops have none, on purpose (owner, 27 December
+2026). Bike paths (Loze) and lanes (Los Machucos) are older, separate mechanisms.
+
+- **Route.** `RouteDef.widths` becomes `Route.trim`: metres lost on each side per sample, eased over about 40 m at each
+  change, the same on the way down. A stretch that runs to the top or the start line goes on round the turn there.
+  `place` presses offsets onto the narrower asphalt and moves what lies past its edge in; `rideLat` keeps riders apart
+  on it. Racing, drafting and lanes still count in the 7.6 m road.
+- **Lines.** None at 4.0 and 4.8 m, edge lines only at 5.5 m, all of them from 6.2 m.
+- **The world is laid out on the 7.6 m road and then moved in.** `route.wide` is the same road at full width. Ground,
+  banks, walls, rock, rails, houses, trees and tunnels are planned on it by all their usual rules, so every approved
+  spot stays what it was. Then `world/roadTrim.ts` moves every vertex with **one continuous map**: the verge moves in
+  whole, and the move fades out to nothing 32 m from the road, or half way to the next leg of a hairpin. Things that
+  touched still touch, so no crevasse can open. **Never move one kind of thing on its own**: that is what opens gaps.
+- **Walls and rock** at the road's edge also close up the strip in front of them, to `FACE_OFF` (`planTrim`'s `faces`).
+  Stone walls move as lines before their stones are laid (`movedRuns`): foot and bench go where the map says, the
+  stones keep their size. Moved stone by stone, the tops between two hairpin legs were drawn out into wide slabs.
+  Between two legs that nearly touch the map leaves things half way; a wall goes on to the lower road's edge, or a
+  green strip is left at its foot (Mangart km 7.0). Neighbouring feet share their way in over `EVEN` 7 m, or the wall
+  gets kinks where only a part of it follows the edge (Sóller km 3.8).
+- **Two legs that nearly touched, with no wall between:** the ground went up in one step there. Drawn out over the
+  wider gap its corners stood as teeth, so it is one even slope from the lower road to the upper (`RoadTrim.level`,
+  `TrimData.bank`; Grappa km 16.2). Not beside a wall, a rock face, a tunnel or a bridge.
+- **What is placed every frame** near the road (trains, lift chairs) keeps the map (`userData.trim` on its group) and
+  puts each position through it, so it stays on the track or rope that moved.
+- **Shoulder** 0.5 m instead of 1.4 m. Beside another leg of a hairpin, where the two full roads' shoulders met, it runs
+  on to the middle, or onto the top of the wall that holds the upper leg up (`narrowShoulder` in `road.ts`): gravel as
+  far as the stone blocks, grass behind them. The blocks (`climbs.ts`) keep to their own leg's edge.
+- A tunnel, gallery or bridge moves with its own stretch of road only (`trimWorks`).
+- The terrain workers get the map as `FieldInput.trim` and move finished tiles (`trimChunk`). `TerrainField` itself is
+  always the 7.6 m road's: at run time ask it through `RoadTrim.back` (`World.groundAt` does).
+
+**Changing or adding a width**: edit the list in `docs/ROAD_WIDTHS.md` and `widths.json` together, run
+`src/world/roadTrim.test.ts`, and look at the change, the hairpins, tunnels and bridges in `/preview.html?scene=road`.
+**A new test that lays a world out on a real road uses `route.wide`**, as `World` does.
+
 ## One road up and down
 
 The track file holds the way down as its own points, thinned at other places than the way

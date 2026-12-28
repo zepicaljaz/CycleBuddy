@@ -1,12 +1,19 @@
 import * as THREE from 'three';
 import type { Route } from '../routes/route';
-import { ROUTE_DS, SURFACE_CONCRETE, SURFACE_GRID, SURFACE_GROOVED, SURFACE_UNMARKED, WORK_BRIDGE, WORK_GALLERY, WORK_TUNNEL } from '../routes/route';
+import type { WallFeet } from './retainingWalls';
+import { ROUTE_DS, SURFACE_CONCRETE, SURFACE_GRID, SURFACE_GROOVED, SURFACE_NO_CENTRE, SURFACE_UNMARKED, WORK_BRIDGE, WORK_GALLERY, WORK_TUNNEL } from '../routes/route';
 import { withLamp } from './roadWorks';
 import { skyLit } from './skyLight';
 import { MARK_LEFT_BROKEN, MARK_LEFT_OFF, MARK_NO_CENTRE, MARK_RIGHT_BROKEN, MARK_RIGHT_OFF, type RoadOpening } from './roadMarks';
 
 const FULL: [number, number][] = [[0, 1]];
 import { BRIDGE_MIN_SPAN, ROAD_HALF_WIDTH } from './terrainField';
+
+/** What stands beside a narrower road: the walls (retainingWalls.ts `wallFeet`), and the even slopes between two legs (roadTrim.ts `bank`). */
+export interface RoadBeside {
+  feet: WallFeet;
+  bank: [Float32Array, Float32Array];
+}
 
 const PIECE_LENGTH = 1000;
 const STEP = 2; // route samples per road segment (4 m)
@@ -41,20 +48,35 @@ function roadCells(route: Route): Map<number, number[]> {
 }
 
 /**
+ * The shoulder of a narrower road beside another leg of a hairpin. There the two full roads' own
+ * shoulders met and nothing else was drawn between them, so the narrower one goes on to the middle.
+ */
+function narrowShoulder(full: number, room: number, lost: number, bank: number): number {
+  const beside = Math.min(1, (ROAD_HALF_WIDTH + SHOULDER - room) / 0.7);
+  return full + (Math.max(full, room + lost) - full) * beside * (1 - bank);
+}
+
+/**
  * How far the gravel shoulder may reach on each side before it meets the next
  * carriageway. On a stacked hairpin the two shoulders would otherwise run
  * into each other and the upper terrace covers the lower one.
+ * `beside`: what stands next to a narrower road, where it is known.
  */
-export function shoulderReach(route: Route, cells = roadCells(route)): { left: Float32Array; right: Float32Array } {
+export function shoulderReach(route: Route, cells = roadCells(route), beside: RoadBeside | null = null): { left: Float32Array; right: Float32Array } {
   const n = route.count;
-  const full = ROAD_HALF_WIDTH + SHOULDER;
   const rawL = new Float32Array(n);
   const rawR = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const rx = -route.tz[i];
     const rz = route.tx[i];
+    const full = ROAD_HALF_WIDTH + shoulderWidth(route, i);
+    const lost = route.trim && !route.isWide ? route.trim[i] : 0;
     let left = full;
     let right = full;
+    // How near the next leg comes, where the 7.6 m road's shoulder had no room.
+    let tightL = ROAD_HALF_WIDTH + SHOULDER;
+    let tightR = tightL;
+    let above = 0;
     for (let dz = -1; dz <= 1; dz++) {
       for (let dx = -1; dx <= 1; dx++) {
         const arr = cells.get(cellKey(route.x[i], route.z[i], dx, dz));
@@ -64,17 +86,36 @@ export function shoulderReach(route: Route, cells = roadCells(route)): { left: F
           if (along > n / 2) along = n - along;
           // A few metres off is the next terrace of a hairpin. (The way back down a
           // real road is not in the cells at all.)
-          if (along < 14) continue;
+          // On a narrower road the two arms of one steep hairpin count too, where one stands above the other.
+          if (along < 14 && !(lost > 0 && along >= 7 && Math.abs(route.y[i] - route.y[j]) > 0.8)) continue;
           const vx = route.x[j] - route.x[i];
           const vz = route.z[j] - route.z[i];
           const d = Math.hypot(vx, vz);
           if (d < 3.2 || d > 18) continue;
           const lat = vx * rx + vz * rz;
           const room = d * 0.5 - 0.25;
-          if (lat < 0) left = Math.min(left, room);
+          if (lost > 0) {
+            if (lat < 0) tightL = Math.min(tightL, room);
+            else tightR = Math.min(tightR, room);
+            // Over a wall that holds this leg up, the shoulder ends on the wall's top.
+            const up = route.y[i] - route.y[j];
+            // Two full roads that touched: the wall stands right at the lower one's edge, so on to its top.
+            // No wall there: a low step is filled as far, a high one is the ground's own slope half way.
+            const touching = room < ROAD_HALF_WIDTH + 0.1 && up > 0.8;
+            // (On the lower leg's side toward this one.)
+            const foot = beside ? beside.feet[vx * -route.tz[j] + vz * route.tx[j] > 0 ? 0 : 1][j] : 0;
+            if (touching && foot > 0) above = Math.max(above, d - room - foot - 0.3);
+            else if (touching && (!beside || up < 1.4)) above = Math.max(above, d - room - (ROAD_HALF_WIDTH - lost) - 0.4);
+            else if (touching || up > 2.5) above = Math.max(above, 0.25 + 0.3 * lost);
+          } else if (lat < 0) left = Math.min(left, room);
           else right = Math.min(right, room);
         }
       }
+    }
+    if (lost > 0) {
+      // Where the ground slopes evenly from leg to leg nothing needs filling.
+      left = narrowShoulder(full, tightL, lost + above, beside ? beside.bank[0][i] : 0);
+      right = narrowShoulder(full, tightR, lost + above, beside ? beside.bank[1][i] : 0);
     }
     rawL[i] = Math.max(ROAD_HALF_WIDTH, left);
     rawR[i] = Math.max(ROAD_HALF_WIDTH, right);
@@ -122,6 +163,15 @@ export const ROAD_DEPTH = { polygonOffset: true, polygonOffsetFactor: -2, polygo
 export const ON_ROAD_DEPTH = { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 };
 /** Width of the gravel shoulder where nothing is in its way. */
 const SHOULDER = 1.4;
+/** The same beside a road narrower than 7.6 m (`Route.trim`): a strip, or the road would look as wide as before. */
+const SHOULDER_NARROW = 0.5;
+/** ...reached once the asphalt has lost this much on each side, metres. */
+const NARROW_FROM = 0.7;
+function shoulderWidth(route: Route, i: number): number {
+  return route.trim ? SHOULDER + (SHOULDER_NARROW - SHOULDER) * Math.min(1, sampled(route.trim, i) / NARROW_FROM) : SHOULDER;
+}
+/** How far past the asphalt the gravel goes at most on a narrower road: just past the stone blocks on it. */
+const KERB = 1;
 /** The bank at the road's outer edge: this far out and this far down. */
 const SKIRT_OUT = 0.3;
 const SKIRT_DOWN = 1.2;
@@ -139,8 +189,8 @@ const LANE_FALL = 0.25;
 /** It takes the ground's colour this far out from itself. */
 const LANE_LOOK = 1;
 const grass = new THREE.Color();
-/** How far a gravel shoulder reaching `outer` metres from the centre line falls at its outer edge. */
-const drop = (outer: number) => -0.22 * Math.min(1, Math.max(0, outer - H) / SHOULDER);
+/** How far a gravel shoulder `wide` metres wide, reaching `outer` metres from the centre line, falls at its outer edge. */
+const fall = (outer: number, wide: number) => -0.22 * Math.min(1, Math.max(0, outer - H) / wide);
 const shoulders = new WeakMap<Route, { left: Float32Array; right: Float32Array }>();
 function shoulderOf(route: Route): { left: Float32Array; right: Float32Array } {
   let s = shoulders.get(route);
@@ -168,10 +218,12 @@ export function roadEdgeSection(route: Route, s: number, side: number): [number[
   const lerp = (a: number[], b: number[]) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
   const ri = sampled(reach, i);
   const rj = sampled(reach, j);
+  const di = fall(ri, shoulderWidth(route, i));
+  const dj = fall(rj, shoulderWidth(route, j));
   return [
     lerp(at(i, side * H, 0), at(j, side * H, 0)),
-    lerp(at(i, side * ri, drop(ri)), at(j, side * rj, drop(rj))),
-    lerp(at(i, side * (ri + SKIRT_OUT), drop(ri) - SKIRT_DOWN), at(j, side * (rj + SKIRT_OUT), drop(rj) - SKIRT_DOWN)),
+    lerp(at(i, side * ri, di), at(j, side * rj, dj)),
+    lerp(at(i, side * (ri + SKIRT_OUT), di - SKIRT_DOWN), at(j, side * (rj + SKIRT_OUT), dj - SKIRT_DOWN)),
   ];
 }
 
@@ -275,7 +327,7 @@ const reaches = new WeakMap<Route, { left: Float32Array; right: Float32Array }>(
  * there. Those ends stop just short of where they cross. Everywhere else it is `H`, or the
  * narrow lane's half width (`Route.lane`).
  */
-function asphaltReach(route: Route): { left: Float32Array; right: Float32Array } {
+export function asphaltReach(route: Route): { left: Float32Array; right: Float32Array } {
   let reach = reaches.get(route);
   if (reach) return reach;
   const n = route.count;
@@ -320,6 +372,15 @@ function asphaltReach(route: Route): { left: Float32Array; right: Float32Array }
 function drawnLat(route: Route, i: number, lat: number): number {
   const reach = asphaltReach(route);
   const most = sampled(lat < 0 ? reach.left : reach.right, i);
+  if (route.trim && !route.isWide) {
+    // A narrower road: its own half width (less only where the bend folds), and past the edge all moves in by what it lost.
+    const half = H - sampled(route.trim, i);
+    const edge = Math.min(half, most);
+    const a = Math.abs(lat);
+    // (A shoulder that fills up to the leg beside, `narrowShoulder`, is no wider than what is there.)
+    const out = a <= H ? (a / H) * edge : most >= H || a > H + shoulderWidth(route, i) + 0.01 ? edge + a - H : Math.min(Math.max(edge, most), edge + a - H);
+    return lat < 0 ? -out : out;
+  }
   const half = route.narrow ? sampled(route.narrow, i) : route.halfWidth(i);
   // A bike path: what lies across the full asphalt lies across the narrow one; past it, unchanged.
   if (half < H) return Math.sign(lat) * (Math.abs(lat) <= H ? (Math.abs(lat) / H) * Math.min(half, most) : most >= H ? Math.abs(lat) : Math.max(half, most));
@@ -427,7 +488,7 @@ export function roadPoint(route: Route, s: number, lat: number): [number, number
  * `openings` are the stretches where a side road's mouth takes over the shoulder and bank.
  * `hillside` is the hillside's colour at a point: along a bike path or a narrow lane it runs right up to the asphalt.
  */
-export function buildRoad(route: Route, marks: Uint8Array | null = null, openings: readonly RoadOpening[] = [], hillside: ((x: number, y: number, z: number) => ArrayLike<number>) | null = null): THREE.Group {
+export function buildRoad(route: Route, marks: Uint8Array | null = null, openings: readonly RoadOpening[] = [], hillside: ((x: number, y: number, z: number) => ArrayLike<number>) | null = null, beside: RoadBeside | null = null): THREE.Group {
   const group = new THREE.Group();
   group.name = 'road';
   // The bike's lamp lights the asphalt in a tunnel (roadWorks.ts).
@@ -444,7 +505,7 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
   let turfMaterial: THREE.MeshLambertMaterial | null = null;
 
   const cells = roadCells(route);
-  const shoulder = shoulderReach(route, cells);
+  const shoulder = shoulderReach(route, cells, beside);
   // Where a side road's mouth takes over the shoulder: per segment start, the stretches of it
   // (metres along) on each side with no shoulder or bank.
   const stepM = STEP * ROUTE_DS;
@@ -656,6 +717,39 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
       const l1 = sampled(shoulder.left, j);
       const r0 = sampled(shoulder.right, i);
       const r1 = sampled(shoulder.right, j);
+      const wide0 = shoulderWidth(route, i), wide1 = shoulderWidth(route, j);
+      /**
+       * The shoulder of any other road. Beside another leg of a hairpin a narrower road's goes on to
+       * the middle or onto the wall's top (`narrowShoulder`): gravel as far as the stone blocks, grass
+       * behind them and down its edge.
+       */
+      const gravel = (side: number, o0: number, o1: number, parts: [number, number][]): void => {
+        const f0 = fall(o0, wide0), f1 = fall(o1, wide1);
+        const g0 = Math.min(o0, H + KERB), g1 = Math.min(o1, H + KERB);
+        const grassy = !!hillside && !!route.trim && parts === FULL && Math.max(o0 - g0, o1 - g1) > 0.1;
+        const e0 = grassy ? g0 : o0, e1 = grassy ? g1 : o1;
+        const y0 = grassy ? (f0 * (e0 - H)) / Math.max(1e-6, o0 - H) : f0, y1 = grassy ? (f1 * (e1 - H)) / Math.max(1e-6, o1 - H) : f1;
+        const skirt = (): void => {
+          if (side > 0) span(o0, o0 + SKIRT_OUT, o1, o1 + SKIRT_OUT, f0, f0 - SKIRT_DOWN, f1, f1 - SKIRT_DOWN, C.skirt, parts);
+          else span(-o0 - SKIRT_OUT, -o0, -o1 - SKIRT_OUT, -o1, f0 - SKIRT_DOWN, f0, f1 - SKIRT_DOWN, f1, C.skirt, parts);
+        };
+        if (!grassy && side < 0) skirt();
+        if (side > 0) span(H, e0, H, e1, 0, y0, 0, y1, C.verge, parts);
+        else span(-e0, -H, -e1, -H, y0, 0, y1, 0, C.verge, parts);
+        if (!grassy) {
+          if (side > 0) skirt();
+          return;
+        }
+        const a = at(i, side * g0, y0), b = at(i, side * o0, f0), c = at(j, side * g1, y1), d = at(j, side * o1, f1);
+        const mx = (a[0] + b[0] + c[0] + d[0]) / 4 + ox, my = (a[1] + b[1] + c[1] + d[1]) / 4, mz = (a[2] + b[2] + c[2] + d[2]) / 4 + oz;
+        const own = hillside!(mx, my, mz);
+        const e = at(i, side * (o0 + SKIRT_OUT), f0 - SKIRT_DOWN), g = at(j, side * (o1 + SKIRT_OUT), f1 - SKIRT_DOWN);
+        for (const p of side > 0 ? [a, b, c, b, d, c, b, e, d, e, g, d] : [b, a, d, a, c, d, e, b, g, b, d, g]) {
+          turf.pos.push(...p);
+          turf.normal.push(0, 1, 0);
+          turf.col.push(own[0] * shade, own[1] * shade, own[2] * shade);
+        }
+      };
       // The edge of the road: a short bank from the outermost edge down into the ground.
       // Inside a hairpin there is no gravel strip (the other leg is too close) and the
       // ground falls ~0.7 m at the asphalt edge; without this the road was a slab you could
@@ -670,14 +764,14 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
       if (!deck && !ringLeft && !(crossing && over((-l0 - H) / 2 - 0.2, H))) {
         const parts = shoulderParts(i0, i, j, -1);
         if (narrow) laneVerge(-1, l0, l1);
-        else span(-l0 - SKIRT_OUT, -l0, -l1 - SKIRT_OUT, -l1, drop(l0) - SKIRT_DOWN, drop(l0), drop(l1) - SKIRT_DOWN, drop(l1), C.skirt, parts);
-        if (!narrow) span(-l0, -H, -l1, -H, drop(l0), 0, drop(l1), 0, C.verge, parts);
+        else gravel(-1, l0, l1, parts);
       }
       // The bike path has a dashed centre line and no edge lines; a concrete track has no lines at all.
       const left = slab ? ground : path || (crossing && over((farLeft + leftLine) / 2)) ? C.asphalt : C.line;
       const right = slab ? ground : path ? C.asphaltAlt : crossing && over((rightLine + farRight) / 2) ? C.asphalt : C.line;
       const mk = marks ? marks[i0] | marks[j0] : 0;
-      const ground0 = route.surface ? route.surface[i0] : 0;
+      // Bola del Mundo's concrete slabs have no lines at any width.
+      const ground0 = !route.surface ? 0 : slab ? route.surface[i0] & ~SURFACE_UNMARKED : route.surface[i0];
       if (deck && narrow) {
         laneVerge(-1, H, H);
         laneVerge(1, H, H);
@@ -707,8 +801,7 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
       if (!deck && !ringRight && !(crossing && over((r0 + H) / 2 + 0.2, H))) {
         const parts = shoulderParts(i0, i, j, 1);
         if (narrow) laneVerge(1, r0, r1);
-        else span(H, r0, H, r1, 0, drop(r0), 0, drop(r1), C.verge, parts);
-        if (!narrow) span(r0, r0 + SKIRT_OUT, r1, r1 + SKIRT_OUT, drop(r0), drop(r0) - SKIRT_DOWN, drop(r1), drop(r1) - SKIRT_DOWN, C.skirt, parts);
+        else gravel(1, r0, r1, parts);
       }
       // dashed centre line: 3 m dash every 9 m
       const sMeters = i0 * ROUTE_DS;
@@ -720,7 +813,7 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
         const r = at(i, H, 0.01);
         quad(l, r, mix(l, at(j, -H, 0.01)), mix(r, at(j, H, 0.01)), C.joint);
       }
-      if (!slab && sMeters % 9 < 4 && !(ground0 & (SURFACE_CONCRETE | SURFACE_UNMARKED)) && !(crossing && over(0, H)) && !(mk & MARK_NO_CENTRE)) {
+      if (!slab && sMeters % 9 < 4 && !(ground0 & (SURFACE_CONCRETE | SURFACE_UNMARKED | SURFACE_NO_CENTRE)) && !(crossing && over(0, H)) && !(mk & MARK_NO_CENTRE)) {
         if (path) quad(flat(i, -1, 0.06, 0.01), flat(i, 1, 0.06, 0.01), flat(j, -1, 0.06, 0.01), flat(j, 1, 0.06, 0.01), C.line);
         else quad(at(i, -0.07, 0.01), at(i, 0.07, 0.01), at(j, -0.07, 0.01), at(j, 0.07, 0.01), C.line);
       }

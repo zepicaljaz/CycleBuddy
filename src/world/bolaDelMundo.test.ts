@@ -13,7 +13,7 @@ const FS = 'node:fs';
 const fs = await import(/* @vite-ignore */ FS);
 
 await ensureTrack('bola-del-mundo-navacerrada');
-const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('bola-del-mundo-navacerrada')!));
+const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('bola-del-mundo-navacerrada')!)).wide;
 const { scenery, track, towns } = route.def;
 const raw: Uint8Array = fs.readFileSync(new URL(`../assets/terrain/${track!.terrain!.file}`, import.meta.url));
 const words = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);

@@ -74,7 +74,7 @@ function demOf(route: Route): DemGrid[] | null {
 }
 
 function lay(def: RouteDef, real: boolean) {
-  const route = getRoute(def);
+  const route = getRoute(def).wide;
   const towns = planTowns(route);
   const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: def.seed, scenery: def.scenery, town: townMask(route, towns), dem: demOf(route), places: def.track?.places, ...workInput(route) });
   const site = new Site(route, field, new Props(), styleFor(route));

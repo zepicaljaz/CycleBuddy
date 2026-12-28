@@ -10,7 +10,7 @@
  */
 import { flora, type FLORA } from '../flora';
 import type { ClimbDef, Difficulty, RoadsideRun, RoadWork, RouteDef, SceneryDef, SideRing, SideRoad, TrackDef } from '../types';
-import { hashId, townOnTrack, type TrackTown } from './build';
+import { hashId, townOnTrack, widthsOf, type TrackTown } from './build';
 import LOOP_INDEX from './loopIndex.json';
 import ROUTE_INDEX from './routeIndex.json';
 
@@ -227,6 +227,7 @@ export function realLoopRoute(id: string): RouteDef {
     ...(EXTRAS.get(id)?.sideRoads ? { sideRoads: EXTRAS.get(id)!.sideRoads } : {}),
     ...(EXTRAS.get(id)?.sideRings?.length ? { sideRings: EXTRAS.get(id)!.sideRings } : {}),
     ...(file.roadside?.length ? { roadside: file.roadside } : {}),
+    ...widthsOf(id),
   };
   DEFS.set(id, def);
   return def;

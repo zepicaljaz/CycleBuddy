@@ -270,7 +270,7 @@ function panels(face: Face, rng: () => number): Panel[] {
 }
 
 /** Bakes the plan. `ground` gives the colour of level ground at a point, `stone` what a hairpin's walls are built of. */
-export function buildRetainingWalls(walls: RetainingWalls, ground: GroundColor, stone: (bend: number) => WallStone): WallMeshes {
+export function buildRetainingWalls(walls: Pick<RetainingWalls, 'runs'>, ground: GroundColor, stone: (bend: number) => WallStone): WallMeshes {
   const cells = new Map<string, Cell & { bufs: CellBufs }>();
   const entry = (x: number, z: number) => {
     const ix = Math.floor(x / CELL);
@@ -309,6 +309,8 @@ export function buildRetainingWalls(walls: RetainingWalls, ground: GroundColor, 
 
   const group = new THREE.Group();
   group.name = 'retaining-walls';
+  // Beside a narrower road the lines were moved in before this (retainingWalls.ts movedRuns).
+  group.userData.fits = true;
   const mats = materials();
   const out: Cell[] = [];
   const tris = { core: 0, bench: 0 };

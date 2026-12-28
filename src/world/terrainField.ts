@@ -2,6 +2,7 @@ import { ROAD_HALF, ROUTE_DS } from '../routes/route';
 import { lerp, smoothstep } from '../util/math';
 import { Noise2D } from '../util/noise';
 import { Infields } from './infield';
+import type { TrimData } from './roadTrim';
 import { SurveyGround } from './surveyGround';
 import type { CoverGrid, DemGrid, MapPolygon, SceneryDef, TrackPlaces } from '../routes/types';
 
@@ -53,6 +54,8 @@ export interface FieldInput {
    * lies on, else -1. Both passes agree on which side of the road is uphill.
    */
   retraced?: Float32Array | null;
+  /** The map that moves the finished ground in to a narrower road (roadTrim.ts), for the workers. The field itself is the 7.6 m road's. */
+  trim?: TrimData | null;
   workDepth?: Float32Array | null;
   workLength?: Float32Array | null;
   /** Each sample's bridge height over the valley floor where it is published (RoadWork.height), else 0. */

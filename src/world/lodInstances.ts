@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { markRange } from './batch';
 import { material, type MatKind } from './materials';
 import { propAsset } from './propAssets';
+import type { RoadTrim } from './roadTrim';
+import { trimMatrix } from './trimScene';
 
 /**
  * Many copies of the Blender countryside models (crop clumps, vine bays, hayracks, pylons, wind
@@ -77,6 +79,10 @@ export class LodInstances {
     private readonly opts: LodOptions,
   ) {
     this.group.name = name;
+    // On a narrower road every copy moves in with the verge.
+    this.group.userData.trim = (trim: RoadTrim) => {
+      for (let k = 0; k < this.matrices.length; k += 16) trimMatrix(trim, this.matrices, k);
+    };
   }
 
   /** Starts a block of copies around (x, z). Optional own near and far distances. */

@@ -313,8 +313,8 @@ describe('names where they can be read', () => {
                 flat += Math.abs((b.s - a.s) * (c.lat - a.lat) - (b.lat - a.lat) * (c.s - a.s)) / 2;
               }
               // A sliver says nothing about how the letters look.
-              // On a bike path every word is as narrow as the path: only the bend's own squeeze counts.
-              const path = route.halfWidth(Math.floor(route.wrap(at.s) / ROUTE_DS)) / ROAD_HALF_WIDTH;
+              // On a bike path or a narrower road every word is as narrow as the road: only the bend's own squeeze counts.
+              const path = (route.halfWidth(Math.floor(route.wrap(at.s) / ROUTE_DS)) - (route.trim ? route.trimAt(at.s) : 0)) / ROAD_HALF_WIDTH;
               if (flat > 0.2) tightest = Math.min(tightest, drawn / flat / path);
             }
           });

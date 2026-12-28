@@ -309,6 +309,8 @@ export class TerrainManager {
   private bushTint: number | undefined;
   /** SceneryDef.foliageTint: multiplies tree and bush colours. */
   private leafTint: [number, number, number];
+  /** How far a tile's ground may reach past the tile: a narrower road moves it in (roadTrim.ts). */
+  private readonly over: number;
   private propGeoms: { detailed: PropSlots; simple: PropSlots; distant: PropSlots };
   readonly windTime = { value: 0 };
   /** The sun's shadow frustum (`light.shadow.getFrustum()`), set by World. Shadow casters draw only for it. */
@@ -332,6 +334,7 @@ export class TerrainManager {
     this.rockTint = input.scenery.rockTone ? ROCK_TINT[input.scenery.rockTone] : [1, 1, 1];
     this.bushTint = input.scenery.bushTint;
     this.leafTint = input.scenery.foliageTint ?? [1, 1, 1];
+    this.over = input.trim ? 6 : 0;
     const n = Math.min(3, Math.max(2, (navigator.hardwareConcurrency || 4) - 2));
     for (let i = 0; i < n; i++) {
       const w = new Worker(new URL('./terrainWorker.ts', import.meta.url), { type: 'module' });
@@ -396,7 +399,7 @@ export class TerrainManager {
     geom.setAttribute('position', new THREE.BufferAttribute(res.positions, 3));
     geom.setAttribute('normal', new THREE.BufferAttribute(res.normals, 3));
     geom.setAttribute('color', new THREE.BufferAttribute(res.colors, 3));
-    geom.boundingBox = new THREE.Box3(new THREE.Vector3(0, res.minY - 40, 0), new THREE.Vector3(spec.size, res.maxY + 20, spec.size));
+    geom.boundingBox = new THREE.Box3(new THREE.Vector3(-this.over, res.minY - 40, -this.over), new THREE.Vector3(spec.size + this.over, res.maxY + 20, spec.size + this.over));
     geom.boundingSphere = geom.boundingBox.getBoundingSphere(new THREE.Sphere());
     const mesh = new THREE.Mesh(geom, this.material);
     mesh.receiveShadow = true;

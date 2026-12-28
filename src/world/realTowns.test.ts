@@ -36,7 +36,7 @@ const ROADS = Object.keys(TOWN_FILES).map((p) => p.slice(p.lastIndexOf('/') + 1,
 for (const id of ROADS) if (isRealRoute(id)) await ensureLoop(id);
 
 function world(id: string) {
-  const route = getRoute(isRealRoute(id) ? realLoopRoute(id) : realClimbRoute(REAL_CLIMB_MAP.get(id)!));
+  const route = getRoute(isRealRoute(id) ? realLoopRoute(id) : realClimbRoute(REAL_CLIMB_MAP.get(id)!)).wide;
   const t = route.def.track!.terrain!;
   const raw: Uint8Array = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));
   const u16 = new Uint16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));

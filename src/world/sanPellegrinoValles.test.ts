@@ -23,7 +23,7 @@ const ID = 'san-pellegrino-valles';
 await ensureLoop(ID);
 
 function world() {
-  const route = getRoute(realLoopRoute(ID));
+  const route = getRoute(realLoopRoute(ID)).wide;
   const def = route.def;
   const t = def.track!.terrain!;
   const raw = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));
