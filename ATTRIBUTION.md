@@ -78,6 +78,8 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   contributors, ODbL (raw extracts `data/osm/grappa-*.json`, `data/osm/sideroads-monte-grappa-semonzo.json`). The ground within 1.5 km, the rock
   beside the road and the road height below and above the published profile: DTM LIDAR 5M,
   © Regione del Veneto, IODL 2.0. Profile read from the cols-cyclisme chart.
+- **Tre Cime di Lavaredo, the road along Lago di Misurina and the ground round the lake:** DTM LIDAR 5M,
+  © Regione del Veneto (idt2.regione.veneto.it), IODL 2.0.
 - **Furkapass from Oberwald** (`tracks/furka-oberwald.json`, its `.bin`, `crags.json`,
   `src/world/belvedere.ts`): road line, towns, streams, car parks, bridges and the tunnel
   © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*furka*`). Road heights and
