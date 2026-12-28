@@ -777,10 +777,16 @@ Built with `node scripts/real-track/build.mjs trecime`. Same rules as Vršič, w
 - The terrain is 9 m off the road along the climb (rms); it is used for the mountains and not
   for the slope. At the hut the 30 m tiles are 24 m under the published height, and the ground
   near the road is pulled onto the road as on every road.
+- The lake road (section 0, below the published profile) has its height from the Regione del
+  Veneto LiDAR survey (`runIn: 'veneto-it'`, 28 Dec 2026): about level, 1,749 to 1,751 m along the
+  shore, then up to the profile's 1,761 m (the survey reads 1,760 m there). The 30 m tiles had made
+  a dip to 1,744 m and a hump to 1,766 m out of it. The ground round the lake is the survey's too
+  (`lakeGround`: 120 m past the shore, blended out over 280 m; the tiles were up to 36 m off).
+  The climb and the ground along it are unchanged. The nine tiles came from the first branch's
+  download.
 - Lago di Misurina and Lago d'Antorno are the OpenStreetMap outlines, their water by the rules
-  in "Lakes: the water and the shore": 1,743.7 m and 1,864.5 m. The real Misurina is at 1,754 m
-  beside a level road; here the lake road's height is the 30 m terrain's, 1,744 to 1,766 m, and
-  the water has to stay under the lowest of it.
+  in "Lakes: the water and the shore": 1,748.2 m and 1,864.5 m. The survey has them at 1,747.6 m
+  and 1,867.8 m (OSM says 1,754 m for Misurina).
 - Parking: only the lots within 25 m of the road or the loop (`lotMaxDistance`), among them
   Rifugio Auronzo P1 and the lay-bys along the toll road. P2-P4, further off, are left out.
 - Misurina is a town only as its OpenStreetMap houses (`buildings.mjs`; a generated street

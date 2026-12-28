@@ -623,6 +623,10 @@ const CONFIGS = {
     // Only the lots beside the road: the Auronzo car parks, not the trailheads in other valleys.
     lotMaxDistance: 25,
     minRadius: 0,
+    // The road along the lake, below the profile, is about level; the 30 m tiles made a dip and a
+    // hump of 20 m out of it. Its height, and the ground round the lake, from the Veneto's survey.
+    runIn: 'veneto-it',
+    lakeGround: { source: 'veneto-it', lakes: ['Lago di Misurina'], reach: 120, fade: 280 },
     // No published numbered series. Signs count up from the foot, on the sharp bends only.
     hairpins: 'up',
     // Misurina: the hotels and houses along the lake road (section 0) up to Albergo
@@ -1864,6 +1868,28 @@ const coarse = await grid(demCoarse, COARSE_KM, 100);
     }
   }
 }
+// `lakeGround`: round the named lakes the near ground is a survey's own, `reach` metres past the
+// outline, blended into the 30 m tiles over `fade` metres more. After the pull: the survey already
+// meets a road that has its heights (`runIn`).
+if (cfg.lakeGround) {
+  const { source, lakes: names, reach, fade } = cfg.lakeGround;
+  for (const lake of JSON.parse(fs.readFileSync(path.join(ROOT, cfg.places), 'utf8')).lakes.filter((l) => names.includes(l.name))) {
+    const ring = projectRing(lake.ring), cells = [];
+    for (let k = 0; k < fine.data.length; k++) {
+      const x = fine.x0 + (k % fine.w) * fine.cell, z = fine.z0 + Math.floor(k / fine.w) * fine.cell;
+      const d = insideRing(x, z, ring) ? 0 : ringDistance(x, z, ring);
+      if (d < reach + fade) cells.push({ k, x, z, t: Math.max(0, d - reach) / fade });
+    }
+    const h = await roadHeights(source, cells.map(({ x, z }) => { const p = toLL(x, z); return [p.lon, p.lat]; }), cache);
+    let most = 0;
+    cells.forEach(({ k, t }, i) => {
+      if (!Number.isFinite(h[i])) return;
+      if (t === 0) most = Math.max(most, Math.abs(h[i] - fine.data[k]));
+      fine.data[k] += (h[i] - fine.data[k]) * (1 - t * t * (3 - 2 * t));
+    });
+    console.log(`ground round ${lake.name} from ${source}: ${cells.length} cells, the tiles were up to ${most.toFixed(1)} m off`);
+  }
+}
 const toU16 = (g) => Uint16Array.from(g.data, (v) => Math.max(0, Math.min(65535, Math.round(v * 10))));
 const f16 = toU16(fine), c16 = toU16(coarse);
 const bin = Buffer.concat([Buffer.from(f16.buffer), Buffer.from(c16.buffer)]);
@@ -2346,6 +2372,7 @@ const track = {
     (cfg.lidar && cfg.lidar.source !== 'ign-es' ? `Road shape and near ground: ${[...new Set([cfg.lidar.source, ...[cfg.fine?.lidar ?? []].flat()])].map((s) => ROAD_HEIGHT_SOURCES[s].credit).join('; ')}. ` : '') +
     (cfg.lidarTail === 'veneto' ? `Near ground and the road outside the profile: ${ROAD_HEIGHT_SOURCES.veneto.credit}. ` : '') +
     (cfg.lidarTail === 'ign-es' ? 'Near ground and the road past the profile: MDT05 5 m, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
+    (cfg.runIn === 'veneto-it' ? `Road before the climb and ground round the lake: ${ROAD_HEIGHT_SOURCES['veneto-it'].credit}. ` : '') +
     (cfg.runIn === 'ign-es' ? 'Run-in heights: MDT05, © Instituto Geográfico Nacional (CC BY 4.0). ' : '') +
     (cfg.survey ? 'Published climb: ' : 'Road profile: ') +
     climb.sources[0],
