@@ -127,6 +127,12 @@ export interface RoadFixes {
   noSigns?: RoadSpan[];
   /** The ground beside the road laid flat (no mound or bank there) out to `reach` metres, rising or falling `slope` metres per metre. */
   flat?: (RoadSpan & { slope: number; reach: number })[];
+  /**
+   * An abyss: the ground falls away as a rock face just past the verge, `depth` metres down, and runs on
+   * from there until the real slope is as low. It only lowers, and never undercuts another stretch of road.
+   * `reach`: metres out where the hillside is its own again (210 when omitted), short above another leg of the road.
+   */
+  drops?: (RoadSpan & { depth: number; reach?: number })[];
   /** The ground beside the road as the real height grid has it: no ditch, mound or bank there that the slope does not have. */
   survey?: SurveySpan[];
   /** No generated side road leaves the road here (metres of the lap: one can be placed from the way back down). */
@@ -182,6 +188,13 @@ export interface SceneryDef {
   tightVerge?: boolean;
   /** With `tightVerge`: between two legs of a hairpin the ground is never cut below its real slope (no level bench). */
   naturalBanks?: boolean;
+  /**
+   * The ground beside the road starts from the leg it lies by, never the mean of the hairpin legs nearby,
+   * and no made bank stands higher than the real hillside: no mounds beside the road (Sella Ronda).
+   */
+  legGround?: boolean;
+  /** Ski lift stations on a slope dig a level cutting out of it, so no cabin or chair runs through the ground (`SkiLifts`). */
+  liftCuttings?: boolean;
   /** A guardrail above the drops where the rules would lay stone blocks: steel, and timber from `woodFrom` metres on (Monte Grappa). */
   railOverDrops?: { woodFrom: number };
   /**

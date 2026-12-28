@@ -146,6 +146,11 @@ railway (`TerrainField.setSideRoads`, same as the side roads).
   reserving the ground instead moved houses all round the lap, as they share one random sequence.
 - A gondola with cabins for 24 or more is a 3S (`tricable`): the cable car's tall towers and stations,
   with big cabins that circulate.
+- `planLift` keeps the rope off the ground, not what hangs from it: on a slope rising from a station's
+  mouth the cabins ran through the hillside. With `scenery.liftCuttings` (Sella Ronda only so far) such a
+  station digs a level cutting, 8 to 50 m long, as short as clears the chairs or cabins, then a ramp back up
+  (`cutStations`, a `TerrainField` pad: it only lowers). Never under the ridden road or a side road; there a
+  narrower one is tried. A tower in the cutting keeps its top.
 - A corridor is cut through any wood under the line.
 - Chairs and drag hangers circulate, a cable car's two cabins shuttle and wait at the ends;
   drawn within 2.5 km, ropes within 3.5 km. A chair's width follows `aerialway:occupancy`.
