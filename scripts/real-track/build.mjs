@@ -35,6 +35,7 @@ import { ROAD_HEIGHT_SOURCES, roadHeights } from './roadheight.mjs';
 import { rad, projection } from './geo.mjs';
 import { buildCover } from './cover.mjs';
 import { buildRivers } from './rivers.mjs';
+import { highestLevel } from './lakelevel.mjs';
 import { seaRings, simplifyRing } from './sea.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -1961,7 +1962,8 @@ if (cfg.places) {
     }
     if (!near.length) throw new Error(`${lake.name} is not beside the road`);
     near.sort((a, b) => a - b);
-    const level = Math.round((near[Math.floor(near.length / 2)] - 0.8) * 10) / 10;
+    // The road beside a lake need not be level here: never over the lowest of it, or over the shore.
+    const level = Math.min(Math.round((near[Math.floor(near.length / 2)] - 0.8) * 10) / 10, highestLevel(ring, line.map((p) => p.x), line.map((p) => p.z), y, fine));
     console.log(`lake ${lake.name}: shore ${shore.toFixed(1)} m from the road centre, water ${level.toFixed(1)} m`);
     lakes.push({ name: lake.name, level, ...ring });
   }

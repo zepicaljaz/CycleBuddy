@@ -384,22 +384,30 @@ interface MapArea {
   /**
    * Perf: a big ring (a sea cut from the coastline, thousands of points) keeps its edges in
    * buckets, so a height sample tests a few edges instead of all of them. `rows`: edges by
-   * 32 m band of z (the inside test); `near`: edges within EDGE_REACH of each 32 m cell (the
+   * 32 m band of z (the inside test); `near`: edges within `reach` of each 32 m cell (the
    * shore distance, which callers only need up to a few metres). Null for small rings.
    */
+  reach: number;
   rows: Map<number, number[]> | null;
   near: Map<number, number[]> | null;
 }
 
 const BUCKET = 32;
-/** ringEdge is exact up to this distance; beyond it, a big ring answers Infinity. */
+/** ringEdge is exact up to this distance (a lake's: SHORE_REACH); beyond it, a big ring answers Infinity. */
 const EDGE_REACH = 16;
 const BIG_RING = 64;
+/** A lake's shore, metres past its outline: ground up to here comes up to the water and holds it in. */
+const SHORE_REACH = 32;
+/** How far the shore stands over the water, metres. */
+const SHORE_LIFT = 0.5;
+/** Level this far past the outline, then it may fall this steeply. */
+const SHORE_FLAT = 6;
+const SHORE_FALL = 0.3;
 /** How far past its outline a gravel lot stays level, metres. */
 const LOT_MARGIN = 1.5;
 const cellKey = (i: number, j: number) => i * 100003 + j;
 
-function compileArea(p: MapPolygon): MapArea {
+function compileArea(p: MapPolygon, reach = EDGE_REACH): MapArea {
   const x = Float32Array.from(p.x);
   const z = Float32Array.from(p.z);
   let minX = Infinity;
@@ -412,7 +420,7 @@ function compileArea(p: MapPolygon): MapArea {
     minZ = Math.min(minZ, z[i]);
     maxZ = Math.max(maxZ, z[i]);
   }
-  const area: MapArea = { x, z, level: p.level ?? NaN, beside: p.beside, minX, maxX, minZ, maxZ, rows: null, near: null };
+  const area: MapArea = { x, z, level: p.level ?? NaN, beside: p.beside, minX, maxX, minZ, maxZ, reach, rows: null, near: null };
   if (x.length > BIG_RING) {
     const rows = new Map<number, number[]>();
     const near = new Map<number, number[]>();
@@ -425,10 +433,10 @@ function compileArea(p: MapPolygon): MapArea {
       const z0 = Math.min(z[i], z[j]);
       const z1 = Math.max(z[i], z[j]);
       for (let b = Math.floor(z0 / BUCKET); b <= Math.floor(z1 / BUCKET); b++) add(rows, b, i);
-      const x0 = Math.min(x[i], x[j]) - EDGE_REACH;
-      const x1 = Math.max(x[i], x[j]) + EDGE_REACH;
+      const x0 = Math.min(x[i], x[j]) - reach;
+      const x1 = Math.max(x[i], x[j]) + reach;
       for (let ci = Math.floor(x0 / BUCKET); ci <= Math.floor(x1 / BUCKET); ci++) {
-        for (let cj = Math.floor((z0 - EDGE_REACH) / BUCKET); cj <= Math.floor((z1 + EDGE_REACH) / BUCKET); cj++) add(near, cellKey(ci, cj), i);
+        for (let cj = Math.floor((z0 - reach) / BUCKET); cj <= Math.floor((z1 + reach) / BUCKET); cj++) add(near, cellKey(ci, cj), i);
       }
     }
     area.rows = rows;
@@ -476,7 +484,7 @@ function ringEdge(area: MapArea, x: number, z: number): number {
   const zs = area.z;
   let best = Infinity;
   if (area.near) {
-    // Exact within EDGE_REACH of the shore; farther, Infinity (every caller fades out by then).
+    // Exact within the area's reach of the shore; farther, Infinity (every caller fades out by then).
     const list = area.near.get(cellKey(Math.floor(x / BUCKET), Math.floor(z / BUCKET)));
     if (!list) return Infinity;
     const n = xs.length;
@@ -493,7 +501,7 @@ function ringEdge(area: MapArea, x: number, z: number): number {
       if (d2 < best) best = d2;
     }
     const d = Math.sqrt(best);
-    return d <= EDGE_REACH ? d : Infinity;
+    return d <= area.reach ? d : Infinity;
   }
   for (let i = 0, j = xs.length - 1; i < xs.length; j = i++) {
     const dx = xs[i] - xs[j];
@@ -632,7 +640,7 @@ export class TerrainField {
     this.pads = input.pads ?? null;
     if (input.walls) this.setWalls(input.walls);
     if (input.sideRoads) this.setSideRoads(input.sideRoads);
-    for (const lake of input.places?.lakes ?? []) this.lakes.push(compileArea(lake));
+    for (const lake of input.places?.lakes ?? []) this.lakes.push(compileArea(lake, SHORE_REACH));
     this.addRivers(input.places?.rivers ?? []);
     this.addBanks(input.places?.banks ?? []);
     for (const lot of input.places?.lots ?? []) this.lots.push(compileArea(lot));
@@ -1250,7 +1258,22 @@ export class TerrainField {
     const target = r.d < r.half + 5
       ? lerp(r.y - 1.3, bank, smoothstep(r.half - 2, r.half + 5, r.d))
       : lerp(bank, h, smoothstep(r.half + 5, r.half + RIVER_REACH, r.d));
-    return lerp(h, target, smoothstep(ROAD_HALF_WIDTH + 2, ROAD_HALF_WIDTH + 7, d));
+    const cut = lerp(h, target, smoothstep(ROAD_HALF_WIDTH + 2, ROAD_HALF_WIDTH + 7, d));
+    return cut < h && this.lakes.length ? lerp(h, cut, this.offShore(x, z, cut)) : cut;
+  }
+
+  /** 0 on the bank of a lake that ground at height `y` would let out (a stream leaves the lake there, lower), 1 past it. */
+  private offShore(x: number, z: number, y: number): number {
+    let w = 1;
+    for (const a of this.lakes) {
+      if (y >= a.level + SHORE_LIFT || x < a.minX - SHORE_REACH || x > a.maxX + SHORE_REACH || z < a.minZ - SHORE_REACH || z > a.maxZ + SHORE_REACH) continue;
+      const e = ringEdge(a, x, z);
+      if (ringHas(a, x, z)) {
+        // Under the water the bed may be as deep as it likes, clear of the shore.
+        w = Math.min(w, smoothstep(6, 14, e));
+      } else w = Math.min(w, smoothstep(SHORE_FLAT + 2, SHORE_REACH / 2, e));
+    }
+    return w;
   }
 
   /** Inside a mapped lake or a river. The carriageway itself is not water. */
@@ -1291,7 +1314,33 @@ export class TerrainField {
     return !!s && s.d < s.half + pad;
   }
 
-  /** Lower the bed of a mapped lake. The road itself stays at the road. */
+  /**
+   * The shore of a mapped lake holds its water: ground lower than the water comes up to just over
+   * it, level for a few metres and then falling away to the ground as it was. The bumps added to the
+   * height grid, and the grid's own error, left the shore up to several metres under the water, and
+   * the lake stood in the air. Never over a road beside it.
+   */
+  private raiseShore(x: number, z: number, h: number, d: number, roadElev: number): number {
+    if (d < ROAD_HALF_WIDTH + 2) return h;
+    for (const a of this.lakes) {
+      const top = a.level + SHORE_LIFT;
+      if (h >= top || x < a.minX - SHORE_REACH || x > a.maxX + SHORE_REACH || z < a.minZ - SHORE_REACH || z > a.maxZ + SHORE_REACH) continue;
+      const e = ringEdge(a, x, z);
+      let floor = top;
+      let w = 1;
+      if (!ringHas(a, x, z)) {
+        if (e >= SHORE_REACH) continue;
+        floor -= Math.max(0, e - SHORE_FLAT) * SHORE_FALL;
+        w = 1 - smoothstep(SHORE_REACH / 2, SHORE_REACH, e);
+      }
+      // A road lower than the water keeps its verge: the bank rises from there.
+      if (d < 100) floor = Math.min(floor, roadElev - 0.4 + (d - ROAD_HALF_WIDTH - 2) * 0.9);
+      if (floor > h) h += (floor - h) * w;
+    }
+    return h;
+  }
+
+  /** The bed of a mapped lake, under the water. The road itself stays at the road. */
   private carveLake(x: number, z: number, h: number, d: number): number {
     if (!this.lakes.length || d < ROAD_HALF_WIDTH + 2) return h;
     for (const a of this.lakes) {
@@ -2489,6 +2538,7 @@ export class TerrainField {
     if (this.masses.length) h = this.overStructure(x, z, h, mountain);
     if (this.gorges.length) h = this.underBridge(x, z, h, d, roadI);
     if (this.underpasses.length) h = this.underOwnBridge(x, z, h);
+    if (this.lakes.length) h = this.raiseShore(x, z, h, d, roadElev);
     // After the structures: a side road over a tunnel's hill lies on that hill.
     if (this.side) h = this.underSideRoad(x, z, h, roadI >= 0 ? d : Infinity, roadI, roadElev);
     h = this.carveLake(x, z, h, d);

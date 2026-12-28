@@ -79,6 +79,22 @@ terrain error, loop closure and hairpin count.
   `src/world/mappedPlaces.ts`. The water is only the lake polygon.
 - Test: `src/routes/real/track.test.ts` (start, published length, 24 hairpins, lake and lots).
 
+## Lakes: the water and the shore
+
+A lake must never hang in the air, or the road beside it run under it.
+
+- **Level** (`scripts/real-track/lakelevel.mjs`, used by both builders). No higher than the middle
+  height of the ground along its shore, and at least 0.8 m under the lowest road within 40 m. The
+  road rule is left out where the terrain grid shows the lake as level water (heights inside the
+  outline within 1.6 m): such a survey is right about the bank too, and a road may really drop past
+  a lake (Zingari, Siguret, Eissaupres). `node scripts/real-track/lakelevel.mjs` checks every built
+  road; `--write` lowers a lake that stands too high without a rebuild.
+- **Shore** (`TerrainField.raiseShore`). Ground lower than the water comes up to 0.5 m over it, level
+  for 6 m past the outline, then falls away at 0.3 and is the plain ground again 32 m out. It only
+  raises, and beside a lower road it starts from that road's verge. A river's channel stops short of
+  the bank (`offShore`).
+- Test: `src/world/lakes.test.ts`, every built road, route and loop with a lake.
+
 ## Where the timed climb starts
 
 The start line sits directly below the climbing, in the hill climb race and in Free ride
@@ -761,9 +777,10 @@ Built with `node scripts/real-track/build.mjs trecime`. Same rules as Vršič, w
 - The terrain is 9 m off the road along the climb (rms); it is used for the mountains and not
   for the slope. At the hut the 30 m tiles are 24 m under the published height, and the ground
   near the road is pulled onto the road as on every road.
-- Lago di Misurina and Lago d'Antorno are the OpenStreetMap outlines. Both are beside the
-  road, so the water is the road height there minus 0.8 m, like Lake Jasna: 1,756 m and
-  1,875 m.
+- Lago di Misurina and Lago d'Antorno are the OpenStreetMap outlines, their water by the rules
+  in "Lakes: the water and the shore": 1,743.7 m and 1,864.5 m. The real Misurina is at 1,754 m
+  beside a level road; here the lake road's height is the 30 m terrain's, 1,744 to 1,766 m, and
+  the water has to stay under the lowest of it.
 - Parking: only the lots within 25 m of the road or the loop (`lotMaxDistance`), among them
   Rifugio Auronzo P1 and the lay-bys along the toll road. P2-P4, further off, are left out.
 - Misurina is a town only as its OpenStreetMap houses (`buildings.mjs`; a generated street
@@ -1791,7 +1808,7 @@ What differs from the real climbs:
 - **Lakes.** OpenStreetMap `natural=water` over 2 ha within 300 m of the road (Overpass,
   cached in `data/osm/loop-<id>-lakes.json`; rivers left out, multipolygons joined). Water
   level: the median of the terrain inside the outline (over water the data is the flat
-  surface), never above the road beside it less 0.8 m. A polygon the road crosses is left
+  surface), never above the road beside it less 0.8 m (`lakelevel.mjs`). A polygon the road crosses is left
   out (a bridge or a bad outline). They are `track.places.lakes`, drawn and carved like the
   real climbs' lakes; the label is plain ("lake 1"), no real name.
 - **Names are made up.** Towns are streets at the real village centres with made-up names;

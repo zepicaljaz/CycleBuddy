@@ -1559,8 +1559,9 @@ describe('Tre Cime di Lavaredo from Misurina on its real road', () => {
     const places = track.places!;
     expect(places.lakes.map((l) => l.name)).toEqual(["Lago d'Antorno", 'Lago di Misurina']);
     const [antorno, misurina] = places.lakes;
-    expect(misurina.level!).toBeGreaterThan(1745);
-    expect(misurina.level!).toBeLessThan(1760);
+    // Under the lowest of the lake road (1,744.5 m here; the real lake is at 1,754 m).
+    expect(misurina.level!).toBeGreaterThan(1740);
+    expect(misurina.level!).toBeLessThan(1744);
     expect(antorno.level!).toBeGreaterThan(1860);
     expect(antorno.level!).toBeLessThan(1880);
     expect(places.lots.map((l) => l.name)).toContain('Parcheggio Rifugio Auronzo (P1)');
