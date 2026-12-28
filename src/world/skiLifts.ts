@@ -6,7 +6,9 @@ import { keepShared, material } from './materials';
 import { cableMaterial } from './powerLines';
 import { propAsset } from './propAssets';
 import type { Props } from './props';
+import type { RoadTrim } from './roadTrim';
 import type { Site } from './site';
+import { ROAD_HALF_WIDTH } from './terrainField';
 
 /**
  * Ski lifts (scripts/blender/skilift.py) where OpenStreetMap maps them beside a real road:
@@ -77,6 +79,17 @@ const DWELL = 25;
 const SHARED = 8;
 /** A station whose floor would lie this far under its mapped point (a steep bank) looks for better ground. */
 const SINK = 0.8;
+
+/**
+ * A station's cutting (`SceneryDef.liftCuttings`): level ground from behind the building to as far out
+ * along the line as it takes for what hangs from the ropes to clear the slope by CUT_CLEAR, tried in
+ * these lengths (m from the station's origin), then back up to the slope over CUT_BLEND.
+ */
+const CUT_LENGTHS = [8, 12, 16, 20, 25, 30, 36, 42, 50];
+const CUT_CLEAR = 0.8;
+const CUT_BLEND = 9;
+/** Watched this far out from a station's mouth. */
+const CUT_LOOK = 70;
 
 /** The ground a lift stands on. */
 export interface LiftGround {
@@ -318,12 +331,15 @@ export class SkiLifts {
   readonly group = new THREE.Group();
   readonly lifts: Lift[] = [];
   private stations: Station[] = [];
+  private trim: RoadTrim | null = null;
   private carriers = new Map<string, Carriers>();
   private time = 0;
   private seenAt = new THREE.Vector2(Infinity, Infinity);
 
   constructor(readonly site: Site) {
     this.group.name = 'ski-lifts';
+    // Beside a narrower road the ropes move in with everything else: chairs and cabins follow them.
+    this.group.userData.trim = (map: RoadTrim) => (this.trim = map);
   }
 
   get count(): number {
@@ -337,6 +353,7 @@ export class SkiLifts {
     const mid = (x: number, z: number) => stations.some((s) => Math.hypot(s.x - x, s.z - z) < s.length / 2 + 4);
     const nodes = planLift(lift.kind === 'drag' ? lift.points : this.onLevelGround(lift.points), lift.kind, site.field, mid);
     const last = nodes.length - 1;
+    if (lift.kind !== 'drag' && site.route.def.scenery.liftCuttings) this.cutStations(nodes, lift.kind);
     nodes.forEach((n, i) => {
       const prev = nodes[Math.max(0, i - 1)];
       const next = nodes[Math.min(last, i + 1)];
@@ -385,6 +402,94 @@ export class SkiLifts {
       r: Math.max(...nodes.map((n) => Math.hypot(n.x - x, n.z - z))),
       lines: null,
     });
+  }
+
+  /**
+   * `planLift` keeps the rope off the ground, but near a station a chair or a cabin hangs lower than
+   * that: on a slope rising from the station's mouth it ran through the hillside (Vauz, km 28.95).
+   * There the station digs a level cutting, never into a road. Towers in it keep their tops.
+   */
+  private cutStations(nodes: LiftNode[], kind: LiftKind): void {
+    const spec = LIFT_SPECS[kind];
+    const f = this.site.field;
+    const box = propAsset(spec.carrier);
+    if (!box) return;
+    if (!box.boundingBox) box.computeBoundingBox();
+    const hang = -box.boundingBox!.min.y * spec.carrierScale;
+    const last = nodes.length - 1;
+    for (const [i, j] of [[0, 1], [last, last - 1]]) {
+      const n = nodes[i];
+      const len = Math.hypot(nodes[j].x - n.x, nodes[j].z - n.z) || 1;
+      const ux = (nodes[j].x - n.x) / len;
+      const uz = (nodes[j].z - n.z) / len;
+      const floor = this.footing(n, Math.atan2(-uz, ux));
+      const own = n.y;
+      n.y = floor;
+      // The least room under the carriers past the mouth, on either side's rope.
+      const room = () => {
+        let low = Infinity;
+        for (const side of [1, -1] as const) {
+          const { p } = ropeOf(nodes, kind, side);
+          for (let k = 0; k + 5 < p.length; k += 3) {
+            for (let t = 0; t < 1; t += 0.25) {
+              const x = p[k] + (p[k + 3] - p[k]) * t;
+              const z = p[k + 2] + (p[k + 5] - p[k + 2]) * t;
+              const out = (x - n.x) * ux + (z - n.z) * uz;
+              if (out < spec.outer || out > spec.outer + CUT_LOOK) continue;
+              // At the mouth a chair is boarded with its feet on the ground.
+              const want = Math.min(CUT_CLEAR, (out - spec.outer) * 0.05);
+              low = Math.min(low, p[k + 1] + (p[k + 4] - p[k + 1]) * t - hang - f.heightAt(x, z) - want);
+            }
+          }
+        }
+        return low;
+      };
+      const before = f.padData();
+      let best = room();
+      let keep = before;
+      if (best < 0) {
+        // Behind the building too, or where a road is in the way only in front of it and narrower.
+        for (const [a0, half, blend] of [[-8, spec.gauge + 3.5, CUT_BLEND], [4, spec.gauge + 1.8, 5]]) {
+          for (const a1 of CUT_LENGTHS) {
+            if (best >= 0 || a1 > len + 20 || this.cutsRoad(n, ux, uz, a0, a1, half, blend, floor)) break;
+            const pads = new Float32Array(before.length + 12);
+            pads.set(before);
+            pads.set([ux, uz, -uz, ux, n.x, n.z, a0, a1, -half, half, floor - 0.3, blend], before.length);
+            f.setPads(pads);
+            const now = room();
+            if (now > best + 0.05) {
+              best = now;
+              keep = pads;
+            }
+            // The next one is judged on the ground without this one.
+            f.setPads(before);
+          }
+        }
+        f.setPads(keep);
+      }
+      n.y = own;
+      if (keep === before) continue;
+      for (const t of nodes) {
+        if (t.type !== 'tower') continue;
+        const y = f.heightAt(t.x, t.z);
+        if (y >= t.y - 0.05 || Math.hypot(t.x - n.x, t.z - n.z) > 80) continue;
+        t.scale += (t.y - y) / spec.top;
+        t.y = y;
+      }
+    }
+  }
+
+  /** Whether a station's cutting would take ground from under the ridden road or a side road. */
+  private cutsRoad(n: LiftNode, ux: number, uz: number, a0: number, a1: number, half: number, blend: number, floor: number): boolean {
+    const f = this.site.field;
+    for (let a = a0 - blend; a <= a1 + blend; a += 3) {
+      for (let b = -half - blend; b <= half + blend; b += 3) {
+        const x = n.x + ux * a - uz * b;
+        const z = n.z + uz * a + ux * b;
+        if (f.heightAt(x, z) > floor - 0.3 && (f.roadDistance(x, z) < ROAD_HALF_WIDTH + 3 || f.onSideRoad(x, z, 1.5))) return true;
+      }
+    }
+    return false;
   }
 
   /** The line with a station on a steep bank moved up to 9 m along it, to the nearest ground that carries it. */
@@ -559,6 +664,7 @@ export class SkiLifts {
     const i = lo * 3;
     const j = hi * 3;
     _p.set(p[i] + (p[j] - p[i]) * t, p[i + 1] + (p[j + 1] - p[i + 1]) * t, p[i + 2] + (p[j + 2] - p[i + 2]) * t);
+    this.trim?.move(_p.x, _p.z, _p);
     // What hangs from a rope hangs straight down: only its heading turns.
     _q.setFromAxisAngle(_y, Math.atan2(-(p[j + 2] - p[i + 2]) * way, (p[j] - p[i]) * way));
     _s.set(scale, scale, scale * width);

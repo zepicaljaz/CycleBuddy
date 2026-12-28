@@ -1,17 +1,18 @@
-// The ski lifts round the Sella Ronda, on the route's real ground: which stand there, clear of the road.
+// The ski lifts round the Sella Ronda, on the route's real ground: which stand there, clear of the road
+// and of the ground, and the ground beside the road itself.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureLoop, realLoopRoute } from '../routes/real/loops';
 import { loadRealObjects, realObjectsOf, type RealObjects } from '../routes/real/objects';
 import { splitGrids } from '../routes/real/terrain';
-import { getRoute } from '../routes/route';
+import { getRoute, type Route } from '../routes/route';
 import type { Prepared } from './batch';
-import { PROP_MODELS, registerPropAsset, toPropGeometry } from './propAssets';
+import { PROP_MODELS, propAsset, registerPropAsset, toPropGeometry } from './propAssets';
 import { Props } from './props';
 import { workInput } from './roadWorks';
 import { Site, styleFor } from './site';
-import { keepOffStations, ropeOf, SkiLifts } from './skiLifts';
+import { keepOffStations, LIFT_SPECS, ropeOf, SkiLifts } from './skiLifts';
 import { TerrainField } from './terrainField';
 
 const FS = 'node:fs';
@@ -20,6 +21,7 @@ const MODELS = new URL('../assets/models/', import.meta.url);
 
 let lifts: NonNullable<RealObjects['lifts']>;
 let field: TerrainField;
+let route: Route;
 let placed: SkiLifts;
 const named = (name: string) => lifts.findIndex((l) => l.name === name);
 
@@ -29,7 +31,7 @@ beforeAll(async () => {
     registerPropAsset(name, toPropGeometry((await new GLTFLoader().parseAsync(u8.slice().buffer, '')).scene as THREE.Object3D)!);
   }
   await ensureLoop('sella-ronda');
-  const route = getRoute(realLoopRoute('sella-ronda'));
+  route = getRoute(realLoopRoute('sella-ronda')).wide;
   await loadRealObjects(route);
   const real = realObjectsOf('sella-ronda')!;
   lifts = real.lifts!;
@@ -65,6 +67,32 @@ describe('Sella Ronda ski lifts', () => {
     });
   });
 
+  it('runs no cabin or chair through the ground (the first ride: Vauz, km 28.95)', () => {
+    const cut = field.padData().length / 12;
+    expect(cut).toBeGreaterThan(30);
+    placed.lifts.forEach((l, i) => {
+      if (l.kind === 'drag') return;
+      const spec = LIFT_SPECS[l.kind];
+      const g = propAsset(spec.carrier)!;
+      if (!g.boundingBox) g.computeBoundingBox();
+      const hang = -g.boundingBox!.min.y * spec.carrierScale;
+      let low = Infinity;
+      for (const { p, at, from, to } of l.sides) {
+        for (let k = 0; k + 1 < at.length; k++) {
+          for (let t = 0; t < 1; t += 0.25) {
+            const s = at[k] + (at[k + 1] - at[k]) * t;
+            if (s < from || s > to) continue;
+            const on = (q: number) => p[3 * k + q] + (p[3 * k + 3 + q] - p[3 * k + q]) * t;
+            low = Math.min(low, on(1) - hang - field.heightAt(on(0), on(2)));
+          }
+        }
+      }
+      // At the platform a chair's foot rest touches it; by Arabba's road there is no room to dig further.
+      expect(low, lifts[i].name ?? undefined).toBeGreaterThan(-0.9);
+      if (/Fodom|Alpenrose/.test(lifts[i].name ?? '')) expect(low, lifts[i].name ?? undefined).toBeGreaterThan(-0.1);
+    });
+  });
+
   it('needs no tower under the Sass Pordoi cable car', () => {
     expect(placed.lifts[named('Sass Pordoi')].nodes.length).toBe(2);
   });
@@ -89,5 +117,39 @@ describe('Sella Ronda ski lifts', () => {
     expect(drawn.length).toBe(0);
     props.place(house, new THREE.Matrix4().makeTranslation(x + 30, 0, z));
     expect(drawn.length).toBe(1);
+  });
+});
+
+describe('Sella Ronda ground beside the road', () => {
+  /** How far a cross-section rises and comes down again (m). */
+  const mound = (h: number[]) => Math.max(0, ...h.slice(1, -1).map((v, k) => Math.min(v - Math.min(...h.slice(0, k + 1)), v - Math.min(...h.slice(k + 2)))));
+
+  it('has no mounds the real slope does not have (the first ride: right side, km 12.12-12.43)', () => {
+    const high: string[] = [];
+    for (const side of [-1, 1]) {
+      for (let s = 0; s < route.length; s += 10) {
+        // The bank of the pond at km 37.5, and the slope between two legs of the hairpin at 46.03.
+        if ((s > 37400 && s < 37700) || s === 46030 || route.work?.[Math.round(s / 2)]) continue;
+        const c = route.place(s, 0), under = field.demAt(c.x, c.z).h;
+        const game: number[] = [], real: number[] = [];
+        for (let d = 7; d <= 62; d += 2.5) {
+          const p = route.place(s, side * d);
+          const near = field.nearestRoad(p.x, p.z);
+          if (!near || near.d < d - 3) break;
+          game.push(field.heightAt(p.x, p.z) - c.y);
+          real.push(field.demAt(p.x, p.z).h - under);
+        }
+        if (mound(game) - mound(real) > 3) high.push(`${s} ${side > 0 ? 'right' : 'left'}`);
+      }
+    }
+    expect(high).toEqual([]);
+    // It stood up to 7.8 m over the road. At 12.12 the real hillside is 11 m over it: the ground climbs there.
+    for (let s = 12130; s <= 12430; s += 10) {
+      for (let d = 7; d <= 60; d += 3) {
+        const p = route.place(s, d);
+        const near = field.nearestRoad(p.x, p.z)!;
+        if (near.d > d - 3) expect(field.heightAt(p.x, p.z) - route.elevationAt(s), `${s} m, ${d} m out`).toBeLessThan(1.5);
+      }
+    }
   });
 });

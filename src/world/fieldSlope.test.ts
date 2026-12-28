@@ -54,10 +54,10 @@ function groundOf(route: Route): DemGrid[] | undefined {
 }
 
 async function routeOf(id: string): Promise<Route> {
-  if (REAL_CLIMB_MAP.has(id)) return getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
+  if (REAL_CLIMB_MAP.has(id)) return getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).wide;
   if (isRealLoop(id)) {
     await ensureLoop(id);
-    return getRoute(realLoopRoute(id));
+    return getRoute(realLoopRoute(id)).wide;
   }
   return getRoute(getRouteDef(id));
 }

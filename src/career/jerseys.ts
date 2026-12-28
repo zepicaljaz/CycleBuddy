@@ -1,5 +1,7 @@
 import type { RoadBody } from '../ai/road';
 import type { RiderColors } from '../world/riders';
+import type { RaceDef } from './calendar';
+import type { ChampionArt } from './kitArtChampions';
 import type { LeaderArt } from './kitArtLeaders';
 import type { Champions, JerseyColor } from './types';
 
@@ -21,6 +23,22 @@ export interface PaintContext {
   komBase: Record<string, number>;
   jersey: JerseyColor;
   champions: Champions;
+  /** This stage is a time trial. */
+  timeTrial: boolean;
+  /** Set when the race is itself a championship. */
+  champ?: RaceDef['champ'];
+}
+
+/**
+ * Whose champion's jersey counts today, as in the UCI rules (1.3.059, 1.3.063, 1.3.070): the road
+ * title in road races and road stages only, the time trial title in time trials only. At a
+ * championship everybody rides in national colours; only the reigning world champion keeps the
+ * jersey, at the European one. A title ends where the next edition starts.
+ */
+export function championsToday({ champions, timeTrial, champ }: Pick<PaintContext, 'champions' | 'timeTrial' | 'champ'>): { world?: string; euro?: string } {
+  if (champ === 'world-road' || champ === 'world-tt') return {};
+  const world = timeTrial ? champions.worldTt : champions.worldRoad;
+  return champ ? { world } : { world, euro: timeTrial ? champions.euroTt : champions.euroRoad };
 }
 
 function coat(base: RiderColors, jersey: string, accent: string, shorts: string, helmet: string, frame: string): RiderColors {
@@ -31,14 +49,16 @@ function coat(base: RiderColors, jersey: string, accent: string, shorts: string,
   return next;
 }
 
-export type LeadId = LeaderArt['id'];
-/** The drawn leaders' jerseys (kitArtLeaders.ts): colour, stripe and shorts for the moment before the image is in. Helmet and bike take the colour. */
+export type LeadId = LeaderArt['id'] | ChampionArt['id'];
+/** The drawn leaders' and champions' jerseys (kitArtLeaders.ts, kitArtChampions.ts): colour, stripe and shorts for the moment before the image is in. Helmet and bike take the colour. */
 export const LEAD_COLORS: Record<LeadId, [jersey: string, accent: string, shorts: string]> = {
   leadyellow: ['#f8d714', '#232427', '#232427'],
   leadpink: ['#ee8b9c', '#8f3554', '#23263a'],
   leadred: ['#dc1f2b', '#f3f2ee', '#232427'],
   leadgreen: ['#22a84f', '#f3f2ee', '#232427'],
   leadpolka: ['#f5f4f1', '#d3222b', '#232427'],
+  champworld: ['#f5f4f1', '#35a03f', '#232427'],
+  champeuro: ['#1d57b3', '#f2bd35', '#182140'],
 };
 
 export function wearLead(base: RiderColors, id: LeadId): RiderColors {
@@ -51,8 +71,7 @@ function leaderKit(base: RiderColors, kind: 'gc' | 'sprint' | 'kom' | 'youth' | 
   if (kind === 'sprint') return wearLead(base, 'leadgreen');
   if (kind === 'kom') return wearLead(base, 'leadpolka');
   if (kind === 'youth') return coat(base, '#f4f4f4', '#c8c8c8', '#f4f4f4', '#f4f4f4', '#f4f4f4');
-  if (kind === 'world') return coat(base, '#f7f7f7', '#6f2dbd', '#111111', '#e31c3d', '#111111');
-  return coat(base, '#003399', '#ffcc00', '#003399', '#ffcc00', '#003399');
+  return wearLead(base, kind === 'world' ? 'champworld' : 'champeuro');
 }
 
 function same(a: RiderColors, b: RiderColors): boolean {
@@ -71,7 +90,7 @@ function bestId(rows: { id: string; pts: number }[], taken: Set<string>): string
   return id;
 }
 
-/** Dress classification leaders. Returns true when any kit changed. */
+/** Dress classification leaders, then champions: a leader's jersey goes first, world before European. Returns true when any kit changed. */
 export function paintKits(riders: Paintable[], ctx: PaintContext): boolean {
   const sprintRows: { id: string; pts: number }[] = [];
   const komRows: { id: string; pts: number }[] = [];
@@ -90,6 +109,8 @@ export function paintKits(riders: Paintable[], ctx: PaintContext): boolean {
   const komId = bestId(komRows, taken);
   if (komId) taken.add(komId);
   const youthId = ctx.youthIds.find((id) => !taken.has(id)) ?? null;
+
+  const title = championsToday(ctx);
 
   let dirty = false;
   for (const rider of riders) {
@@ -110,10 +131,10 @@ export function paintKits(riders: Paintable[], ctx: PaintContext): boolean {
     } else if (id === youthId) {
       next = leaderKit(body.kit, 'youth', ctx.jersey);
       badge = 'W';
-    } else if (id === ctx.champions.worldRoad || id === ctx.champions.worldTt) {
+    } else if (id === title.world) {
       next = leaderKit(body.kit, 'world', ctx.jersey);
       badge = 'C';
-    } else if (id === ctx.champions.euroRoad || id === ctx.champions.euroTt) {
+    } else if (id === title.euro) {
       next = leaderKit(body.kit, 'euro', ctx.jersey);
       badge = 'E';
     }

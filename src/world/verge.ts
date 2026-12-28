@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type { Route } from '../routes/route';
 import { ROUTE_DS } from '../routes/route';
+import type { RoadTrim } from './roadTrim';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
+import { trimMatrix } from './trimScene';
 
 /** Tufts are laid this far behind and ahead of the followed point, along the road. */
 const BEHIND = 60;
@@ -66,6 +68,7 @@ export class VergeGrass {
   constructor(
     private route: Route,
     private field: TerrainField,
+    private trim: RoadTrim | null = null,
   ) {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, flatShading: true });
     this.mesh = new THREE.InstancedMesh(tuftGeometry(), mat, CAPACITY);
@@ -109,6 +112,7 @@ export class VergeGrass {
         const size = 0.7 + hash(id + 31) * 0.75;
         this.q.setFromAxisAngle(this.up, hash(id + 17) * Math.PI * 2);
         this.m.compose(this.p.set(sample.x, y - 0.03, sample.z), this.q, this.sc.set(size, size * (0.8 + hash(id + 3) * 0.6), size));
+        if (this.trim && trimMatrix(this.trim, this.m.elements as unknown as number[])) this.m.elements[13] = this.trim.level(this.m.elements[13]);
         this.mesh.setMatrixAt(n, this.m);
         const base = this.palette[Math.floor(hash(id + 5) * this.palette.length)];
         this.mesh.setColorAt(n, this.c.copy(base).multiplyScalar(0.9 + hash(id + 11) * 0.2));

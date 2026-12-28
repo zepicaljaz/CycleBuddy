@@ -7,7 +7,7 @@
 //   colours, estimate; best time, way round, sources; a lap's climbs and a picture
 //
 // The same arrangement as the homepage's panel (ui/roadPanel.ts).
-import { lapOrigin, REVERSE_SIDE_NAME, riddenClimbs, type Climb, type Route } from '../routes/route';
+import { climbAscent, lapOrigin, REVERSE_SIDE_NAME, riddenClimbs, type Climb, type Route } from '../routes/route';
 import type { Difficulty } from '../routes/types';
 import { gradeColor } from '../ui/dom';
 import { escapeHtml as esc, f0, f1, outlineSvg } from '../ui/roadPanel';
@@ -106,7 +106,7 @@ function climbsBlock(d: RoadDetail): string {
   // The reverse sides without saying so in every row: the heading does.
   const caption = reverse ? 'Climbs on the way, their reverse sides' : 'Climbs on the way';
   const table = (part: Climb[], title: string) => `<table class="rd-climbs"><caption>${title}</caption><thead><tr>${head}</tr></thead><tbody>${part
-    .map((c) => `<tr><th scope="row">${esc(c.name.replace(REVERSE_SIDE_NAME, ''))}</th><td>${at(c)}</td><td>${f1(c.length / 1000)} km</td><td>${f0(c.gain)} m</td><td>${f1(c.avgGrade * 100)} %</td><td>${f0(c.maxGrade * 100)} %</td><td>${best(c)}</td></tr>`)
+    .map((c) => `<tr><th scope="row">${esc(c.name.replace(REVERSE_SIDE_NAME, ''))}</th><td>${at(c)}</td><td>${f1(c.length / 1000)} km</td><td>${f0(climbAscent(route, c))} m</td><td>${f1(c.avgGrade * 100)} %</td><td>${f0(c.maxGrade * 100)} %</td><td>${best(c)}</td></tr>`)
     .join('')}</tbody></table>`;
   if (rows.length <= ONE_TABLE) return `<div class="rd-more">${table(rows, caption)}${picture}</div>`;
   const half = Math.ceil(rows.length / 2);

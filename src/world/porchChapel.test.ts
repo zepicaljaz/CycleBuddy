@@ -12,7 +12,7 @@ let route: Route;
 let site: Site;
 beforeAll(async () => {
   await ensureLoop('aspin-ancizan');
-  route = getRoute(realLoopRoute('aspin-ancizan'));
+  route = getRoute(realLoopRoute('aspin-ancizan')).wide;
   const field = new TerrainField({ x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, places: route.def.track?.places });
   site = new Site(route, field, new Props(), styleFor(route));
 });

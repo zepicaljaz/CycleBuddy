@@ -14,7 +14,8 @@ import { rigged } from './riderStand';
  * big as it has to be: in the menus one slot for the jersey worn and one for the next picked, on a Free ride
  * or a workout one for each jersey on the road (up to 18, about 6 MB each), and small again after it.
  * array, so a solo ride never pays for 22 teams: one slot for the jersey worn and one for the next picked.
- * The leaders' jerseys (src/assets/kits/lead/, drawn in src/career/kitArtLeaders.ts) are a third array, there
+ * The leaders' and champions' jerseys (src/assets/kits/lead/, drawn in src/career/kitArtLeaders.ts and
+ * kitArtChampions.ts) are a third array, there
  * only while somebody in the race wears one.
  */
 
@@ -28,7 +29,7 @@ const FACETS = 'facets';
 /** Teams with a drawn kit. A team's place in this list is its layer. */
 export const KIT_IDS: readonly string[] = Object.keys(FILES).map((f) => f.split('/').pop()!.replace('.webp', '')).filter((id) => id !== FACETS).sort();
 
-/** The leaders' jerseys. A jersey's place in this list is its layer, counted from `LEAD_FROM`. */
+/** The leaders' and champions' jerseys. A jersey's place in this list is its layer, counted from `LEAD_FROM`. */
 export const LEAD_KIT_IDS: readonly string[] = Object.keys(LEAD_FILES).map((f) => f.split('/').pop()!.replace('.webp', '')).sort();
 export const LEAD_FROM = 50;
 
@@ -196,8 +197,8 @@ function uploadSet(renderer: THREE.WebGLRenderer, { ids, map, waiting, arrived, 
 
 /**
  * The kits riders have on from now: fetches the missing ones, and gives the memory back where nobody
- * wears one any more (about 140 MB for the teams, whatever their number in the race; 32 MB for the leaders'
- * jerseys; the own jerseys' array goes back to its two slots, 13 MB, once the riders of a Free ride are gone).
+ * wears one any more (about 140 MB for the teams, whatever their number in the race; 44 MB for the leaders'
+ * and champions' jerseys; the own jerseys' array goes back to its two slots, 13 MB, once the riders of a Free ride are gone).
  */
 export function wearKits(ids: readonly (string | undefined)[]): void {
   ownWorn = [...new Set(ids.filter((id): id is string => !!id && isOwn(id)))];

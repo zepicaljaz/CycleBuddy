@@ -267,8 +267,7 @@ export class Graphics {
   }
 
   /**
-   * The user's preset (or a new world with the same one). A different preset starts with
-   * nothing stepped down; the same preset keeps the steps the last ride needed.
+   * The user's preset (or a new world with the same one). Starts with nothing stepped down.
    */
   setQuality(q: QualitySettings, shadowLight?: THREE.DirectionalLight): void {
     this.budget.setPreset(q);
@@ -345,7 +344,9 @@ export class Graphics {
   }
 
   render(dt: number): void {
-    this.adapt(performance.now());
+    // The display's frame time (the one requestAnimationFrame gets), not the moment this line runs:
+    // the riders' AI takes longer in some frames than others, which would read as uneven frames.
+    this.adapt(Number(document.timeline?.currentTime ?? performance.now()));
     // Perf (`shadowRate` step): the shadow map every other frame. three keeps the light's shadow
     // matrix from the frame it drew the map, so the lookup and the map stay in step; only moving
     // things' shadows lag a frame.

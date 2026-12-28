@@ -56,7 +56,8 @@ npm start               # production server (after a build)
 | `/kits.html` | The 22 drawn World Tour kits, on a hanger and on the game's rider |
 | `/kits.html?own` | The player's own eighteen drawn jerseys, the same way |
 | `/kits.html?leaders` | The five leaders' jerseys (yellow, pink, red, green, polka dots), the same way |
-| `/preview.html?scene=kits` | The team kits as the game draws them, from the baked images: `&team=hive` one team, `&lod=1` or `2` the far models, `&own` the player's own jerseys, `&leaders` the leaders' jerseys |
+| `/kits.html?champions` | The world and European champion's jerseys, the same way |
+| `/preview.html?scene=kits` | The team kits as the game draws them, from the baked images: `&team=hive` one team, `&lod=1` or `2` the far models, `&own` the player's own jerseys, `&leaders` the leaders' and champions' jerseys |
 | `/preview.html?scene=stand` | The seated ride and the ride out of the saddle side by side, with buttons for the view and the speed |
 | `/preview.html?scene=riders` | Models up close (riders, bikes, cars, buildings…) |
 | `/preview.html?scene=world&route=alpine&s=800` | A whole world with a small group at road position `s` (metres). `window.preview.goto(s)` moves it |
@@ -106,7 +107,7 @@ Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs,
 ```
 cyclebuddy/
 ├── index.html, preview.html   Entry pages: site + game, and the dev model preview
-├── kits.html                  Dev page: the drawn World Tour kits, the player's own jerseys (`?own`) and the leaders' (`?leaders`), in 3D
+├── kits.html                  Dev page: the drawn World Tour kits, the player's own jerseys (`?own`), the leaders' (`?leaders`) and the champions' (`?champions`), in 3D
 ├── .gitignore                 Leaves out dependencies, secrets, the local database and build output
 ├── .env.example               Blank settings. Copy to .env on each computer; .env stays off GitHub
 ├── .github/CODEOWNERS         Asks DomenZepic to review every pull request
@@ -116,7 +117,8 @@ cyclebuddy/
 ├── vercel.json                Vercel: build, page routes, asset caching
 ├── scripts/real-track/        Offline builder for real roads (OSM + elevation) and their mapped landmarks (landmarks.mjs), town houses (buildings.mjs; Spain's land registry: catastro.mjs, `data/catastro/`; France's BD TOPO outlines: bdtopo.mjs, outlines.mjs, `data/ign/`), tunnels, bridges and toll booths (works.mjs); real loops: build-loop.mjs + loops.mjs (planned height profiles in design/); real routes (list A): routes.mjs configs, roadheight.mjs (national 1-10 m terrain models), sea.mjs (coastline to sea), check-loop.mjs (turn-by-turn check), sideroads.mjs (the OSM roads beside a route, look only), rockfaces.mjs (rock at set places beside a route, as high as the survey's slope), objects.mjs (power lines, railways, wind turbines, vineyards, farmland, hayracks and speed limits beside every real road), route-meta.mjs (region, towns, barrier runs and scenery from the config into a built route without routing it again)
 ├── scripts/blender/           Blender scripts that build the low-poly tree, rock, landmark, desert rock, vineyard, field crop, farm-building, pylon, railway, wind turbine and ski lift models (GLB)
-├── scripts/kits/bake.mjs      Bakes the drawn team kits, or with `own` the player's jerseys, `leaders` the leaders' jerseys, to the images the riders wear (opens a page, needs a Mac's fonts)
+├── scripts/kits/bake.mjs      Bakes the drawn team kits, or with `own` the player's jerseys, `leaders` the leaders' jerseys, `champions` the champions', to the images the riders wear (opens a page, needs a Mac's fonts)
+├── scripts/career/            2027 rosters: build-roster.mjs (names + facts in `data/career/` to ratings and the roster page), roster-page.mjs. The game reads the result, `data/career/riders-2027.json`
 ├── scripts/smoke.mjs          After a build: checks the production server serves the game
 ├── scripts/track-index.mjs    `npm run track-index`: regenerates the real-road length/climbing index
 ├── scripts/loop-index.mjs     `npm run loop-index`: regenerates the real loops' index (name, landscape, length, climbing)
@@ -127,10 +129,12 @@ cyclebuddy/
 ├── tests/                     House-rule tests (versions, README map, no secrets, no alert()); site.test.js: the homepage's climbs and routes are in step with the game
 ├── .github/workflows/test.yml Checks every pull request: types, tests, build, smoke
 ├── data/                      Climb research data and OSM extracts; DEM cache (not in git)
+├── data/career/               2027 riders: `riders-2027.names.txt` (our names, types and levels, edit this one), `riders-2027.facts.json` (team, country, birth year, 2026 ranking points, sources), `riders-2027.json` (the result), `champions-2027.json` (who starts the first season in the world and European champion's jerseys)
 ├── public/route-previews/     Free ride picker pictures: one still per loop, `real-climbs.jpg` for Real climbs and `real-routes.jpg` for Real routes
 ├── public/site/               Homepage pictures: the hero still at three widths (`hero-giau-<width>.webp`, scripts/hero-still.mjs)
 ├── logo/                      Logo source files
 ├── docs/REAL_ROADS.md         How real roads are built
+├── docs/ROAD_WIDTHS.md         Which kilometres of each real road are narrower than 7.6 m, and how wide
 ├── docs/WORLD_OBJECTS.md      Fields, vineyards, hayracks, power lines, wind turbines, railways, desert rocks, road signs: rules and which world gets what
 ├── docs/REVERSE_SIDES.md      Reverse sides: how each climb's far side is found and timed, and the table of both sides
 ├── docs/FREE_RIDE_LOOPS.md    Plan: 10 famous real routes (not built) and 13 landscape loops on real roads (built); research data in data/loops/
@@ -141,6 +145,8 @@ cyclebuddy/
 ├── docs/ANALYTICS.md          What the Analytics page shows and how each number is worked out
 ├── docs/CAREER_UI.md          Career screens: what they do, decisions, what is open
 ├── docs/CAREER_UI_PLAN.md     Career screens: the original audit and redesign plan
+├── docs/career/ROSTERS_2027.html  Every rider of the 22 teams for 2027 with ratings, to read in a browser (built by scripts/career/build-roster.mjs)
+├── docs/previews/career-world-tour.html  The approved preview of Career with World Tour teams only; the game is built from it (docs/CAREER_UI.md)
 ├── docs/PERFORMANCE.md        Budgets, how to measure, rules for hot paths, log of every perf change
 ├── docs/launch/              Going paid: pricing, Stripe payments, legal pages, admin backend, player data, marketing, hosting (start at its README.md)
 ├── README.md                  This file: what is where
@@ -205,7 +211,7 @@ cyclebuddy/
 | `routes/flora.ts` | Tree sets per kind of world (Alps, Dolomites, Jura, Pyrenees, uplands, lowland, Mediterranean...): which Blender tree models a generated world grows |
 | `routes/regions.ts` | The six Free ride landscapes, the loops in each, and the Real climbs category |
 | `routes/sections.ts`, `grades.ts`, `types.ts`, `validate.ts` | Section shapes, gradient resolution, types, definition checks |
-| `routes/real/` | Real climbs and stages: `climbs.json`, `stages.json`, checks (`data.ts`), builders (`build.ts`), real tracks (`tracks/`, loaded on demand), real loops in the Free ride landscapes (`loops.ts`, `loops/`, `loopIndex.json`, `npm run loop-index`), real routes in their own Free ride category (`routes/`, `routeIndex.json`, `npm run route-index`), real town houses (`towns/`, loaded with the track), the building plan's random numbers per ridden road (`keptDraws.json`), tunnels, galleries, bridges and toll booths (`works/`, loaded with the track), the measured rock faces beside Sa Calobra (`crags.json`, built by `scripts/real-track/crags.mjs`), the side roads beside each real route (`sideroads/`, loaded with the route), what OpenStreetMap maps beside each real road for the countryside objects (`objects/`, `objects.ts`, loaded with the road), their length/climbing index (`trackIndex.json`, `npm run track-index`), terrain and land-cover loading (`terrain.ts`) |
+| `routes/real/` | Real climbs and stages: `climbs.json`, `stages.json`, checks (`data.ts`), builders (`build.ts`), real tracks (`tracks/`, loaded on demand), real loops in the Free ride landscapes (`loops.ts`, `loops/`, `loopIndex.json`, `npm run loop-index`), real routes in their own Free ride category (`routes/`, `routeIndex.json`, `npm run route-index`), real town houses (`towns/`, loaded with the track), the building plan's random numbers per ridden road (`keptDraws.json`), tunnels, galleries, bridges and toll booths (`works/`, loaded with the track), how wide each real road is where it is narrower than 7.6 m (`widths.json`), the measured rock faces beside Sa Calobra (`crags.json`, built by `scripts/real-track/crags.mjs`), the side roads beside each real route (`sideroads/`, loaded with the route), what OpenStreetMap maps beside each real road for the countryside objects (`objects/`, `objects.ts`, loaded with the road), their length/climbing index (`trackIndex.json`, `npm run track-index`), terrain and land-cover loading (`terrain.ts`) |
 
 **The 3D world** (`world/`)
 
@@ -241,6 +247,7 @@ cyclebuddy/
 | `props.ts`, `batch.ts`, `models.ts`, `geometry.ts`, `materials.ts`, `textures.ts` | Shared model building, merging and instancing |
 | `isosurface.ts` | Meshes a blended distance field (surface nets) for organic shapes a loft cannot make in one piece |
 | `propAssets.ts` | Loads the Blender tree, rock, landmark, desert rock, vine, crop, farm-building, pylon, wind turbine and ski lift models (`assets/models/`) on ride start; terrain falls back to the code-built ones in `models.ts` |
+| `roadTrim.ts`, `trimScene.ts` | Real roads narrower than 7.6 m: the one map that moves everything beside the road in with its edge (also in the terrain workers), and moving the built scene with it |
 | `roadWorks.ts` | Tunnels (rock bore, portal walls), avalanche galleries, bridges (parapets, deck, piers, the arch viaduct) and toll booths from `Route.works`, the bike's lamp for tunnels (`withLamp`, `setLamp`) and the tree-free views out of each portal (`portalViews`) |
 | `trainMotion.ts` | How a train follows its track (used by `railway.ts`): a smoothed `TrackLine`, cant ramped in over 60 m, bogies on the rails and each body on the chord between them (`placeTrain`), track pieces bent along the line (`bendTrackPiece`) |
 | `landmarks.ts` | OpenStreetMap landmarks on the real roads (Russian Chapel, mountain huts, wayside shrines and crosses, the Bonette's barracks and bunkers), from `routes/real/landmarks.json` |
@@ -267,7 +274,7 @@ cyclebuddy/
 
 | Folder | What it does |
 |---|---|
-| `career/` | `season.ts` (career state, classifications), `calendar.ts` (races, stages, terrain bands), `panel.ts` (career screens incl. the season page and the race brief), `kitPictures.ts` (the drawn team kits as pictures, also on the site's Career page), `progress.ts` (contract meter and season strip numbers), `simulate.ts` (races you don't ride), `squad.ts`, `roster.ts`, `teams.ts`, `jerseys.ts`, `kitArt.ts` + `kitArtMore.ts` + `kitPen.ts` (drawn World Tour kits), `kitArtLeaders.ts` (drawn leaders' jerseys), `classify.ts` |
+| `career/` | `season.ts` (career state, classifications), `calendar.ts` (races, stages, terrain bands), `panel.ts` (career screens incl. the season page and the race brief), `calendarView.ts` (the calendar, races open in its list), `programme.ts` (which races every rider starts), `lists.ts` (jerseys, titles, rider and team tables), `flags.ts` (flags drawn as SVG), `career.css`, `kitPictures.ts` (the drawn team kits as pictures, also on the site's Career page), `progress.ts` (points meter, season marks, transfer window, standings), `simulate.ts` (races you don't ride), `squad.ts`, `roster.ts`, `teams.ts`, `jerseys.ts`, `kitArt.ts` + `kitArtMore.ts` + `kitPen.ts` (drawn World Tour kits), `kitArtLeaders.ts` (drawn leaders' jerseys), `kitArtChampions.ts` (the world and European champion's), `classify.ts` |
 | `training/` | Plans, workouts, FTP test, progress ticks |
 | `analytics/` | The Analytics page, loaded only when opened: `metrics.ts` (load, fitness/fatigue/form, power curve, zones), `model.ts` (ride lists and totals), `view.ts` (the six pages), `charts.ts` (responsive charts), `shape.ts` (ride profile and power bars), `icons.ts` (line icons: ride kinds, units, actions). See `docs/ANALYTICS.md` |
 | `storage/` | IndexedDB with a memory fallback, account ride sync, FIT import/export, backups |
@@ -415,6 +422,7 @@ look of a spot a few seconds. Screenshots are never committed.
 | `CHANGES.md` | What changed in each version |
 | `NEXT_STEPS.md` | What to do next |
 | `docs/REAL_ROADS.md` | Building a real road 1:1 |
+| `docs/ROAD_WIDTHS.md` | Real road widths: the exact list, kilometre by kilometre, with sources |
 | `docs/WORLD_OBJECTS.md` | Countryside objects and road signs: where each goes, which worlds have them |
 | `docs/ANALYTICS.md` | The Analytics page: metrics, formulas, sources |
 | `docs/CAREER_UI.md` | Career screens: what they do, the decisions behind them, what is still open |

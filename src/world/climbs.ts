@@ -504,7 +504,8 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
     for (let i = 0; i < route.count; i++) {
       if (!walls[side][i]) continue;
       const s = i * ROUTE_DS;
-      route.place(s + ROUTE_DS / 2, lateral, tmpSample);
+      // Beside a narrower road each block keeps to its own leg's edge, also where the next leg is close.
+      route.place(s + ROUTE_DS / 2, lateral - (route.trim ? Math.sign(lateral) * route.trimAt(s + ROUTE_DS / 2) : 0), tmpSample);
       qYaw.setFromAxisAngle(up, Math.atan2(-tmpSample.tz, tmpSample.tx));
       qPitch.setFromAxisAngle(zAxis, Math.atan(tmpSample.grade));
       const m = new THREE.Matrix4().compose(
@@ -529,7 +530,11 @@ export function buildClimbFurniture(route: Route, field: TerrainField, writing?:
   }
   if (posts.length) group.add(postsMesh(posts));
   // A road with rails above its drops: the marks go to the guardrails (buildScenery), no blocks.
-  if (wallBlocks.length && !route.def.scenery.railOverDrops) group.add(wallMesh(wallBlocks));
+  if (wallBlocks.length && !route.def.scenery.railOverDrops) {
+    const mesh = wallMesh(wallBlocks);
+    mesh.userData.fits = true;
+    group.add(mesh);
+  }
   if (graffiti.length) group.add(graffitiMesh(route, graffiti));
   return { group, walls };
 }

@@ -2,6 +2,7 @@ import { ROAD_HALF, ROUTE_DS } from '../routes/route';
 import { lerp, smoothstep } from '../util/math';
 import { Noise2D } from '../util/noise';
 import { Infields } from './infield';
+import type { TrimData } from './roadTrim';
 import { SurveyGround } from './surveyGround';
 import type { CoverGrid, DemGrid, MapPolygon, SceneryDef, TrackPlaces } from '../routes/types';
 
@@ -53,6 +54,8 @@ export interface FieldInput {
    * lies on, else -1. Both passes agree on which side of the road is uphill.
    */
   retraced?: Float32Array | null;
+  /** The map that moves the finished ground in to a narrower road (roadTrim.ts), for the workers. The field itself is the 7.6 m road's. */
+  trim?: TrimData | null;
   workDepth?: Float32Array | null;
   workLength?: Float32Array | null;
   /** Each sample's bridge height over the valley floor where it is published (RoadWork.height), else 0. */
@@ -226,6 +229,33 @@ const FLAT_FADE = 28;
 /** ...and over this much of road at each end. */
 const FLAT_END = 20;
 
+/** An abyss beside the road (SceneryDef.fixes.drops). */
+interface Drop {
+  /** The stretch itself: x, z, outward x, outward z, road height every 2 m. */
+  pts: Float32Array;
+  /** Every bit of road the face may not undercut: x, z, height, level ground beside the asphalt, pitch below it. */
+  roads: Float32Array;
+  depth: number;
+  reach: number;
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+const DROP_STRIDE = 5;
+/** The brink, metres from the asphalt (the rail stands on it), and how steep the face is below it. */
+const DROP_EDGE = 2.4;
+const DROP_PITCH = 1.5;
+/** Beside any other road the ground stays level this far out, and falls no steeper than this. */
+const DROP_KEEP = 9;
+const DROP_KEEP_PITCH = 0.9;
+/** The brink moves out to that over this many metres of road past each end. */
+const DROP_END = 16;
+/** The foot of the face falls on this gently, out to here (unless set), then the hillside takes over over the last DROP_FADE (a third of a short reach). */
+const DROP_FLOOR = 0.03;
+const DROP_REACH = 210;
+const DROP_FADE = 50;
+
 /** Floats per segment in FieldInput.walls. */
 export const WALL_STRIDE = 14;
 const WALL_CELL = 8;
@@ -384,22 +414,30 @@ interface MapArea {
   /**
    * Perf: a big ring (a sea cut from the coastline, thousands of points) keeps its edges in
    * buckets, so a height sample tests a few edges instead of all of them. `rows`: edges by
-   * 32 m band of z (the inside test); `near`: edges within EDGE_REACH of each 32 m cell (the
+   * 32 m band of z (the inside test); `near`: edges within `reach` of each 32 m cell (the
    * shore distance, which callers only need up to a few metres). Null for small rings.
    */
+  reach: number;
   rows: Map<number, number[]> | null;
   near: Map<number, number[]> | null;
 }
 
 const BUCKET = 32;
-/** ringEdge is exact up to this distance; beyond it, a big ring answers Infinity. */
+/** ringEdge is exact up to this distance (a lake's: SHORE_REACH); beyond it, a big ring answers Infinity. */
 const EDGE_REACH = 16;
 const BIG_RING = 64;
+/** A lake's shore, metres past its outline: ground up to here comes up to the water and holds it in. */
+const SHORE_REACH = 32;
+/** How far the shore stands over the water, metres. */
+const SHORE_LIFT = 0.5;
+/** Level this far past the outline, then it may fall this steeply. */
+const SHORE_FLAT = 6;
+const SHORE_FALL = 0.3;
 /** How far past its outline a gravel lot stays level, metres. */
 const LOT_MARGIN = 1.5;
 const cellKey = (i: number, j: number) => i * 100003 + j;
 
-function compileArea(p: MapPolygon): MapArea {
+function compileArea(p: MapPolygon, reach = EDGE_REACH): MapArea {
   const x = Float32Array.from(p.x);
   const z = Float32Array.from(p.z);
   let minX = Infinity;
@@ -412,7 +450,7 @@ function compileArea(p: MapPolygon): MapArea {
     minZ = Math.min(minZ, z[i]);
     maxZ = Math.max(maxZ, z[i]);
   }
-  const area: MapArea = { x, z, level: p.level ?? NaN, beside: p.beside, minX, maxX, minZ, maxZ, rows: null, near: null };
+  const area: MapArea = { x, z, level: p.level ?? NaN, beside: p.beside, minX, maxX, minZ, maxZ, reach, rows: null, near: null };
   if (x.length > BIG_RING) {
     const rows = new Map<number, number[]>();
     const near = new Map<number, number[]>();
@@ -425,10 +463,10 @@ function compileArea(p: MapPolygon): MapArea {
       const z0 = Math.min(z[i], z[j]);
       const z1 = Math.max(z[i], z[j]);
       for (let b = Math.floor(z0 / BUCKET); b <= Math.floor(z1 / BUCKET); b++) add(rows, b, i);
-      const x0 = Math.min(x[i], x[j]) - EDGE_REACH;
-      const x1 = Math.max(x[i], x[j]) + EDGE_REACH;
+      const x0 = Math.min(x[i], x[j]) - reach;
+      const x1 = Math.max(x[i], x[j]) + reach;
       for (let ci = Math.floor(x0 / BUCKET); ci <= Math.floor(x1 / BUCKET); ci++) {
-        for (let cj = Math.floor((z0 - EDGE_REACH) / BUCKET); cj <= Math.floor((z1 + EDGE_REACH) / BUCKET); cj++) add(near, cellKey(ci, cj), i);
+        for (let cj = Math.floor((z0 - reach) / BUCKET); cj <= Math.floor((z1 + reach) / BUCKET); cj++) add(near, cellKey(ci, cj), i);
       }
     }
     area.rows = rows;
@@ -476,7 +514,7 @@ function ringEdge(area: MapArea, x: number, z: number): number {
   const zs = area.z;
   let best = Infinity;
   if (area.near) {
-    // Exact within EDGE_REACH of the shore; farther, Infinity (every caller fades out by then).
+    // Exact within the area's reach of the shore; farther, Infinity (every caller fades out by then).
     const list = area.near.get(cellKey(Math.floor(x / BUCKET), Math.floor(z / BUCKET)));
     if (!list) return Infinity;
     const n = xs.length;
@@ -493,7 +531,7 @@ function ringEdge(area: MapArea, x: number, z: number): number {
       if (d2 < best) best = d2;
     }
     const d = Math.sqrt(best);
-    return d <= EDGE_REACH ? d : Infinity;
+    return d <= area.reach ? d : Infinity;
   }
   for (let i = 0, j = xs.length - 1; i < xs.length; j = i++) {
     const dx = xs[i] - xs[j];
@@ -574,6 +612,7 @@ export class TerrainField {
   private island: LakeIsland | null = null;
   /** Paved shelves. See FieldInput.pads. */
   private pads: Float32Array | null = null;
+  private padReach: Float32Array = new Float32Array(0);
   /** Retaining walls. See FieldInput.walls. */
   private walls: Float32Array | null = null;
   private readonly wallHash = new Map<number, number[]>();
@@ -584,6 +623,8 @@ export class TerrainField {
   infields: Infields | null = null;
   /** Rock face stations on `CragSpec.clearFoot`, as offsets into `crags`. */
   private clearFeet: Set<number> | null = null;
+  /** Abysses beside the road (SceneryDef.fixes.drops). */
+  private drops: Drop[] = [];
   /** Stretches of evenly cut ground (SceneryDef.fixes.evenMesh), as road samples. */
   private even: { i0: number; i1: number; side: number; reach: number; minX: number; maxX: number; minZ: number; maxZ: number }[] = [];
   /** Per sample, left and right: 1 where a village's level ground is left out on that side (SceneryDef.fixes.openSides). */
@@ -629,10 +670,10 @@ export class TerrainField {
     this.town = input.town ?? null;
     this.dem = input.dem?.length ? input.dem : null;
     this.cover = input.cover?.length ? input.cover : null;
-    this.pads = input.pads ?? null;
+    if (input.pads) this.setPads(input.pads);
     if (input.walls) this.setWalls(input.walls);
     if (input.sideRoads) this.setSideRoads(input.sideRoads);
-    for (const lake of input.places?.lakes ?? []) this.lakes.push(compileArea(lake));
+    for (const lake of input.places?.lakes ?? []) this.lakes.push(compileArea(lake, SHORE_REACH));
     this.addRivers(input.places?.rivers ?? []);
     this.addBanks(input.places?.banks ?? []);
     for (const lot of input.places?.lots ?? []) this.lots.push(compileArea(lot));
@@ -878,6 +919,7 @@ export class TerrainField {
       return { i0, i1, side: q.side, reach: q.reach, minX: Math.min(...xs) - q.reach, maxX: Math.max(...xs) + q.reach, minZ: Math.min(...zs) - q.reach, maxZ: Math.max(...zs) + q.reach };
     });
     this.flats = this.findFlats(input.scenery.fixes?.flat ?? []);
+    this.drops = this.findDrops(input.scenery.fixes?.drops ?? []);
     // Last: it may read heights.
     if (input.crags) this.setCrags(input.crags);
   }
@@ -1250,7 +1292,22 @@ export class TerrainField {
     const target = r.d < r.half + 5
       ? lerp(r.y - 1.3, bank, smoothstep(r.half - 2, r.half + 5, r.d))
       : lerp(bank, h, smoothstep(r.half + 5, r.half + RIVER_REACH, r.d));
-    return lerp(h, target, smoothstep(ROAD_HALF_WIDTH + 2, ROAD_HALF_WIDTH + 7, d));
+    const cut = lerp(h, target, smoothstep(ROAD_HALF_WIDTH + 2, ROAD_HALF_WIDTH + 7, d));
+    return cut < h && this.lakes.length ? lerp(h, cut, this.offShore(x, z, cut)) : cut;
+  }
+
+  /** 0 on the bank of a lake that ground at height `y` would let out (a stream leaves the lake there, lower), 1 past it. */
+  private offShore(x: number, z: number, y: number): number {
+    let w = 1;
+    for (const a of this.lakes) {
+      if (y >= a.level + SHORE_LIFT || x < a.minX - SHORE_REACH || x > a.maxX + SHORE_REACH || z < a.minZ - SHORE_REACH || z > a.maxZ + SHORE_REACH) continue;
+      const e = ringEdge(a, x, z);
+      if (ringHas(a, x, z)) {
+        // Under the water the bed may be as deep as it likes, clear of the shore.
+        w = Math.min(w, smoothstep(6, 14, e));
+      } else w = Math.min(w, smoothstep(SHORE_FLAT + 2, SHORE_REACH / 2, e));
+    }
+    return w;
   }
 
   /** Inside a mapped lake or a river. The carriageway itself is not water. */
@@ -1291,7 +1348,33 @@ export class TerrainField {
     return !!s && s.d < s.half + pad;
   }
 
-  /** Lower the bed of a mapped lake. The road itself stays at the road. */
+  /**
+   * The shore of a mapped lake holds its water: ground lower than the water comes up to just over
+   * it, level for a few metres and then falling away to the ground as it was. The bumps added to the
+   * height grid, and the grid's own error, left the shore up to several metres under the water, and
+   * the lake stood in the air. Never over a road beside it.
+   */
+  private raiseShore(x: number, z: number, h: number, d: number, roadElev: number): number {
+    if (d < ROAD_HALF_WIDTH + 2) return h;
+    for (const a of this.lakes) {
+      const top = a.level + SHORE_LIFT;
+      if (h >= top || x < a.minX - SHORE_REACH || x > a.maxX + SHORE_REACH || z < a.minZ - SHORE_REACH || z > a.maxZ + SHORE_REACH) continue;
+      const e = ringEdge(a, x, z);
+      let floor = top;
+      let w = 1;
+      if (!ringHas(a, x, z)) {
+        if (e >= SHORE_REACH) continue;
+        floor -= Math.max(0, e - SHORE_FLAT) * SHORE_FALL;
+        w = 1 - smoothstep(SHORE_REACH / 2, SHORE_REACH, e);
+      }
+      // A road lower than the water keeps its verge: the bank rises from there.
+      if (d < 100) floor = Math.min(floor, roadElev - 0.4 + (d - ROAD_HALF_WIDTH - 2) * 0.9);
+      if (floor > h) h += (floor - h) * w;
+    }
+    return h;
+  }
+
+  /** The bed of a mapped lake, under the water. The road itself stays at the road. */
   private carveLake(x: number, z: number, h: number, d: number): number {
     if (!this.lakes.length || d < ROAD_HALF_WIDTH + 2) return h;
     for (const a of this.lakes) {
@@ -1573,6 +1656,7 @@ export class TerrainField {
   /** Replace the paved shelves. Pass the same array on FieldInput for the workers. */
   setPads(data: Float32Array): void {
     this.pads = data;
+    this.padReach = padReach(data);
   }
 
   padData(): Float32Array {
@@ -2234,6 +2318,81 @@ export class TerrainField {
     return h;
   }
 
+  private findDrops(spans: NonNullable<NonNullable<SceneryDef['fixes']>['drops']>): Drop[] {
+    return spans.map((q) => {
+      const reach = q.reach ?? DROP_REACH;
+      const drop: Drop = { pts: new Float32Array(0), roads: new Float32Array(0), depth: q.depth, reach, minX: Infinity, maxX: -Infinity, minZ: Infinity, maxZ: -Infinity };
+      const pts: number[] = [];
+      for (let i = Math.max(1, Math.round(q.from / ROUTE_DS)); i <= Math.min(this.n - 2, Math.round(q.to / ROUTE_DS)); i++) {
+        const tx = this.rx[i + 1] - this.rx[i - 1], tz = this.rz[i + 1] - this.rz[i - 1];
+        const l = Math.hypot(tx, tz) || 1;
+        pts.push(this.rx[i], this.rz[i], (-tz / l) * q.side, (tx / l) * q.side, this.ry[i]);
+        drop.minX = Math.min(drop.minX, this.rx[i] - reach);
+        drop.maxX = Math.max(drop.maxX, this.rx[i] + reach);
+        drop.minZ = Math.min(drop.minZ, this.rz[i] - reach);
+        drop.maxZ = Math.max(drop.maxZ, this.rz[i] + reach);
+      }
+      const roads: number[] = [];
+      for (let i = 0; i < this.n; i++) {
+        if (this.rx[i] < drop.minX - 40 || this.rx[i] > drop.maxX + 40 || this.rz[i] < drop.minZ - 40 || this.rz[i] > drop.maxZ + 40) continue;
+        const past = Math.max(0, q.from - i * ROUTE_DS, i * ROUTE_DS - q.to);
+        // A leg on the other side of this road (the hairpin above it) stands on that side's own ground.
+        if (past > 40) {
+          let best = Infinity, lat = 0;
+          for (let k = 0; k < pts.length; k += DROP_STRIDE) {
+            const dx = this.rx[i] - pts[k], dz = this.rz[i] - pts[k + 1];
+            if (dx * dx + dz * dz >= best) continue;
+            best = dx * dx + dz * dz;
+            lat = dx * pts[k + 2] + dz * pts[k + 3];
+          }
+          if (lat < 0) continue;
+        }
+        const keep = smoothstep(0, DROP_END, past);
+        roads.push(this.rx[i], this.rz[i], this.ry[i], ROAD_HALF_WIDTH + lerp(DROP_EDGE, DROP_KEEP, keep), lerp(DROP_PITCH, DROP_KEEP_PITCH, keep));
+      }
+      drop.pts = Float32Array.from(pts);
+      drop.roads = Float32Array.from(roads);
+      return drop;
+    });
+  }
+
+  /**
+   * The abysses (SceneryDef.fixes.drops): past the brink the ground is a rock face down to `depth`,
+   * then runs on nearly level until the real slope is as low. Held up by a cone from every road
+   * nearby, so no other leg of a hairpin, and no end of the stretch, stands over the edge.
+   */
+  private fallAway(x: number, z: number, h: number): number {
+    for (const f of this.drops) {
+      if (x < f.minX || x > f.maxX || z < f.minZ || z > f.maxZ) continue;
+      const p = f.pts;
+      let best = Infinity, k = 0;
+      for (let i = 0; i < p.length; i += DROP_STRIDE) {
+        const d2 = (p[i] - x) ** 2 + (p[i + 1] - z) ** 2;
+        if (d2 < best) {
+          best = d2;
+          k = i;
+        }
+      }
+      const lat = (x - p[k]) * p[k + 2] + (z - p[k + 1]) * p[k + 3];
+      if (lat <= ROAD_HALF_WIDTH || lat >= f.reach) continue;
+      // Past an end it opens out like a fan, so the sides of the cut are slopes too.
+      const along = Math.abs((x - p[k]) * p[k + 3] - (z - p[k + 1]) * p[k + 2]);
+      const w = (1 - smoothstep(2, 14 + lat * 0.7, along)) * (1 - smoothstep(f.reach - Math.min(DROP_FADE, f.reach / 3), f.reach, lat));
+      if (w <= 0) continue;
+      let target = p[k + 4] - 0.3 - f.depth - lat * DROP_FLOOR;
+      if (target >= h) continue;
+      const r = f.roads;
+      for (let i = 0; i < r.length; i += DROP_STRIDE) {
+        const top = r[i + 2] - 0.3;
+        if (top <= target) continue;
+        const d = Math.hypot(r[i] - x, r[i + 1] - z);
+        target = Math.max(target, top - Math.max(0, d - r[i + 3]) * r[i + 4]);
+      }
+      if (target < h) h += (target - h) * w;
+    }
+    return h;
+  }
+
   /** Inside the box where some tunnel's rock is shaped. */
   private nearMass(x: number, z: number): boolean {
     for (const m of this.masses) {
@@ -2268,7 +2427,9 @@ export class TerrainField {
     // along its uphill side (Los Machucos). There the ground starts from the leg it lies by, the
     // same shift for the road's own ground (`under`), so the DEM's rise and fall stay true.
     let shift = 0;
-    if (sc.lane && roadI >= 0 && f.w > 1e-6 && d < LEG_REACH - 4) {
+    // With `legGround` the same holds beside every hairpin of a wide road: that mean lay 5-8 m over the
+    // lower legs, a long mound along the valley side (Sella Ronda, 12.12-12.43 km).
+    if ((sc.lane || sc.legGround) && roadI >= 0 && f.w > 1e-6 && d < LEG_REACH - 4) {
       shift = (this.legElev(x, z, roadElev) - f.elev) * (1 - smoothstep(LEG_REACH * 0.6, LEG_REACH - 4, d));
     }
     const local = f.w > 1e-6 ? f.elev + shift : med;
@@ -2285,6 +2446,8 @@ export class TerrainField {
     const bumps = noise.noise(x / 60, z / 60) * 2.2 * smoothstep(10, 40, d);
     let natural = base + mtn + hills + bumps;
     let mountain = NaN;
+    // With `legGround`: the real hillside's height here, the most a rock cut's bank may rise to.
+    let hillside = Infinity;
     if (this.dem) {
       // Real ground. Near the road it gives way to the road's own elevation so the
       // asphalt sits on a bench; low-poly facets come from a little noise.
@@ -2319,6 +2482,7 @@ export class TerrainField {
         // each of them beside a hairpin, which left a ditch along one leg and a mound along the other.
         if (survey > 0) ground = lerp(ground, real.h + (local - f.under) * (1 - far), survey * (1 - Math.min(1, f.town * 4)));
         const facets = noise.fbm(x / 160, z / 160, 2) * 4 * smoothstep(20, 140, d);
+        if (sc.legGround && f.under === f.under) hillside = lerp(local + Math.max(0, real.h - f.under - shift), real.h, far) + facets + bumps;
         natural = lerp(natural, ground + facets + bumps, real.w);
         // The same ground with the whole of the DEM's rise over the road's own ground, at any
         // distance: the mountain a tunnel goes through (overStructure).
@@ -2353,7 +2517,9 @@ export class TerrainField {
         if (rising > 0) {
           const toe = Math.min(along, gravel ? 18 : 10) * (gravel ? 0.55 : 0.9);
           const fade = (1 - smoothstep(gravel ? 46 : 32, gravel ? 120 : 78, d)) * cut;
-          shaped = natural + toe * fade;
+          // Laid on top of a slope that rises by itself, the bank stood over it and came down again
+          // behind: a mound. It is steep only until it meets the real hillside.
+          shaped = Math.max(natural, Math.min(natural + toe * fade, hillside));
         } else {
           const drop = Math.min(along, gravel ? 14 : 12) * (gravel ? 0.28 : 0.16);
           const fade = (1 - smoothstep(gravel ? 40 : 34, gravel ? 96 : 80, d)) * cut;
@@ -2403,7 +2569,7 @@ export class TerrainField {
     // the grid that step is a triangular fin. A town turns the rock cut off,
     // but the two carriageways are still there.
     if (roadI >= 0 && d < 80) {
-      h = d >= ROAD_HALF_WIDTH + 1.6 ? this.bankAt(x, z, d, roadI, roadElev, pitched) : pitched;
+      h = d >= ROAD_HALF_WIDTH + 1.6 ? this.bankAt(x, z, d, roadI, roadElev, pitched, hillside) : pitched;
       // On the inside of a tight bend the nearest road jumps from one stretch to the other, and
       // each can have a different partner leg (Mangart's summit ring: an 8 m step 25 m off the
       // road). Blend with the other stretch's bank over the last 6 m before the switch, so both
@@ -2411,7 +2577,7 @@ export class TerrainField {
       if (d >= ROAD_HALF_WIDTH + 1.6) {
         const o = this.otherStretch(x, z, roadI, d + 6);
         if (o) {
-          const h2 = this.bankAt(x, z, o.d, o.i, o.elev, pitched);
+          const h2 = this.bankAt(x, z, o.d, o.i, o.elev, pitched, hillside);
           h = lerp(h2, h, 0.5 + 0.5 * smoothstep(0, 6, o.d - d));
         }
       }
@@ -2489,11 +2655,13 @@ export class TerrainField {
     if (this.masses.length) h = this.overStructure(x, z, h, mountain);
     if (this.gorges.length) h = this.underBridge(x, z, h, d, roadI);
     if (this.underpasses.length) h = this.underOwnBridge(x, z, h);
+    if (this.lakes.length) h = this.raiseShore(x, z, h, d, roadElev);
     // After the structures: a side road over a tunnel's hill lies on that hill.
     if (this.side) h = this.underSideRoad(x, z, h, roadI >= 0 ? d : Infinity, roadI, roadElev);
     h = this.carveLake(x, z, h, d);
     h = this.carveRiver(x, z, h, d);
     if (this.flats.length) h = this.layFlat(x, z, h);
+    if (this.drops.length) h = this.fallAway(x, z, h);
     if (this.infields) h = this.infields.at(x, z, h);
     if (this.crags) h = this.raiseCrag(x, z, h);
     // A rock face's ground may not climb over a narrow lane's edge: its low side is in sight all along.
@@ -3102,6 +3270,8 @@ export class TerrainField {
     for (let i = 0; i + 12 <= pads.length; i += 12) {
       const dx = x - pads[i + 4];
       const dz = z - pads[i + 5];
+      const reach = this.padReach[i / 12];
+      if (dx > reach || dx < -reach || dz > reach || dz < -reach) continue;
       const a = dx * pads[i] + dz * pads[i + 1];
       const b = dx * pads[i + 2] + dz * pads[i + 3];
       const outside = Math.hypot(Math.max(0, pads[i + 6] - a, a - pads[i + 7]), Math.max(0, pads[i + 8] - b, b - pads[i + 9]));
@@ -3580,7 +3750,7 @@ export class TerrainField {
    * two road samples either side of the point's foot. Taken at the nearest sample alone, the
    * bank's weight could jump between two samples 2 m apart (a 9 m step below Mangart's summit).
    */
-  private bankAt(x: number, z: number, d: number, roadI: number, roadElev: number, under: number): number {
+  private bankAt(x: number, z: number, d: number, roadI: number, roadElev: number, under: number, hillside = Infinity): number {
     const n = this.n;
     const up = (roadI + 1) % n;
     const down = (roadI - 1 + n) % n;
@@ -3593,7 +3763,7 @@ export class TerrainField {
     const j = tUp > 0 ? up : down;
     const t = Math.min(0.5, Math.max(0, tUp > 0 ? tUp : along(down)));
     const at = (i: number, elev: number) => {
-      const b = this.pairBank(x, z, d, i, elev, under);
+      const b = this.pairBank(x, z, d, i, elev, under, Math.max(under, hillside));
       // On real slopes (naturalBanks) the bank only ever raises: no level bench cut into the hill.
       return b ? lerp(under, this.scenery.naturalBanks ? Math.max(b.h, under) : b.h, b.w) : under;
     };
@@ -3609,16 +3779,16 @@ export class TerrainField {
    * uses the whole gap so there is no vertical step left over. The crest is a
    * fixed distance from the lower road, so it follows the bend.
    */
-  private pairBank(x: number, z: number, d: number, roadI: number, roadElev: number, under = roadElev): { h: number; w: number } | null {
+  private pairBank(x: number, z: number, d: number, roadI: number, roadElev: number, under = roadElev, most = Infinity): { h: number; w: number } | null {
     if (d > 70 || roadI < 0) return null;
     const legs = this.otherLegs(roadI, x, z);
     const survey = this.surveyAt(roadI);
-    const one = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[0]), survey);
+    const one = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[0]), survey, most);
     const gap = legs[3] - legs[1];
     if (legs[2] < 0 || !(gap < 3)) return one;
     // Two legs nearly tie: blend them, the better one more as its lead grows. Only where the
     // two would put the bank metres apart (a step); elsewhere the best leg alone, as before.
-    const two = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[2]), survey);
+    const two = this.pairBankWith(d, roadElev, this.legPair(x, z, roadI, PAIR_FADE_RISE, legs[2]), survey, most);
     const dh = Math.abs((one?.w ?? 0) * ((one?.h ?? under) - under) - (two?.w ?? 0) * ((two?.h ?? under) - under));
     const mix = smoothstep(3, 5, dh);
     if (mix <= 0) return one;
@@ -3630,7 +3800,7 @@ export class TerrainField {
     return { h: ((one?.h ?? 0) * w1 + (two?.h ?? 0) * w2) / w, w };
   }
 
-  private pairBankWith(d: number, roadElev: number, pair: ReturnType<TerrainField['legPair']>, survey = 0): { h: number; w: number } | null {
+  private pairBankWith(d: number, roadElev: number, pair: ReturnType<TerrainField['legPair']>, survey = 0, most = Infinity): { h: number; w: number } | null {
     if (!pair) return null;
     // A few metres of slack is the bend sitting off the straight line between
     // its feet. Fading there lets the nearest-road shelf show through, and that
@@ -3664,6 +3834,9 @@ export class TerrainField {
     // The flat shelf is the lower road's. Snapping to the upper road just because
     // it is nearer puts that terrace's height down beside the lower asphalt.
     if (d <= pair.shelf && roadElev <= pair.lowElev + 1) bh = pair.lowElev;
+    // Outside a bend's mouth the bank climbed toward a leg 45 m off and faded out before it got there:
+    // a mound. Between legs that far apart it stands no higher than the real hillside (`legGround`).
+    if (bh > most) bh = lerp(bh, most, smoothstep(LANE_STACK, LANE_STACK + 10, pair.sep));
     return { h: bh, w };
   }
 
@@ -3900,6 +4073,16 @@ export class TerrainField {
 }
 
 export const TERRAIN_TILE_SIZE = TILE_SIZE;
+
+/** How far each pad reaches from its origin, blend included: a route may have dozens, asked for at every point. */
+function padReach(pads: Float32Array): Float32Array {
+  const out = new Float32Array(Math.floor(pads.length / 12));
+  for (let k = 0; k < out.length; k++) {
+    const p = k * 12;
+    out[k] = Math.hypot(Math.max(Math.abs(pads[p + 6]), Math.abs(pads[p + 7])), Math.max(Math.abs(pads[p + 8]), Math.abs(pads[p + 9]))) + pads[p + 11] + 0.01;
+  }
+  return out;
+}
 
 /** Entries the bank search's caches may hold before `trimCaches` drops them (about one Giau chunk's worth, ~25 MB). */
 export const CACHE_BUDGET = 300_000;

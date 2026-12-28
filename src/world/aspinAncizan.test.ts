@@ -19,7 +19,7 @@ let field: TerrainField;
 let crags: CragPlan;
 beforeAll(async () => {
   await ensureLoop('aspin-ancizan');
-  route = getRoute(realLoopRoute('aspin-ancizan'));
+  route = getRoute(realLoopRoute('aspin-ancizan')).wide;
   const t = route.def.track!.terrain!;
   const u8 = new Uint8Array(fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url)));
   const words = new Uint16Array(u8.slice().buffer);

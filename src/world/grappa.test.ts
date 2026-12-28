@@ -12,7 +12,7 @@ const FS = 'node:fs';
 const fs = await import(/* @vite-ignore */ FS);
 
 await ensureTrack('monte-grappa-semonzo');
-const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('monte-grappa-semonzo')!));
+const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('monte-grappa-semonzo')!)).wide; // laid out at 7.6 m, then moved in (roadTrim.ts)
 const { scenery, track } = route.def;
 const raw: Uint8Array = fs.readFileSync(new URL(`../assets/terrain/${track!.terrain!.file}`, import.meta.url));
 const words = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);

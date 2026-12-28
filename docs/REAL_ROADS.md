@@ -79,6 +79,22 @@ terrain error, loop closure and hairpin count.
   `src/world/mappedPlaces.ts`. The water is only the lake polygon.
 - Test: `src/routes/real/track.test.ts` (start, published length, 24 hairpins, lake and lots).
 
+## Lakes: the water and the shore
+
+A lake must never hang in the air, or the road beside it run under it.
+
+- **Level** (`scripts/real-track/lakelevel.mjs`, used by both builders). No higher than the middle
+  height of the ground along its shore, and at least 0.8 m under the lowest road within 40 m. The
+  road rule is left out where the terrain grid shows the lake as level water (heights inside the
+  outline within 1.6 m): such a survey is right about the bank too, and a road may really drop past
+  a lake (Zingari, Siguret, Eissaupres). `node scripts/real-track/lakelevel.mjs` checks every built
+  road; `--write` lowers a lake that stands too high without a rebuild.
+- **Shore** (`TerrainField.raiseShore`). Ground lower than the water comes up to 0.5 m over it, level
+  for 6 m past the outline, then falls away at 0.3 and is the plain ground again 32 m out. It only
+  raises, and beside a lower road it starts from that road's verge. A river's channel stops short of
+  the bank (`offShore`).
+- Test: `src/world/lakes.test.ts`, every built road, route and loop with a lake.
+
 ## Where the timed climb starts
 
 The start line sits directly below the climbing, in the hill climb race and in Free ride
@@ -548,6 +564,37 @@ place before its fixes. To add a road: run `buildScenery` on the version that wa
 edit, and save `site.marks` under the route's id. If its towns are mapped again
 (`buildings.mjs --fetch`), take the road out or record it anew.
 
+## Sella Ronda after the first ride
+
+27 Dec 2026 (Aljaž): ground rising beside the road, longest on the right at 12.12-12.43 km, and a gondola
+at 28.95 km whose cabins went through the slope. A scan of the lap (cross-sections every 10 m, both sides, 7-62 m
+out, compared with the height grid) found 214 mounds over 1.2 m, up to 8 m, all from three rules:
+
+- the ground started from the mean height of the hairpin legs nearby, metres over the lower one;
+- the bank between two legs also rose outside the bend's mouth, toward a leg 45 m off;
+- the rock cut's bank was laid on top of a hillside that already rises by itself.
+
+`scenery.legGround` corrects all three. What is left are swells of 2-2.8 m, 30-40 m out, mostly on the flat round
+Corvara, a pond's bank at 37.5 km and the slope between two legs at 46.03 km. The houses are kept by
+`keptDraws.json`, the stone blocks along the road by `fixes.rails`; the retaining walls that held up a mound went
+with it. Lifts: `scenery.liftCuttings`, `docs/WORLD_OBJECTS.md` → "Ski lifts". Do not run `route-meta.mjs` for this
+route without need: it moves the towns by 1-2 m, and the houses with them.
+
+From the same ride, the climb to the Passo Sella (test: `sellaRondaRide.test.ts`):
+
+- 41.09 km: the SS48 from Canazei, two mapped ways through `keepRoads`.
+- 42.32-42.92 km, right: `fixes.walls`, 2.4 m of brown stone, with `fixes.survey` so the real slope rises behind it.
+- 44.98-45.02 km, left: a `crags.gates` rock, 6 m; `crags.open` keeps the motorhomes and the summit crowd.
+- 45.33-45.44 and 45.78-45.87 km, left: `fixes.drops`, 18 and 24 m deep, with a metal rail and `noWalls` (the rules
+  put masonry on such an edge). These depths are chosen for the look, not surveyed. At the start of the second one
+  the road's own lower leg is 16 m away, so the drop there is only 5-13 m.
+
+`fixes.drops` (`TerrainField.fallAway`) only lowers. The brink is 2.4 m from the asphalt, the face falls 1.5 m per
+metre, and every road nearby holds the ground up with a cone, so no other leg is undercut. A leg on the other side
+of the ridden road is left out of that, or it would push the brink out. `reach` is where the hillside is its own
+again: keep it short above another leg. Set the rail a few metres past both ends, or the rules lay a short row of
+stone blocks there. Compare the stone blocks on the neighbouring bends before and after, and set lost ones back.
+
 ## Col du Galibier from Valloire
 
 Built with `node scripts/real-track/build.mjs galibier`. Same rules as Vršič, with these choices:
@@ -761,9 +808,16 @@ Built with `node scripts/real-track/build.mjs trecime`. Same rules as Vršič, w
 - The terrain is 9 m off the road along the climb (rms); it is used for the mountains and not
   for the slope. At the hut the 30 m tiles are 24 m under the published height, and the ground
   near the road is pulled onto the road as on every road.
-- Lago di Misurina and Lago d'Antorno are the OpenStreetMap outlines. Both are beside the
-  road, so the water is the road height there minus 0.8 m, like Lake Jasna: 1,756 m and
-  1,875 m.
+- The lake road (section 0, below the published profile) has its height from the Regione del
+  Veneto LiDAR survey (`runIn: 'veneto-it'`, 28 Dec 2026): about level, 1,749 to 1,751 m along the
+  shore, then up to the profile's 1,761 m (the survey reads 1,760 m there). The 30 m tiles had made
+  a dip to 1,744 m and a hump to 1,766 m out of it. The ground round the lake is the survey's too
+  (`lakeGround`: 120 m past the shore, blended out over 280 m; the tiles were up to 36 m off).
+  The climb and the ground along it are unchanged. The nine tiles came from the first branch's
+  download.
+- Lago di Misurina and Lago d'Antorno are the OpenStreetMap outlines, their water by the rules
+  in "Lakes: the water and the shore": 1,748.2 m and 1,864.5 m. The survey has them at 1,747.6 m
+  and 1,867.8 m (OSM says 1,754 m for Misurina).
 - Parking: only the lots within 25 m of the road or the loop (`lotMaxDistance`), among them
   Rifugio Auronzo P1 and the lay-bys along the toll road. P2-P4, further off, are left out.
 - Misurina is a town only as its OpenStreetMap houses (`buildings.mjs`; a generated street
@@ -1122,6 +1176,45 @@ Numbers (2026-12-19): 1,340 corners rounded on 85 roads; worst move 9.7 m (a kin
 Steepbank's corner 8.4 m. What is left under 5 m is S-bends and corners opened as far as the
 limit allows (3.8 m at worst), and where Mangart's summit loop meets the road again. The test
 (`roundCorners.test.ts`) fails on any corner under 3.5 m outside a hairpin.
+
+## Road widths
+
+The game's road is 7.6 m wide. Where the real one is narrower, `src/routes/real/widths.json` gives its width: per road
+id, `from`/`to` in metres from the start line on the way up (valley included), `width` 4.0, 4.8, 5.5 or 6.2 m. The list,
+its sources and what was measured: `docs/ROAD_WIDTHS.md`. Landscape loops have none, on purpose (owner, 27 December
+2026). Bike paths (Loze) and lanes (Los Machucos) are older, separate mechanisms.
+
+- **Route.** `RouteDef.widths` becomes `Route.trim`: metres lost on each side per sample, eased over about 40 m at each
+  change, the same on the way down. A stretch that runs to the top or the start line goes on round the turn there.
+  `place` presses offsets onto the narrower asphalt and moves what lies past its edge in; `rideLat` keeps riders apart
+  on it. Racing, drafting and lanes still count in the 7.6 m road.
+- **Lines.** None at 4.0 and 4.8 m, edge lines only at 5.5 m, all of them from 6.2 m.
+- **The world is laid out on the 7.6 m road and then moved in.** `route.wide` is the same road at full width. Ground,
+  banks, walls, rock, rails, houses, trees and tunnels are planned on it by all their usual rules, so every approved
+  spot stays what it was. Then `world/roadTrim.ts` moves every vertex with **one continuous map**: the verge moves in
+  whole, and the move fades out to nothing 32 m from the road, or half way to the next leg of a hairpin. Things that
+  touched still touch, so no crevasse can open. **Never move one kind of thing on its own**: that is what opens gaps.
+- **Walls and rock** at the road's edge also close up the strip in front of them, to `FACE_OFF` (`planTrim`'s `faces`).
+  Stone walls move as lines before their stones are laid (`movedRuns`): foot and bench go where the map says, the
+  stones keep their size. Moved stone by stone, the tops between two hairpin legs were drawn out into wide slabs.
+  Between two legs that nearly touch the map leaves things half way; a wall goes on to the lower road's edge, or a
+  green strip is left at its foot (Mangart km 7.0). Neighbouring feet share their way in over `EVEN` 7 m, or the wall
+  gets kinks where only a part of it follows the edge (Sóller km 3.8).
+- **Two legs that nearly touched, with no wall between:** the ground went up in one step there. Drawn out over the
+  wider gap its corners stood as teeth, so it is one even slope from the lower road to the upper (`RoadTrim.level`,
+  `TrimData.bank`; Grappa km 16.2). Not beside a wall, a rock face, a tunnel or a bridge.
+- **What is placed every frame** near the road (trains, lift chairs) keeps the map (`userData.trim` on its group) and
+  puts each position through it, so it stays on the track or rope that moved.
+- **Shoulder** 0.5 m instead of 1.4 m. Beside another leg of a hairpin, where the two full roads' shoulders met, it runs
+  on to the middle, or onto the top of the wall that holds the upper leg up (`narrowShoulder` in `road.ts`): gravel as
+  far as the stone blocks, grass behind them. The blocks (`climbs.ts`) keep to their own leg's edge.
+- A tunnel, gallery or bridge moves with its own stretch of road only (`trimWorks`).
+- The terrain workers get the map as `FieldInput.trim` and move finished tiles (`trimChunk`). `TerrainField` itself is
+  always the 7.6 m road's: at run time ask it through `RoadTrim.back` (`World.groundAt` does).
+
+**Changing or adding a width**: edit the list in `docs/ROAD_WIDTHS.md` and `widths.json` together, run
+`src/world/roadTrim.test.ts`, and look at the change, the hairpins, tunnels and bridges in `/preview.html?scene=road`.
+**A new test that lays a world out on a real road uses `route.wide`**, as `World` does.
 
 ## One road up and down
 
@@ -1791,7 +1884,7 @@ What differs from the real climbs:
 - **Lakes.** OpenStreetMap `natural=water` over 2 ha within 300 m of the road (Overpass,
   cached in `data/osm/loop-<id>-lakes.json`; rivers left out, multipolygons joined). Water
   level: the median of the terrain inside the outline (over water the data is the flat
-  surface), never above the road beside it less 0.8 m. A polygon the road crosses is left
+  surface), never above the road beside it less 0.8 m (`lakelevel.mjs`). A polygon the road crosses is left
   out (a bridge or a bad outline). They are `track.places.lakes`, drawn and carved like the
   real climbs' lakes; the label is plain ("lake 1"), no real name.
 - **Names are made up.** Towns are streets at the real village centres with made-up names;

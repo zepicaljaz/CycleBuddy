@@ -176,11 +176,11 @@ describe('race measuring tool: racing', () => {
   }, 3_600_000);
 });
 
-describe('a rider holding steady power at the foot of a wall', () => {
-  // North Week, stage 3 (Slenaken): three 500 m walls at 9% to 10%, the first at 33.5 km.
-  // The player holds 2.1 W/kg all the way, below the 2.6 W/kg the bunch rides on the hills. The bunch
-  // used to brake before the wall and sag behind its slots on it, so the player passed dozens of riders at once.
-  function passedBetween(seed: number, fromS: number, toS: number): number {
+describe('a rider at the bunch\'s own power over three walls', () => {
+  // North Week, stage 3 (Slenaken): three 500 m walls at 8% to 10%, from 33.6 to 36 km. The bunch used to
+  // brake before a wall and sag behind its slots on it, so a rider at the same power gained about 50 s on it.
+  // Seconds, not riders passed: how many are close enough to pass depends on who starts.
+  it.each([1, 3])('gains only seconds on the front of the bunch (seed %i)', (seed) => {
     const race = RACES.find((r) => r.id === 'north-week')!;
     const stage = race.stages[2];
     const course = stageCourse(stage);
@@ -195,22 +195,18 @@ describe('a rider holding steady power at the foot of a wall', () => {
       player: { name: 'Test', massKg: 72, ftp: 250, colors: teamKit(teamById('atlas')!) },
     });
     sim.started = true;
-    const ahead = () => sim.racers.filter((r) => !r.isPlayer && r.s > sim.player.s).length;
-    let before = -1;
-    let after = -1;
-    for (let t = 0; t < 1500 && after < 0; t += 0.25) {
-      sim.step(0.25, 2.1 * sim.player.mass, 90);
-      if (before < 0 && sim.player.s >= fromS) before = ahead();
-      if (before >= 0 && sim.player.s >= toS) after = ahead();
+    const marks = [33300, 36600];
+    const me: number[] = [];
+    const tenth: number[] = [];
+    for (let t = 0; t < 1500 && (me[1] === undefined || tenth[1] === undefined); t += 0.25) {
+      sim.step(0.25, terrainWkg(plan, course.route.gradeAt(sim.player.s)) * sim.player.mass, 90);
+      marks.forEach((mark, k) => {
+        if (me[k] === undefined && sim.player.s >= mark) me[k] = t;
+        if (tenth[k] === undefined && sim.racers.filter((r) => !r.isPlayer && r.s >= mark).length >= 10) tenth[k] = t;
+      });
     }
-    return before - after;
-  }
-
-  it('does not carry the player past the bunch on the first wall or the second', () => {
-    for (const seed of [1, 3]) {
-      expect(passedBetween(seed, 33300, 33700)).toBeLessThan(10);
-      expect(passedBetween(seed, 34400, 34800)).toBeLessThan(10);
-    }
+    const gained = (me[0] - tenth[0]) - (me[1] - tenth[1]);
+    expect(gained).toBeLessThan(20);
   });
 });
 

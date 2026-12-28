@@ -1,7 +1,7 @@
 import { PATH_MIN_ARC, roundCorners } from './roundCorners';
 import { clamp, mulberry32 } from '../util/math';
 import { Noise2D } from '../util/noise';
-import type { ClimbDef, CoverGrid, DemGrid, RoadWork, RouteDef, SectionDef, SectionStyle, TrackDef } from './types';
+import type { ClimbDef, CoverGrid, DemGrid, RoadWork, RouteDef, SectionDef, SectionStyle, TrackDef, WidthSpan } from './types';
 import { findRetraced, layOntoRoad } from './retrace';
 import { routeDefProblems } from './validate';
 
@@ -21,6 +21,15 @@ export const SURFACE_GROOVED = 2;
 export const SURFACE_UNMARKED = 4;
 /** A cattle grid: steel bars over the 4 m from this sample. */
 export const SURFACE_GRID = 8;
+/** Edge lines only: a road too narrow for a centre line. */
+export const SURFACE_NO_CENTRE = 16;
+/** A real road's width (`RouteDef.widths`) changes over about 40 m: two averages of this many samples either side. */
+const WIDTH_EASE = 5;
+/** Asphalt under this full width has no painted lines, under the next one no centre line. */
+const NO_LINES = 5;
+const NO_CENTRE = 6;
+/** A stretch of `widths` this close (metres) to the end of the road up runs on round the turn there. */
+const WIDTH_TURN = 60;
 /** A lane widens and narrows over this many samples either side of a span's end. */
 const LANE_EASE = 12;
 /** Past the edge of a narrow lane, sideways offsets are back to their real size this far out. */
@@ -775,10 +784,20 @@ export class Route {
   concrete: Uint8Array | null = null;
   /** Per sample: half the asphalt's drawn width, where the road has narrow stretches (`SceneryDef.lane`). Null: `ROAD_HALF` all along. */
   lane: Float32Array | null = null;
+  /**
+   * Per sample: metres the asphalt loses on each side where the real road is narrower than 7.6 m
+   * (`RouteDef.widths`), eased over the change. Everything beside the road moves in by as much
+   * (world/roadTrim.ts). Null on a road of full width.
+   */
+  trim: Float32Array | null = null;
+  /** True on the `wide` view of a road with `trim`. */
+  isWide = false;
+  private wideView: Route | null = null;
   /** Per sample: SURFACE_* bits (concrete, grooved, no painted lines). Null on an ordinary road. */
   surface: Uint8Array | null = null;
   /** totalAscent, once asked for. Undefined until then (also on routes made by excerptRoute). */
   private ascentCache: number | undefined = undefined;
+  private riseCache: Float64Array | undefined = undefined;
 
   constructor(def: RouteDef) {
     this.def = def;
@@ -947,6 +966,7 @@ export class Route {
     }
     this.bounds = { minX, maxX, minZ, maxZ, minY, maxY };
 
+    if (def.widths?.length) this.markWidths(def.widths);
     if (def.bikePath) this.markBikePath(def.bikePath.fromM * (count / total), def.bikePath.half);
     if (def.reversed) this.reverseTravel();
 
@@ -983,6 +1003,52 @@ export class Route {
     this.narrowSpan = { from: a * ROUTE_DS, to: b * ROUTE_DS };
   }
 
+  /** Narrow stretches of a real road (`RouteDef.widths`); the way back down is the same road. */
+  private markWidths(spans: readonly WidthSpan[]): void {
+    const n = this.count;
+    const width = new Float32Array(n).fill(FULL_HALF_WIDTH * 2);
+    for (const q of spans) for (let i = Math.max(0, Math.round(q.from / ROUTE_DS)); i < Math.min(n, Math.round(q.to / ROUTE_DS)); i++) width[i] = q.width;
+    const back = this.retraceOf;
+    if (back) {
+      // The turns at the top and in the valley are road of their own: they go on in the width that runs into them.
+      const far = WIDTH_TURN / ROUTE_DS;
+      const down = back.findIndex((q) => q >= 0);
+      const first = spans[0], last = spans[spans.length - 1];
+      if (down >= 0 && last.to / ROUTE_DS >= back[down] - far) for (let i = Math.round(last.to / ROUTE_DS); i < down; i++) width[i] = last.width;
+      let foot = n - 1;
+      while (foot >= 0 && back[foot] < 0) foot--;
+      if (foot >= 0 && first.from / ROUTE_DS <= back[foot] + far) {
+        for (let i = foot + 1; i < n; i++) width[i] = first.width;
+        for (let i = 0; i < first.from / ROUTE_DS; i++) width[i] = first.width;
+      }
+      for (let i = 0; i < n; i++) if (back[i] >= 0) width[i] = width[Math.round(back[i]) % n];
+    }
+    this.surface ??= new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      if (width[i] < NO_LINES) this.surface[i] |= SURFACE_UNMARKED;
+      else if (width[i] < NO_CENTRE) this.surface[i] |= SURFACE_NO_CENTRE;
+    }
+    const lost = width.map((w) => FULL_HALF_WIDTH - w / 2);
+    this.trim = movingAverage(movingAverage(lost, WIDTH_EASE), WIDTH_EASE);
+  }
+
+  /**
+   * The same road at its full 7.6 m. A road with `trim` is laid out on this one (ground, walls,
+   * houses, rails), and all of it is then moved in with the asphalt (world/roadTrim.ts).
+   */
+  get wide(): Route {
+    if (!this.trim || this.isWide) return this;
+    return (this.wideView ??= Object.create(this, { isWide: { value: true } }) as Route);
+  }
+
+  /** Metres lost on each side at a distance along the lap, between the samples too. */
+  trimAt(s: number): number {
+    const at = this.wrap(s) / ROUTE_DS;
+    const i = Math.floor(at) % this.count;
+    const t = this.trim!;
+    return t[i] + (t[(i + 1) % this.count] - t[i]) * (at - Math.floor(at));
+  }
+
   /** Half the asphalt's width at sample `i`. */
   halfWidth(i: number): number {
     return this.narrow ? this.narrow[i] : FULL_HALF_WIDTH;
@@ -993,6 +1059,18 @@ export class Route {
    * the files move in together, so riders side by side keep their gap. `dir` is the way they ride.
    */
   rideLat(s: number, lat: number, dir: number): number {
+    if (this.trim) {
+      const lost = this.trimAt(s);
+      if (lost < 1e-3) return lat;
+      const half = FULL_HALF_WIDTH - lost;
+      const most = half - RIDE_EDGE;
+      const moved = lat - Math.sign(dir || 1) * Math.max(0, RIDE_FILE - most);
+      // Real metres near the middle, closing up toward the edge so nobody is drawn on top of another.
+      const a = Math.abs(moved), k = most * 0.55;
+      const drawn = a <= k ? a : k + (most - k) * (1 - Math.exp((k - a) / (most - k)));
+      // `place` presses offsets into the asphalt: hand it the full road's offset for this one.
+      return (Math.sign(moved) * drawn * FULL_HALF_WIDTH) / half;
+    }
     if (!this.narrow) return lat;
     const half = this.narrow[Math.floor(this.wrap(s) / ROUTE_DS) % this.count];
     if (half >= FULL_HALF_WIDTH) return lat;
@@ -1211,6 +1289,7 @@ export class Route {
    * is pressed into the lane, and past its edge the offset runs out to its real size again.
    */
   laneLat(i: number, lateral: number): number {
+    if (this.trim && !this.isWide) return trimmed(lateral, this.trim[i]);
     if (!this.lane) return lateral;
     const half = this.lane[i];
     const a = Math.abs(lateral);
@@ -1234,6 +1313,7 @@ export class Route {
     if (this.narrow) flip(this.narrow);
     if (this.narrowSpan) this.narrowSpan = { from: this.length - this.narrowSpan.to, to: this.length - this.narrowSpan.from };
     if (this.lane) flip(this.lane);
+    if (this.trim) flip(this.trim);
     if (this.surface) flip(this.surface);
     if (this.retraceOf) {
       flip(this.retraceOf);
@@ -1439,7 +1519,8 @@ export class Route {
    */
   place(s: number, lateral: number, out: RouteSample = { x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0 }): RouteSample {
     this.sample(s, out);
-    if (this.lane) lateral = this.laneLat(Math.floor(this.wrap(s) / ROUTE_DS) % this.count, lateral);
+    if (this.trim && !this.isWide) lateral = trimmed(lateral, this.trimAt(s));
+    else if (this.lane) lateral = this.laneLat(Math.floor(this.wrap(s) / ROUTE_DS) % this.count, lateral);
     out.x -= out.tz * lateral;
     out.z += out.tx * lateral;
     return out;
@@ -1473,6 +1554,42 @@ export class Route {
     this.ascentCache = up;
     return up;
   }
+
+  /**
+   * Uphill metres over the next `metres` of road from `s`, ridden in `direction`. Descents count
+   * nothing, so it never grows as the rider moves on. `s` may run on unwrapped; `metres` is at most a lap.
+   */
+  ascentOver(s: number, metres: number, direction: 1 | -1): number {
+    if (metres <= 0) return 0;
+    const from = this.wrap(direction < 0 ? s - metres : s);
+    const to = from + metres;
+    const rise = this.riseTo(to) - this.riseTo(from);
+    // Ridden backwards, the climbing is what the road loses forwards: rise less the net gain.
+    return Math.max(0, direction < 0 ? rise - (this.elevationAt(to) - this.elevationAt(from)) : rise);
+  }
+
+  /** Uphill metres from the start line to `s` (0 to two laps), forwards. */
+  private riseTo(s: number): number {
+    // Perf: the HUD asks ten times a second, so the running total is worked out once per route.
+    if (!this.riseCache) {
+      this.riseCache = new Float64Array(this.count + 1);
+      for (let i = 0; i < this.count; i++) {
+        this.riseCache[i + 1] = this.riseCache[i] + Math.max(0, this.y[(i + 1) % this.count] - this.y[i]);
+      }
+    }
+    const rise = this.riseCache;
+    const laps = Math.floor(s / this.length);
+    const ss = (s - laps * this.length) / ROUTE_DS;
+    const i = Math.min(this.count - 1, Math.floor(ss));
+    return laps * rise[this.count] + rise[i] + (rise[i + 1] - rise[i]) * (ss - i);
+  }
+}
+
+/** Where an offset on the full road lies on one `lost` metres narrower each side: pressed in on the asphalt, moved in past its edge. */
+function trimmed(lateral: number, lost: number): number {
+  const a = Math.abs(lateral);
+  const out = a <= FULL_HALF_WIDTH ? (a * (FULL_HALF_WIDTH - lost)) / FULL_HALF_WIDTH : a - lost;
+  return lateral < 0 ? -out : out;
 }
 
 function movingAverage(a: Float32Array, halfWindow: number): Float32Array {
@@ -1638,6 +1755,14 @@ export function climbAlong(c: Pick<Climb, 'start' | 'length' | 'reverse'>, s: nu
   const raw = c.reverse ? c.start - s : s - c.start;
   const d = ((raw % length) + length) % length;
   return d > c.length + (length - c.length) / 2 ? d - length : d;
+}
+
+/**
+ * Uphill metres on a whole climb, dips ridden twice: what the menus show as its climbing, and where
+ * "To climb" starts in the ride. `climb.gain` is foot to top: gradients, difficulty and points use that.
+ */
+export function climbAscent(route: Route, c: Pick<Climb, 'start' | 'length' | 'reverse'>): number {
+  return route.ascentOver(c.start, c.length, c.reverse ? -1 : 1);
 }
 
 /** Climbs in the order a rider meets them from the lap start: forward the road's climbs, backwards their reverse sides. */
@@ -1809,6 +1934,7 @@ export function excerptRoute(route: Route, fromS: number, toS: number): { route:
   out.workDepth = route.workDepth ? cut(route.workDepth) : null;
   out.concrete = route.concrete ? cut(route.concrete) : null;
   out.lane = route.lane ? cut(route.lane) : null;
+  out.trim = route.trim ? cut(route.trim) : null;
   out.surface = route.surface ? cut(route.surface) : null;
   out.workIndex = route.workIndex ? route.workIndex.slice(fromIndex, toIndex + 1) : null;
   data.climbs = [];

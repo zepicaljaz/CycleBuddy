@@ -20,6 +20,7 @@ import { buildCover } from './cover.mjs';
 import { seaRings, simplifyRing } from './sea.mjs';
 import { roadHeights, ROAD_HEIGHT_SOURCES } from './roadheight.mjs';
 import { buildRivers } from './rivers.mjs';
+import { highestLevel } from './lakelevel.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const id = process.argv[2];
@@ -1252,7 +1253,7 @@ for (const latlon of rings) {
   // The reshaped ground can leave a lake's bed on a slope; a basin cut into it was a 170 m pit.
   if (design && (!hs.length || hs[Math.floor(hs.length * 0.9)] - hs[Math.floor(hs.length * 0.1)] > 8)) { console.log(`a lake of ${(a / 1e4).toFixed(1)} ha has no flat bed on the planned ground: left out`); continue; }
   const byDem = hs.length >= 3 ? hs[Math.floor(hs.length * 0.5)] - 0.3 : Infinity;
-  const level = Math.min(byRoad, byDem);
+  const level = Math.min(byRoad, byDem, highestLevel(r, line.map((p) => p.x), line.map((p) => p.z), y, fine));
   if (!Number.isFinite(level)) continue;
   // A real route shows the lake's real name; a landscape loop a plain label.
   const label = (REAL && osmName.get(latlon)) || `lake ${lakes.length + 1}`;

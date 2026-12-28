@@ -31,13 +31,14 @@ import type { RealTownHouses } from '../routes/types';
 import { buildSettlements, type Signal } from './settlement';
 import { buildMappedPlaces } from './mappedPlaces';
 import { buildRetainingWalls, stoneOf } from './retainingWallMesh';
-import { planRetainingWalls, type RetainingWalls } from './retainingWalls';
+import { movedRuns, planRetainingWalls, wallFaces, wallFeet, type RetainingWalls } from './retainingWalls';
+import { planTrim, type RoadTrim } from './roadTrim';
 import { portalViews } from './roadWorks';
 import { Site, styleFor } from './site';
 import { buildSideBridges } from './sideBridges';
 import { buildSideRoads, keepPropsOff, occupySideRoads, planSideRoads } from './sideRoads';
 import type { RoadOpening } from './roadMarks';
-import { rightVector } from './road';
+import { type RoadBeside, asphaltReach, rightVector } from './road';
 import { ChunkBuilder } from './terrainChunk';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 import { textTexture } from './textures';
@@ -89,6 +90,10 @@ export interface Scenery {
   solids: Float32Array;
   /** Stone retaining walls on the hairpins' banks. The camera and the crowd stay off them. */
   walls: RetainingWalls;
+  /** The map from this 7.6 m layout to a narrower road (roadTrim.ts), null on a road of full width. World applies it. */
+  trim: RoadTrim | null;
+  /** Walls and slopes beside a narrower road, for its shoulder (`buildRoad`). */
+  beside: RoadBeside | null;
   /** The side roads the ground is levelled under (TerrainField.setSideRoads); empty without any. */
   sideRoads: Float32Array;
   /** Rock faces the ground rises behind (TerrainField.setCrags); empty without any. */
@@ -249,7 +254,12 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
   }
   const stones = wallStones(route.def);
   const tint = new ChunkBuilder(field, route.def.seed);
-  const stonework = buildRetainingWalls(walls, (x, y, z) => tint.faceColor(x, y, z, 1, 1, 0.5), (bend) => stoneOf(stones, bend, route.def.seed));
+  // Where the real road is narrower, how all this moves in to it (world.ts does the moving).
+  const trim = route.trim
+    ? planTrim(route, asphaltReach(route), [...wallFaces(route, walls), ...(crags?.runs ?? []).flatMap((run) => run.st.map((st) => ({ i: st.i, side: run.side, gap: st.gap })))])
+    : null;
+  const runs = trim ? movedRuns(route, walls, trim) : walls.runs;
+  const stonework = buildRetainingWalls({ runs }, (x, y, z) => tint.faceColor(x, y, z, 1, 1, 0.5), (bend) => stoneOf(stones, bend, route.def.seed));
   group.add(stonework.group);
   const underlay = walls.underlay();
   field.setWalls(underlay);
@@ -331,6 +341,8 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     cragGround,
     solids,
     walls,
+    trim,
+    beside: trim ? { feet: wallFeet(route, runs), bank: trim.data.bank } : null,
     sideRoads: levelled,
     roadMarks: sidePlan ? sidePlan.marks : null,
     roadOpenings: [...(sidePlan ? sidePlan.openings : []), ...ownVerge],
@@ -1401,7 +1413,9 @@ function makeArch(route: Route, s: number, label: string, sub: string, color: st
   const sample = route.sample(s);
   const arch = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6 });
-  const width = ROAD_HALF_WIDTH * 2 + 2.4;
+  // Built to the road's own width: moved in with the verge its lettering would be squeezed.
+  const width = (ROAD_HALF_WIDTH - (route.trim ? route.trimAt(s) : 0)) * 2 + 2.4;
+  arch.userData.fits = true;
   for (const side of [-1, 1]) {
     const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.6, 5.2, 0.6), mat);
     pillar.position.set(0, 2.6, (side * width) / 2);

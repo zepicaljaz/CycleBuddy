@@ -165,7 +165,7 @@ describe('real roads: only what OpenStreetMap maps', () => {
   for (const id of ['krvavec-cerklje', 'madeleine-la-chambre', 'galibier-valloire']) {
     it(id, async () => {
       expect(hasRealObjects(id)).toBe(true);
-      const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!));
+      const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(id)!)).wide;
       await loadRealObjects(route);
       const real = realObjectsOf(id)!;
       expect(real.source).toMatch(/OpenStreetMap/);
@@ -183,7 +183,7 @@ describe('real roads: only what OpenStreetMap maps', () => {
   for (const id of ['els-angels', 'vaals-three-countries']) {
     it(`${id} (real route)`, async () => {
       await ensureLoop(id);
-      const route = getRoute(realLoopRoute(id));
+      const route = getRoute(realLoopRoute(id)).wide;
       await loadRealObjects(route);
       const real = realObjectsOf(id)!;
       const t0 = performance.now();

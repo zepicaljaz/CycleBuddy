@@ -5,6 +5,9 @@ import { ensureLoop, isRealLoop, loopReady, loopStats, realLoopRoute } from '../
 import type { RouteDef } from '../routes/types';
 import type { JerseyColor, RaceLevel, RaceProfile } from './types';
 
+/** The year a new career starts in. The riders and teams are the ones of this season. */
+export const FIRST_YEAR = 2027;
+
 export interface RaceStage {
   segment: string;
   name: string;
@@ -102,88 +105,84 @@ const SPAIN: RaceStage[] = [
 ];
 
 export const RACES: RaceDef[] = [
-  { id: 'opening-classic', name: 'Opening Classic', month: 2, day: 7, level: 'continental', profile: 'sprint', jerseys: 'none', stages: [s('nor-sprint', 'Opening Classic')] },
+  { id: 'opening-classic', name: 'Opening Classic', month: 1, day: 24, level: 'world', profile: 'sprint', jerseys: 'none', stages: [s('nor-sprint', 'Opening Classic')] },
   { id: 'gulf-classic', name: 'Gulf Classic', month: 2, day: 7, level: 'world', profile: 'hilly', jerseys: 'none', stages: [s('lev-coast', 'Gulf Classic')] },
-  { id: 'south-week', name: 'South Week', month: 2, day: 10, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [
+  { id: 'south-week', name: 'South Week', month: 2, day: 10, level: 'world', profile: 'hilly', jerseys: 'none', stages: [
     s('tus-sprint', 'Stage 1 · Vineyard run-in'), s('tus-hill', 'Stage 2 · Colle di Vino'), s('eag-cabras', 'Stage 3 · Puerto de las Cabras'), s('buz-tt', 'Stage 4 · Coast time trial'), s('cor-cape', 'Stage 5 · Cape ramps'),
   ] },
-  { id: 'vineyard-day', name: 'Vineyard Day', month: 2, day: 10, level: 'continental', profile: 'hilly', jerseys: 'none', stages: [s('vin-campanile', 'Vineyard Day')] },
-  { id: 'dike-race', name: 'Dike Race', month: 2, day: 16, level: 'continental', profile: 'hilly', jerseys: 'none', stages: [s('eif-mid', 'Dike Race')] },
-  { id: 'lowland-trophy', name: 'Lowland Trophy', month: 2, day: 18, level: 'continental', profile: 'sprint', jerseys: 'none', stages: [s('low-a', 'Lowland Trophy')] },
+  { id: 'vineyard-day', name: 'Vineyard Day', month: 2, day: 10, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [s('vin-campanile', 'Vineyard Day')] },
+  { id: 'dike-race', name: 'Dike Race', month: 2, day: 16, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [s('eif-mid', 'Dike Race')] },
+  { id: 'lowland-trophy', name: 'Lowland Trophy', month: 2, day: 18, level: 'pro', profile: 'sprint', jerseys: 'none', stages: [s('low-a', 'Lowland Trophy')] },
   { id: 'north-week', name: 'North Week', month: 2, day: 22, level: 'pro', profile: 'sprint', jerseys: 'none', stages: [
     s('low-b', 'Stage 1 · Dike road'), s('rook-run', 'Stage 2 · Valley road'), s('lim-slena', 'Stage 3 · Slenaken'), s('low-tt', 'Stage 4 · Harbour time trial'), s('nor-coast', 'Stage 5 · Cliff road'),
   ] },
-  { id: 'harbour-race', name: 'Harbour Race', month: 2, day: 28, level: 'pro', profile: 'gc', jerseys: 'none', stages: [s('jura-cret', 'Harbour Race')] },
-  { id: 'valley-cup', name: 'Valley Cup', month: 3, day: 2, level: 'continental', profile: 'gc', jerseys: 'none', stages: [
+  { id: 'harbour-race', name: 'Harbour Race', month: 2, day: 28, level: 'world', profile: 'gc', jerseys: 'none', stages: [s('jura-cret', 'Harbour Race')] },
+  { id: 'valley-cup', name: 'Valley Cup', month: 3, day: 2, level: 'pro', profile: 'gc', jerseys: 'none', stages: [
     s('beech-run', 'Stage 1 · Plateau run'), s('con-early', 'Stage 2 · Mur de Huyon', true), s('spr-valley', 'Stage 3 · Sawmill valley'), s('arg-lune', 'Stage 4 · Mur de Lune'),
   ] },
   { id: 'san-mare', name: 'San Mare Classic', month: 3, day: 9, level: 'world', profile: 'hilly', jerseys: 'none', stages: [s('lev-far', 'San Mare Classic')] },
-  { id: 'coast-classic', name: 'Coast Classic', month: 3, day: 12, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [s('nor-hilly', 'Coast Classic')] },
+  { id: 'coast-classic', name: 'Coast Classic', month: 3, day: 12, level: 'world', profile: 'hilly', jerseys: 'none', stages: [s('nor-hilly', 'Coast Classic')] },
   { id: 'flandres', name: 'Flandres Monument', month: 3, day: 15, level: 'world', profile: 'classic', jerseys: 'none', stages: [s('fla-monument', 'Flandres Monument')] },
-  { id: 'riviera-tour', name: 'Riviera Tour', month: 3, day: 18, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [
+  { id: 'riviera-tour', name: 'Riviera Tour', month: 3, day: 18, level: 'world', profile: 'hilly', jerseys: 'none', stages: [
     s('buz-coast', 'Stage 1 · Pine coast'), s('lav-ridge', 'Stage 2 · Over the ridge'), s('lav-tt', 'Stage 3 · Town time trial'), s('combe-plan', 'Stage 4 · Col du Plan'),
   ] },
-  { id: 'ridge-race', name: 'Ridge Race', month: 3, day: 23, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [s('cor-pair', 'Ridge Race', true)] },
+  { id: 'ridge-race', name: 'Ridge Race', month: 3, day: 23, level: 'world', profile: 'hilly', jerseys: 'none', stages: [s('cor-pair', 'Ridge Race', true)] },
   { id: 'ardenne-arrow', name: 'Ardenne Arrow', month: 3, day: 25, level: 'world', profile: 'classic', jerseys: 'none', stages: [s('rook-arrow', 'Ardenne Arrow')] },
   { id: 'ardenne-peak', name: 'Ardenne Peak', month: 3, day: 29, level: 'world', profile: 'classic', jerseys: 'none', stages: [s('rook-peak', 'Ardenne Peak')] },
-  { id: 'walloon-cup', name: 'Walloon Cup', month: 4, day: 1, level: 'continental', profile: 'classic', jerseys: 'none', stages: [s('lim-chain', 'Walloon Cup')] },
+  { id: 'walloon-cup', name: 'Walloon Cup', month: 4, day: 1, level: 'pro', profile: 'classic', jerseys: 'none', stages: [s('lim-chain', 'Walloon Cup')] },
   { id: 'basque-week', name: 'Basque Week', month: 4, day: 5, level: 'world', profile: 'gc', jerseys: 'none', stages: [
     s('her-run', 'Stage 1 · Mas del Vent'), s('her-paret', 'Stage 2 · La Paret Seca'), s('eag-cabras', 'Stage 3 · Puerto de las Cabras'), s('gyp-run', 'Stage 4 · Gypsum desert'), s('her-sierra', 'Stage 5 · Coll dels Corbs'),
   ] },
-  { id: 'hill-cup', name: 'Hill Cup', month: 4, day: 12, level: 'continental', profile: 'hilly', jerseys: 'none', stages: [s('fla-berg', 'Hill Cup')] },
+  { id: 'hill-cup', name: 'Hill Cup', month: 4, day: 12, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [s('fla-berg', 'Hill Cup')] },
   { id: 'lake-race', name: 'Lake Race', month: 4, day: 14, level: 'world', profile: 'sprint', jerseys: 'none', stages: [s('lake-loop', 'Lake Race')] },
-  { id: 'italia-week', name: 'Italia Week', month: 4, day: 16, level: 'pro', profile: 'gc', jerseys: 'none', stages: [
+  { id: 'italia-week', name: 'Italia Week', month: 4, day: 16, level: 'world', profile: 'gc', jerseys: 'none', stages: [
     s('dol-valley', 'Stage 1 · Crown valley'), s('dol-nevoso', 'Stage 2 · Passo Nevoso'), s('dol-tt', 'Stage 3 · Lake time trial'), s('dol-rosa', 'Stage 4 · Forcella Rosa'),
   ] },
-  { id: 'regional-tour', name: 'Regional Tour', month: 4, day: 23, level: 'continental', profile: 'hilly', jerseys: 'none', stages: [
+  { id: 'regional-tour', name: 'Regional Tour', month: 4, day: 23, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [
     s('fla-semi', 'Stage 1 · South lanes'), s('eif-south', 'Stage 2 · Southern ramps', true), s('fla-north', 'Stage 3 · North lanes'), s('emb-caldera', 'Stage 4 · Caldera Lip'),
   ] },
-  { id: 'jur-day', name: 'Jura Day', month: 4, day: 29, level: 'continental', profile: 'sprint', jerseys: 'none', stages: [s('rook-run', 'Jura Day')] },
   { id: 'italy-tour', name: 'Italy Tour', month: 5, day: 3, level: 'world', profile: 'gc', jerseys: 'pink', stages: ITALY },
   { id: 'spring-classic', name: 'Spring Classic', month: 5, day: 10, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [s('lom-madonna', 'Spring Classic')] },
-  { id: 'continental-alps', name: 'Continental Alps', month: 5, day: 27, level: 'continental', profile: 'gc', jerseys: 'none', stages: [
+  { id: 'continental-alps', name: 'Continental Alps', month: 5, day: 27, level: 'world', profile: 'gc', jerseys: 'none', stages: [
     s('emb-caldera', 'Stage 1 · Caldera Lip'), s('moor-lap', 'Stage 2 · Moor circuit'), s('dol-grigio', 'Stage 3 · Monte Grigio'), s('arg-tt', 'Stage 4 · Valley time trial'),
   ] },
   { id: 'pass-race', name: 'Pass Race', month: 6, day: 2, level: 'world', profile: 'hilly', jerseys: 'none', stages: [s('jura-over', 'Pass Race')] },
   { id: 'alpine-week', name: 'Alpine Week', month: 6, day: 4, level: 'world', profile: 'gc', jerseys: 'none', stages: [
     s('arg-coteau', 'Stage 1 · Col du Coteau'), s('pyr-crest', 'Stage 2 · Col du Crest'), s('pyr-foc', 'Stage 3 · Port del Foc'), s('arg-lune', 'Stage 4 · Mur de Lune'), s('beech-run', 'Stage 5 · Plateau run'),
   ] },
-  { id: 'mountain-week', name: 'Mountain Week', month: 6, day: 12, level: 'pro', profile: 'gc', jerseys: 'none', stages: [
+  { id: 'mountain-week', name: 'Mountain Week', month: 6, day: 12, level: 'world', profile: 'gc', jerseys: 'none', stages: [
     s('pyr-pas', 'Stage 1 · Pas del Foc'), s('combe-plan', 'Stage 2 · Col du Plan'), s('her-corbs', 'Stage 3 · Coll dels Corbs'), s('spr-sangliers', 'Stage 4 · Col des Sangliers'),
   ] },
   { id: 'crest-race', name: 'Crest Race', month: 6, day: 16, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [s('pyr-pas', 'Crest Race')] },
-  { id: 'moor-classic', name: 'Moor Classic', month: 6, day: 18, level: 'continental', profile: 'hilly', jerseys: 'none', stages: [s('lim-early', 'Moor Classic')] },
-  { id: 'vosges-tour', name: 'Vosges Tour', month: 6, day: 22, level: 'continental', profile: 'gc', jerseys: 'none', stages: [
+  { id: 'moor-classic', name: 'Moor Classic', month: 6, day: 18, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [s('lim-early', 'Moor Classic')] },
+  { id: 'vosges-tour', name: 'Vosges Tour', month: 6, day: 22, level: 'world', profile: 'gc', jerseys: 'none', stages: [
     s('rook-run', 'Stage 1 · Valley road'), s('lim-south', 'Stage 2 · Limburg bergs', true), s('spr-valley', 'Stage 3 · Sawmill valley'), s('spr-tt', 'Stage 4 · Forest time trial'), s('spr-sangliers', 'Stage 5 · Col des Sangliers'), s('spr-myrtilles', 'Stage 6 · Rampe des Myrtilles'),
   ] },
   { id: 'queen-race', name: 'Queen Race', month: 6, day: 29, level: 'world', profile: 'gc', jerseys: 'none', stages: [s('arg-lune', 'Queen Race')] },
-  { id: 'festival', name: 'Festival Race', month: 7, day: 2, level: 'continental', profile: 'sprint', jerseys: 'none', stages: [s('rook-run', 'Festival Race')] },
   { id: 'france-tour', name: 'France Tour', month: 7, day: 4, level: 'world', profile: 'gc', jerseys: 'yellow', stages: FRANCE },
-  { id: 'town-race', name: 'Town Race', month: 7, day: 14, level: 'continental', profile: 'sprint', jerseys: 'none', stages: [s('beech-run', 'Town Race')] },
-  { id: 'bastille', name: 'Bastille Race', month: 7, day: 26, level: 'continental', profile: 'hilly', jerseys: 'none', stages: [s('lim-early', 'Bastille Race')] },
-  { id: 'plateau', name: 'Plateau Race', month: 7, day: 28, level: 'pro', profile: 'gc', jerseys: 'none', stages: [
+  { id: 'plateau', name: 'Plateau Race', month: 7, day: 28, level: 'world', profile: 'gc', jerseys: 'none', stages: [
     s('her-run', 'Stage 1 · Mas del Vent'), s('lim-slena', 'Stage 2 · Slenaken'), s('her-tt', 'Stage 3 · Evening time trial'), s('her-sierra', 'Stage 4 · Coll dels Corbs'),
   ] },
-  { id: 'highland-tour', name: 'Highland Tour', month: 8, day: 4, level: 'continental', profile: 'hilly', jerseys: 'none', stages: [
+  { id: 'highland-tour', name: 'Highland Tour', month: 8, day: 4, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [
     s('emb-caldera', 'Stage 1 · Caldera Lip'), s('gra-ajoncs', 'Stage 2 · Cote des Ajoncs'), s('moor-lap', 'Stage 3 · Moor circuit'), s('fla-north', 'Stage 4 · North lanes'),
   ] },
-  { id: 'bay-race', name: 'Bay Race', month: 8, day: 9, level: 'continental', profile: 'sprint', jerseys: 'none', stages: [s('lev-town', 'Bay Race')] },
-  { id: 'northern-tour', name: 'Northern Tour', month: 8, day: 11, level: 'pro', profile: 'sprint', jerseys: 'none', stages: [
+  { id: 'bay-race', name: 'Bay Race', month: 8, day: 9, level: 'pro', profile: 'sprint', jerseys: 'none', stages: [s('lev-town', 'Bay Race')] },
+  { id: 'northern-tour', name: 'Northern Tour', month: 8, day: 11, level: 'world', profile: 'sprint', jerseys: 'none', stages: [
     s('low-a', 'Stage 1 · Plain of the north'), s('eif-east', 'Stage 2 · Eastern ramps', true), s('fla-semi', 'Stage 3 · South lanes'), s('low-tt', 'Stage 4 · Harbour time trial'),
   ] },
   { id: 'spanish-tour', name: 'Spanish Tour', month: 8, day: 16, level: 'world', profile: 'gc', jerseys: 'red', stages: SPAIN },
-  { id: 'ria-race', name: 'Ria Race', month: 8, day: 20, level: 'continental', profile: 'hilly', jerseys: 'none', stages: [s('est-garza', 'Ria Race')] },
-  { id: 'harvest', name: 'Harvest Tour', month: 9, day: 8, level: 'continental', profile: 'gc', jerseys: 'none', stages: [
+  { id: 'ria-race', name: 'Ria Race', month: 8, day: 20, level: 'pro', profile: 'hilly', jerseys: 'none', stages: [s('est-garza', 'Ria Race')] },
+  { id: 'harvest', name: 'Harvest Tour', month: 9, day: 8, level: 'pro', profile: 'gc', jerseys: 'none', stages: [
     s('fla-north', 'Stage 1 · North lanes'), s('low-b', 'Stage 2 · Dike road'), s('moor-lap', 'Stage 3 · Moor circuit'), s('con-home', 'Stage 4 · Home ramps', true), s('lev-far', 'Stage 5 · Col del Far'),
   ] },
-  { id: 'cape-race', name: 'Cape Race', month: 9, day: 12, level: 'continental', profile: 'sprint', jerseys: 'none', stages: [s('ser-coast', 'Cape Race')] },
+  { id: 'cape-race', name: 'Cape Race', month: 9, day: 12, level: 'pro', profile: 'sprint', jerseys: 'none', stages: [s('ser-coast', 'Cape Race')] },
   { id: 'maple', name: 'Maple Classic', month: 9, day: 14, level: 'world', profile: 'hilly', jerseys: 'none', stages: [s('lav-moulin', 'Maple Classic')] },
-  { id: 'autumn', name: 'Autumn Classic', month: 9, day: 17, level: 'pro', profile: 'classic', jerseys: 'none', stages: [s('lim-bergs', 'Autumn Classic')] },
-  { id: 'late-sprint', name: 'Late Sprint', month: 9, day: 20, level: 'pro', profile: 'sprint', jerseys: 'none', stages: [s('nor-coast', 'Late Sprint')] },
-  { id: 'island-tour', name: 'Island Tour', month: 9, day: 23, level: 'continental', profile: 'gc', jerseys: 'none', stages: [
+  { id: 'autumn', name: 'Autumn Classic', month: 9, day: 17, level: 'world', profile: 'classic', jerseys: 'none', stages: [s('lim-bergs', 'Autumn Classic')] },
+  { id: 'late-sprint', name: 'Late Sprint', month: 9, day: 20, level: 'world', profile: 'sprint', jerseys: 'none', stages: [s('nor-coast', 'Late Sprint')] },
+  { id: 'island-tour', name: 'Island Tour', month: 9, day: 23, level: 'pro', profile: 'gc', jerseys: 'none', stages: [
     s('she-coast', 'Stage 1 · Coast road'), s('cor-south', 'Stage 2 · Southern capes'), s('she-asciutto', 'Stage 3 · Monte Asciutto'), s('she-end', 'Stage 4 · Down to Rocca Bassa'),
   ] },
-  { id: 'last-hill', name: 'Last Hill', month: 9, day: 29, level: 'pro', profile: 'classic', jerseys: 'none', stages: [s('rook-arrow', 'Last Hill')] },
+  { id: 'last-hill', name: 'Last Hill', month: 9, day: 29, level: 'world', profile: 'classic', jerseys: 'none', stages: [s('rook-arrow', 'Last Hill')] },
   { id: 'euro-tt', name: 'European Time Trial', month: 10, day: 2, level: 'champ', profile: 'tt', jerseys: 'none', champ: 'euro-tt', stages: [s('arg-tt', 'European Time Trial')] },
   { id: 'euro-road', name: 'European Road Race', month: 10, day: 4, level: 'champ', profile: 'hilly', jerseys: 'none', champ: 'euro-road', stages: [s('con-all', 'European Road Race')] },
   { id: 'world-tt', name: 'World Time Trial', month: 10, day: 8, level: 'champ', profile: 'tt', jerseys: 'none', champ: 'world-tt', stages: [s('lav-tt', 'World Time Trial')] },
@@ -194,7 +193,7 @@ export function raceById(id: string): RaceDef | undefined {
   return RACES.find((r) => r.id === id);
 }
 
-export function raceEnd(race: RaceDef, year = 2026): { month: number; day: number } {
+export function raceEnd(race: RaceDef, year = FIRST_YEAR): { month: number; day: number } {
   return raceDays(race, year).at(-1) ?? { month: race.month, day: race.day };
 }
 
@@ -512,7 +511,7 @@ export function punchyStage(stage: RaceStage): boolean {
 }
 
 /** Every calendar day a race occupies, including a stage race that runs into the next month. */
-export function raceDays(race: RaceDef, year = 2026): { month: number; day: number }[] {
+export function raceDays(race: RaceDef, year = FIRST_YEAR): { month: number; day: number }[] {
   const days: { month: number; day: number }[] = [];
   let month = race.month;
   let day = race.day;
@@ -528,26 +527,19 @@ export function raceDays(race: RaceDef, year = 2026): { month: number; day: numb
   return days;
 }
 
-export function canEnter(level: RaceLevel, division: 'world' | 'pro' | 'continental'): boolean {
-  if (level === 'champ') return true;
-  if (level === 'world') return division === 'world' || division === 'pro';
-  if (level === 'pro') return true;
-  return division !== 'world';
-}
-
 export function dayKey(slot: { month: number; day: number }): string {
   return `${slot.month}-${slot.day}`;
 }
 
 /** True when the two races take the same calendar day. A rider can start only one of them. */
-export function sharesDay(a: RaceDef, b: RaceDef, year = 2026): boolean {
+export function sharesDay(a: RaceDef, b: RaceDef, year = FIRST_YEAR): boolean {
   const days = new Set(raceDays(a, year).map(dayKey));
   return raceDays(b, year).some((slot) => days.has(dayKey(slot)));
 }
 
-/** January through every month that has a race, including a January with nothing on it. */
-export function monthsFor(_division: 'world' | 'pro' | 'continental', year = 2026): number[] {
-  const months = new Set<number>([1]);
+/** Every month that has a race. */
+export function raceMonths(year = FIRST_YEAR): number[] {
+  const months = new Set<number>();
   for (const race of RACES) {
     for (const slot of raceDays(race, year)) months.add(slot.month);
   }
@@ -556,6 +548,16 @@ export function monthsFor(_division: 'world' | 'pro' | 'continental', year = 202
 
 export const MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
+/** "5 April". */
 export function formatDate(month: number, day: number): string {
-  return `${MONTHS[month]} ${day}`;
+  return `${day} ${MONTHS[month]}`;
+}
+
+/** "5 April", "5 to 9 April" or "28 July to 1 August". */
+export function raceSpan(race: RaceDef, year = FIRST_YEAR): string {
+  const first = { month: race.month, day: race.day };
+  const last = raceEnd(race, year);
+  if (first.month === last.month && first.day === last.day) return formatDate(first.month, first.day);
+  if (first.month === last.month) return `${first.day} to ${formatDate(last.month, last.day)}`;
+  return `${formatDate(first.month, first.day)} to ${formatDate(last.month, last.day)}`;
 }

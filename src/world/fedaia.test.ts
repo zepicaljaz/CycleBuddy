@@ -26,7 +26,7 @@ const FS = 'node:fs';
 const fs = await import(/* @vite-ignore */ FS);
 
 await ensureTrack('fedaia-caprile');
-const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('fedaia-caprile')!));
+const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get('fedaia-caprile')!)).wide;
 const { scenery, track } = route.def;
 const fixes = scenery.fixes!;
 const raw: Uint8Array = fs.readFileSync(new URL(`../assets/terrain/${track!.terrain!.file}`, import.meta.url));

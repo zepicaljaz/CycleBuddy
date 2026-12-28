@@ -1,6 +1,7 @@
 import { ROUTE_DS, WORK_TUNNEL, type Route } from '../routes/route';
 import type { WallStone } from '../routes/stone';
 import type { RoadSpan } from '../routes/types';
+import { FACE_OFF, type RoadFace, type RoadTrim } from './roadTrim';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 
 /**
@@ -244,6 +245,28 @@ class RoadGrid {
     }
     // Between two samples (2 m apart) the line is up to a few centimetres nearer than either.
     return best < Infinity ? Math.max(0, Math.sqrt(best) - 0.06) : Infinity;
+  }
+
+  /** The road sample nearest to a point, none higher than `under`, -1 with none in reach. */
+  nearest(x: number, z: number, under = Infinity): number {
+    const cx = Math.floor(x / 11);
+    const cz = Math.floor(z / 11);
+    let best = Infinity;
+    let at = -1;
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        for (const i of this.cells.get(key(cx + dx, cz + dz)) ?? []) {
+          if (this.route.retraceOf && this.route.retraceOf[i] >= 0) continue;
+          if (this.route.y[i] > under) continue;
+          const d2 = (this.route.x[i] - x) ** 2 + (this.route.z[i] - z) ** 2;
+          if (d2 < best) {
+            best = d2;
+            at = i;
+          }
+        }
+      }
+    }
+    return at;
   }
 
   /** Distance to the nearest road sample more than `climb` metres above or below `y`: another leg. */
@@ -733,6 +756,140 @@ export class RetainingWalls {
     }
     return out;
   }
+}
+
+/** A wall that goes on to its own road's edge eases there over this many metres from either end. */
+const END_EASE = 8;
+/** A wall this near to the 7.6 m asphalt goes along with its edge; from there on less and less, or it would kink. */
+const KEEP_ON = 2;
+const KEEP_FADE = 4;
+const smooth01 = (v: number): number => { const c = Math.min(1, Math.max(0, v)); return c * c * (3 - 2 * c); };
+/** Neighbouring feet share their way in over this many metres to either side. */
+const EVEN = 7;
+/** No foot stands nearer to the narrower asphalt than this. */
+const LEAST = 0.35;
+
+/** Every wall that stands beside the road it looks at: road sample, side and metres off the asphalt's edge (roadTrim.ts). */
+export function wallFaces(route: Route, walls: RetainingWalls): RoadFace[] {
+  if (!route.trim) return [];
+  const roads = new RoadGrid(route);
+  const out: RoadFace[] = [];
+  for (const run of walls.runs) {
+    if (run.kind !== 'cut' || run.tier !== 0) continue;
+    for (const q of run.nodes) {
+      const i = roads.nearest(q.x, q.z);
+      // The road above, where the wall stands closer to that one.
+      if (i < 0 || route.y[i] > q.low + 1.2) continue;
+      const lat = (q.x - route.x[i]) * -route.tz[i] + (q.z - route.z[i]) * route.tx[i];
+      out.push({ i, side: lat < 0 ? -1 : 1, gap: Math.abs(lat) - H });
+    }
+  }
+  return out;
+}
+
+/**
+ * The walls' lines as they stand beside a narrower road: each face moves in as a whole and only the
+ * bench behind it gets deeper, up to where its back edge went. Moved stone by stone, the tops
+ * between two hairpin legs were drawn out into wide slabs.
+ *
+ * Between two legs that nearly touch, the map leaves everything half way. A wall belongs to the road
+ * below it: it goes on to that one's edge, and only its ends ease back to where the ground steps up.
+ */
+export function movedRuns(route: Route, walls: RetainingWalls, trim: RoadTrim): WallRun[] {
+  const foot = { x: 0, z: 0 };
+  const back = { x: 0, z: 0 };
+  const roads = new RoadGrid(route);
+  return walls.runs.map((run) => {
+    let any = false;
+    const along = [0];
+    for (let k = 1; k < run.nodes.length; k++) along.push(along[k - 1] + Math.hypot(run.nodes[k].x - run.nodes[k - 1].x, run.nodes[k].z - run.nodes[k - 1].z));
+    const long = along[along.length - 1];
+    // Each foot's own way in, and the line across its road it must stay behind.
+    const moved = run.nodes.map((q, k) => {
+      const hold = { x: 0, z: 0, off: -Infinity };
+      if (!trim.move(q.x, q.z, foot)) {
+        foot.x = q.x;
+        foot.z = q.z;
+      }
+      const i = run.kind === 'cut' && run.tier === 0 ? roads.nearest(q.x, q.z, q.low + 1.2) : -1;
+      if (i >= 0 && route.trim![i] > 0.01) {
+        const rx = -route.tz[i], rz = route.tx[i];
+        const lat = (q.x - route.x[i]) * rx + (q.z - route.z[i]) * rz;
+        const side = lat < 0 ? -1 : 1;
+        const gap = Math.abs(lat) - H;
+        if (gap < KEEP_ON + KEEP_FADE) {
+          const s = lat < 0 ? 0 : 1;
+          const least = trim.data.half[s][i] + LEAST;
+          const to = Math.max(least, Math.abs(lat) - route.trim![i] - Math.min(trim.data.close[s][i], Math.max(0, gap - FACE_OFF)));
+          const more = side * ((foot.x - route.x[i]) * rx + (foot.z - route.z[i]) * rz) - to;
+          const ease = more < 0 ? 1 : Math.min(1, Math.min(along[k], long - along[k]) / END_EASE) * smooth01((KEEP_ON + KEEP_FADE - gap) / KEEP_FADE);
+          if (more > 0 || to === least) {
+            foot.x -= rx * side * more * ease;
+            foot.z -= rz * side * more * ease;
+          }
+          hold.x = rx * side;
+          hold.z = rz * side;
+          hold.off = least + route.x[i] * hold.x + route.z[i] * hold.z;
+        }
+      }
+      return { x: foot.x - q.x, z: foot.z - q.z, hold };
+    });
+    const nodes = run.nodes.map((q, k) => {
+      // The wall's line stays as even as it was: its feet move in together.
+      let sx = 0, sz = 0, sum = 0;
+      for (const way of [-1, 1]) {
+        for (let j = way < 0 ? k : k + 1; j >= 0 && j < moved.length && Math.abs(along[j] - along[k]) < EVEN; j += way) {
+          const w = 1 - Math.abs(along[j] - along[k]) / EVEN;
+          sx += moved[j].x * w;
+          sz += moved[j].z * w;
+          sum += w;
+        }
+      }
+      foot.x = q.x + sx / sum;
+      foot.z = q.z + sz / sum;
+      const { hold } = moved[k];
+      const short = hold.off - (foot.x * hold.x + foot.z * hold.z);
+      if (short > 0) {
+        foot.x += hold.x * short;
+        foot.z += hold.z * short;
+      }
+      const behind = (d: number): number => {
+        trim.move(q.x - q.nx * d, q.z - q.nz * d, back);
+        return Math.max(d * 0.6, (foot.x - back.x) * q.nx + (foot.z - back.z) * q.nz);
+      };
+      const depth = behind(q.depth);
+      const lip = q.lip === q.lip ? behind(q.lip) : q.lip;
+      if (foot.x === q.x && foot.z === q.z && Math.abs(depth - q.depth) < 1e-3 && !(Math.abs(lip - q.lip) >= 1e-3)) return q;
+      any = true;
+      return { ...q, x: foot.x, z: foot.z, depth, lip };
+    });
+    return any ? { ...run, nodes } : run;
+  });
+}
+
+/** Per side (left, right) and road sample, how far from the centre line the foot of a wall on it stands; 0 without one. */
+export type WallFeet = [Float32Array, Float32Array];
+
+export function wallFeet(route: Route, runs: readonly WallRun[]): WallFeet {
+  const roads = new RoadGrid(route);
+  const feet: WallFeet = [new Float32Array(route.count), new Float32Array(route.count)];
+  for (const run of runs) {
+    if (run.kind !== 'cut' || run.tier !== 0) continue;
+    for (const q of run.nodes) {
+      const i = roads.nearest(q.x, q.z, q.low + 1.2);
+      if (i < 0) continue;
+      const lat = (q.x - route.x[i]) * -route.tz[i] + (q.z - route.z[i]) * route.tx[i];
+      const at = feet[lat < 0 ? 0 : 1];
+      at[i] = Math.max(at[i], Math.abs(lat));
+    }
+  }
+  // The nodes are further apart than the samples in places.
+  for (const at of feet) {
+    const was = at.slice();
+    const near = (i: number, way: number) => was[i + way] || was[i + way * 2] || 0;
+    for (let i = 0; i < at.length; i++) if (!was[i] && near(i, -1) && near(i, 1)) at[i] = Math.max(near(i, -1), near(i, 1));
+  }
+  return feet;
 }
 
 /** No wall this far (metres along the road) from a tunnel: the cut there is the mountain's rock. */

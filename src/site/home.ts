@@ -32,7 +32,7 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
     setDescription(`CycleBuddy pricing. A free plan that stays free, and Premium for every real climb and route, every landscape, the whole Career season and every training plan.`);
   } else if (kind === 'career') {
     document.title = 'Career · CycleBuddy';
-    setDescription('Race a CycleBuddy Career season as team leader: three divisions, a calendar of one-day races, stage races and grand tours, team orders, and contract offers from bigger teams.');
+    setDescription('Race a CycleBuddy Career season as team leader: 22 World Tour teams, a calendar of one-day races, stage races and grand tours, team orders, and points that open stronger teams.');
   } else if (kind === 'legal' && legal) {
     document.title = `${legal.title} · CycleBuddy`;
     setDescription(legal.summary);

@@ -7,10 +7,11 @@ const climbs: BarClimb[] = [
   { name: 'Long Meadow', start: 23000, end: 28000, length: 5000, startElevation: 160, summitElevation: 410 },
 ];
 const length = 39000;
-const elevationAt = () => 220;
+/** An even 10 % the whole way. */
+const ascentOver = (_s: number, metres: number) => metres * 0.1;
 
 function bar(s: number, direction: 1 | -1, list: BarClimb[] = climbs) {
-  return rideBar({ s, length, direction, name: 'Oakwood Hills', lap: 1, climbs: list, elevationAt });
+  return rideBar({ s, length, direction, name: 'Oakwood Hills', lap: 1, climbs: list, ascentOver });
 }
 
 describe('ride bar', () => {
@@ -54,7 +55,7 @@ describe('ride bar', () => {
     const on = bar(9000, -1, [side]);
     expect(on.title).toBe('Oak Ridge – Reverse side');
     expect(on.frac).toBeCloseTo(2000 / 3200);
-    expect(on.detail).toBe('1.2 km to summit · 180 m to climb');
+    expect(on.detail).toBe('1.2 km to summit · 120 m to climb');
     expect(bar(8000, -1, [side]).frac).toBeGreaterThan(on.frac);
     // Past the summit, going down the climb's own side, there is no banner.
     expect(bar(7000, -1, [side]).title).toBe('Oakwood Hills · Lap 1');
@@ -65,12 +66,12 @@ describe('ride bar', () => {
     expect(climbAhead([side], 300, length)?.name).toBe('Gate Rise – Reverse side');
     expect(climbAhead([side], 38500, length)?.name).toBe('Gate Rise – Reverse side');
     expect(climbAhead([side], 38100, length)).toBeNull();
-    expect(climbProgress(side, 38800, elevationAt, length).kmToSummit).toBeCloseTo(0.6);
+    expect(climbProgress(side, 38800, ascentOver, length).kmToSummit).toBeCloseTo(0.6);
   });
 
   it('measures the lap finish back to the start when there is no climb', () => {
     const flat = (s: number, direction: 1 | -1) => rideBar({
-      s, length: 15000, direction, name: 'Mirror Lake', lap: 1, climbs: [], elevationAt,
+      s, length: 15000, direction, name: 'Mirror Lake', lap: 1, climbs: [], ascentOver,
     });
     expect(flat(1000, 1).detail).toBe('14.0 km to lap finish');
     const back = flat(1000, -1);
@@ -89,21 +90,32 @@ describe('climb banner', () => {
   });
 
   it('counts down to the foot, then to the summit', () => {
-    expect(climbProgress(climbs[0], 3900, elevationAt)).toEqual({ frac: 0, startsIn: 400, kmToSummit: 3.5, mToClimb: 180 });
-    const on = climbProgress(climbs[0], 6000, elevationAt);
+    expect(climbProgress(climbs[0], 3900, ascentOver)).toEqual({ frac: 0, startsIn: 400, kmToSummit: 3.5, mToClimb: 350 });
+    const on = climbProgress(climbs[0], 6000, ascentOver);
     expect(on.startsIn).toBe(0);
     expect(on.kmToSummit).toBeCloseTo(1.8);
     expect(on.frac).toBeCloseTo(1700 / 3500);
   });
 
+  it('asks for the road left on the climb, the way it is ridden', () => {
+    const asked: number[][] = [];
+    const spy = (s: number, metres: number, direction: 1 | -1) => (asked.push([s, metres, direction]), 0);
+    climbProgress(climbs[0], 3900, spy, length); // Still below the foot: the whole climb.
+    climbProgress(climbs[0], 6000, spy, length);
+    climbProgress(climbs[0], 7900, spy, length); // Past the summit: nothing left.
+    climbProgress({ ...climbs[0], start: 7800, end: 4300 }, 6800, spy);
+    climbProgress({ ...climbs[0], start: 600, end: 36100, reverse: true }, 38800, spy, length);
+    expect(asked).toEqual([[4300, 3500, 1], [6000, 1800, 1], [7900, 0, 1], [6800, 2500, -1], [-200, 2700, -1]]);
+  });
+
   it('follows a hill climb that runs against the route, a reverse side too', () => {
     const back: BarClimb = { ...climbs[0], start: 7800, end: 4300 };
-    const on = climbProgress(back, 6800, elevationAt);
+    const on = climbProgress(back, 6800, ascentOver);
     expect(on.frac).toBeCloseTo(1000 / 3500);
     expect(on.kmToSummit).toBeCloseTo(2.5);
     // A reverse-side hill climb: its finish is unwrapped, past 0.
     const side: BarClimb = { ...climbs[0], start: 900, end: -2600, reverse: true };
-    expect(climbProgress(side, -100, elevationAt).kmToSummit).toBeCloseTo(2.5);
+    expect(climbProgress(side, -100, ascentOver).kmToSummit).toBeCloseTo(2.5);
   });
 });
 

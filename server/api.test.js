@@ -176,7 +176,7 @@ describe('account server', { timeout: 30_000 }, () => {
     const hill = {
       climbName: 'Vršič', lengthM: 10606, gainM: 800, avgGrade: 0.075, weightKg: 72, ftp: 250, aiCount: 1, topWkg: 5, bottomWkg: 1,
       results: [
-        { name: 'T. Novarik', country: 'SLO', timeSec: 2059, wkg: 5, drop: 0 },
+        { name: 'T. Pogacnik', country: 'SLO', timeSec: 2059, wkg: 5, drop: 0 },
         { name: 'Me', country: '', timeSec: null, wkg: 3.1, drop: 0, player: true },
       ],
     };

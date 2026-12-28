@@ -313,7 +313,7 @@ export class Hud {
       this.text('#h-title', along < 0 ? `${title} starts in ${Math.round(-along)} m` : title);
       this.style('#h-bar', 'width', `${frac * 100}%`);
       this.style('#h-marker', 'left', `${frac * 100}%`);
-      const still = Math.round(climb.summitElevation - route.elevationAt(cs));
+      const still = climbProgress(climb, cs, (from, metres, dir) => route.ascentOver(from, metres, dir)).mToClimb;
       this.text('#h-left', session.config.career
         ? careerCountdown(session, cs)
         : `${(left / 1000).toFixed(1)} km to summit · ${still} m to climb`);
@@ -325,7 +325,7 @@ export class Hud {
         name: route.def.name,
         lap: session.lap,
         climbs: climbsFor(route, p.direction),
-        elevationAt: (at) => route.elevationAt(at),
+        ascentOver: (from, metres, dir) => route.ascentOver(from, metres, dir),
         origin: lapOrigin(route, p.direction),
       });
       this.text('#h-title', bar.title);
@@ -511,8 +511,8 @@ export class Hud {
     this.hide('#h-top', climb != null && !career);
     if (!climb) return;
     const at = hillClimb
-      ? climbProgress(climb, session.player.s, (m) => route.elevationAt(m))
-      : climbProgress(climb, s, (m) => route.elevationAt(m), route.length);
+      ? climbProgress(climb, session.player.s, (from, metres, dir) => route.ascentOver(from, metres, dir))
+      : climbProgress(climb, s, (from, metres, dir) => route.ascentOver(from, metres, dir), route.length);
     const watts = session.climbPowerOn(climb.id);
     this.text('#h-climb-name', climb.name);
     this.fitClimbName(climb.name);
@@ -685,8 +685,8 @@ const JERSEY_PIP: Record<string, { color: string; title: string }> = {
   S: { color: '#128a3e', title: 'Points jersey' },
   M: { color: '#d0121a', title: 'Mountains jersey' },
   W: { color: '#f4f4f4', title: 'Youth jersey' },
-  C: { color: '#6f2dbd', title: 'World champion' },
-  E: { color: '#ffcc00', title: 'European champion' },
+  C: { color: 'linear-gradient(#35a03f 20%, #f3cf2b 20% 40%, #232427 40% 60%, #d8232a 60% 80%, #2a72c8 80%)', title: 'World champion' },
+  E: { color: '#1d57b3', title: 'European champion' },
 };
 
 function jerseyPips(badges: string[]): string {

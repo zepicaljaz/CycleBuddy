@@ -17,7 +17,7 @@ const FS = 'node:fs';
 const fs = await import(/* @vite-ignore */ FS);
 const ID = 'loze-brides-les-bains';
 await ensureTrack(ID);
-const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(ID)!));
+const route = getRoute(realClimbRoute(REAL_CLIMB_MAP.get(ID)!)).wide;
 await loadRealObjects(route);
 const t = route.def.track!.terrain!;
 const raw: Uint8Array = fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url));
