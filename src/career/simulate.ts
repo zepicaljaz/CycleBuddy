@@ -3,6 +3,7 @@ import { finishJerseyPoints } from './classify';
 import { hashString, mulberry32 } from '../util/math';
 import { punchyStage, stageKm, stageSegment, type RaceDef } from './calendar';
 import { riderName, type Rider } from './roster';
+import { seasonKey } from './programme';
 import { aiField, champField } from './squad';
 
 export interface SimRow {
@@ -37,10 +38,11 @@ export function quality(rider: Rider, finish: string, kind: string, punchy = fal
   return a.mountain * 0.46 + a.medium * 0.2 + a.endurance * 0.16 + a.stamina * 0.1 + a.tt * 0.08;
 }
 
-/** Result of a race the human did not ride. The player's team may still start. */
-export function simulateRace(race: RaceDef, year: number, nation: string): SimRace {
-  const rng = mulberry32(hashString(`${year}:${race.id}`));
-  const slots = race.level === 'champ' ? champField(race, nation) : aiField(race, null, false);
+/** Result of a race the human did not ride. The player's team may still start. `seed` is the career's own. */
+export function simulateRace(race: RaceDef, year: number, nation: string, seed?: number): SimRace {
+  const season = { year, seed };
+  const rng = mulberry32(hashString(`${seasonKey(season)}:${race.id}`));
+  const slots = race.level === 'champ' ? champField(race, nation) : aiField(race, null, false, undefined, season);
   const byId = new Map(slots.map((slot) => [slot.rider.id, slot.rider]));
   const fatigue = new Map<string, number>();
   const gc = new Map<string, SimRow>();
@@ -55,9 +57,11 @@ export function simulateRace(race: RaceDef, year: number, nation: string): SimRa
     const speed = seg.kind === 'tt' ? (seg.finish === 'mountain' ? 22 : 48) : seg.finish === 'mountain' ? 30 : seg.finish === 'hill' ? 36 : 44;
     const base = (km / speed) * 3600;
     const gapScale = seg.kind === 'tt' ? 2.2 : seg.finish === 'sprint' ? 0.14 : seg.finish === 'hill' ? 1.15 : 3.1;
+    // A classic over short walls is decided on them, also when the last metres are flat.
+    const finish = race.profile === 'classic' && race.stages.length === 1 && punchy && seg.finish === 'sprint' ? 'hill' : seg.finish;
     const scored = slots.map((slot) => {
       const tired = fatigue.get(slot.rider.id) ?? 0;
-      const raw = quality(slot.rider, seg.finish, seg.kind, punchy) * (1 - tired) + (rng() - 0.5) * 3.2;
+      const raw = quality(slot.rider, finish, seg.kind, punchy) * (1 - tired) + (rng() - 0.5) * 3.2;
       return { rider: slot.rider, raw };
     }).sort((a, b) => b.raw - a.raw);
     const best = scored[0]?.raw ?? 1;

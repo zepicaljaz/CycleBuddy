@@ -1,54 +1,88 @@
-import { canEnter, MONTHS, raceDays, RACES, type RaceDef } from './calendar';
-import { CONT_OFFER_WEIGHT, cybPoints, offerPoints, PRO_OFFER, WORLD_OFFER } from './classify';
-import { teamById } from './teams';
-import type { CareerState, Division } from './types';
+import { MONTHS, raceDays, RACES, type RaceDef } from './calendar';
+import { cybPoints } from './classify';
+import { TEAM_LEVELS, TEAMS } from './teams';
+import type { CareerState } from './types';
 
-/** A points mark that unlocks something at the end of the season. */
-export interface ContractStep {
+/** A mark on the points meter: teams that open there. */
+export interface TeamStep {
   at: number;
+  /** How many teams it opens. */
+  opens: number;
   /** Under the mark on the meter. */
   label: string;
-  /** After "N to": "a Pro offer". */
-  goal: string;
 }
 
-export interface ContractProgress {
-  division: Division;
-  /** The total teams look at: CYB points plus weighted Pro and Continental points. */
+export interface TeamProgress {
+  /** Your points this season. */
   points: number;
-  steps: ContractStep[];
-  /** The first mark still ahead, and how far it is. Null once every mark is passed. */
-  next: (ContractStep & { left: number }) | null;
-  /** Right end of the meter, so the last mark and the current total both fit. */
+  /** The most points in one season so far, this one included. It decides which teams are open. */
+  best: number;
+  steps: TeamStep[];
+  /** The first level still closed, and how many points this season is short of it. Null once every team is open. */
+  next: (TeamStep & { left: number }) | null;
+  /** Right end of the meter: the last mark. */
   scale: number;
 }
 
-/**
- * Where the player stands on the way to a contract. The marks are the ones `buildOffers`
- * uses: Pro teams look at PRO_OFFER (300), World Tour teams at WORLD_OFFER (1000), and from
- * PRO_OFFER on a late offer can come
- * from the same division.
- */
-export function contractProgress(state: CareerState): ContractProgress {
-  const division = teamById(state.teamId)?.division ?? 'continental';
-  const points = offerPoints(state.cyb.player ?? 0, state.cont?.player ?? 0);
-  const steps: ContractStep[] = division === 'continental'
-    ? [{ at: PRO_OFFER, label: 'Pro offer', goal: 'a Pro offer' }, { at: WORLD_OFFER, label: 'World Tour offer', goal: 'a World Tour offer' }]
-    : division === 'pro'
-      ? [{ at: PRO_OFFER, label: 'Extra Pro offers', goal: 'extra Pro offers' }, { at: WORLD_OFFER, label: 'World Tour offer', goal: 'a World Tour offer' }]
-      : [{ at: PRO_OFFER, label: 'Extra offers', goal: 'extra World Tour offers' }];
-  const ahead = steps.find((step) => step.at > points);
-  const last = steps.at(-1)?.at ?? PRO_OFFER;
-  return {
-    division,
-    points,
-    steps,
-    next: ahead ? { ...ahead, left: ahead.at - points } : null,
-    scale: Math.max(Math.round(last * 1.1), Math.ceil(points * 1.05)),
-  };
+/** Where the player stands on the way to stronger teams. Points of one season open a level for good. */
+export function teamProgress(state: CareerState): TeamProgress {
+  const points = state.cyb.player ?? 0;
+  const best = Math.max(state.bestPoints ?? 0, points);
+  const closed = TEAM_LEVELS.filter((level) => level.need > 0);
+  const steps = closed.map((level, index) => ({
+    at: level.need,
+    opens: level.teams.length,
+    label: index === closed.length - 1 ? `all ${TEAMS.length} teams` : `${level.teams.length} more teams`,
+  }));
+  const ahead = steps.find((step) => step.at > best);
+  return { points, best, steps, next: ahead ? { ...ahead, left: ahead.at - points } : null, scale: steps.at(-1)?.at ?? 1 };
 }
 
-/** Contract points a race pays, already weighted the way contract offers weigh them. */
+const dayNumber = (day: { month: number; day: number }): number => day.month * 100 + day.day;
+
+/** Today in the career: the day after the last race, or the day of the stage you are riding. */
+export function careerDay(state: CareerState): { month: number; day: number } {
+  const active = state.active ? RACES.find((race) => race.id === state.active?.raceId) : undefined;
+  if (active) return raceDays(active, state.year)[state.active!.stageIndex] ?? { month: active.month, day: active.day };
+  let last = { month: 1, day: 0 };
+  for (const race of RACES) {
+    if (!state.done.includes(race.id)) continue;
+    const end = raceDays(race, state.year).at(-1);
+    if (end && dayNumber(end) > dayNumber(last)) last = end;
+  }
+  const after = new Date(Date.UTC(state.year, last.month - 1, last.day + 1));
+  const today = { month: after.getUTCMonth() + 1, day: after.getUTCDate() };
+  const next = nextRace(state);
+  return next && dayNumber(next) < dayNumber(today) ? { month: next.month, day: next.day } : today;
+}
+
+/** The next race you ride, in calendar order. */
+export function nextRace(state: CareerState): RaceDef | undefined {
+  return RACES.find((race) => state.entered.includes(race.id) && !state.done.includes(race.id));
+}
+
+/** The Pro race your second squad rides before your next one. None while you are in a race. */
+export function proRaceBefore(state: CareerState): RaceDef | undefined {
+  if (state.active || state.seasonOver) return undefined;
+  const next = nextRace(state);
+  const before = next ? RACES.indexOf(next) : RACES.length;
+  return RACES.find((race, index) => index < before && race.level === 'pro' && !state.done.includes(race.id));
+}
+
+/** The summer transfer window. */
+export const WINDOW = { month: 8, from: 1, to: 14 } as const;
+
+/** Whether you can change teams now: in the window in August, or after the season. */
+export function transferWindow(state: CareerState): 'summer' | 'season' | null {
+  if (state.seasonOver) return 'season';
+  if (state.active) return null;
+  const next = nextRace(state);
+  // The season is not in August while a race before it is still to ride.
+  if ((next ?? careerDay(state)).month < WINDOW.month) return null;
+  return dayNumber(careerDay(state)) > WINDOW.month * 100 + WINDOW.to ? null : 'summer';
+}
+
+/** Points a race pays you. */
 export interface RacePayout {
   win: number;
   tenth: number;
@@ -57,22 +91,21 @@ export interface RacePayout {
 }
 
 export function racePayout(race: RaceDef): RacePayout {
-  const weight = race.level === 'pro' || race.level === 'continental' ? CONT_OFFER_WEIGHT : 1;
-  const pts = (kind: 'overall' | 'stage', place: number) => Math.round(cybPoints(race, kind, place) * weight);
   return {
-    win: pts('overall', 1),
-    tenth: pts('overall', 10),
-    stageWin: race.stages.length > 1 ? pts('stage', 1) : 0,
+    win: cybPoints(race, 'overall', 1),
+    tenth: cybPoints(race, 'overall', 10),
+    stageWin: race.stages.length > 1 ? cybPoints(race, 'stage', 1) : 0,
   };
 }
 
-export type SeasonRaceStatus = 'ridden' | 'skipped' | 'now' | 'next' | 'planned';
+export type SeasonRaceStatus = 'ridden' | 'skipped' | 'now' | 'next' | 'planned' | 'off';
 
 export interface SeasonRace {
   id: string;
   name: string;
   month: number;
   day: number;
+  pro: boolean;
   status: SeasonRaceStatus;
   /** Your final place, when you rode it and finished. */
   place: number | null;
@@ -98,9 +131,8 @@ export interface SeasonProgress {
   best: { place: number; race: string } | null;
 }
 
-/** Your races this season, month by month: the ones you rode, skipped, are riding and still have ticked. */
+/** The season month by month: every race, and whether you rode it, are riding it, have it ticked or left it out (`off`). */
 export function seasonProgress(state: CareerState): SeasonProgress {
-  const division = teamById(state.teamId)?.division ?? 'continental';
   const done = new Set(state.done);
   const skipped = new Set(state.skipped);
   const entered = new Set(state.entered);
@@ -108,21 +140,19 @@ export function seasonProgress(state: CareerState): SeasonProgress {
   const saved = new Map(state.races.filter((race) => race.year === state.year).map((race) => [race.raceId, race]));
   for (const [id, race] of saved) if (race.playerPlace != null) ridden.add(id);
   const activeId = state.active?.raceId ?? null;
-  const nextId = activeId ? null : RACES.find((race) => entered.has(race.id) && !done.has(race.id))?.id ?? null;
+  const nextId = activeId ? null : nextRace(state)?.id ?? null;
 
   const races: SeasonRace[] = [];
   for (const race of RACES) {
-    if (!canEnter(race.level, division)) continue;
-    let status: SeasonRaceStatus | null = null;
+    let status: SeasonRaceStatus = 'off';
     if (race.id === activeId) status = 'now';
     else if (skipped.has(race.id)) status = 'skipped';
-    else if (done.has(race.id)) status = ridden.has(race.id) ? 'ridden' : null;
+    else if (done.has(race.id)) status = ridden.has(race.id) ? 'ridden' : 'off';
     else if (race.id === nextId) status = 'next';
     else if (entered.has(race.id)) status = 'planned';
-    if (!status) continue;
     const first = raceDays(race, state.year)[0] ?? { month: race.month, day: race.day };
     const place = status === 'ridden' ? saved.get(race.id)?.playerPlace ?? null : null;
-    races.push({ id: race.id, name: race.name, month: first.month, day: first.day, status, place });
+    races.push({ id: race.id, name: race.name, month: first.month, day: first.day, pro: race.level === 'pro', status, place });
   }
   races.sort((a, b) => a.month - b.month || a.day - b.day);
 
@@ -150,13 +180,6 @@ export function seasonProgress(state: CareerState): SeasonProgress {
   };
 }
 
-/** The ranking a race scores in: CYB for World Tour races and championships, Continental for the rest. */
-export type RankingBook = 'cyb' | 'cont';
-
-export function bookFor(race: RaceDef): RankingBook {
-  return race.level === 'pro' || race.level === 'continental' ? 'cont' : 'cyb';
-}
-
 /** Your place in a ranking, or null while you have no points in it. */
 export function rankIn(points: Record<string, number> | undefined): number | null {
   const mine = points?.player ?? 0;
@@ -164,44 +187,35 @@ export function rankIn(points: Record<string, number> | undefined): number | nul
   return 1 + Object.entries(points ?? {}).filter(([id, value]) => id !== 'player' && value > mine).length;
 }
 
-/** What the contract and ranking looked like before a stage was counted. */
+/** What the points and the ranking looked like before a stage was counted. */
 export interface SeasonSnapshot {
   points: number;
   rank: number | null;
-  book: RankingBook;
 }
 
-export function seasonSnapshot(state: CareerState, race: RaceDef): SeasonSnapshot {
-  const book = bookFor(race);
-  return {
-    points: contractProgress(state).points,
-    rank: rankIn(book === 'cyb' ? state.cyb : state.cont),
-    book,
-  };
+export function seasonSnapshot(state: CareerState): SeasonSnapshot {
+  return { points: teamProgress(state).points, rank: rankIn(state.cyb) };
 }
 
-/** The line after a race: points gained, ranking move, and what is left to the next contract. */
+/** The line after a race: points gained, ranking move, and what is left until more teams open. */
 export interface SeasonUpdate {
   gained: number;
   points: number;
-  book: RankingBook;
   rankBefore: number | null;
   rankAfter: number | null;
-  next: (ContractStep & { left: number }) | null;
+  next: TeamProgress['next'];
   /** The share of the meter filled before and after, 0 to 1. */
   from: number;
   to: number;
 }
 
 export function seasonUpdate(before: SeasonSnapshot, state: CareerState): SeasonUpdate {
-  const after = contractProgress(state);
-  const rankAfter = rankIn(before.book === 'cyb' ? state.cyb : state.cont);
+  const after = teamProgress(state);
   return {
     gained: Math.max(0, after.points - before.points),
     points: after.points,
-    book: before.book,
     rankBefore: before.rank,
-    rankAfter,
+    rankAfter: rankIn(state.cyb),
     next: after.next,
     from: Math.min(1, before.points / after.scale),
     to: Math.min(1, after.points / after.scale),
@@ -236,22 +250,34 @@ export function standingIn(map: Record<string, number> | undefined): Standing {
   };
 }
 
-/** One line of a ranking table, with the place it really has (a pinned row keeps its own). */
+/** One line of a list on Standings. No place while there is nothing to rank. */
 export interface RankRow {
-  place: number;
   id: string;
   value: number;
+  place: number | null;
 }
 
-/** The top of a ranking, and your row under it when you are further down. Ties share a place. */
-export function rankTop(map: Record<string, number> | undefined, limit: number, pinId = 'player'): { top: RankRow[]; pinned: RankRow | null } {
-  const sorted = Object.entries(map ?? {})
-    .filter(([, value]) => value > 0)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const rows = sorted.map(([id, value]) => ({ id, value, place: 1 + sorted.filter(([, other]) => other > value).length }));
-  const top = rows.slice(0, limit);
-  const mine = rows.find((row) => row.id === pinId) ?? null;
-  return { top, pinned: mine && !top.includes(mine) ? mine : null };
+/** Best first. Equal values share a place. `always` lists these ids even with nothing. */
+export function ranking(map: Record<string, number>, always: string[] = []): RankRow[] {
+  const all = [...new Set([...Object.keys(map).filter((id) => map[id] > 0), ...always])];
+  const rows = all.map((id) => ({ id, value: map[id] ?? 0 })).sort((a, b) => b.value - a.value || a.id.localeCompare(b.id));
+  return rows.map((row) => ({ ...row, place: row.value > 0 ? 1 + rows.filter((other) => other.value > row.value).length : null }));
+}
+
+export interface WinRow extends RankRow {
+  /** One-day races and overall wins, and stages. `value` is both together. */
+  races: number;
+  stages: number;
+}
+
+/** Everyone with a win this season, and you. On equal wins, more races won goes first. */
+export function winRanking(state: CareerState): WinRow[] {
+  const stages = state.stageWins ?? {};
+  const all: Record<string, number> = { ...state.wins };
+  for (const [id, count] of Object.entries(stages)) all[id] = (all[id] ?? 0) + count;
+  return ranking(all, ['player'])
+    .map((row) => ({ ...row, races: state.wins[row.id] ?? 0, stages: stages[row.id] ?? 0 }))
+    .sort((a, b) => b.value - a.value || b.races - a.races);
 }
 
 /** Your career in numbers, over every season. */

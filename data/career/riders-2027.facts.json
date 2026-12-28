@@ -1,0 +1,8475 @@
+[
+{
+"team": "atlas",
+"real": "Tadej Pogačar",
+"country": "SLO",
+"born": 1998,
+"team26": "UAE Team Emirates XRG",
+"points26": 7193,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Isaac del Toro",
+"country": "MEX",
+"born": 2003,
+"team26": "UAE Team Emirates XRG",
+"points26": 3987,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "João Almeida",
+"country": "POR",
+"born": 1998,
+"team26": "UAE Team Emirates XRG",
+"points26": 312,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Adam Yates",
+"country": "GBR",
+"born": 1992,
+"team26": "UAE Team Emirates XRG",
+"points26": 979,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Jay Vine",
+"country": "AUS",
+"born": 1995,
+"team26": "UAE Team Emirates XRG",
+"points26": 334,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Brandon McNulty",
+"country": "USA",
+"born": 1998,
+"team26": "UAE Team Emirates XRG",
+"points26": 2064,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Tim Wellens",
+"country": "BEL",
+"born": 1991,
+"team26": "UAE Team Emirates XRG",
+"points26": 696,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Jhonatan Narváez",
+"country": "ECU",
+"born": 1997,
+"team26": "UAE Team Emirates XRG",
+"points26": 927,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Marc Soler",
+"country": "ESP",
+"born": 1993,
+"team26": "UAE Team Emirates XRG",
+"points26": 343,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Pablo Torres",
+"country": "ESP",
+"born": 2005,
+"team26": "UAE Team Emirates XRG",
+"points26": 150,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Jan Christen",
+"country": "SUI",
+"born": 2004,
+"team26": "UAE Team Emirates XRG",
+"points26": 735,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "António Morgado",
+"country": "POR",
+"born": 2004,
+"team26": "UAE Team Emirates XRG",
+"points26": 425,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Florian Vermeersch",
+"country": "BEL",
+"born": 1999,
+"team26": "UAE Team Emirates XRG",
+"points26": 935,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Nils Politt",
+"country": "GER",
+"born": 1994,
+"team26": "UAE Team Emirates XRG",
+"points26": 737,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Benoît Cosnefroy",
+"country": "FRA",
+"born": 1995,
+"team26": "UAE Team Emirates XRG",
+"points26": 1132,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Filippo Baroncini",
+"country": "ITA",
+"born": 2000,
+"team26": "UAE Team Emirates XRG",
+"points26": 119,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Mikkel Bjerg",
+"country": "DEN",
+"born": 1998,
+"team26": "UAE Team Emirates XRG",
+"points26": 390,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Felix Großschartner",
+"country": "AUT",
+"born": 1993,
+"team26": "UAE Team Emirates XRG",
+"points26": 837,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Domen Novak",
+"country": "SLO",
+"born": 1995,
+"team26": "UAE Team Emirates XRG",
+"points26": 202,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Kevin Vermaerke",
+"country": "USA",
+"born": 2000,
+"team26": "UAE Team Emirates XRG",
+"points26": 580,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Marco Frigo",
+"country": "ITA",
+"born": 2000,
+"team26": "NSN Cycling Team",
+"points26": 461,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "NSN"
+},
+{
+"team": "atlas",
+"real": "Abel Balderstone",
+"country": "ESP",
+"born": 2000,
+"team26": null,
+"points26": 239,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "atlas",
+"real": "Pierre Gautherat",
+"country": "FRA",
+"born": 2003,
+"team26": "Decathlon–CMA CGM",
+"points26": 339,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Decathlon"
+},
+{
+"team": "atlas",
+"real": "Davide Stella",
+"country": "ITA",
+"born": 2006,
+"team26": null,
+"points26": 0,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "atlas",
+"real": "Luca Giaimi",
+"country": "ITA",
+"born": 2005,
+"team26": "UAE Team Emirates XRG",
+"points26": 123,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Julius Johansen",
+"country": "DEN",
+"born": 1999,
+"team26": "UAE Team Emirates XRG",
+"points26": 171,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Vegard Stake Laengen",
+"country": "NOR",
+"born": 1989,
+"team26": "UAE Team Emirates XRG",
+"points26": 65,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Ivo Oliveira",
+"country": "POR",
+"born": 1996,
+"team26": "UAE Team Emirates XRG",
+"points26": 415,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Rui Oliveira",
+"country": "POR",
+"born": 1996,
+"team26": "UAE Team Emirates XRG",
+"points26": 140,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "atlas",
+"real": "Adrià Pericas",
+"country": "ESP",
+"born": 2006,
+"team26": "UAE Team Emirates XRG",
+"points26": 179,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Mathieu van der Poel",
+"country": "NED",
+"born": 1995,
+"team26": "Alpecin–Premier Tech",
+"points26": 2363,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Jasper Philipsen",
+"country": "BEL",
+"born": 1998,
+"team26": "Alpecin–Premier Tech",
+"points26": 1987,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Tibor Del Grosso",
+"country": "NED",
+"born": 2003,
+"team26": "Alpecin–Premier Tech",
+"points26": 340,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Iván García Cortina",
+"country": "ESP",
+"born": 1995,
+"team26": "Movistar Team",
+"points26": 317,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Movistar"
+},
+{
+"team": "ivory",
+"real": "Madis Mihkels",
+"country": "EST",
+"born": 2003,
+"team26": "EF Education–EasyPost",
+"points26": 360,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "EF"
+},
+{
+"team": "ivory",
+"real": "Casper van Uden",
+"country": "NED",
+"born": 2001,
+"team26": "Team Picnic–PostNL",
+"points26": 107,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Picnic"
+},
+{
+"team": "ivory",
+"real": "Gerben Thijssen",
+"country": "BEL",
+"born": 1998,
+"team26": "Alpecin–Premier Tech",
+"points26": 194,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Emiel Verstrynge",
+"country": "BEL",
+"born": 2002,
+"team26": "Alpecin–Premier Tech",
+"points26": 690,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Gal Glivar",
+"country": "SLO",
+"born": 2002,
+"team26": "Alpecin–Premier Tech",
+"points26": 290,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Edward Planckaert",
+"country": "BEL",
+"born": 1995,
+"team26": "Alpecin–Premier Tech",
+"points26": 335,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Jonas Rickaert",
+"country": "BEL",
+"born": 1994,
+"team26": "Alpecin–Premier Tech",
+"points26": 195,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Oscar Riesebeek",
+"country": "NED",
+"born": 1992,
+"team26": "Alpecin–Premier Tech",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Silvan Dillier",
+"country": "SUI",
+"born": 1990,
+"team26": "Alpecin–Premier Tech",
+"points26": 268,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Michael Gogl",
+"country": "AUT",
+"born": 1993,
+"team26": "Alpecin–Premier Tech",
+"points26": 218,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Hugo Houle",
+"country": "CAN",
+"born": 1990,
+"team26": "Alpecin–Premier Tech",
+"points26": 142,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Lindsay De Vylder",
+"country": "BEL",
+"born": 1995,
+"team26": "Alpecin–Premier Tech",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Lennert Belmans",
+"country": "BEL",
+"born": 2002,
+"team26": "Alpecin–Premier Tech",
+"points26": 89,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Maurice Ballerstedt",
+"country": "GER",
+"born": 2001,
+"team26": "Alpecin–Premier Tech",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Francesco Busatto",
+"country": "ITA",
+"born": 2002,
+"team26": "Alpecin–Premier Tech",
+"points26": 314,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Ramses Debruyne",
+"country": "BEL",
+"born": 2002,
+"team26": "Alpecin–Premier Tech",
+"points26": 1162,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Aaron Dockx",
+"country": "BEL",
+"born": 2004,
+"team26": "Alpecin–Premier Tech",
+"points26": 92,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Jonas Geens",
+"country": "BEL",
+"born": 1999,
+"team26": "Alpecin–Premier Tech",
+"points26": 199,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Tim Marsman",
+"country": "NED",
+"born": 2000,
+"team26": "Alpecin–Premier Tech",
+"points26": 252,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Morten Aalling Nørtoft",
+"country": "DEN",
+"born": 2002,
+"team26": null,
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "ivory",
+"real": "Jensen Plowright",
+"country": "AUS",
+"born": 2000,
+"team26": "Alpecin–Premier Tech",
+"points26": 273,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Noah Ramsay",
+"country": "CAN",
+"born": 2002,
+"team26": null,
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "ivory",
+"real": "Senna Remijn",
+"country": "NED",
+"born": 2006,
+"team26": "Alpecin–Premier Tech",
+"points26": 180,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Sente Sentjens",
+"country": "BEL",
+"born": 2005,
+"team26": "Alpecin–Premier Tech",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Henri Uhlig",
+"country": "GER",
+"born": 2001,
+"team26": "Alpecin–Premier Tech",
+"points26": 243,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "ivory",
+"real": "Vincent Van Hemelen",
+"country": "BEL",
+"born": 2000,
+"team26": null,
+"points26": 144,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "marine",
+"real": "Paul Seixas",
+"country": "FRA",
+"born": 2006,
+"team26": "Decathlon–CMA CGM",
+"points26": 3930,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Olav Kooij",
+"country": "NED",
+"born": 2001,
+"team26": "Decathlon–CMA CGM",
+"points26": 1213,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Tobias Lund Andresen",
+"country": "DEN",
+"born": 2002,
+"team26": "Decathlon–CMA CGM",
+"points26": 967,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Matthew Riccitello",
+"country": "USA",
+"born": 2002,
+"team26": "Decathlon–CMA CGM",
+"points26": 957,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Ben O'Connor",
+"country": "AUS",
+"born": 1995,
+"team26": "Team Jayco–AlUla",
+"points26": 906,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Jayco"
+},
+{
+"team": "marine",
+"real": "Pavel Sivakov",
+"country": "FRA",
+"born": 1997,
+"team26": "UAE Team Emirates XRG",
+"points26": 365,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "UAE"
+},
+{
+"team": "marine",
+"real": "Laurens De Plus",
+"country": "BEL",
+"born": 1995,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 142,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Ineos"
+},
+{
+"team": "marine",
+"real": "Tiesj Benoot",
+"country": "BEL",
+"born": 1994,
+"team26": "Decathlon–CMA CGM",
+"points26": 661,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Nicolas Prodhomme",
+"country": "FRA",
+"born": 1997,
+"team26": "Decathlon–CMA CGM",
+"points26": 750,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Aurélien Paret-Peintre",
+"country": "FRA",
+"born": 1996,
+"team26": "Decathlon–CMA CGM",
+"points26": 353,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Léo Bisiaux",
+"country": "FRA",
+"born": 2005,
+"team26": "Decathlon–CMA CGM",
+"points26": 911,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Paul Lapeira",
+"country": "FRA",
+"born": 2000,
+"team26": "Decathlon–CMA CGM",
+"points26": 751,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Stefan Bissegger",
+"country": "SUI",
+"born": 1998,
+"team26": "Decathlon–CMA CGM",
+"points26": 475,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Daan Hoole",
+"country": "NED",
+"born": 1999,
+"team26": "Decathlon–CMA CGM",
+"points26": 586,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Robbe Ghys",
+"country": "BEL",
+"born": 1997,
+"team26": "Decathlon–CMA CGM",
+"points26": 68,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Cees Bol",
+"country": "NED",
+"born": 1995,
+"team26": "Decathlon–CMA CGM",
+"points26": 449,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Oliver Naesen",
+"country": "BEL",
+"born": 1990,
+"team26": "Decathlon–CMA CGM",
+"points26": 370,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Nils Eekhoff",
+"country": "NED",
+"born": 1998,
+"team26": "Team Picnic–PostNL",
+"points26": 0,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Picnic"
+},
+{
+"team": "marine",
+"real": "Aubin Sparfel",
+"country": "FRA",
+"born": 2006,
+"team26": null,
+"points26": 385,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "marine",
+"real": "Noa Isidore",
+"country": "FRA",
+"born": 2004,
+"team26": "Decathlon–CMA CGM",
+"points26": 469,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Antoine L'Hote",
+"country": "FRA",
+"born": 2005,
+"team26": "Decathlon–CMA CGM",
+"points26": 264,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Jordan Labrosse",
+"country": "FRA",
+"born": 2002,
+"team26": "Decathlon–CMA CGM",
+"points26": 480,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Callum Scotson",
+"country": "AUS",
+"born": 1996,
+"team26": "Decathlon–CMA CGM",
+"points26": 300,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Johannes Staune-Mittet",
+"country": "NOR",
+"born": 2002,
+"team26": "Decathlon–CMA CGM",
+"points26": 149,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Rasmus Søjberg Pedersen",
+"country": "DEN",
+"born": 2002,
+"team26": "Decathlon–CMA CGM",
+"points26": 326,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Sander De Pestel",
+"country": "BEL",
+"born": 1998,
+"team26": "Decathlon–CMA CGM",
+"points26": 302,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Oscar Chamberlain",
+"country": "AUS",
+"born": 2005,
+"team26": "Decathlon–CMA CGM",
+"points26": 265,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Tord Gudmestad",
+"country": "NOR",
+"born": 2001,
+"team26": "Decathlon–CMA CGM",
+"points26": 284,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "marine",
+"real": "Kasper Haugland",
+"country": "NOR",
+"born": 2005,
+"team26": null,
+"points26": 137,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "jayline",
+"real": "Michael Matthews",
+"country": "AUS",
+"born": 1990,
+"team26": "Team Jayco–AlUla",
+"points26": 1283,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Pascal Ackermann",
+"country": "GER",
+"born": 1994,
+"team26": "Team Jayco–AlUla",
+"points26": 418,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Sam Welsford",
+"country": "AUS",
+"born": 1996,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 0,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Ineos"
+},
+{
+"team": "jayline",
+"real": "Luke Plapp",
+"country": "AUS",
+"born": 2000,
+"team26": "Team Jayco–AlUla",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Andrea Vendrame",
+"country": "ITA",
+"born": 1994,
+"team26": "Team Jayco–AlUla",
+"points26": 644,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Davide De Pretto",
+"country": "ITA",
+"born": 2002,
+"team26": "Team Jayco–AlUla",
+"points26": 100,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Alessandro Covi",
+"country": "ITA",
+"born": 1998,
+"team26": "Team Jayco–AlUla",
+"points26": 439,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Felix Engelhardt",
+"country": "GER",
+"born": 2000,
+"team26": "Team Jayco–AlUla",
+"points26": 343,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Paul Double",
+"country": "GBR",
+"born": 1996,
+"team26": "Team Jayco–AlUla",
+"points26": 165,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Alessandro Fancellu",
+"country": "ITA",
+"born": 2000,
+"team26": null,
+"points26": 432,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "jayline",
+"real": "Mikkel Frølich Honoré",
+"country": "DEN",
+"born": 1997,
+"team26": "EF Education–EasyPost",
+"points26": 310,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "EF"
+},
+{
+"team": "jayline",
+"real": "Alan Hatherly",
+"country": "RSA",
+"born": 1996,
+"team26": "Team Jayco–AlUla",
+"points26": 228,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Ugo Fabries",
+"country": "FRA",
+"born": 2005,
+"team26": null,
+"points26": 81,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "jayline",
+"real": "Anders Foldager",
+"country": "DEN",
+"born": 2001,
+"team26": "Team Jayco–AlUla",
+"points26": 489,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Dries De Bondt",
+"country": "BEL",
+"born": 1991,
+"team26": "Team Jayco–AlUla",
+"points26": 221,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Luke Durbridge",
+"country": "AUS",
+"born": 1991,
+"team26": "Team Jayco–AlUla",
+"points26": 299,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Amaury Capiot",
+"country": "BEL",
+"born": 1993,
+"team26": "Team Jayco–AlUla",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Patrick Gamper",
+"country": "AUT",
+"born": 1997,
+"team26": "Team Jayco–AlUla",
+"points26": 109,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Christopher Juul-Jensen",
+"country": "DEN",
+"born": 1989,
+"team26": "Team Jayco–AlUla",
+"points26": 168,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Kelland O'Brien",
+"country": "AUS",
+"born": 1998,
+"team26": "Team Jayco–AlUla",
+"points26": 223,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Robert Donaldson",
+"country": "GBR",
+"born": 2002,
+"team26": "Team Jayco–AlUla",
+"points26": 426,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Dries De Pooter",
+"country": "BEL",
+"born": 2002,
+"team26": "Team Jayco–AlUla",
+"points26": 100,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Finlay Pickering",
+"country": "GBR",
+"born": 2003,
+"team26": "Team Jayco–AlUla",
+"points26": 252,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Filippo Conca",
+"country": "ITA",
+"born": 1998,
+"team26": "Team Jayco–AlUla",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Hamish McKenzie",
+"country": "AUS",
+"born": 2004,
+"team26": "Team Jayco–AlUla",
+"points26": 106,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Oliver Bleddyn",
+"country": "AUS",
+"born": 2002,
+"team26": "Team Jayco–AlUla",
+"points26": 0,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "jayline",
+"real": "Wil Holmes",
+"country": "AUS",
+"born": 2006,
+"team26": null,
+"points26": 0,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "jayline",
+"real": "Adam Rafferty",
+"country": "IRL",
+"born": 2005,
+"team26": null,
+"points26": 0,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "jayline",
+"real": "Jed Smithson",
+"country": "GBR",
+"born": 2005,
+"team26": null,
+"points26": 0,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "jayline",
+"real": "Ben Wiggins",
+"country": "GBR",
+"born": 2005,
+"team26": null,
+"points26": 80,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "bullion",
+"real": "Remco Evenepoel",
+"country": "BEL",
+"born": 2000,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 4995,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Florian Lipowitz",
+"country": "GER",
+"born": 2000,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 1503,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Jai Hindley",
+"country": "AUS",
+"born": 1996,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 1688,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Giulio Pellizzari",
+"country": "ITA",
+"born": 2003,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 1238,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Daniel Martínez",
+"country": "COL",
+"born": 1996,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 466,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Aleksandr Vlasov",
+"country": "RUS",
+"born": 1996,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 702,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Maxim Van Gils",
+"country": "BEL",
+"born": 1999,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 870,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Lorenzo Finn",
+"country": "ITA",
+"born": 2006,
+"team26": null,
+"points26": 293,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "bullion",
+"real": "Laurence Pithie",
+"country": "NZL",
+"born": 2002,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 1006,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Danny van Poppel",
+"country": "NED",
+"born": 1993,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 211,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Georg Steinhauser",
+"country": "GER",
+"born": 2001,
+"team26": "EF Education–EasyPost",
+"points26": 568,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "EF"
+},
+{
+"team": "bullion",
+"real": "Finn Fisher-Black",
+"country": "NZL",
+"born": 2001,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 822,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Tim van Dijke",
+"country": "NED",
+"born": 2000,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 693,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Mick van Dijke",
+"country": "NED",
+"born": 2000,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 460,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Gianni Vermeersch",
+"country": "BEL",
+"born": 1992,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 639,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Giovanni Aleotti",
+"country": "ITA",
+"born": 1999,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 244,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Jan Tratnik",
+"country": "SLO",
+"born": 1990,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 477,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Mattia Cattaneo",
+"country": "ITA",
+"born": 1990,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 897,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Gianni Moscon",
+"country": "ITA",
+"born": 1994,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 269,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Arne Marit",
+"country": "BEL",
+"born": 1999,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 189,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Adrien Boichis",
+"country": "FRA",
+"born": 2003,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 222,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Luke Tuckwell",
+"country": "AUS",
+"born": 2004,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 611,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Callum Thornley",
+"country": "GBR",
+"born": 2003,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 520,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Haimar Etxeberria",
+"country": "ESP",
+"born": 2003,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 233,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Davide Donati",
+"country": "ITA",
+"born": 2005,
+"team26": null,
+"points26": 117,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "bullion",
+"real": "Alessio Magagnotti",
+"country": "ITA",
+"born": 2007,
+"team26": null,
+"points26": 123,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "bullion",
+"real": "Sebastian Putz",
+"country": "AUT",
+"born": 2003,
+"team26": null,
+"points26": 0,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "bullion",
+"real": "Frederik Wandahl",
+"country": "DEN",
+"born": 2001,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 142,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Jarrad Drizners",
+"country": "AUS",
+"born": 1999,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 78,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "bullion",
+"real": "Ben Zwiehoff",
+"country": "GER",
+"born": 1994,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 126,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Jonathan Milan",
+"country": "ITA",
+"born": 2000,
+"team26": "Lidl–Trek",
+"points26": 684,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Mads Pedersen",
+"country": "DEN",
+"born": 1995,
+"team26": "Lidl–Trek",
+"points26": 1843,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Juan Ayuso",
+"country": "ESP",
+"born": 2002,
+"team26": "Lidl–Trek",
+"points26": 1715,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Mattias Skjelmose",
+"country": "DEN",
+"born": 2000,
+"team26": "Lidl–Trek",
+"points26": 2423,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Felix Gall",
+"country": "AUT",
+"born": 1998,
+"team26": "Decathlon–CMA CGM",
+"points26": 2156,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Decathlon"
+},
+{
+"team": "crimson",
+"real": "Filippo Ganna",
+"country": "ITA",
+"born": 1996,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 1430,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Ineos"
+},
+{
+"team": "crimson",
+"real": "Derek Gee-West",
+"country": "CAN",
+"born": 1997,
+"team26": "Lidl–Trek",
+"points26": 1190,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Thibau Nys",
+"country": "BEL",
+"born": 2002,
+"team26": "Lidl–Trek",
+"points26": 204,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Jordan Jegat",
+"country": "FRA",
+"born": 1999,
+"team26": null,
+"points26": 1123,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "crimson",
+"real": "Jordi Meeus",
+"country": "BEL",
+"born": 1998,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 951,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Red Bull"
+},
+{
+"team": "crimson",
+"real": "Quinn Simmons",
+"country": "USA",
+"born": 2001,
+"team26": "Lidl–Trek",
+"points26": 1499,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Mathias Vacek",
+"country": "CZE",
+"born": 2002,
+"team26": "Lidl–Trek",
+"points26": 777,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Albert Withen Philipsen",
+"country": "DEN",
+"born": 2006,
+"team26": "Lidl–Trek",
+"points26": 338,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Lennard Kämna",
+"country": "GER",
+"born": 1996,
+"team26": "Lidl–Trek",
+"points26": 168,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Igor Arrieta",
+"country": "ESP",
+"born": 2002,
+"team26": "UAE Team Emirates XRG",
+"points26": 802,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "UAE"
+},
+{
+"team": "crimson",
+"real": "Georg Zimmermann",
+"country": "GER",
+"born": 1997,
+"team26": "Lotto–Intermarché",
+"points26": 536,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Lotto"
+},
+{
+"team": "crimson",
+"real": "Matteo Sobrero",
+"country": "ITA",
+"born": 1997,
+"team26": "Lidl–Trek",
+"points26": 638,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Søren Kragh Andersen",
+"country": "DEN",
+"born": 1994,
+"team26": "Lidl–Trek",
+"points26": 353,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Jakob Söderqvist",
+"country": "SWE",
+"born": 2003,
+"team26": "Lidl–Trek",
+"points26": 479,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Gregor Mühlberger",
+"country": "AUT",
+"born": 1994,
+"team26": "Decathlon–CMA CGM",
+"points26": 490,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Decathlon"
+},
+{
+"team": "crimson",
+"real": "Toms Skujiņš",
+"country": "LAT",
+"born": 1991,
+"team26": "Lidl–Trek",
+"points26": 542,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Patrick Konrad",
+"country": "AUT",
+"born": 1991,
+"team26": "Lidl–Trek",
+"points26": 205,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Carlos Verona",
+"country": "ESP",
+"born": 1992,
+"team26": "Lidl–Trek",
+"points26": 507,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Simone Consonni",
+"country": "ITA",
+"born": 1994,
+"team26": "Lidl–Trek",
+"points26": 110,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Edward Theuns",
+"country": "BEL",
+"born": 1991,
+"team26": "Lidl–Trek",
+"points26": 207,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Julien Bernard",
+"country": "FRA",
+"born": 1992,
+"team26": "Lidl–Trek",
+"points26": 259,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Amanuel Ghebreigzabhier",
+"country": "ERI",
+"born": 1994,
+"team26": "Lidl–Trek",
+"points26": 100,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Mathias Norsgaard",
+"country": "DEN",
+"born": 1997,
+"team26": "Lidl–Trek",
+"points26": 135,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Otto Vergaerde",
+"country": "BEL",
+"born": 1994,
+"team26": "Lidl–Trek",
+"points26": 70,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "crimson",
+"real": "Héctor Álvarez",
+"country": "ESP",
+"born": 2006,
+"team26": null,
+"points26": 530,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "iberiasun",
+"real": "Biniam Girmay",
+"country": "ERI",
+"born": 2000,
+"team26": "NSN Cycling Team",
+"points26": 941,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Richard Carapaz",
+"country": "ECU",
+"born": 1993,
+"team26": "EF Education–EasyPost",
+"points26": 2523,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "EF"
+},
+{
+"team": "iberiasun",
+"real": "Primož Roglič",
+"country": "SLO",
+"born": 1989,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 1708,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Red Bull"
+},
+{
+"team": "iberiasun",
+"real": "Santiago Buitrago",
+"country": "COL",
+"born": 1999,
+"team26": "Team Bahrain Victorious",
+"points26": 965,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Bahrain"
+},
+{
+"team": "iberiasun",
+"real": "Lennert Van Eetvelt",
+"country": "BEL",
+"born": 2001,
+"team26": "Lotto–Intermarché",
+"points26": 872,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Lotto"
+},
+{
+"team": "iberiasun",
+"real": "Corbin Strong",
+"country": "NZL",
+"born": 2000,
+"team26": "NSN Cycling Team",
+"points26": 628,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Ethan Vernon",
+"country": "GBR",
+"born": 2000,
+"team26": "NSN Cycling Team",
+"points26": 462,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Jake Stewart",
+"country": "GBR",
+"born": 1999,
+"team26": "NSN Cycling Team",
+"points26": 178,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Alessandro Pinarello",
+"country": "ITA",
+"born": 2003,
+"team26": "NSN Cycling Team",
+"points26": 527,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Stephen Williams",
+"country": "GBR",
+"born": 1996,
+"team26": "NSN Cycling Team",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Matis Louvel",
+"country": "FRA",
+"born": 1999,
+"team26": "NSN Cycling Team",
+"points26": 245,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Nick Schultz",
+"country": "AUS",
+"born": 1994,
+"team26": "NSN Cycling Team",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Kasper Asgreen",
+"country": "DEN",
+"born": 1995,
+"team26": "EF Education–EasyPost",
+"points26": 538,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "EF"
+},
+{
+"team": "iberiasun",
+"real": "Artem Shmidt",
+"country": "USA",
+"born": 2004,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 414,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Ineos"
+},
+{
+"team": "iberiasun",
+"real": "Lewis Askey",
+"country": "GBR",
+"born": 2001,
+"team26": "NSN Cycling Team",
+"points26": 746,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Cedric Beullens",
+"country": "BEL",
+"born": 1997,
+"team26": "Lotto–Intermarché",
+"points26": 148,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Lotto"
+},
+{
+"team": "iberiasun",
+"real": "Dion Smith",
+"country": "NZL",
+"born": 1993,
+"team26": "NSN Cycling Team",
+"points26": 149,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Hugo Hofstetter",
+"country": "FRA",
+"born": 1994,
+"team26": "NSN Cycling Team",
+"points26": 394,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Krists Neilands",
+"country": "LAT",
+"born": 1994,
+"team26": "NSN Cycling Team",
+"points26": 234,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "George Bennett",
+"country": "NZL",
+"born": 1990,
+"team26": "NSN Cycling Team",
+"points26": 506,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Ryan Mullen",
+"country": "IRL",
+"born": 1994,
+"team26": "NSN Cycling Team",
+"points26": 186,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Pau Martí",
+"country": "ESP",
+"born": 2004,
+"team26": "NSN Cycling Team",
+"points26": 274,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Pier-André Côté",
+"country": "CAN",
+"born": 1997,
+"team26": "NSN Cycling Team",
+"points26": 297,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Brady Gilmore",
+"country": "AUS",
+"born": 2001,
+"team26": "NSN Cycling Team",
+"points26": 330,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Moritz Kretschy",
+"country": "GER",
+"born": 2002,
+"team26": "NSN Cycling Team",
+"points26": 68,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Oded Kogut",
+"country": "ISR",
+"born": 2001,
+"team26": "NSN Cycling Team",
+"points26": 113,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Nadav Raisberg",
+"country": "ISR",
+"born": 2001,
+"team26": "NSN Cycling Team",
+"points26": 155,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Rotem Tene",
+"country": "ISR",
+"born": 2001,
+"team26": "NSN Cycling Team",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Floris Van Tricht",
+"country": "BEL",
+"born": 2001,
+"team26": "NSN Cycling Team",
+"points26": 130,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "iberiasun",
+"real": "Jens Verbrugghe",
+"country": "BEL",
+"born": 2004,
+"team26": null,
+"points26": 0,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "nordicjet",
+"real": "Dylan Groenewegen",
+"country": "NED",
+"born": 1993,
+"team26": "Unibet",
+"points26": 589,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Wout Poels",
+"country": "NED",
+"born": 1987,
+"team26": "Unibet",
+"points26": 424,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Lukáš Kubiš",
+"country": "SVK",
+"born": 2000,
+"team26": "Unibet",
+"points26": 524,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Florian Sénéchal",
+"country": "FRA",
+"born": 1993,
+"team26": "Alpecin–Premier Tech",
+"points26": 139,
+"sources": [
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Alpecin"
+},
+{
+"team": "nordicjet",
+"real": "Koen Bouwman",
+"country": "NED",
+"born": 1993,
+"team26": "Team Jayco–AlUla",
+"points26": 309,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": "Jayco"
+},
+{
+"team": "nordicjet",
+"real": "Rory Townsend",
+"country": "IRL",
+"born": 1995,
+"team26": "Unibet",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Tomáš Kopecký",
+"country": "CZE",
+"born": 2000,
+"team26": "Unibet",
+"points26": 269,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Matyáš Kopecký",
+"country": "CZE",
+"born": 2003,
+"team26": "Unibet",
+"points26": 383,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Elmar Reinders",
+"country": "NED",
+"born": 1992,
+"team26": "Unibet",
+"points26": 106,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Niklas Larsen",
+"country": "DEN",
+"born": 1997,
+"team26": "Unibet",
+"points26": 209,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Karsten Larsen Feldmann",
+"country": "NOR",
+"born": 2003,
+"team26": "Unibet",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Cedrik Bakke Christophersen",
+"country": "NOR",
+"born": 2001,
+"team26": "Unibet",
+"points26": 129,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Eivind Broholt Fougner",
+"country": "NOR",
+"born": 2003,
+"team26": "Unibet",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Lander Loockx",
+"country": "BEL",
+"born": 1997,
+"team26": "Unibet",
+"points26": 223,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Hartthijs de Vries",
+"country": "NED",
+"born": 1996,
+"team26": "Unibet",
+"points26": 152,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Abram Stockman",
+"country": "BEL",
+"born": 1996,
+"team26": "Unibet",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Jannis Peter",
+"country": "GER",
+"born": 2000,
+"team26": "Unibet",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Adam Ťoupalík",
+"country": "CZE",
+"born": 1996,
+"team26": "Unibet",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Ronan Augé",
+"country": "FRA",
+"born": 2004,
+"team26": "Unibet",
+"points26": 78,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Joren Bloem",
+"country": "NED",
+"born": 1999,
+"team26": "Unibet",
+"points26": 133,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Owen Geleijn",
+"country": "NED",
+"born": 2001,
+"team26": "Unibet",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Jelle Johannink",
+"country": "NED",
+"born": 1996,
+"team26": "Unibet",
+"points26": 137,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Adrien Maire",
+"country": "FRA",
+"born": 2000,
+"team26": "Unibet",
+"points26": 60,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Axel Mariault",
+"country": "FRA",
+"born": 1998,
+"team26": null,
+"points26": 192,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "nordicjet",
+"real": "Wessel Mouris",
+"country": "NED",
+"born": 2002,
+"team26": "Unibet",
+"points26": 116,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Tobias Müller",
+"country": "GER",
+"born": 2004,
+"team26": "Unibet",
+"points26": 228,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Martijn Rasenberg",
+"country": "NED",
+"born": 2001,
+"team26": "Unibet",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "nordicjet",
+"real": "Colin Savioz",
+"country": "FRA",
+"born": 2004,
+"team26": "Unibet",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Milan Fretin",
+"country": "BEL",
+"born": 2001,
+"team26": "Cofidis",
+"points26": 810,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Bryan Coquard",
+"country": "FRA",
+"born": 1992,
+"team26": "Cofidis",
+"points26": 579,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Benjamin Thomas",
+"country": "FRA",
+"born": 1995,
+"team26": "Cofidis",
+"points26": 268,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Emanuel Buchmann",
+"country": "GER",
+"born": 1992,
+"team26": "Cofidis",
+"points26": 113,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Alex Aranburu",
+"country": "ESP",
+"born": 1995,
+"team26": "Cofidis",
+"points26": 944,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Valentin Madouas",
+"country": "FRA",
+"born": 1996,
+"team26": "Groupama–FDJ United",
+"points26": 299,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Groupama"
+},
+{
+"team": "creditrouge",
+"real": "Alex Tolio",
+"country": "ITA",
+"born": 2000,
+"team26": null,
+"points26": 151,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "creditrouge",
+"real": "Simon Carr",
+"country": "GBR",
+"born": 1998,
+"team26": "Cofidis",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Stanisław Aniołkowski",
+"country": "POL",
+"born": 1997,
+"team26": "Cofidis",
+"points26": 261,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Alexis Renard",
+"country": "FRA",
+"born": 1999,
+"team26": "Cofidis",
+"points26": 435,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Sylvain Moniquet",
+"country": "BEL",
+"born": 1998,
+"team26": "Cofidis",
+"points26": 100,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Piet Allegaert",
+"country": "BEL",
+"born": 1995,
+"team26": "Cofidis",
+"points26": 155,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Alex Kirsch",
+"country": "LUX",
+"born": 1992,
+"team26": "Cofidis",
+"points26": 237,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Hugo Page",
+"country": "FRA",
+"born": 2001,
+"team26": "Cofidis",
+"points26": 280,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Jenthe Biermans",
+"country": "BEL",
+"born": 1995,
+"team26": "Cofidis",
+"points26": 261,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Edoardo Zamperini",
+"country": "ITA",
+"born": 2003,
+"team26": "Cofidis",
+"points26": 104,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Pierre Thierry",
+"country": "FRA",
+"born": 2003,
+"team26": null,
+"points26": 82,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "creditrouge",
+"real": "Sergio Samitier",
+"country": "ESP",
+"born": 1995,
+"team26": "Cofidis",
+"points26": 164,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Clément Izquierdo",
+"country": "FRA",
+"born": 2002,
+"team26": "Cofidis",
+"points26": 229,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Louis Rouland",
+"country": "FRA",
+"born": 2002,
+"team26": "Cofidis",
+"points26": 162,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Valentin Ferron",
+"country": "FRA",
+"born": 1998,
+"team26": "Cofidis",
+"points26": 100,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Michiel Coppens",
+"country": "BEL",
+"born": 2002,
+"team26": null,
+"points26": 0,
+"sources": [
+"Wikipedia NL",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "creditrouge",
+"real": "Jamie Meehan",
+"country": "IRL",
+"born": 2003,
+"team26": "Cofidis",
+"points26": 140,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Camille Charret",
+"country": "FRA",
+"born": 2006,
+"team26": "Cofidis",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Nicolas Debeaumarché",
+"country": "FRA",
+"born": 1998,
+"team26": "Cofidis",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Yaël Joalland",
+"country": "FRA",
+"born": 2000,
+"team26": "Cofidis",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Oliver Knight",
+"country": "GBR",
+"born": 2001,
+"team26": "Cofidis",
+"points26": 0,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Jan Maas",
+"country": "NED",
+"born": 1996,
+"team26": "Cofidis",
+"points26": 98,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Sam Maisonobe",
+"country": "FRA",
+"born": 2003,
+"team26": "Cofidis",
+"points26": 277,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "creditrouge",
+"real": "Paul Ourselin",
+"country": "FRA",
+"born": 1994,
+"team26": "Cofidis",
+"points26": 142,
+"sources": [
+"Wikipedia NL"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Marc Hirschi",
+"country": "SUI",
+"born": 1998,
+"team26": "Tudor",
+"points26": 580,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Arnaud De Lie",
+"country": "BEL",
+"born": 2002,
+"team26": "Lotto–Intermarché",
+"points26": 493,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Lotto"
+},
+{
+"team": "goldhour",
+"real": "Kaden Groves",
+"country": "AUS",
+"born": 1998,
+"team26": "Alpecin–Premier Tech",
+"points26": 82,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Alpecin"
+},
+{
+"team": "goldhour",
+"real": "Michael Storer",
+"country": "AUS",
+"born": 1997,
+"team26": "Tudor",
+"points26": 962,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Stefan Küng",
+"country": "SUI",
+"born": 1993,
+"team26": "Tudor",
+"points26": 621,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Matteo Trentin",
+"country": "ITA",
+"born": 1989,
+"team26": "Tudor",
+"points26": 741,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Yannis Voisard",
+"country": "SUI",
+"born": 1998,
+"team26": "Tudor",
+"points26": 1064,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Mathys Rondel",
+"country": "FRA",
+"born": 2003,
+"team26": "Tudor",
+"points26": 1050,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Marco Brenner",
+"country": "GER",
+"born": 2002,
+"team26": "Tudor",
+"points26": 671,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Nico Denz",
+"country": "GER",
+"born": 1994,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 454,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Red Bull"
+},
+{
+"team": "goldhour",
+"real": "Rick Pluimers",
+"country": "NED",
+"born": 2000,
+"team26": "Tudor",
+"points26": 715,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Luca Mozzato",
+"country": "ITA",
+"born": 1998,
+"team26": "Tudor",
+"points26": 544,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Arvid de Kleijn",
+"country": "NED",
+"born": 1994,
+"team26": "Tudor",
+"points26": 353,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Marius Mayrhofer",
+"country": "GER",
+"born": 2000,
+"team26": "Tudor",
+"points26": 79,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Maikel Zijlaard",
+"country": "NED",
+"born": 1999,
+"team26": "Tudor",
+"points26": 78,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Will Barta",
+"country": "USA",
+"born": 1996,
+"team26": "Tudor",
+"points26": 170,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Florian Stork",
+"country": "GER",
+"born": 1997,
+"team26": "Tudor",
+"points26": 384,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Larry Warbasse",
+"country": "USA",
+"born": 1990,
+"team26": "Tudor",
+"points26": 246,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Marco Haller",
+"country": "AUT",
+"born": 1991,
+"team26": "Tudor",
+"points26": 337,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Fabian Lienhard",
+"country": "SUI",
+"born": 1993,
+"team26": "Tudor",
+"points26": 106,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Fabian Weiss",
+"country": "SUI",
+"born": 2002,
+"team26": "Tudor",
+"points26": 152,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Hannes Wilksch",
+"country": "GER",
+"born": 2001,
+"team26": "Tudor",
+"points26": 153,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Petr Kelemen",
+"country": "CZE",
+"born": 2000,
+"team26": "Tudor",
+"points26": 100,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Robin Froidevaux",
+"country": "SUI",
+"born": 1998,
+"team26": "Tudor",
+"points26": 209,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Robin Donzé",
+"country": "SUI",
+"born": 2003,
+"team26": "Tudor",
+"points26": 153,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Arthur Kluckers",
+"country": "LUX",
+"born": 2000,
+"team26": "Tudor",
+"points26": 251,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Aivaras Mikutis",
+"country": "LTU",
+"born": 2002,
+"team26": "Tudor",
+"points26": 98,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "goldhour",
+"real": "Lennart Jasch",
+"country": "GER",
+"born": 2000,
+"team26": null,
+"points26": 241,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "goldhour",
+"real": "Jesper Stiansen",
+"country": "NOR",
+"born": 2005,
+"team26": null,
+"points26": 217,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "pearl",
+"real": "Lenny Martinez",
+"country": "FRA",
+"born": 2003,
+"team26": "Team Bahrain Victorious",
+"points26": 2291,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Antonio Tiberi",
+"country": "ITA",
+"born": 2001,
+"team26": "Team Bahrain Victorious",
+"points26": 786,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Matej Mohorič",
+"country": "SLO",
+"born": 1994,
+"team26": "Team Bahrain Victorious",
+"points26": 746,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Afonso Eulálio",
+"country": "POR",
+"born": 2001,
+"team26": "Team Bahrain Victorious",
+"points26": 1181,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Phil Bauhaus",
+"country": "GER",
+"born": 1994,
+"team26": "Team Bahrain Victorious",
+"points26": 304,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Alec Segaert",
+"country": "BEL",
+"born": 2003,
+"team26": "Team Bahrain Victorious",
+"points26": 827,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Edoardo Zambanini",
+"country": "ITA",
+"born": 2001,
+"team26": "Team Bahrain Victorious",
+"points26": 506,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Attila Valter",
+"country": "HUN",
+"born": 1998,
+"team26": "Team Bahrain Victorious",
+"points26": 221,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Jakob Omrzel",
+"country": "SLO",
+"born": 2006,
+"team26": "Team Bahrain Victorious",
+"points26": 810,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Cristián Rodríguez",
+"country": "ESP",
+"born": 1995,
+"team26": "XDS Astana Team",
+"points26": 722,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Astana"
+},
+{
+"team": "pearl",
+"real": "Vlad Van Mechelen",
+"country": "BEL",
+"born": 2004,
+"team26": "Team Bahrain Victorious",
+"points26": 290,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Pau Miquel",
+"country": "ESP",
+"born": 2000,
+"team26": "Team Bahrain Victorious",
+"points26": 518,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Matevž Govekar",
+"country": "SLO",
+"born": 2000,
+"team26": "Team Bahrain Victorious",
+"points26": 244,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Alessandro Borgo",
+"country": "ITA",
+"born": 2005,
+"team26": "Team Bahrain Victorious",
+"points26": 263,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Daniel Skerl",
+"country": "ITA",
+"born": 2003,
+"team26": "Team Bahrain Victorious",
+"points26": 81,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Alberto Bruttomesso",
+"country": "ITA",
+"born": 2003,
+"team26": "Team Bahrain Victorious",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Seth Dunwoody",
+"country": "IRL",
+"born": 2006,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "pearl",
+"real": "Kasper Borremans",
+"country": "FIN",
+"born": 2006,
+"team26": null,
+"points26": 68,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "pearl",
+"real": "Robert Stannard",
+"country": "AUS",
+"born": 1998,
+"team26": "Team Bahrain Victorious",
+"points26": 257,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Oliver Stockwell",
+"country": "GBR",
+"born": 2002,
+"team26": "Team Bahrain Victorious",
+"points26": 84,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Max van der Meulen",
+"country": "NED",
+"born": 2004,
+"team26": "Team Bahrain Victorious",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Fran Miholjević",
+"country": "CRO",
+"born": 2002,
+"team26": "Team Bahrain Victorious",
+"points26": 185,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Žak Eržen",
+"country": "SLO",
+"born": 2005,
+"team26": "Team Bahrain Victorious",
+"points26": 208,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Nikias Arndt",
+"country": "GER",
+"born": 1991,
+"team26": "Team Bahrain Victorious",
+"points26": 213,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pearl",
+"real": "Liam Slock",
+"country": "BEL",
+"born": 2000,
+"team26": "Lotto–Intermarché",
+"points26": 295,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Lotto"
+},
+{
+"team": "pearl",
+"real": "Ibon Ruiz",
+"country": "ESP",
+"born": 1999,
+"team26": null,
+"points26": 224,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "movara",
+"real": "Enric Mas",
+"country": "ESP",
+"born": 1995,
+"team26": "Movistar Team",
+"points26": 2128,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Cian Uijtdebroeks",
+"country": "BEL",
+"born": 2003,
+"team26": "Movistar Team",
+"points26": 698,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Iván Romeo",
+"country": "ESP",
+"born": 2003,
+"team26": "Movistar Team",
+"points26": 760,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Pablo Castrillo",
+"country": "ESP",
+"born": 2001,
+"team26": "Movistar Team",
+"points26": 811,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Einer Rubio",
+"country": "COL",
+"born": 1998,
+"team26": "Movistar Team",
+"points26": 457,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Juan Pedro López",
+"country": "ESP",
+"born": 1997,
+"team26": "Movistar Team",
+"points26": 246,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Orluis Aular",
+"country": "VEN",
+"born": 1996,
+"team26": "Movistar Team",
+"points26": 706,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Jefferson Alveiro Cepeda",
+"country": "ECU",
+"born": 1996,
+"team26": "Movistar Team",
+"points26": 405,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Raúl García Pierna",
+"country": "ESP",
+"born": 2001,
+"team26": "Movistar Team",
+"points26": 936,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Diego Pescador",
+"country": "COL",
+"born": 2004,
+"team26": "Movistar Team",
+"points26": 164,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Roger Adrià",
+"country": "ESP",
+"born": 1998,
+"team26": "Movistar Team",
+"points26": 360,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Jon Barrenetxea",
+"country": "ESP",
+"born": 2000,
+"team26": "Movistar Team",
+"points26": 487,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Pelayo Sánchez",
+"country": "ESP",
+"born": 2000,
+"team26": "Movistar Team",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Rune Herregodts",
+"country": "BEL",
+"born": 1998,
+"team26": "UAE Team Emirates XRG",
+"points26": 235,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "UAE"
+},
+{
+"team": "movara",
+"real": "Filip Maciejuk",
+"country": "POL",
+"born": 1999,
+"team26": "Movistar Team",
+"points26": 245,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Carlos Canal",
+"country": "ESP",
+"born": 2001,
+"team26": "Movistar Team",
+"points26": 423,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Natnael Tesfatsion",
+"country": "ERI",
+"born": 1999,
+"team26": "Movistar Team",
+"points26": 525,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Michel Hessmann",
+"country": "GER",
+"born": 2001,
+"team26": "Movistar Team",
+"points26": 258,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Manlio Moro",
+"country": "ITA",
+"born": 2002,
+"team26": "Movistar Team",
+"points26": 158,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Nelson Oliveira",
+"country": "POR",
+"born": 1989,
+"team26": "Movistar Team",
+"points26": 276,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Jorge Arcas",
+"country": "ESP",
+"born": 1992,
+"team26": "Movistar Team",
+"points26": 202,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Pavel Novák",
+"country": "CZE",
+"born": 2004,
+"team26": "Movistar Team",
+"points26": 180,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "movara",
+"real": "Iván Cobo",
+"country": "ESP",
+"born": 2000,
+"team26": null,
+"points26": 177,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "movara",
+"real": "Diego Uriarte",
+"country": "ESP",
+"born": 2001,
+"team26": null,
+"points26": 61,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "movara",
+"real": "Hugo de la Calle",
+"country": "ESP",
+"born": 2004,
+"team26": null,
+"points26": 120,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "movara",
+"real": "Javier Cubillas",
+"country": "ESP",
+"born": 2007,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "movara",
+"real": "Mads Landbo",
+"country": "DEN",
+"born": 2004,
+"team26": null,
+"points26": 123,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "movara",
+"real": "Mateo Ramírez",
+"country": "ECU",
+"born": 2006,
+"team26": null,
+"points26": 126,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "grenat",
+"real": "Oscar Onley",
+"country": "GBR",
+"born": 2002,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 1119,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Carlos Rodríguez",
+"country": "ESP",
+"born": 2001,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 471,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Egan Bernal",
+"country": "COL",
+"born": 1997,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 1264,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Kévin Vauquelin",
+"country": "FRA",
+"born": 2001,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 1121,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Thymen Arensman",
+"country": "NED",
+"born": 1999,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 1587,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Joshua Tarling",
+"country": "GBR",
+"born": 2004,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 576,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Dorian Godon",
+"country": "FRA",
+"born": 1996,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 1082,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Axel Laurance",
+"country": "FRA",
+"born": 2001,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 568,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Harold Tejada",
+"country": "COL",
+"born": 1997,
+"team26": "XDS Astana Team",
+"points26": 1255,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Astana"
+},
+{
+"team": "grenat",
+"real": "Michał Kwiatkowski",
+"country": "POL",
+"born": 1990,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 493,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Tobias Foss",
+"country": "NOR",
+"born": 1997,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 638,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Joseph Blackmore",
+"country": "GBR",
+"born": 2003,
+"team26": "NSN Cycling Team",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": "NSN"
+},
+{
+"team": "grenat",
+"real": "Markel Beloki",
+"country": "ESP",
+"born": 2005,
+"team26": "EF Education–EasyPost",
+"points26": 416,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "EF"
+},
+{
+"team": "grenat",
+"real": "Benjamín Noval",
+"country": "ESP",
+"born": 2008,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "grenat",
+"real": "Javier Romo",
+"country": "ESP",
+"born": 1999,
+"team26": "Movistar Team",
+"points26": 551,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Movistar"
+},
+{
+"team": "grenat",
+"real": "Clément Champoussin",
+"country": "FRA",
+"born": 1998,
+"team26": "XDS Astana Team",
+"points26": 614,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Astana"
+},
+{
+"team": "grenat",
+"real": "Samuel Watson",
+"country": "GBR",
+"born": 2001,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 349,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Michael Valgren",
+"country": "DEN",
+"born": 1992,
+"team26": "EF Education–EasyPost",
+"points26": 817,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "EF"
+},
+{
+"team": "grenat",
+"real": "Riley Sheehan",
+"country": "USA",
+"born": 2000,
+"team26": "NSN Cycling Team",
+"points26": 375,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "NSN"
+},
+{
+"team": "grenat",
+"real": "Jack Haig",
+"country": "AUS",
+"born": 1993,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 349,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Lucas Hamilton",
+"country": "AUS",
+"born": 1996,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 121,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Connor Swift",
+"country": "GBR",
+"born": 1995,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 259,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Kim Heiduk",
+"country": "GER",
+"born": 2000,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 336,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Embret Svestad-Bårdseng",
+"country": "NOR",
+"born": 2002,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 459,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Brandon Rivera",
+"country": "COL",
+"born": 1996,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 274,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Óscar Rodríguez",
+"country": "ESP",
+"born": 1995,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "James Shaw",
+"country": "GBR",
+"born": 1996,
+"team26": "EF Education–EasyPost",
+"points26": 214,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "EF"
+},
+{
+"team": "grenat",
+"real": "Peter Øxenberg",
+"country": "DEN",
+"born": 2005,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 97,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "grenat",
+"real": "Matthew Dodd",
+"country": "GBR",
+"born": 2004,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "grenat",
+"real": "Maximilian Schachmann",
+"country": "GER",
+"born": 1994,
+"team26": "Soudal–Quick-Step",
+"points26": 359,
+"sources": [
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Soudal"
+},
+{
+"team": "grenat",
+"real": "Jasha Sütterlin",
+"country": "GER",
+"born": 1992,
+"team26": "Team Jayco–AlUla",
+"points26": 483,
+"sources": [
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Jayco"
+},
+{
+"team": "cobalt",
+"real": "Tim Merlier",
+"country": "BEL",
+"born": 1992,
+"team26": "Soudal–Quick-Step",
+"points26": 994,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Paul Magnier",
+"country": "FRA",
+"born": 2004,
+"team26": "Soudal–Quick-Step",
+"points26": 1383,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Jasper Stuyven",
+"country": "BEL",
+"born": 1992,
+"team26": "Soudal–Quick-Step",
+"points26": 1300,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Dylan van Baarle",
+"country": "NED",
+"born": 1992,
+"team26": "Soudal–Quick-Step",
+"points26": 279,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Ilan Van Wilder",
+"country": "BEL",
+"born": 2000,
+"team26": "Soudal–Quick-Step",
+"points26": 815,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Valentin Paret-Peintre",
+"country": "FRA",
+"born": 2001,
+"team26": "Soudal–Quick-Step",
+"points26": 995,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Filippo Zana",
+"country": "ITA",
+"born": 1999,
+"team26": "Soudal–Quick-Step",
+"points26": 857,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Lorenzo Milesi",
+"country": "ITA",
+"born": 2002,
+"team26": "Movistar Team",
+"points26": 388,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Movistar"
+},
+{
+"team": "cobalt",
+"real": "Ben Turner",
+"country": "GBR",
+"born": 1999,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 356,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Ineos"
+},
+{
+"team": "cobalt",
+"real": "Tim Torn Teutenberg",
+"country": "GER",
+"born": 2002,
+"team26": "Lidl–Trek",
+"points26": 274,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Lidl-Trek"
+},
+{
+"team": "cobalt",
+"real": "Laurenz Rex",
+"country": "BEL",
+"born": 1999,
+"team26": "Soudal–Quick-Step",
+"points26": 175,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Alberto Dainese",
+"country": "ITA",
+"born": 1998,
+"team26": "Soudal–Quick-Step",
+"points26": 203,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Pascal Eenkhoorn",
+"country": "NED",
+"born": 1997,
+"team26": "Soudal–Quick-Step",
+"points26": 241,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Gianmarco Garofoli",
+"country": "ITA",
+"born": 2002,
+"team26": "Soudal–Quick-Step",
+"points26": 389,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Junior Lecerf",
+"country": "BEL",
+"born": 2002,
+"team26": "Soudal–Quick-Step",
+"points26": 280,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Yves Lampaert",
+"country": "BEL",
+"born": 1991,
+"team26": "Soudal–Quick-Step",
+"points26": 80,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Bert Van Lerberghe",
+"country": "BEL",
+"born": 1992,
+"team26": "Soudal–Quick-Step",
+"points26": 156,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Dries Van Gestel",
+"country": "BEL",
+"born": 1994,
+"team26": "Soudal–Quick-Step",
+"points26": 213,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Louis Vervaeke",
+"country": "BEL",
+"born": 1993,
+"team26": "Soudal–Quick-Step",
+"points26": 311,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Steff Cras",
+"country": "BEL",
+"born": 1996,
+"team26": "Soudal–Quick-Step",
+"points26": 265,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Pepijn Reinderink",
+"country": "NED",
+"born": 2002,
+"team26": "Soudal–Quick-Step",
+"points26": 408,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Andrea Raccagni Noviero",
+"country": "ITA",
+"born": 2004,
+"team26": "Soudal–Quick-Step",
+"points26": 496,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Jonathan Vervenne",
+"country": "BEL",
+"born": 2003,
+"team26": "Soudal–Quick-Step",
+"points26": 83,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Warre Vangheluwe",
+"country": "BEL",
+"born": 2001,
+"team26": "Soudal–Quick-Step",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Fabio Van den Bossche",
+"country": "BEL",
+"born": 2000,
+"team26": "Soudal–Quick-Step",
+"points26": 246,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Ayco Bastiaens",
+"country": "BEL",
+"born": 1996,
+"team26": "Soudal–Quick-Step",
+"points26": 125,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Gil Gelders",
+"country": "BEL",
+"born": 2002,
+"team26": "Soudal–Quick-Step",
+"points26": 73,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "cobalt",
+"real": "Cériel Desal",
+"country": "BEL",
+"born": 1999,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "cobalt",
+"real": "Federico Savino",
+"country": "ITA",
+"born": 2004,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "cobalt",
+"real": "Viktor Soenens",
+"country": "BEL",
+"born": 2005,
+"team26": null,
+"points26": 60,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "northfuel",
+"real": "Tobias Halland Johannessen",
+"country": "NOR",
+"born": 1999,
+"team26": "Uno-X Mobility",
+"points26": 2553,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Søren Wærenskjold",
+"country": "NOR",
+"born": 2000,
+"team26": "Uno-X Mobility",
+"points26": 857,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Magnus Sheffield",
+"country": "USA",
+"born": 2002,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 418,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Ineos"
+},
+{
+"team": "northfuel",
+"real": "Andreas Leknessund",
+"country": "NOR",
+"born": 1999,
+"team26": "Uno-X Mobility",
+"points26": 1094,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Torstein Træen",
+"country": "NOR",
+"born": 1995,
+"team26": "Uno-X Mobility",
+"points26": 338,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Jonas Abrahamsen",
+"country": "NOR",
+"born": 1995,
+"team26": "Uno-X Mobility",
+"points26": 591,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Johannes Kulset",
+"country": "NOR",
+"born": 2004,
+"team26": "Uno-X Mobility",
+"points26": 405,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Anthon Charmig",
+"country": "DEN",
+"born": 1998,
+"team26": "Uno-X Mobility",
+"points26": 846,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Fredrik Dversnes",
+"country": "NOR",
+"born": 1997,
+"team26": "Uno-X Mobility",
+"points26": 305,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Anders Halland Johannessen",
+"country": "NOR",
+"born": 1999,
+"team26": "Uno-X Mobility",
+"points26": 272,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Rasmus Tiller",
+"country": "NOR",
+"born": 1996,
+"team26": "Uno-X Mobility",
+"points26": 314,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Stian Fredheim",
+"country": "NOR",
+"born": 2003,
+"team26": "Uno-X Mobility",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Erlend Blikra",
+"country": "NOR",
+"born": 1997,
+"team26": "Uno-X Mobility",
+"points26": 161,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Andreas Kron",
+"country": "DEN",
+"born": 1998,
+"team26": "Uno-X Mobility",
+"points26": 525,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Casper Pedersen",
+"country": "DEN",
+"born": 1996,
+"team26": "Soudal–Quick-Step",
+"points26": 150,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Soudal"
+},
+{
+"team": "northfuel",
+"real": "Markus Hoelgaard",
+"country": "NOR",
+"born": 1994,
+"team26": "Uno-X Mobility",
+"points26": 254,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Martin Tjøtta",
+"country": "NOR",
+"born": 2001,
+"team26": "Uno-X Mobility",
+"points26": 282,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Felix Ørn-Kristoff",
+"country": "NOR",
+"born": 2006,
+"team26": "Lotto–Intermarché",
+"points26": 64,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Lotto"
+},
+{
+"team": "northfuel",
+"real": "Kristian Egholm",
+"country": "DEN",
+"born": 2004,
+"team26": null,
+"points26": 86,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "northfuel",
+"real": "Ådne Holter",
+"country": "NOR",
+"born": 2000,
+"team26": "Uno-X Mobility",
+"points26": 157,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Carl-Frederik Bévort",
+"country": "DEN",
+"born": 2003,
+"team26": "Uno-X Mobility",
+"points26": 135,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "William Blume Levy",
+"country": "DEN",
+"born": 2001,
+"team26": "Uno-X Mobility",
+"points26": 179,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Anders Skaarseth",
+"country": "NOR",
+"born": 1995,
+"team26": "Uno-X Mobility",
+"points26": 320,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Storm Ingebrigtsen",
+"country": "NOR",
+"born": 2005,
+"team26": "Uno-X Mobility",
+"points26": 133,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Simon Dalby",
+"country": "DEN",
+"born": 2003,
+"team26": "Uno-X Mobility",
+"points26": 159,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Sakarias Koller Løland",
+"country": "NOR",
+"born": 2001,
+"team26": "Uno-X Mobility",
+"points26": 283,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Henrik Pedersen",
+"country": "DEN",
+"born": 2004,
+"team26": "Uno-X Mobility",
+"points26": 247,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Erik Nordsæter Resell",
+"country": "NOR",
+"born": 1996,
+"team26": "Uno-X Mobility",
+"points26": 139,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "northfuel",
+"real": "Tobias Svarre",
+"country": "DEN",
+"born": 2004,
+"team26": "Uno-X Mobility",
+"points26": 151,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Christian Scaroni",
+"country": "ITA",
+"born": 1997,
+"team26": "XDS Astana Team",
+"points26": 1549,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Lorenzo Fortunato",
+"country": "ITA",
+"born": 1996,
+"team26": "XDS Astana Team",
+"points26": 543,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Diego Ulissi",
+"country": "ITA",
+"born": 1989,
+"team26": "XDS Astana Team",
+"points26": 413,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Alberto Bettiol",
+"country": "ITA",
+"born": 1993,
+"team26": "XDS Astana Team",
+"points26": 510,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Harold Martín López",
+"country": "ECU",
+"born": 2000,
+"team26": "XDS Astana Team",
+"points26": 188,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Anthony Turgis",
+"country": "FRA",
+"born": 1994,
+"team26": null,
+"points26": 703,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "astera",
+"real": "Andrea Bagioli",
+"country": "ITA",
+"born": 1999,
+"team26": "Lidl–Trek",
+"points26": 324,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Lidl-Trek"
+},
+{
+"team": "astera",
+"real": "Simone Velasco",
+"country": "ITA",
+"born": 1995,
+"team26": "XDS Astana Team",
+"points26": 432,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Mike Teunissen",
+"country": "NED",
+"born": 1992,
+"team26": "XDS Astana Team",
+"points26": 782,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Matteo Malucelli",
+"country": "ITA",
+"born": 1993,
+"team26": "XDS Astana Team",
+"points26": 233,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Max Kanter",
+"country": "GER",
+"born": 1997,
+"team26": "XDS Astana Team",
+"points26": 727,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Aaron Gate",
+"country": "NZL",
+"born": 1990,
+"team26": "XDS Astana Team",
+"points26": 325,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Guillermo Thomas Silva",
+"country": "URU",
+"born": 2001,
+"team26": "XDS Astana Team",
+"points26": 1053,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Yevgeniy Fedorov",
+"country": "KAZ",
+"born": 2000,
+"team26": "XDS Astana Team",
+"points26": 324,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Henok Mulubrhan",
+"country": "ERI",
+"born": 1999,
+"team26": "XDS Astana Team",
+"points26": 236,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Urko Berrade",
+"country": "ESP",
+"born": 1997,
+"team26": null,
+"points26": 441,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "astera",
+"real": "Nicola Conci",
+"country": "ITA",
+"born": 1997,
+"team26": "XDS Astana Team",
+"points26": 225,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Victor Langellotti",
+"country": "MON",
+"born": 1995,
+"team26": "XDS Astana Team",
+"points26": 96,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Alessandro Romele",
+"country": "ITA",
+"born": 2003,
+"team26": "XDS Astana Team",
+"points26": 593,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Marco Schrettl",
+"country": "AUT",
+"born": 2003,
+"team26": "XDS Astana Team",
+"points26": 134,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Davide Toneatti",
+"country": "ITA",
+"born": 2001,
+"team26": "XDS Astana Team",
+"points26": 378,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Nicolas Vinokurov",
+"country": "KAZ",
+"born": 2002,
+"team26": "XDS Astana Team",
+"points26": 305,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Nicolas Breuillard",
+"country": "FRA",
+"born": 2000,
+"team26": null,
+"points26": 325,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "astera",
+"real": "Tommaso Dati",
+"country": "ITA",
+"born": 2002,
+"team26": null,
+"points26": 184,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "astera",
+"real": "Matteo Scalco",
+"country": "ITA",
+"born": 2004,
+"team26": null,
+"points26": 197,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "astera",
+"real": "Lev Gonov",
+"country": "RUS",
+"born": 2000,
+"team26": "XDS Astana Team",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Anton Kuzmin",
+"country": "KAZ",
+"born": 1996,
+"team26": "XDS Astana Team",
+"points26": 137,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Haoyu Su",
+"country": "CHN",
+"born": 2000,
+"team26": "XDS Astana Team",
+"points26": 65,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "astera",
+"real": "Nikiforos Arvanitou",
+"country": "GRE",
+"born": 2003,
+"team26": "XDS Astana Team",
+"points26": 85,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Jonas Vingegaard",
+"country": "DEN",
+"born": 1996,
+"team26": "Visma–Lease a Bike",
+"points26": 3704,
+"sources": [
+"transfer lists",
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Wout van Aert",
+"country": "BEL",
+"born": 1994,
+"team26": "Visma–Lease a Bike",
+"points26": 2120,
+"sources": [
+"transfer lists",
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Matteo Jorgenson",
+"country": "USA",
+"born": 1999,
+"team26": "Visma–Lease a Bike",
+"points26": 1747,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Matthew Brennan",
+"country": "GBR",
+"born": 2005,
+"team26": "Visma–Lease a Bike",
+"points26": 982,
+"sources": [
+"transfer lists",
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Sepp Kuss",
+"country": "USA",
+"born": 1994,
+"team26": "Visma–Lease a Bike",
+"points26": 1860,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Davide Piganzoli",
+"country": "ITA",
+"born": 2002,
+"team26": "Visma–Lease a Bike",
+"points26": 1979,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Jørgen Nordhagen",
+"country": "NOR",
+"born": 2005,
+"team26": "Visma–Lease a Bike",
+"points26": 573,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Christophe Laporte",
+"country": "FRA",
+"born": 1992,
+"team26": "Visma–Lease a Bike",
+"points26": 960,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Per Strand Hagenes",
+"country": "NOR",
+"born": 2003,
+"team26": "Visma–Lease a Bike",
+"points26": 774,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Victor Campenaerts",
+"country": "BEL",
+"born": 1991,
+"team26": "Visma–Lease a Bike",
+"points26": 589,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Louis Barré",
+"country": "FRA",
+"born": 2000,
+"team26": "Visma–Lease a Bike",
+"points26": 391,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Ben Tulett",
+"country": "GBR",
+"born": 2001,
+"team26": "Visma–Lease a Bike",
+"points26": 840,
+"sources": [
+"transfer lists",
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Edoardo Affini",
+"country": "ITA",
+"born": 1996,
+"team26": "Visma–Lease a Bike",
+"points26": 413,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Bruno Armirail",
+"country": "FRA",
+"born": 1994,
+"team26": "Visma–Lease a Bike",
+"points26": 925,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Wilco Kelderman",
+"country": "NED",
+"born": 1991,
+"team26": "Visma–Lease a Bike",
+"points26": 332,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Bart Lemmen",
+"country": "NED",
+"born": 1995,
+"team26": "Visma–Lease a Bike",
+"points26": 508,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Axel Zingle",
+"country": "FRA",
+"born": 1998,
+"team26": "Visma–Lease a Bike",
+"points26": 301,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Timo Kielich",
+"country": "BEL",
+"born": 1999,
+"team26": "Visma–Lease a Bike",
+"points26": 259,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Niklas Behrens",
+"country": "GER",
+"born": 2003,
+"team26": "Visma–Lease a Bike",
+"points26": 0,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Fabio Jakobsen",
+"country": "NED",
+"born": 1996,
+"team26": "Visma–Lease a Bike",
+"points26": 0,
+"sources": [
+"transfer lists",
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Mark Donovan",
+"country": "GBR",
+"born": 1999,
+"team26": "Q36.5",
+"points26": 373,
+"sources": [
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Q36.5"
+},
+{
+"team": "hive",
+"real": "Matisse Van Kerckhove",
+"country": "BEL",
+"born": 2006,
+"team26": null,
+"points26": 161,
+"sources": [
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "hive",
+"real": "Filippo Fiorelli",
+"country": "ITA",
+"born": 1994,
+"team26": "Visma–Lease a Bike",
+"points26": 465,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Owain Doull",
+"country": "GBR",
+"born": 1993,
+"team26": "Visma–Lease a Bike",
+"points26": 172,
+"sources": [
+"transfer lists",
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Pietro Mattio",
+"country": "ITA",
+"born": 2004,
+"team26": "Visma–Lease a Bike",
+"points26": 155,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Tijmen Graat",
+"country": "NED",
+"born": 2003,
+"team26": "Visma–Lease a Bike",
+"points26": 199,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Menno Huising",
+"country": "NED",
+"born": 2004,
+"team26": "Visma–Lease a Bike",
+"points26": 176,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Tim Rex",
+"country": "BEL",
+"born": 2004,
+"team26": "Visma–Lease a Bike",
+"points26": 303,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "hive",
+"real": "Anton Schiffer",
+"country": "GER",
+"born": 1999,
+"team26": "Visma–Lease a Bike",
+"points26": 146,
+"sources": [
+"2026 list"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Jarno Widar",
+"country": "BEL",
+"born": 2005,
+"team26": "Lotto–Intermarché",
+"points26": 765,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Mauri Vansevenant",
+"country": "BEL",
+"born": 1999,
+"team26": "Soudal–Quick-Step",
+"points26": 512,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Soudal"
+},
+{
+"team": "lottosun",
+"real": "Guillaume Martin",
+"country": "FRA",
+"born": 1993,
+"team26": "Groupama–FDJ United",
+"points26": 924,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Groupama"
+},
+{
+"team": "lottosun",
+"real": "Juan Sebastián Molano",
+"country": "COL",
+"born": 1994,
+"team26": "UAE Team Emirates XRG",
+"points26": 197,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "UAE"
+},
+{
+"team": "lottosun",
+"real": "Huub Artz",
+"country": "NED",
+"born": 2002,
+"team26": "Lotto–Intermarché",
+"points26": 647,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Jenno Berckmoes",
+"country": "BEL",
+"born": 2001,
+"team26": "Lotto–Intermarché",
+"points26": 1035,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Milan Menten",
+"country": "BEL",
+"born": 1996,
+"team26": "Lotto–Intermarché",
+"points26": 151,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Baptiste Veistroffer",
+"country": "FRA",
+"born": 2000,
+"team26": "Lotto–Intermarché",
+"points26": 193,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Vito Braet",
+"country": "BEL",
+"born": 2000,
+"team26": "Lotto–Intermarché",
+"points26": 365,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Stan Dewulf",
+"country": "BEL",
+"born": 1997,
+"team26": "Decathlon–CMA CGM",
+"points26": 296,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Decathlon"
+},
+{
+"team": "lottosun",
+"real": "Clément Venturini",
+"country": "FRA",
+"born": 1993,
+"team26": "Unibet",
+"points26": 472,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Unibet"
+},
+{
+"team": "lottosun",
+"real": "Simone Gualdi",
+"country": "ITA",
+"born": 2005,
+"team26": "Lotto–Intermarché",
+"points26": 513,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Matys Grisel",
+"country": "FRA",
+"born": 2005,
+"team26": "Lotto–Intermarché",
+"points26": 240,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Steffen De Schuyteneer",
+"country": "BEL",
+"born": 2005,
+"team26": "Lotto–Intermarché",
+"points26": 312,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Lionel Taminiaux",
+"country": "BEL",
+"born": 1996,
+"team26": "Lotto–Intermarché",
+"points26": 130,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Toon Aerts",
+"country": "BEL",
+"born": 1993,
+"team26": "Lotto–Intermarché",
+"points26": 369,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Sébastien Grignard",
+"country": "BEL",
+"born": 1999,
+"team26": "Lotto–Intermarché",
+"points26": 130,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Roel van Sintmaartensdijk",
+"country": "NED",
+"born": 2001,
+"team26": "Lotto–Intermarché",
+"points26": 84,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Mathieu Kockelmann",
+"country": "LUX",
+"born": 2004,
+"team26": "Lotto–Intermarché",
+"points26": 133,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Joshua Giddings",
+"country": "GBR",
+"born": 2003,
+"team26": "Lotto–Intermarché",
+"points26": 176,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Lars Craps",
+"country": "BEL",
+"born": 2001,
+"team26": "Lotto–Intermarché",
+"points26": 273,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Luca Van Boven",
+"country": "BEL",
+"born": 2000,
+"team26": "Lotto–Intermarché",
+"points26": 212,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Matthew Fox",
+"country": "AUS",
+"born": 2002,
+"team26": "Lotto–Intermarché",
+"points26": 110,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Milan Donie",
+"country": "BEL",
+"born": 2005,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "lottosun",
+"real": "Kamiel Eeman",
+"country": "BEL",
+"born": 2005,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "lottosun",
+"real": "Viktor Vaneeckhoutte",
+"country": "BEL",
+"born": 2005,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "lottosun",
+"real": "Brandon Fedrizzi",
+"country": "ITA",
+"born": 2008,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "lottosun",
+"real": "Halvor Dolven",
+"country": "NOR",
+"born": 2004,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "lottosun",
+"real": "Matteo Vanhuffel",
+"country": "BEL",
+"born": 2006,
+"team26": null,
+"points26": 140,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "lottosun",
+"real": "Maxence Place",
+"country": "BEL",
+"born": 2004,
+"team26": "Lotto–Intermarché",
+"points26": 0,
+"sources": [
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "lottosun",
+"real": "Tars Poelvoorde",
+"country": "BEL",
+"born": 2005,
+"team26": null,
+"points26": 0,
+"sources": [
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "dutchwind",
+"real": "Max Poole",
+"country": "GBR",
+"born": 2003,
+"team26": "Team Picnic–PostNL",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Warren Barguil",
+"country": "FRA",
+"born": 1991,
+"team26": "Team Picnic–PostNL",
+"points26": 237,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Paul Penhoët",
+"country": "FRA",
+"born": 2001,
+"team26": "Groupama–FDJ United",
+"points26": 344,
+"sources": [
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Groupama"
+},
+{
+"team": "dutchwind",
+"real": "Frank van den Broek",
+"country": "NED",
+"born": 2000,
+"team26": "Team Picnic–PostNL",
+"points26": 312,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "John Degenkolb",
+"country": "GER",
+"born": 1989,
+"team26": "Team Picnic–PostNL",
+"points26": 251,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Chris Hamilton",
+"country": "AUS",
+"born": 1995,
+"team26": "Team Picnic–PostNL",
+"points26": 180,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Gijs Leemreize",
+"country": "NED",
+"born": 1999,
+"team26": "Team Picnic–PostNL",
+"points26": 248,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Matthew Dinham",
+"country": "AUS",
+"born": 2000,
+"team26": "Team Picnic–PostNL",
+"points26": 148,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Mattia Gaffuri",
+"country": "ITA",
+"born": 1999,
+"team26": "Team Picnic–PostNL",
+"points26": 210,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Juan Guillermo Martínez",
+"country": "COL",
+"born": 2004,
+"team26": "Team Picnic–PostNL",
+"points26": 151,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Bjoern Koerdt",
+"country": "GBR",
+"born": 2004,
+"team26": "Team Picnic–PostNL",
+"points26": 259,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Tim Naberman",
+"country": "NED",
+"born": 1999,
+"team26": "Team Picnic–PostNL",
+"points26": 142,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Julius van den Berg",
+"country": "NED",
+"born": 1996,
+"team26": "Team Picnic–PostNL",
+"points26": 196,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Oliver Peace",
+"country": "GBR",
+"born": 2005,
+"team26": "Team Picnic–PostNL",
+"points26": 149,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Robbe Dhondt",
+"country": "BEL",
+"born": 2004,
+"team26": "Team Picnic–PostNL",
+"points26": 257,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Timo de Jong",
+"country": "NED",
+"born": 1999,
+"team26": "Team Picnic–PostNL",
+"points26": 92,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Dillon Corkery",
+"country": "IRL",
+"born": 1999,
+"team26": "Team Picnic–PostNL",
+"points26": 86,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Frits Biesterbos",
+"country": "NED",
+"born": 2002,
+"team26": "Team Picnic–PostNL",
+"points26": 394,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Bert Bolle",
+"country": "BEL",
+"born": 2004,
+"team26": "Team Picnic–PostNL",
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Daan Depuydt",
+"country": "BEL",
+"born": 2003,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "dutchwind",
+"real": "Jules Hesters",
+"country": "BEL",
+"born": 1998,
+"team26": null,
+"points26": 81,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "dutchwind",
+"real": "Roy Hoogendoorn",
+"country": "NED",
+"born": 2001,
+"team26": "Team Picnic–PostNL",
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "dutchwind",
+"real": "Jochem Kerckhaert",
+"country": "NED",
+"born": 2000,
+"team26": null,
+"points26": 75,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "dutchwind",
+"real": "Louka Lesueur",
+"country": "FRA",
+"born": 2004,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "dutchwind",
+"real": "Mees Vlot",
+"country": "NED",
+"born": 2005,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "dutchwind",
+"real": "Jurgen Zomermaand",
+"country": "NED",
+"born": 2006,
+"team26": null,
+"points26": 77,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "dutchwind",
+"real": "Milan De Ceuster",
+"country": "BEL",
+"born": 2005,
+"team26": null,
+"points26": 0,
+"sources": [
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "pinkedu",
+"real": "Ben Healy",
+"country": "IRL",
+"born": 2000,
+"team26": "EF Education–EasyPost",
+"points26": 862,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Neilson Powless",
+"country": "USA",
+"born": 1996,
+"team26": "EF Education–EasyPost",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Tao Geoghegan Hart",
+"country": "GBR",
+"born": 1995,
+"team26": "Lidl–Trek",
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Lidl-Trek"
+},
+{
+"team": "pinkedu",
+"real": "Alex Baudin",
+"country": "FRA",
+"born": 2001,
+"team26": "EF Education–EasyPost",
+"points26": 1276,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Archie Ryan",
+"country": "IRL",
+"born": 2001,
+"team26": "EF Education–EasyPost",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Marijn van den Berg",
+"country": "NED",
+"born": 1999,
+"team26": "EF Education–EasyPost",
+"points26": 364,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Sean Quinn",
+"country": "USA",
+"born": 2000,
+"team26": "EF Education–EasyPost",
+"points26": 608,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Vincenzo Albanese",
+"country": "ITA",
+"born": 1996,
+"team26": "EF Education–EasyPost",
+"points26": 274,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Noah Hobbs",
+"country": "GBR",
+"born": 2004,
+"team26": "EF Education–EasyPost",
+"points26": 286,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Luke Lamperti",
+"country": "USA",
+"born": 2002,
+"team26": "EF Education–EasyPost",
+"points26": 411,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Harry Sweeny",
+"country": "AUS",
+"born": 1998,
+"team26": "EF Education–EasyPost",
+"points26": 101,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Darren Rafferty",
+"country": "IRL",
+"born": 2003,
+"team26": "EF Education–EasyPost",
+"points26": 224,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Emil Herzog",
+"country": "GER",
+"born": 2004,
+"team26": "Red Bull–Bora–Hansgrohe",
+"points26": 262,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Red Bull"
+},
+{
+"team": "pinkedu",
+"real": "Lukas Nerurkar",
+"country": "GBR",
+"born": 2003,
+"team26": "EF Education–EasyPost",
+"points26": 326,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Iván Sosa",
+"country": "COL",
+"born": 1997,
+"team26": null,
+"points26": 259,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "pinkedu",
+"real": "Tobias Bayer",
+"country": "AUT",
+"born": 1999,
+"team26": "Alpecin–Premier Tech",
+"points26": 170,
+"sources": [
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Alpecin"
+},
+{
+"team": "pinkedu",
+"real": "Mattia Agostinacchio",
+"country": "ITA",
+"born": 2007,
+"team26": "EF Education–EasyPost",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Michael Leonard",
+"country": "CAN",
+"born": 2004,
+"team26": "EF Education–EasyPost",
+"points26": 470,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Max Walker",
+"country": "GBR",
+"born": 2001,
+"team26": "EF Education–EasyPost",
+"points26": 288,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Matthias Schwarzbacher",
+"country": "SVK",
+"born": 2005,
+"team26": "EF Education–EasyPost",
+"points26": 73,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Colby Simmons",
+"country": "USA",
+"born": 2003,
+"team26": "EF Education–EasyPost",
+"points26": 117,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Juan Felipe Rodríguez",
+"country": "COL",
+"born": 2003,
+"team26": "EF Education–EasyPost",
+"points26": 242,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "pinkedu",
+"real": "Tomos Pattinson",
+"country": "GBR",
+"born": 2005,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "pinkedu",
+"real": "Gavin Sherry",
+"country": "USA",
+"born": 2004,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "pinkedu",
+"real": "Gavin Hlady",
+"country": "USA",
+"born": 2003,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "pinkedu",
+"real": "Roberto Cappello",
+"country": "ITA",
+"born": 2005,
+"team26": null,
+"points26": 0,
+"sources": [
+"transfer lists"
+],
+"bornGuess": true,
+"isNew": "a lower team"
+},
+{
+"team": "pinkedu",
+"real": "Nicolas Milesi",
+"country": "ITA",
+"born": 2004,
+"team26": null,
+"points26": 109,
+"sources": [
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "loire",
+"real": "Romain Grégoire",
+"country": "FRA",
+"born": 2003,
+"team26": "Groupama–FDJ United",
+"points26": 1423,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "David Gaudu",
+"country": "FRA",
+"born": 1996,
+"team26": "Groupama–FDJ United",
+"points26": 149,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Ewen Costiou",
+"country": "FRA",
+"born": 2002,
+"team26": "Groupama–FDJ United",
+"points26": 470,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Thibaud Gruel",
+"country": "FRA",
+"born": 2004,
+"team26": "Groupama–FDJ United",
+"points26": 518,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Maxime Decomble",
+"country": "FRA",
+"born": 2005,
+"team26": "Groupama–FDJ United",
+"points26": 283,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Bastien Tronchon",
+"country": "FRA",
+"born": 2002,
+"team26": "Groupama–FDJ United",
+"points26": 392,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Brieuc Rolland",
+"country": "FRA",
+"born": 2003,
+"team26": "Groupama–FDJ United",
+"points26": 216,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Clément Berthet",
+"country": "FRA",
+"born": 1997,
+"team26": "Groupama–FDJ United",
+"points26": 824,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Alexandre Delettre",
+"country": "FRA",
+"born": 1997,
+"team26": null,
+"points26": 473,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "loire",
+"real": "Emilien Jeannière",
+"country": "FRA",
+"born": 1998,
+"team26": null,
+"points26": 208,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "loire",
+"real": "Kevin Geniets",
+"country": "LUX",
+"born": 1997,
+"team26": "Groupama–FDJ United",
+"points26": 206,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Clément Braz Afonso",
+"country": "FRA",
+"born": 1999,
+"team26": "Groupama–FDJ United",
+"points26": 775,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Rémi Cavagna",
+"country": "FRA",
+"born": 1995,
+"team26": "Groupama–FDJ United",
+"points26": 482,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Quentin Pacher",
+"country": "FRA",
+"born": 1992,
+"team26": "Groupama–FDJ United",
+"points26": 458,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Lorenzo Germani",
+"country": "ITA",
+"born": 2002,
+"team26": "Groupama–FDJ United",
+"points26": 301,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Ludovico Crescioli",
+"country": "ITA",
+"born": 2003,
+"team26": null,
+"points26": 478,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "loire",
+"real": "Matteo Milan",
+"country": "ITA",
+"born": 2003,
+"team26": "Groupama–FDJ United",
+"points26": 71,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Giovanni Lonardi",
+"country": "ITA",
+"born": 1996,
+"team26": null,
+"points26": 369,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "loire",
+"real": "Clément Russo",
+"country": "FRA",
+"born": 1995,
+"team26": "Groupama–FDJ United",
+"points26": 655,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Sandy Dujardin",
+"country": "FRA",
+"born": 1997,
+"team26": null,
+"points26": 233,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "loire",
+"real": "Axel Huens",
+"country": "FRA",
+"born": 2001,
+"team26": "Groupama–FDJ United",
+"points26": 510,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Josh Kench",
+"country": "NZL",
+"born": 2001,
+"team26": "Groupama–FDJ United",
+"points26": 147,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Cyril Barthe",
+"country": "FRA",
+"born": 1996,
+"team26": "Groupama–FDJ United",
+"points26": 145,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Johan Jacobs",
+"country": "SUI",
+"born": 1997,
+"team26": "Groupama–FDJ United",
+"points26": 271,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Tom Donnenwirth",
+"country": "FRA",
+"born": 1998,
+"team26": "Groupama–FDJ United",
+"points26": 66,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Lewis Bower",
+"country": "NZL",
+"born": 2004,
+"team26": "Groupama–FDJ United",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Titouan Fontaine",
+"country": "FRA",
+"born": 2005,
+"team26": "Groupama–FDJ United",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "loire",
+"real": "Rémi Daumas",
+"country": "FRA",
+"born": 2006,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "loire",
+"real": "Victor Loulergue",
+"country": "FRA",
+"born": 2004,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "alpinepost",
+"real": "Tom Pidcock",
+"country": "GBR",
+"born": 1999,
+"team26": "Q36.5",
+"points26": 2873,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Giulio Ciccone",
+"country": "ITA",
+"born": 1994,
+"team26": "Lidl–Trek",
+"points26": 1827,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Lidl-Trek"
+},
+{
+"team": "alpinepost",
+"real": "Mauro Schmid",
+"country": "SUI",
+"born": 1999,
+"team26": "Team Jayco–AlUla",
+"points26": 1785,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Jayco"
+},
+{
+"team": "alpinepost",
+"real": "Quinten Hermans",
+"country": "BEL",
+"born": 1995,
+"team26": "Q36.5",
+"points26": 843,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Eddie Dunbar",
+"country": "IRL",
+"born": 1996,
+"team26": "Q36.5",
+"points26": 271,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Chris Harper",
+"country": "AUS",
+"born": 1994,
+"team26": "Q36.5",
+"points26": 484,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Fred Wright",
+"country": "GBR",
+"born": 1999,
+"team26": "Q36.5",
+"points26": 501,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Pavel Bittner",
+"country": "CZE",
+"born": 2002,
+"team26": "Team Picnic–PostNL",
+"points26": 559,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Picnic"
+},
+{
+"team": "alpinepost",
+"real": "Ethan Hayter",
+"country": "GBR",
+"born": 1998,
+"team26": "Soudal–Quick-Step",
+"points26": 380,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Soudal"
+},
+{
+"team": "alpinepost",
+"real": "Davide Ballerini",
+"country": "ITA",
+"born": 1994,
+"team26": "XDS Astana Team",
+"points26": 379,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Astana"
+},
+{
+"team": "alpinepost",
+"real": "Matteo Moschetti",
+"country": "ITA",
+"born": 1996,
+"team26": "Q36.5",
+"points26": 248,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Fabio Christen",
+"country": "SUI",
+"born": 2002,
+"team26": "Q36.5",
+"points26": 189,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Thomas Gloag",
+"country": "GBR",
+"born": 2001,
+"team26": "Q36.5",
+"points26": 122,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Sebastian Berwick",
+"country": "AUS",
+"born": 1999,
+"team26": null,
+"points26": 313,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "alpinepost",
+"real": "Andrew August",
+"country": "USA",
+"born": 2005,
+"team26": "Netcompany INEOS Cycling Team",
+"points26": 356,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "Ineos"
+},
+{
+"team": "alpinepost",
+"real": "Brent Van Moer",
+"country": "BEL",
+"born": 1998,
+"team26": "Q36.5",
+"points26": 522,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Xandro Meurisse",
+"country": "BEL",
+"born": 1992,
+"team26": "Q36.5",
+"points26": 380,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Xabier Azparren",
+"country": "ESP",
+"born": 1999,
+"team26": "Q36.5",
+"points26": 340,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Walter Calzoni",
+"country": "ITA",
+"born": 2001,
+"team26": "Q36.5",
+"points26": 237,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Marcel Camprubí",
+"country": "ESP",
+"born": 2001,
+"team26": "Q36.5",
+"points26": 494,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Aimé De Gendt",
+"country": "BEL",
+"born": 1994,
+"team26": "Q36.5",
+"points26": 504,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Frederik Frison",
+"country": "BEL",
+"born": 1992,
+"team26": "Q36.5",
+"points26": 136,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Nickolas Zukowsky",
+"country": "CAN",
+"born": 1998,
+"team26": "Q36.5",
+"points26": 425,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Emmanuel Houcou",
+"country": "FRA",
+"born": 2003,
+"team26": "Q36.5",
+"points26": 0,
+"sources": [
+"CyclingRanking"
+],
+"bornGuess": false,
+"isNew": null
+},
+{
+"team": "alpinepost",
+"real": "Jan Castellon",
+"country": "ESP",
+"born": 2003,
+"team26": null,
+"points26": 293,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "alpinepost",
+"real": "Tom Crabbe",
+"country": "BEL",
+"born": 2005,
+"team26": null,
+"points26": 118,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "alpinepost",
+"real": "Niels Driesen",
+"country": "BEL",
+"born": 2005,
+"team26": null,
+"points26": 304,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+},
+{
+"team": "alpinepost",
+"real": "Liam O'Brien",
+"country": "IRL",
+"born": 2005,
+"team26": null,
+"points26": 0,
+"sources": [
+"CyclingRanking",
+"transfer lists"
+],
+"bornGuess": false,
+"isNew": "a lower team"
+}
+]

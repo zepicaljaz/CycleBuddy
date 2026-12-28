@@ -46,9 +46,9 @@ import { RideSession, type SessionMode } from './session';
 import { careerRoadsReady, ensureCareerRoads, formatDate, raceById, raceDays, stageRoute, stageWindow } from '../career/calendar';
 import { startMateCount } from '../career/squad';
 import { teamCode } from '../career/teams';
-import { calendarChipClass, careerHtml, kitMini, miniImg, plainMini, seasonUpdateHtml, teamIdByName } from '../career/panel';
+import { careerHtml, kitMini, miniImg, plainMini, seasonUpdateHtml, teamIdByName } from '../career/panel';
 import type { SeasonUpdate } from '../career/progress';
-import { Career, stagePrimes, type CareerLaunch } from '../career/season';
+import { Career, stagePrimes, type CareerLaunch, newSeed } from '../career/season';
 import type { RaceClassifications, StageResultRow } from '../career/season';
 import { summarizeSamples } from './recorder';
 import { sound } from '../audio/sound';
@@ -72,6 +72,7 @@ import { RiderTag, tagLines, type TagMode } from '../ui/riderTag';
 import { pickRider } from '../world/riderPick';
 import '../ui/menus.css';
 import '../ui/roadPanel.css';
+import '../career/career.css';
 
 type Screen = 'home' | 'free' | 'race' | 'pro' | 'plans' | 'plan' | 'train-route' | 'garage' | 'history' | 'settings' | 'help' | 'credits' | 'career';
 type PlanFilter = PlanGroup | 'all';
@@ -899,7 +900,8 @@ export class App {
 
   /** The play menu opens the season menu. A prepared race stays on the Continue card. */
   private enterCareer(): void {
-    if (this.career.state && !this.career.state.offers?.length) this.career.tab = 'hub';
+    const state = this.career.state;
+    if (state) this.career.tab = state.mustPick ? 'pick' : state.seasonOver ? 'transfer' : 'hub';
   }
 
   /**
@@ -1002,8 +1004,7 @@ export class App {
   /** One Back button, in the top-left of the bar. A plan returns to the plan list. A road screen returns to its landscape, then to the plan. A career page returns to the season. */
   private syncNavBack(): void {
     const button = $<HTMLButtonElement>('#nav-back', this.ui);
-    const offers = this.screen === 'career' && this.career.tab === 'offers';
-    button.hidden = !!this.session || this.screen === 'home' || offers;
+    button.hidden = !!this.session || this.screen === 'home';
   }
 
   private onNavBack(): void {
@@ -1033,7 +1034,7 @@ export class App {
       return;
     }
     if (this.screen === 'career' && this.career.state && this.career.tab !== 'hub' && this.career.tab !== 'pick') {
-      if (this.career.tab === 'riders' && this.career.browseTeam) {
+      if (this.career.tab === 'teams' && this.career.browseTeam) {
         this.career.browseTeam = null;
         this.render();
         return;
@@ -1681,7 +1682,7 @@ export class App {
               <input type="range" min="1" max="6" step="0.1" value="${this.aiBottom}" id="ai-bot" />
             </label>
           </div>
-          <p class="muted small">Riders are the best climbers from Career, named like T. Novarik, who holds the strongest W/kg and never blows up. Between a quarter and a third of the field lose power in the last 30% of the climb. A shorter field leaves out the weaker climbers, and riders with a similar rating can change places.</p>
+          <p class="muted small">Riders are the best climbers from Career, named like T. Pogacnik, who holds the strongest W/kg and never blows up. Between a quarter and a third of the field lose power in the last 30% of the climb. A shorter field leaves out the weaker climbers, and riders with a similar rating can change places.</p>
         </div>
         <button class="btn primary big" id="start-race">Start race</button>
       </div>`;
@@ -3448,7 +3449,7 @@ export class App {
     }
   }
 
-  /** The season line under the race stats: what this stage did to the ranking and the contract. */
+  /** The season line under the race stats: what this stage did to the ranking and the points. */
   private careerSeasonHtml(update: SeasonUpdate): string {
     const state = this.career.state;
     const active = state?.active;
@@ -3459,7 +3460,7 @@ export class App {
       const day = raceDays(race, state.year)[0];
       next = `Next race: ${race.name}${day ? `, ${formatDate(day.month, day.day)}` : ''}`;
     }
-    return seasonUpdateHtml(update, this.career.team()?.division ?? 'continental', next);
+    return seasonUpdateHtml(update, next);
   }
 
   /** Keep the player's row on screen in each results list. */
@@ -3579,6 +3580,34 @@ export class App {
     });
   }
 
+  /** Draw a Career page again after a tick or a choice on it, where it was scrolled to and with the focus kept. */
+  private renderCareer(): void {
+    const top = this.panel.scrollTop;
+    const at = document.activeElement?.closest<HTMLElement>('[data-career]');
+    const keys = at && this.panel.contains(at) ? Object.entries(at.dataset) : [];
+    this.render();
+    this.panel.scrollTop = top;
+    if (!keys.length) return;
+    const same = [...this.panel.querySelectorAll<HTMLElement>('[data-career]')].find((el) => keys.every(([key, value]) => el.dataset[key] === value));
+    (same instanceof HTMLTableRowElement ? same.querySelector<HTMLElement>('button') : same)?.focus({ preventScroll: true });
+  }
+
+  /**
+   * Opens a race in the calendar's list, or closes the open one. From its row it opens where it is. From the
+   * year above (`year`), the Season page (`hub`) or the button under its stages (`end`) the list moves to it.
+   */
+  private openCareerRace(id: string, from: string | undefined): void {
+    const race = raceById(id);
+    if (!race) return;
+    const close = this.career.browseRace === id && from !== 'year' && from !== 'hub';
+    this.career.browseRace = close ? null : id;
+    this.career.proRide = !!this.career.state?.entered.includes(id);
+    this.career.tab = 'calendar';
+    if (from === 'year' || from === 'hub') this.career.calendarMonth = race.month;
+    this.renderCareer();
+    if (from) this.panel.querySelector(`.cw-race[data-race="${id}"]`)?.scrollIntoView({ block: from === 'end' ? 'center' : 'start' });
+  }
+
   private bindCareer(): void {
     if (!careerRoadsReady()) {
       void ensureCareerRoads()
@@ -3590,22 +3619,6 @@ export class App {
     }
     requestAnimationFrame(() => this.paintCareerStages());
     const read = (key: string) => Number(this.panel.querySelector<HTMLInputElement>(`[data-career="${key}"]`)?.value);
-    const riderSearch = this.panel.querySelector<HTMLInputElement>('[data-career="rider-search"]');
-    riderSearch?.addEventListener('input', () => {
-      const query = riderSearch.value.trim().toLocaleLowerCase('en-US');
-      this.panel.querySelectorAll<HTMLElement>('[data-rider]').forEach((row) => {
-        row.hidden = query.length > 0 && !(row.dataset.rider ?? '').includes(query);
-      });
-    });
-    // A Ride tick sits in the race summary. Keep that click on the checkbox.
-    this.panel.querySelectorAll('summary label.check').forEach((label) => {
-      label.addEventListener('click', (event) => event.stopPropagation());
-    });
-    this.panel.querySelectorAll('details.race-detail').forEach((fold) => {
-      fold.addEventListener('toggle', () => {
-        if ((fold as HTMLDetailsElement).open) requestAnimationFrame(() => this.paintCareerStages());
-      });
-    });
     this.panel.querySelectorAll<HTMLInputElement>('[data-career^="draft-"], [data-career^="diff-"]').forEach((input) => {
       input.addEventListener('input', () => {
         const label = this.panel.querySelector(`[data-for="${input.dataset.career}"]`);
@@ -3647,25 +3660,18 @@ export class App {
     this.panel.addEventListener('pointerleave', hideTip);
     this.panel.addEventListener('change', (event) => {
       const target = event.target;
+      if (target instanceof HTMLSelectElement && target.dataset.career === 'nation') this.career.draftNation = target.value;
       if (!(target instanceof HTMLInputElement)) return;
       if (target.dataset.career === 'enter' && target.dataset.race) {
         const note = this.career.setEnter(target.dataset.race, target.checked);
         if (note) toast(note, 'info', 4600);
-        const chosen = new Set(this.career.state?.entered ?? []);
-        this.panel.querySelectorAll<HTMLInputElement>('[data-career="enter"]').forEach((box) => {
-          if (box.dataset.race) box.checked = chosen.has(box.dataset.race);
-        });
-        // Ticked, unticked and next on the month grid, without re-rendering (which would close the open race).
-        this.panel.querySelectorAll<HTMLElement>('.race-chip[data-race]').forEach((chip) => {
-          const name = calendarChipClass(chip.dataset.race!, this.career);
-          if (name) chip.className = name;
-        });
+        if (this.career.browseRace === target.dataset.race) this.career.proRide = target.checked;
+        this.renderCareer();
       }
-      if (target.dataset.career === 'cal-mine') {
-        this.career.calendarMine = target.checked;
-        this.render();
+      if (target.dataset.career === 'pro-ride') {
+        this.career.proRide = target.dataset.ride === '1';
+        this.renderCareer();
       }
-      if (target.dataset.career === 'nation') this.career.draftNation = target.value;
       if (target.dataset.career === 'tactic' && target.dataset.tactic) {
         this.career.setTactic(target.dataset.tactic as 'sprint' | 'climb' | 'control');
       }
@@ -3682,25 +3688,43 @@ export class App {
     });
     this.panel.addEventListener('click', (event) => {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-career]');
-      if (!button || button instanceof HTMLInputElement) return;
+      if (!button || button instanceof HTMLInputElement || button instanceof HTMLSelectElement) return;
       const act = button.dataset.career;
       if (act === 'tab' && button.dataset.tab) {
-        if (button.dataset.tab === 'riders') this.career.browseTeam = null;
+        this.career.browseTeam = null;
+        this.career.transferTeam = null;
+        this.career.browseRace = null;
         this.career.tab = button.dataset.tab as typeof this.career.tab;
         this.render();
       } else if (act === 'browse') {
         this.career.browseTeam = button.dataset.team || null;
         this.render();
-      } else if (act === 'sort' && button.dataset.key) {
-        const key = button.dataset.key;
-        if (this.career.riderSort.key === key) this.career.riderSort.dir = this.career.riderSort.dir === 1 ? -1 : 1;
-        else this.career.riderSort = { key, dir: key === 'name' || key === 'country' || key === 'team' || key === 'division' ? 1 : -1 };
-        this.render();
+      } else if (act === 'sort' && button.dataset.key != null) {
+        this.career.riderSort = button.dataset.key;
+        this.renderCareer();
       } else if (act === 'draft-team' && button.dataset.team) {
         this.career.draftTeam = button.dataset.team;
+        this.renderCareer();
+      } else if (act === 'transfer-team' && button.dataset.team) {
+        this.career.transferTeam = button.dataset.team;
+        this.renderCareer();
+      } else if (act === 'race' && button.dataset.race) {
+        this.openCareerRace(button.dataset.race, button.dataset.from);
+      } else if (act === 'ride-pro' && this.career.browseRace) {
+        const id = this.career.browseRace;
+        const note = this.career.setEnter(id, true);
+        if (note) toast(note, 'info', 4600);
+        // It is next on your calendar: straight to its brief. Otherwise it waits there.
+        if (button.dataset.now) {
+          this.career.openBrief();
+          this.render();
+        } else this.renderCareer();
+      } else if (act === 'leave-pro' && this.career.browseRace) {
+        this.career.setEnter(this.career.browseRace, false);
+        if (button.dataset.now) this.career.leaveToSquad(this.career.browseRace);
         this.render();
       } else if (act === 'create') {
-        this.career.create(this.career.draftTeam, this.career.draftNation, read('draft-flat') || 3.4, read('draft-hill') || 3.8, read('draft-mountain') || 4.3);
+        this.career.create(this.career.draftTeam, this.career.draftNation, read('draft-flat') || 3.4, read('draft-hill') || 3.8, read('draft-mountain') || 4.3, newSeed());
         this.render();
       } else if (act === 'brief') {
         this.career.openBrief();
@@ -3710,12 +3734,9 @@ export class App {
         const notes = this.career.simulateAhead();
         toast(notes.length ? notes.slice(0, 3).join(' · ') : 'Nothing to simulate.', 'info', 5000);
         this.render();
-      } else if (act === 'rank' && (button.dataset.sheet === 'rankings' || button.dataset.sheet === 'results')) {
-        this.career.rankSheet = button.dataset.sheet;
-        this.render();
       } else if (act === 'rank-table' && button.dataset.table) {
-        this.career.rankTable = button.dataset.table as NonNullable<typeof this.career.rankTable>;
-        this.render();
+        this.career.rankTable = button.dataset.table as typeof this.career.rankTable;
+        this.renderCareer();
       } else if (act === 'skip') {
         this.career.skipNext();
         toast('Race skipped. No points.', 'info');
@@ -3730,7 +3751,8 @@ export class App {
         }
         this.startCareerStage();
       } else if (act === 'sign' && button.dataset.team) {
-        this.career.acceptOffer(button.dataset.team);
+        const name = this.career.signTeam(button.dataset.team) ? this.career.team()?.name : '';
+        if (name) toast(`You ride for ${name}.`, 'success');
         this.render();
       } else if (act === 'download') {
         const raw = localStorage.getItem('cyclebuddy-career') ?? '';
@@ -3742,8 +3764,10 @@ export class App {
         link.click();
         URL.revokeObjectURL(url);
       } else if (act === 'month') {
-        this.career.shiftCalendar(Number(button.dataset.dir) || 0);
-        this.render();
+        this.career.calendarMonth = Number(button.dataset.month) || null;
+        this.career.browseRace = null;
+        this.renderCareer();
+        if (button.dataset.from) this.panel.querySelector('.cw-turn')?.scrollIntoView({ block: 'start' });
       } else if (act === 'reset') {
         if (confirm('Delete this career and start again?')) {
           this.career.reset();

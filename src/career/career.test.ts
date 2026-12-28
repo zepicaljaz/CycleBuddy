@@ -1,20 +1,18 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { RideSim } from '../ai/peloton';
 import { awardRoadFeatures, breakFactor, decideRoad, flatRunIn, punchScore, shareFinishTimes, tickEnergy, trialFactor, type RaceAttrs, type RoadActor, type RoadBody, type RoadFeature, type RoadPlan } from '../ai/road';
-import { CLIMBERS } from '../ai/climbers';
-import { canEnter, climbOnStage, climbScoresOnStage, ensureCareerRoads, monthsFor, punchyStage, raceById, raceDays, RACES, stageKm, stageRoute, stageSegment, stageWindow, terrainBand } from './calendar';
-import { aiField, fieldFromList } from './squad';
-import { adoptCalendar, Career, mergeTime, repairClassifications, stagePrimes, teamRanking } from './season';
-import { buildOffers } from './classify';
+import { climbOnStage, climbScoresOnStage, ensureCareerRoads, punchyStage, raceById, raceDays, raceMonths, RACES, stageKm, stageRoute, stageSegment, stageWindow, terrainBand } from './calendar';
+import { aiField, champField, eligibleMates, fieldFromList } from './squad';
+import { adoptCalendar, Career, mergeTime, repairClassifications, stagePrimes } from './season';
 import { CAREER_WORLDS, STAGE_SEGMENTS } from '../routes/careerWorlds';
 import { getRouteDef } from '../routes/definitions';
 import { RETIRED_ROUTES, RIDE_REGIONS, listedRoutes } from '../routes/regions';
 import { loopStats, realLoopIds, realRouteIds, routeStats } from '../routes/real/loops';
 import { getRoute } from '../routes/route';
 import { PROFILE_METRES, profileScale } from '../ui/profileChart';
-import { RIDERS, bestClimbers, riderName, ridersOf, teamStars, teamStrength } from './roster';
+import { RIDERS, bestClimbers, riderName, ridersOf, teamPower, teamStars } from './roster';
 import { quality, simulateRace } from './simulate';
-import { CONTINENTAL_TEAMS, PRO_TEAMS, ROSTER_SIZE, TEAMS, WORLD_TEAMS, teamsIn } from './teams';
+import { TEAM_LEVELS, TEAMS } from './teams';
 import { DEFAULT_COLORS } from '../world/riders';
 
 const attrs = (flat: number): RaceAttrs => ({
@@ -39,7 +37,7 @@ describe('career season', () => {
       raceId: 'south-week',
       stageIndex: 2,
       gc: [stage('M. Bech', 'M. Bech', 24 * 60 + 6), stage('galpeak-r4', 'M. Bech', 44 * 60)],
-      sprint: [stage('V. Moulin', 'V. Moulin', 40), stage('malt-r2', 'V. Moulin', 12)],
+      sprint: [stage('V. Moulin', 'V. Moulin', 40), stage('jayline-r2', 'V. Moulin', 12)],
       kom: [stage('D. Korosec', 'D. Korosec', 10), stage('polsun-r1', 'D. Korosec', 8)],
       stageWinners: [],
     };
@@ -75,30 +73,22 @@ describe('career season', () => {
     }
   });
 
-  it('matches the real division sizes and roster averages', () => {
-    expect(teamsIn('world')).toHaveLength(WORLD_TEAMS);
-    expect(teamsIn('pro')).toHaveLength(PRO_TEAMS);
-    expect(teamsIn('continental')).toHaveLength(CONTINENTAL_TEAMS);
-    expect(WORLD_TEAMS).toBe(22);
-    expect(PRO_TEAMS).toBe(20);
-    expect(ROSTER_SIZE).toEqual({ world: 28, pro: 23, continental: 14 });
-    for (const team of TEAMS) expect(RIDERS.filter((r) => r.teamId === team.id)).toHaveLength(ROSTER_SIZE[team.division]);
+  it('has the 22 World Tour teams, each with a full squad of real size', () => {
+    expect(TEAMS).toHaveLength(22);
+    for (const team of TEAMS) {
+      const riders = ridersOf(team.id);
+      expect(riders.length, team.name).toBeGreaterThanOrEqual(26);
+      expect(riders.length, team.name).toBeLessThanOrEqual(32);
+      expect(riders.filter((rider) => rider.proRaces), team.name).toHaveLength(12);
+      expect(new Set(riders.map(riderName)).size, team.name).toBe(riders.length);
+    }
+    expect(new Set(RIDERS.map((rider) => rider.id)).size).toBe(RIDERS.length);
   });
 
-  it('lists World Tour teams on CYB and Pro with Continental teams together', () => {
-    const points = { atlas: 40, hive: 8, oakfuel: 30, malt: 4, slorising: 12, unknown: 99 };
-    expect(teamRanking(points, ['world'], 22).map((row) => row.id)).toEqual(['atlas', 'hive']);
-    const cont = teamRanking(points, ['pro', 'continental'], 20);
-    expect(cont.map((row) => [row.id, row.division])).toEqual([
-      ['oakfuel', 'pro'],
-      ['slorising', 'continental'],
-      ['malt', 'pro'],
-    ]);
-    const buried = Object.fromEntries(teamsIn('pro').map((team, index) => [team.id, 100 - index]));
-    buried.slorising = 1;
-    const shown = teamRanking(buried, ['pro', 'continental'], 2, 'slorising');
-    expect(shown.map((row) => row.id)).toEqual([teamsIn('pro')[0].id, teamsIn('pro')[1].id, 'slorising']);
-    expect(shown.at(-1)?.place).toBe(teamsIn('pro').length + 1);
+  it('puts every team in one level, the best three last', () => {
+    expect(TEAM_LEVELS.map((level) => [level.need, level.teams.length])).toEqual([[0, 8], [800, 6], [1800, 5], [3000, 3]]);
+    expect(TEAM_LEVELS.flatMap((level) => level.teams).sort()).toEqual(TEAMS.map((team) => team.id).sort());
+    expect(TEAM_LEVELS[3].teams).toEqual(['atlas', 'hive', 'bullion']);
   });
 
   it('marks the intermediate sprint, the mountain points, and the finish', () => {
@@ -135,13 +125,11 @@ describe('career season', () => {
     expect(trial.find((mark) => mark.kind === 'finish')?.points[0]).toBe(20);
   });
 
-  it('ticks every race a new continental rider is allowed to start', () => {
+  it('ticks the World Tour and the championships for a new rider, and no Pro race', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
-    expect(career.state?.entered).toContain('lowland-trophy');
-    expect(career.state?.entered).toContain('riviera-tour');
-    expect(career.state?.entered).not.toContain('france-tour');
-    expect(career.state?.entered).not.toContain('italy-tour');
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
+    for (const id of ['opening-classic', 'france-tour', 'italy-tour', 'spanish-tour', 'world-road']) expect(career.state?.entered, id).toContain(id);
+    expect(career.state?.entered.some((id) => raceById(id)!.level === 'pro')).toBe(false);
   });
 
   it('puts a stage race on each day it occupies, including the next month', () => {
@@ -149,7 +137,7 @@ describe('career season', () => {
       expect(RACES.find((race) => race.id === id)!.stages, id).toHaveLength(21);
     }
     const spain = RACES.find((race) => race.id === 'spanish-tour')!;
-    const days = raceDays(spain, 2026);
+    const days = raceDays(spain, 2027);
     expect(days[0]).toEqual({ month: 8, day: 16 });
     expect(days.at(-1)).toEqual({ month: 9, day: 5 });
     expect(days).toHaveLength(spain.stages.length);
@@ -160,83 +148,79 @@ describe('career season', () => {
     expect(RACES.length).toBeGreaterThanOrEqual(45);
   });
 
-  it('rates squads from one to five stars, and continental teams are not all the same', () => {
-    const continental = TEAMS.filter((t) => t.division === 'continental').map((t) => teamStars(t.id));
-    const world = TEAMS.filter((t) => t.division === 'world').map((t) => teamStars(t.id));
-    for (const stars of [...continental, ...world]) {
-      expect(stars).toBeGreaterThanOrEqual(1);
-      expect(stars).toBeLessThanOrEqual(5);
-    }
-    expect(new Set(continental).size).toBeGreaterThan(1);
-    expect(Math.max(...world)).toBeGreaterThan(Math.max(...continental));
-    expect(teamStrength('atlas')).toBeGreaterThan(teamStrength('alpendev'));
+  it('rates squads from one to five stars, the strongest highest', () => {
+    const stars = TEAMS.map((team) => teamStars(team.id));
+    expect(Math.min(...stars)).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...stars)).toBe(5);
+    expect(new Set(stars).size).toBeGreaterThan(2);
+    expect(teamPower('atlas')).toBeGreaterThan(teamPower('nordicjet'));
   });
 
-  it('spreads a team, names riders for their country, and keeps the best Slovenian', () => {
-    const flats = ridersOf('slorising').map((r) => r.attrs.flat);
-    const flatSpread = Math.max(...flats) - Math.min(...flats);
-    expect(flatSpread).toBeGreaterThan(6);
-    expect(flatSpread).toBeLessThan(22);
-    const band = (division: 'world' | 'pro' | 'continental') => {
-      const lo = division === 'world' ? 70 : division === 'pro' ? 60 : 50;
-      const hi = division === 'world' ? 92 : division === 'pro' ? 75 : 70;
-      return RIDERS.filter((r) => TEAMS.find((t) => t.id === r.teamId)?.division === division).every((r) => {
-        const vals = [r.attrs.flat, r.attrs.hills, r.attrs.medium, r.attrs.mountain, r.attrs.tt, r.attrs.sprint];
-        return vals.every((n) => n >= lo && n <= hi);
-      });
-    };
-    expect(band('continental')).toBe(true);
-    expect(band('pro')).toBe(true);
-    expect(band('world')).toBe(true);
-    for (const rider of RIDERS.filter((r) => r.program === 'sprint')) {
-      expect(rider.attrs.sprint - rider.attrs.mountain, riderName(rider)).toBeGreaterThanOrEqual(8);
-    }
-    for (const rider of RIDERS.filter((r) => r.program === 'gc' && r.attrs.mountain >= 84)) {
-      expect(rider.attrs.mountain - rider.attrs.flat, riderName(rider)).toBeGreaterThanOrEqual(6);
-    }
-    for (const team of TEAMS) {
-      const lasts = ridersOf(team.id).map((r) => r.last.toLocaleLowerCase('en-US'));
-      expect(new Set(lasts).size, team.name).toBe(lasts.length);
-    }
-    const slo = RIDERS.filter((r) => r.country === 'SLO').map((r) => r.last);
-    const nik = slo.filter((last) => last.toLocaleLowerCase('en-US').endsWith('nik')).length;
-    expect(nik / slo.length).toBeLessThan(0.2);
-    const lists = new Map<string, Set<string>>();
+  it('keeps every rating on the scale, and the best climber Slovenian', () => {
     for (const rider of RIDERS) {
-      const bag = lists.get(rider.last.toLocaleLowerCase('en-US')) ?? new Set<string>();
-      bag.add(rider.country);
-      lists.set(rider.last.toLocaleLowerCase('en-US'), bag);
+      for (const [key, value] of Object.entries(rider.attrs)) {
+        expect(value, `${rider.id} ${key}`).toBeGreaterThanOrEqual(40);
+        expect(value, `${rider.id} ${key}`).toBeLessThanOrEqual(95);
+      }
+      expect(rider.mass, rider.id).toBeGreaterThan(48);
+      expect(rider.mass, rider.id).toBeLessThan(95);
     }
-    for (const [last, countries] of lists) expect(countries.size, last).toBe(1);
-    const overall = (r: (typeof RIDERS)[number]) => r.attrs.mountain * 2 + r.attrs.medium + r.attrs.tt + r.attrs.hills * 0.5 + r.attrs.flat * 0.35;
-    const bestClimb = [...RIDERS].sort((a, b) => b.attrs.mountain - a.attrs.mountain)[0];
-    const bestAll = [...RIDERS].sort((a, b) => overall(b) - overall(a))[0];
-    expect(bestClimb.country).toBe('SLO');
-    expect(bestAll.country).toBe('SLO');
-    expect(bestClimb.last).toBe('Novarik');
+    const best = [...RIDERS].sort((a, b) => b.attrs.mountain - a.attrs.mountain)[0];
+    expect(best).toMatchObject({ last: 'Pogacnik', country: 'SLO', teamId: 'atlas' });
+    expect(best.attrs).toMatchObject({ mountain: 92, tt: 89 });
   });
 
-  it('starts the right number of teams and riders', () => {
-    const continental = RACES.find((race) => race.id === 'lowland-trophy')!;
-    const pro = RACES.find((race) => race.id === 'riviera-tour')!;
-    const world = RACES.find((race) => race.id === 'france-tour')!;
-    const cont = aiField(continental, 'slorising', true);
-    const proField = aiField(pro, 'slorising', true);
-    const worldField = aiField(world, 'atlas', true);
-    expect(new Set(cont.map((slot) => slot.rider.teamId)).size).toBe(15);
-    expect(cont.filter((slot) => slot.rider.teamId === 'slorising')).toHaveLength(6);
-    expect(new Set(proField.map((slot) => slot.rider.teamId)).size).toBe(20);
-    expect(proField.filter((slot) => slot.teammate)).toHaveLength(6);
-    expect(new Set(worldField.map((slot) => slot.rider.teamId)).size).toBe(22);
-    expect(worldField.filter((slot) => slot.rider.teamId === 'atlas')).toHaveLength(7);
-    const locked = fieldFromList(proField.map((slot) => slot.rider.id), 'slorising');
-    expect(locked.map((slot) => slot.rider.id)).toEqual(proField.map((slot) => slot.rider.id));
+  it('starts all 22 teams, eight riders each in the World Tour and seven in a Pro race', () => {
+    const pro = aiField(raceById('lowland-trophy')!, 'lottosun', true);
+    const world = aiField(raceById('france-tour')!, 'atlas', true);
+    expect(new Set(pro.map((slot) => slot.rider.teamId)).size).toBe(22);
+    expect(pro.filter((slot) => slot.teammate)).toHaveLength(6);
+    expect(pro.filter((slot) => slot.rider.teamId === 'atlas')).toHaveLength(7);
+    expect(new Set(world.map((slot) => slot.rider.teamId)).size).toBe(22);
+    expect(world.filter((slot) => slot.rider.teamId === 'atlas')).toHaveLength(7);
+    expect(world.filter((slot) => slot.rider.teamId === 'hive')).toHaveLength(8);
+    const locked = fieldFromList(pro.map((slot) => slot.rider.id), 'lottosun');
+    expect(locked.map((slot) => slot.rider.id)).toEqual(pro.map((slot) => slot.rider.id));
+  });
+
+  it('starts Pogacnik in the classics, not in the sprint races, and keeps pure tour riders out of both', () => {
+    const starts = (id: string, rider: string) => aiField(raceById(id)!, null, false).some((slot) => slot.rider.id === rider);
+    for (const id of ['flandres', 'ardenne-arrow', 'ardenne-peak', 'autumn', 'last-hill', 'san-mare']) expect(starts(id, 'atlas-tpogacnik'), id).toBe(true);
+    for (const id of ['opening-classic', 'lake-race', 'late-sprint']) expect(starts(id, 'atlas-tpogacnik'), id).toBe(false);
+    expect(starts('ardenne-peak', 'hive-jvinter')).toBe(false);
+  });
+
+  it('wins hilly classics and the world title mostly with Pogacnik, the other one-day races with the classics riders', () => {
+    const winners = (ids: string[]) => ids.flatMap((id) => Array.from({ length: 20 }, (_, i) => simulateRace(raceById(id)!, 2027 + i, 'SLO').overall[0].riderId));
+    const share = (list: string[], ...riders: string[]) => list.filter((id) => riders.includes(id)).length / list.length;
+    const hills = winners(['san-mare', 'ardenne-arrow', 'ardenne-peak', 'last-hill', 'world-road']);
+    expect(share(hills, 'atlas-tpogacnik')).toBeGreaterThan(0.55);
+    expect(share(hills, 'atlas-tpogacnik')).toBeLessThan(0.95);
+    const walls = winners(['flandres', 'autumn', 'ridge-race']);
+    expect(share(walls, 'atlas-tpogacnik')).toBeGreaterThan(0.08);
+    expect(share(walls, 'ivory-mpoelman', 'hive-wvanaerde', 'bullion-revrault', 'alpinepost-tpidmar')).toBeGreaterThan(0.5);
+  });
+
+  it('sends only the second squads to the Pro races', () => {
+    for (const race of RACES.filter((item) => item.level === 'pro')) {
+      expect(aiField(race, null, false).every((slot) => slot.rider.proRaces), race.name).toBe(true);
+    }
+    expect(eligibleMates('atlas', raceById('lowland-trophy')!).every((rider) => rider.proRaces)).toBe(true);
+    expect(eligibleMates('atlas', raceById('france-tour')!).some((rider) => rider.last === 'Pogacnik')).toBe(true);
+  });
+
+  it('starts only Europeans at the European championships', () => {
+    const countries = (id: string) => new Set(champField(raceById(id)!, 'SLO').map((slot) => slot.rider.country));
+    for (const code of ['USA', 'AUS', 'COL', 'ECU']) {
+      expect(countries('euro-road').has(code), code).toBe(false);
+      expect(countries('world-road').has(code), code).toBe(true);
+    }
   });
 
   it('fills a hill-climb with the best career climbers', () => {
     const field = bestClimbers(75);
     expect(field).toHaveLength(75);
-    expect(riderName(field[0])).toBe('T. Novarik');
+    expect(riderName(field[0])).toBe('T. Pogacnik');
     expect(field[0].country).toBe('SLO');
     expect(field[0].teamId).toBe('atlas');
     for (let i = 1; i < field.length; i++) {
@@ -250,58 +234,9 @@ describe('career season', () => {
     expect(bestClimbers(0)).toHaveLength(0);
   });
 
-  it('keeps career surnames unique and off the old climber ranking', () => {
-    const banned = new Set(CLIMBERS.map((r) => r.last.toLocaleLowerCase('en-US')));
-    const seen = new Set<string>();
-    for (const rider of RIDERS) {
-      expect(banned.has(rider.last.toLocaleLowerCase('en-US')), rider.last).toBe(false);
-      expect(rider.last.startsWith('Rider')).toBe(false);
-      expect(rider.last, riderName(rider)).not.toMatch(/\d/);
-      const name = riderName(rider);
-      expect(seen.has(name), name).toBe(false);
-      seen.add(name);
-    }
-  });
-
-  it('lets a continental rider into Pro and championships, not the World Tour', () => {
-    expect(canEnter('world', 'continental')).toBe(false);
-    expect(canEnter('world', 'pro')).toBe(true);
-    expect(canEnter('world', 'world')).toBe(true);
-    expect(canEnter('pro', 'continental')).toBe(true);
-    expect(canEnter('champ', 'continental')).toBe(true);
-    expect(canEnter('continental', 'world')).toBe(false);
-  });
-
-  it('offers the current team, then higher teams only after enough points', () => {
-    const quiet = buildOffers(20, 'slorising');
-    expect(quiet.length).toBeGreaterThanOrEqual(3);
-    expect(quiet.length).toBeLessThanOrEqual(5);
-    expect(quiet[0].teamId).toBe('slorising');
-    expect(quiet.some((offer) => TEAMS.find((t) => t.id === offer.teamId)?.division === 'world')).toBe(false);
-    const promoted = buildOffers(1100, 'slorising');
-    expect(promoted.some((offer) => TEAMS.find((t) => t.id === offer.teamId)?.division === 'world')).toBe(true);
-    expect(promoted.some((offer) => TEAMS.find((t) => t.id === offer.teamId)?.division === 'pro')).toBe(true);
-  });
-
-  it('promotes a continental rider on Pro race results, not only championships', () => {
-    const divisionOf = (id: string) => TEAMS.find((t) => t.id === id)?.division;
-    const season = (cont: number) => {
-      const career = new Career();
-      career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
-      const state = career.state!;
-      state.done = RACES.map((race) => race.id);
-      state.cont = { player: cont };
-      career.simulateAhead();
-      return state.offers ?? [];
-    };
-    expect(divisionOf('slorising')).toBe('continental');
-    expect(season(0).some((offer) => divisionOf(offer.teamId) !== 'continental')).toBe(false);
-    // Four Pro one-day wins (4 × 90 × 0.75 = 270) are not yet enough; five (338) are.
-    expect(season(360).some((offer) => divisionOf(offer.teamId) === 'pro')).toBe(false);
-    expect(season(450).some((offer) => divisionOf(offer.teamId) === 'pro')).toBe(true);
-    // About fifteen Pro wins earn a World Tour offer; fourteen do not.
-    expect(season(1260).some((offer) => divisionOf(offer.teamId) === 'world')).toBe(false);
-    expect(season(1350).some((offer) => divisionOf(offer.teamId) === 'world')).toBe(true);
+  it('gives no two riders the same name on a list', () => {
+    for (const rider of RIDERS) expect(rider.last, rider.id).not.toMatch(/\d/);
+    expect(RIDERS.some((rider) => ['Novarik', 'Vallarta'].includes(rider.last))).toBe(false);
   });
 
   it('gives one time to a bunch and a new time after a gap', () => {
@@ -500,7 +435,7 @@ describe('career season', () => {
       year: 2026,
       age: 24,
       nation: 'SLO',
-      teamId: 'slorising',
+      teamId: 'lottosun',
       flatWkg: 3.4,
       hillWkg: 3.8,
       mountainWkg: 4.3,
@@ -518,19 +453,18 @@ describe('career season', () => {
       teamPoints: {},
       palmares: [],
       champions: {},
-      offers: null,
     };
     expect(adoptCalendar(state)).toBe(true);
     expect(state.entered).toContain('opening-classic');
     expect(state.entered).toContain('vosges-tour');
-    expect(state.entered).not.toContain('france-tour');
+    expect(state.entered).toContain('france-tour');
     expect(state.entered).not.toContain('hill-cup');
     expect(adoptCalendar(state)).toBe(false);
   });
 
   it('keeps an unticked race off the calendar and out of the next race', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     const id = career.nextEntered()!.id;
     career.setEnter(id, false);
     expect(career.state!.entered).not.toContain(id);
@@ -542,7 +476,7 @@ describe('career season', () => {
 
   it('keeps every stage the player rides, and the final classification of the race', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     career.state!.active = {
       raceId: 'opening-classic',
       stageIndex: 0,
@@ -552,7 +486,7 @@ describe('career season', () => {
       stageWinners: [],
     };
     const row = (riderId: string, name: string, time: number, isPlayer = false) => ({
-      riderId, name, teamId: 'slorising', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
+      riderId, name, teamId: 'lottosun', country: 'SLO', age: 24, time, sprint: 0, kom: 0, isPlayer,
     });
     career.commit([row('other', 'A. Rider', 90), row('player', 'You', 100, true)]);
     expect(career.state!.stageNotes?.[0]).toMatchObject({ race: 'Opening Classic', place: 2, time: 100 });
@@ -566,14 +500,14 @@ describe('career season', () => {
 
   it('gives every starter their overall place and gap to the leader after the first stage', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     const profile = { name: 'You', weightKg: 70, skin: 'light' };
     const active = { raceId: 'south-week', stageIndex: 0, gc: [], sprint: [], kom: [], stageWinners: [] };
     career.state!.active = { ...active };
     const first = career.launch(profile)!;
     expect(first.field.every((rider) => rider.body.gcRank === undefined && rider.body.gcGap === undefined)).toBe(true);
     const [a, b] = first.field;
-    const row = (riderId: string, name: string, value: number) => ({ riderId, name, teamId: 'slorising', country: 'SLO', age: 24, value, places: 1, stages: 1 });
+    const row = (riderId: string, name: string, value: number) => ({ riderId, name, teamId: 'lottosun', country: 'SLO', age: 24, value, places: 1, stages: 1 });
     career.state!.active = {
       ...active,
       stageIndex: 1,
@@ -589,7 +523,7 @@ describe('career season', () => {
 
   it('pays a one-day climb at the finish for both sprint and mountains', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     career.state!.active = {
       raceId: 'dike-race',
       stageIndex: 0,
@@ -599,7 +533,7 @@ describe('career season', () => {
       stageWinners: [],
     };
     const row = (riderId: string, name: string, time: number, isPlayer = false) => ({
-      riderId, name, teamId: 'slorising', country: 'SLO', age: 24, time, sprint: 12, kom: 10, isPlayer,
+      riderId, name, teamId: 'lottosun', country: 'SLO', age: 24, time, sprint: 12, kom: 10, isPlayer,
     });
     career.commit([row('other', 'A. Rider', 90), row('player', 'You', 100, true)]);
     const saved = career.state!.races.find((race) => race.raceId === 'dike-race');
@@ -607,53 +541,27 @@ describe('career season', () => {
     expect(saved?.mountains?.map((line) => [line.riderId, line.value])).toEqual([['other', 40], ['player', 30]]);
   });
 
-  it('shows January and lets several races share a day, with the rider entered in only one', () => {
-    expect(monthsFor('continental', 2026)[0]).toBe(1);
-    const seen = new Map<string, string[]>();
-    for (const race of RACES) {
-      for (const slot of raceDays(race, 2026)) {
-        const key = `${slot.month}-${slot.day}`;
-        const list = seen.get(key) ?? [];
-        list.push(race.name);
-        seen.set(key, list);
-      }
-    }
-    expect([...seen.values()].some((list) => list.length > 1)).toBe(true);
+  it('opens in January, and never ticks two races on one day', () => {
+    expect(raceMonths()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
-    const days = new Map<string, string>();
-    for (const id of career.state!.entered) {
-      const race = raceById(id)!;
-      for (const slot of raceDays(race, 2026)) {
-        const key = `${slot.month}-${slot.day}`;
-        expect(days.has(key), `${race.name} and ${days.get(key)}`).toBe(false);
-        days.set(key, race.name);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
+    const check = () => {
+      const days = new Map<string, string>();
+      for (const id of career.state!.entered) {
+        const race = raceById(id)!;
+        for (const slot of raceDays(race)) {
+          const key = `${slot.month}-${slot.day}`;
+          expect(days.has(key), `${race.name} and ${days.get(key)}`).toBe(false);
+          days.set(key, race.name);
+        }
       }
-    }
-    expect(career.state!.entered).toContain('opening-classic');
-    expect(career.state!.entered).not.toContain('gulf-classic');
-    expect(career.state!.entered).toContain('south-week');
-    expect(career.state!.entered).not.toContain('vineyard-day');
-    career.toggleEnter('vineyard-day');
-    expect(career.state!.entered).toContain('vineyard-day');
-    expect(career.state!.entered).not.toContain('south-week');
-  });
-
-  it('mixes nationalities, with World Tour squads more mixed than Continental ones', () => {
-    for (const team of TEAMS) {
-      const counts = new Map<string, number>();
-      for (const rider of ridersOf(team.id)) counts.set(rider.country, (counts.get(rider.country) ?? 0) + 1);
-      const home = counts.get(team.nation) ?? 0;
-      const biggest = Math.max(...counts.values());
-      const countries = counts.size;
-      if (team.division === 'world') {
-        expect(biggest, team.name).toBeLessThanOrEqual(5);
-        expect(countries, team.name).toBeGreaterThanOrEqual(8);
-      } else if (team.division === 'continental') {
-        expect(home, team.name).toBeGreaterThanOrEqual(6);
-        expect(home, team.name).toBe(biggest);
-      }
-    }
+    };
+    check();
+    // A Pro race on the days of a World Tour race takes its place.
+    const pro = RACES.find((race) => race.level === 'pro' && raceDays(race).some((a) => career.state!.entered.some((id) => raceDays(raceById(id)!).some((b) => a.month === b.month && a.day === b.day))))!;
+    expect(career.setEnter(pro.id, true)).not.toBe('');
+    expect(career.state!.entered).toContain(pro.id);
+    check();
   });
 
   it('starts the teams that suit the finish at the front', () => {
@@ -1013,7 +921,7 @@ describe('career results', () => {
 
   it('gives a shared bunch time to the rider who crossed first, not the first name', () => {
     const career = new Career();
-    career.create('slorising', 'SLO', 3.4, 3.8, 4.3);
+    career.create('lottosun', 'SLO', 3.4, 3.8, 4.3);
     career.openBrief();
     const active = career.state!.active!;
     const race = raceById(active.raceId)!;

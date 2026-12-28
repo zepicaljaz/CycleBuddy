@@ -254,15 +254,15 @@ function career(): string {
       <div class="site-wrap">
         <p class="eyebrow reveal">Career mode</p>
         <h2 class="reveal">Your single-player pro career</h2>
-        <p class="section-lead reveal">Just you against an AI peloton: no other players needed. Start with a Continental team and race a full season of one-day races and stage races, February to October. Win points, wear the leader’s jersey, and earn an offer from a bigger team.</p>
+        <p class="section-lead reveal">Just you against an AI peloton: no other players needed. Lead a World Tour team through a full season of one-day races and stage races, January to October. Win points, wear the leader’s jersey, and open the way to stronger teams.</p>
         <div class="season-strip reveal" id="season-strip" aria-label="The season, races per month"></div>
-        <ul class="season-key reveal" aria-label="Race levels"><li><i class="lvl-continental"></i>Continental</li><li><i class="lvl-pro"></i>Pro</li><li><i class="lvl-world"></i>Top tier</li><li><i class="lvl-champ"></i>Championships</li></ul>
-        <p class="season-note reveal">The first ${FREE_CAREER_MONTHS === 2 ? 'two months' : `${FREE_CAREER_MONTHS} months`} of every season are in the free plan.</p>
+        <ul class="season-key reveal" aria-label="Race levels"><li><i class="lvl-world"></i>World Tour</li><li><i class="lvl-pro"></i>Pro</li><li><i class="lvl-champ"></i>Championships</li></ul>
+        <p class="season-note reveal">The first three months of every season are in the free plan.</p>
         <ol class="career-steps">
-          <li class="reveal from-left" style="--i:0"><span>01</span><div><b>Pick a team</b><p>Three divisions, each team with its own riders and strengths.</p></div></li>
+          <li class="reveal from-left" style="--i:0"><span>01</span><div><b>Pick a team</b><p>22 World Tour teams, each with its own riders and strengths.</p></div></li>
           <li class="reveal from-left" style="--i:1"><span>02</span><div><b>Choose your races</b><p>Classics, hilly days, sprints and week-long tours, with points, mountains and young rider jerseys.</p></div></li>
           <li class="reveal from-left" style="--i:2"><span>03</span><div><b>Race them</b><p>The bunch stays together until the climbs, then the strongest go. Your teammates pull when you tell them.</p></div></li>
-          <li class="reveal from-left" style="--i:3"><span>04</span><div><b>Beat the best riders</b><p>Results bring offers from bigger teams. Move up to the top tier and race the strongest riders there are.</p></div></li>
+          <li class="reveal from-left" style="--i:3"><span>04</span><div><b>Beat the best riders</b><p>Your points open stronger teams. Sign with them in August or after the season, up to the best three in the world.</p></div></li>
         </ol>
         <p class="career-more reveal"><a class="btn primary" href="/career">How Career works</a></p>
       </div>
@@ -391,7 +391,7 @@ function pricing(): string {
 function faq(): string {
   const items: [string, string][] = [
     ['What is CycleBuddy?', 'An indoor cycling game that runs in your browser. Connect your smart trainer and ride real climbs, real routes and landscape loops, race AI riders up a hill, follow a training plan, or race a season as a team leader.'],
-    ['Is it free?', `Yes, the free plan stays free: Vršič, Alpe d’Huez, the Green Hills loops, the first two months of a Career season, the FTP test and single workouts. Premium unlocks everything for ${money(PRICE.launchMonthly)} a month or ${money(PRICE.launchYearly)} a year at launch.`],
+    ['Is it free?', `Yes, the free plan stays free: Vršič, Alpe d’Huez, the Green Hills loops, the first three months of a Career season, the FTP test and single workouts. Premium unlocks everything for ${money(PRICE.launchMonthly)} a month or ${money(PRICE.launchYearly)} a year at launch.`],
     ['Are the climbs really the real roads?', 'Yes. The road follows the real road line from OpenStreetMap, and each kilometre’s gradient comes from the climb’s published profile. The sources are named for every climb. The world around the road is low-poly, so it runs on an ordinary laptop.'],
     ['What do I need?', 'A smart trainer, and Chrome or Edge on a Mac or Windows computer with Bluetooth. There is nothing to install.'],
     ['Which trainers work?', 'Trainers that speak Bluetooth FTMS, which most smart trainers from the last few years do, including Wahoo, Elite, Saris, Garmin and Tacx. Older Tacx trainers that use FE-C over Bluetooth connect too. A trainer that only speaks ANT+ will not appear.'],

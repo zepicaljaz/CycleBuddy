@@ -1,0 +1,668 @@
+# Our riders for the real 2027 rosters, one line each:
+#   real rider | our first name | our last name | type | ratings set by hand
+# Types: G overall, C climber, S sprinter, K cobbles and classics, P puncheur, T time trial,
+#        M mountain helper, R flat helper, L lead-out helper.
+# P88 sets the level of the best rating; mo me hi fl tt sp en st re set one rating.
+# Everything else is worked out by build-roster.mjs.
+[atlas]
+Tadej Pogačar|Tomaz|Pogacnik|G|P92 me91 hi92 tt89 fl82 sp81 en91 st90 re89
+Isaac del Toro|Ivan|del Tarok|G|P87 me87 hi85 tt80 fl75 sp77 en85 st84 re83
+João Almeida|Jorge|Almera|G|P86 tt83 en86
+Adam Yates|Alfie|Yarrow|C|P84 hi79
+Jay Vine|Jake|Vyner|C|P83 tt82
+Brandon McNulty|Bradley|McNairn|G|P82 tt85 hi81 fl78
+Tim Wellens|Thijs|Wellink|P|P81 hi82 fl79
+Jhonatan Narváez|Jairo|Naranes|P|P83 hi85 sp79 fl78
+Marc Soler|Marti|Solana|C|P80
+Pablo Torres|Pau|Torrens|C|P79
+Jan Christen|Jonas|Christl|P|P81 hi82 mo79
+António Morgado|Andre|Morgana|K|P81 hi83 sp78
+Florian Vermeersch|Floris|Vermaas|K|P83 fl84 hi80
+Nils Politt|Niklas|Pollitz|R|P79 fl83 tt76
+Benoît Cosnefroy|Bastien|Cosneval|P|P81 hi82 sp76
+Filippo Baroncini|Fabio|Baronetti|K|P79
+Mikkel Bjerg|Morten|Bjerke|T|P81 fl79
+Felix Großschartner|Fabian|Grossauer|M|P77
+Domen Novak|David|Novinc|M|P76
+Kevin Vermaerke|Kyle|Vermeire|M|P77 hi77
+Marco Frigo|Mattia|Frigerio|C|P78
+Abel Balderstone|Aleix|Balderas|C|P79 tt76
+Pierre Gautherat|Pascal|Gauthron|K|P78 sp78
+Davide Stella|Diego|Stellari|S|P79
+Luca Giaimi|Lorenzo|Giaimo|T|P75
+Julius Johansen|Jeppe|Johansson|T|P76 fl77
+Vegard Stake Laengen|Vidar|Langset|R|P73
+Ivo Oliveira|Igor|Olivares|R|P76 tt77
+Rui Oliveira|Raul|Olivares|L|P75 sp76
+Adrià Pericas|Arnau|Perica|C|P77
+[ivory]
+Mathieu van der Poel|Mathis|Poelman|K|P90 hi91 sp86 fl88 me81 mo72 tt78 en86 st84 re86
+Jasper Philipsen|Jens|Delaere|S|P90 fl84 hi78 en80
+Tibor Del Grosso|Timo|Delgrande|K|P80 sp76
+Iván García Cortina|Ignacio|Corterra|K|P78 sp78
+Madis Mihkels|Mart|Mihkelson|S|P80 hi76
+Casper van Uden|Coen|van Oudern|S|P82
+Gerben Thijssen|Gijs|Thyssens|S|P79
+Emiel Verstrynge|Elias|Verstraaten|P|P78 mo76
+Gal Glivar|Gregor|Glinar|P|P77
+Edward Planckaert|Evert|Plankaers|L|P76 hi75
+Jonas Rickaert|Jelle|Rickard|L|P77 fl78
+Oscar Riesebeek|Otto|Rieserbeek|R|P75 hi75
+Silvan Dillier|Simon|Dillmann|R|P76 fl79
+Michael Gogl|Matthias|Goglmann|R|P75
+Hugo Houle|Henri|Houlette|R|P74
+Lindsay De Vylder|Lander|De Vylde|R|P75
+Lennert Belmans|Lars|Bellemans|T|P74
+Maurice Ballerstedt|Max|Ballersen|R|P73
+Francesco Busatto|Fabrizio|Busetto|K|P77 hi78
+Ramses Debruyne|Robin|Debruyker|P|P75
+Aaron Dockx|Arno|Dockers|C|P74
+Jonas Geens|Jef|Geenen|R|P72
+Tim Marsman|Tom|Maasman|T|P74
+Morten Aalling Nørtoft|Mikael|Nortved|R|P73
+Jensen Plowright|Jamie|Plowden|S|P76
+Noah Ramsay|Nathan|Ramsden|R|P71
+Senna Remijn|Sem|Remmijn|K|P74
+Sente Sentjens|Stef|Sentels|S|P76
+Henri Uhlig|Hannes|Uhlmann|R|P74 sp74
+Vincent Van Hemelen|Victor|Van Heemel|P|P75
+[marine]
+Paul Seixas|Pierre|Seigner|G|P88 me88 hi85 tt83 en85 st84 re83
+Olav Kooij|Otis|Kooiman|S|P87 fl80
+Tobias Lund Andresen|Thomas|Lundsen|S|P83 hi78
+Matthew Riccitello|Mason|Riccardello|C|P83
+Ben O'Connor|Blake|O'Connell|C|P83 tt77
+Pavel Sivakov|Piotr|Sivakin|M|P81 mo82
+Laurens De Plus|Lieven|De Plae|M|P80 mo81
+Tiesj Benoot|Thibo|Benoit|K|P81 hi82 me80 mo77
+Nicolas Prodhomme|Nathan|Prodhon|C|P81
+Aurélien Paret-Peintre|Adrien|Paret-Pontier|P|P80 mo78
+Léo Bisiaux|Louis|Bisset|C|P78
+Paul Lapeira|Pacome|Lapeyre|P|P79 sp76
+Stefan Bissegger|Silvan|Bissiger|T|P82 fl80
+Daan Hoole|Dirk|Hoolman|T|P79 fl80
+Robbe Ghys|Ruben|Ghyselen|L|P79 sp79 fl79
+Cees Bol|Cor|Bolman|L|P77 sp78
+Oliver Naesen|Olivier|Naessens|R|P76 fl79
+Nils Eekhoff|Noud|Eekhout|L|P77 fl78
+Aubin Sparfel|Alban|Sparval|P|P76
+Noa Isidore|Nolan|Isidoro|P|P76
+Antoine L'Hote|Anthony|L'Hoste|P|P75
+Jordan Labrosse|Jules|Labrousse|M|P75
+Callum Scotson|Connor|Scottson|M|P76 tt76
+Johannes Staune-Mittet|Jakob|Staune-Midtun|M|P77
+Rasmus Søjberg Pedersen|Rune|Sojborg|R|P74
+Sander De Pestel|Stijn|De Pesteel|R|P74
+Oscar Chamberlain|Oliver|Chamberley|T|P74
+Tord Gudmestad|Truls|Gudmestrand|S|P79
+Kasper Haugland|Kristian|Haugstad|C|P74
+[jayline]
+Michael Matthews|Mitchell|Mathers|K|P83 sp84 hi84
+Pascal Ackermann|Patrick|Ackerholt|S|P81
+Sam Welsford|Seth|Wellsford|S|P81
+Luke Plapp|Liam|Plappert|T|P82 mo77 me77
+Andrea Vendrame|Alberto|Vendramin|P|P79 sp76
+Davide De Pretto|Dario|De Prato|K|P78 hi79
+Alessandro Covi|Andrea|Covini|K|P77
+Felix Engelhardt|Finn|Engelmann|P|P78
+Paul Double|Peter|Doubler|C|P78
+Alessandro Fancellu|Antonio|Fancello|C|P76
+Mikkel Frølich Honoré|Mads|Honorup|P|P77
+Alan Hatherly|Aidan|Hatherley|C|P78
+Ugo Fabries|Ulysse|Fabrier|C|P75
+Anders Foldager|Aksel|Foldgaard|K|P77 sp76
+Dries De Bondt|Dieter|De Bont|R|P76 fl78
+Luke Durbridge|Lachlan|Durbrook|T|P77 fl79
+Amaury Capiot|Axel|Capiaux|L|P75 sp76
+Patrick Gamper|Philipp|Gampers|R|P75
+Christopher Juul-Jensen|Carl|Juul-Larsen|R|P74
+Kelland O'Brien|Kieran|O'Brennan|T|P76
+Robert Donaldson|Ross|Donalds|S|P75
+Dries De Pooter|Daan|De Poorter|S|P72
+Finlay Pickering|Freddie|Pickersgill|C|P75
+Filippo Conca|Federico|Concari|P|P76
+Hamish McKenzie|Harvey|McKendrick|T|P75
+Oliver Bleddyn|Owen|Bleddan|R|P73
+Wil Holmes|Wes|Holman|S|P74
+Adam Rafferty|Aaron|Raffery|C|P75
+Jed Smithson|Jude|Smithers|R|P72
+Ben Wiggins|Bobby|Higgens|T|P75
+[bullion]
+Remco Evenepoel|Remi|Evrault|G|P87 mo85 me87 hi88 tt90 fl84 sp78 en88 st86 re85
+Florian Lipowitz|Fabian|Lipov|G|P87 tt83 en86
+Jai Hindley|Jack|Hindon|C|P84 tt77
+Giulio Pellizzari|Gabriele|Pellizer|C|P85
+Daniel Martínez|Dario|Martinero|G|P82 hi81
+Aleksandr Vlasov|Andrei|Vlasek|G|P82
+Maxim Van Gils|Mathijs|Van Gelis|P|P83 hi84 mo79
+Lorenzo Finn|Luca|Finnetti|G|P82 tt79
+Laurence Pithie|Lewis|Pitherie|K|P80 sp80
+Danny van Poppel|Dennis|van Poppen|L|P81 sp83 fl81
+Georg Steinhauser|Gerhard|Steinhofer|C|P80
+Finn Fisher-Black|Flynn|Fisher-Blake|P|P80 hi80
+Tim van Dijke|Thijmen|van Dyken|K|P80
+Mick van Dijke|Maarten|van Dyken|R|P79 tt78 fl79
+Gianni Vermeersch|Gilles|Vermeulen|K|P80 fl80
+Giovanni Aleotti|Giacomo|Alessotti|M|P79
+Jan Tratnik|Jure|Tratnjek|R|P79 tt79 hi78
+Mattia Cattaneo|Massimo|Catani|T|P79 mo77 me78
+Gianni Moscon|Giulio|Moschin|R|P77 hi76
+Arne Marit|Axel|Marien|S|P79
+Adrien Boichis|Alexis|Boichot|C|P77
+Luke Tuckwell|Leon|Tuckfield|C|P78
+Callum Thornley|Cameron|Thornby|T|P77
+Haimar Etxeberria|Hodei|Etxeberri|P|P77 sp76
+Davide Donati|Damiano|Donatello|K|P78 sp77
+Alessio Magagnotti|Andrea|Magagnin|S|P76
+Sebastian Putz|Stefan|Putzer|P|P75
+Frederik Wandahl|Frede|Wandal|M|P75
+Jarrad Drizners|Jesse|Drizner|R|P74
+Ben Zwiehoff|Bernd|Zwiehaus|M|P75
+[crimson]
+Jonathan Milan|Jacopo|Milani|S|P90 fl85 tt78
+Mads Pedersen|Magnus|Pedrup|K|P88 sp87 fl87 hi86 tt80 en84
+Juan Ayuso|Jaime|Ayala|G|P86 tt84 hi82
+Mattias Skjelmose|Markus|Skjelborg|G|P85 hi85 tt81
+Felix Gall|Franz|Galler|C|P86 en85
+Filippo Ganna|Federico|Gannotto|T|P90 fl86 sp77 hi76
+Derek Gee-West|Dylan|Gee-Weston|G|P84 tt82 fl78
+Thibau Nys|Tibo|Nyssen|P|P82 hi85 sp80
+Jordan Jegat|Julien|Jegou|C|P81
+Jordi Meeus|Joren|Meeusen|S|P83
+Quinn Simmons|Quentin|Simmonsen|K|P82 hi83 fl81
+Mathias Vacek|Matej|Vachek|T|P81 fl81 hi80 sp78
+Albert Withen Philipsen|August|Withen-Holm|P|P81 hi82
+Lennard Kämna|Lukas|Kammer|C|P80
+Igor Arrieta|Iker|Arribas|C|P80
+Georg Zimmermann|Gregor|Zimmerer|P|P80
+Matteo Sobrero|Michele|Sobrino|T|P80 me77
+Søren Kragh Andersen|Simon|Kragh-Holm|R|P79 fl80 hi78
+Jakob Söderqvist|Joel|Soderlund|T|P81 fl80
+Gregor Mühlberger|Georg|Muhlbacher|M|P79
+Toms Skujiņš|Tomas|Skujins|R|P79 hi79 fl79
+Patrick Konrad|Paul|Konradi|M|P76
+Carlos Verona|Cesar|Veronas|M|P77
+Simone Consonni|Stefano|Consolini|L|P78 sp79
+Edward Theuns|Emiel|Theunis|L|P76 sp77
+Julien Bernard|Jerome|Bernat|M|P75
+Amanuel Ghebreigzabhier|Aman|Ghebreab|M|P75
+Mathias Norsgaard|Mikkel|Norsgard|R|P75 tt76
+Otto Vergaerde|Oscar|Vergauwen|R|P74
+Héctor Álvarez|Hugo|Alvares|S|P77 hi76
+[iberiasun]
+Biniam Girmay|Bereket|Girmaye|S|P86 hi83 fl80
+Richard Carapaz|Rodrigo|Carvajo|G|P85 en86
+Primož Roglič|Peter|Rogov|G|P84 tt83 hi81
+Santiago Buitrago|Sebastian|Buitrera|C|P83 hi82
+Lennert Van Eetvelt|Lars|Van Eetvelde|C|P82 hi82
+Corbin Strong|Cooper|Stronge|K|P82 sp81 hi82
+Ethan Vernon|Elliot|Vernham|S|P82
+Jake Stewart|Jamie|Stuart|S|P80
+Alessandro Pinarello|Angelo|Pinardi|P|P79 mo78
+Stephen Williams|Scott|Willmans|P|P79 hi79
+Matis Louvel|Mathieu|Louvet|R|P76 hi76
+Nick Schultz|Nathan|Schulz|P|P77
+Kasper Asgreen|Kaj|Askgreen|R|P80 fl81 tt79
+Artem Shmidt|Anton|Shmidov|T|P79
+Lewis Askey|Leo|Askew|K|P78 sp76
+Cedric Beullens|Cyriel|Beulens|R|P74
+Dion Smith|Dean|Smythe|R|P74
+Hugo Hofstetter|Hector|Hofstatter|S|P75
+Krists Neilands|Karlis|Neilans|P|P76
+George Bennett|Graham|Bennet|M|P76
+Ryan Mullen|Rory|Mullan|R|P75 tt76
+Pau Martí|Pol|Martin-Roca|P|P76
+Pier-André Côté|Philippe|Cotton|S|P73
+Brady Gilmore|Brett|Gilmour|S|P77
+Moritz Kretschy|Merten|Kretzer|R|P73
+Oded Kogut|Omer|Kogan|S|P73
+Nadav Raisberg|Noam|Raisman|R|P70
+Rotem Tene|Roi|Tenne|R|P69
+Floris Van Tricht|Ferre|Van Tricot|M|P72
+Jens Verbrugghe|Jarne|Verbruggen|C|P74
+[nordicjet]
+Dylan Groenewegen|Daan|Groenewoud|S|P84
+Wout Poels|Willem|Poelsma|C|P79
+Lukáš Kubiš|Ladislav|Kubik|K|P79 sp77
+Florian Sénéchal|Francois|Senechaux|R|P77 fl79 hi77
+Koen Bouwman|Klaas|Bouwmeester|M|P75
+Rory Townsend|Ronan|Townshend|S|P77
+Tomáš Kopecký|Tadeas|Kopecek|P|P75
+Matyáš Kopecký|Marek|Kopecek|S|P76
+Elmar Reinders|Eelco|Reinderts|L|P76 sp76
+Niklas Larsen|Nikolaj|Larsson|T|P76
+Karsten Larsen Feldmann|Kjetil|Feldmo|S|P75
+Cedrik Bakke Christophersen|Christian|Bakke-Lie|P|P73
+Eivind Broholt Fougner|Espen|Fougli|C|P73
+Lander Loockx|Lennart|Loocks|P|P74
+Hartthijs de Vries|Hidde|de Vrieze|R|P73
+Abram Stockman|Arthur|Stokman|T|P73
+Jannis Peter|Jonas|Petersmann|M|P74
+Adam Ťoupalík|Ales|Toupal|K|P73
+Ronan Augé|Romain|Augier|P|P73
+Joren Bloem|Jorrit|Bloemen|R|P71
+Owen Geleijn|Olaf|Geleyns|R|P71
+Jelle Johannink|Jurre|Johanning|C|P74
+Adrien Maire|Alexandre|Mairet|C|P72
+Axel Mariault|Antonin|Mariot|C|P74
+Wessel Mouris|Wouter|Mourits|R|P70
+Tobias Müller|Till|Mullner|S|P74
+Martijn Rasenberg|Marnix|Rasenbergh|R|P70
+Colin Savioz|Corentin|Savioux|C|P71
+[creditrouge]
+Milan Fretin|Mauro|Fretinne|S|P81
+Bryan Coquard|Benoit|Coquell|S|P80 hi77
+Benjamin Thomas|Baptiste|Thomasset|T|P80 fl79
+Emanuel Buchmann|Erik|Buchner|G|P79
+Alex Aranburu|Ander|Aranbarri|K|P80 sp78 hi81
+Valentin Madouas|Vincent|Madoux|K|P79 hi80 me78
+Alex Tolio|Alessio|Tolini|C|P76
+Simon Carr|Steven|Carrow|C|P77
+Stanisław Aniołkowski|Szymon|Aniolek|S|P77
+Alexis Renard|Aymeric|Renaud|L|P75 sp76
+Sylvain Moniquet|Simon|Monique|C|P75
+Piet Allegaert|Pieter|Allegaers|S|P74 hi74
+Alex Kirsch|Arne|Kirscher|R|P75
+Hugo Page|Hadrien|Paget|L|P75 sp76
+Jenthe Biermans|Jarno|Biermens|K|P75
+Edoardo Zamperini|Ettore|Zamparo|P|P75
+Pierre Thierry|Pierrick|Thieriot|P|P75
+Sergio Samitier|Saul|Samitero|M|P74
+Clément Izquierdo|Corentin|Izquier|C|P74
+Louis Rouland|Lucas|Rouillard|C|P73
+Valentin Ferron|Vivien|Ferrand|P|P74
+Michiel Coppens|Merijn|Coppins|R|P72
+Jamie Meehan|James|Meeghan|P|P74
+Camille Charret|Cyril|Charet|C|P72
+Nicolas Debeaumarché|Noel|Debeaumont|R|P72
+Yaël Joalland|Yanis|Joallon|T|P71
+Oliver Knight|Oscar|Knightley|R|P71
+Jan Maas|Jelmer|Maasland|M|P72
+Sam Maisonobe|Samuel|Maisonnet|C|P72
+Paul Ourselin|Philippe|Ourselle|M|P72
+[goldhour]
+Marc Hirschi|Mario|Hirzel|P|P82 hi84 mo78
+Arnaud De Lie|Arthur|Delacroix|S|P85 hi83 fl81
+Kaden Groves|Kane|Grover|S|P85 hi80
+Michael Storer|Max|Storey|C|P83
+Stefan Küng|Severin|Kunzli|T|P84 fl84 hi78
+Matteo Trentin|Marco|Trentini|K|P78 sp78
+Yannis Voisard|Yann|Voisin|C|P80
+Mathys Rondel|Marius|Rondeau|C|P79
+Marco Brenner|Moritz|Brentner|P|P79 mo78
+Nico Denz|Niels|Denzel|R|P78 hi77
+Rick Pluimers|Roel|Pluimer|K|P79 sp78
+Luca Mozzato|Leonardo|Mozzati|K|P78 sp78
+Arvid de Kleijn|Arjen|de Kleine|S|P79
+Marius Mayrhofer|Martin|Mayrhauser|K|P77 sp77
+Maikel Zijlaard|Mats|Zijlstra|L|P77 sp78 tt76
+Will Barta|Wyatt|Bartram|M|P76 tt77
+Florian Stork|Frank|Storck|M|P77
+Larry Warbasse|Logan|Warbeck|M|P74
+Marco Haller|Michael|Hallner|R|P75
+Fabian Lienhard|Flavio|Lienhart|R|P74
+Fabian Weiss|Fabio|Weissmann|T|P75
+Hannes Wilksch|Henrik|Wilke|C|P76
+Petr Kelemen|Pavel|Keleman|P|P75
+Robin Froidevaux|Remy|Froidvaux|R|P73
+Robin Donzé|Raphael|Donzel|M|P73
+Arthur Kluckers|Alain|Klucker|R|P73
+Aivaras Mikutis|Andrius|Mikulis|T|P74
+Lennart Jasch|Leif|Jaschke|C|P74
+Jesper Stiansen|Joakim|Stiansson|S|P73
+[pearl]
+Lenny Martinez|Leo|Martinet|C|P85 hi83
+Antonio Tiberi|Alessandro|Tiberini|G|P84 tt83
+Matej Mohorič|Miha|Mohoric-Lah|K|P82 fl82 hi82 me79
+Afonso Eulálio|Alvaro|Eulaliano|C|P82
+Phil Bauhaus|Paul|Bauhofer|S|P82
+Alec Segaert|Arne|Segers|T|P82 fl82
+Edoardo Zambanini|Enrico|Zambarda|K|P79 hi80
+Attila Valter|Andras|Valters|M|P79
+Jakob Omrzel|Jaka|Omerzel|C|P79
+Cristián Rodríguez|Cesar|Rodriguera|C|P80
+Vlad Van Mechelen|Viktor|Van Mecheren|K|P77
+Pau Miquel|Pere|Miquelez|K|P77 sp77
+Matevž Govekar|Marko|Govekarsek|S|P78
+Alessandro Borgo|Alex|Borghi|K|P77 sp77
+Daniel Skerl|Dino|Skerlj|S|P77
+Alberto Bruttomesso|Aldo|Bruttini|S|P75
+Seth Dunwoody|Shane|Dunwood|S|P78 fl78
+Kasper Borremans|Klaus|Borreman|C|P76
+Robert Stannard|Ryan|Stannart|K|P76
+Oliver Stockwell|Oscar|Stockdale|C|P75
+Max van der Meulen|Mika|van der Molen|C|P76
+Fran Miholjević|Filip|Miholic|T|P76
+Žak Eržen|Ziga|Erzenik|S|P75
+Nikias Arndt|Norbert|Arndtsen|R|P75
+Liam Slock|Luca|Slocks|P|P75
+Ibon Ruiz|Iban|Ruizar|M|P73
+[movara]
+Enric Mas|Eloi|Masden|G|P86 en85
+Cian Uijtdebroeks|Casper|Uitenbroek|G|P83 tt79
+Iván Romeo|Ismael|Romera|T|P83 hi80 fl80
+Pablo Castrillo|Pedro|Castrillon|C|P81 hi80
+Einer Rubio|Elkin|Rubiano|C|P80
+Juan Pedro López|Julio|Lopera|C|P79
+Orluis Aular|Oscar|Aulares|K|P81 sp81 hi81
+Jefferson Alveiro Cepeda|Jeison|Cepeira|C|P79
+Raúl García Pierna|Ramon|Garcilla|G|P79 tt79
+Diego Pescador|Daniel|Pescadero|C|P79
+Roger Adrià|Ramon|Adriano|P|P79 hi79
+Jon Barrenetxea|Julen|Barrenetxe|P|P78 sp77
+Pelayo Sánchez|Pablo|Sanchis|P|P78
+Rune Herregodts|Roel|Herregoets|T|P80
+Filip Maciejuk|Franciszek|Macieja|R|P76 tt77
+Carlos Canal|Cesar|Canales|K|P76
+Natnael Tesfatsion|Nahom|Tesfay|P|P77 sp76
+Michel Hessmann|Mathias|Hessler|T|P76
+Manlio Moro|Matteo|Moroni|S|P76
+Nelson Oliveira|Nuno|Oliverio|R|P75 tt77
+Jorge Arcas|Joaquin|Arcos|R|P73
+Pavel Novák|Patrik|Novacek|C|P76
+Iván Cobo|Ivan|Cobos|C|P75
+Diego Uriarte|Dani|Uriarto|C|P75
+Hugo de la Calle|Hernan|de la Cala|P|P74
+Javier Cubillas|Jose|Cubillo|P|P72
+Mads Landbo|Malthe|Landby|P|P75
+Mateo Ramírez|Mauricio|Ramirena|C|P75
+[grenat]
+Oscar Onley|Owen|Onslow|G|P85 en84
+Carlos Rodríguez|Cristian|Rodero|G|P83 tt80
+Egan Bernal|Edison|Bernardo|G|P83
+Kévin Vauquelin|Killian|Vauclair|G|P84 hi84 tt83
+Thymen Arensman|Teun|Arendsman|G|P84 tt82
+Joshua Tarling|Jacob|Tarlington|T|P87 fl82
+Dorian Godon|Damien|Godet|K|P83 sp83 hi83
+Axel Laurance|Antoine|Laurent-Roy|K|P81 sp79 hi82
+Harold Tejada|Hernando|Montes|C|P81
+Michał Kwiatkowski|Marcin|Kwiatek|R|P78 hi79
+Tobias Foss|Trygve|Fosse|T|P80 me77
+Joseph Blackmore|Jordan|Blackmoor|P|P79 hi80
+Markel Beloki|Mikel|Belokia|C|P79 tt77
+Benjamín Noval|Bruno|Novales|G|P79 hi78
+Javier Romo|Jesus|Romano|P|P79 me79 mo78
+Clément Champoussin|Cedric|Champeau|P|P78
+Samuel Watson|Stanley|Watkins|K|P79 sp79
+Michael Valgren|Mathias|Valgaard|R|P78 hi79
+Riley Sheehan|Reed|Sheenan|K|P78 sp78
+Jack Haig|Joel|Haigh|M|P77
+Lucas Hamilton|Lee|Hambleton|M|P76
+Connor Swift|Callum|Swiftley|R|P76 fl78
+Kim Heiduk|Konrad|Heidmann|R|P75 sp75
+Embret Svestad-Bårdseng|Einar|Svestad-Bakk|C|P77
+Brandon Rivera|Bernardo|Riveros|M|P74
+Óscar Rodríguez|Omar|Roderas|M|P75
+James Shaw|Jonathan|Shawcross|M|P76
+Peter Øxenberg|Philip|Oxenholm|C|P76
+Matthew Dodd|Mark|Dodds|R|P72
+Maximilian Schachmann|Matthias|Schachner|P|P77 tt78
+Jasha Sütterlin|Jannik|Sutter|R|P74
+[cobalt]
+Tim Merlier|Toon|Merlo|S|P89 fl82
+Paul Magnier|Philippe|Magnan|S|P87 hi80 fl80
+Jasper Stuyven|Jens|Stuyver|K|P82 fl83 sp78
+Dylan van Baarle|Dirk|van Baarn|K|P80 fl82
+Ilan Van Wilder|Isaak|Van Wilden|G|P82 tt82
+Valentin Paret-Peintre|Victor|Paret-Pontier|C|P82
+Filippo Zana|Flavio|Zanetti|C|P79
+Lorenzo Milesi|Luigi|Milesini|T|P79
+Ben Turner|Barney|Turnbull|K|P80 sp79 fl81
+Tim Torn Teutenberg|Tobias|Teutenhaus|S|P80 fl79 hi77
+Laurenz Rex|Lander|Rexhuis|K|P80 fl82
+Alberto Dainese|Antonio|Dainelli|S|P78
+Pascal Eenkhoorn|Pim|Eenhoorn|R|P77 hi78
+Gianmarco Garofoli|Gabriele|Garofalo|C|P78
+Junior Lecerf|Joachim|Lecert|C|P79
+Yves Lampaert|Yorick|Lampaers|R|P77 fl80 tt77
+Bert Van Lerberghe|Bram|Van Lerberg|L|P76 sp76
+Dries Van Gestel|Dimitri|Van Geste|K|P77 fl78
+Louis Vervaeke|Laurens|Vervaet|M|P76
+Steff Cras|Sander|Crasset|C|P78
+Pepijn Reinderink|Pepe|Reinders-Vos|R|P75
+Andrea Raccagni Noviero|Alberto|Raccagna|T|P75
+Jonathan Vervenne|Jasper|Vervenen|T|P77 me76
+Warre Vangheluwe|Wannes|Vangheel|R|P74 sp75
+Fabio Van den Bossche|Floris|Van den Bosch|R|P74
+Ayco Bastiaens|Alec|Bastiaan|R|P73
+Gil Gelders|Glenn|Geldof|P|P74
+Cériel Desal|Christophe|Desalle|K|P72
+Federico Savino|Francesco|Savini|R|P73
+Viktor Soenens|Vic|Soens|C|P73
+[northfuel]
+Tobias Halland Johannessen|Torbjorn|Johannsen|G|P86 hi84 tt78 sp76
+Søren Wærenskjold|Sander|Warenskog|S|P84 fl85 tt82
+Magnus Sheffield|Miles|Sheffer|K|P81 tt81 me79
+Andreas Leknessund|Anders|Lekneson|G|P81 tt81
+Torstein Træen|Tarjei|Trane|C|P81
+Jonas Abrahamsen|Jorgen|Abrahams|K|P80 fl81
+Johannes Kulset|Jon|Kulseth|C|P80
+Anthon Charmig|Asger|Charming|C|P79
+Fredrik Dversnes|Frode|Dvergsnes|P|P80 fl79
+Anders Halland Johannessen|Arne|Johannsen|C|P77
+Rasmus Tiller|Runar|Tillerud|K|P79 sp77
+Stian Fredheim|Stig|Fredholm|S|P79
+Erlend Blikra|Eirik|Blikstad|S|P79
+Andreas Kron|Asbjorn|Krone|P|P78
+Casper Pedersen|Christoffer|Pedersby|K|P78 sp77
+Markus Hoelgaard|Mathias|Hoelgard|P|P76
+Martin Tjøtta|Magnar|Tjotland|M|P76
+Felix Ørn-Kristoff|Fredrik|Ornhaug|S|P76
+Kristian Egholm|Kasper|Egeholm|K|P76
+Ådne Holter|Audun|Holterud|M|P75
+Carl-Frederik Bévort|Casper|Bevorth|T|P76
+William Blume Levy|Villads|Blume-Lund|M|P75
+Anders Skaarseth|Ask|Skarset|M|P74
+Storm Ingebrigtsen|Sivert|Ingebrets|C|P74
+Simon Dalby|Sebastian|Dalbye|M|P74
+Sakarias Koller Løland|Steffen|Loeland|S|P74
+Henrik Pedersen|Hjalmar|Pedersholm|P|P74
+Erik Nordsæter Resell|Even|Reselle|R|P72
+Tobias Svarre|Troels|Svarrer|R|P72
+[astera]
+Christian Scaroni|Carlo|Scarone|P|P82 hi82 me82 mo78
+Lorenzo Fortunato|Luca|Fortunello|C|P81
+Diego Ulissi|Donato|Ulivi|P|P78
+Alberto Bettiol|Antonio|Bettini-Rossi|K|P79 tt77
+Harold Martín López|Henry|Lopetegui|C|P81
+Anthony Turgis|Alain|Turgeot|K|P80 sp78
+Andrea Bagioli|Angelo|Bagiola|P|P80 hi81
+Simone Velasco|Sergio|Velardo|P|P79 hi79
+Mike Teunissen|Maarten|Teunisse|K|P78 sp78
+Matteo Malucelli|Marcello|Malucci|S|P81
+Max Kanter|Moritz|Kantner|S|P80
+Aaron Gate|Adam|Gates|K|P77 sp77
+Guillermo Thomas Silva|Gonzalo|Silveira|P|P79 hi79 sp77
+Yevgeniy Fedorov|Yerlan|Fedorin|R|P77 tt78
+Henok Mulubrhan|Haile|Mulubran|P|P78 sp77
+Urko Berrade|Unax|Berrueta|C|P78
+Nicola Conci|Nino|Concetti|M|P76
+Victor Langellotti|Vincent|Langelli|P|P77
+Alessandro Romele|Aldo|Romelli|R|P75 sp75
+Marco Schrettl|Markus|Schrettner|C|P75
+Davide Toneatti|Denis|Toneatto|P|P75
+Nicolas Vinokurov|Nikita|Vinograd|P|P74
+Nicolas Breuillard|Noe|Breuil|C|P77
+Tommaso Dati|Tiziano|Datini|S|P78
+Matteo Scalco|Mirko|Scalconi|C|P75
+Lev Gonov|Leonid|Gonin|R|P72
+Anton Kuzmin|Artur|Kuzin|R|P71
+Haoyu Su|Hao|Sun-Li|R|P69
+Nikiforos Arvanitou|Nikos|Arvanitis|C|P72
+[hive]
+Jonas Vingegaard|Jeppe|Vinter|G|P89 me89 hi83 tt84 fl76 en90 st89 re87
+Wout van Aert|Ward|van Aerde|K|P88 hi88 sp85 fl88 tt83 me80 en85 st84 re85
+Matteo Jorgenson|Mason|Jorgen|G|P85 hi85 tt82 fl82
+Matthew Brennan|Miles|Brennick|S|P86 hi83 fl80
+Sepp Kuss|Shane|Kuster|C|P85
+Davide Piganzoli|Daniele|Piganelli|G|P83
+Jørgen Nordhagen|Jarle|Nordhaug|C|P81
+Christophe Laporte|Cyrille|Laportet|K|P83 fl84 sp81
+Per Strand Hagenes|Petter|Strandhagen|K|P82 fl82 sp79
+Victor Campenaerts|Vince|Campenhout|R|P81 fl83 tt80 hi79
+Louis Barré|Laurent|Barrat|P|P80 me80
+Ben Tulett|Billy|Tulley|C|P81
+Edoardo Affini|Emilio|Affinati|T|P82 fl83
+Bruno Armirail|Bertrand|Armirault|T|P81 me78 mo76
+Wilco Kelderman|Wessel|Kelderhof|M|P79
+Bart Lemmen|Bas|Lemmink|M|P78 tt77
+Axel Zingle|Aurel|Zinglet|K|P79 sp79
+Timo Kielich|Tibo|Kielbaey|K|P79 sp77
+Niklas Behrens|Nico|Behrendt|R|P78 tt78 fl79
+Fabio Jakobsen|Frits|Jacobse|S|P78
+Mark Donovan|Marcus|Donnelly|M|P77
+Matisse Van Kerckhove|Milo|Van Kerkhof|C|P78 tt77
+Filippo Fiorelli|Fausto|Fiorello|L|P76 sp77
+Owain Doull|Osian|Doyle|R|P75 fl76
+Pietro Mattio|Paolo|Mattioli|R|P74
+Tijmen Graat|Tycho|Graaf|M|P76
+Menno Huising|Mees|Huisman|M|P75
+Tim Rex|Thibaut|Rexen|R|P73
+Anton Schiffer|Adrian|Schiffner|C|P76
+[lottosun]
+Jarno Widar|Joris|Widart|G|P84 hi82
+Mauri Vansevenant|Marnix|Vansevens|P|P80 hi80 mo78
+Guillaume Martin|Gautier|Martineau|C|P80
+Juan Sebastián Molano|Julian|Molanes|S|P81
+Huub Artz|Hugo|Aartsen|K|P79 hi79
+Jenno Berckmoes|Jorik|Berckman|P|P79 sp76
+Milan Menten|Matthias|Mentens|S|P79
+Baptiste Veistroffer|Blaise|Veistrand|R|P78 hi77
+Vito Braet|Vince|Braets|K|P78 sp77
+Stan Dewulf|Seppe|Dewolf|R|P77 fl78
+Clément Venturini|Cedric|Ventura|K|P76 sp77
+Simone Gualdi|Samuele|Gualdini|C|P77
+Matys Grisel|Mael|Griset|S|P77
+Steffen De Schuyteneer|Sven|De Schuyter|K|P77 sp77
+Lionel Taminiaux|Ludo|Tamineau|L|P75 sp76
+Toon Aerts|Tuur|Aertsen|R|P75
+Sébastien Grignard|Serge|Grignon|R|P75
+Roel van Sintmaartensdijk|Ruud|van Maartensdijk|R|P74
+Mathieu Kockelmann|Mike|Kockelman|T|P75
+Joshua Giddings|Jonah|Giddens|T|P73
+Lars Craps|Lowie|Crapsen|P|P73
+Luca Van Boven|Luka|Van Booven|K|P73
+Matthew Fox|Murray|Foxley|R|P72
+Milan Donie|Miel|Donnet|C|P75
+Kamiel Eeman|Karel|Eemans|T|P73
+Viktor Vaneeckhoutte|Vik|Vaneeckhout|K|P73
+Brandon Fedrizzi|Bruno|Fedrighi|S|P73
+Halvor Dolven|Harald|Dolvik|C|P73
+Matteo Vanhuffel|Mathis|Vanhuffelen|C|P73
+Maxence Place|Marceau|Placet|P|P73
+Tars Poelvoorde|Tist|Poelvoort|P|P72
+[dutchwind]
+Max Poole|Marcus|Poolman|G|P83
+Warren Barguil|William|Barguillet|C|P77
+Paul Penhoët|Pierrick|Penhouet|S|P82
+Frank van den Broek|Folkert|van den Broeck|P|P79 fl78
+John Degenkolb|Joachim|Degenkamp|K|P76 fl78
+Chris Hamilton|Clive|Hamlin|M|P76
+Gijs Leemreize|Gerben|Leemreis|C|P76
+Matthew Dinham|Marshall|Dinning|P|P76
+Mattia Gaffuri|Mirco|Gaffurini|C|P76
+Juan Guillermo Martínez|Jhon|Martineza|C|P75
+Bjoern Koerdt|Benjamin|Koerner|P|P75
+Tim Naberman|Teun|Naberhuis|T|P75
+Julius van den Berg|Job|van den Bergen|R|P75 fl77
+Oliver Peace|Ollie|Peacock|C|P74
+Robbe Dhondt|Rune|Dhont|T|P73
+Timo de Jong|Thijs|de Jongh|P|P73
+Dillon Corkery|Declan|Corkerry|S|P73
+Frits Biesterbos|Freek|Biesterveld|R|P72
+Bert Bolle|Boris|Bollen|R|P71
+Daan Depuydt|Dries|Depuyt|S|P72
+Jules Hesters|Jasper|Hesterman|S|P74
+Roy Hoogendoorn|Rens|Hogendoorn|S|P72
+Jochem Kerckhaert|Jelte|Kerkhaert|C|P72
+Louka Lesueur|Loic|Lesueux|T|P71
+Mees Vlot|Morris|Vlottes|P|P70
+Jurgen Zomermaand|Jorn|Zomerman|C|P71
+Milan De Ceuster|Mathis|De Ceuster-Bal|P|P70
+[pinkedu]
+Ben Healy|Brendan|Healion|P|P85 hi86 me84 mo81 tt79
+Neilson Powless|Nathan|Powell|P|P82 hi83 me82
+Tao Geoghegan Hart|Theo|Geohagen|C|P79
+Alex Baudin|Armand|Baudry|C|P80
+Archie Ryan|Aidan|Ryland|C|P80
+Marijn van den Berg|Mart|van den Burg|S|P80 hi77
+Sean Quinn|Spencer|Quinlan|P|P79 sp77
+Vincenzo Albanese|Valerio|Albanesi|K|P79 sp79
+Noah Hobbs|Nigel|Hobson|S|P81
+Luke Lamperti|Landon|Lambert|S|P79
+Harry Sweeny|Hayden|Sweeney-Lane|R|P79 tt79 me76
+Darren Rafferty|Daniel|Raftery|C|P77
+Emil Herzog|Elias|Herzmann|P|P77 tt77
+Lukas Nerurkar|Leon|Nerukar|C|P76
+Iván Sosa|Israel|Sosada|C|P77
+Tobias Bayer|Theo|Bayerl|M|P74
+Mattia Agostinacchio|Manuel|Agostini|K|P74
+Michael Leonard|Matthew|Leonards|T|P75
+Max Walker|Morgan|Wallker|T|P75
+Matthias Schwarzbacher|Marek|Schwarzer|S|P75
+Colby Simmons|Cody|Simmerson|R|P73
+Juan Felipe Rodríguez|Jaime|Rodrigan|C|P74
+Tomos Pattinson|Tegid|Patterson|C|P73
+Gavin Sherry|Garrett|Sherrin|P|P74
+Gavin Hlady|Grant|Hladik|R|P71
+Roberto Cappello|Riccardo|Cappelli|P|P71
+Nicolas Milesi|Nestore|Milazzo|T|P73
+[loire]
+Romain Grégoire|Rene|Gregand|P|P85 hi87 mo79 sp79
+David Gaudu|Denis|Gaudin|C|P81 hi80
+Ewen Costiou|Erwan|Costiol|P|P81
+Thibaud Gruel|Titouan|Gruaud|K|P80 sp79
+Maxime Decomble|Marius|Decombre|T|P80 me78 mo77
+Bastien Tronchon|Bertrand|Tronchet|K|P79 hi79
+Brieuc Rolland|Briac|Rolling|C|P80
+Clément Berthet|Colin|Bertholet|C|P79
+Alexandre Delettre|Adrien|Delettrez|P|P79 me78
+Emilien Jeannière|Etienne|Jeannin|S|P81
+Kevin Geniets|Kylian|Genet|R|P77 hi78
+Clément Braz Afonso|Celestin|Braz-Alves|C|P77
+Rémi Cavagna|Regis|Cavagnac|T|P78 fl79
+Quentin Pacher|Quincy|Pachet|P|P77 hi77
+Lorenzo Germani|Lino|Germano|R|P76 hi76
+Ludovico Crescioli|Leandro|Cresciani|C|P77
+Matteo Milan|Mattia|Milanesi|S|P77
+Giovanni Lonardi|Guido|Lonardoni|S|P78
+Clément Russo|Cyprien|Russeau|K|P75 fl77
+Sandy Dujardin|Steven|Dujarric|K|P77 sp77
+Axel Huens|Arnaud|Huenot|P|P75
+Josh Kench|Jared|Kenchley|C|P76
+Cyril Barthe|Charles|Barthez|P|P75
+Johan Jacobs|Jan|Jacober|R|P74
+Tom Donnenwirth|Tristan|Donnenbach|M|P74
+Lewis Bower|Lincoln|Bowers|S|P74
+Titouan Fontaine|Theo|Fontenay|S|P73
+Rémi Daumas|Remy|Daumier|C|P74
+Victor Loulergue|Virgile|Loulier|P|P74
+[alpinepost]
+Tom Pidcock|Toby|Pidmar|P|P89 hi90 me88 mo84 sp82 fl80 en86 st83 re84
+Giulio Ciccone|Gianluca|Cicorelli|C|P83 hi83
+Mauro Schmid|Manuel|Schmied|P|P83 hi84 tt81
+Quinten Hermans|Quinlan|Hermanns|P|P80 hi81 sp77
+Eddie Dunbar|Eamon|Dunmore|C|P80
+Chris Harper|Craig|Harpur|C|P79
+Fred Wright|Finlay|Wrightson|K|P80 fl80 hi80
+Pavel Bittner|Petr|Bittman|S|P80 hi77
+Ethan Hayter|Edward|Haytor|T|P81 sp78 hi79
+Davide Ballerini|Diego|Ballardini|K|P78 fl79
+Matteo Moschetti|Michele|Moschini|S|P80
+Fabio Christen|Florin|Christl|P|P79 sp77
+Thomas Gloag|Tristan|Gloaghan|C|P79
+Sebastian Berwick|Samuel|Barwick|C|P79
+Andrew August|Austin|Augustine|C|P79
+Brent Van Moer|Bas|Van Moeren|R|P77 tt78 fl78
+Xandro Meurisse|Xavier|Meuris|P|P77
+Xabier Azparren|Xanti|Azparra|T|P78
+Walter Calzoni|Walther|Calzone-Riva|P|P75
+Marcel Camprubí|Marc|Camprodon|C|P76
+Aimé De Gendt|Alain|De Gent|R|P76
+Frederik Frison|Freek|Frissen|R|P74 fl77
+Nickolas Zukowsky|Noel|Zukowski|P|P75
+Emmanuel Houcou|Emile|Houcard|S|P74
+Jan Castellon|Jordi|Castells|C|P75
+Tom Crabbe|Tibo|Krabben|S|P75
+Niels Driesen|Nand|Driessens|P|P73
+Liam O'Brien|Lorcan|O'Bryne|P|P74

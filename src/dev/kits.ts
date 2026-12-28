@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { WORLD_KITS } from '../career/kitArt';
 import { wearLead } from '../career/jerseys';
+import { CHAMPION_KITS } from '../career/kitArtChampions';
 import { LEADER_KITS } from '../career/kitArtLeaders';
 import { MORE_KITS } from '../career/kitArtMore';
 import { facetNormals, KitPens } from '../career/kitPen';
@@ -17,7 +18,8 @@ import { garment, hanger } from './kitGarment';
 import { KitRider } from './kitRider';
 
 // Dev-only page: the drawn kits on a hanger and on the game's rider.
-// /kits.html the 22 World Tour teams, /kits.html?own the player's own, /kits.html?leaders the leaders' jerseys.
+// /kits.html the 22 World Tour teams, /kits.html?own the player's own, /kits.html?leaders the leaders' jerseys,
+// /kits.html?champions the world and European champion's.
 
 interface Shown {
   id: string;
@@ -31,8 +33,11 @@ interface Shown {
 const page = new URLSearchParams((window as unknown as { KIT_PAGE?: string }).KIT_PAGE ?? location.search);
 const own = page.has('own');
 const leaders = page.has('leaders');
+const champions = page.has('champions');
 const OWN_ART = [...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS, ...CLUB_KITS];
-const KITS: Shown[] = leaders
+const KITS: Shown[] = champions
+  ? CHAMPION_KITS.map((k) => ({ id: k.id, name: k.name, after: k.worn, colors: wearLead(DEFAULT_COLORS, k.id), draw: k.draw }))
+  : leaders
   ? LEADER_KITS.map((k) => ({ id: k.id, name: k.name, after: k.worn, colors: wearLead(DEFAULT_COLORS, k.id), draw: k.draw }))
   : own
   ? PLAYER_KITS.map((k) => ({ id: k.id, name: k.name, after: k.sponsors, colors: wearPlayerKit(DEFAULT_COLORS, k.id), draw: OWN_ART.find((a) => a.id === k.id)!.draw }))
@@ -210,8 +215,10 @@ function tick(): void {
   if (more) requestAnimationFrame(tick);
 }
 
-if (own || leaders) document.title = document.querySelector('h1')!.textContent = own ? 'Your jerseys' : "Leaders' jerseys";
+if (own || leaders || champions) document.title = document.querySelector('h1')!.textContent = own ? 'Your jerseys' : leaders ? "Leaders' jerseys" : "Champions' jerseys";
 const wall = $('wall');
+// All side by side, whole on one screen.
+if (champions) wall.style.cssText = `grid-template-columns: repeat(${KITS.length}, minmax(0, 1fr)); max-width: calc((100vh - 210px) * ${0.78 * KITS.length}); margin: 0 auto`;
 KITS.forEach((kit, i) => {
   const el = document.createElement('button');
   el.className = 'kit';
@@ -251,7 +258,7 @@ function open(i: number): void {
   shown = (i + KITS.length) % KITS.length;
   const kit = KITS[shown];
   $('name').textContent = kit.name;
-  $('after').textContent = own || leaders ? kit.after : `Modelled on ${kit.after}`;
+  $('after').textContent = own || leaders || champions ? kit.after : `Modelled on ${kit.after}`;
   const ref = $<HTMLImageElement>('ref');
   const crop = refs[shown];
   ref.hidden = !crop;
@@ -285,8 +292,8 @@ async function bake(): Promise<void> {
     ctx.drawImage(from, 0, 0, w, h);
     return c;
   };
-  // The team kits, the leaders' jerseys and the player's own go to their own folders; the light they share goes with the teams'.
-  const dir = own ? 'own/' : leaders ? 'lead/' : '';
+  // The team kits, the leaders' and champions' jerseys and the player's own go to their own folders; the light they share goes with the teams'.
+  const dir = own ? 'own/' : leaders || champions ? 'lead/' : '';
   // Quality 1 is lossless: blocks in the normals would show as dents in the cloth.
   if (!dir) await send('facets', smaller(normalCanvas, KIT_SIZE.w, KIT_SIZE.h), 1);
   const figure = document.createElement('canvas');
@@ -296,8 +303,8 @@ async function bake(): Promise<void> {
     const canvas = document.createElement('canvas');
     kit.draw(new KitPens(canvas));
     await send(dir + kit.id, smaller(canvas, KIT_SIZE.w, KIT_SIZE.h), 0.94);
-    // No screen shows a picture of a leader's jersey.
-    if (leaders) continue;
+    // No screen shows a picture of a leader's or champion's jersey.
+    if (leaders || champions) continue;
     turntable.children[2].visible = false;
     outside.material = cloth(kit);
     turntable.rotation.y = 0;
