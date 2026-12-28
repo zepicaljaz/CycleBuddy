@@ -52,15 +52,15 @@ export function climbMinutes(c: Pick<RealClimb, 'gain' | 'lengthKm'>, ftpWkg: nu
   return Math.round((c.gain / vam) * 60 + c.lengthKm * 0.6);
 }
 
-/** Puts the climb as the game times it on the card of the day, once its road is built. */
-export function paintTodayFacts(root: ParentNode, climb: { length: number; gain: number; avgGrade: number }, ftpWkg: number): void {
+/** Puts the climb as the game times it on the card of the day, once its road is built. `ascentM`: all its uphill metres (`climbAscent`). */
+export function paintTodayFacts(root: ParentNode, climb: { length: number; gain: number; avgGrade: number }, ascentM: number, ftpWkg: number): void {
   const set = (fact: string, text: string) => {
     const el = root.querySelector(`[data-fact="${fact}"]`);
     if (el) el.textContent = text;
   };
   set('length', `${(climb.length / 1000).toFixed(1)} km`);
   set('average', `${(climb.avgGrade * 100).toFixed(1)}%`);
-  set('gain', `${Math.round(climb.gain)} m`);
+  set('gain', `${Math.round(ascentM)} m`);
   if (ftpWkg > 0) set('minutes', `${climbMinutes({ gain: climb.gain, lengthKm: climb.length / 1000 }, ftpWkg)} min`);
 }
 

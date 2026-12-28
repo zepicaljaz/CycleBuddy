@@ -8,7 +8,7 @@ import { ensureAllLoops, ensureLoop, realLoopIds, realLoopRoute, realRouteIds } 
 import { RETIRED_ROUTES } from './regions';
 import { onLapClimb } from '../ui/profileChart';
 import { climbProgress, rideBar } from '../ui/rideBar';
-import { climbAlong, climbsFor, getRoute, lapOrigin, REVERSE_SIDE_ID, REVERSE_SIDE_NAME, riddenClimbs, routeStarts, type Climb, type Route } from './route';
+import { climbAlong, climbAscent, climbsFor, getRoute, lapOrigin, REVERSE_SIDE_ID, REVERSE_SIDE_NAME, riddenClimbs, routeStarts, type Climb, type Route } from './route';
 
 const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
 
@@ -42,6 +42,9 @@ describe('reverse sides', () => {
         for (const c of climbsFor(route, dir)) {
           const label = `${route.def.id} ${c.name}`;
           const topY = route.elevationAt(c.start + dir * c.length);
+          // The menus' climbing is where the ride's count starts.
+          const atFoot = climbProgress(c, c.start, (from, metres, way) => route.ascentOver(from, metres, way), route.length);
+          expect(atFoot.mToClimb, label).toBe(Math.round(climbAscent(route, c)));
           let last = Infinity;
           let lastY = -Infinity;
           for (let d = 0; d <= c.length; d += 25) {

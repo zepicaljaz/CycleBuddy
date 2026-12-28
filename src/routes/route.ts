@@ -1670,6 +1670,14 @@ export function climbAlong(c: Pick<Climb, 'start' | 'length' | 'reverse'>, s: nu
   return d > c.length + (length - c.length) / 2 ? d - length : d;
 }
 
+/**
+ * Uphill metres on a whole climb, dips ridden twice: what the menus show as its climbing, and where
+ * "To climb" starts in the ride. `climb.gain` is foot to top: gradients, difficulty and points use that.
+ */
+export function climbAscent(route: Route, c: Pick<Climb, 'start' | 'length' | 'reverse'>): number {
+  return route.ascentOver(c.start, c.length, c.reverse ? -1 : 1);
+}
+
 /** Climbs in the order a rider meets them from the lap start: forward the road's climbs, backwards their reverse sides. */
 export function riddenClimbs(route: Route, reverse = false): Climb[] {
   if (!reverse) return route.climbs;
