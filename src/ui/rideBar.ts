@@ -51,20 +51,27 @@ export interface ClimbProgress {
   /** Metres to the foot, 0 once on the climb. */
   startsIn: number;
   kmToSummit: number;
+  /** Uphill metres still to ride, dips not taken off: it holds on a descent and never rises. */
   mToClimb: number;
 }
+
+/** Uphill metres over the next `metres` from `s` in `direction` (`Route.ascentOver`). */
+export type AscentOver = (s: number, metres: number, direction: 1 | -1) => number;
 
 /**
  * Where the rider is on a climb. On a lap, pass `lapLength` so a climb across the start line
  * reads right; a hill climb's `s` runs on unwrapped, and may run against the route (end before start).
  */
-export function climbProgress(climb: BarClimb, s: number, elevationAt: (s: number) => number, lapLength?: number): ClimbProgress {
-  const along = lapLength ? climbAlong(climb, s, lapLength) : (s - climb.start) * (climb.reverse || climb.end < climb.start ? -1 : 1);
+export function climbProgress(climb: BarClimb, s: number, ascentOver: AscentOver, lapLength?: number): ClimbProgress {
+  const direction = climb.reverse || (!lapLength && climb.end < climb.start) ? -1 : 1;
+  const along = lapLength ? climbAlong(climb, s, lapLength) : (s - climb.start) * direction;
+  const ridden = Math.max(0, along);
+  const left = Math.max(0, climb.length - ridden);
   return {
     frac: Math.max(0, Math.min(1, along / climb.length)),
     startsIn: Math.round(Math.max(0, -along)),
-    kmToSummit: Math.max(0, climb.length - Math.max(0, along)) / 1000,
-    mToClimb: Math.max(0, Math.round(climb.summitElevation - elevationAt(s))),
+    kmToSummit: left / 1000,
+    mToClimb: Math.round(ascentOver(climb.start + ridden * direction, left, direction)),
   };
 }
 
@@ -80,14 +87,14 @@ export function rideBar(args: {
   name: string;
   lap: number;
   climbs: BarClimb[];
-  elevationAt: (s: number) => number;
+  ascentOver: AscentOver;
   /** Where the lap starts this way round (`lapOrigin`); 0, the start line, unless that is partway up a climb. */
   origin?: number;
 }): RideBar {
   const s = wrapMetres(args.s, args.length);
   const climb = climbAhead(args.climbs, s, args.length);
   if (climb) {
-    const at = climbProgress(climb, s, args.elevationAt, args.length);
+    const at = climbProgress(climb, s, args.ascentOver, args.length);
     return {
       title: at.startsIn > 0 ? `${climb.name} starts in ${at.startsIn} m` : climb.name,
       frac: at.frac,

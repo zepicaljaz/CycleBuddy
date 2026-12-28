@@ -779,6 +779,7 @@ export class Route {
   surface: Uint8Array | null = null;
   /** totalAscent, once asked for. Undefined until then (also on routes made by excerptRoute). */
   private ascentCache: number | undefined = undefined;
+  private riseCache: Float64Array | undefined = undefined;
 
   constructor(def: RouteDef) {
     this.def = def;
@@ -1472,6 +1473,35 @@ export class Route {
     }
     this.ascentCache = up;
     return up;
+  }
+
+  /**
+   * Uphill metres over the next `metres` of road from `s`, ridden in `direction`. Descents count
+   * nothing, so it never grows as the rider moves on. `s` may run on unwrapped; `metres` is at most a lap.
+   */
+  ascentOver(s: number, metres: number, direction: 1 | -1): number {
+    if (metres <= 0) return 0;
+    const from = this.wrap(direction < 0 ? s - metres : s);
+    const to = from + metres;
+    const rise = this.riseTo(to) - this.riseTo(from);
+    // Ridden backwards, the climbing is what the road loses forwards: rise less the net gain.
+    return Math.max(0, direction < 0 ? rise - (this.elevationAt(to) - this.elevationAt(from)) : rise);
+  }
+
+  /** Uphill metres from the start line to `s` (0 to two laps), forwards. */
+  private riseTo(s: number): number {
+    // Perf: the HUD asks ten times a second, so the running total is worked out once per route.
+    if (!this.riseCache) {
+      this.riseCache = new Float64Array(this.count + 1);
+      for (let i = 0; i < this.count; i++) {
+        this.riseCache[i + 1] = this.riseCache[i] + Math.max(0, this.y[(i + 1) % this.count] - this.y[i]);
+      }
+    }
+    const rise = this.riseCache;
+    const laps = Math.floor(s / this.length);
+    const ss = (s - laps * this.length) / ROUTE_DS;
+    const i = Math.min(this.count - 1, Math.floor(ss));
+    return laps * rise[this.count] + rise[i] + (rise[i + 1] - rise[i]) * (ss - i);
   }
 }
 

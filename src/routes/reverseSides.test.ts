@@ -7,7 +7,7 @@ import { REAL_CLIMBS } from './real/data';
 import { ensureAllLoops, ensureLoop, realLoopIds, realLoopRoute, realRouteIds } from './real/loops';
 import { RETIRED_ROUTES } from './regions';
 import { onLapClimb } from '../ui/profileChart';
-import { rideBar } from '../ui/rideBar';
+import { climbProgress, rideBar } from '../ui/rideBar';
 import { climbAlong, climbsFor, getRoute, lapOrigin, REVERSE_SIDE_ID, REVERSE_SIDE_NAME, riddenClimbs, routeStarts, type Climb, type Route } from './route';
 
 const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
@@ -34,6 +34,35 @@ describe('reverse sides', () => {
     await Promise.all([ensureAllLoops(), ensureAllTracks(), ...realRouteIds().map(ensureLoop)]);
     all = roads();
   }, 120_000);
+
+  it('counts To climb down to 0 on every climb, both ways, and never up in a dip', () => {
+    let dips = 0;
+    for (const { route } of all) {
+      for (const dir of [1, -1] as const) {
+        for (const c of climbsFor(route, dir)) {
+          const label = `${route.def.id} ${c.name}`;
+          const topY = route.elevationAt(c.start + dir * c.length);
+          let last = Infinity;
+          let lastY = -Infinity;
+          for (let d = 0; d <= c.length; d += 25) {
+            const s = route.wrap(c.start + dir * d);
+            const left = climbProgress(c, s, (from, metres, way) => route.ascentOver(from, metres, way), route.length).mToClimb;
+            const y = route.elevationAt(s);
+            if (y < lastY - 1) dips++;
+            if (left > last) expect(left, `${label} at ${d} m`).toBeLessThanOrEqual(last);
+            // Never less than the height still missing to the top (rounded to a metre).
+            if (left < topY - y - 0.6) expect(left, `${label} at ${d} m`).toBeGreaterThan(topY - y - 0.6);
+            last = left;
+            lastY = y;
+          }
+          expect(route.ascentOver(c.end, 0, dir), label).toBe(0);
+          expect(last, label).toBeLessThan(10);
+        }
+      }
+    }
+    // The roads do have dips on their climbs, or this test shows nothing.
+    expect(dips).toBeGreaterThan(0);
+  });
 
   it('prints both sides of every climb (PRINT_SIDES=1)', () => {
     if (!env.PRINT_SIDES) return;
@@ -140,7 +169,7 @@ describe('reverse sides', () => {
         // The first start point, the profiles and the top bar all begin here, never on a climb.
         expect(routeStarts(route, dir < 0)[0].s, id).toBeCloseTo(origin, 6);
         expect(onLapClimb(route, route.wrap(origin + dir * 1), dir), id).toBe(false);
-        const bar = rideBar({ s: origin, length: route.length, direction: dir, name: '', lap: 1, climbs: [], elevationAt: () => 0, origin });
+        const bar = rideBar({ s: origin, length: route.length, direction: dir, name: '', lap: 1, climbs: [], ascentOver: () => 0, origin });
         expect(bar.frac, id).toBe(0);
         // The climb list starts with the first climb ridden from there.
         const list = riddenClimbs(route, dir < 0);
