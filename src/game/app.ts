@@ -3,7 +3,7 @@ import { bluetoothSupported, DeviceManager, type DeviceStatus } from '../ble/dev
 import { ROUTES, getRouteDef } from '../routes/definitions';
 import { parsePlayPath, playPath, type PlayView } from './playPath';
 import { listedRoutes, REAL_RIDE, REAL_ROUTES, RIDE_REGIONS, rideRegion } from '../routes/regions';
-import { getRoute, routeStarts, type Climb, type Route } from '../routes/route';
+import { climbAscent, getRoute, routeStarts, type Climb, type Route } from '../routes/route';
 import { loadRouteTerrain, prefetchTerrain } from '../routes/real/terrain';
 import { loadRealObjects } from '../routes/real/objects';
 import { preloadPropAssets } from '../world/propAssets';
@@ -1067,7 +1067,7 @@ export class App {
           const climb = route.climbs[0];
           if (!climb) return;
           // The card opens on the published figures; the game may time the climb from further up.
-          paintTodayFacts(this.panel, climb, this.profile.ftp / Math.max(30, this.profile.weightKg));
+          paintTodayFacts(this.panel, climb, climbAscent(route, climb), this.profile.ftp / Math.max(30, this.profile.weightKg));
           requestAnimationFrame(() => drawRoadbook(canvas, route, { from: climb.start, to: climb.end, binM: 1000, compact: true }));
         })
         .catch(() => undefined);
@@ -1118,14 +1118,15 @@ export class App {
   /** A real road comes back down the way it went up, so its row gives the figures of the climb alone. */
   private realClimbRow(c: RealClimb): RoadRow {
     const stats = realRoadStats(c.id);
-    const climb = stats ? undefined : getRoute(realClimbRoute(c)).climbs[0];
+    const route = stats ? undefined : getRoute(realClimbRoute(c));
+    const climb = route?.climbs[0];
     return {
       id: c.id,
       ...shortName(c.name),
       description: c.description,
       difficulty: realRoadDifficulty(c),
       lengthM: stats?.climbLength ?? climb?.length ?? 0,
-      gainM: stats?.climbGain ?? climb?.gain ?? 0,
+      gainM: stats?.climbAscent ?? (route && climb ? climbAscent(route, climb) : 0),
       country: c.country,
       region: c.region,
     };
@@ -1486,7 +1487,7 @@ export class App {
       id: climb.id,
       ...(published ? shortName(climb.name) : { name: climb.name }),
       lengthM: climb.length,
-      gainM: climb.gain,
+      gainM: climbAscent(route, climb),
       grade: climb.avgGrade,
       difficulty: published ? realRoadDifficulty(published) : climbDifficulty(climb.gain),
       country: place?.country,
@@ -1513,7 +1514,7 @@ export class App {
       where: placeLine(row.loop ? `On ${row.loop}${place ? `, ${place}` : ''}` : place, row),
       line: published ? published.description : about,
       lengthM: climb.length,
-      gainM: climb.gain,
+      gainM: climbAscent(route, climb),
       route,
       climb,
       hairpins: published?.hairpins,

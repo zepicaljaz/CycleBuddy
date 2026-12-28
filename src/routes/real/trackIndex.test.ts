@@ -2,7 +2,7 @@
 // are fetched. This keeps the index equal to what the tracks build. After adding or
 // rebuilding a track: `npm run track-index` (sets UPDATE_TRACK_INDEX=1, which rewrites the file).
 import { describe, expect, it } from 'vitest';
-import { getRoute } from '../route';
+import { climbAscent, getRoute } from '../route';
 import {
   allTracksReady, ensureAllTracks, ensureTrack, hasRealRoad, realClimbRoute, realRoadClimbs, realRoadStats, trackReady, type TrackIndexRow,
 } from './build';
@@ -37,7 +37,7 @@ describe('lazy real-road tracks', () => {
       const climb = REAL_CLIMB_MAP.get(id);
       if (!climb) continue;
       const route = getRoute(realClimbRoute(climb));
-      fresh[id] = { climbLength: route.climbs[0].length, climbGain: route.climbs[0].gain };
+      fresh[id] = { climbLength: route.climbs[0].length, climbAscent: climbAscent(route, route.climbs[0]) };
     }
     if (env.UPDATE_TRACK_INDEX) {
       const fs = await import(/* @vite-ignore */ FS);
