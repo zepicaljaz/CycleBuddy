@@ -41,7 +41,7 @@ describe('mapped lakes', () => {
 
   it.each(withLakes)('$id: the shore holds the water', async ({ kind, id }) => {
     const def = await load(kind, id);
-    const route = getRoute(def);
+    const route = getRoute(def).wide;
     const terrain = def.track!.terrain!;
     const raw: Uint8Array = fs.readFileSync(new URL(`../assets/terrain/${terrain.file}`, import.meta.url));
     const dem = splitGrids(new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2), terrain.grids)!.map(({ info, data }) => ({ ...info, data, scale: 0.1 }));

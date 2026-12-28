@@ -24,7 +24,7 @@ let crags: CragPlan;
 let walls: RetainingWalls;
 beforeAll(async () => {
   await ensureLoop('sella-ronda');
-  route = getRoute(realLoopRoute('sella-ronda'));
+  route = getRoute(realLoopRoute('sella-ronda')).wide;
   const def = route.def, t = def.track!.terrain!;
   const u8 = new Uint8Array(fs.readFileSync(new URL(`../assets/terrain/${t.file}`, import.meta.url)));
   const dem = splitGrids(new Uint16Array(u8.slice().buffer), t.grids)!.map(({ info, data }) => ({ ...info, data, scale: 0.1 }));
