@@ -342,12 +342,13 @@ export function writeBones(row: number, pose: StandPose): void {
   }
 }
 
-/** Uploads the first `rows` riders' bones. */
+/**
+ * Uploads the bones of this frame's `rows` riders. The whole texture, 74 kB: three.js uploads an update range
+ * as one line of one row, so a range over two riders or more is refused by WebGL and nobody's bones arrive
+ * (torsos left in an old pose, or gone).
+ */
 export function commitBones(rows: number): void {
-  if (rows <= 0) return;
-  bones.clearUpdateRanges();
-  bones.addUpdateRange(0, rows * BONES * 8);
-  bones.needsUpdate = true;
+  if (rows > 0) bones.needsUpdate = true;
 }
 
 export const MAX_STANDING = ROWS;

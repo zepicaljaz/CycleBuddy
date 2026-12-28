@@ -5,7 +5,7 @@ import type { Detail } from './geometry';
 import { FOREARM, UPPER_ARM } from './riderArms';
 import { buildBody, FOOT_Z, HIP, LEG_Z, SHIN, THIGH } from './riderBody';
 import { THIGH_REST, buildHips } from './riderHips';
-import { ankleAt, skinned, standLean, StandPose, standToes } from './riderStand';
+import { ankleAt, commitBones, skinned, standLean, standMaterials, StandPose, standToes, writeBones } from './riderStand';
 
 /** `PRINT_STAND=1` prints the measurements. */
 const PRINT = !!(globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.PRINT_STAND;
@@ -136,6 +136,27 @@ describe('out of the saddle', () => {
       expect(tris).toBeGreaterThan(100);
     });
   }
+
+  it('uploads the bones of every standing rider, not only when there is one', () => {
+    const shader = { uniforms: {} as Record<string, { value: THREE.DataTexture }>, vertexShader: '', fragmentShader: '' };
+    standMaterials().depth.onBeforeCompile(shader as never, null as never);
+    const map = shader.uniforms.boneMap.value;
+    const { width, height } = map.image;
+    for (const riders of [1, 2, 30, height]) {
+      for (let row = 0; row < riders; row++) writeBones(row, at(1, row));
+      const version = map.version;
+      commitBones(riders);
+      expect(map.version).toBeGreaterThan(version);
+      // three.js sends a range as one line of texels, so one that runs over a row's end never arrives. No ranges: all of it.
+      const sent = map.updateRanges.length ? new Set<number>() : new Set(Array.from({ length: height }, (_, row) => row));
+      for (const { start, count } of map.updateRanges) {
+        const row = Math.floor(start / 4 / width);
+        expect((start / 4) % width + count / 4).toBeLessThanOrEqual(width);
+        if (count === width * 4) sent.add(row);
+      }
+      for (let row = 0; row < riders; row++) expect(sent.has(row)).toBe(true);
+    }
+  });
 
   it('stretches the shorts over the open hip within bounds', () => {
     const geom = buildHips(0).shorts[0].geom;
