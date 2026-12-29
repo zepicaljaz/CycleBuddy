@@ -1289,6 +1289,7 @@ function buildYards(site: Site, towns: TownSpan[], junctions: Junction[]): void 
   const planned = towns.some((t) => t.village);
   const steepest = planned ? 0.085 : 0.055;
   let next = planned ? 500 : 900;
+  let tries = 0;
   while (next < route.length - 800) {
     const idx = Math.floor(next / ROUTE_DS);
     let flat = true;
@@ -1299,8 +1300,10 @@ function buildYards(site: Site, towns: TownSpan[], junctions: Junction[]): void 
     if (flat && route.y[idx] < treeline - 120 && !site.field.isOpenRoad(idx) && !route.hairpin[idx] && !inTown(towns, next, 90)) {
       const houses = planned ? 1 + Math.floor(rng() * 3) : 3 + Math.floor(rng() * 5);
       for (let h = 0; h < houses; h++) {
+        site.mark(`yard ${tries++}`);
         tryYard(next + (rng() - 0.5) * (planned ? 180 : 320), rng() < 0.5 ? -1 : 1, EDGE + 9 + rng() * 14);
       }
+      site.mark(`yards to ${tries}`);
       next += planned ? 450 + rng() * 650 : 2200 + rng() * 2600;
     } else {
       next += 350;
@@ -1310,6 +1313,7 @@ function buildYards(site: Site, towns: TownSpan[], junctions: Junction[]): void 
   for (const j of junctions) {
     // A yard by each generated spur; a real side road has its real houses.
     if (!j.length || site.field.isOpenRoad(j.idx)) continue;
+    site.mark(`yard at spur ${j.idx}`);
     tryYard(j.idx * ROUTE_DS + 34, j.side, EDGE + 10 + rng() * 4);
     tryYard(j.idx * ROUTE_DS - 34, j.side, EDGE + 13 + rng() * 5);
   }

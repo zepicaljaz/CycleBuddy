@@ -10,6 +10,7 @@ import { STONE_ROADS, WALL_STONES, wallStones } from '../routes/stone';
 import { buildRetainingWalls, stoneOf } from './retainingWallMesh';
 import { bendMiddles, hairpinZone, movedRuns, planRetainingWalls, type RetainingWalls, wallFaces } from './retainingWalls';
 import { asphaltReach } from './road';
+import { workInput } from './roadWorks';
 import { planTrim } from './roadTrim';
 import { buildRaceCrowd, standAt } from './scenery';
 import { ChunkBuilder } from './terrainChunk';
@@ -41,7 +42,7 @@ function build(id: string): Built {
     const words = new Uint16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2);
     dem = splitGrids(words, t.grids)!.map(({ info, data }) => ({ ...info, data, scale: 0.1 }));
   }
-  const input = { x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, dem };
+  const input = { x: route.x, z: route.z, y: route.y, seed: route.def.seed, scenery: route.def.scenery, dem, ...workInput(route) }; // as the game: it knows the way back down is the same road
   const bare = new TerrainField(input);
   const walls = planRetainingWalls(route, bare);
   const field = new TerrainField({ ...input, walls: walls.underlay(), clear: Float32Array.from(walls.clearings()) });
@@ -201,7 +202,8 @@ describe('retaining walls', () => {
       const { route, bare, walls } = build(id);
       const bends = bendMiddles(route);
       for (const run of walls.runs) {
-        if (run.tier > 0) continue;
+        // (900 on: a wall set by hand, fixes.walls, where the real road has one.)
+        if (run.tier > 0 || run.bend >= 900) continue;
         expect(run.bend).toBeLessThan(bends.length);
         // The slope behind the face up to three metres in, at its typical node.
         const slopes = run.nodes

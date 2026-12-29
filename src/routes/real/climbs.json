@@ -443,6 +443,189 @@
   "trees": {"conifers": ["larch", "larch", "spruce_a"], "broadleaves": ["beech"]},
   "sceneryNote": "Scenery hints, not measured: the upper pass is mostly Anisian dolomite over grey limestones; \"The predominant vegetation is beech forest mixing with larch. There are also creeping pines and rhododendron.\" https://en.wikipedia.org/wiki/Vr%C5%A1i%C4%8D_Pass . Tree models: beech, larch (spruce kept as a third of the conifers), creeping pine = the mugo on scrub cells. Land cover, where a road has it, wins over these.",
   "snowline": 2450,
+  "crags": {
+   "openRoad": true,
+   "tufts": "green",
+   "gates": [
+    {
+     "from": 4600,
+     "to": 4770,
+     "side": 1,
+     "height": 4.4,
+     "gap": 2.2,
+     "taper": true,
+     "broken": true,
+     "ends": 16,
+     "note": "broken pale limestone beside the road, 3 to 6 m, checked on street-level images"
+    }
+   ]
+  },
+  "fixes": {
+   "noBuildings": [
+    {
+     "from": 2800,
+     "to": 3000,
+     "side": 1,
+     "note": "no farm, mill or tractor on the real road"
+    },
+    {
+     "from": 18400,
+     "to": 18700,
+     "side": 1,
+     "note": "the same farm set from the way back down (metres of the lap)"
+    }
+   ],
+   "noFences": [
+    {
+     "from": 1397,
+     "to": 1428.5,
+     "side": 1,
+     "note": "stood open before the river was drawn"
+    },
+    {
+     "from": 19972,
+     "to": 20004,
+     "side": -1,
+     "note": "the same, from the way back down"
+    },
+    {
+     "from": 2852.5,
+     "to": 2864.5,
+     "side": -1,
+     "note": "none where the invented farm was"
+    },
+    {
+     "from": 18535,
+     "to": 18548,
+     "side": 1,
+     "note": "the same, from the way back down"
+    }
+   ],
+   "walls": [
+    {
+     "from": 5450,
+     "to": 5472,
+     "side": -1,
+     "height": 2.6,
+     "stone": "limestone",
+     "note": "pale masonry round hairpin 8, checked on street-level images"
+    },
+    {
+     "from": 5472,
+     "to": 5490,
+     "side": -1,
+     "height": 1.5,
+     "stone": "limestone",
+     "note": "lower toward the Russian Chapel car park"
+    },
+    {
+     "from": 8860,
+     "to": 8990,
+     "side": 1,
+     "height": 2.3,
+     "stone": "limestone",
+     "runsOn": true,
+     "note": "pale masonry under the wood, checked on street-level images; OpenStreetMap way 704414693"
+    }
+   ],
+   "survey": [
+    {
+     "from": 4574,
+     "to": 4600,
+     "side": 1,
+     "pitch": 1.05,
+     "note": "up to the rock"
+    },
+    {
+     "from": 4600,
+     "to": 4770,
+     "side": 1,
+     "start": 4,
+     "note": "behind the rock"
+    },
+    {
+     "from": 4770,
+     "to": 4796,
+     "side": 1,
+     "pitch": 1.05,
+     "note": "past the rock"
+    },
+    {
+     "from": 5448,
+     "to": 5472,
+     "side": -1,
+     "reach": 24,
+     "bank": 2.6,
+     "pitch": 1.05,
+     "note": "the bank behind the wall"
+    },
+    {
+     "from": 5472,
+     "to": 5492,
+     "side": -1,
+     "reach": 24,
+     "bank": 1.5,
+     "pitch": 1.05,
+     "note": "the bank behind the lower wall"
+    },
+    {
+     "from": 8858,
+     "to": 8992,
+     "side": 1,
+     "reach": 24,
+     "bank": 2.3,
+     "pitch": 1.05,
+     "note": "the wooded slope behind the wall"
+    }
+   ],
+   "rails": [
+    {
+     "from": 4596,
+     "to": 4774,
+     "side": 1,
+     "kind": "none",
+     "note": "the rock stands there"
+    },
+    {
+     "from": 5448,
+     "to": 5492,
+     "side": -1,
+     "kind": "none",
+     "note": "the wall stands there"
+    },
+    {
+     "from": 8858,
+     "to": 8992,
+     "side": 1,
+     "kind": "none",
+     "note": "the wall stands there"
+    }
+   ],
+   "trees": [
+    {
+     "from": 8030,
+     "to": 8160,
+     "side": -1,
+     "count": 140,
+     "bushes": 24,
+     "near": 7,
+     "far": 34,
+     "broadleaf": 0,
+     "note": "dense tall spruce and larch up to the car park, checked on street-level images"
+    },
+    {
+     "from": 8030,
+     "to": 8160,
+     "side": 1,
+     "count": 140,
+     "bushes": 24,
+     "near": 7,
+     "far": 34,
+     "broadleaf": 0,
+     "note": "the same"
+    }
+   ]
+  },
   "biome": "limestone",
   "side": "Kranjska Gora",
   "country": "Slovenia",

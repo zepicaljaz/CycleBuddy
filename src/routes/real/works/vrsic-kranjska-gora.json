@@ -9,6 +9,7 @@
     36736447
    ],
    "name": "Vršiška cesta",
+   "gully": 13,
    "length": 65
   },
   {
@@ -20,6 +21,16 @@
    ],
    "name": "Vršiška cesta",
    "length": 9
+  },
+  {
+   "kind": "toll",
+   "from": 1100,
+   "to": 1100,
+   "length": 0,
+   "side": 1,
+   "off": 0,
+   "barrier": true,
+   "note": "Lift barrier in use since 15 June 2026, placed at 1.10 km from a ride of the real road. OSM node 13449637771 has it about 130 m further up and says its place is still to be determined."
   },
   {
    "kind": "bridge",

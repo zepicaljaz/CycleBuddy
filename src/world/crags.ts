@@ -34,6 +34,9 @@ const OCHRE = new THREE.Color(0xb08c62);
 /** Height of one bed of a face in level beds (`strata`), and how far a bed may stand out over the one under it. */
 const BED = 1.25;
 const LEDGE = 0.75;
+/** A broken face leans back this much per metre of height, its blocks standing up to so many metres in or out. */
+const LEAN = 0.42;
+const BLOCK = 0.85;
 const SAND = new THREE.Color(0xa3947a);
 const TUFT = [0x6f7f4c, 0x8a8c52, 0xa89a66, 0x5f7046].map((c) => new THREE.Color(c));
 
@@ -49,6 +52,8 @@ interface Station {
   gate?: boolean;
   /** Level beds of stone (sandstone), some standing out over others. */
   strata?: boolean;
+  /** Rubbly rock leaning back in blocks and ledges. */
+  broken?: boolean;
   /** Metres over which each end of the face rises out of the bank, curving back into it. */
   ends?: number;
 }
@@ -141,7 +146,7 @@ export function planCrags(route: Route, field: TerrainField, spec: CragSpec, ski
           const rise = dem(out.x, out.z) - dem(route.x[i], route.z[i]);
           // The uphill side stands a little taller, and both are highest in the middle.
           const swell = 0.82 + 0.3 * Math.sin((Math.PI * (s - gate.from)) / (gate.to - gate.from));
-          st = { i, h: gate.height * (rise > 3 ? 1.2 : 0.95) * swell, gap: gate.gap, over: gate.overhang ?? 0, depth: 0, gate: !gate.taper, strata: gate.strata, ends: gate.ends };
+          st = { i, h: gate.height * (rise > 3 ? 1.2 : 0.95) * swell, gap: gate.gap, over: gate.overhang ?? 0, depth: 0, gate: !gate.taper, strata: gate.strata, broken: gate.broken, ends: gate.ends };
         } else {
           const h = measured(s, side);
           if (h >= MIN_FACE) st = { i, h, gap: FACE_GAP, over: 0, depth: 0 };
@@ -237,6 +242,7 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
     const beds = st.some((s) => s.strata) ? Math.max(4, Math.min(14, Math.round(Math.max(...st.map((s) => s.h)) / BED))) : 0;
     const levels = beds ? Array.from({ length: beds * 2 }, (_, q) => ((q >> 1) + (q % 2 ? 0.97 : 0.03)) / (beds + 0.4)) : LEVELS;
     const low = new Map(st.map((s) => [s.i, s.h]));
+    const rubble = st.some((s) => s.broken);
     const pos: number[] = [];
     const col: number[] = [];
     const ox = route.x[st[0].i], oz = route.z[st[0].i];
@@ -259,6 +265,13 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
         // Grass and rubble lie on the wider ledges.
         if (ny > 0.75 && hash(i >> 2, b) < 0.45) out3.lerp(groundColour(turf, x, y, z, 0.8), 0.7);
         return out3.lerp(groundColour(turf, x, y, z, 0.8), smoothstep(0.9, 1, f));
+      }
+      if (rubble) {
+        // Block by block, lighter on the ledges, with grass where one is wide enough.
+        out3.copy(stone).lerp(dark, 0.75 * hash((i + r * 2) >> 2, r + 61)).multiplyScalar(0.86 + hash(i, r + 7) * 0.26);
+        if (ny > 0.62 && hash(i >> 1, r + 90) < 0.5) out3.lerp(groundColour(turf, x, y, z, 0.8), 0.75);
+        const low1 = 1 - smoothstep(0.8, 2, low.get(i) ?? 9);
+        return out3.lerp(groundColour(turf, x, y, z, 0.8), Math.max(low1, smoothstep(0.8, 1, f)));
       }
       out3.copy(stone).lerp(dark, wave(i / 4.1 + Math.floor(r / 2) * 23) * 0.8).multiplyScalar(0.92 + hash(i, r) * 0.16);
       if (scars && !bare && wave(i / 3.7 + Math.floor(r / 3) * 17) > 0.8) out3.lerp(OCHRE, 0.55);
@@ -317,13 +330,19 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
           const out = f * 1.5 * rough + rib * 0.7 * (0.3 + f) + (hash(b, st[0].i + 9) - 0.5) * 2 * LEDGE * rough + (wave(k / 6.7 + b * 13) - 0.5) * 0.9 * rough + j(b, 0.35);
           return p(s.gap + Math.max(-0.3, out), top * f);
         }
+        if (rubble) {
+          // Each course of blocks breaks at other places along the road than the one under it.
+          const block = (hash((k + q * 3) >> 2, q + 60) - 0.4) * BLOCK + j(q, 0.45);
+          return add(p(s.gap + Math.max(-0.2, f * s.h * LEAN + (block + rib * 0.35 * f) * rough), top * (f + j(q + 20, 0.09))), along(q + 40, 1.1));
+        }
         const lat = Math.max(-0.3, f * 1.3 * rough + rib * f + ((wave(k / 2.2 + q * 13) - 0.5) * 1.4 + j(q, 0.7)) * rough) - s.over * f * f * 1.3;
         return add(p(s.gap + lat, top * (f + j(q + 20, 0.07))), along(q + 40, 0.9));
       });
-      const brow = p(s.gap + 2 + rib * 0.4, top);
+      const back = rubble ? 2.7 : 2;
+      const brow = p(s.gap + back + rib * 0.4, top);
       brow[1] = Math.max(brow[1], groundAt(brow[0], brow[2]) + 0.25);
       // The lip: back from the brow and just under the ground, so the terrain's polygons take over.
-      const lip = p(s.gap + 2 + rib * 0.4 + LIP, 0);
+      const lip = p(s.gap + back + rib * 0.4 + LIP, 0);
       lip[1] = Math.min(groundAt(lip[0], lip[2]) - 0.35, brow[1] + 0.6);
       const ring = [p(s.gap, -1), ...face, brow, lip] as P[];
       // The tip of an end that rises out of the bank stays under the ground.
@@ -348,7 +367,7 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
       // Rosemary, mastic and dry grass on the brow and the odd ledge.
       if (bare) continue;
       if (hash(i, 40) < 0.35) bush(rings[q][crest], 0.4 + hash(i, 41) * 0.6, tufts[Math.floor(hash(i, 42) * tufts.length)]);
-      if (hash(i, 43) < 0.14) bush(rings[q][2 + Math.floor(hash(i, 46) * 4)], 0.3 + hash(i, 44) * 0.3, tufts[Math.floor(hash(i, 45) * tufts.length)]);
+      if (hash(i, 43) < (rubble ? 0.4 : 0.14)) bush(rings[q][2 + Math.floor(hash(i, 46) * 4)], 0.3 + hash(i, 44) * 0.3, tufts[Math.floor(hash(i, 45) * tufts.length)]);
     }
     for (const [q, dir] of [[0, -1], [rings.length - 1, 1]] as const) {
       // An end that rises out of the bank has no side to close.

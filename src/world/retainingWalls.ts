@@ -988,7 +988,9 @@ export function planRetainingWalls(route: Route, field: TerrainField, blocked: B
   // plan, so every other stone stands as the rules put it.
   const set = route.def.scenery.fixes?.walls ?? [];
   const none = [...(route.def.scenery.fixes?.noWalls ?? []), ...set];
-  const kept = none.length ? without(runs, (n) => inSpan(route, field, none, n.x, n.z)) : runs;
+  // Where a set wall runs on into the rules' own, that one starts at the set wall's height.
+  const joins = set.filter((q) => q.runsOn).map((q) => ({ ...route.place(q.to, q.side * FACE_CLEAR), height: q.height }));
+  const kept = none.length ? without(runs, (n) => inSpan(route, field, none, n.x, n.z), joins) : runs;
   return new RetainingWalls(set.length ? [...kept, ...set.flatMap((q, k) => setWall(route, field, roads, q, k, set))] : kept);
 }
 
@@ -996,9 +998,9 @@ export function planRetainingWalls(route: Route, field: TerrainField, blocked: B
  * A wall the real road has where the rules build none (SceneryDef.fixes.walls): along the verge at
  * one height, its ends stepping down (to the next set wall's height where one goes on from it), its bench running back to the ground behind it.
  */
-function setWall(route: Route, field: TerrainField, roads: RoadGrid, q: RoadSpan & { height: number; stone: WallStone }, k: number, all: readonly (RoadSpan & { height: number })[]): WallRun[] {
+function setWall(route: Route, field: TerrainField, roads: RoadGrid, q: RoadSpan & { height: number; stone: WallStone; runsOn?: boolean }, k: number, all: readonly (RoadSpan & { height: number })[]): WallRun[] {
   const next = (at: number, end: 'from' | 'to') => all.find((o) => o !== q && o.side === q.side && Math.abs(o[end] - at) <= ROUTE_DS)?.height ?? MIN_WALL;
-  const [startAt, endAt] = [next(q.from, 'to'), next(q.to, 'from')];
+  const [startAt, endAt] = [next(q.from, 'to'), q.runsOn ? q.height : next(q.to, 'from')];
   const line: WallNode[] = [];
   const first = Math.round(q.from / ROUTE_DS), last = Math.round(q.to / ROUTE_DS);
   for (let i = first; i <= last; i++) {
@@ -1029,7 +1031,7 @@ export function inSpan(route: Route, field: TerrainField, spans: readonly RoadSp
 }
 
 /** The runs without the nodes `gone` picks, what is left stepping down to each new end. */
-function without(runs: WallRun[], gone: (n: WallNode) => boolean): WallRun[] {
+function without(runs: WallRun[], gone: (n: WallNode) => boolean, joins: readonly { x: number; z: number; height: number }[] = []): WallRun[] {
   const out: WallRun[] = [];
   for (const run of runs) {
     const cut = run.nodes.map(gone);
@@ -1047,9 +1049,11 @@ function without(runs: WallRun[], gone: (n: WallNode) => boolean): WallRun[] {
         const nodes = run.nodes.slice(from, k);
         const along = [0];
         for (let j = 1; j < nodes.length; j++) along.push(along[j - 1] + Math.hypot(nodes[j].x - nodes[j - 1].x, nodes[j].z - nodes[j - 1].z));
+        const least = (n: WallNode) => (run.tier ? undefined : joins.find((q) => Math.hypot(q.x - n.x, q.z - n.z) < 7)?.height) ?? MIN_WALL;
+        const [head, tail] = [least(nodes[0]), least(nodes[nodes.length - 1])];
         const stepped = nodes.map((n, j) => {
-          const end = Math.min(from > 0 ? along[j] : Infinity, k < run.nodes.length ? along[nodes.length - 1] - along[j] : Infinity);
-          const cap = n.low + MIN_WALL + Math.floor((end * TAPER) / COURSE) * COURSE;
+          const step = (end: number, base: number) => base + Math.floor((end * TAPER) / COURSE) * COURSE;
+          const cap = n.low + Math.min(from > 0 ? step(along[j], head) : Infinity, k < run.nodes.length ? step(along[nodes.length - 1] - along[j], tail) : Infinity);
           return run.kind !== 'cut' || n.top <= cap ? n : { ...n, top: cap, lip: NaN, lipY: NaN };
         });
         out.push({ ...run, seed: run.seed + from, nodes: stepped });
