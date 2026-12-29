@@ -71,6 +71,10 @@ const PICKED = {
     width: { 72981667: 7, 267078947: 7 },
     rings: [{ way: 150739209, r: 13.7, w: 9 }],
   },
+  'alpe-dhuez-bourg-doisans': {
+    // 10.79 km: the D 211F, the resort's other way in, and its last metres across the island.
+    ways: [264100557, 264100558],
+  },
   'monte-grappa-semonzo': {
     // 18.28 km: the SP 149 up from Caupo, which runs straight through where the climb's road joins it.
     ways: [1251928710, 135636609],

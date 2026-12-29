@@ -224,14 +224,14 @@ describe("Alpe d'Huez on its real road", () => {
     expect(foot).toBeDefined();
     expect(foot!.s0).toBeLessThan(50);
     // Extents are the real streets (src/routes/real/towns/): the D 211 runs past houses to ~700 m,
-    // and the resort's houses start below the last bends.
+    // and the resort is ridden through from its first houses at 12.34 km (`fixes.townFrom`).
     expect(foot!.s1).toBeGreaterThan(400);
     expect(foot!.s1).toBeLessThan(760);
     expect(top).toBeDefined();
-    expect(top!.s0).toBeGreaterThan(climb.length - 1300);
+    expect(top!.s0).toBeGreaterThan(climb.length - 2300);
     expect(top!.s1).toBeLessThanOrEqual(climb.length + 40);
     expect(top!.s1 - top!.s0).toBeGreaterThan(400);
-    expect(top!.s1 - top!.s0).toBeLessThan(1250);
+    expect(top!.s1 - top!.s0).toBeLessThan(2300);
   });
 
   it('closes the lap and never jumps', () => {

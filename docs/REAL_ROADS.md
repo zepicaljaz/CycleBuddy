@@ -140,9 +140,36 @@ that are particular to this road:
   flat streets after bend 1 is not given a number.
 - The turn at each end is the same small balloon as Vršič, so the ride comes back
   down this road and can climb it again.
-- Two towns, measured from the valley end of the road: Bourg-d'Oisans for the
-  first 500 m, and L'Alpe d'Huez from 14,040 m to 14,570 m, on the easing finish
-  where the resort is.
+- Towns: single houses of Bourg-d'Oisans along the first 700 m, Huez (8.71-9.10, 9.44-9.66 and
+  9.90-10.01 km), and L'Alpe d'Huez from 11.55 km, ridden through from 12.34 km to the finish.
+
+### After the first ride (2026-12-29)
+
+Every spot the ride named is in `climbs.json` (`crags.gates`, `fixes`) at the metre it was named, and
+in `src/world/alpeDHuez.test.ts`. What the numbers do not say:
+
+- **Rock and walls** at 25 stretches. Rock heights are read off street-level photographs, not
+  measured. `noWalls` clears the rules' own walls first, so rock and wall never stand in one place;
+  the ground behind each rises to its top. A gate can now taper (`heightTo`: 7.08-7.28 km gets lower
+  and lower) or be a skin under the road above (`thin`: 7.00-7.04 km).
+- **3.43-3.84 km:** a concrete parapet (`rails` kind `concrete`) and an abyss (`drops`). On a climb
+  whose lap comes back down the same road, that way back used to count as another leg and held the
+  ground up, in places as a level shelf; `findDrops` now leaves it out.
+- **Foot of the climb:** `fixes.homes` lists the 28 houses that stand by the road there, from BD TOPO,
+  as single houses in gardens; `trees` fills the rest. A town with `homes` builds no street.
+- **Huez and the resort:** every house at its outline (`chalets`, see "Chalets"), written by
+  `node scripts/real-track/chalets.mjs alpe-dhuez-bourg-doisans` without rebuilding the road.
+- **The "tunnel" at 12.88 km** is a passage under a square on stilts, not a bore. Way 93975010 is in
+  `NOT_TUNNELS` (`works.mjs`), so no mountain is laid over it; `placePassage` draws the deck. The ground
+  before it follows the survey (RGE ALTI, `fixes.flat`): up 18 % on the left, down 18 % on the right.
+- **Built for this road** (`src/world/alpeDHuez.ts`): the inn and Saint-Pierre at La Garde, Saint-Ferréol
+  with its graveyard, the gondola hall over the road at 10.82 km, the passage, the Maison de l'Alpe.
+  The two churches are drawn after [Saint-Ferréol](https://www.alpes-isere.com/?p=36446) and
+  [Saint-Pierre](https://alpes-isere.com/?p=36440), the inn after
+  [Auberge de la Garde](https://www.alpes-isere.com/sit/auberge-de-la-garde-6560959/).
+- **Ski lifts:** 40 mapped lifts. `fixes.liftHalls`: a lift that ends in a hall drawn by hand gets no
+  station of its own, its ropes run in at the hall's floor.
+- **Side road:** the one that joins from the right at 10.79 km (`PICKED`), look only.
 
 ## Passo dello Stelvio
 
@@ -445,6 +472,8 @@ Built with `node scripts/real-track/build.mjs loze`. Same rules as Vršič, with
   boards above (some with a rendered storey), a low slate roof with wide eaves, balconies, shutters,
   stone piers. A hotel gets a porch and a board that says HOTEL, no name. A house that would stand on the
   road, a side road or water moves back up to 5 m or is left out.
+- `chalets.mjs <id>` writes the chalets into a built track and touches nothing else (`build.mjs` calls the
+  same code). Alpe d'Huez uses it: `ALPE_CHALETS`, old villages `low` (eaves capped), the resort not.
 - Rebuild order: `build.mjs loze`, `works.mjs`, `buildings.mjs`, `objects.mjs`, `sideroads.mjs` (each with
   `loze-brides-les-bains`), then `npm run track-index`.
 

@@ -154,11 +154,25 @@ describe('retaining walls', () => {
     for (const [id, most] of [['stelvio-prato', 0.12], ['vrsic-kranjska-gora', 0.12], ['alpe-dhuez-bourg-doisans', 0.12], ['tourmalet-luz', 0.15]] as const) {
       const { route, bare, walls } = build(id);
       const zone = hairpinZone(route);
+      // Rock faces, abysses and cleared walls asked for at set metres after a ride are bare on purpose.
+      const { crags, fixes } = route.def.scenery;
+      // So is the bank over a low wall set by hand, and either seen from the next leg above or below.
+      const asked = [...(crags?.gates ?? []), ...(fixes?.drops ?? []), ...(fixes?.noWalls ?? []), ...(fixes?.walls ?? [])];
+      const askedAt = asked.flatMap((q) => {
+        const out: { x: number; z: number; nx: number; nz: number }[] = [];
+        for (let i = Math.round((q.from - 10) / ROUTE_DS); i <= (q.to + 10) / ROUTE_DS; i += 2) for (const side of q.side ? [q.side] : [-1, 1]) out.push({ x: route.x[i], z: route.z[i], nx: -route.tz[i] * side, nz: route.tx[i] * side });
+        return out;
+      });
+      const onAsked = (x: number, z: number) => askedAt.some((q) => {
+        const dx = x - q.x, dz = z - q.z;
+        return dx * q.nx + dz * q.nz > 0 && dx * dx + dz * dz < 17 * 17;
+      });
       let cliff = 0;
       let open = 0;
       for (let i = 0; i < route.count; i += 2) {
         if (!zone[i]) continue;
         for (const side of [-1, 1]) {
+          if (asked.some((q) => q.side === side && i * ROUTE_DS >= q.from - 10 && i * ROUTE_DS <= q.to + 10)) continue;
           let steep = 0;
           let exposed = 0;
           const hs: number[] = [];
@@ -175,7 +189,7 @@ describe('retaining walls', () => {
             if (k >= 2 && Math.abs(hs[k] - hs[k - 2]) > 1.35) {
               const d = Math.abs(hs[k] - hs[k - 1]);
               steep += d;
-              if (!on[k] && !on[k - 1] && !on[k - 2]) exposed += d;
+              if (!on[k] && !on[k - 1] && !on[k - 2] && !onAsked(x, z)) exposed += d;
             }
             if (next) break;
           }
@@ -202,6 +216,7 @@ describe('retaining walls', () => {
       const bends = bendMiddles(route);
       for (const run of walls.runs) {
         if (run.tier > 0) continue;
+        if (run.bend >= 900) continue; // set by hand (`fixes.walls`), on straights too
         expect(run.bend).toBeLessThan(bends.length);
         // The slope behind the face up to three metres in, at its typical node.
         const slopes = run.nodes

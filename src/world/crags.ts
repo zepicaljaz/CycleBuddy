@@ -27,6 +27,8 @@ const MIN_FACE = 1.2;
 /** A gate reads the ground this far out to tell its uphill side. */
 const LOOK = 16;
 const DEPTHS = [11, 8, 5.5, 3.5];
+/** A `thin` gate: a skin of rock on the bank right under the next leg of a hairpin. */
+const THIN = [2, 1.2, 0.8];
 
 /** How far behind the brow the lip reaches into the ground: the top seen from there on is the terrain's own. */
 const LIP = 3.5;
@@ -141,7 +143,8 @@ export function planCrags(route: Route, field: TerrainField, spec: CragSpec, ski
           const rise = dem(out.x, out.z) - dem(route.x[i], route.z[i]);
           // The uphill side stands a little taller, and both are highest in the middle.
           const swell = 0.82 + 0.3 * Math.sin((Math.PI * (s - gate.from)) / (gate.to - gate.from));
-          st = { i, h: gate.height * (rise > 3 ? 1.2 : 0.95) * swell, gap: gate.gap, over: gate.overhang ?? 0, depth: 0, gate: !gate.taper, strata: gate.strata, ends: gate.ends };
+          const high = gate.height + ((gate.heightTo ?? gate.height) - gate.height) * ((s - gate.from) / (gate.to - gate.from));
+          st = { i, h: high * (rise > 3 ? 1.2 : 0.95) * swell, gap: gate.gap, over: gate.overhang ?? 0, depth: 0, gate: !gate.taper, strata: gate.strata, ends: gate.ends };
         } else {
           const h = measured(s, side);
           if (h >= MIN_FACE) st = { i, h, gap: FACE_GAP, over: 0, depth: 0 };
@@ -150,7 +153,7 @@ export function planCrags(route: Route, field: TerrainField, spec: CragSpec, ski
       if (st) {
         const face = at(i, side * (ROAD_HALF_WIDTH + st.gap));
         // With `cutGround` a face also stands close under the road's next level: a skin over the bank.
-        const depth = (spec.cutGround ? [...DEPTHS, 2] : DEPTHS).find((d) => {
+        const depth = [...DEPTHS, ...(spec.cutGround ? [2] : []), ...(gate?.thin ? THIN : [])].find((d) => {
           const back = at(i, side * (ROAD_HALF_WIDTH + st!.gap + d));
           const half = at(i, side * (ROAD_HALF_WIDTH + st!.gap + d / 2));
           return !onRoad(i, back.x, back.z) && !onRoad(i, half.x, half.z);
@@ -306,7 +309,8 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
       };
       const add = (a: P, b: P): P => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
       // A low face is smoother and leans less than a tall one.
-      const rough = Math.min(1, s.h / 7);
+      const skin = s.depth < 2;
+      const rough = Math.min(1, s.h / 7) * (skin ? 0.3 : 1);
       // Buttresses and gullies down the face, a few metres wide, the same at every height.
       const rib = (wave(k / 4.3) * 1.5 + wave(k / 1.9 + 31) * 0.6) * rough;
       const top = topOf(s, k);
@@ -320,10 +324,11 @@ export function buildCrags(route: Route, field: TerrainField, plan: CragPlan): T
         const lat = Math.max(-0.3, f * 1.3 * rough + rib * f + ((wave(k / 2.2 + q * 13) - 0.5) * 1.4 + j(q, 0.7)) * rough) - s.over * f * f * 1.3;
         return add(p(s.gap + lat, top * (f + j(q + 20, 0.07))), along(q + 40, 0.9));
       });
-      const brow = p(s.gap + 2 + rib * 0.4, top);
+      const back = Math.min(2, s.depth) + rib * 0.4;
+      const brow = p(s.gap + back, top);
       brow[1] = Math.max(brow[1], groundAt(brow[0], brow[2]) + 0.25);
       // The lip: back from the brow and just under the ground, so the terrain's polygons take over.
-      const lip = p(s.gap + 2 + rib * 0.4 + LIP, 0);
+      const lip = p(s.gap + back + (skin ? 0.5 : LIP), 0);
       lip[1] = Math.min(groundAt(lip[0], lip[2]) - 0.35, brow[1] + 0.6);
       const ring = [p(s.gap, -1), ...face, brow, lip] as P[];
       // The tip of an end that rises out of the bank stays under the ground.

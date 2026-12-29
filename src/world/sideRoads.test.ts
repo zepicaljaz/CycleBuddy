@@ -266,7 +266,8 @@ describe.each(ROUTES)('side roads: %s', (id) => {
       }
       expect(beside, `side road along the ridden road from (${r.p[0].toFixed(0)}, ${r.p[1].toFixed(0)})`).toBeLessThan(30);
     }
-    if (roads.length) expect(loose).toBeLessThan(roads.length);
+    // (A climb's only road, picked by hand, has its one far end loose.)
+    if (roads.length) expect(loose).toBeLessThan(Math.max(2, roads.length));
   });
 
   // (Hand-picked side roads of a climb are checked one by one on the map and may climb a hill.)

@@ -193,6 +193,21 @@ export function stoneParapet(variant = 0): THREE.BufferGeometry {
   return merge(parts);
 }
 
+const CONCRETE = 0xb9b5aa;
+
+/** Two metres of a plain cast concrete parapet, 0.8 m high, with a joint at the bay's end (Alpe d'Huez above La Garde). */
+export function concreteParapet(): THREE.BufferGeometry {
+  return merge([
+    colored(new THREE.BoxGeometry(1.97, 0.8, 0.28).translate(0, 0.4, 0), CONCRETE, 0.03, 95),
+    colored(new THREE.BoxGeometry(2.02, 0.76, 0.22).translate(0, 0.38, 0), 0x8f8b80, 0.03, 96),
+  ]);
+}
+
+/** Under a bay of it: 1 m of concrete below y = 0, scaled down to the ground. */
+export function concreteFooting(): THREE.BufferGeometry {
+  return colored(new THREE.BoxGeometry(2.02, 1, 0.26).translate(0, -0.5, 0), CONCRETE, 0.03, 97);
+}
+
 /**
  * Timber road rail (the wooden crash barrier of scenic roads, Mallorca's Tramuntana): round
  * posts with one thick half-log along the road face. Post at the origin, +Z to the road.

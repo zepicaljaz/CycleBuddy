@@ -51,7 +51,7 @@ export interface ChaletSpec {
 }
 
 /** Triangles with their colour, gathered per surface. */
-class Sheets {
+export class Sheets {
   readonly by = new Map<MatKind, { p: number[]; n: number[]; c: number[] }>();
   private readonly col = new THREE.Color();
   constructor(private readonly rng: () => number) {}
