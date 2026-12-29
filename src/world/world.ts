@@ -12,7 +12,8 @@ import { RiderRenderer, type RiderColors, type RiderPose } from './riders';
 import { buildRoad, rightVector } from './road';
 import { FLY_SPEED, FlyPath, type FlyView } from './flyPath';
 import { writingSpans, type RoadWriting } from './climbs';
-import { buildPrimeArches, buildRaceFinish, buildScenery, crowdTime, cullRaceCrowd, planTowns, raceCrowdCells, sharesTop, townMask, type CrowdLevel, type FenceCell, type Scenery } from './scenery';
+import { clearOfScenery } from './crowdSpace';
+import { buildPrimeArches, buildRaceFinish, buildScenery, crowdTime, cullRaceCrowd, planTowns, raceCrowdCells, sharesTop, townMask, type ClearOf, type CrowdLevel, type FenceCell, type Scenery } from './scenery';
 import { TerrainManager, type TerrainQuality } from './terrain';
 import { TerrainField, type FieldInput } from './terrainField';
 import { ChunkBuilder } from './terrainChunk';import { Traffic, type LaneUser } from './traffic';
@@ -305,7 +306,9 @@ export class World {
     this.convoy.setEnabled(!!climb, livery);
     if (!climb) return;
     const painted = this.roadWriting != null && writingSpans(this.route, this.roadWriting).length > 0;
-    this.raceFinish = buildRaceFinish(this.route.wide, climb, this.field, crowd, painted, this.scenery.walls);
+    // Nobody stands in a wall, a rock, a house or a hedge: the crowd is held against what is built there.
+    const clear: ClearOf = (list) => clearOfScenery(list, this.routeGroup, this.trim);
+    this.raceFinish = buildRaceFinish(this.route.wide, climb, this.field, crowd, painted, this.scenery.walls, clear);
     if (this.trim) trimScene(this.trim, this.raceFinish);
     this.raceCrowd = raceCrowdCells(this.raceFinish);
     this.routeGroup.add(this.raceFinish);

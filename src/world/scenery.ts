@@ -1279,7 +1279,7 @@ function approachDir(climb: Climb): 1 | -1 {
   return climb.end >= climb.start ? 1 : -1;
 }
 
-/** Spectators keep this far in front of a retaining wall. */
+/** Spectators keep this far in front of a retaining wall or a rock face. */
 const STAND_CLEAR = 0.6;
 /** A bank steeper than this (rise over run) is no place to stand. */
 const STAND_SLOPE = 0.5;
@@ -1288,10 +1288,11 @@ const STAND_RISE = 1.1;
 
 /**
  * The ground under a spectator's feet, or null where nobody can stand: on a retaining wall or its
- * bench, on a steep bank, on the next carriageway of a stacked hairpin.
+ * bench, in a rock face or right up against it, on a steep bank, on the next carriageway of a stacked
+ * hairpin. Houses, garden walls, posts and the rest are asked of the finished scenery (crowdSpace.ts).
  */
 export function standAt(field: TerrainField, walls: RetainingWalls | null, x: number, z: number, roadY: number): number | null {
-  if (walls?.covers(x, z, STAND_CLEAR)) return null;
+  if (walls?.covers(x, z, STAND_CLEAR) || field.inCrag(x, z, STAND_CLEAR)) return null;
   const near = field.nearestRoad(x, z);
   if (near && near.d < ROAD_HALF_WIDTH + 1.2) return null;
   // The road centre sits above the grass. Plant the feet on the triangle the camera sees.
@@ -1573,11 +1574,15 @@ function roadWriting(route: Route, climb: Climb): THREE.Group {
   return group;
 }
 
-export function buildRaceFinish(route: Route, climb: Climb, field: TerrainField, crowd: CrowdLevel = 'normal', namesOnRoad = false, walls: RetainingWalls | null = null): THREE.Group {
+/** Leaves out whoever would stand in the scenery already built (`clearOfScenery`, given by World). */
+export type ClearOf = <T extends { x: number; y: number; z: number }>(list: readonly T[]) => T[];
+
+export function buildRaceFinish(route: Route, climb: Climb, field: TerrainField, crowd: CrowdLevel = 'normal', namesOnRoad = false, walls: RetainingWalls | null = null, clear: ClearOf = (list) => [...list]): THREE.Group {
   const group = new THREE.Group();
   group.name = 'race-finish';
-  addPeople(group, buildRaceCrowd(route, climb, field, crowd, walls));
-  addFlags(group, buildRaceFlags(route, climb));
+  addPeople(group, clear(buildRaceCrowd(route, climb, field, crowd, walls)));
+  // A flag's foot takes no more room than a spectator's, and stands no more in a wall or a rock.
+  addFlags(group, clear(buildRaceFlags(route, climb).filter((f) => !walls?.covers(f.x, f.z) && !field.inCrag(f.x, f.z))));
   // A race already paints the climbs. This only fills a finish that has none.
   if (!namesOnRoad) {
     if (approachDir(climb) > 0) {
@@ -1611,7 +1616,7 @@ export function buildRaceFinish(route: Route, climb: Climb, field: TerrainField,
       if ((s - climb.start) * dir < 8) continue;
       const sample = route.place(s, side * lat);
       // Open across a side road's mouth.
-      if (field.onSideRoad(sample.x, sample.z, 0.6)) continue;
+      if (field.onSideRoad(sample.x, sample.z, 0.6) || field.inCrag(sample.x, sample.z)) continue;
       pos.set(sample.x, sample.y, sample.z);
       qYaw.setFromAxisAngle(up, Math.atan2(-sample.tz, sample.tx) + (dir < 0 ? Math.PI : 0));
       qPitch.setFromAxisAngle(zAxis, Math.atan(sample.grade));

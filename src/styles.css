@@ -1490,6 +1490,8 @@ a.mode-card:hover { background: rgba(255,255,255,0.08); }
     padding: 6px 8px;
   }
   .hud-side:has(.row) .side-title { margin-bottom: 2px; }
+  /* The country is back at this width, so its column is too: without it every row took two lines. */
+  .hud-side .row { grid-template-columns: 22px 12px minmax(0, 1fr) 34px 52px; }
   .hud-side .row .ctry { display: block; }
 }
 @media (max-width: 760px) {
@@ -1663,6 +1665,11 @@ a.mode-card:hover { background: rgba(255,255,255,0.08); }
 .climb-ends { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--label); }
 @media (min-width: 1001px) {
   #hud:has(.hud-climb:not([hidden])) .hud-side { max-height: calc(100vh - var(--dock) - 364px); }
+}
+/* A laptop window has little room above the climb banner: closer rows, so more riders fit (hud.ts counts them). */
+@media (max-height: 900px) {
+  .hud-side .row { padding-top: 1px; padding-bottom: 1px; }
+  .hud-side:has(.row) .side-title { margin-bottom: 2px; }
 }
 @media (max-height: 760px) {
   .hud-climb { padding: 8px 18px 10px; }
@@ -2060,11 +2067,15 @@ a.mode-card:hover { background: rgba(255,255,255,0.08); }
 .pick-sorts button[aria-pressed='true'] { border-bottom-color: var(--accent); }
 .pick-sorts span { margin-left: 4px; color: var(--accent); }
 .pick-count { margin: 0; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.pick-over { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 14px; }
 .climb-kinds { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .climb-kinds button { appearance: none; padding: 2px 0 6px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--muted); font-family: var(--display); font-weight: 800; font-size: 14px; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
 .climb-kinds button:hover, .climb-kinds button.active { color: var(--text); }
 .climb-kinds button.active { border-bottom-color: var(--accent); }
 .climb-kinds span { margin-left: 6px; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.climb-reversed { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; }
+.climb-reversed:hover, .climb-reversed:has(:checked) { color: var(--text); }
+.climb-reversed input { accent-color: var(--accent); }
 .climb-loop { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
 .climb-loop select { flex: 1; min-width: 0; padding: 8px; border-radius: 3px; }
 .pick-list { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.28) transparent; }

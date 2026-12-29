@@ -129,6 +129,8 @@ export interface PickerView {
   above?: string;
   /** HTML under the search: Hill climb's loop filter. */
   below?: string;
+  /** HTML at the right of the count, just over the list: Hill climb's "Show reversed climbs". */
+  beside?: string;
 }
 
 /** A list keeps its sort only where that sort exists; else it falls back to elevation. */
@@ -155,7 +157,7 @@ export function roadPickerHtml(v: PickerView): string {
           <input class="pick-search" type="search" placeholder="Search ${esc(v.noun[1])}" aria-label="Search ${esc(v.noun[1])}" value="${esc(v.state.query)}" autocomplete="off" spellcheck="false" />
           ${v.below ?? ''}
           <div class="pick-sorts" role="group" aria-label="Sort by">${sortsHtml(v.sorts, v.state)}</div>
-          <p class="pick-count" aria-live="polite">${countText(v)}</p>
+          <div class="pick-over"><p class="pick-count" aria-live="polite">${countText(v)}</p>${v.beside ?? ''}</div>
         </div>
         <div class="pick-list" role="listbox" aria-label="${esc(v.noun[1])}">${rowsHtml(v.rows, v.state, v.selected, v.noun[0])}</div>
       </div>

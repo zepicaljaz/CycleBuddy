@@ -57,7 +57,7 @@ import type { RealClimb } from '../routes/real/types';
 import { bestSplits, type ClimbEnds, type ClimbSplits } from '../ui/climbPace';
 import { climbDifficulty, ensureTrack, hasRealRoad, realClimbRoute, realRoadClimbs, realRoadDifficulty, realRoadStats, trackReady } from '../routes/real/build';
 import { ensureLoop, isRealLoop, loopReady, loopStats, loopsInRegion, realLoopRoute, realRouteIds, routeStats } from '../routes/real/loops';
-import { climbKindOf, ensureHillClimbRoads, hillClimbs, hillRoadsReady, type ClimbKind, type HillClimb } from './hillClimbs';
+import { climbKindOf, climbsOf, ensureHillClimbRoads, hillClimbs, hillRoadsReady, isReversed, type ClimbKind, type HillClimb } from './hillClimbs';
 import { drawRoadbook } from '../ui/roadbook';
 import { sourceHosts } from '../ui/roadPanel';
 import { DIFFICULTY_LABEL, type RoadDetail } from './roadDetail';
@@ -296,8 +296,10 @@ export class App {
   private climbList: HillClimb[] | null = null;
   /** Which of the two climb lists is open; null until the screen first shows one. */
   private climbKind: ClimbKind | null = null;
-  /** The climb last picked in each list, so switching back and forth keeps it. */
-  private climbPicks: Partial<Record<ClimbKind, string>> = {};
+  /** "Show reversed climbs": both lists hold only the climbs' far sides. Off, only their own sides. */
+  private climbReversed = false;
+  /** The climb last picked in each list (kind and way round), so switching back and forth keeps it. */
+  private climbPicks = new Map<string, string>();
   private selectedClimb = '';
   /** Every saved climb time, for the best on the climb shown. */
   private climbEfforts: ClimbEffort[] = [];
@@ -1460,9 +1462,9 @@ export class App {
   private climbLoops(): { id: string; name: string; count: number }[] {
     const kind = this.climbKind ?? 'ours';
     const counts = new Map<string, { name: string; count: number }>();
-    for (const { route } of this.allClimbs()) {
+    for (const { route } of climbsOf(this.allClimbs(), kind, this.climbReversed)) {
       // A famous real climb is its own road: only roads that hold several climbs are filtered.
-      if (climbKindOf(route) !== kind || REAL_CLIMB_MAP.has(route.def.id)) continue;
+      if (REAL_CLIMB_MAP.has(route.def.id)) continue;
       const row = counts.get(route.def.id) ?? { name: route.def.name, count: 0 };
       row.count += 1;
       counts.set(route.def.id, row);
@@ -1472,12 +1474,12 @@ export class App {
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  /** The climbs of the open kind (and loop, when one is picked). */
+  /** The climbs of the open kind and way round (and loop, when one is picked). */
   private raceClimbs(): HillClimb[] {
     if (this.climbRoute && !this.climbLoops().some((loop) => loop.id === this.climbRoute)) this.climbRoute = '';
     const kind = this.climbKind ?? 'ours';
     const loop = this.climbRoute;
-    return this.allClimbs().filter((item) => climbKindOf(item.route) === kind && (!loop || item.route.def.id === loop));
+    return climbsOf(this.allClimbs(), kind, this.climbReversed).filter((item) => !loop || item.route.def.id === loop);
   }
 
   private climbRow({ route, climb }: HillClimb): PickRow {
@@ -1524,12 +1526,23 @@ export class App {
     };
   }
 
+  /** Opens the list of another kind or way round, on the climb last picked there. */
+  private openClimbs(kind: ClimbKind, reversed: boolean): void {
+    const key = (k: ClimbKind, back: boolean) => `${k}|${back}`;
+    if (this.climbKind) this.climbPicks.set(key(this.climbKind, this.climbReversed), this.selectedClimb);
+    this.climbKind = kind;
+    this.climbReversed = reversed;
+    // An empty pick would fall back to the default climb, which is one of ours.
+    this.selectedClimb = this.climbPicks.get(key(kind, reversed)) ?? this.firstClimb();
+    this.render();
+  }
+
   /** The switch between the two kinds of climb. Its counts follow the search, so a match in the other list is not missed. */
   private climbKindsHtml(): string {
     const all = this.allClimbs();
     return CLIMB_KINDS.map((item) => {
       const on = item.id === this.climbKind;
-      const count = all.filter((entry) => climbKindOf(entry.route) === item.id && matchesQuery(this.climbRow(entry), this.climbPick.query)).length;
+      const count = climbsOf(all, item.id, this.climbReversed).filter((entry) => matchesQuery(this.climbRow(entry), this.climbPick.query)).length;
       return `<button type="button"${on ? ' class="active"' : ''} aria-pressed="${on}" data-climb-kind="${item.id}">${item.label}<span>${count}</span></button>`;
     }).join('');
   }
@@ -1548,6 +1561,7 @@ export class App {
       selected: this.selectedClimb,
       noun: ['climb', 'climbs'],
       above: `<div class="climb-kinds" role="group" aria-label="Which climbs">${this.climbKindsHtml()}</div>`,
+      beside: `<label class="climb-reversed"><input type="checkbox" id="climb-reversed"${this.climbReversed ? ' checked' : ''} /> Show reversed climbs</label>`,
       below: loops.length
         ? `<label class="climb-loop">${ours ? 'Loop' : 'Route'}
             <select id="climb-route">
@@ -1663,6 +1677,7 @@ export class App {
       this.selectedClimb = all.find((item) => item.climb.id === 'alpe-du-geant-1')?.climb.id ?? all[0]?.climb.id ?? '';
     }
     const picked = all.find((item) => item.climb.id === this.selectedClimb);
+    if (!this.climbKind && picked) this.climbReversed = isReversed(picked);
     this.climbKind ??= picked ? climbKindOf(picked.route) : 'ours';
     const climbs = this.raceClimbs();
     if (climbs.length && !climbs.some((item) => item.climb.id === this.selectedClimb)) this.selectedClimb = this.firstClimb();
@@ -1724,12 +1739,12 @@ export class App {
       const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-climb-kind]') : null;
       if (!button) return;
       const kind: ClimbKind = button.dataset.climbKind === 'real' ? 'real' : 'ours';
-      if (kind === this.climbKind) return;
-      if (this.climbKind) this.climbPicks[this.climbKind] = this.selectedClimb;
-      this.climbKind = kind;
-      // An empty pick would fall back to the default climb, which is one of ours.
-      this.selectedClimb = this.climbPicks[kind] ?? this.firstClimb();
-      this.render();
+      if (kind !== this.climbKind) this.openClimbs(kind, this.climbReversed);
+    });
+    this.panel.querySelector<HTMLInputElement>('#climb-reversed')?.addEventListener('change', (event) => {
+      this.openClimbs(this.climbKind ?? 'ours', (event.target as HTMLInputElement).checked);
+      // The screen is drawn again: the keyboard stays on the tick box.
+      this.panel.querySelector<HTMLInputElement>('#climb-reversed')?.focus();
     });
     this.panel.querySelector<HTMLSelectElement>('#climb-route')?.addEventListener('change', () => {
       this.climbRoute = $<HTMLSelectElement>('#climb-route', this.panel).value;
