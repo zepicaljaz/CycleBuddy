@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Climb, Route } from '../routes/route';
 import { Atmosphere, ATMOSPHERES, type TimeOfDay } from './atmosphere';
 import { Flock } from './birds';
-import { RaceConvoy } from './convoy';
+import { finishesOnTop, RaceConvoy } from './convoy';
 import { Graphics, QUALITY, type GraphicsQuality } from './graphics';
 import { SHARED_MATERIALS } from './materials';
 import type { OrganizerLivery } from './organizerCar';
@@ -303,7 +303,8 @@ export class World {
     }
     for (const o of this.hiddenForRace) o.visible = true;
     this.hiddenForRace = [];
-    this.convoy.setEnabled(!!climb, livery);
+    const dir = climb && climb.end < climb.start ? -1 : 1;
+    this.convoy.setEnabled(!!climb, livery, climb && (livery === 'hillclimb' || finishesOnTop(this.route, climb.end, dir)) ? { s: climb.end } : null);
     if (!climb) return;
     const painted = this.roadWriting != null && writingSpans(this.route, this.roadWriting).length > 0;
     // Nobody stands in a wall, a rock, a house or a hedge: the crowd is held against what is built there.

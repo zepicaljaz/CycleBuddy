@@ -193,7 +193,8 @@ cyclebuddy/
 | `ai/peloton.ts` | The AI field: pacing, drafting, lanes and packs, attacks, finish and time-trial clocks |
 | `ai/powerMeter.ts` | Each rider's power read from how they actually move (speed, grade, draft, acceleration), smoothed like a head unit. Feeds the W/kg tag |
 | `ai/road.ts` | Road-race plans and the road AI: terrain W/kg, each rider's move (`decideRoad`), group speeds and the chase (`shapeRoad`), team orders, time-trial start order and gaps |
-| `ai/climbers.ts`, `ai/names.ts` | Hill-climb fields and rider names |
+| `ai/climbers.ts`, `ai/names.ts` | Hill-climb fields, who sprints to the line, and rider names |
+| `ai/spacing.ts` | Hill Climb races: keeps riders a bike's length or width apart, on any road width |
 | `ai/raceBrain.ts` | Career race state and physiology: the early break, the chase director's limits, surge reserve, sprint and kick power, day form, descending skill. See `docs/CAREER_RACING.md` |
 | `ai/raceMeasure.ts` | Measuring tool for Career races: rides a stage headless and reports breaks, gaps, winners, bunch size and power. See `docs/RACE_MEASURING.md` |
 
