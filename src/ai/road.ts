@@ -2,7 +2,7 @@ import { steadySpeed, type BikeParams } from '../physics/cycling';
 import { clamp } from '../util/math';
 import {
   brainFor, breakPace, finaleStart, catchRemaining, chaseCap, chaseSpeedNeeded, criticalRatio, dayForm, descentSkill, factorForSpeed,
-  hash01, kickPeakWkg, launchDistance, reserveBudget, sprintCurve, sprintHold, sprintPeakWkg, tickReserve,
+  hash01, kickHold, kickPeakWkg, launchDistance, midClimbs, reserveBudget, SPRINT_FADE, sprintCurve, sprintHold, sprintPeakWkg, tickReserve,
   type FieldPeers, type RaceBrain, type Surge, type SurgeKind,
 } from './raceBrain';
 import type { RiderColors } from '../world/riders';
@@ -137,6 +137,10 @@ export interface RoadActor {
   reserve?: number;
   /** W/kg it costs to hold the group this step, set by shapeRoad. Undefined when the rider is not in a group. */
   effort?: number;
+  /** Coming up through the bunch along the outside of it: the place (from the front) they ride to. Set by shapeRoad; formRoadPack gives them the lane. */
+  moveUpTo?: number;
+  /** Riders alongside keep them from getting out to the outside lane. Set by formRoadPack. */
+  boxed?: boolean;
   /** On the last climb, the share of the bunch pace this rider rides when they are not racing for the win. Set by decideRoad. */
   climbShare?: number;
 }
@@ -158,6 +162,15 @@ export const FILE_SPACING = 2.2;
 export const FILE_WIDTH = 0.6;
 /** The first riders of a group ride one line; everyone after spreads across the road. */
 export const LINE_LENGTH = 5;
+/** Riders coming up through the bunch ride here, on the side they are nearest to: outside every lane of the bunch, so no wheel ahead holds them up. */
+export const OUTSIDE_LANE = 2.75;
+/** Riders this far from the middle are already outside the bunch's own lanes. */
+const OUTSIDE_FROM = 2.45;
+/** How much faster (m/s) than the bunch a rider comes up on the flat: a shuffle, and teammates ordered to the front. */
+const SHUFFLE_SPEED = 1.3;
+const ORDER_SPEED = 2.2;
+/** A rider with somebody alongside eases by this much (m/s) until there is a hole to go out through. */
+const BOXED_EASE = 0.4;
 /** Along-road step between slots once the group spreads across the road (about six files wide). */
 const SPREAD_STEP = 1.2;
 
@@ -269,9 +282,9 @@ export function breakFactor(energy: number): number {
   return 0.84;
 }
 
-/** Where the lead-out trains take the front: about 13% of the stage from the line, 1.5 to 3 km. */
+/** Where the lead-out trains take the front: about 18% of the stage from the line, 2.2 to 4 km. */
 export function sprintRampFrom(stageLength: number): number {
-  return clamp(stageLength * 0.13, 1500, 3000);
+  return clamp(stageLength * 0.18, 2200, 4000);
 }
 
 /**
@@ -283,8 +296,8 @@ export function flatRunIn(plan: RoadPlan, remaining: number, gapSec: number, gra
   void gapSec;
   if (plan.timeTrial || plan.finishKind !== 'sprint' || grade < -0.02 || grade >= 0.035) return 1;
   const from = sprintRampFrom(Math.abs(plan.finishS - plan.startS));
-  if (remaining <= 500) return 1.38;
-  if (remaining <= 1000) return 1.28;
+  if (remaining <= 800) return 1.38;
+  if (remaining <= 1600) return 1.28;
   if (remaining <= from) return 1.15;
   return 1;
 }
@@ -440,7 +453,8 @@ export function tempoOrder(
     const team = rank.get(rider.road?.teamId ?? '') ?? 0;
     const own = rider.road ? stageStrength(rider.road.attrs, finish, punchy) : 0;
     const engine = team >= bestTeam - 8 && own >= team - 14 && own >= 54;
-    key.set(rider, index - (engine ? ENGINE_LIFT : 0));
+    // A rider coming up the outside has the place they ride to; anyone else works from where they are.
+    key.set(rider, rider.moveUpTo !== undefined ? Math.min(index, rider.moveUpTo) - 0.5 : index - (engine ? ENGINE_LIFT : 0));
   }
   // Ties keep their road order: Array.prototype.sort is stable, which is what the old index tie-break did.
   physical.sort((a, b) => key.get(a)! - key.get(b)!);
@@ -984,7 +998,7 @@ export function decideRoad(r: RoadActor, plan: RoadPlan, orders: RoadOrders, gra
   const finale = climbStart != null && along >= climbStart - FINALE_LEAD_M && remaining > 0;
   const climbFrac = climbStart != null ? clamp((along - climbStart) / Math.max(200, span - climbStart), 0, 1) : 0;
 
-  // Flat sprint. Each sprinter jumps at their own distance and holds the peak for 9-12 s.
+  // Flat sprint. Each sprinter jumps at their own distance and holds the peak for 12-16 s.
   if (plan.finishKind === 'sprint' && remaining > 0 && grade < 0.035) {
     let launched = brain.launchedAt.get(r.id);
     // A sprint team's leader can go from deeper in the bunch, jumping earlier the further back he is.
@@ -1001,7 +1015,7 @@ export function decideRoad(r: RoadActor, plan: RoadPlan, orders: RoadOrders, gra
       slopePeer(brain, field, 0);
       const peak = sprintPeakWkg(plan.flatWkg, body.attrs.sprint, brain.peers!.sprint, form);
       r.mode = 'sprint';
-      r.targetPower = sprintCurve(peak, plan.flatWkg * 1.3, t, sprintHold(body.attrs.sprint)) * r.mass;
+      r.targetPower = sprintCurve(peak, plan.flatWkg * 1.3, t, sprintHold(body.attrs.sprint), 3, SPRINT_FADE) * r.mass;
       say('sprints');
       return;
     }
@@ -1021,7 +1035,7 @@ export function decideRoad(r: RoadActor, plan: RoadPlan, orders: RoadOrders, gra
       for (const o of field) if (o.road && !o.isPlayer) best = Math.max(best, kickRating(o.road.attrs, plan.finishKind));
       const peak = kickPeakWkg(Math.max(pace, plan.flatWkg), kickRating(body.attrs, plan.finishKind), best, form);
       r.mode = 'sprint';
-      r.targetPower = sprintCurve(peak, pace * 1.05, t, sprintHold(body.attrs.sprint), 2) * r.mass;
+      r.targetPower = sprintCurve(peak, pace * 1.05, t, kickHold(body.attrs.sprint), 2) * r.mass;
       return;
     }
   }
@@ -1183,11 +1197,20 @@ export function outOfSaddle(r: Pick<RoadActor, 'id' | 'mode' | 's'>, plan: RoadP
 /** Smallest bunch that sends an early break up the road. */
 const BREAK_FIELD = 20;
 
+/** Share of the climbs in the middle of a stage where riders attack, and of those attacks, how many the bunch lets go. */
+const CLIMB_ATTACK_SHARE = 0.75;
+const CLIMB_ATTACK_STICKS = 0.6;
+/** The attackers start to come up this far before they go, from no further back than this. */
+const CLIMB_ATTACK_READY_M = 700;
+const CLIMB_ATTACK_REACH_M = 90;
+/** Whoever is not this close to the front by then stays in the bunch. */
+const CLIMB_ATTACK_FROM_M = 20;
+
 /** A rider the bunch would let into the early break: not a leader for today, fresh, and not riding for a teammate. */
-function breakCandidate(r: RoadActor, field: RoadActor[], plan: RoadPlan, brain: RaceBrain, fieldBest: number): boolean {
+function breakCandidate(r: RoadActor, field: RoadActor[], plan: RoadPlan, brain: RaceBrain, fieldBest: number, uphill = false): boolean {
   if (r.isPlayer || !r.road || r.road.teammate || r.finishTime != null || r.mode !== 'follow') return false;
   if (brain.surges.has(r.id) || brain.members.has(r.id) || brain.sitUp.has(r.id)) return false;
-  if ((r.energy ?? 1) < 0.7 || (r.reserve ?? 1) < 0.6 || r.road.attrs.flat < 60) return false;
+  if ((r.energy ?? 1) < 0.7 || (r.reserve ?? 1) < 0.6 || (!uphill && r.road.attrs.flat < 60)) return false;
   if (r.road.gcRank != null && r.road.gcRank < 10) return false;
   if (leadsRace(r.road)) return false;
   if (stageStrength(r.road.attrs, plan.finishKind, plan.punchy) >= fieldBest - 6) return false;
@@ -1212,10 +1235,15 @@ function directRace(
   if (noseAlong - brain.lastDirect < 10) return;
   brain.lastDirect = noseAlong;
   const rng = brain.rng;
-  const pick = (count: number, kind: SurgeKind, seconds: () => number, factor: () => number): RoadActor[] => {
+  /** Riders for a move, one per team: the strong and the lucky. For a climb (`uphill` is its slope) the best climbers among the riders near enough to come up in time. */
+  const choose = (count: number, uphill = 0): RoadActor[] => {
+    const reach = uphill > 0 ? noseAlong - CLIMB_ATTACK_REACH_M : -Infinity;
     const pool = main
-      .filter((r) => breakCandidate(r, field, plan, brain, fieldBest))
-      .map((r) => ({ r, score: (r.road!.attrs.flat + r.road!.attrs.stamina) / 2 + rng() * 30 }))
+      .filter((r) => along(r.s) >= reach && breakCandidate(r, field, plan, brain, fieldBest, uphill > 0))
+      .map((r) => {
+        const a = r.road!.attrs;
+        return { r, score: uphill > 0 ? climbRating(a, uphill, plan.punchy) + rng() * 14 : (a.flat + a.stamina) / 2 + rng() * 30 };
+      })
       .sort((x, y) => y.score - x.score);
     const teams = new Set<string>();
     const out: RoadActor[] = [];
@@ -1223,9 +1251,13 @@ function directRace(
       if (out.length >= count) break;
       if (teams.has(r.road!.teamId)) continue;
       teams.add(r.road!.teamId);
-      startSurge(brain, r, kind, along(r.s), seconds(), factor());
       out.push(r);
     }
+    return out;
+  };
+  const pick = (count: number, kind: SurgeKind, seconds: () => number, factor: () => number): RoadActor[] => {
+    const out = choose(count);
+    for (const r of out) startSurge(brain, r, kind, along(r.s), seconds(), factor());
     return out;
   };
 
@@ -1273,6 +1305,36 @@ function directRace(
     }
   }
 
+  // The climbs in the middle of the stage. On most of them a few climbers who cannot win today attack: they
+  // come up to the front first, then go. Some moves last: those riders ride on together as a break, and the
+  // bunch lets them have the usual gap. The others are brought back before or just over the top.
+  const climbs = brain.climbAttacks;
+  while (climbs?.length && noseAlong > climbs[0].top - 100) climbs.shift();
+  const next = climbs?.[0];
+  if (next && main.length >= BREAK_FIELD) {
+    if (!next.riders && noseAlong >= next.at - CLIMB_ATTACK_READY_M) {
+      next.riders = choose(1 + Math.floor(rng() * 4), next.grade).map((r, k) => {
+        r.moveUpTo = k + 1;
+        brain.moveBy.set(r.id, next.top);
+        return r.id;
+      });
+    }
+    // On a step in the climb they wait for it to go up again.
+    if (next.riders && noseAlong >= next.at && slope(nose.s) >= 0.02) {
+      climbs!.shift();
+      for (const r of main) {
+        const back = noseAlong - along(r.s);
+        if (!next.riders.includes(r.id) || back > CLIMB_ATTACK_FROM_M || !breakCandidate(r, field, plan, brain, fieldBest, true)) continue;
+        r.moveUpTo = undefined;
+        // Long enough to get clear from where they start.
+        startSurge(brain, r, 'attempt', along(r.s), 35 + rng() * 20 + back, 1.26 + rng() * 0.1);
+        if (!next.sticks) continue;
+        brain.members.add(r.id);
+        brain.breakState = 'gone';
+      }
+    }
+  }
+
   // A good descender who is fresh may try to ride away on a long descent in the second half.
   const grade = slope(nose.s);
   if (main.length >= BREAK_FIELD / 2 && grade < -0.04 && noseAlong > brain.span * 0.4 && brain.span - noseAlong > 2000 && brain.descentAttacks < 2 && noseAlong - brain.descentSeen > 3000) {
@@ -1299,6 +1361,98 @@ function directRace(
   }
 }
 
+/** The bunch shuffles from here on: a bunch this big, on a road between these slopes. */
+const SHUFFLE_FROM_M = 800;
+const SHUFFLE_FIELD = 30;
+const SHUFFLE_SLOPE = [-0.02, 0.04] as const;
+/** Metres until the next team starts to come up, plus as much again by luck. */
+const SHUFFLE_EVERY_M = 420;
+/** A rider still not there after this far gives up and rides where they are. */
+const SHUFFLE_LIMIT_M = 2600;
+/** The last kilometre and a half of a sprint is the lead-out's, and nobody swaps places on the run-in to the last climb. */
+const SHUFFLE_SPRINT_M = 1500;
+/** Before the finale the teams that can win today come up more often. */
+const POSITIONING_M = 4000;
+
+/**
+ * The bunch keeps changing places, as a real one does: every few hundred metres one team comes up
+ * the outside, most often one from the back, and the riders it passes slide back. Without it the
+ * order at the start was still the order 15 km later (docs/CAREER_RACING.md, "Changing places").
+ * One cheap check a step; the work is done once per wave.
+ */
+function shuffleBunch(
+  plan: RoadPlan,
+  orders: RoadOrders,
+  brain: RaceBrain,
+  main: RoadActor[],
+  along: (s: number) => number,
+  slope: (s: number) => number,
+  climbStart: number | null,
+): void {
+  for (let i = 0; i < main.length; i++) {
+    const r = main[i];
+    if (r.moveUpTo === undefined) continue;
+    const ordered = orders.manual && orders.paceOn;
+    if (r.road?.teammate && ordered) continue;
+    // Teammates under orders have the outside to themselves.
+    if (ordered || i <= r.moveUpTo || along(r.s) > (brain.moveBy.get(r.id) ?? 0)) r.moveUpTo = undefined;
+  }
+  const noseAlong = along(main[0].s);
+  // Teammates on the front set the pace, and everyone behind them keeps their place.
+  if (orders.manual && orders.paceOn) return;
+  if (noseAlong < brain.nextShuffleAt || noseAlong < SHUFFLE_FROM_M || main.length < SHUFFLE_FIELD) return;
+  const grade = slope(main[0].s);
+  if (grade < SHUFFLE_SLOPE[0] || grade > SHUFFLE_SLOPE[1]) return;
+  const finaleAt = climbStart != null ? climbStart - 300 : brain.span - SHUFFLE_SPRINT_M;
+  if (noseAlong > finaleAt) return;
+  brain.nextShuffleAt = noseAlong + SHUFFLE_EVERY_M * (1 + brain.rng());
+
+  const send = (r: RoadActor, to: number) => {
+    r.moveUpTo = to;
+    brain.moveBy.set(r.id, along(r.s) + SHUFFLE_LIMIT_M);
+  };
+  const teams = new Map<string, { riders: number[]; sum: number; best: number }>();
+  let helper = 0;
+  main.forEach((r, i) => {
+    if (!r.road) return;
+    // "Control the race": the player's team rides at the front, so whoever slid back comes up again.
+    if (r.road.teammate && r.mode === 'pace') {
+      if (i > 20 && r.moveUpTo === undefined && !orders.manual) send(r, 3 + helper);
+      helper++;
+      return;
+    }
+    let team = teams.get(r.road.teamId);
+    if (!team) teams.set(r.road.teamId, (team = { riders: [], sum: 0, best: 0 }));
+    team.riders.push(i);
+    team.sum += i / main.length;
+    team.best = Math.max(team.best, stageStrength(r.road.attrs, plan.finishKind, plan.punchy));
+  });
+  let top = 0;
+  for (const team of teams.values()) top = Math.max(top, team.best);
+  // The further back a team rides, the more likely it is their turn.
+  const positioning = finaleAt - noseAlong < POSITIONING_M;
+  let total = 0;
+  const weights: [{ riders: number[] }, number][] = [];
+  for (const team of teams.values()) {
+    // Most of the bunch in one team: it has nobody to come past.
+    if (team.riders.length > main.length / 3) continue;
+    const back = team.sum / team.riders.length;
+    const weight = back * back * (positioning && team.best >= top - 6 ? 3 : 1);
+    weights.push([team, weight]);
+    total += weight;
+  }
+  let roll = brain.rng() * total;
+  const picked = weights.find(([, weight]) => (roll -= weight) <= 0) ?? weights[0];
+  if (!picked) return;
+  const target = Math.floor(main.length * (0.03 + 0.27 * brain.rng()));
+  let k = 0;
+  for (const i of picked[0].riders) {
+    const r = main[i];
+    if (r.moveUpTo !== undefined || (r.energy ?? 1) < 0.3 || i < target + 12 || brain.rng() < 0.2) continue;
+    send(r, target + k++);
+  }
+}
+
 /** Scratch for shapeRoad's per-group lookups, reused every step and cleared after it so no rider is kept. */
 const windScratch = new Set<RoadActor>();
 const slotScratch = new Map<RoadActor, number>();
@@ -1315,6 +1469,7 @@ export function shapeRoad(
   const along = (s: number) => (s - plan.startS) * dir;
   const slope = (s: number) => gradeAt(s) * dir;
   const player = field.find((r) => r.isPlayer);
+  for (const r of field) if (r.moveUpTo !== undefined && r.mode !== 'follow' && r.mode !== 'pace') r.moveUpTo = undefined;
   const active = field.filter((r) => !r.isPlayer && r.finishTime == null && (r.mode === 'follow' || r.mode === 'pace') && r.road);
   active.sort((a, b) => along(b.s) - along(a.s));
   const groups: RoadActor[][] = [];
@@ -1334,6 +1489,13 @@ export function shapeRoad(
     brain.finaleAlong = plan.finishKind === 'sprint' ? null : finaleStart(span, (a) => slope(plan.startS + dir * a));
   }
   const climbStart = finaleAlong(plan, brain);
+  if (brain.climbAttacks === undefined) {
+    brain.climbAttacks = [];
+    for (const climb of midClimbs(span, (a) => slope(plan.startS + dir * a), brain.finaleAlong ?? null)) {
+      if (brain.rng() >= CLIMB_ATTACK_SHARE) continue;
+      brain.climbAttacks.push({ at: climb.from + (climb.top - climb.from) * (0.15 + 0.5 * brain.rng()), top: climb.top, grade: climb.grade, sticks: brain.rng() < CLIMB_ATTACK_STICKS });
+    }
+  }
   let fieldBest = 0;
   for (const r of field) {
     if (r.isPlayer || !r.road || r.finishTime != null) continue;
@@ -1363,13 +1525,14 @@ export function shapeRoad(
       }
     }
     directRace(field, plan, brain, main, along, slope, fieldBest);
+    shuffleBunch(plan, orders, brain, main, along, slope, climbStart);
   }
 
   /** How hard the biggest group rides to hold or close the break, as a multiple of the slider. */
   const chaseFactor = (nose: RoadActor, wkg: number, grade: number, group: RoadActor[]): number => {
     if (!breakLead || gapSec <= 1) return 1;
     const remainingNose = roadRemaining(plan, nose.s);
-    const kmToCatch = (remainingNose - catchRemaining(span, plan.finishKind, climbStart)) / 1000;
+    const kmToCatch = (remainingNose - catchRemaining(span, plan.finishKind, brain.finaleAlong ?? null)) / 1000;
     const vBreak = Math.max(2, breakLead.v);
     let pullers = 0;
     let pullEnergy = 0;
@@ -1388,6 +1551,8 @@ export function shapeRoad(
   };
 
   groups.forEach((group, gi) => {
+    // Only the bunch shuffles. A rider who lost it rides with the group they are in.
+    if (group !== main) for (const r of group) if (r.moveUpTo !== undefined) r.moveUpTo = undefined;
     if (group.length < 2) return;
     // Perf: `groups` was cut from `active`, already sorted by along() and nothing moves a rider's s in
     // between, so the old copy-and-sort here returned the same order. Read only below.
@@ -1436,24 +1601,27 @@ export function shapeRoad(
     const bunch = steadySpeed(Math.max(0, eased * nose.mass), rollGrade, nose.bike, altAt(nose.s), 0);
     const mates = current.filter((r) => r.road?.teammate);
     const others = current.filter((r) => !r.road?.teammate);
-    // The slider applies to the group only once the teammates are the riders at the front.
     const orderedOn = ask.manual && ask.paceOn && mates.length > 0;
-    const rearmostMate = mates.length ? Math.min(...mates.map((r) => along(r.s))) : -Infinity;
-    const foremostOther = others.length ? Math.max(...others.map((r) => along(r.s))) : -Infinity;
     // The order is for the player's group: once the player is off the back, this group rides its own pace.
     const playerAlong = player ? along(player.s) : -Infinity;
     const withPlayer = playerAlong >= along(current[current.length - 1].s) - ROAD_GROUP_M && playerAlong <= noseAlong + ROAD_GROUP_M;
-    const matesLead = orderedOn && withPlayer && rearmostMate >= foremostOther - 2.5;
+    // The slider applies to the group once the first teammates are the riders at its front: the first
+    // two, or the only one. The others are still coming up the outside, and join the line from behind.
+    const foremostOther = others.length ? along(others[0].s) : -Infinity;
+    const matesLead = orderedOn && withPlayer && along(mates[Math.min(1, mates.length - 1)].s) >= foremostOther - 2.5;
+    for (let i = 0; i < mates.length; i++) {
+      const mate = mates[i];
+      // Until they are in the line at the front they ride up the outside.
+      if (orderedOn && withPlayer) mate.moveUpTo = current[i] === mate ? undefined : i;
+      else if (ask.manual) mate.moveUpTo = undefined;
+    }
     const groupWkg = matesLead ? ask.paceWkg : eased * factor;
     const pace = steadySpeed(Math.max(0, groupWkg * nose.mass), rollGrade, nose.bike, altAt(nose.s), 0);
-    const ordered = orderPull(
-      tempoOrder(group, tempo, plan.finishKind, plan.punchy, (rider) => along(rider.s)),
-      field,
-      plan,
-      noseAlong,
-      tempo,
-      (rider) => along(rider.s),
-    );
+    const byTempo = tempoOrder(group, tempo, plan.finishKind, plan.punchy, (rider) => along(rider.s));
+    // Teammates under orders take the first places, and the wind with them. Otherwise the teams share it.
+    const ordered = orderedOn && withPlayer
+      ? [...mates, ...byTempo.filter((r) => !r.road?.teammate)]
+      : orderPull(byTempo, field, plan, noseAlong, tempo, (rider) => along(rider.s));
     // What it costs to hold this group. The riders in the wind pay the multiple; in the wheels most of it is hidden on the flat.
     // Perf: reused per group (cleared here) instead of a new Set per group per step.
     const wind = windScratch;
@@ -1473,6 +1641,8 @@ export function shapeRoad(
       if (wind.has(rider)) rider.effort = eased * f;
       else if (grade < 0.03) rider.effort = eased * 0.8 * (1 + (f - 1) * 0.5);
       else rider.effort = eased * f * 0.98;
+      // Coming up the outside is out of the wheels.
+      if (rider.moveUpTo !== undefined) rider.effort = Math.max(rider.effort, eased * 0.9);
       rider.effort *= rider.climbShare ?? 1;
     }
     const lead = ordered[0];
@@ -1501,16 +1671,28 @@ export function shapeRoad(
       } else if (share < 1) {
         base = steadySpeed(Math.max(0, groupWkg * share * nose.mass), rollGrade, nose.bike, altAt(nose.s), 0);
       }
-      if (!opening && orderedOn && rider.road?.teammate && !matesLead) {
+      // Coming up: faster than the bunch by the same share of its speed on a climb as on the flat.
+      const lift = clamp(base / DRIFT_PACE, 0.25, 1.2);
+      const underOrders = !opening && orderedOn && !!rider.road?.teammate;
+      const inside = rider.boxed && Math.abs(rider.lat) < OUTSIDE_FROM;
+      if (underOrders && !withPlayer) {
         const own = steadySpeed(Math.max(0, ask.paceWkg * rider.mass), rollGrade, rider.bike, altAt(rider.s), 0);
         base = Math.max(own, bunch + 0.65);
+      } else if (underOrders && rider.moveUpTo !== undefined) {
+        // The harder you ask them to ride, the faster they come up, and never slower than ORDER_SPEED.
+        const g = slope(rider.s);
+        const own = steadySpeed(Math.max(0, ask.paceWkg * rider.mass), g, rider.bike, altAt(rider.s), 0);
+        base = inside ? base - BOXED_EASE * (1 + (rider.id % 3) * 0.5) * lift : Math.max(own, base) + ORDER_SPEED * lift;
       }
       // Hold the pace you set. Only the rider who should be leading creeps
       // past the wheel ahead, and only that one wheel eases. The group does not surge or sit up.
       const wantAlong = head - placeBehind(rider);
       let drift = 0;
       // Teammates under orders ride their own effort; everyone else keeps their place in the group.
-      if (!opening && !(orderedOn && rider.road?.teammate)) {
+      if (!opening && rider.moveUpTo !== undefined && !underOrders) {
+        // Nearly there: ease in to the place instead of shooting past it.
+        drift = (inside ? -BOXED_EASE : clamp((wantAlong - along(rider.s)) * 0.12, -0.2, SHUFFLE_SPEED)) * lift;
+      } else if (!opening && !(underOrders && (!withPlayer || rider.moveUpTo !== undefined))) {
         if (rider === lead && rider !== nose) drift = 0.3;
         else if (rider === nose && rider !== lead) drift = -0.18;
         else if (rider !== nose) {
@@ -1538,6 +1720,8 @@ export function shapeRoad(
         if (Math.abs(ahead.lat - rider.lat) >= FILE_WIDTH) continue;
         // A rider who is racing goes round one who is easing up the last climb.
         if ((ahead.climbShare ?? 1) < (rider.climbShare ?? 1) - 0.02) break;
+        // So does a rider coming up the outside round one who is there already and on the way back in.
+        if (rider.moveUpTo !== undefined && ahead.moveUpTo === undefined && Math.abs(rider.lat) > OUTSIDE_FROM) break;
         rider.v = Math.max(0.4, Math.min(rider.v, ahead.v - (FILE_SPACING - gap) * 0.3));
         break;
       }

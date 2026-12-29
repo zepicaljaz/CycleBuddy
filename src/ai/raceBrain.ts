@@ -53,6 +53,10 @@ export interface RaceBrain {
   climbEase: Map<number, number>;
   /** Metres along where each cracked rider cracked. */
   crackedAt: Map<number, number>;
+  /** Riders coming up through the bunch: metres along where they give up. */
+  moveBy: Map<number, number>;
+  /** Metres along where the next team starts to come up. */
+  nextShuffleAt: number;
   /** Metres along where each sprinter jumped. */
   launchedAt: Map<number, number>;
   /** 0 to 1: how much the sprint teams will commit to the chase today. Low means the break may survive. */
@@ -64,6 +68,8 @@ export interface RaceBrain {
   descentAttacks: number;
   /** Metres along of the bunch nose at the last whole-race decision. */
   lastDirect: number;
+  /** Attacks still to come on the climbs in the middle of the stage, in road order. Undefined: the road has not been read yet. */
+  climbAttacks?: { at: number; top: number; grade: number; sticks: boolean; riders?: number[] }[];
   /** Best ratings in the field, found once. */
   peers: FieldPeers | null;
   /** Metres along where the final ascent starts, found once from the road profile. Null: no climb finish. Undefined: not looked at yet. */
@@ -108,6 +114,8 @@ export function brainFor(field: readonly { phase: number }[], span: number): Rac
     climbEase: new Map(),
     crackedAt: new Map(),
     launchedAt: new Map(),
+    moveBy: new Map(),
+    nextShuffleAt: 0,
     chaseCommit: rng(),
     gapCap: gapCap(span / 1000, rng()),
     descentSeen: -Infinity,
@@ -250,6 +258,60 @@ export function finaleStart(span: number, gradeAlong: (along: number) => number)
   return span - start >= 300 ? start : null;
 }
 
+export interface MidClimb {
+  /** Metres along where it starts and where it tops out. */
+  from: number;
+  top: number;
+  /** Mean slope. */
+  grade: number;
+}
+
+/** A climb counts when it is this long, gains this much, and is this steep over 100 m. A dip shorter than MID_DIP_M does not end it. */
+const MID_LENGTH_M = 400;
+const MID_GAIN_M = 22;
+const MID_GRADE = 0.03;
+const MID_DIP_M = 150;
+/** Too close to the start or to the line to ride away. */
+const MID_FIRST_M = 800;
+const MID_LAST_M = 1500;
+
+/**
+ * The climbs in the middle of a stage: every one that tops out before `end`, the foot of the final ascent,
+ * or well before the line when the stage does not finish uphill. Riders attack on these (directRace in road.ts).
+ */
+export function midClimbs(span: number, gradeAlong: (along: number) => number, finale: number | null): MidClimb[] {
+  const step = 25;
+  const end = finale ?? span - MID_LAST_M;
+  const out: MidClimb[] = [];
+  let from = -1;
+  let top = 0;
+  let gain = 0;
+  let atTop = 0;
+  const close = () => {
+    if (from >= MID_FIRST_M && top <= end && top - from >= MID_LENGTH_M && atTop >= MID_GAIN_M) out.push({ from, top, grade: atTop / (top - from) });
+    from = -1;
+  };
+  for (let a = 0; a < span; a += step) {
+    let sum = 0;
+    for (let b = 0; b < 100; b += step) sum += gradeAlong(Math.min(span, a + b));
+    const steep = sum / 4 >= MID_GRADE;
+    if (steep && from < 0) {
+      from = a;
+      gain = 0;
+      atTop = 0;
+      top = a;
+    }
+    if (from < 0) continue;
+    gain += gradeAlong(a) * step;
+    if (steep) {
+      top = a + step;
+      atTop = gain;
+    } else if (a - top > MID_DIP_M) close();
+  }
+  if (from >= 0) close();
+  return out;
+}
+
 /**
  * Peak of an uphill kick at the end of a hill or mountain finish: 1.5 to 2.6 times the slope's slider.
  * The best finisher in today's field gets 2.4 times, and each 15 points behind him is one times less.
@@ -258,24 +320,32 @@ export function kickPeakWkg(tempoWkg: number, rating: number, peer: number, form
   return tempoWkg * clamp(2.4 + (rating - peer) / 15, 1.5, 2.6) * (1 + (form - 1) * 0.5);
 }
 
-/** Seconds a sprinter holds the peak: 9 to 12 by sprint rating. */
-export function sprintHold(sprint: number): number {
+/** Seconds a finisher holds the peak of an uphill kick: 9 to 12 by sprint rating. */
+export function kickHold(sprint: number): number {
   return clamp(9 + (sprint - 70) / 15, 9, 12);
 }
 
+/** Seconds a sprinter holds the peak on the flat: 12 to 16 by sprint rating. Longer than a kick, because they go from further out. */
+export function sprintHold(sprint: number): number {
+  return clamp(12 + (sprint - 65) / 6, 12, 16);
+}
+
+/** Share of the peak a sprinter on the flat loses each second after the hold. An uphill kick fades faster. */
+export const SPRINT_FADE = 0.025;
+
 /** Sprint power over time, in W/kg: 3 s ramp from the bunch effort, the hold, then a fade to 55% of the peak. */
-export function sprintCurve(peak: number, base: number, t: number, hold: number, ramp = 3): number {
+export function sprintCurve(peak: number, base: number, t: number, hold: number, ramp = 3, fade = 0.06): number {
   if (t <= 0) return base;
   if (t < ramp) return base + (peak - base) * (t / ramp);
   if (t < ramp + hold) return peak;
-  return peak * Math.max(0.55, 1 - 0.06 * (t - ramp - hold));
+  return peak * Math.max(0.55, 1 - fade * (t - ramp - hold));
 }
 
-/** Metres to go where a sprinter jumps: 120-340 m by rating and luck. About one in eight goes too early, from 300-380 m. */
+/** Metres to go where a sprinter jumps: 230-430 m by rating and luck. About one in eight goes too early, from 430-520 m. */
 export function launchDistance(riderId: string, sprint: number, seed: number): number {
   const roll = hash01(`launch:${riderId}:${seed}`);
-  if (roll > 0.88) return 300 + (roll - 0.88) / 0.12 * 80;
-  return clamp(170 + (sprint - 75) * 3 + (roll - 0.5) * 140, 120, 340);
+  if (roll > 0.88) return 430 + (roll - 0.88) / 0.12 * 90;
+  return clamp(310 + (sprint - 75) * 3 + (roll - 0.5) * 160, 230, 430);
 }
 
 /** Bunch speed that closes `gapSec` of a break riding at vBreak within kmToCatch. */

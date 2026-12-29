@@ -404,7 +404,7 @@ describe('career screens render', () => {
     expectClean(html, 'season update');
     expect(html).toContain('+27');
     expect(html).toContain('<b>41</b> → <b>18</b>');
-    expect(html).toContain('683 more</strong> opens 6 teams');
+    expect(html).toContain('383 more</strong> opens 6 teams');
     const first = seasonUpdateHtml({ ...update, rankBefore: null, next: null });
     expectClean(first, 'season update, first points');
     expect(first).toContain('18th in the standings');

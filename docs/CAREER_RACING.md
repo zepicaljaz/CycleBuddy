@@ -25,8 +25,9 @@ is an interval you can match:
 | Chase of the break (riders in the wind) | up to 1.20-1.38 x flat slider | a few km |
 | Team tempo on the final climb | 1.04-1.05 x from 30% of the way up, 1.06-1.08 from 70% | the climb |
 | Attack on the final climb | 1.16-1.28 x the climb slider | 30-60 s |
-| Lead-out (riders in the wind) | 1.15 x, 1.28 in the last km, 1.38 in the last 500 m | about 3 km |
-| Sprint | up to 4.7 x flat slider (16 W/kg cap) | 3 s ramp, 9-12 s peak |
+| Attack on a climb in the middle of the stage | 1.26-1.36 x the climb slider | 35-55 s |
+| Lead-out (riders in the wind) | 1.15 x, 1.28 in the last 1.6 km, 1.38 in the last 800 m | 2.2-4 km |
+| Sprint | up to 4.7 x flat slider (16 W/kg cap) | 3 s ramp, 12-16 s peak |
 | Uphill kick | up to 2.4 x the climb slider | 2 s ramp, 9-12 s peak |
 
 A rider sitting in the wheels of a group that rides "1.3 x" is not riding 1.3 x: the number is the
@@ -46,7 +47,7 @@ scaled; anything that is physiology and runs in seconds is not.
 | Catch point, climb finish | on the last climb | 40% of the way up the final ascent | `catchRemaining` |
 | Break forms | first 30-50 km | first quarter of the stage, at most 6 km | `brainFor` (`breakFrom`, `breakTo`) |
 | Break size | often around 5 | 3-6 riders | `breakTarget` |
-| Lead-out | last 5-10 km | last 13% of the stage, 1.5-3 km | `sprintRampFrom`, `flatRunIn` |
+| Lead-out | last 5-10 km | last 18% of the stage, 2.2-4 km | `sprintRampFrom`, `flatRunIn` |
 | Attack, sprint, kick | 20-60 s, 10-15 s | unscaled | surge lengths, `sprintHold` |
 
 ## The surge reserve
@@ -96,6 +97,27 @@ Decided for the whole race in `directRace`, carried out by each rider in `decide
 A break rides `breakPace`: 1.16 x the slider for a group on the flat (they share the wind), 1.10 for
 a rider alone, 1.03 on a climb where the wind matters little. It fades to 86% of that as the stamina
 bar empties, which is what brings a break back in the end.
+
+## Attacks on the climbs in the middle of the stage
+
+Before, the only moves were the early break, an attack on a descent and the final climb, so a stage with two
+climbs in the middle was ridden over them in one bunch.
+
+- **Which climbs.** `midClimbs` (`raceBrain.ts`) reads the road once per race: 400 m or longer, 22 m or more of
+  climbing, 3% or steeper, starting after the first 800 m, and over the top before the final ascent (or 1.5 km
+  before the line on a sprint stage).
+- **Will there be one.** Three climbs in four (`CLIMB_ATTACK_SHARE`). Six in ten of those are strong enough to
+  last (`CLIMB_ATTACK_STICKS`); the others are brought back.
+- **Who.** The same kind of rider as in the early break (no leader of a team, nobody high overall, nobody from the
+  player's team), but a flat rating is not needed: climbers go here.
+- **How.** They come up the outside in the last 700 m before the climb, so they start from the front, then ride
+  1.26-1.36 x the climb slider for 35-55 s. A move that lasts becomes the break of the day: the chase director
+  decides what happens to it, as with the early one.
+- A stage whose last climb is far from the line is chased like a flat finish (`catchRemaining` goes by the
+  final ascent found on the road, not by the last climb in the plan).
+
+On South lanes (Regional Tour 1, three climbs) all four seeds had attacks on three or four climbs, with a move
+16-24 s ahead of the bunch for 8-27 minutes. On the Coast Classic one race in four was won by such a move.
 
 ## The chase director
 
@@ -163,6 +185,31 @@ Gaps over 8 m among the first 15 riders, share of samples from 1.5 km to the las
 What is left happens on 9-12% walls and steep descents, where riders lose and close wheels; at 20 m/s a
 10 m gap is half a second. Test: `Harbour Race, from the bunch to the last climb` in `raceMeasure.test.ts`.
 
+## Changing places
+
+A team that lined up at the back was still at the back 15 km later: the order at 80% of a flat stage was
+almost the order on the start line (correlation 0.95). Now one team at a time comes up (`shuffleBunch`, `road.ts`):
+
+- Every 420-840 m one team moves up to somewhere between 3% and 30% of the way down the bunch. The further back
+  a team rides, the more likely it is their turn. In the last 4 km before the finale the teams that can win today
+  come up three times as often.
+- They ride the **outside lane**: out to the edge of the road, past everybody at up to 1.3 m/s over the bunch, then
+  in again (`goOutside`, `peloton.ts`; `Racer.moveUpTo` is the place they ride to). Nobody rides through a wheel.
+  A rider boxed in waits for a hole, and after 4 s the others let them through.
+- Not on a climb over 4% or a descent under -2%, not in the last 300 m before the final ascent or the last
+  1.5 km of a sprint stage, and not in a field under 30.
+- With "Control the race" chosen before the start, your teammates come up again when they have slid back past 20th place.
+
+Correlation of the order at 80% of the stage with the start: 0.23 and 0.36 (Opening Classic, two seeds), 0.36 and
+0.05 (Regional Tour 3).
+
+## Your lane
+
+The player had the lane of rider number 0, the far left edge of the road, so they rode beside the bunch in the wind.
+Now (`playerLane`, `peloton.ts`) the player rides in the right half of the road and takes the lane there with the
+best shelter: looked at once a second, one lane at a time, and only for a real gain. Flat stages: on the right
+100% of the time (was 0-16%), mean draft 0.36-0.40 (was 0.19-0.35).
+
 ## The final climb
 
 **Finding it.** `finaleStart` walks back from the line while the road keeps climbing (200 m
@@ -222,6 +269,12 @@ stages that end in a sprint are unchanged.
   about 16 m ahead of the group, or rode with a group the player was not in.
 - Every other rider in the group keeps their place while the order is on. Before, nobody did, so a gap
   in the bunch never closed.
+- **They come forward at once.** Each teammate goes out to the edge and past the bunch at up to 2.2 m/s over its
+  speed, faster the higher you set their W/kg, and the other teams stop moving up meanwhile. From the back of a
+  176-rider bunch (places 75-111) the whole team leads after 30-40 s on the flat. On Harbour Race it takes 35-45 s
+  from places 22-55. They then hold the first places. Before, they crept up at 0.3 m/s behind the wheels ahead and
+  had not arrived after five minutes, whatever the W/kg.
+- The group rides the teammates' effort as soon as the first two are at the front.
 - A teammate who is spent on a climb cracks and drops out of the line instead of pulling on empty.
 
 ## The foot of a wall
@@ -262,16 +315,16 @@ closes up around the walls (two groups for a short time), which is how a real bu
 
 On a sprint finish (`flatRunIn`, `launchDistance`, `sprintPeakWkg`, `sprintCurve`):
 
-- **Lead-out.** The front of the bunch rides 1.15 x from 13% of the stage out (1.5-3 km), 1.28 x in the
-  last km and 1.38 x in the last 500 m. You in the wheels ride about the slider at that speed.
-- **The jump.** Each sprinter jumps at a distance of their own, 120-340 m by rating and luck. About
-  one in eight goes too early, from 300-380 m, and fades. A sprinter must be within 30 m of the front
+- **Lead-out.** The front of the bunch rides 1.15 x from 18% of the stage out (2.2-4 km), 1.28 x in the
+  last 1.6 km and 1.38 x in the last 800 m. You in the wheels ride about the slider at that speed.
+- **The jump.** Each sprinter jumps at a distance of their own, 230-430 m by rating and luck. About
+  one in eight goes too early, from 430-520 m, and fades. (Until 2026-12-29: 120-340 m, and 300-380 m.) A sprinter must be within 30 m of the front
   of their group. A sprint team's leader can go from up to 90 m back and jumps earlier the further back he is.
 - **Power.** Peak = flat slider x (4.7 + (sprint rating - best sprint today) / 12), between 3.2 and 5
   times, capped at 16 W/kg, times day form. With a flat slider of 2.8: the day's best about 13.2 W/kg,
   12 points behind about 10.4. If you raise your flat slider, the sprint goes up with it.
-- **Shape.** 3 s ramp from the lead-out effort, 9-12 s at the peak (by sprint rating), then a fade of 6%
-  of the peak per second to no less than 55%.
+- **Shape.** 3 s ramp from the lead-out effort, 12-16 s at the peak (by sprint rating), then a fade of 2.5%
+  of the peak per second to no less than 55%. An uphill kick is shorter: 9-12 s, then 6% per second.
 
 There is no Easy/Normal/Hard setting in Career today, so nothing scales the sprint apart from the slider.
 
@@ -346,7 +399,7 @@ changes the reserve size, the critical ratio (half the form difference), attack 
 ## What it means for you on the trainer
 
 - **Flat stage.** Hold the flat slider in the wheels. The chase and the lead-out are faster, but sitting
-  in you ride about the slider. The last 300 m: a real sprint, up to about 13 W/kg for 10-12 s at a
+  in you ride about the slider. The last 400 m: a real sprint, up to about 13 W/kg for 12-16 s at a
   flat slider of 2.8.
 - **Hilly or medium mountain.** Steady climbing at the hill slider, then on the final climb tempo at
   1.04-1.06, two or three 30-60 s efforts at 1.16-1.28, and a 10 s kick at the top.
@@ -398,17 +451,16 @@ These are five races per stage. Read the shares as "always", "mostly", "sometime
    final 2.5 km are three 500 m walls at 10% with steep descents between. Riders who happen to be at the
    front of a 140-rider bunch when the walls start, often tired domestiques, are still there at the top
    of each two-minute wall, and the kick goes to whoever is near the front. The contenders are buried
-   60-150 m back, and the walls are too short for an attack to bring them up. The fix is a **positioning
-   model**: in the last 2-3 km before a finale, contenders and sprint leaders move up through the bunch
-   (a free lane, not through the wheel ahead). That needs a change to how lanes are chosen in
-   `formRoadPack`, so it is left for its own change.
+   60-150 m back, and the walls are too short for an attack to bring them up. Since 2026-12-29 the strong
+   teams come up more often in the last 4 km before the finale ("Changing places"), which helps; it is a
+   whole team's turn at random, not yet a leader who takes care of their own place.
 2. **Breaks tire quickly.** A break member drains the stamina bar as if alone in the wind, about half
    the bar every 10 minutes, so a break that goes early fades in 15-20 minutes and is caught further out
    than the 2-3 km aimed at (on average 4-10 km out). A shared-wind rate for break groups in
    `staminaPlace` would let breaks last longer. On a 20 km stage only 20-60% of breaks reach 20 s.
 3. **Speed jumps at the top of steep descents** were 7-9 km/h in a second. That was the 1.8 m/s² allowance
    in the speed lock; fixed (see "Over the top: the speed" under Descents), now about 3.5 km/h.
-4. **The sprint team's leader goes from deep** because riders cannot move up through a file. Same fix as 1.
+4. **The sprint team's leader can still go from deep**, when their team's turn to come up did not fall late in the stage.
 5. **The bunch stretches over summits.** The front crosses the top first and goes faster, so groups of
    5-20 riders can sit 1.5-3 s ahead until the road flattens (14-17% of samples on Ardenne Peak, 8-11%
    before). Real bunches do this too, but it is not yet tuned against real data. The rule that keeps
@@ -450,9 +502,13 @@ These are five races per stage. Read the shares as "always", "mostly", "sometime
 | Corner braking | `CORNER_GRIP`, `CORNER_LINE_M`, `CORNER_FREE_ENDS_M` (`routes/corners.ts`), `CORNER_EXIT_S` | 0.6 g, 3 m, 500 m, 8 s |
 | Effort carried over a summit | `prepareCrests` (`CREST_*`) | mean of the climb's last 300 m, until 300 m of level road after the descent |
 | Chasing on a descent | `SPIN_OUT` | flat effort x chase factor below 60 km/h |
-| Lead-out | `flatRunIn`, `sprintRampFrom` | 1.15 / 1.28 / 1.38 |
-| Sprint peak, hold, jump | `sprintPeakWkg`, `sprintHold`, `launchDistance` | 4.7 x for the best, 9-12 s, 120-380 m |
-| Uphill kick | `kickPeakWkg` | 2.4 x for the best |
+| Lead-out | `flatRunIn`, `sprintRampFrom` | 1.15 from 18% out / 1.28 from 1.6 km / 1.38 from 800 m |
+| Sprint peak, hold, jump | `sprintPeakWkg`, `sprintHold`, `launchDistance` | 4.7 x for the best, 12-16 s, 230-520 m |
+| Uphill kick | `kickPeakWkg`, `kickHold` | 2.4 x for the best, 9-12 s |
+| Attacks on mid-stage climbs | `CLIMB_ATTACK_*` (`road.ts`), `MID_*` (`raceBrain.ts`) | on 75% of the climbs, 60% of them last |
+| Changing places | `SHUFFLE_*`, `POSITIONING_M` | a team every 420-840 m, +1.3 m/s |
+| Teammates to the front | `ORDER_SPEED` | up to +2.2 m/s |
+| Player's lane | `PLAYER_LANES` (`peloton.ts`) | 0.75-1.95 m right of the middle |
 | Descent attacks | `directRace` | 35% per descent, at most 2 |
 | Day form | `dayForm` | 0.93-1.07 |
 
