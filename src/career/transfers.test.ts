@@ -1,4 +1,4 @@
-// Joining teams: which are open, the August window, the end of the season, and saves from before
+// Joining teams: which are open, the window from August to the last race, the end of the season, and saves from before
 // Career was World Tour only.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ensureCareerRoads, FIRST_YEAR } from './calendar';
@@ -30,7 +30,7 @@ describe('joining a team', () => {
     expect(career.state).toMatchObject({ teamId: 'pinkedu', year: FIRST_YEAR });
   });
 
-  it('changes teams in August, with the points, and not outside the window', () => {
+  it('changes teams from August to the last race, with the points, and not before', () => {
     const career = fresh();
     career.state!.cyb.player = 900;
     expect(career.signTeam('cobalt')).toBe(false);
@@ -40,6 +40,10 @@ describe('joining a team', () => {
     expect(career.state).toMatchObject({ teamId: 'cobalt', year: FIRST_YEAR });
     expect(career.state!.cyb.player).toBe(900);
     expect(career.tab).toBe('team');
+    // Still open in October, for the last race.
+    while (career.nextEntered()!.id !== 'world-road') career.skipNext();
+    expect(career.signTeam('pearl')).toBe(true);
+    expect(career.state).toMatchObject({ teamId: 'pearl', year: FIRST_YEAR });
   });
 
   it('waits for your choice after the last race, then starts the next season', () => {
@@ -76,7 +80,7 @@ describe('a save from before World Tour only', () => {
     expect(state.palmares).toHaveLength(1);
     expect(career.tab).toBe('pick');
     expect(career.draftNation).toBe('ITA');
-    // 300 and 0.75 of 800: the 800 mark is open, the next is not.
+    // 300 and 0.75 of 800: the 500 mark is open, the last is not.
     career.create('atlas', 'ITA', 3.4, 3.8, 4.3);
     expect(state.mustPick).toBe(true);
     career.create('cobalt', 'ITA', 3.4, 3.8, 4.3);

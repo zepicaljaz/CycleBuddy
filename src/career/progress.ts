@@ -1,4 +1,4 @@
-import { MONTHS, raceDays, RACES, type RaceDef } from './calendar';
+import { formatDate, MONTHS, raceDays, raceEnd, RACES, type RaceDef } from './calendar';
 import { cybPoints } from './classify';
 import { TEAM_LEVELS, TEAMS } from './teams';
 import type { CareerState } from './types';
@@ -69,17 +69,26 @@ export function proRaceBefore(state: CareerState): RaceDef | undefined {
   return RACES.find((race, index) => index < before && race.level === 'pro' && !state.done.includes(race.id));
 }
 
-/** The summer transfer window. */
-export const WINDOW = { month: 8, from: 1, to: 14 } as const;
+/** The transfer window opens on this day and stays open until the last race of the season. */
+export const WINDOW = { month: 8, day: 1 } as const;
 
-/** Whether you can change teams now: in the window in August, or after the season. */
+/** "1 August to 11 October": the window, up to the last race of this year's calendar. */
+export function windowDates(year: number): string {
+  let last: { month: number; day: number } = WINDOW;
+  for (const race of RACES) {
+    const end = raceEnd(race, year);
+    if (dayNumber(end) > dayNumber(last)) last = end;
+  }
+  return `${formatDate(WINDOW.month, WINDOW.day)} to ${formatDate(last.month, last.day)}`;
+}
+
+/** Whether you can change teams now: from 1 August between races, or after the season. */
 export function transferWindow(state: CareerState): 'summer' | 'season' | null {
   if (state.seasonOver) return 'season';
   if (state.active) return null;
   const next = nextRace(state);
   // The season is not in August while a race before it is still to ride.
-  if ((next ?? careerDay(state)).month < WINDOW.month) return null;
-  return dayNumber(careerDay(state)) > WINDOW.month * 100 + WINDOW.to ? null : 'summer';
+  return (next ?? careerDay(state)).month < WINDOW.month ? null : 'summer';
 }
 
 /** Points a race pays you. */
@@ -264,18 +273,25 @@ export function ranking(map: Record<string, number>, always: string[] = []): Ran
   return rows.map((row) => ({ ...row, place: row.value > 0 ? 1 + rows.filter((other) => other.value > row.value).length : null }));
 }
 
+const anyoneIn = (map: Record<string, number>): boolean => Object.values(map).some((value) => value > 0);
+
+/** Riders by points, and you even without any. Empty until the first points of the season are given. */
+export function pointsRanking(state: CareerState): RankRow[] {
+  return ranking(state.cyb, anyoneIn(state.cyb) ? ['player'] : []);
+}
+
 export interface WinRow extends RankRow {
   /** One-day races and overall wins, and stages. `value` is both together. */
   races: number;
   stages: number;
 }
 
-/** Everyone with a win this season, and you. On equal wins, more races won goes first. */
+/** Everyone with a win this season, and you. Empty until the first win. On equal wins, more races won goes first. */
 export function winRanking(state: CareerState): WinRow[] {
   const stages = state.stageWins ?? {};
   const all: Record<string, number> = { ...state.wins };
   for (const [id, count] of Object.entries(stages)) all[id] = (all[id] ?? 0) + count;
-  return ranking(all, ['player'])
+  return ranking(all, anyoneIn(all) ? ['player'] : [])
     .map((row) => ({ ...row, races: state.wins[row.id] ?? 0, stages: stages[row.id] ?? 0 }))
     .sort((a, b) => b.value - a.value || b.races - a.races);
 }

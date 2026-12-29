@@ -219,8 +219,8 @@ two frames stack.
 How a season works, in four steps, each one something to try. Every number comes from the game
 (`src/site/careerPage.ts` reads `src/career/`), so the page changes with it.
 
-1. **Pick a team.** The 22 World Tour teams in four levels: open from the start, from 800, 1800 and
-   3000 points. Picking a level shows its teams' kits as the game draws them. The page writes no team
+1. **Pick a team.** The 22 World Tour teams in four levels: open from the start, from 500, 1000 and
+   2000 points. Picking a level shows its teams' kits as the game draws them. The page writes no team
    names; the drawn kits have theirs on the chest.
 2. **Choose your races.** The season by month, each race a mark in its level's colour; pick a
    month to see its races (date, level, one day or stages, profile, distance, the grand tours'
@@ -229,7 +229,7 @@ How a season works, in four steps, each one something to try. Every number comes
    the weight you type. Team orders: the three orders, each drawn on a sketch of a stage (where the
    teammates work). The sketch is a drawing, not a real road.
 4. **Move up.** A points sum: add results (World Tour and Pro wins, stage race wins, a grand tour
-   stage, the world title) and see which teams they open, against the 800, 1800 and 3000 marks.
+   stage, the world title) and see which teams they open, against the 500, 1000 and 2000 marks.
 
 Then the free months and **Start free**.
 

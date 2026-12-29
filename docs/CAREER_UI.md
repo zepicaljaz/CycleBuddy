@@ -24,9 +24,9 @@ can read from the saddle; numbers in tabular figures; keep the low-poly look.
   result and no points.
 - **One points total.** A World Tour one-day win pays 200 (10th 25), a race of several days 420 and
   45 a stage. Pro races pay 0.45 of that (win 90, 10th 11).
-- **Points in one season open teams, and they stay open**: 8 teams at 0, 6 at 800, 5 at 1800, 3 at 3000
+- **Points in one season open teams, and they stay open**: 8 teams at 0, 6 at 500, 5 at 1000, 3 at 2000
   (`TEAM_LEVELS` in `teams.ts`). Staying is always possible.
-- **Change teams** from 1 to 14 August (the points come along, you ride for the new team from the next
+- **Change teams** from 1 August to the last race of the season, between races (the points come along, you ride for the new team from the next
   race) or after the season, which starts the next one.
 - The champions of the first season come from `data/career/champions-2027.json`.
 
@@ -67,7 +67,7 @@ can read from the saddle; numbers in tabular figures; keep the low-poly look.
   capitals on every Career page.
 - **Next race** with its profile and what it pays; a **Pro race before that**, when there is one.
 - **Teams you can join**: points this season, what the next mark opens, and a meter with the marks at
-  800, 1800 and 3000. In August a button to the transfer window.
+  500, 1000 and 2000. From August a button to the transfer window.
 - **Season**: a mark a race, month by month. Circles are World Tour, squares Pro.
 - At the bottom, quietly: your record and Download save.
 
@@ -85,7 +85,8 @@ can read from the saddle; numbers in tabular figures; keep the low-poly look.
 
 ### Standings
 - Three lists: **Riders** (the top 12 and the riders around you, a double line at the gap), **Teams**
-  (all 22) and **Wins** (races, stages, both together; Pro races count).
+  (all 22) and **Wins** (races, stages, both together; Pro races count). Riders and Wins stay empty, without
+  your name too, until the first points and the first win of the season.
 
 ### My team, All teams
 - My team: the World Tour squad with you on top, and the second squad.
@@ -142,7 +143,7 @@ Top to bottom:
 | Decision | Why |
 |---|---|
 | **World Tour only, and levels between the teams** | Every team is a real one's likeness and worth riding for; points still give a season a goal |
-| **Marks at 800, 1800 and 3000 in one season** | Picked by the owner. The player sets the bunch's W/kg, so they usually finish near the front |
+| **Marks at 500, 1000 and 2000 in one season** | Picked by the owner, 2026-12-29. They were 800, 1800 and 3000, and 3000 took top results all year |
 | Pro races off by default, at 0.45 of the points | They are the second squad's; riding them helps, but the World Tour decides |
 | One points total, no second ranking | One number to follow |
 | A team once opened stays open | A weaker season never takes something away |

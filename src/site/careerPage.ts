@@ -201,7 +201,7 @@ function contract(): string {
       <div class="site-wrap">
         <p class="eyebrow reveal">Step 4 · Move up</p>
         <h2 class="reveal">Points open stronger teams</h2>
-        <p class="section-lead reveal">Every result earns points. Pro races pay less than half of what the World Tour pays. Pass a mark in one season and those teams stay open to you. You can change teams from 1 to 14 August or after the season, and your own team always wants you back. Add results to see where a season takes you.</p>
+        <p class="section-lead reveal">Every result earns points. Pro races pay less than half of what the World Tour pays. Pass a mark in one season and those teams stay open to you. You can change teams from 1 August to the last race of the season, or after it, and your own team always wants you back. Add results to see where a season takes you.</p>
         <div class="cr-contract reveal">
           <ul class="cr-results">${rows}</ul>
           <div class="cr-sum" aria-live="polite">
