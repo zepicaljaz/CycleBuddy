@@ -5,9 +5,9 @@ import '../../../src/ui/roadPanel.css';
 import '../../../src/career/career.css';
 import './locked.css';
 import { analyticsHtml, ANALYTICS_PAGES, type AnalyticsPage, type AnalyticsState } from '../../../src/analytics/view';
-import { ensureCareerRoads, RACES } from '../../../src/career/calendar';
+import { ensureCareerRoads, raceById, RACES, stageRoute, stageWindow } from '../../../src/career/calendar';
 import { careerHtml } from '../../../src/career/panel';
-import { Career } from '../../../src/career/season';
+import { Career, stagePrimes } from '../../../src/career/season';
 import { estimateLap, estimateTime } from '../../../src/game/estimates';
 import { garageHtml, partOn, type BikePart } from '../../../src/game/garageView';
 import { climbKindOf, ensureHillClimbRoads, hillClimbs, type ClimbKind, type HillClimb } from '../../../src/game/hillClimbs';
@@ -25,6 +25,7 @@ import { FREE_ANALYTICS, FREE_BIKES, FREE_CAREER_MONTHS, FREE_CLIMBS, FREE_KITS,
 import { PLANS, planById, planStats } from '../../../src/training/plans';
 import { barsHtml, expandBlocks } from '../../../src/training/workout';
 import { esc } from '../../../src/ui/dom';
+import { drawClimbCard } from '../../../src/ui/profileChart';
 import { formatDuration } from '../../../src/util/math';
 import { brandSpec } from '../../../src/world/bikes';
 import { DEFAULT_COLORS, type RiderColors } from '../../../src/world/riders';
@@ -358,14 +359,40 @@ async function calendar(turn: number): Promise<void> {
     });
     if ((c.calendarMonth ?? 0) > FREE_CAREER_MONTHS) {
       panel.querySelectorAll('.cw-races input[type=checkbox]').forEach((box) => { box.outerHTML = LOCK; });
-      panel.querySelector('.cw-races')!.insertAdjacentHTML('beforebegin', `<div class="cw-lockline"><span>${LOCK}January to March of your first season are free. From April you ride with Premium.</span><button class="btn primary" type="button" data-unlock>Unlock with Premium</button></div>`);
-      panel.querySelector('[data-unlock]')!.addEventListener('click', careerOffer);
+      panel.querySelector('.cw-races')!.insertAdjacentHTML('beforebegin', `<div class="cw-lockline"><span>${LOCK}January to March of your first season are free. You can look at every race here, and ride them with Premium.</span><button class="btn primary" type="button" data-unlock>Unlock with Premium</button></div>`);
+      // An open race shows everything: favourites, stages, profiles. Only what rides it is Premium.
+      const own = panel.querySelector('.cw-choice');
+      const open = RACES.find((r) => r.id === c.browseRace);
+      const line = open ? `<div class="cw-lockline"><span>${LOCK}Riding ${esc(open.name)} is in Premium.</span><button class="btn primary" type="button" data-unlock>Unlock with Premium</button></div>` : '';
+      if (own) {
+        // A Pro race asks who rides it, the rider or the second squad: that choice waits too.
+        if (own.nextElementSibling && !own.nextElementSibling.matches('.cw-cols')) own.nextElementSibling.remove();
+        own.outerHTML = line;
+      } else panel.querySelector('.stage-detail')?.closest('section')?.insertAdjacentHTML('beforebegin', line);
+      panel.querySelectorAll('[data-unlock]').forEach((b) => b.addEventListener('click', careerOffer));
     }
   }
+  requestAnimationFrame(() => panel.querySelectorAll<HTMLCanvasElement>('canvas.stage-profile').forEach((canvas) => {
+    const [id, index] = (canvas.dataset.stage ?? '').split(':');
+    const raceOf = raceById(id);
+    const stage = raceOf?.stages[Number(index)];
+    if (!raceOf || !stage) return;
+    const span = stageWindow(stage);
+    drawClimbCard(canvas, stageRoute(span.routeId), span.start, span.end, stagePrimes(stage, raceOf.stages.length === 1), 0, span.reverse);
+  }));
   panel.querySelectorAll<HTMLElement>('[data-career]').forEach((el) => el.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
-    if (el.dataset.career === 'month') { c.calendarMonth = Number(el.dataset.month); render(true); return; }
+    if (el.dataset.career === 'month') { c.calendarMonth = Number(el.dataset.month); c.browseRace = null; render(true); return; }
+    if (el.dataset.career === 'race') {
+      const id = el.dataset.race!;
+      const from = el.dataset.from;
+      c.browseRace = c.browseRace === id && from !== 'year' ? null : id;
+      if (from === 'year') c.calendarMonth = raceById(id)!.month;
+      render(true);
+      if (from) requestAnimationFrame(() => requestAnimationFrame(() => panel.querySelector(`.cw-race[data-race="${id}"]`)?.scrollIntoView({ block: from === 'end' ? 'center' : 'start' })));
+      return;
+    }
     toast('This part is not in the preview.');
   }));
 }

@@ -52,6 +52,9 @@ player wants: the first big stage race, or the team's goal race. The screen at t
 Preview, not approved yet and not in the game: `docs/previews/locked/` (run Vite, open
 `/docs/previews/locked/index.html`). It draws the game's own screens for a rider without Premium.
 
+Decided 2026-12-30: locked Career months keep their lock, but a free rider can open every race in them
+and look at its stages, profiles and favourites. Only riding it is Premium.
+
 ### A jersey or bike that is not in the free plan
 
 Decided 2026-12-30: a rider without Premium who already wears or rides one keeps it until they change
