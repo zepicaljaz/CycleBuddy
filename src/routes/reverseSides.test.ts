@@ -100,6 +100,13 @@ describe('reverse sides', () => {
     for (const { kind, route } of all) {
       const ids = new Set(route.climbs.map((c) => c.id));
       for (const side of route.reverseClimbs) {
+        // A climb set for the other way round alone (`reverseSides`: Carros to Coursegoules) is no climb's far side.
+        if (route.def.reverseSides?.some((r) => r.id === side.id)) {
+          expect(side.sideOf).toBeUndefined();
+          expect(ids.has(side.id)).toBe(false);
+          expect(side.avgGrade).toBeGreaterThan(0.02);
+          continue;
+        }
         expect(ids.has(side.sideOf!)).toBe(true);
         if (route.retraceOf && side.id === side.sideOf) continue;
         expect(side.id).toBe(side.sideOf + REVERSE_SIDE_ID);

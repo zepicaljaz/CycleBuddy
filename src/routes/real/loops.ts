@@ -9,7 +9,7 @@
  * climbing) lets the Free ride lists draw before that.
  */
 import { flora, type FLORA } from '../flora';
-import type { ClimbDef, Difficulty, RoadsideRun, RoadWork, RouteDef, SceneryDef, SideRing, SideRoad, TrackDef } from '../types';
+import type { ClimbDef, Difficulty, ReverseClimbDef, RoadsideRun, RoadWork, RouteDef, SceneryDef, SideRing, SideRoad, TrackDef } from '../types';
 import { hashId, townOnTrack, widthsOf, type TrackTown } from './build';
 import LOOP_INDEX from './loopIndex.json';
 import ROUTE_INDEX from './routeIndex.json';
@@ -30,6 +30,7 @@ export interface LoopFile {
   /** Tree set from flora.ts, the landscape's. */
   flora?: keyof typeof FLORA;
   climbs: ClimbDef[];
+  reverseSides?: ReverseClimbDef[];
   towns: TrackTown[];
   track: TrackDef & { sections: number[]; origin: { lat: number; lon: number } };
 }
@@ -215,6 +216,7 @@ export function realLoopRoute(id: string): RouteDef {
       return { length: Math.max(1, length), grades: [Math.max(-25, Math.min(25, grade))], style: { kind: 'straight' } };
     }),
     climbs: file.climbs,
+    ...(file.reverseSides ? { reverseSides: file.reverseSides } : {}),
     scenery: { ...file.scenery, ...(file.flora ? { trees: flora(file.flora) } : {}) },
     towns: file.towns.map((place) => {
       // A real route's towns have their OpenStreetMap houses (towns/<id>.json, buildings.mjs).

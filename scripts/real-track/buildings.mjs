@@ -216,7 +216,20 @@ for (const [id, file] of ids) {
   const missing = cached ? towns.filter((t) => !cached.towns[keyOf(t)]) : towns;
   if (missing.length) {
     const raw = cached ?? { source: 'Buildings © OpenStreetMap contributors (ODbL), via Overpass. Centre and building=* value; only those within ' + BACK_M + ' m of the road.', towns: {} };
+    // A route with every building within 75 m of the road already cached (homes.mjs) needs no new question.
+    const homes = path.join(ROOT, `data/osm/homes-${id}.json`);
+    const near = fs.existsSync(homes) ? JSON.parse(fs.readFileSync(homes, 'utf8')).buildings.filter((b) => b.ring) : [];
     for (const town of missing) {
+      if (near.length) {
+        const list = near.flatMap((b) => {
+          const mean = (k) => b.ring.filter((_, i) => i % 2 === k).reduce((p, q) => p + q, 0) / (b.ring.length / 2);
+          const at = project(line, ...Object.values(toXZ({ lat: mean(0), lon: mean(1) })));
+          return at && at.s > town.fromM - SEARCH_M && at.s < town.toM + SEARCH_M ? [[+mean(0).toFixed(6), +mean(1).toFixed(6), b.kind ?? 'yes']] : [];
+        });
+        raw.towns[keyOf(town)] = { query: `from homes-${id}.json`, buildings: list };
+        console.log(`${id} ${town.name}: ${list.length} from the homes cache`);
+        continue;
+      }
       // Box around the stretch of road the town could cover, plus the back row.
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
       line.cum.forEach((s, i) => {

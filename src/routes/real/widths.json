@@ -24,12 +24,12 @@
   "furka-oberwald": [{ "from": 1000, "to": 7000, "width": 6.2 }],
   "aspin-ancizan": [{ "from": 3670, "to": 6200, "width": 4.8 }, { "from": 6200, "to": 11250, "width": 4.0 }, { "from": 11250, "to": 23910, "width": 4.8 }, { "from": 24600, "to": 36300, "width": 5.5 }, { "from": 36300, "to": 41810, "width": 4.8 }],
   "old-la-honda": [{ "from": 4400, "to": 9660, "width": 4.0 }, { "from": 20930, "to": 29070, "width": 5.5 }],
-  "cheddar-levels": [{ "from": 7870, "to": 12230, "width": 4.0 }],
+  "cheddar-levels": [{ "from": 2700, "to": 3010, "width": 5.5 }, { "from": 3980, "to": 4380, "width": 5.5 }, { "from": 6120, "to": 6370, "width": 5.5 }, { "from": 7870, "to": 12230, "width": 4.0 }],
   "vaals-three-countries": [{ "from": 5820, "to": 7730, "width": 4.0 }, { "from": 7730, "to": 8600, "width": 4.8 }, { "from": 8600, "to": 10480, "width": 6.2 }, { "from": 10480, "to": 12980, "width": 4.8 }, { "from": 12980, "to": 13530, "width": 5.5 }, { "from": 13530, "to": 15500, "width": 4.0 }, { "from": 15500, "to": 18400, "width": 5.5 }, { "from": 22240, "to": 23800, "width": 4.8 }, { "from": 23800, "to": 24500, "width": 5.5 }],
   "els-angels": [{ "from": 19330, "to": 35240, "width": 5.5 }],
-  "col-de-vence": [{ "from": 0, "to": 4090, "width": 6.2 }, { "from": 4090, "to": 9600, "width": 5.5 }, { "from": 9600, "to": 19470, "width": 6.2 }, { "from": 19470, "to": 41200, "width": 5.5 }, { "from": 41200, "to": 43460, "width": 6.2 }, { "from": 43460, "to": 48550, "width": 5.5 }, { "from": 48550, "to": 54460, "width": 6.2 }],
+  "col-de-vence": [{ "from": 0, "to": 4090, "width": 6.2 }, { "from": 4090, "to": 9600, "width": 5.5 }, { "from": 9600, "to": 43460, "width": 6.2 }, { "from": 43460, "to": 48550, "width": 5.5 }, { "from": 48550, "to": 54460, "width": 6.2 }],
   "soller-valldemossa": [{ "from": 2700, "to": 11000, "width": 5.5 }, { "from": 11000, "to": 16000, "width": 6.2 }, { "from": 16000, "to": 18000, "width": 5.5 }, { "from": 18000, "to": 19460, "width": 6.2 }, { "from": 27750, "to": 31050, "width": 5.5 }],
   "sella-ronda": [{ "from": 0, "to": 2950, "width": 5.5 }, { "from": 2950, "to": 5020, "width": 4.8 }, { "from": 5020, "to": 6200, "width": 6.2 }, { "from": 17200, "to": 19480, "width": 6.2 }, { "from": 19480, "to": 21600, "width": 5.5 }, { "from": 21600, "to": 36900, "width": 6.2 }, { "from": 36900, "to": 39000, "width": 5.5 }, { "from": 39000, "to": 44150, "width": 6.2 }, { "from": 44150, "to": 51160, "width": 5.5 }],
   "san-pellegrino-valles": [{ "from": 10150, "to": 26530, "width": 6.2 }, { "from": 26530, "to": 40300, "width": 5.5 }, { "from": 40300, "to": 49100, "width": 6.2 }, { "from": 49800, "to": 52000, "width": 5.5 }],
-  "ghisallo": [{ "from": 0, "to": 33100, "width": 5.5 }]
+  "ghisallo": [{ "from": 0, "to": 5900, "width": 5.5 }, { "from": 5900, "to": 23100, "width": 6.2 }, { "from": 23100, "to": 33100, "width": 5.5 }]
 }

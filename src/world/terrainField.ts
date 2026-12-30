@@ -2661,7 +2661,11 @@ export class TerrainField {
     h = this.carveLake(x, z, h, d);
     h = this.carveRiver(x, z, h, d);
     if (this.flats.length) h = this.layFlat(x, z, h);
-    if (this.drops.length) h = this.fallAway(x, z, h);
+    if (this.drops.length) {
+      const low = this.fallAway(x, z, h);
+      // A stream at the foot of the abyss: its channel again in the ground as it is now, or it is a slit no triangle shows.
+      h = low < h ? this.carveRiver(x, z, low, d) : low;
+    }
     if (this.infields) h = this.infields.at(x, z, h);
     if (this.crags) h = this.raiseCrag(x, z, h);
     // A rock face's ground may not climb over a narrow lane's edge: its low side is in sight all along.

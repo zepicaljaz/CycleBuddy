@@ -2364,6 +2364,13 @@ stays. Posts on a falling verge stand on legs down to the ground; a stone parape
 masonry footing. `wood` is the timber-clad steel barrier of scenic roads (Mallorca). Sources
 per route are in its `routes.mjs` comment.
 
+### Eight older routes matched to the real places (2026-12-30)
+
+Cheddar, Annecy, Vaals, Els Àngels, Ghisallo, Old La Honda, Vence and Sóller: houses at every mapped
+building in the region's own style, landmarks, rivers, fields, rock and abysses from the ride lists. The
+lists, the method and the open guesses are in `docs/REAL_ROUTES_DETAILS.md`; the order the scripts run in
+is in `scripts/real-track/CLAUDE.md`.
+
 ### San Pellegrino and Valles (A12, 2026-12-24)
 
 54.6 km, 1,534 m up, clockwise from Predazzo: SS48 to Moena, its old centre by the Strada Riccardo
