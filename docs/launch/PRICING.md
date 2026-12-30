@@ -47,6 +47,11 @@ player wants: the first big stage race, or the team's goal race. The screen at t
 - offers Premium (launch price) and the trial.
 - says the season is **saved and frozen**, not lost, if they don't pay now.
 
+### How locked content looks
+
+Preview, not approved yet and not in the game: `docs/previews/locked/` (run Vite, open
+`/docs/previews/locked/index.html`). It draws the game's own screens for a rider without Premium.
+
 ### A jersey or bike that is not in the free plan
 
 Decided 2026-12-30: a rider without Premium who already wears or rides one keeps it until they change
