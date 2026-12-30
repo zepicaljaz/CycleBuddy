@@ -11,7 +11,7 @@ import { playerKitById } from '../src/game/playerKits';
 import { careerMain } from '../src/site/careerPage';
 import { HERO_JERSEYS, HERO_STILL_WIDTHS, homeMain } from '../src/site/homePage';
 import { logoOutline, LOGO_OUTLINE } from '../src/site/logoOutline';
-import { LEGAL_PAGES } from '../src/site/legal';
+import { LEGAL_PAGES, legalMain } from '../src/site/legal';
 import { FREE_CLIMBS, PLAN_FEATURES, PRICE_NOTES } from '../src/site/offer';
 import { pricingMain } from '../src/site/pricingPage';
 import { siteClimbs, siteRoutes } from '../src/site/roadsView';
@@ -97,6 +97,29 @@ describe('weekly email', () => {
   });
 });
 
+describe('legal pages', () => {
+  const body = (slug) => LEGAL_PAGES.find((p) => p.slug === slug).body();
+  it('Privacy says what the GDPR asks for', () => {
+    for (const title of ['Who is responsible', 'What we collect and why', 'Who gets your data', 'Data outside the EU', 'How long we keep it', 'Your rights', 'Children']) {
+      expect(body('privacy'), title).toContain(`<h2>${title}</h2>`);
+    }
+  });
+
+  it('Cookies lists everything the game stores in the browser', () => {
+    const files = execFileSync('git', ['grep', '-hoE', "(KEY|STORE|cookieName|key) = '(cb[-_]|cyclebuddy-)[a-z_-]+'", '--', 'src', 'server'], { cwd: root, encoding: 'utf8' });
+    const names = [...files.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    expect(names.length).toBeGreaterThan(5);
+    for (const name of names) expect(body('cookies'), name).toContain(name);
+  });
+
+  it('a long page lists its sections, each link to a heading', () => {
+    const html = legalMain(LEGAL_PAGES.find((p) => p.slug === 'terms'));
+    const links = [...html.matchAll(/href="#(s\d+)"/g)].map((m) => m[1]);
+    expect(links.length).toBeGreaterThan(15);
+    for (const id of links) expect(html).toContain(`<h2 id="${id}">`);
+  });
+});
+
 describe('hero still', () => {
   it('every width the homepage asks for is in public/site', () => {
     const html = homeMain();
@@ -144,19 +167,22 @@ describe('the way in', () => {
     return [...new Set([...inner.matchAll(/((?:--)?[a-z][a-z0-9-]*)\s*:/g)].map((m) => m[1]))];
   };
 
-  it('moves only transform and opacity as you scroll, so the compositor can run it, but for the zoom', () => {
+  it('moves only transform and opacity as you scroll, so the compositor can run it while the page is still loading', () => {
     const css = readFileSync(path.join(root, 'src/site/site.css'), 'utf8');
-    const names = ['intro-near', 'intro-out', 'intro-fade', 'intro-rise', 'intro-nav', 'intro-cue-out', 'reveal-in', 'bars-rise'];
+    const names = ['intro-zoom', 'intro-stage-1', 'intro-stage-2', 'intro-stage-3', 'intro-stage-4', 'intro-stage-5', 'intro-out', 'intro-fade', 'intro-rise', 'intro-nav', 'intro-cue-out', 'reveal-in', 'bars-rise'];
     for (const name of names) {
       const props = animated(css, name);
       expect(props.length, name).toBeGreaterThan(0);
       for (const prop of props) expect(['transform', 'opacity'], `${name}: ${prop}`).toContain(prop);
     }
-    // Past 6 times the zoom moves one number that sizes the logo's box (redrawn sharp each frame),
-    // and the two layers hand over by visibility.
-    expect(animated(css, 'intro-zoom')).toEqual(['--zoom']);
-    expect(animated(css, 'intro-hide')).toEqual(['visibility']);
-    expect(animated(css, 'intro-show')).toEqual(['visibility']);
+    // Every stage of the zoom is on before the one under it goes off, so the page never shows through.
+    const stage = (n) => {
+      const line = css.split('\n').find((l) => l.startsWith(`@keyframes intro-stage-${n} `));
+      return [...line.matchAll(/([\d.]+)%(?:, ([\d.]+)%)? \{ opacity: 1; \}/g)].map((m) => [Number(m[1]), Number(m[2] ?? m[1])])[0];
+    };
+    for (let n = 1; n < 5; n++) expect(stage(n + 1)[0], `stage ${n + 1}`).toBeLessThan(stage(n)[1]);
+    expect(stage(5)[1]).toBe(100);
+    expect((homeMain().match(/class="intro-stage"/g) ?? []).length).toBe(5);
   });
 
   it('cuts the letters out of the dark from the logo file itself', () => {

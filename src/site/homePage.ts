@@ -54,12 +54,12 @@ function intro(firstScreen: string): string {
       <div class="intro-pin">
         ${firstScreen}
         <div class="intro-veil">
-          <div class="intro-near" aria-hidden="true"><div class="intro-box">
-            <svg class="intro-dark" viewBox="0 0 210 30" preserveAspectRatio="none" focusable="false"><path id="intro-cut" d="M-1000-1000H1210V1030H-1000Z ${LOGO_OUTLINE}"/></svg>
-            <i class="intro-mark"></i>
-          </div></div>
-          <div class="intro-zoom" aria-hidden="true">
-            <svg class="intro-dark" viewBox="0 0 210 30" preserveAspectRatio="none" focusable="false"><use href="#intro-cut"/></svg>
+          <div class="intro-stages" aria-hidden="true">
+            <div class="intro-stage"><div class="intro-box">
+              <svg class="intro-dark" viewBox="0 0 210 30" preserveAspectRatio="none" focusable="false"><path id="intro-cut" d="M-1000-1000H1210V1030H-1000Z ${LOGO_OUTLINE}"/></svg>
+              <i class="intro-mark"></i>
+            </div></div>
+            ${'<div class="intro-stage"><div class="intro-box"><svg class="intro-dark" viewBox="0 0 210 30" preserveAspectRatio="none" focusable="false"><use href="#intro-cut"/></svg></div></div>'.repeat(4)}
           </div>
           <i class="intro-cover" aria-hidden="true"></i>
           <button class="intro-cue" type="button" data-intro-skip><span>Scroll</span><i aria-hidden="true"></i></button>
@@ -216,9 +216,9 @@ function routesSection(): string {
 }
 
 /**
- * The four ways to ride, side by side, each with a small line drawing of what it is: a road over
- * hills, riders racing to a summit, a season of races, a workout's intervals. Drawn in SVG, in the
- * page's colours; no pictures, no icons font.
+ * The game modes, side by side, each with a small line drawing of what it is: a road over hills,
+ * riders racing to a summit, a season of races, a workout's intervals. Drawn in SVG, in the page's
+ * colours; no pictures, no icons font. The headline gives no count: the hero says "Endless ways to ride".
  */
 function modes(): string {
   const glyph = (body: string) => `<svg class="mode-glyph" viewBox="0 0 120 48" aria-hidden="true">${body}</svg>`;
@@ -239,7 +239,7 @@ function modes(): string {
     <section class="site-section" id="modes">
       <div class="site-wrap">
         <p class="eyebrow reveal">Game modes</p>
-        <h2 class="reveal">Four ways to ride</h2>
+        <h2 class="reveal">How do you want to ride today?</h2>
         <p class="section-lead reveal">Ride at your own pace, race other riders to the top of a climb, race a season with a team, or follow a training plan.</p>
         <ul class="mode-cols">
           ${rows.map(([art, kicker, title, text, href, go], i) => `<li class="reveal" style="--i:${i}">${art}<p class="mode-kicker">${kicker}</p><h3>${title}</h3><p>${text}</p><a class="text-link" href="${href}">${go}</a></li>`).join('')}

@@ -19,6 +19,11 @@ export const BUSINESS = {
   vat: 'Not registered for VAT',
   register: 'AJPES, Business Register of Slovenia',
   domain: 'yourcyclebuddy.com',
+  /** The out-of-court dispute body the Terms name (Slovenian consumer law asks for one, or for saying there is none). */
+  disputeBody: '[Name of the dispute body, or “none”]',
+  /** Where the database and the email service keep data (Privacy Policy). */
+  dataRegion: '[Region of the database]',
+  emailService: '[Name and country of the email service]',
 };
 
 /**

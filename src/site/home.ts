@@ -222,9 +222,10 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   const stillTo = import.meta.env.DEV ? new URLSearchParams(location.search).get('hero-still') : null;
   if (kind === 'home' && (wantsLiveHero() || stillTo)) {
     // Its code and data load at once. Building it (new World) then holds the page's main thread for
-    // about two seconds in one piece, and the way in's zoom is redrawn on that thread every frame:
-    // so it is built once the logo is on screen (its fade-in runs on beside the build) and the
-    // page is not being scrolled, or once the visitor is past the way in, whichever comes first.
+    // about two seconds in one piece. The way in runs beside it (site.css: transform and opacity
+    // only), but clicks and the rest wait, so it is built once the logo is on screen (its fade-in
+    // runs on beside the build) and the page is not being scrolled, or once the visitor is past the
+    // way in, whichever comes first.
     const buildWhen = firstScreenShown().then(() => Promise.race([scrollPause(300), introPassed]));
     afterFirstPaint(() => {
       loadWorld(canvas, stillTo, buildWhen).catch((err: unknown) => console.error('The live hero could not load', err));
@@ -312,14 +313,12 @@ function bindIntro(root: HTMLElement): Promise<void> {
 }
 
 // The b's stem in the logo's own units (viewBox 210 x 30): solid from x 96.95 to 102.7 and from
-// y 3.2 down to about 19.5. The zoom aims at its middle (site.css, .intro-zoom transform-origin).
+// y 3.2 down to about 19.5. The zoom aims at its middle (site.css, .intro-stage transform-origin).
 const STEM = { left: 96.95, right: 102.7, top: 3.2, bottom: 19.5, x: 99.83, y: 11.6 };
 // Where the zoom steps sit in the zoom (site.css, @keyframes intro-zoom, --z1 to --z15).
-// The zoom takes the first ZOOM_END of the run (site.css, .intro-zoom --b); the transform layer
-// hands over to the sharp one at HANDOVER times (site.css, @keyframes intro-near).
-const ZOOM_END = 0.646;
-const HANDOVER = 6;
 const ZOOM_STEPS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1];
+// The zoom is drawn in this many stages, each sharper than the last (site.css, .intro-stage).
+const ZOOM_STAGES = 5;
 
 /**
  * How deep the way in zooms: far enough that the b's stem covers the whole screen, with a little
@@ -344,9 +343,8 @@ function setZoomDepth(veil: HTMLElement): void {
     (h - oy) / ((STEM.bottom - STEM.y) * unit),
   );
   ZOOM_STEPS.forEach((place, i) => veil.style.setProperty(`--z${i + 1}`, (depth ** (place ** 1.7)).toFixed(3)));
-  // Where in the run the zoom reaches HANDOVER times: depth^(place^1.7) = HANDOVER.
-  const place = (Math.log(HANDOVER) / Math.log(depth)) ** (1 / 1.7);
-  veil.style.setProperty('--hand', (place * ZOOM_END).toFixed(4));
+  // How big each later stage draws the logo: even steps of the depth.
+  for (let n = 1; n < ZOOM_STAGES; n++) veil.style.setProperty(`--s${n}`, (depth ** (n / ZOOM_STAGES)).toFixed(3));
 }
 
 function watchReveal(root: ParentNode): void {

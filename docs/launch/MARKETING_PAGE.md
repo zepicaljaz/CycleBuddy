@@ -71,7 +71,7 @@ price, and the climb and route profiles and the workout bars grow taller.
 | 1 | **Nav** | Logo · Real climbs · Real routes · Career (the `/career` page) · Training · Pricing · FAQ · Sign in · **Start free** |
 | 2 | **Hero** | "One trainer. Endless ways to ride." One line under it names all of the game: real climbs and routes, hill climb races, a Career season, training plans. **Start free** / See the climbs, and a "Scroll" cue with a line at the bottom right on a desktop. Nothing else: the hero is short (title at most 80 px) so the numbers strip below shows on the first screen, on a laptop and on a phone. Behind it a still at once, then the live 3D world of a real climb with riders in eight of the game's drawn jerseys (`HERO_JERSEYS`, `src/site/homePage.ts`: light files that differ from far off), captioned with the road's real name ("Live in your browser: Passo Giau"). The still is the live world's first frame, from the same camera with the riders where they start, rendered at 3780 × 1400 and laid out exactly like the world's canvas, so the fade from one to the other can't be seen. The world waits for its whole ground before the fade and holds still until the fade is over. Remake it with `scripts/hero-still.mjs` when the look, the camera or the first four jerseys change |
 | 3 | **Numbers strip** | Five numbers from the game's data, each with an orange rule, grouped under the way to ride they belong to (a small label with a line over the group, a link to its section): real climbs, real routes and landscape loops under "Free ride and hill climb races", races a season under "Career", training plans under "Training" |
-| 4 | **Ways to ride** | "Game modes: Four ways to ride", one plain line, then Free ride, Hill climb race, Career, Training in four columns divided by thin rules (no card grid), each with a small line drawing: a road over hills, riders racing to a summit, the season's months, a workout's intervals |
+| 4 | **Ways to ride** | "Game modes: How do you want to ride today?" (no count: the hero says "Endless ways to ride"), one plain line, then Free ride, Hill climb race, Career, Training in four columns divided by thin rules (no card grid), each with a small line drawing: a road over hills, riders racing to a summit, the season's months, a workout's intervals |
 | 5 | **Real climbs** (the main section) | A climb explorer: the climbs in one row that scrolls sideways ("Scroll" with a short line and two small arrows at the right, grouped by country), so more can be added without the section growing; above it a line, "New climbs and routes every week", with a green dot and a link to the weekly email; the chosen one, full width under the row, shows its length, climbing, average and steepest gradient, hairpins and summit height, one line about the road, the road from above (foot to summit), its kilometre-by-kilometre profile in the gradient colours, and **where the profile comes from** (the sources, named). A climb timed from 2 km or more up its road (Covadonga) is shown from the timed start. No Free marks on the climbs: this section shows them all alike, and what is free is on the pricing. A rider dot rides up the profile and along the road from above at the same time; pointing at either shows that kilometre |
 | 6 | **Real routes** | The famous loops in the same sideways row, shown the same way: country, length, climbing, the road from above, its profile with the passes marked, and the dot riding round both. The same "New climbs and routes every week" line |
 | 7 | **Career** | "Career mode: Your single-player pro career", saying at once it is you against an AI peloton, no other players needed. The calendar January to October as a strip, races per month, the free months marked. Team orders, jerseys, contracts. **How Career works** opens `/career` |
@@ -122,29 +122,21 @@ the first impression.
   2560 px wide about 100, a phone about 50): `bindIntro` (`setZoomDepth`) works it out with 6 %
   to spare and sets the steps `--z1` to `--z15`, each the full depth to the power (its place)^1.7,
   slow at first, then faster and faster. Then the hero's words, the numbers and the nav come in.
-- **Two layers, handed over at 6 times:** a zooming layer is drawn once and then stretched, so at
-  40 times its size the stem's edge blurred over 40 pixels (with the logo file as a CSS mask it
-  blurred even standing still: the file is drawn at a capped size). So the deep part animates
-  one number, `--zoom`, that sizes the logo's box (`.intro-zoom`), redrawn from the outlines at
-  its true size every frame, sharp at any depth. That redraw needs the page's main thread, which
-  the world's build holds for about 2 s: the first part, 1 to 6 times (about the first screen
-  of scrolling), is a transform on its own layer (`.intro-near`, with the logo's colours), run by
-  the compositor, so it moves at once even while the world is being built; its edges soften a
-  little by 6 times. `bindIntro` sets where in the run 6 times falls (`--hand`); both layers
-  switch there by visibility, in the same frame. The veil is its own layer (`contain: strict`) so
-  the redraw touches nothing else.
-- **Why it stays smooth:** every other step animates only `transform` and `opacity` (a test
-  checks the keyframes), so Chrome and Edge, and Safari from 26, run them on the compositor
-  beside the scrolling. The zoom's redraw needs the page's main thread, and building the 3D
-  world (`new World`) holds that thread for about two seconds in one piece (measured 2026-12-21
-  on the dev server: scenery 1.2 s, terrain field 0.24 s, the rest about 0.6 s; downloading and
-  preparing its data only about 0.2 s). So the world's code and data load at once, and it is
-  built as soon as the logo is on screen and the page has not been scrolled for 0.3 s, or once
-  the visitor is past the way in, whichever comes first (`home.ts`, `startSite`). Most visitors
-  look at the logo for a moment, so it is usually built behind the logo's fade-in, which runs on
-  the compositor meanwhile; someone already scrolling is never frozen mid-zoom. Until it is
-  built the letters show the still (the world's own first frame). Nothing listens to the wheel or to touch, so scrolling never waits
-  for the page.
+- **Five stages:** a layer moved by the browser's compositor is drawn once and then stretched, so
+  one layer at 40 times its size blurred the stem's edge over 40 pixels. The zoom is five layers
+  the size of the screen (`.intro-stage`), each with the logo drawn bigger than in the last (the
+  full depth to the power n/5, `--s1` to `--s4`, set by `setZoomDepth`). All follow the same zoom,
+  and each is stretched at most about 2.5 times before the next takes over. The next is on just
+  before the last goes off, by opacity, so the page never shows through.
+- **Why it stays smooth:** every step animates only `transform` and `opacity` (a test checks the
+  keyframes), so Chrome and Edge, and Safari from 26, run all of it on the compositor beside the
+  scrolling. Building the 3D world (`new World`) holds the page's main thread for about two
+  seconds in one piece (measured 2026-12-21 on the dev server). Until 2026-12-30 the zoom from 6
+  times on was redrawn on that thread: when it was held, the logo froze and the page scrolled on
+  behind its letters. **Never put a step of the way in on the main thread again.** The world's
+  code and data load at once, and it is built when the logo is on screen and the page has not been
+  scrolled for 0.3 s, or once the visitor is past the way in, whichever comes first (`home.ts`,
+  `startSite`). Until it is built the letters show the still (the world's own first frame).
 - **Browsers without scroll timelines** (Firefox today): the same animations, paused, moved by
   `--intro-p` that `bindIntro` sets from the scroll once a frame; the sections come in once as they
   scroll into view, played over 1.8 s.
