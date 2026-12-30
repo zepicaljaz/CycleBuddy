@@ -8,6 +8,7 @@ Plain Node `http`, no framework. Accounts (email + scrypt password, Google sign-
 - `index.js`: `handle(req, res)`: every `/api/...` endpoint (`auth/config|me|signup|signin|signout|google`, `profile`, `rides`, `rides/<id>`, `newsletter`), cleaning of ride summaries/samples/efforts (an effort's optional `startDistanceM` is kept), static files when `NODE_ENV=production`. Connects to MongoDB on import.
 - `security.js`: `hashPassword`/`verifyPassword` (scrypt, versioned, old format rehashed), `createRateLimiter`, `originAllowed`, JSON body reading with size limits, cookie reading, `staticPath` (no path escape).
 - `profile.js`: `cleanProfile` and `mergeProfiles`: the rider record saved on the account (weight, optional height 120-220 cm or null, FTP, kit) and how two computers' copies merge (the latest save wins, a fresh install never overwrites a real rider, timestamps never in the future; what an account had from the old Coins is left as stored, `FROM_COINS`).
+- `premium.js`, `grant-premium.js`: who has Premium. For now only accounts we gave it to by hand (`premiumGrant` on the user, no end date): `npm run premium -- add <email> | remove <email> | list`, on the database of `MONGODB_URI`/`MONGODB_DB`. `publicUser` sends it as `premium`. Never take it from the client.
 - `local.js`: `npm run dev:local`. Starts a private MongoDB in `.localdb/` (mongodb-memory-server), then `dev.js` against it. `--api-only` runs just the API.
 - `dev.js`: `npm run dev`. API on 127.0.0.1:8787, waits for it, then Vite; Vite proxies `/api` to 8787 (`vite.config.ts`).
 - `../api/index.js`: Vercel. `vercel.json` rewrites `/api/:path*` to `/api/index?__path=…`; this file restores the path and calls the same `handle`. Vercel serves `dist/` itself.
@@ -36,6 +37,7 @@ Plain Node `http`, no framework. Accounts (email + scrypt password, Google sign-
 - `npm run smoke` after `npm run build`: the production server serves `/`, `/play`, the built files and the API.
 
 ## Traps
+- Check who listens on 8787 before testing (`lsof -nP -iTCP:8787 -sTCP:LISTEN`): a server left running in another worktree answers instead of yours, and it may be on Atlas.
 - `index.js` awaits `connectMongo()` at import. Without `MONGODB_URI` or `SESSION_SECRET` the server still starts: `auth/config` and `auth/me` report `ready: false` and every other endpoint answers 503 with the "add it to .env" message. A failed connect retries every 10 s.
 - `profile.js` keeps its own lists of brands, graphics presets, times of day, cameras, map modes, paint slots and the drawn jerseys (`JERSEYS`). A new value added in the game is silently dropped on save until it is added here too.
 - Rate limits live in process memory. On Vercel each function instance has its own count.

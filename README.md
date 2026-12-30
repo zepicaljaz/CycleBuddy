@@ -146,6 +146,7 @@ cyclebuddy/
 ├── docs/CAREER_UI.md          Career screens: what they do, decisions, what is open
 ├── docs/CAREER_UI_PLAN.md     Career screens: the original audit and redesign plan
 ├── docs/career/ROSTERS_2027.html  Every rider of the 22 teams for 2027 with ratings, to read in a browser (built by scripts/career/build-roster.mjs)
+├── docs/previews/locked/     The approved preview of what a rider without Premium sees; built into the game (docs/launch/PRICING.md)
 ├── docs/previews/career-world-tour.html  The approved preview of Career with World Tour teams only; the game is built from it (docs/CAREER_UI.md)
 ├── docs/PERFORMANCE.md        Budgets, how to measure, rules for hot paths, log of every perf change
 ├── docs/launch/              Going paid: pricing, Stripe payments, legal pages, admin backend, player data, marketing, hosting (start at its README.md)
@@ -175,6 +176,7 @@ cyclebuddy/
 | `game/homeView.ts` | Home menu: modes 1–4 (Pro race hidden), climb of the day, build stamp |
 | `game/playPath.ts` | The paths under `/play`: Career, Hill climb, Free ride (and each list) and Training (plans, a plan, its road list), and how a path opens its screen |
 | `game/hillClimbs.ts` | Hill climb list: every climb of 3 km or more on every road (loops, real-road loops, Real routes, real climbs), both sides, and the two categories (CycleBuddy climbs, Real climbs) |
+| `game/premium.ts`, `ui/premium.ts`, `ui/premium.css` | Free and Premium in the game: what is locked (off for real players, `LOCKS_LIVE`), the switch on localhost, the lock line and the Premium window |
 | `game/roadPicker.ts`, `game/roadDetail.ts`, `game/roadProfile.ts` | Choosing a road in Free ride, Hill climb race and Training plans: the name list with search and sorting on the left; the chosen climb or route on the right, every part in a fixed place; its side profile, measured on the ridden road in the ride's gradient colours |
 | `game/raceHistory.ts` | Hill climb → My races: the list of your races and one race in full (power every 2 minutes over the road, your figures, the AI field and finishing order) |
 | `game/quickRace.ts`, `game/proRaceView.ts` | Pro race: builds a stage launch, and its setup page |
@@ -290,6 +292,7 @@ cyclebuddy/
 | File | What it does |
 |---|---|
 | `index.js` | HTTP server: accounts, sessions, Google sign-in, profile and ride sync, static files |
+| `premium.js`, `grant-premium.js` | Who has Premium; `npm run premium` gives a free Premium account |
 | `security.js` | Password hashing (scrypt), rate limits, origin checks against cross-site requests, body and path limits |
 | `profile.js` | Checks the rider profile saved on the account |
 | `local.js`, `dev.js` | Local and dev launchers |

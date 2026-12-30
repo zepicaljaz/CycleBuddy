@@ -3,7 +3,8 @@
  * page of one race in calendarView.ts, the styles in career.css (classes that start with `cw-`).
  */
 import { calendarHtml, clock, placeWord, raceKind, rowTone, stageProfile } from './calendarView';
-import { formatDate, raceDays, RACES, stageWindow, terrainBand, terrainLabel, type RaceDef } from './calendar';
+import { FREE_CAREER_MONTHS, PRICE } from '../site/offer';
+import { FIRST_YEAR, formatDate, MONTHS, raceDays, RACES, stageWindow, terrainBand, terrainLabel, type RaceDef } from './calendar';
 import { NATIONS, nationName } from './flags';
 import { chosenTeam, cols, esc, kitFigure, kitMini, opensAt, riderTable, stars, teamIdByName, teamLeads, teamTable, teamTitles, teamWall, titles } from './lists';
 import { careerDay, careerTotals, proRaceBefore, racePayout, ranking, seasonProgress, standingIn, teamProgress, transferWindow, winRanking, type SeasonRaceStatus, type SeasonUpdate, type TeamProgress } from './progress';
@@ -26,6 +27,8 @@ function links(career: Career): string {
 
 export function careerHtml(career: Career, playerName = 'You'): string {
   if (!career.state || career.state.mustPick || career.tab === 'pick') return pickHtml(career);
+  const stop = career.tab === 'hub' || career.tab === 'brief' ? career.stopped() : null;
+  if (stop) return stoppedHtml(career, stop);
   if (career.tab === 'hub') return `<div class="career-home cw cw-hub">${hubHtml(career)}</div>`;
   if (career.tab === 'brief') return page('Next race', briefHtml(career, playerName));
   if (career.tab === 'record') return page('Record', recordHtml(career));
@@ -35,6 +38,26 @@ export function careerHtml(career: Career, playerName = 'You'): string {
         : career.tab === 'teams' ? teamsHtml(career)
           : transferHtml(career);
   return `<div class="career cw"><div class="cw-in">${links(career)}${body}</div></div>`;
+}
+
+/** The end of the free months (or a later season): what the rider did so far, what waits, and the way on. */
+function stoppedHtml(career: Career, next: RaceDef): string {
+  const state = career.state!;
+  const first = state.year === FIRST_YEAR;
+  const season = seasonProgress(state);
+  const places = season.months.flatMap((month) => month.races).filter((race) => race.place).sort((a, b) => a.place! - b.place!).slice(0, 3);
+  const waiting = RACES.filter((race) => race.month === next.month && race.level !== 'pro' && !state.done.includes(race.id)).slice(0, 5);
+  const figure = (value: number, one: string, many: string) => `<p><b>${value}</b><span>${value === 1 ? one : many}</span></p>`;
+  const row = (left: string, right: string) => `<tr><td>${esc(left)}</td><td>${right}</td></tr>`;
+  return `<div class="career cw"><div class="cw-in">${links(career)}<div class="season-stop"><div>
+      <p class="kick">${first ? `${MONTHS[FREE_CAREER_MONTHS]} ${state.year}, the free part ends here` : `Season ${state.year}`}</p>
+      <h2>Your season continues ${first ? `in ${MONTHS[next.month]}` : 'with Premium'}</h2>
+      <p>${esc(next.name)} is next. With Premium you ride it, the rest of the season and every season after.</p>
+      <div class="lock-acts"><button class="btn primary big" type="button" data-career="premium">Try free for ${PRICE.trialDays} days</button><button class="btn" type="button" data-career="tab" data-tab="calendar">See the calendar</button></div>
+      <p class="muted">Your season is saved. If you wait, it stays exactly here until you come back.</p></div>
+    <div><div class="season-figs">${figure(season.ridden, 'race ridden', 'races ridden')}${figure(season.wins, 'win', 'wins')}${figure(season.podiums, 'podium', 'podiums')}${figure(Math.round(state.cyb.player ?? 0), 'point', 'points')}</div>
+      ${places.length ? `<h3>Your best so far</h3><table>${places.map((race) => row(race.name, placeWord(race.place!))).join('')}</table>` : ''}
+      ${waiting.length ? `<h3>Waiting in ${MONTHS[next.month]}</h3><table>${waiting.map((race) => { const day = raceDays(race, state.year)[0]; return row(race.name, formatDate(day.month, day.day)); }).join('')}</table>` : ''}</div></div></div></div>`;
 }
 
 function page(title: string, body: string): string {

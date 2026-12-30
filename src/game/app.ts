@@ -23,7 +23,7 @@ import { formatDuration, uuid } from '../util/math';
 import { ATMOSPHERES, type TimeOfDay } from '../world/atmosphere';
 import type { BikeBrand } from '../world/bikes';
 import { fetchAccountProfile, mergeAccountProfile, pushAccountProfile, riderRecordKey } from './accountProfile';
-import { garageHtml, paintOf, type BikePart, type PaintKey } from './garageView';
+import { garageHtml, keptParts, leavingParts, lockedParts, paintOf, type BikePart, type PaintKey } from './garageView';
 import { Graphics, QUALITY, type GraphicsQuality } from '../world/graphics';
 import { KIT_IDS, loadKits, OWN_KIT_IDS } from '../world/kitTextures';
 import { DEFAULT_KIT, jerseyNote, playerKitPicture, settleLook, wearPlayerKit } from './playerKits';
@@ -61,6 +61,8 @@ import { climbKindOf, ensureHillClimbRoads, hillClimbs, hillRoadsReady, type Cli
 import { drawRoadbook } from '../ui/roadbook';
 import { sourceHosts } from '../ui/roadPanel';
 import { DIFFICULTY_LABEL, type RoadDetail } from './roadDetail';
+import { analyticsOpen, canSwitchPlan, hasPremium, planOpen, playAs, raceOpen, roadOpen, setPlayAs } from './premium';
+import { countHtml, lockFootHtml, LOCK, openOffer, type Instead, type Offer } from '../ui/premium';
 import { bindRoadPicker, matchesQuery, roadPickerHtml, sortRows, type PickerView, type PickRow, type PickSort, type PickState, type RoadPicker } from './roadPicker';
 import { sameClimbLength } from './climbRecord';
 import { HOME_KEYS, homeHtml, paintTodayFacts } from './homeView';
@@ -73,6 +75,7 @@ import { pickRider } from '../world/riderPick';
 import '../ui/menus.css';
 import '../ui/roadPanel.css';
 import '../career/career.css';
+import '../ui/premium.css';
 
 type Screen = 'home' | 'free' | 'race' | 'pro' | 'plans' | 'plan' | 'train-route' | 'garage' | 'history' | 'settings' | 'help' | 'credits' | 'career';
 type PlanFilter = PlanGroup | 'all';
@@ -220,6 +223,11 @@ function sameRoadWriting(a: RoadWriting | undefined, b: RoadWriting | undefined)
   return a.dir === b.dir && a.from === b.from && a.to === b.to && a.side?.start === b.side?.start && a.side?.end === b.side?.end;
 }
 
+/** "Koi jersey, ZENTRA frame and ZENTRA wheels". */
+const listOf = (parts: string[]): string => parts.join(', ').replace(/, ([^,]*)$/, ' and $1');
+
+const REVERSE_OFFER: Offer = { title: 'Both directions are in Premium', text: 'Riding a loop the other way round turns every descent into a climb.' };
+
 export class App {
   private storage: StorageProvider = new IndexedDbStorage();
   private devices = new DeviceManager();
@@ -299,6 +307,8 @@ export class App {
   /** The climb last picked in each list, so switching back and forth keeps it. */
   private climbPicks: Partial<Record<ClimbKind, string>> = {};
   private selectedClimb = '';
+  /** The look the rider opened Bike and kit with, or saved there last. Null outside that screen. */
+  private garageFrom: RiderColors | null = null;
   /** Every saved climb time, for the best on the climb shown. */
   private climbEfforts: ClimbEffort[] = [];
   private startIndex = 0;
@@ -372,6 +382,7 @@ export class App {
         <p class="home-rider" id="home-rider" hidden></p>
         <div class="top-actions">
           <div class="devices" id="devices"></div>
+          ${canSwitchPlan() ? '<button class="top-link play-as" id="play-as" type="button" title="Only on localhost: see the game with or without Premium"></button>' : ''}
           <button class="top-link" id="sign-out" type="button">Sign out</button>
         </div>
       </header>
@@ -416,6 +427,8 @@ export class App {
     this.hud.show(false);
     this.devices.subscribe((s) => this.renderDevices(s));
     $('#nav-back', this.ui).addEventListener('click', () => this.onNavBack());
+    this.paintPlayAs();
+    this.ui.querySelector('#play-as')?.addEventListener('click', () => this.switchPlan());
     $('#sign-out', this.ui).addEventListener('click', () => {
       void fetch('/api/auth/signout', { method: 'POST' })
         .then(() => clearLocalAccountData(this.storage))
@@ -911,7 +924,8 @@ export class App {
   private go(screen: Screen, freeRegion?: string) {
     if (screen === 'history' && this.screen === 'home') {
       const today = new Date();
-      this.analyticsPage = 'dashboard';
+      // A rider without Premium starts on a tab they can read.
+      this.analyticsPage = analyticsOpen('dashboard') ? 'dashboard' : 'rides';
       this.analyticsYear = today.getFullYear();
       this.analyticsMonthIndex = today.getMonth();
       this.analyticsDay = null;
@@ -945,7 +959,9 @@ export class App {
       this.panel.innerHTML = '';
       return;
     }
-    if (this.screen !== 'garage') {
+    if (this.screen === 'garage') this.garageFrom ??= this.profile.colors;
+    else {
+      this.leaveGarage();
       this.pickedPart = null;
       this.world?.setRiderColors([this.profile.colors]);
     }
@@ -967,7 +983,7 @@ export class App {
       // The data credits the map and terrain licences ask for: the help screen, on its Credits tab.
       credits: () => this.viewHelp('credits'),
     };
-    const careerHub = this.screen === 'career' && this.career.tab === 'hub';
+    const careerHub = this.screen === 'career' && this.career.tab === 'hub' && !this.career.stopped();
     this.panel.className = `screen-${this.screen}${careerHub ? ' career-hub' : ''}`;
     // Home, the career hub and the garage are see-through or a side panel; every other screen is a glass panel.
     this.panelGlass = this.screen !== 'home' && this.screen !== 'garage' && !careerHub;
@@ -1044,6 +1060,82 @@ export class App {
       return;
     }
     this.go('home');
+  }
+
+  // ---- Premium
+
+  /** The switch on localhost (`premium.ts`): the game as a rider with or without Premium. */
+  private paintPlayAs(): void {
+    const button = this.ui.querySelector('#play-as');
+    if (button) button.innerHTML = `Playing as <b>${playAs() === 'free' ? 'Free' : 'Premium'}</b>`;
+  }
+
+  private switchPlan(): void {
+    if (this.session || this.loading) return;
+    this.leaveGarage();
+    setPlayAs(playAs() === 'free' ? 'premium' : 'free');
+    this.paintPlayAs();
+    if (!hasPremium()) {
+      // What was chosen as a Premium rider may be locked now.
+      this.reverseRoutes.clear();
+      if (!raceOpen(this.selectedClimb)) this.selectedClimb = '';
+      this.climbPicks = {};
+      if (this.freeRegion) this.pickFreeRoute();
+      if (this.trainRegion) this.pickTrainRoad();
+    }
+    this.overlay.innerHTML = '';
+    this.render();
+  }
+
+  private offerPremium(offer: Offer): void {
+    openOffer(this.overlay, offer, () => toast(canSwitchPlan() ? 'Payment is not built yet. The switch in the top bar plays as Premium.' : 'Premium is not on sale yet.', 'info', 5000));
+  }
+
+  /** Puts the lock line where the Start button is, or takes it away (`offer` null). */
+  private paintLock(offer: (Offer & { foot: string; under: string }) | null): void {
+    const slot = this.panel.querySelector<HTMLElement>('.lock-slot');
+    if (!slot) return;
+    slot.closest('.panel-foot')?.classList.toggle('is-locked', !!offer);
+    slot.innerHTML = offer ? lockFootHtml(offer.foot, offer.under, offer.instead?.label) : '';
+    if (!offer) return;
+    slot.querySelector('[data-instead]')?.addEventListener('click', () => offer.instead?.go());
+    slot.querySelector('[data-unlock]')!.addEventListener('click', () => this.offerPremium(offer));
+  }
+
+  /** The lock line for a road in Free ride or Training. Null: it can be ridden. */
+  private roadLock(row: PickRow | undefined, rows: readonly PickRow[], category: string, choose: (id: string) => void): (Offer & { foot: string; under: string }) | null {
+    if (!row || !row.locked) return null;
+    const open = rows.find((item) => !item.locked);
+    const instead: Instead | undefined = open && { label: `Ride ${open.name} free`, go: () => choose(open.id) };
+    return {
+      foot: `${row.name} is in Premium`,
+      under: `Every ${this.roadNoun(category)[0]} opens with it. The first 14 days are free.`,
+      title: `Ride ${row.name}`,
+      text: 'This road opens with Premium, together with every other one in the game.',
+      instead,
+    };
+  }
+
+  /**
+   * The last check before any ride: what the menus lock cannot be started another way either.
+   * Null: it can be ridden.
+   */
+  private lockedRide(mode: SessionMode, launch: CareerLaunch | null): Offer | null {
+    if (hasPremium()) return null;
+    const text = 'It opens with Premium, together with everything else in the game.';
+    if (launch) return !('quick' in launch) && this.career.stopped() ? this.careerOffer() : null;
+    if (mode === 'race') return raceOpen(this.selectedClimb) ? null : { title: 'This race is in Premium', text };
+    if (mode === 'train' && !planOpen(this.selectedPlan)) return { title: 'This plan is in Premium', text };
+    if (!roadOpen(mode === 'train' ? this.trainRoute : this.selectedRoute)) return { title: 'This road is in Premium', text };
+    return mode === 'free' && this.reverseRoutes.has(this.selectedRoute) ? REVERSE_OFFER : null;
+  }
+
+  private careerOffer(): Offer {
+    const race = this.career.stopped();
+    return {
+      title: race ? `Ride ${race.name}` : 'Ride the whole season',
+      text: 'Ride the rest of this season and every season after it. Your team, points and results stay as they are.',
+    };
   }
 
   private header(title: string, subtitle = ''): string {
@@ -1147,6 +1239,16 @@ export class App {
 
   /** The roads of a Free ride or Training list: Real climbs, Real routes or a landscape. */
   private roadsIn(category: string): RoadRow[] {
+    return this.rowsOf(category).map((row) => (roadOpen(row.id) ? row : { ...row, locked: true }));
+  }
+
+  /** The first road of a list as it is sorted now: a free one, for a rider without Premium. */
+  private firstRoad(rows: readonly RoadRow[], pick: PickState): RoadRow | undefined {
+    const sorted = sortRows(rows, pick.sort, pick.desc) as RoadRow[];
+    return sorted.find((row) => !row.locked) ?? sorted[0];
+  }
+
+  private rowsOf(category: string): RoadRow[] {
     if (category === REAL_RIDE.id) return realRoadClimbs().map((c) => this.realClimbRow(c));
     // Real routes: famous loops on their real roads (src/routes/real/loops.ts, routes/).
     if (category === REAL_ROUTES.id) return realRouteIds().map((id) => this.loopRow(id));
@@ -1161,7 +1263,7 @@ export class App {
     const rows = this.roadsIn(this.freeRegion ?? '');
     // Ride it now can pick a published climb that has no 1:1 road yet. Show that one here so the rider can start it.
     const chosen = this.freeRegion === REAL_RIDE.id ? REAL_CLIMB_MAP.get(this.selectedRoute) : undefined;
-    if (chosen && !rows.some((row) => row.id === chosen.id)) rows.push(this.realClimbRow(chosen));
+    if (chosen && !rows.some((row) => row.id === chosen.id)) rows.push({ ...this.realClimbRow(chosen), locked: !roadOpen(chosen.id) });
     return rows;
   }
 
@@ -1232,7 +1334,7 @@ export class App {
       detail.estimate.time = formatDuration(seconds);
     }
     // A real climb is ridden up: no other way round to choose.
-    if (detail.kind === 'lap') detail.controls = `<label class="rd-reverse"><input type="checkbox" data-reverse ${reverse ? 'checked' : ''} /> Ride in reverse</label>`;
+    if (detail.kind === 'lap') detail.controls = `<label class="rd-reverse"><input type="checkbox" data-reverse ${reverse ? 'checked' : ''} /> Ride in reverse${hasPremium() ? '' : ` ${LOCK}`}</label>`;
     detail.note = `Time estimated at 72% of your FTP (${Math.round(ftp * 0.72)} W).`;
     return detail;
   }
@@ -1250,8 +1352,8 @@ export class App {
 
   private regionCards(): string {
     return RIDE_REGIONS.map((region) => {
-      const count = listedRoutes(region).length + loopsInRegion(region).length;
-      const loops = count === 1 ? '1 loop' : `${count} loops`;
+      const ids = [...listedRoutes(region), ...loopsInRegion(region)];
+      const loops = countHtml(ids.length, ids.filter(roadOpen).length, 'loop');
       return `
         <button class="region-card" type="button" data-region="${region.id}">
           <img src="${region.image ?? `/route-previews/${region.cover}.jpg`}" alt="" width="400" height="225" decoding="async" loading="lazy" />
@@ -1269,8 +1371,8 @@ export class App {
   }
 
   private realClimbCard(): string {
-    const count = realRoadClimbs().length;
-    const label = count === 1 ? '1 climb' : `${count} climbs`;
+    const climbs = realRoadClimbs();
+    const label = countHtml(climbs.length, climbs.filter((c) => roadOpen(c.id)).length, 'climb');
     return `
         <button class="region-card region-real" type="button" data-region="${REAL_RIDE.id}">
           <img src="${REAL_RIDE.image}" alt="" width="1200" height="712" decoding="async" loading="lazy" />
@@ -1286,7 +1388,7 @@ export class App {
   private realRoutesCard(): string {
     const count = realRouteIds().length;
     if (!count) return '';
-    const label = count === 1 ? '1 route' : `${count} routes`;
+    const label = countHtml(count, realRouteIds().filter(roadOpen).length, 'route');
     return `
         <button class="region-card region-real" type="button" data-region="${REAL_ROUTES.id}">
           <img src="${REAL_ROUTES.image}" alt="" width="1200" height="712" decoding="async" loading="lazy" />
@@ -1300,6 +1402,7 @@ export class App {
       ${this.header(category?.name ?? 'Free Ride', category?.line ?? 'Choose a loop and where to start.')}
       <div class="panel-body pick-body">${roadPickerHtml(this.freeView())}</div>
       <div class="panel-foot stack free-foot">
+        <div class="lock-slot"></div>
         <div class="buddy-setup">
           <label class="check"><input type="checkbox" id="buddy-on" ${this.buddyOn ? 'checked' : ''} /> Ride with a buddy</label>
           <div class="buddy-efforts" id="buddy-efforts" ${this.buddyOn ? '' : 'hidden'}>
@@ -1364,8 +1467,8 @@ export class App {
   /** Keeps the selected road in the open Free ride list: the first road of it when the selection is elsewhere. */
   private pickFreeRoute(): void {
     const routes = this.freeRoads();
-    if (routes.some((row) => row.id === this.selectedRoute)) return;
-    const first = sortRows(routes, this.freePick.sort, this.freePick.desc)[0];
+    if (routes.some((row) => row.id === this.selectedRoute && !row.locked)) return;
+    const first = this.firstRoad(routes, this.freePick);
     if (!first) return;
     this.selectedRoute = first.id;
     this.startIndex = 0;
@@ -1395,8 +1498,14 @@ export class App {
         this.startIndex = 0;
         this.prefetchSoon(id);
         this.paintStarts();
+        this.paintFreeLock();
       },
       onReverse: (id, reverse) => {
+        if (reverse && !hasPremium()) {
+          // After the picker has drawn the box again, unticked, and put the focus on it.
+          setTimeout(() => this.offerPremium(REVERSE_OFFER));
+          return;
+        }
         if (reverse) this.reverseRoutes.add(id);
         else this.reverseRoutes.delete(id);
         // The other way round the starts are the feet and summits of the reverse sides.
@@ -1406,6 +1515,7 @@ export class App {
     });
     this.loadBestTimes(this.roadPicker);
     this.paintStarts();
+    this.paintFreeLock();
     const buddyOn = $<HTMLInputElement>('#buddy-on', this.panel);
     const efforts = $('#buddy-efforts', this.panel);
     buddyOn.addEventListener('change', () => {
@@ -1424,6 +1534,15 @@ export class App {
     bindBuddy('#buddy-hill', '#buddy-hill-label', (n) => (this.buddyHill = n));
     bindBuddy('#buddy-mountain', '#buddy-mountain-label', (n) => (this.buddyMountain = n));
     $('#start-free', this.panel).addEventListener('click', () => void this.startRide('free'));
+  }
+
+  private paintFreeLock(): void {
+    const rows = this.freeRoads();
+    this.paintLock(this.roadLock(rows.find((row) => row.id === this.selectedRoute), rows, this.freeRegion ?? '', (id) => {
+      this.selectedRoute = id;
+      this.startIndex = 0;
+      this.render();
+    }));
   }
 
   /** Swap the start chips on their own; the list and the road beside it stay. */
@@ -1493,6 +1612,7 @@ export class App {
       country: place?.country,
       region: place?.region,
       loop: published ? undefined : route.def.name,
+      locked: !raceOpen(climb.id),
     };
   }
 
@@ -1660,7 +1780,8 @@ export class App {
     if (this.raceTab === 'history') return this.viewRaceHistory();
     const all = this.allClimbs();
     if (!this.selectedClimb || !all.some((item) => item.climb.id === this.selectedClimb)) {
-      this.selectedClimb = all.find((item) => item.climb.id === 'alpe-du-geant-1')?.climb.id ?? all[0]?.climb.id ?? '';
+      const start = hasPremium() ? 'alpe-du-geant-1' : 'alpe-dhuez-bourg-doisans';
+      this.selectedClimb = all.find((item) => item.climb.id === start)?.climb.id ?? all[0]?.climb.id ?? '';
     }
     const picked = all.find((item) => item.climb.id === this.selectedClimb);
     this.climbKind ??= picked ? climbKindOf(picked.route) : 'ours';
@@ -1671,6 +1792,7 @@ export class App {
       ${this.raceTabsHtml()}
       <div class="panel-body pick-body">${roadPickerHtml(this.climbView())}</div>
       <div class="panel-foot race-foot">
+        <div class="lock-slot"></div>
         <div class="race-setup">
           <div class="effort-grid">
             <label class="field">AI riders <b id="ai-count-label">${this.aiCount}</b>
@@ -1691,7 +1813,35 @@ export class App {
 
   /** The top climb of the open list as it is sorted now. */
   private firstClimb(): string {
-    return sortRows(this.raceClimbs().map((item) => this.climbRow(item)), this.climbPick.sort, this.climbPick.desc)[0]?.id ?? '';
+    const rows = sortRows(this.raceClimbs().map((item) => this.climbRow(item)), this.climbPick.sort, this.climbPick.desc);
+    return (rows.find((row) => !row.locked) ?? rows[0])?.id ?? '';
+  }
+
+  private paintRaceLock(): void {
+    const rows = this.raceClimbs().map((item) => this.climbRow(item));
+    const row = rows.find((item) => item.id === this.selectedClimb);
+    if (!row?.locked) {
+      this.paintLock(null);
+      return;
+    }
+    // A free race of this list, else Alpe d'Huez on the other one.
+    const open = this.allClimbs().filter((item) => raceOpen(item.climb.id));
+    const found = open.find((item) => rows.some((r) => r.id === item.climb.id)) ?? open[0];
+    this.paintLock({
+      foot: `Racing ${row.name} is in Premium`,
+      under: `You can race ${open.length} climbs for free. Premium opens all of them.`,
+      title: `Race up ${row.name}`,
+      text: 'Premium opens every Hill climb race, from both sides of the mountain.',
+      instead: found && {
+        label: `Race ${this.climbRow(found).name} free`,
+        go: () => {
+          this.selectedClimb = found.climb.id;
+          this.climbKind = climbKindOf(found.route);
+          this.climbRoute = '';
+          this.render();
+        },
+      },
+    });
   }
 
   private bindRace() {
@@ -1712,13 +1862,17 @@ export class App {
     const picker = bindRoadPicker($('.road-picker', this.panel), this.climbView(), {
       detail: (id) => this.climbDetail(id),
       load: () => ensureHillClimbRoads(),
-      onSelect: (id) => (this.selectedClimb = id),
+      onSelect: (id) => {
+        this.selectedClimb = id;
+        this.paintRaceLock();
+      },
       onQuery: () => {
         const kinds = this.panel.querySelector('.climb-kinds');
         if (kinds) kinds.innerHTML = this.climbKindsHtml();
       },
     });
     this.roadPicker = picker;
+    this.paintRaceLock();
     // The switch is drawn again as you search, so its clicks are caught on the row.
     this.panel.querySelector('.climb-kinds')?.addEventListener('click', (event) => {
       const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-climb-kind]') : null;
@@ -1766,12 +1920,13 @@ export class App {
 
   private viewPlans(): string {
     const plans = this.planFilter === 'all' ? PLANS : PLANS.filter((plan) => plan.group === this.planFilter);
-    const cards = plans.map((plan) => {
+    const card = (plan: TrainingPlan) => {
+      const open = planOpen(plan.id);
       const stats = planStats(plan);
       const done = plan.weeks.reduce((n, week) => n + week.workouts.filter((workout) => this.doneKeys.has(workoutKey(plan.id, workout.id))).length, 0);
       return `
-        <button class="route-card plan-card" data-plan="${plan.id}">
-          <div class="route-card-head"><b>${esc(plan.name)}</b><span class="badge ${plan.level === 'Beginner' ? 'flat' : plan.level === 'Advanced' ? 'mountain' : 'hilly'}">${plan.level}</span></div>
+        <button class="route-card plan-card${open ? '' : ' locked'}" data-plan="${plan.id}">
+          <div class="route-card-head"><b>${esc(plan.name)}</b>${open ? `<span class="badge ${plan.level === 'Beginner' ? 'flat' : plan.level === 'Advanced' ? 'mountain' : 'hilly'}">${plan.level}</span>` : `<span class="lock-tag">${LOCK}Premium</span>`}</div>
           <p>${esc(plan.who)}</p>
           <div class="stats">
             <span><small>Length</small>${stats.weeks} weeks</span>
@@ -1779,7 +1934,13 @@ export class App {
             <span><small>Workouts</small>${done}/${stats.workouts}</span>
           </div>
         </button>`;
-    }).join('');
+    };
+    const grid = (list: TrainingPlan[]) => `<div class="route-grid">${list.map(card).join('')}</div>`;
+    const open = plans.filter((plan) => planOpen(plan.id));
+    const shut = plans.filter((plan) => !planOpen(plan.id));
+    const cards = shut.length
+      ? `${open.length ? `<h3 class="plan-split">Free</h3>${grid(open)}` : ''}<h3 class="plan-split">Premium <small>Open any of them to read every week.</small></h3>${grid(shut)}`
+      : grid(open);
     const filters = [{ id: 'all' as const, label: 'All' }, ...GROUPS];
     const last = this.ftpHistory[0];
     return `
@@ -1797,7 +1958,7 @@ export class App {
         <div class="route-sort">
           ${filters.map((item) => `<button class="chip ${item.id === this.planFilter ? 'selected' : ''}" data-group="${item.id}">${item.label}</button>`).join('')}
         </div>
-        <div class="route-grid">${cards}</div>
+        ${cards}
       </div>`;
   }
 
@@ -1865,6 +2026,7 @@ export class App {
         ${weeks}
       </div>
       <div class="panel-foot stack">
+        <div class="lock-slot"></div>
         <button class="btn primary big" id="continue-route" type="button">Continue to route selection</button>
       </div>`;
   }
@@ -1896,7 +2058,17 @@ export class App {
   }
 
   private bindPlan() {
-    if (!planById(this.selectedPlan)) return;
+    const plan = planById(this.selectedPlan);
+    if (!plan) return;
+    if (!planOpen(plan.id)) {
+      this.paintLock({
+        foot: `${plan.name} is in Premium`,
+        under: 'You can read every week here. Riding it opens with Premium.',
+        title: `Start ${plan.name}`,
+        text: `${plan.weeks.length} weeks, set from your own FTP. Premium opens every training plan.`,
+        instead: { label: 'See the free plans', go: () => this.go('plans') },
+      });
+    }
     const chosen = this.panel.querySelector<HTMLElement>('.workout-row.selected');
     chosen?.scrollIntoView({ block: 'nearest' });
     $$('[data-workout]', this.panel).forEach((el) => {
@@ -1915,7 +2087,7 @@ export class App {
       });
     });
     this.panel.querySelector('#continue-route')?.addEventListener('click', () => {
-      if (!this.selectedWorkout) return;
+      if (!this.selectedWorkout || !planOpen(this.selectedPlan)) return;
       this.trainRegion = null;
       this.go('train-route');
     });
@@ -1946,7 +2118,7 @@ export class App {
   private pickTrainRoad(): void {
     if (!this.trainCategory(this.trainRegion)) return;
     const roads = this.roadsIn(this.trainRegion!);
-    if (!roads.some((row) => row.id === this.trainRoute)) this.trainRoute = sortRows(roads, this.trainPick.sort, this.trainPick.desc)[0]?.id ?? this.trainRoute;
+    if (!roads.some((row) => row.id === this.trainRoute && !row.locked)) this.trainRoute = this.firstRoad(roads, this.trainPick)?.id ?? this.trainRoute;
   }
 
   private trainView(category: string): PickerView {
@@ -1975,6 +2147,7 @@ export class App {
       ${this.header(workout.name, `${line} · ${region.name}`)}
       <div class="panel-body pick-body">${roadPickerHtml(this.trainView(region.id))}</div>
       <div class="panel-foot stack train-foot">
+        <div class="lock-slot"></div>
         <button class="btn primary big" id="start-train" type="button" ${road ? '' : 'disabled'}>${road ? `Start on ${esc(road.name)}` : 'No road here yet'}</button>
       </div>`;
   }
@@ -1996,6 +2169,11 @@ export class App {
     // Perf: the list shows from the road indexes; only the chosen road's files are fetched before Start.
     this.prefetchRide(this.trainRoute);
     const view = this.trainView(region.id);
+    const paintLock = (at: string) =>
+      this.paintLock(this.roadLock(view.rows.find((row) => row.id === at), view.rows, region.id, (id) => {
+        this.trainRoute = id;
+        this.render();
+      }));
     this.roadPicker = bindRoadPicker($('.road-picker', this.panel), view, {
       detail: (id) => {
         const row = this.roadsIn(region.id).find((item) => item.id === id);
@@ -2009,8 +2187,10 @@ export class App {
         const start = this.panel.querySelector<HTMLButtonElement>('#start-train');
         const row = view.rows.find((item) => item.id === id);
         if (start && row) start.textContent = `Start on ${row.name}`;
+        paintLock(id);
       },
     });
+    paintLock(this.trainRoute);
     this.loadBestTimes(this.roadPicker);
     this.panel.querySelector<HTMLButtonElement>('#start-train')?.addEventListener('click', () => void this.startRide('train'));
   }
@@ -2023,7 +2203,67 @@ export class App {
 
   private viewGarage(): string {
     return `
-      ${this.header('Equipment', 'Make the rider yours. Changes show live on the bike.')}${garageHtml(this.profile.colors, this.pickedPart)}`;
+      ${this.header('Equipment', 'Make the rider yours. Changes show live on the bike.')}${garageHtml(this.profile.colors, this.pickedPart, this.garageFrom ?? undefined)}`;
+  }
+
+  /**
+   * Leaving Bike and kit. Without Premium, a look that was only tried on comes off again, and a
+   * Premium part the rider still had is not lost by looking at another one.
+   */
+  private leaveGarage(): void {
+    const from = this.garageFrom;
+    this.garageFrom = null;
+    if (!from || hasPremium()) return;
+    if (lockedParts(this.profile.colors, from).length || leavingParts(this.profile.colors, from).length) this.profile.colors = from;
+  }
+
+  /** The line over Save: what is tried on and needs Premium, or what the rider keeps from before. */
+  private paintGarageLock(): void {
+    const slot = this.panel.querySelector<HTMLElement>('.lock-slot');
+    const from = this.garageFrom;
+    if (!slot || !from) return;
+    const look = this.profile.colors;
+    const locked = lockedParts(look, from);
+    const kept = keptParts(look, from);
+    slot.closest('.panel-foot')?.classList.toggle('is-locked', locked.length > 0);
+    if (!locked.length) {
+      slot.innerHTML = kept.length ? `<div class="garage-lock"><p>${kept.length > 1 ? 'These are' : 'This is'} from Premium: your ${esc(listOf(kept))}. ${kept.length > 1 ? 'They stay' : 'It stays'} yours until you change ${kept.length > 1 ? 'them' : 'it'}.</p></div>` : '';
+      return;
+    }
+    slot.innerHTML = `<div class="garage-lock"><p>You are trying on the ${esc(listOf(locked))}. Premium lets you ride with ${locked.length > 1 ? 'them' : 'it'}.</p><div class="part-actions"><button class="btn" type="button" data-undo>Take off</button><button class="btn primary" type="button" data-unlock>Unlock with Premium</button></div></div>`;
+    const undo = () => this.resetGarage();
+    slot.querySelector('[data-undo]')!.addEventListener('click', undo);
+    slot.querySelector('[data-unlock]')!.addEventListener('click', () =>
+      this.offerPremium({ title: 'Ride in the look you picked', text: 'Premium opens every jersey, frame and wheelset.', instead: { label: 'Keep my look', go: undo } }));
+  }
+
+  /** Back to the look the rider came in with. */
+  private resetGarage(): void {
+    if (this.garageFrom) this.profile.colors = this.garageFrom;
+    this.pickedPart = null;
+    this.refreshGarage();
+  }
+
+  private async saveLook(): Promise<void> {
+    this.overlay.innerHTML = '';
+    await this.saveProfile();
+    if (this.screen === 'garage') {
+      this.garageFrom = this.profile.colors;
+      this.refreshGarage();
+    }
+    toast('Your look has been saved.', 'success');
+  }
+
+  /** A Premium part that goes cannot be picked again without Premium, so say so first. */
+  private confirmLeaving(parts: string[]): void {
+    const many = parts.length > 1;
+    this.overlay.innerHTML = `<div class="modal glass premium" role="alertdialog" aria-modal="true" aria-labelledby="leave-title"><h2 id="leave-title">Leave your ${esc(listOf(parts))}?</h2><p>${many ? 'They are' : 'It is'} from Premium. Once you change ${many ? 'them' : 'it'}, you can only pick ${many ? 'them' : 'it'} again with Premium.</p><div class="lock-acts"><button class="btn primary" type="button" data-keep>Keep ${many ? 'them' : 'it'}</button><button class="btn" type="button" data-leave>Change anyway</button></div></div>`;
+    this.overlay.querySelector('[data-keep]')!.addEventListener('click', () => {
+      this.overlay.innerHTML = '';
+      this.resetGarage();
+    });
+    this.overlay.querySelector('[data-leave]')!.addEventListener('click', () => void this.saveLook());
+    this.overlay.querySelector<HTMLElement>('[data-keep]')!.focus();
   }
 
   private refreshGarage() {
@@ -2044,9 +2284,11 @@ export class App {
     });
     $$('[data-jersey]', this.panel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.jersey === colors.kit)));
     $('#jersey-note', this.panel).textContent = jerseyNote(colors.kit);
+    this.paintGarageLock();
   }
 
   private bindGarage() {
+    this.paintGarageLock();
     $$<HTMLInputElement>('[data-color]', this.panel).forEach((input) =>
       input.addEventListener('input', () => {
         this.profile.colors = { ...this.profile.colors, [input.dataset.color as PaintKey]: input.value };
@@ -2083,9 +2325,10 @@ export class App {
       this.paintBike();
       this.syncLook();
     });
-    $('#save-garage', this.panel).addEventListener('click', async () => {
-      await this.saveProfile();
-      toast('Your look has been saved.', 'success');
+    $('#save-garage', this.panel).addEventListener('click', () => {
+      const leaving = this.garageFrom ? leavingParts(this.profile.colors, this.garageFrom) : [];
+      if (leaving.length) this.confirmLeaving(leaving);
+      else void this.saveLook();
     });
   }
 
@@ -2231,7 +2474,7 @@ export class App {
     if (this.screen !== 'history') return;
     if (this.analyticsPage === 'calendar') await this.ensureMonthSamples();
     if (this.screen !== 'history') return;
-    const missingPower = this.analyticsPage === 'power' && this.missingPowerRides().length > 0;
+    const missingPower = this.analyticsPage === 'power' && analyticsOpen('power') && this.missingPowerRides().length > 0;
     const scroller = this.panel.querySelector('.panel-body');
     const top = keepScroll ? (scroller?.scrollTop ?? 0) : 0;
     this.panel.innerHTML = `
@@ -2244,6 +2487,7 @@ export class App {
           power: this.ridePowerMap(),
           powerLoading: missingPower,
           profiles: this.analyticsProfiles,
+          locked: an().ANALYTICS_PAGES.filter((page) => !analyticsOpen(page)),
         })}
       </div>`;
     const next = this.panel.querySelector('.panel-body');
@@ -2295,6 +2539,17 @@ export class App {
   }
 
   private bindAnalytics(): void {
+    const lock = this.panel.querySelector<HTMLElement>('.an-lock-msg');
+    if (lock) {
+      this.panel.querySelector<HTMLElement>('.an-lock > .analytics-main')!.inert = true;
+      const rides = () => {
+        this.analyticsPage = 'rides';
+        void this.paintAnalytics(false);
+      };
+      lock.querySelector('[data-instead]')!.addEventListener('click', rides);
+      lock.querySelector('[data-unlock]')!.addEventListener('click', () =>
+        this.offerPremium({ title: lock.querySelector('h3')!.textContent ?? '', text: lock.querySelector('p')!.textContent ?? '', instead: { label: 'Your rides', go: rides } }));
+    }
     $$('[data-analytics]', this.panel).forEach((button) =>
       button.addEventListener('click', () => {
         const page = button.dataset.analytics;
@@ -2836,6 +3091,12 @@ export class App {
   private async startRide(mode: SessionMode) {
     if (this.loading) return;
     const launch = mode === 'race' ? this.pendingLaunch : null;
+    const locked = this.lockedRide(mode, launch);
+    if (locked) {
+      this.pendingLaunch = null;
+      this.offerPremium(locked);
+      return;
+    }
     if (!this.devices.hasTrainer) {
       this.overlay.innerHTML = `
         <div class="modal glass">
@@ -3691,7 +3952,10 @@ export class App {
       const button = (event.target as HTMLElement).closest<HTMLElement>('[data-career]');
       if (!button || button instanceof HTMLInputElement || button instanceof HTMLSelectElement) return;
       const act = button.dataset.career;
-      if (act === 'tab' && button.dataset.tab) {
+      if (act === 'premium') {
+        const race = button.dataset.race ? raceById(button.dataset.race) : undefined;
+        this.offerPremium(race ? { ...this.careerOffer(), title: `Ride ${race.name}` } : this.careerOffer());
+      } else if (act === 'tab' && button.dataset.tab) {
         this.career.browseTeam = null;
         this.career.transferTeam = null;
         this.career.browseRace = null;
