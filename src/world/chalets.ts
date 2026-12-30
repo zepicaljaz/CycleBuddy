@@ -22,6 +22,13 @@ const SLATE = [0x5b5f64, 0x686b6d, 0x54524f, 0x6d655c, 0x4d5257];
 const TRIM = [0x4a2f1d, 0x3d2a1c, 0x5a3b24];
 const SHUTTERS = [0x5b3d28, 0x4f6148, 0x8a3a2c, 0x6d4630];
 const FLOWERS = [0xc8322c, 0xd8567a, 0xd9482a];
+/**
+ * Upper Carniola (Kranjska Gora, Jasna): a white rendered house with its upper floor or only its
+ * gables in dark boards, under a steep roof of grey or brown tiles.
+ */
+const WHITE = [0xf1ede2, 0xe9e3d3, 0xf4f1e8, 0xe6dcc6];
+const DARK_TIMBER = [0x5a3f2a, 0x4a3324, 0x6b4a30, 0x7a5434];
+const TILES = [0x5a5653, 0x4d4f52, 0x6a4c3f, 0x74503f, 0x5f5148];
 const PANE = 0x33404a;
 const DOOR = 0x4a3020;
 const MORTAR = 0x7b756b;
@@ -46,12 +53,15 @@ export interface ChaletSpec {
   /** The side toward the road: 0 +z, 1 +x, 2 -z, 3 -x. */
   road: number;
   hotel?: boolean;
+  style?: 'carniola';
+  /** The stone goes this far into the ground (0.8 when omitted): more where the hillside is steep. */
+  foot?: number;
   /** Sides with room for a balcony, same order. */
   open?: boolean[];
 }
 
 /** Triangles with their colour, gathered per surface. */
-class Sheets {
+export class Sheets {
   readonly by = new Map<MatKind, { p: number[]; n: number[]; c: number[] }>();
   private readonly col = new THREE.Color();
   constructor(private readonly rng: () => number) {}
@@ -108,27 +118,28 @@ function sides(l: number, w: number): Side[] {
 }
 
 /** Height of the roof's ridge over the eaves. */
-export const riseOf = (w: number): number => Math.min(w * 0.21, 4.6);
+export const riseOf = (w: number, style?: ChaletSpec['style']): number => (style ? Math.min(w * 0.42, 5.6) : Math.min(w * 0.21, 4.6));
 
 /** A chalet standing on y = 0, its lowest ground, with its ridge along x. */
 export function chalet(spec: ChaletSpec): Prepared {
-  const { l, w, h, fall, hotel } = spec;
+  const { l, w, h, fall, hotel, foot = 0.8 } = spec;
   const pick = mulberry32(spec.house);
   const rng = mulberry32(spec.seed);
   const one = (list: number[]) => list[Math.floor(pick() * list.length)];
-  const stone = one(STONE), timber = one(TIMBER), render = one(RENDER), slate = one(SLATE);
+  const alpine = spec.style === 'carniola';
+  const stone = one(alpine ? WHITE : STONE), timber = one(alpine ? DARK_TIMBER : TIMBER), render = alpine ? stone : one(RENDER), slate = one(alpine ? TILES : SLATE);
   const trim = one(TRIM), shutter = one(SHUTTERS), flower = one(FLOWERS);
   const rendered = pick() < 0.35;
-  const piers = pick() < 0.45;
+  const piers = pick() < 0.45 && !alpine;
   const flowers = pick() < 0.45;
   const s = new Sheets(rng);
   const floors = Math.max(1, Math.round(h / STOREY));
   const sh = h / floors;
   const shed = floors === 1 && l * w < 60;
-  const rise = riseOf(w);
+  const rise = riseOf(w, spec.style);
   // Stone up to the first floor, higher where the ground climbs behind it or the block is tall.
   const base = floors === 1 ? h * 0.4 : Math.min(h * 0.62, Math.max(sh * (floors > 5 ? 2 : 1), fall + 0.4));
-  const plaster = rendered && floors > 2 ? Math.min(h - sh, (Math.floor(base / sh + 0.05) + 1) * sh) : base;
+  const plaster = alpine ? (shed || !rendered ? h : base) : rendered && floors > 2 ? Math.min(h - sh, (Math.floor(base / sh + 0.05) + 1) * sh) : base;
   const all = sides(l, w);
 
   all.forEach((side, k) => {
@@ -137,11 +148,12 @@ export function chalet(spec: ChaletSpec): Prepared {
     const wall = (mat: MatKind, color: number, jitter: number, u0: number, u1: number, y0: number, y1: number, y2 = y1, out = 0) =>
       s.quad(mat, color, jitter, at(u0, y0, out), at(u1, y0, out), at(u1, y2, out), at(u0, y1, out));
     // Stone: courses of blocks, staggered.
-    const rows = Math.max(1, Math.round((base + 0.8) / 0.95));
+    if (alpine) wall('matte', stone, 0.02, -half, half, -foot, base);
+    const rows = alpine ? 0 : Math.max(1, Math.round((base + foot) / 0.95));
     const block = Math.max(1.5, (2 * half) / 18);
     for (let r = 0; r < rows; r++) {
-      const y0 = -0.8 + ((base + 0.8) * r) / rows;
-      const y1 = -0.8 + ((base + 0.8) * (r + 1)) / rows;
+      const y0 = -foot + ((base + foot) * r) / rows;
+      const y1 = -foot + ((base + foot) * (r + 1)) / rows;
       let u = -half;
       let step = r % 2 ? block * 0.55 : block;
       while (u < half - 0.01) {
@@ -154,7 +166,7 @@ export function chalet(spec: ChaletSpec): Prepared {
     if (plaster > base) wall('matte', render, 0.02, -half, half, base, plaster);
     // Boards, up into the gable.
     const n = 2 * Math.max(1, Math.round(half / Math.max(0.75, half / 14)));
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n && (gable || plaster < h); i++) {
       const u0 = -half + (2 * half * i) / n;
       const u1 = -half + (2 * half * (i + 1)) / n;
       const top = (u: number) => (gable ? h + rise * (1 - Math.abs(u) / half) : h);
@@ -165,8 +177,9 @@ export function chalet(spec: ChaletSpec): Prepared {
       s.quad('matte', trim, 0.03, at(-half, y - 0.13, out), at(half, y - 0.13, out), at(half, y + 0.13, out), at(-half, y + 0.13, out));
       s.quad('matte', trim, 0.03, at(-half, y + 0.13, out), at(half, y + 0.13, out), at(half, y + 0.13, 0), at(-half, y + 0.13, 0));
     };
-    beam(base);
-    if (gable && !shed) beam(h);
+    if (!alpine) beam(base);
+    else if (gable || plaster < h) beam(plaster);
+    if (gable && !shed && plaster < h) beam(h);
 
     // Windows, one a bay, taller where there is a balcony outside.
     const bays = Math.max(1, Math.floor((2 * half - 0.8) / (floors > 3 ? 3.4 : 3)));
@@ -178,6 +191,8 @@ export function chalet(spec: ChaletSpec): Prepared {
       wall(mat, color, 0.02, u - hw, u + hw, y0, y1, y1, 0.06);
     };
     const front = k === spec.road;
+    // The attic's window, up in the steep gable.
+    if (alpine && gable && !shed && rise > 2.6) pane(0, h + 0.55, h + 1.65, 0.5);
     const doorBay = Math.floor(bays / 2);
     for (let f = 0; f < floors; f++) {
       const y = f * sh;
@@ -226,7 +241,7 @@ export function chalet(spec: ChaletSpec): Prepared {
       for (const q of [-1.9, 1.9]) {
         const [ax, , az] = at(q - 0.28, 0, 1.5);
         const [bx, , bz] = at(q + 0.28, 0, 2.06);
-        s.box('rough', stone, 0.08, Math.min(ax, bx), Math.max(ax, bx), -0.8, 2.65, Math.min(az, bz), Math.max(az, bz));
+        s.box('rough', stone, 0.08, Math.min(ax, bx), Math.max(ax, bx), -foot, 2.65, Math.min(az, bz), Math.max(az, bz));
       }
       const [ax, , az] = at(-2.6, 0, 0);
       const [bx, , bz] = at(2.6, 0, 2.4);
@@ -238,7 +253,7 @@ export function chalet(spec: ChaletSpec): Prepared {
   if (piers && !shed) {
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
       const px = x * (l / 2 - 0.3), pz = z * (w / 2 - 0.3);
-      s.box('rough', stone, 0.1, px - 0.45, px + 0.45, -0.8, h - 0.05, pz - 0.45, pz + 0.45);
+      s.box('rough', stone, 0.1, px - 0.45, px + 0.45, -foot, h - 0.05, pz - 0.45, pz + 0.45);
     }
   }
 
@@ -308,7 +323,9 @@ function hotelSign(site: Site, m: THREE.Matrix4, side: Side, k: number, y: numbe
 /** Builds one town's mapped chalets. Returns how many houses stand. */
 export function placeChalets(site: Site, town: string): number {
   const { route, field } = site;
-  const list = route.def.track?.places?.chalets?.find((t) => t.town === town)?.houses ?? [];
+  const mapped = route.def.track?.places?.chalets?.find((t) => t.town === town);
+  const style = mapped?.style;
+  const list = mapped?.houses ?? [];
   let standing = 0;
   list.forEach((house, n) => {
     const seed = route.def.seed + n * 977;
@@ -385,8 +402,10 @@ export function placeChalets(site: Site, town: string): number {
       const floor = main ? Math.min(main.floor, lo) : lo;
       const top = main ? main.top - 0.45 * i : Math.max(lo + Math.max(2.4, house.h), hi + 2.3);
       if (top - hi < 1.6) return;
+      // A garage on a steep bank would stand there like a tower.
+      if (style && !main && house.h < 3 && hi - lo > 1.6) return;
       const sign = !!house.hotel && !signed;
-      const spec: ChaletSpec = { l, w, h: top - floor, fall: hi - floor, seed: seed + i * 31, house: seed, road, hotel: sign, open };
+      const spec: ChaletSpec = { l, w, h: top - floor, fall: hi - floor, seed: seed + i * 31, house: seed, road, hotel: sign, style, open, foot: mapped?.foot };
       const m = placement(x, floor, z, yaw);
       site.props.place(chalet(spec), m);
       if (sign) {
@@ -395,7 +414,7 @@ export function placeChalets(site: Site, town: string): number {
         hotelSign(site, m, all[road], road, Math.min(up, spec.h - 0.6));
       }
       site.occupy(x, z, pyaw, pl, pw, 1.5);
-      site.solid(x, z, pyaw, pl, pw, floor, spec.h + riseOf(w) + 0.5);
+      site.solid(x, z, pyaw, pl, pw, floor, spec.h + riseOf(w, style) + 0.5);
       if (i === 0) {
         main = { dx: x - px, dz: z - pz, floor, top };
         standing++;

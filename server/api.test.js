@@ -136,6 +136,30 @@ describe('account server', { timeout: 30_000 }, () => {
     expect(again.status).toBe(409);
   });
 
+  it('gives Premium to an account only from our side', async () => {
+    expect((await a('GET', '/api/auth/me')).body.user.premium).toBe(false);
+    // A browser that says so itself changes nothing.
+    await a('PUT', '/api/profile', { premium: true, premiumGrant: { active: true } });
+    await b('POST', '/api/auth/signup', { name: 'Sly', email: 'sly@example.test', password: 'long-enough-3', premium: true, premiumGrant: { active: true } });
+    expect((await a('GET', '/api/auth/me')).body.user.premium).toBe(false);
+    expect((await b('GET', '/api/auth/me')).body.user.premium).toBe(false);
+    const run = (...args) => new Promise((resolve) => {
+      const child = spawn(process.execPath, ['server/grant-premium.js', ...args], { cwd: root, env: { ...process.env, MONGODB_URI: mongo.getUri(), MONGODB_DB: 'cyclebuddy-test' } });
+      let out = '';
+      child.stdout.on('data', (chunk) => (out += chunk));
+      child.stderr.on('data', (chunk) => (out += chunk));
+      child.on('exit', (code) => resolve({ code, out }));
+    });
+    expect((await run('add', 'nobody@example.test')).code).toBe(1);
+    expect((await run('add', 'Rider@example.test')).code).toBe(0);
+    expect((await a('GET', '/api/auth/me')).body.user.premium).toBe(true);
+    expect((await b('GET', '/api/auth/me')).body.user.premium).toBe(false);
+    expect((await run('list')).out).toContain('rider@example.test');
+    expect((await run('remove', 'rider@example.test')).code).toBe(0);
+    expect((await a('GET', '/api/auth/me')).body.user.premium).toBe(false);
+    await b('POST', '/api/auth/signout', {});
+  });
+
   it('turns away a short password and a wrong one', async () => {
     expect((await b('POST', '/api/auth/signup', { name: 'B', email: 'b@example.test', password: 'short' })).status).toBe(400);
     expect((await b('POST', '/api/auth/signin', { email: 'rider@example.test', password: 'wrong-password' })).status).toBe(401);

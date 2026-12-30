@@ -15,6 +15,13 @@ export const HILL_CLIMB_MIN = 3000;
 /** Real climbs: the famous ones on their own road and the climbs of the Real routes. Everything else is ours. */
 export const climbKindOf = (route: Route): ClimbKind => (REAL_CLIMB_MAP.has(route.def.id) || isRealRoute(route.def.id) ? 'real' : 'ours');
 
+/** Whether a race runs up a climb's far side, against the lap. */
+export const isReversed = (item: HillClimb): boolean => item.climb.reverse === true;
+
+/** The races of one list: one kind of climb, from its own side, or from its far side only. */
+export const climbsOf = (list: readonly HillClimb[], kind: ClimbKind, reversed: boolean): HillClimb[] =>
+  list.filter((item) => climbKindOf(item.route) === kind && isReversed(item) === reversed);
+
 /** Every road a Hill climb race can be on has its file fetched: real climb tracks, real loops and Real routes. */
 export const hillRoadsReady = (): boolean => allTracksReady() && [...realLoopIds(), ...realRouteIds()].every(loopReady);
 

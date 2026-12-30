@@ -112,4 +112,14 @@ describe('drawn team kits', () => {
       expect(list(drawn)).toEqual(list(plain));
     });
   }
+
+  it('takes sleeve cloth for the arms only, not for a corner of the hip', () => {
+    for (const detail of [0, 1, 2] as Detail[]) {
+      const g = buildKitJersey(detail)[0].geom;
+      const [uv, p] = [g.getAttribute('uv'), g.getAttribute('position')];
+      const back = Math.min(...Array.from({ length: uv.count }, (_, i) => (panelOf(uv.getX(i), uv.getY(i))?.startsWith('sleeve') ? p.getX(i) : Infinity)));
+      expect(back).toBeGreaterThan(0);
+      expect(back).toBeLessThan(0.2);
+    }
+  });
 });

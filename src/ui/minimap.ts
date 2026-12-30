@@ -85,6 +85,9 @@ function easeOut(t: number): number {
 }
 
 /** The ride map. A line only: the road nearby, a wider stretch of it, or the whole loop. */
+/** The other riders in a race, on every road and either way up it. */
+const RIDER_DOT = '#ffffff';
+
 export class Minimap {
   private ctx: CanvasRenderingContext2D;
   private mode: MapMode = 'ahead';
@@ -345,7 +348,7 @@ export class Minimap {
         const p = route.sample(rider.s);
         const [x, y] = project(p.x - p.tz * rider.lat, p.z + p.tx * rider.lat);
         if (x < -8 || y < -8 || x > w + 8 || y > h + 8) continue;
-        this.dot(x, y, 2.2, rider.direction < 0 ? 'rgba(255,120,96,0.9)' : 'rgba(255,255,255,0.85)');
+        this.dot(x, y, 2.2, RIDER_DOT);
       }
     }
     const me = session.player;
@@ -430,7 +433,7 @@ export class Minimap {
         const p = route.sample(rider.s, this.tmp);
         const x = w / 2 + (p.x - midX) * scale;
         const y = h / 2 + (p.z - midZ) * scale;
-        this.dot(x, y, 1.8, 'rgba(255,255,255,0.8)');
+        this.dot(x, y, 1.8, RIDER_DOT);
       }
     }
 

@@ -3,6 +3,7 @@
 // The app gives it rows and what to show; it keeps the list, the search and the keys.
 import type { Difficulty } from '../routes/types';
 import { escapeHtml as esc, f0, f1, mountRoadPanel, type RoadPanelHost } from '../ui/roadPanel';
+import { LOCK } from '../ui/premium';
 import { DIFFICULTY_LABEL, rideDetail, roadDetailHtml, type RoadDetail } from './roadDetail';
 
 export const DIFFICULTY_RANK: Record<Difficulty, number> = { flat: 0, hilly: 1, medium: 2, mountain: 3, epic: 4 };
@@ -24,6 +25,8 @@ export interface PickRow {
   region?: string;
   /** The loop or route a climb is on. */
   loop?: string;
+  /** It needs Premium, and the rider has none. It can be looked at, not ridden. */
+  locked?: boolean;
 }
 
 /** What the rider set. The app keeps one per screen, so it is still there after a ride. */
@@ -82,25 +85,29 @@ function rowHtml(row: PickRow, sort: PickSort, selected: boolean): string {
   const place = row.loop && row.loop !== row.name ? row.loop : row.country ?? row.region ?? '';
   const under = [place, DIFFICULTY_LABEL[row.difficulty]].filter((s) => s && s !== groupOf(row, sort)).join(' · ');
   const second = sort === 'grade' && row.grade !== undefined ? `${f1(row.grade * 100)} %` : `${f0(row.gainM)} m`;
-  return `<button type="button" class="pick-row" role="option" data-road="${esc(row.id)}" aria-selected="${selected}" tabindex="${selected ? 0 : -1}">
-      <span class="pick-name"><b>${esc(row.name)}</b><small>${esc(under)}</small></span>
+  return `<button type="button" class="pick-row${row.locked ? ' locked' : ''}" role="option" data-road="${esc(row.id)}" aria-selected="${selected}" tabindex="${selected ? 0 : -1}">
+      <span class="pick-name"><b>${row.locked ? LOCK : ''}${esc(row.name)}</b><small>${esc(under)}</small></span>
       <span class="pick-nums"><b>${f1(row.lengthM / 1000)} km</b><small>${second}</small></span>
     </button>`;
 }
 
 /** The list's rows, with headings when sorted by type, country or loop. */
 export function rowsHtml(rows: readonly PickRow[], state: PickState, selected: string, noun: string): string {
-  const shown = sortRows(rows.filter((row) => matchesQuery(row, state.query)), state.sort, state.desc);
+  const sorted = sortRows(rows.filter((row) => matchesQuery(row, state.query)), state.sort, state.desc);
+  // With locked roads the free ones come first, unless the sort has headings of its own.
+  const split = sorted.some((row) => row.locked) && !sorted.some((row) => groupOf(row, state.sort));
+  const shown = split ? [...sorted.filter((row) => !row.locked), ...sorted.filter((row) => row.locked)] : sorted;
+  const heading = (row: PickRow) => (split ? (row.locked ? 'Premium' : 'Free') : groupOf(row, state.sort));
   if (!shown.length) return `<p class="pick-none">No ${esc(noun)} matches that.</p>`;
   // The keyboard comes in at the chosen road, or at the first one when the search hides it.
   const inList = shown.some((row) => row.id === selected);
   const parts: string[] = [];
   let last = '';
   for (const row of shown) {
-    const group = groupOf(row, state.sort);
+    const group = heading(row);
     if (group && group !== last) {
       last = group;
-      parts.push(`<p class="pick-group" role="presentation">${esc(group)} <span>${shown.filter((r) => groupOf(r, state.sort) === group).length}</span></p>`);
+      parts.push(`<p class="pick-group" role="presentation">${esc(group)} <span>${shown.filter((r) => heading(r) === group).length}</span></p>`);
     }
     parts.push(rowHtml(row, state.sort, row.id === selected));
   }
@@ -129,6 +136,8 @@ export interface PickerView {
   above?: string;
   /** HTML under the search: Hill climb's loop filter. */
   below?: string;
+  /** HTML at the right of the count, just over the list: Hill climb's "Show reversed climbs". */
+  beside?: string;
 }
 
 /** A list keeps its sort only where that sort exists; else it falls back to elevation. */
@@ -155,7 +164,7 @@ export function roadPickerHtml(v: PickerView): string {
           <input class="pick-search" type="search" placeholder="Search ${esc(v.noun[1])}" aria-label="Search ${esc(v.noun[1])}" value="${esc(v.state.query)}" autocomplete="off" spellcheck="false" />
           ${v.below ?? ''}
           <div class="pick-sorts" role="group" aria-label="Sort by">${sortsHtml(v.sorts, v.state)}</div>
-          <p class="pick-count" aria-live="polite">${countText(v)}</p>
+          <div class="pick-over"><p class="pick-count" aria-live="polite">${countText(v)}</p>${v.beside ?? ''}</div>
         </div>
         <div class="pick-list" role="listbox" aria-label="${esc(v.noun[1])}">${rowsHtml(v.rows, v.state, v.selected, v.noun[0])}</div>
       </div>

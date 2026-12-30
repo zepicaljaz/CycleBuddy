@@ -36,7 +36,8 @@ describe('tunnels, galleries, bridges and toll booths on the real roads', () => 
     expect(tunnels('giau-selva')).toEqual([]);
     expect(byId.get('giau-selva')!.works.filter((w) => w.kind === 'gallery').map((w) => w.length)).toEqual([41, 40, 179]);
     expect(tunnels('gavia-ponte-di-legno')).toEqual([534]);
-    expect(tunnels('alpe-dhuez-bourg-doisans')).toEqual([49]);
+    // The 49 m OpenStreetMap calls a tunnel is a covered passage under a square, drawn by world/alpeDHuez.ts.
+    expect(tunnels('alpe-dhuez-bourg-doisans')).toEqual([]);
     expect(tunnels('covadonga-cangas')).toEqual([27]);
     expect(tunnels('furka-oberwald')).toEqual([46]);
     // The three tunnels near the summit, the profile chart's "gallerie".

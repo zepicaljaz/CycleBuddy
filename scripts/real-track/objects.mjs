@@ -314,6 +314,17 @@ ${around(25, near).map((a) => `way["highway"]["maxspeed:forward"]${a};`).join('\
     }
     return at;
   };
+  /** `p` moved straight away from the road's nearest point until it stands `clear` metres from it. */
+  const awayFrom = (p, clear) => {
+    const { x: tx, z: tz } = road.track;
+    let best = Infinity, k = 1;
+    for (let i = 1; i < tx.length - 1; i++) { const d = Math.hypot(tx[i] - p.x, tz[i] - p.z); if (d < best) { best = d; k = i; } }
+    if (best >= clear) return p;
+    const l = Math.hypot(tx[k + 1] - tx[k - 1], tz[k + 1] - tz[k - 1]) || 1;
+    const nx = -(tz[k + 1] - tz[k - 1]) / l, nz = (tx[k + 1] - tx[k - 1]) / l;
+    const side = (p.x - tx[k]) * nx + (p.z - tz[k]) * nz >= 0 ? 1 : -1;
+    return { x: tx[k] + nx * clear * side, z: tz[k] + nz * clear * side };
+  };
   // A route's `dropPylons` (routes.mjs): a whole line, or its towers beside metres `from` to `to`.
   const powerLines = [];
   for (const c of chains(lineWays)) {
@@ -327,7 +338,12 @@ ${around(25, near).map((a) => `way["highway"]["maxspeed:forward"]${a};`).join('\
         // Keep from one tower before the first near tower to one after the last.
         const i0 = Math.max(0, run.indexOf(near[0]) - 1);
         const i1 = Math.min(run.length - 1, run.indexOf(near[near.length - 1]) + 1);
-        const towersHere = run.slice(i0, i1 + 1);
+        // `movePylons`: the towers beside metres `from` to `to` stand at least `clear` metres from the road, straight out from it.
+        const shift = (ROUTES[road.id]?.movePylons ?? []).filter((q) => q.osm === c.ids[0]);
+        const towersHere = run.slice(i0, i1 + 1).map((p) => {
+          const q = shift.find((q) => alongAt(p.x, p.z) >= q.from && alongAt(p.x, p.z) <= q.to);
+          return q ? awayFrom(p, q.clear) : p;
+        });
         powerLines.push({ osm: c.ids[0], kv: c.kv || null, towers: towersHere.map((p) => [r1(p.x), r1(p.z)]), nearest: Math.round(Math.min(...near.map((p) => dist(p.x, p.z)))) });
       }
       run = [];

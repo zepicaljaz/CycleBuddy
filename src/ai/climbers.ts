@@ -97,6 +97,17 @@ export function hillClimbFades(count: number, rng: () => number): (Fade | undefi
   return fades;
 }
 
+/** From this far out some riders sprint for the line, m. */
+export const SPRINT_M = 200;
+/** The share of the field that does, and how much harder they go. */
+const SPRINT_SHARE = 0.45;
+const SPRINT_BY = { low: 1.15, high: 1.25 };
+
+/** Each rider's sprint, as a share of their effort, or undefined for one who rides to the line at their own pace. */
+export function hillClimbSprints(count: number, rng: () => number): (number | undefined)[] {
+  return Array.from({ length: Math.max(0, count) }, () => (rng() < SPRINT_SHARE ? randRange(rng, SPRINT_BY.low, SPRINT_BY.high) : undefined));
+}
+
 /** The part of their effort a rider still holds, `progress` of the way up the climb. */
 export function fadeFactor(fade: Fade | undefined, progress: number): number {
   if (!fade) return 1;

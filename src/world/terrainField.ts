@@ -1822,7 +1822,7 @@ export class TerrainField {
   }
 
   /** Whether this point is inside a rock face or just behind it: nothing is built or parked there. */
-  inCrag(x: number, z: number): boolean {
+  inCrag(x: number, z: number, front = 0.3): boolean {
     const list = this.cragHash.get(key(Math.floor(x / CRAG_CELL), Math.floor(z / CRAG_CELL)));
     if (!list) return false;
     const c = this.crags!;
@@ -1832,7 +1832,7 @@ export class TerrainField {
     return list.some((i) => {
       const dx = x - c[i], dz = z - c[i + 1];
       const lat = dx * c[i + 2] + dz * c[i + 3];
-      if (lat <= -0.3 || lat >= 8 || Math.abs(dx * c[i + 3] - dz * c[i + 2]) >= 1.5) return false;
+      if (lat <= -front || lat >= 8 || Math.abs(dx * c[i + 3] - dz * c[i + 2]) >= 1.5) return false;
       if (!cut) return true;
       if (own === undefined) own = this.nearestRoad(x, z);
       return !own || own.elev <= c[i + 4] + 3;
@@ -2345,7 +2345,8 @@ export class TerrainField {
             best = dx * dx + dz * dz;
             lat = dx * pts[k + 2] + dz * pts[k + 3];
           }
-          if (lat < 0) continue;
+          // ...and the way back down this very road (a real climb's lap) is no other leg: it has the same brink.
+          if (lat < 0 || best < 9) continue;
         }
         const keep = smoothstep(0, DROP_END, past);
         roads.push(this.rx[i], this.rz[i], this.ry[i], ROAD_HALF_WIDTH + lerp(DROP_EDGE, DROP_KEEP, keep), lerp(DROP_PITCH, DROP_KEEP_PITCH, keep));
@@ -2661,7 +2662,11 @@ export class TerrainField {
     h = this.carveLake(x, z, h, d);
     h = this.carveRiver(x, z, h, d);
     if (this.flats.length) h = this.layFlat(x, z, h);
-    if (this.drops.length) h = this.fallAway(x, z, h);
+    if (this.drops.length) {
+      const low = this.fallAway(x, z, h);
+      // A stream at the foot of the abyss: its channel again in the ground as it is now, or it is a slit no triangle shows.
+      h = low < h ? this.carveRiver(x, z, low, d) : low;
+    }
     if (this.infields) h = this.infields.at(x, z, h);
     if (this.crags) h = this.raiseCrag(x, z, h);
     // A rock face's ground may not climb over a narrow lane's edge: its low side is in sight all along.

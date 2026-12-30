@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Binary, MongoClient } from 'mongodb';
+import { hasPremium } from './premium.js';
 import { cleanProfile, mergeProfiles } from './profile.js';
 import { createRateLimiter, dummyPasswordHash, hashPassword, hasBody, isJson, originAllowed, readBody, readCookie, staticPath, verifyPassword } from './security.js';
 
@@ -122,7 +123,7 @@ function allowAuthAttempt(req, res, email) {
 }
 
 function publicUser(user) {
-  return { id: String(user._id), email: user.email, name: user.name };
+  return { id: String(user._id), email: user.email, name: user.name, premium: hasPremium(user) };
 }
 
 function signSession(id) {

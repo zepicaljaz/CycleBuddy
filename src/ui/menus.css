@@ -31,7 +31,7 @@
   background: linear-gradient(90deg, rgba(8, 11, 16, 0.86) 0%, rgba(8, 11, 16, 0.7) 62%, rgba(8, 11, 16, 0) 100%);
 }
 .hm-brand svg, .hm-brand img { height: auto; width: min(640px, 100%); display: block; }
-.hm-rider { margin: 0; font-size: 14px; color: var(--muted); letter-spacing: 0.01em; }
+.hm-rider { align-self: flex-start; margin: 0; font-size: 14px; color: var(--muted); letter-spacing: 0.01em; }
 .hm-rider b { color: var(--text); font-weight: 700; }
 .hm-menu { display: flex; flex-direction: column; margin-top: 10px; }
 .hm-item {

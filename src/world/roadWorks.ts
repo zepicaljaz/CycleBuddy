@@ -48,7 +48,7 @@ export function workInput(route: Route): Pick<FieldInput, 'work' | 'workDepth' |
     const k = route.workIndex[i];
     if (k < 0) continue;
     len[i] = route.works[k].to - route.works[k].from;
-    drop[i] = route.works[k].height ?? 0;
+    drop[i] = route.works[k].height ?? route.works[k].gully ?? 0;
     if (low && route.works[k].underpass) low[i] = 1;
   }
   return { ...retraced, work: route.work, workDepth: route.workDepth, workLength: len, workDrop: drop, ...(low ? { workLow: low } : {}) };
@@ -975,6 +975,39 @@ function boothParts(): THREE.BufferGeometry[] {
   return [merge(matte), merge(glass), armGeom];
 }
 
+/**
+ * The lift barrier on Vršič: a slim dark payment post with a lit screen, the barrier's cabinet with
+ * its arm raised, and across the road the banded steel hoop the lowered arm rests behind.
+ * Same frame as the booth; the far side of the road is at -z.
+ */
+function barrierParts(): THREE.BufferGeometry[] {
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number, hex: number) =>
+    colored(new THREE.BoxGeometry(w, h, d).translate(x, y, z), hex, 0.03, Math.round(x * 10 + y * 7 + z * 3));
+  const DARK = 0x2c2f33, ORANGE = 0xe2622a, STEEL = 0xb4b8ba, RED = 0xc8202a, WHITE = 0xf2f2ee;
+  const matte: THREE.BufferGeometry[] = [
+    // A kerbed island under the post and the cabinet, on the verge.
+    box(4.4, 0.4, 1.2, 0.4, -0.06, 0.95, CONCRETE),
+    // The payment post, its rounded head and the orange band on it.
+    box(0.42, 1.35, 0.34, -1.1, 0.8, 0.95, DARK),
+    colored(new THREE.CylinderGeometry(0.21, 0.21, 0.34, 8).rotateX(Math.PI / 2).translate(-1.1, 1.47, 0.95), DARK, 0.03, 5),
+    box(0.44, 0.09, 0.36, -1.1, 0.62, 0.95, ORANGE),
+    // The barrier's cabinet.
+    box(0.36, 1.05, 0.34, 1.9, 0.62, 0.95, WHITE),
+    box(0.38, 0.1, 0.36, 1.9, 1.18, 0.95, DARK),
+  ];
+  // The hoop across the road: two legs and a bar, in red and white bands.
+  const far = -2 * ROAD_HALF_WIDTH - 0.75;
+  for (const x of [1.35, 2.45]) for (let k = 0; k < 4; k++) matte.push(box(0.1, 0.3, 0.1, x, 0.05 + k * 0.3, far, k % 2 ? RED : WHITE));
+  matte.push(box(1.2, 0.1, 0.1, 1.9, 1.15, far, STEEL));
+  const glass = [box(0.3, 0.26, 0.03, -1.1, 1.28, 0.77, 0x9fc4d8), box(0.03, 0.26, 0.24, -1.32, 1.28, 0.95, 0x9fc4d8)];
+  // The arm, raised: white with red bands.
+  const arm: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 9; k++) arm.push(colored(new THREE.BoxGeometry(0.12, 0.62, 0.07).translate(0, 0.25 + k * 0.62, 0), k % 3 === 1 ? RED : WHITE));
+  const armGeom = merge(arm);
+  armGeom.applyMatrix4(new THREE.Matrix4().makeRotationX(-0.14)).translate(1.9, 1.05, 0.7);
+  return [merge(matte), merge(glass), armGeom];
+}
+
 function buildToll(route: Route, w: RoadWork, out: THREE.Object3D[]): void {
   const side = (w.side ?? 1) >= 0 ? 1 : -1;
   route.place(w.from, side * (ROAD_HALF_WIDTH - 0.1), tmp);
@@ -985,7 +1018,7 @@ function buildToll(route: Route, w: RoadWork, out: THREE.Object3D[]): void {
   // makeBasis with (forward, up, away) is left-handed on the right side of the road: mirror x there.
   if (basis.determinant() < 0) basis.makeBasis(new THREE.Vector3(-fx, 0, -fz), new THREE.Vector3(0, 1, 0), new THREE.Vector3(awayX, 0, awayZ));
   basis.setPosition(tmp.x, tmp.y, tmp.z);
-  const [matte, glass, arm] = boothParts();
+  const [matte, glass, arm] = w.barrier ? barrierParts() : boothParts();
   const mats = [material('matte'), material('glass'), material('satin')];
   [matte, glass, arm].forEach((g, k) => {
     const mesh = new THREE.Mesh(g, mats[k]);

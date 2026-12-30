@@ -12,7 +12,7 @@ const FS = 'node:fs';
 const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
 
 const IDS = realRouteIds().sort();
-type Config = { region: string; climbs: { name: string; profile?: { sources: string[] } }[]; towns: { name: string }[] };
+type Config = { region: string; segments?: { name: string; at: [number, number] }[]; climbs: { name: string; profile?: { sources: string[] } }[]; towns: { name: string }[] };
 const { ROUTES } = (await import(/* @vite-ignore */ new URL('../../../scripts/real-track/routes.mjs', import.meta.url).href)) as { ROUTES: Record<string, Config> };
 
 describe('real routes: loading and index', () => {
@@ -88,7 +88,13 @@ describe('real routes: the road', () => {
 
       it('has its named climbs in config order, each from a published profile', () => {
         const cfg = ROUTES[id];
-        expect(route.climbs.map((c) => c.name)).toEqual(cfg.climbs.map((c) => c.name));
+        // `segments`: set stretches in place of the published climbs, each inside one of them or a climb of its own (Sóller to Deià).
+        const named: { name: string }[] = cfg.segments ?? cfg.climbs;
+        expect(route.climbs.map((c) => c.name)).toEqual(named.map((c) => c.name));
+        route.climbs.forEach((c, k) => {
+          const at = cfg.segments?.[k].at;
+          if (at) expect(Math.abs(c.start - at[0]) + Math.abs(c.end - at[1]), c.name).toBeLessThan(8);
+        });
         for (const c of cfg.climbs) expect(c.profile?.sources.length, `${c.name} sources`).toBeGreaterThan(0);
         for (const c of route.climbs) {
           expect(c.avgGrade).toBeGreaterThan(0.03);

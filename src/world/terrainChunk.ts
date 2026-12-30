@@ -43,6 +43,9 @@ export interface ChunkResult {
   maxY: number;
 }
 
+/** How far off the road's middle a boulder must lie to leave the verge free, where a race crowd stands. */
+const boulderClear = (scale: number): number => ROAD_HALF_WIDTH + 3.5 + 1.2 * scale;
+
 /** Prop type for scrub and dwarf pine. terrain.ts picks the model for this slot. */
 export const PROP_SCRUB = 3;
 /** Prop type for a cliff face (Blender cliff_face_*), front (+Z) turned downhill. Not wind-swayed. */
@@ -1254,7 +1257,7 @@ export class ChunkBuilder {
         if (biome === 'desert') {
           if (slope < 0.55 && r3 < 0.03) {
             out.push(lx, ground.y - 0.15 - sink, lz, (0.55 + r1 * 0.4) * Math.min(req.treeScale, 1.1), r1 * Math.PI * 2, r2 > 0.78 ? 1 : 0);
-          } else if (req.propDetail === 0 && (r3 > 0.94 || (slope > 0.22 && r3 > 0.72))) {
+          } else if (req.propDetail === 0 && (r3 > 0.94 || (slope > 0.22 && r3 > 0.72)) && d > boulderClear(0.55 + r2 * 1.5)) {
             out.push(lx, ground.y - 0.35 - sink, lz, 0.55 + r2 * 1.5, r1 * Math.PI * 2, 2);
           }
           continue;
@@ -1265,7 +1268,7 @@ export class ChunkBuilder {
           let scale = (0.75 + hash2(gx, gz) * 0.6) * req.treeScale * (altFade < 0.5 ? 0.8 : 1);
           if (biome === 'moor' && !broadleaf) scale *= 0.45;
           out.push(lx, ground.y - 0.3 - sink, lz, scale, r1 * Math.PI * 2, broadleaf ? 1 : 0);
-        } else if (req.propDetail === 0 && r3 > (sc.screeLine != null && h > sc.screeLine ? 0.96 : 0.985) - slope * 0.05) {
+        } else if (req.propDetail === 0 && r3 > (sc.screeLine != null && h > sc.screeLine ? 0.96 : 0.985) - slope * 0.05 && d > boulderClear(0.6 + r2 * 1.4)) {
           out.push(lx, ground.y - 0.4 - sink, lz, 0.6 + r2 * 1.4, r1 * Math.PI * 2, 2);
         }
       }
@@ -1528,7 +1531,7 @@ export class ChunkBuilder {
   ): void {
     if (r3 <= 1 - chance) return;
     const scale = size === 'foot' ? 0.8 + r2 * 1.8 : size === 'rock' ? 0.6 + r2 * 1.4 : 0.13 + r2 * 0.35;
-    if (d < ROAD_HALF_WIDTH + 2 + 1.4 * scale) return;
+    if (d < ROAD_HALF_WIDTH + 2 + 1.4 * scale || (scale > 0.5 && d < boulderClear(scale))) return;
     const sink = scale * (0.2 + 0.85 * Math.min(ground.slope, 0.8));
     out.push(x - req.x0, ground.y - sink, z - req.z0, scale, r1 * Math.PI * 2, 2);
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BrakeLight, ttStartCue } from './hud';
+import { BrakeLight, standingsRoom, ttStartCue } from './hud';
 
 describe('time trial start countdown', () => {
   it('counts the whole wait under the stage, and the last 10 seconds in the centre', () => {
@@ -37,5 +37,19 @@ describe('Brake light', () => {
     expect(light.lit).toBe(true);
     light.corner = false;
     expect(light.lit).toBe(false);
+  });
+});
+
+describe('live standings', () => {
+  it('shows as many riders as the window has room for, never fewer than three', () => {
+    expect(standingsRoom(308, 40, 21, 15)).toBe(9);
+    expect(standingsRoom(226, 40, 21, 15)).toBe(5);
+    expect(standingsRoom(600, 40, 25, 15)).toBe(11);
+    expect(standingsRoom(90, 40, 21, 15)).toBe(3);
+    // Whatever it says fits.
+    for (let space = 180; space < 420; space += 7) {
+      const n = standingsRoom(space, 40, 21, 15);
+      if (n > 3) expect(40 + (n + 2) * 21 + 30).toBeLessThanOrEqual(space);
+    }
   });
 });

@@ -11,12 +11,21 @@ import { playerKitById } from '../src/game/playerKits';
 import { careerMain } from '../src/site/careerPage';
 import { HERO_JERSEYS, HERO_STILL_WIDTHS, homeMain } from '../src/site/homePage';
 import { logoOutline, LOGO_OUTLINE } from '../src/site/logoOutline';
-import { LEGAL_PAGES } from '../src/site/legal';
-import { FREE_CLIMBS, PLAN_FEATURES, PRICE_NOTES } from '../src/site/offer';
+import { LEGAL_PAGES, legalMain } from '../src/site/legal';
+import { analyticsMain, planSeries } from '../src/site/analyticsPage';
+import { EXAMPLE_LOAD, seriesOf } from '../src/site/exampleLoad';
+import { EXAMPLE_FTP, EXAMPLE_WEIGHT, exampleDays, exampleRider } from '../src/site/exampleRider';
+import { ANALYTICS_PAGES, analyticsHtml } from '../src/analytics/view';
+import { FREE_ANALYTICS, FREE_BIKES, FREE_CLIMBS, FREE_KITS, FREE_LOOPS, FREE_PLANS, FREE_RACES, FREE_ROUTES, PLAN_FEATURES, PRICE_NOTES } from '../src/site/offer';
+import { ensureHillClimbRoads, hillClimbs } from '../src/game/hillClimbs';
+import { ROUTES } from '../src/routes/definitions';
+import { loopStats, routeStats } from '../src/routes/real/loops';
+import { RETIRED_ROUTES } from '../src/routes/regions';
+import { brandSpec } from '../src/world/bikes';
 import { pricingMain } from '../src/site/pricingPage';
 import { siteClimbs, siteRoutes } from '../src/site/roadsView';
 import { trainingMain } from '../src/site/trainingPage';
-import { PLANS } from '../src/training/plans';
+import { planById, PLANS } from '../src/training/plans';
 
 // The homepage's real climbs and routes (src/site): data in step with the game.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,10 +66,6 @@ describe('homepage roads', () => {
     }
   });
 
-  it('the free climbs are real climbs', () => {
-    for (const id of FREE_CLIMBS) expect(REAL_CLIMBS.some((c) => c.id === id), id).toBe(true);
-  });
-
   it('names no race or rider in its own copy', () => {
     const lines = siteClimbs().map((c) => c.line).join(' ');
     for (const word of ['Tour de France', 'Giro', 'Vuelta', 'Pantani', 'Coppi', 'Merckx', 'Zwift', 'Rouvy']) expect(lines).not.toContain(word);
@@ -68,6 +73,36 @@ describe('homepage roads', () => {
 });
 
 describe('pricing page', () => {
+  it('names everything in the free plan as the game does', () => {
+    const free = (what) => {
+      const row = PLAN_FEATURES.flatMap((group) => group.rows).find((r) => r.what === what);
+      return String(row.free).replace(/’/g, "'");
+    };
+    const loop = (id) => (RETIRED_ROUTES.has(id) ? undefined : ROUTES.find((r) => r.id === id)?.name ?? loopStats(id)?.name);
+    const lists = [
+      ['Real climbs', FREE_CLIMBS, (id) => siteClimbs().find((c) => c.id === id)?.name],
+      ['Real routes', FREE_ROUTES, (id) => routeStats(id)?.name],
+      ['Landscape loops', FREE_LOOPS, loop],
+      ['Training plans', FREE_PLANS, (id) => planById(id)?.name],
+      ['Jerseys', FREE_KITS, (id) => playerKitById(id)?.name],
+    ];
+    for (const [what, ids, name] of lists) for (const id of ids) {
+      expect(name(id), id).toBeTruthy();
+      expect(free(what), id).toContain(name(id));
+    }
+    for (const id of FREE_BIKES) expect(free('Frames and wheels').toUpperCase()).toContain(brandSpec(id).name);
+    for (const id of FREE_ANALYTICS) expect(ANALYTICS_PAGES).toContain(id);
+  });
+
+  it('names every Hill climb race on the free roads', async () => {
+    await ensureHillClimbRoads();
+    const roads = [...FREE_CLIMBS, ...FREE_ROUTES, ...FREE_LOOPS];
+    const races = hillClimbs().filter(({ route, climb }) => roads.includes(route.def.id) && !climb.sideOf).map(({ climb }) => climb);
+    expect(races.map((c) => c.id).sort()).toEqual([...FREE_RACES].sort());
+    const row = PLAN_FEATURES.flatMap((group) => group.rows).find((r) => r.what.startsWith('Hill climb races'));
+    for (const c of races) expect(String(row.free).replace(/’/g, "'")).toContain(c.name);
+  }, 60000);
+
   it('compares every feature and says how paying works', () => {
     const html = pricingMain();
     const rows = PLAN_FEATURES.flatMap((group) => group.rows);
@@ -94,6 +129,30 @@ describe('weekly email', () => {
     expect(html).toMatch(/<form class="news-form[^"]*" id="news-form">[^]*type="email"[^]*required[^]*href="\/privacy"/);
     const privacy = LEGAL_PAGES.find((p) => p.slug === 'privacy');
     expect(privacy?.body()).toMatch(/weekly email/);
+  });
+});
+
+describe('legal pages', () => {
+  const body = (slug) => LEGAL_PAGES.find((p) => p.slug === slug).body();
+  it('Privacy says what the GDPR asks for', () => {
+    for (const title of ['Who is responsible', 'What we collect and why', 'Who gets your data', 'Data outside the EU', 'How long we keep it', 'Your rights', 'Children']) {
+      expect(body('privacy'), title).toContain(`<h2>${title}</h2>`);
+    }
+  });
+
+  it('Cookies lists everything the game stores in the browser', () => {
+    const files = execFileSync('git', ['grep', '-hoE', "(KEY|STORE|cookieName|key) = '(cb[-_]|cyclebuddy-)[a-z_-]+'", '--', 'src', 'server'], { cwd: root, encoding: 'utf8' });
+    const names = [...files.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+    expect(names.length).toBeGreaterThan(5);
+    // (`cb-play-as` is the switch on the developer's own computer: no player's browser ever has it.)
+    for (const name of names) if (name !== 'cb-play-as') expect(body('cookies'), name).toContain(name);
+  });
+
+  it('a long page lists its sections, each link to a heading', () => {
+    const html = legalMain(LEGAL_PAGES.find((p) => p.slug === 'terms'));
+    const links = [...html.matchAll(/href="#(s\d+)"/g)].map((m) => m[1]);
+    expect(links.length).toBeGreaterThan(15);
+    for (const id of links) expect(html).toContain(`<h2 id="${id}">`);
   });
 });
 
@@ -144,19 +203,22 @@ describe('the way in', () => {
     return [...new Set([...inner.matchAll(/((?:--)?[a-z][a-z0-9-]*)\s*:/g)].map((m) => m[1]))];
   };
 
-  it('moves only transform and opacity as you scroll, so the compositor can run it, but for the zoom', () => {
+  it('moves only transform and opacity as you scroll, so the compositor can run it while the page is still loading', () => {
     const css = readFileSync(path.join(root, 'src/site/site.css'), 'utf8');
-    const names = ['intro-near', 'intro-out', 'intro-fade', 'intro-rise', 'intro-nav', 'intro-cue-out', 'reveal-in', 'bars-rise'];
+    const names = ['intro-zoom', 'intro-stage-1', 'intro-stage-2', 'intro-stage-3', 'intro-stage-4', 'intro-stage-5', 'intro-out', 'intro-fade', 'intro-rise', 'intro-nav', 'intro-cue-out', 'reveal-in', 'bars-rise'];
     for (const name of names) {
       const props = animated(css, name);
       expect(props.length, name).toBeGreaterThan(0);
       for (const prop of props) expect(['transform', 'opacity'], `${name}: ${prop}`).toContain(prop);
     }
-    // Past 6 times the zoom moves one number that sizes the logo's box (redrawn sharp each frame),
-    // and the two layers hand over by visibility.
-    expect(animated(css, 'intro-zoom')).toEqual(['--zoom']);
-    expect(animated(css, 'intro-hide')).toEqual(['visibility']);
-    expect(animated(css, 'intro-show')).toEqual(['visibility']);
+    // Every stage of the zoom is on before the one under it goes off, so the page never shows through.
+    const stage = (n) => {
+      const line = css.split('\n').find((l) => l.startsWith(`@keyframes intro-stage-${n} `));
+      return [...line.matchAll(/([\d.]+)%(?:, ([\d.]+)%)? \{ opacity: 1; \}/g)].map((m) => [Number(m[1]), Number(m[2] ?? m[1])])[0];
+    };
+    for (let n = 1; n < 5; n++) expect(stage(n + 1)[0], `stage ${n + 1}`).toBeLessThan(stage(n)[1]);
+    expect(stage(5)[1]).toBe(100);
+    expect((homeMain().match(/class="intro-stage"/g) ?? []).length).toBe(5);
   });
 
   it('cuts the letters out of the dark from the logo file itself', () => {
@@ -193,5 +255,45 @@ describe('training page', () => {
     expect(html).toContain('id="try"');
     for (const plan of PLANS) expect(html, plan.id).toContain(`<option value="${plan.id}"`);
     expect((html.match(/data-zone="/g) ?? []).length).toBe(8);
+  });
+});
+
+describe('analytics page', () => {
+  const now = new Date(2026, 11, 30, 20);
+
+  it('exampleLoad.ts holds the load of the example rider\u2019s rides', () => {
+    // Different: copy what exampleDays() returns into EXAMPLE_LOAD.
+    expect(exampleDays(now)).toEqual(EXAMPLE_LOAD);
+  });
+
+  it('every tab opens with the example rider, whole and without a gap', () => {
+    const rider = exampleRider(now);
+    expect(rider.rides.every((ride) => new Date(ride.startedAt) <= now)).toBe(true);
+    for (const page of ANALYTICS_PAGES) {
+      const state = { page, sortKey: 'date', sortDesc: true, kind: 'all', year: 2026, month: 11, day: null, segmentId: 'all', routeId: '', range: '3m', volume: 'time', now };
+      const html = analyticsHtml(rider.rides, rider.efforts, state, { ftp: EXAMPLE_FTP, weightKg: EXAMPLE_WEIGHT, samples: new Map(), power: rider.power, profiles: rider.profiles });
+      expect(html, page).not.toMatch(/\bundefined\b|\bNaN\b|\bInfinity\b|empty-note|plot-empty/);
+    }
+    // The page says which tabs are free, from offer.ts.
+    expect((analyticsMain().match(/<span class="free">Free<\/span>/g) ?? []).length).toBe(FREE_ANALYTICS.length);
+  });
+
+  it('is on the homepage between Training and Your setup', () => {
+    const html = homeMain();
+    const at = ['training', 'analytics', 'setup'].map((id) => html.indexOf(`<section class="site-section${id === 'analytics' ? ' site-section-alt' : ''}" id="${id}">`));
+    expect(at[0]).toBeGreaterThan(-1);
+    expect(at[1]).toBeGreaterThan(at[0]);
+    expect(at[2]).toBeGreaterThan(at[1]);
+    expect(html).toContain('href="/analytics"');
+    expect(seriesOf(EXAMPLE_LOAD, now).at(-1).fitness).toBeGreaterThan(20);
+  });
+
+  it('the planner starts at the fitness you set, and easing off brings form up', () => {
+    const plan = { base: 35, rides: 4, load: 75 };
+    const eased = planSeries({ ...plan, ease: true }, now);
+    const same = planSeries({ ...plan, ease: false }, now);
+    expect(eased).toHaveLength(57);
+    expect(eased[0].fitness).toBeCloseTo(35, -1);
+    expect(eased.at(-1).form).toBeGreaterThan(same.at(-1).form + 5);
   });
 });

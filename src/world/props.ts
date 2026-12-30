@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Route } from '../routes/route';
+import { mulberry32 } from '../util/math';
 import { prepare, StaticBatch, type Prepared } from './batch';
 import { yardRailFence } from './fences';
 import { paint, surface, tube, v3 } from './geometry';
@@ -330,6 +331,25 @@ export function picketFence(): Prepared {
       { geom: paint(box(-0.06, -0.03, 0.7, 0.78, 0, 2), 0xf2f0ea, { crease: 0 }), mat: 'matte' },
     ];
     for (let z = 0.12; z < 1.95; z += 0.16) parts.push({ geom: paint(box(-0.03, 0, -0.05, 0.95, z, z + 0.08), 0xf2f0ea, { crease: 0 }), mat: 'matte' });
+    return parts;
+  });
+}
+
+/** Garden wall bay 2 m long along z: rubble in shades of `stone` with a course of upright stones on top, both faces alike. */
+export function gardenWall(stone: number): Prepared {
+  return once(`gwall${stone.toString(16)}`, () => {
+    const r = mulberry32(stone & 0xffff);
+    const tone = (k: number) => new THREE.Color(stone).multiplyScalar(k).getHex();
+    const parts: Model = [{ geom: paint(box(-0.2, 0.2, -0.7, 1.02, 0, 2), tone(0.86), { crease: 0 }), mat: 'rough' }];
+    for (const s of [-1, 1]) for (let y = 0.02; y < 0.95; y += 0.25) {
+      let z = r() * 0.12;
+      while (z < 1.75) {
+        const l = Math.min(0.28 + r() * 0.4, 1.99 - z);
+        parts.push({ geom: paint(box(s * 0.19, s * (0.215 + r() * 0.03), y, y + 0.21, z, z + l - 0.04), tone(0.88 + r() * 0.3), { crease: 0 }), mat: 'rough' });
+        z += l;
+      }
+    }
+    for (let z = 0.01; z < 1.95; z += 0.2) parts.push({ geom: paint(box(-0.21, 0.21, 1, 1.13 + r() * 0.13, z, z + 0.17), tone(0.9 + r() * 0.24), { crease: 0 }), mat: 'rough' });
     return parts;
   });
 }

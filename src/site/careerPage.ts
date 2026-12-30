@@ -114,7 +114,7 @@ function calendar(): string {
       <div class="site-wrap">
         <p class="eyebrow reveal">Step 2 · Choose your races</p>
         <h2 class="reveal">${RACES.length} races from ${MONTHS[first]} to ${MONTHS[months[months.length - 1]]}</h2>
-        <p class="section-lead reveal">One-day races, week-long tours, three grand tours with their leader’s jerseys, and the European and World championships to close the season. When two races fall on the same day, you choose one. Your team’s second squad rides the Pro races, and you can join them. ${MONTHS[first]} to ${MONTHS[first + FREE_CAREER_MONTHS - 1]} is free.</p>
+        <p class="section-lead reveal">One-day races, week-long tours, three grand tours with their leader’s jerseys, and the European and World championships to close the season. When two races fall on the same day, you choose one. Your team’s second squad rides the Pro races, and you can join them. ${MONTHS[first]} to ${MONTHS[first + FREE_CAREER_MONTHS - 1]} is free in your first season.</p>
         <div class="cr-season reveal">
           <div class="cr-season-top">
             <p class="cr-open"><b>${count('world')}</b> World Tour races, <b>${count('pro')}</b> Pro races and <b>${count('champ')}</b> championships</p>
@@ -201,7 +201,7 @@ function contract(): string {
       <div class="site-wrap">
         <p class="eyebrow reveal">Step 4 · Move up</p>
         <h2 class="reveal">Points open stronger teams</h2>
-        <p class="section-lead reveal">Every result earns points. Pro races pay less than half of what the World Tour pays. Pass a mark in one season and those teams stay open to you. You can change teams from 1 to 14 August or after the season, and your own team always wants you back. Add results to see where a season takes you.</p>
+        <p class="section-lead reveal">Every result earns points. Pro races pay less than half of what the World Tour pays. Pass a mark in one season and those teams stay open to you. You can change teams from 1 August to the last race of the season, or after it, and your own team always wants you back. Add results to see where a season takes you.</p>
         <div class="cr-contract reveal">
           <ul class="cr-results">${rows}</ul>
           <div class="cr-sum" aria-live="polite">
@@ -241,7 +241,7 @@ export function careerMain(): string {
         <div>
           <p class="eyebrow">Free to start</p>
           <h2>${MONTHS[first]} to ${MONTHS[first + FREE_CAREER_MONTHS - 1]} is on us</h2>
-          <p class="section-lead">Create a free account, pick your team and ride the first ${NUMBER[FREE_CAREER_MONTHS].toLowerCase()} months of a season. Premium opens the rest of it, and the seasons after.</p>
+          <p class="section-lead">Create a free account, pick your team and ride every race in the first ${NUMBER[FREE_CAREER_MONTHS].toLowerCase()} months of your first season. Premium opens the rest of it, and the seasons after.</p>
         </div>
         <div class="hero-actions" id="cta-actions"></div>
       </div>

@@ -7,16 +7,24 @@ Every AI rider, in every mode. Free ride bunches, hill-climb races, time trials 
 - `road.ts`: road races only. `decideRoad` (each rider's move), `shapeRoad` (group speeds, the chase, the break), team orders, wind slots and stamina, KOM/sprint points (`awardRoadFeatures`), finish times per group (`sealGroupTimes`), terrain W/kg (`terrainWkg`, `paceWkgAt`, crest table).
 - `raceBrain.ts`: shared race state per field (`brainFor`): the early break, chase director, surge reserve, sprint and kick power, day form, descending skill. Mostly pure maths.
 - `powerMeter.ts`: each rider's W/kg read from how they actually move, smoothed like a head unit. Feeds the rider tag.
-- `climbers.ts`, `names.ts`: hill-climb fields and W/kg spread; nations, names, skin tones.
+- `climbers.ts`, `names.ts`: hill-climb fields and W/kg spread, who sprints (`hillClimbSprints`: 45 % of the field, 15-25 % over their own effort, in the last `SPRINT_M` 200 m); nations, names, skin tones.
+- `spacing.ts` (`Spacing`): Hill Climb races only (no `road`, a finish): nobody rides through anybody. Works in metres as drawn (`Route.rideOffset`, `rideReach`, `latForOffset`), so it holds on 4 m roads too. The player moves first and is never slowed; the others, front to back, pass where there is room and wait on a wheel where there is none. It replaces `steer` there. Free rides and road races keep `steer`.
 - `raceMeasure.ts`: headless measuring tool for Career stages. Changes nothing in the game.
 
 How the racing is meant to look, and the tuning knobs: [docs/CAREER_RACING.md](../../docs/CAREER_RACING.md). How to measure it: [docs/RACE_MEASURING.md](../../docs/RACE_MEASURING.md).
+
+## Lanes in a road race
+`formRoadPack` (`peloton.ts`) gives every rider a sticky lane (`homeLat`). Three kinds:
+- A rider with `moveUpTo` set (the place they ride to) is on the way up: out to `OUTSIDE_LANE`, past the bunch, in again (`goOutside`). `road.ts` sets it (`shuffleBunch`, the teammates' order, attackers before a mid-stage climb) and clears it. Speed: `SHUFFLE_SPEED` / `ORDER_SPEED`. `boxed` means no hole yet.
+- The player rides where `playerLane` finds the best shelter, always in the right half of the road. Never give them a lane by rider id: number 0 was the far left edge.
+- Everybody else is scattered by `packLat`.
+Right of the middle is positive `lat * raceDir()`.
 
 ## Attacks the player can see
 `outOfSaddle` (`road.ts`) says which AI riders ride out of the saddle; `game/outOfSaddle.ts` draws it. It goes by the surge under way (`surgesIn(field)`, `raceBrain.ts`), not by the mode: `attack` stays on for minutes in a break or alone off the front, and those riders sit. A descent attack stands only for its first 120 m, a `counter` (going with somebody else's attack) for 60 m, so the rider still standing is the one who attacked (`KICK_M`). A new `SurgeKind` stands for its whole length unless it is listed there. It only reads the race and changes nothing in it.
 
 ## Free ride riders
-They wear the eighteen drawn jerseys on mixed bikes (`strangerLook`, `game/playerKits.ts`), in Training too; `Racer.team` is the jersey's name.
+They wear the nineteen drawn jerseys on mixed bikes (`strangerLook`, `game/playerKits.ts`), in Training too; `Racer.team` is the jersey's name.
 Their number (`freeRiderCount`, game/session.ts) does not grow with the loop: they are all within `FREE_WINDOW_M` of the player, and `recycleFreeRiders` moves a group that rides out of one end to the other. It happens far beyond the draw range, so keep `FREE_WINDOW_M` well above `VISIBLE_RANGE`.
 
 ## Descents, in every mode
@@ -50,8 +58,10 @@ Add a per-race lookup: put it on `RaceBrain` or in a `WeakMap` keyed by the fiel
 
 ## Tests
 - `npx vitest run src/ai/peloton.test.ts`: hill-climb races, time-trial ramp, and "neighbour lookups match the full scan" (guards `eachNear` against the O(n²) version).
-- `npx vitest run src/ai/raceBrain.test.ts src/ai/terrain.test.ts`: reserve, break pace, sprint, chase, day form, descents, terrain W/kg, over the top.
+- `npx vitest run src/ai/bunch.test.ts`: whole Career stages: the bunch changes places, the player rides right in the draft, teammates reach the front within a minute.
+- `npx vitest run src/ai/raceBrain.test.ts src/ai/terrain.test.ts`: reserve, break pace, sprint, mid-stage climbs, chase, day form, descents, terrain W/kg, over the top.
 - `npx vitest run src/ai/powerMeter.test.ts src/ai/climbers.test.ts`
+- `npx vitest run src/ai/spacing.test.ts` (Hill Climb riders: no two drawn through each other on a wide and a 4 m road, nobody stuck behind a slow player; a few seconds)
 - `npx vitest run src/ai/raceMeasure.test.ts`: quick checks only; the full ride needs `MEASURE=1`.
 - Career results built on this: `npx vitest run src/career/career.test.ts`.
 

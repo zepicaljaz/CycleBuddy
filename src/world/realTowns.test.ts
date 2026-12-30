@@ -122,6 +122,21 @@ describe('real towns from OpenStreetMap', () => {
         const i = towns.indexOf(town);
         // A town with every house at its outline (chalets.ts) is held to that list, in its own test below.
         if (route.def.track?.places?.chalets?.some((t) => t.town === real.name)) return;
+        // Every mapped house at its own place (mappedHomes.ts): most of that list stands, and nothing else does.
+        const homes = route.def.track?.places?.homes;
+        if (homes) {
+          const own = homes.filter(([s]) => s >= town.s0 - 6 && s <= town.s1 + 6).length;
+          expect(after[i], real.name).toBeLessThanOrEqual(own);
+          expect(after[i], real.name).toBeGreaterThanOrEqual(Math.floor(own * 0.7));
+          return;
+        }
+        // A town of single houses set by hand (`fixes.homes`) has those and no others.
+        const single = route.def.scenery.fixes?.homes?.[real.name];
+        if (single) {
+          expect(after[i], real.name).toBeLessThanOrEqual(single.length);
+          expect(after[i], real.name).toBeGreaterThan(single.length * 0.8);
+          return;
+        }
         // No more buildings than OpenStreetMap maps there (garages count), and most of its houses stand.
         expect(after[i], real.name).toBeLessThanOrEqual(Math.max(real.osm.all * past * 1.25, real.osm.all * past + (MAX_EXTRA[real.name] ?? 6)));
         // (A town thinned out after a ride, `FEWER` in buildings.mjs: most of the houses left on its list.)

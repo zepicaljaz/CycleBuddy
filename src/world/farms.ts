@@ -255,11 +255,14 @@ export function placeMotorhomes(site: Site, climbs: { start: number; end: number
         if (!site.free(p.x, p.z, site.facing(s, side), 8, 3.2)) continue;
         const y = site.ground(p.x, p.z);
         if (site.water !== null && y < site.water + 1.2) continue;
-        site.props.place(parkedMotorhome(), placement(p.x, y, p.z, site.facing(s, side) + Math.PI * (rng() < 0.5 ? 1 : 0)), {
+        // (Its place stays taken and its numbers drawn, so the others stand where they were.)
+        const none = site.route.def.scenery.fixes?.noMotorhomes?.some((q) => q.side === side && s >= q.from && s <= q.to);
+        const props = none ? { place: () => {} } : site.props;
+        props.place(parkedMotorhome(), placement(p.x, y, p.z, site.facing(s, side) + Math.PI * (rng() < 0.5 ? 1 : 0)), {
           paint: rng() < 0.5 ? 0xf1f2f3 : rng() < 0.5 ? 0xe8d9a8 : 0x7a1528,
         });
         site.occupy(p.x, p.z, site.facing(s, side), 8, 3.2, 2);
-        site.solid(p.x, p.z, site.facing(s, side), 8, 3.2, y, 3.6);
+        if (!none) site.solid(p.x, p.z, site.facing(s, side), 8, 3.2, y, 3.6);
         placed = true;
         break;
       }

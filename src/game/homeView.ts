@@ -27,11 +27,13 @@ export const HOME_KEYS: { key: string; go: string; title: string; line: string }
   .filter((mode) => !mode.hidden)
   .map((mode, index) => ({ key: String(index + 1), go: mode.go, title: mode.title, line: mode.line }));
 
-const QUIET: { go: string; title: string }[] = [
+/** The small row under the modes. The one without a screen starts the tutorial (`data-tutorial`). */
+const QUIET: { go?: string; title: string }[] = [
   { go: 'history', title: 'Analytics' },
   { go: 'garage', title: 'Bike and kit' },
   { go: 'settings', title: 'Settings' },
   { go: 'help', title: 'Trainer setup' },
+  { title: 'Tutorial' },
   { go: 'credits', title: 'Credits' },
 ];
 
@@ -71,7 +73,7 @@ export function homeHtml(rider: HomeRider, logo: string): string {
       <kbd class="hm-key" aria-hidden="true">${m.key}</kbd>
       <span class="hm-text"><b>${m.title}</b><span>${m.line}</span></span>
     </button>`).join('');
-  const quiet = QUIET.map((q) => `<button class="hm-quiet" type="button" data-go="${q.go}">${q.title}</button>`).join('');
+  const quiet = QUIET.map((q) => `<button class="hm-quiet" type="button" ${q.go ? `data-go="${q.go}"` : 'data-tutorial'}>${q.title}</button>`).join('');
   const climb = today
     ? `<aside class="hm-today" aria-label="Climb of the day">
         <h3>${esc(today.name)}</h3>

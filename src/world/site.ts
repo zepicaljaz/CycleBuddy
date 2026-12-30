@@ -7,6 +7,7 @@ import { PALETTES, SLATE_PALETTE, type Building, type BuildingKind, type Buildin
 import { parkedCar, pickPaint, type CarKind } from './cars';
 import { paint, placement, surface } from './geometry';
 import type { MatKind } from './materials';
+import { houseLook, type HouseLook } from './houseLooks';
 import { faceUp, Props } from './props';
 import { ROAD_HALF_WIDTH, type TerrainField } from './terrainField';
 
@@ -69,7 +70,9 @@ const KEPT_DRAWS = keptDraws as unknown as Record<string, Record<string, number[
 /** Shared state while laying out houses: the route, what is taken, and helpers to put things down. */
 export class Site {
   readonly rng: () => number;
-  readonly pal: BuildingPalette;
+  pal: BuildingPalette;
+  /** The region's own houses (houseLooks.ts), a town's own while that town is built; null on every road without one. */
+  look: HouseLook | null = null;
   readonly water: number | null;
   /** Built-on boxes: centre x, z, cos and sin of yaw, half depth, half width. */
   private taken: number[] = [];
@@ -110,6 +113,20 @@ export class Site {
     this.kept = KEPT_DRAWS[route.def.id];
     this.pal = route.def.scenery.houses?.slate ? SLATE_PALETTE : PALETTES[style];
     this.water = route.def.scenery.waterLevel;
+    this.lookOf();
+  }
+
+  /** From here on the houses of `town` (SceneryDef.houses.looks), or the route's own look. */
+  lookOf(town?: string): void {
+    const houses = this.route.def.scenery.houses;
+    this.look = houseLook((town && houses?.looks?.[town]) || houses?.look);
+    if (this.look) this.pal = this.look.palette;
+  }
+
+  /** The tints of a building at (x, z): a wall colour of its own type where the region's material sets it. */
+  private ownTints(b: Building, x: number, z: number, tints: Record<string, number>): Record<string, number> {
+    const walls = this.look?.walls?.[b.kind as BuildingKind];
+    return walls ? { ...tints, wall: walls[Math.abs(Math.round(x * 7 + z * 13)) % walls.length] } : tints;
   }
 
   /**
@@ -330,7 +347,7 @@ export class Site {
     const y = o.floor ?? g.hi - 0.2;
     if (g.hi - y > (o.bury ?? 1.8) || y - g.lo > 2.4) return null;
     const origin = this.at(s, side * (front + b.front));
-    this.props.place(b.model, placement(origin.x, y, origin.z, yaw), o.tints ?? this.tints());
+    this.props.place(b.model, placement(origin.x, y, origin.z, yaw), this.ownTints(b, origin.x, origin.z, o.tints ?? this.tints()));
     this.buildings++;
     this.occupy(mid.x, mid.z, yaw, depth, b.w);
     this.solid(mid.x, mid.z, yaw, depth, b.w, y, b.h + 0.8);
@@ -349,7 +366,7 @@ export class Site {
     const g = this.survey(mx, mz, yaw, depth, b.w, o.minRoad);
     if (!g || g.hi - g.lo > 2.2) return null;
     const y = g.hi - 0.2;
-    this.props.place(b.model, placement(x, y, z, yaw), o.tints ?? this.tints());
+    this.props.place(b.model, placement(x, y, z, yaw), this.ownTints(b, x, z, o.tints ?? this.tints()));
     this.buildings++;
     this.occupy(mx, mz, yaw, depth, b.w);
     this.solid(mx, mz, yaw, depth, b.w, y, b.h + 0.8);

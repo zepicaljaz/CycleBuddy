@@ -18,6 +18,7 @@ html.site main { display: block; }
 .site-nav { gap: 24px; padding: 10px 28px; }
 .site-nav .brand .brand-logo { height: 30px; width: auto; display: block; }
 .site-links { gap: 26px; }
+.site-links a, .site-nav .btn { white-space: nowrap; }
 .site-nav-actions { gap: 12px; }
 
 /* ---------------- Hero */
@@ -47,17 +48,14 @@ html.hero-live-on .hero-still { opacity: 0; }
    fades so the letters turn into windows onto the climb, and the screen flies into the stem of the
    "b" until the letter fills it (the dark never fades: it is pushed out past the edges). Then the
    hero's words, the numbers and the nav come in. Each step is an animation tied to the scroll.
-   All but the zoom move only transform or opacity, so the browser's compositor runs them beside
-   the scrolling. The zoom is redrawn at its true size every frame (see .intro-zoom), which needs
-   the page's main thread: home.ts builds the 3D world (which holds the main thread for a few
-   seconds) only once the way in is passed. --a and --b: where in the run a step starts and ends (0 to 1). Browsers without
+   Everything moves only transform or opacity, so the browser's compositor runs it beside the
+   scrolling: it never waits for the page's main thread, which building the 3D world holds for a
+   few seconds (home.ts, loadWorld). --a and --b: where in the run a step starts and ends (0 to 1). Browsers without
    scroll timelines get the same animations paused and moved by home.ts through --intro-p.
    The page has to scroll on the viewport, not on body, or neither sticky nor scroll timelines work. */
 html.site { --intro-run: 260vh; }
 /* Registered so home.ts can read the logo's width in pixels and work out how deep the zoom goes. */
 @property --logo-w { syntax: '<length>'; inherits: true; initial-value: 0px; }
-/* How many times the logo's size the zoom is at: animated (@keyframes intro-zoom), so registered as a number. */
-@property --zoom { syntax: '<number>'; inherits: true; initial-value: 1; }
 html.site body { overflow: visible; }
 .site-page { overflow-x: clip; }
 .intro { position: relative; }
@@ -67,27 +65,28 @@ html.site body { overflow: visible; }
 @media (prefers-reduced-motion: no-preference) {
   .intro::after { content: ''; display: block; height: var(--intro-run); }
   /* Its own layer (contain), so the zoom's redraw each frame touches nothing else. */
-  .intro-veil { display: block; position: absolute; left: 0; top: 0; z-index: 6; width: 100%; height: 100vh; height: 100svh; overflow: hidden; contain: strict; will-change: transform; --logo-w: clamp(250px, 60vw, 980px); --hand: 0.393;
-    --z1: 1.09; --z2: 1.31; --z3: 1.71; --z4: 2.4; --z5: 3.6; --z6: 4.51; --z7: 5.73; --z8: 7.39; --z9: 9.66; --z10: 12.81; --z11: 17.22; --z12: 23.45; --z13: 32.36; --z14: 45.22; --z15: 64; }
+  .intro-veil { display: block; position: absolute; left: 0; top: 0; z-index: 6; width: 100%; height: 100vh; height: 100svh; overflow: hidden; contain: strict; will-change: transform; --logo-w: clamp(250px, 60vw, 980px);
+    --z1: 1.09; --z2: 1.31; --z3: 1.71; --z4: 2.4; --z5: 3.6; --z6: 4.51; --z7: 5.73; --z8: 7.39; --z9: 9.66; --z10: 12.81; --z11: 17.22; --z12: 23.45; --z13: 32.36; --z14: 45.22; --z15: 64;
+    --s1: 2.297; --s2: 5.278; --s3: 12.126; --s4: 27.858; }
   @media (max-width: 560px) { .intro-veil { --logo-w: 80vw; } }
-  /* The logo's box, --zoom times its size, grown around the middle of the b's stem (x 99.83 of 210,
-     y 11.6 of 30; the stem is solid from x 96.95 to 102.7 and y 3.2 to about 19.5), which stays where
-     it is on the screen. The zoom ends when the stem covers the whole screen. How deep that is
-     depends on the screen: home.ts (bindIntro) works it out and sets the steps --z1 to --z15 on the
-     veil; the values there are for a laptop.
-     Two layers, handed over at 6 times (--hand, where in the run that is: home.ts sets it):
-     .intro-near zooms from 1 to 6 times with a transform, on the compositor, so it moves at once
-     even while the 3D world is being built (that holds the main thread for about 2 s). A zooming
-     layer is drawn once and then stretched, so its edges soften a little by 6 times.
-     .intro-zoom takes over from 6 times on: a box that grows, redrawn from the letters' outlines
-     at its true size every frame, sharp at any depth (stretched to 40 times, edges blurred over
-     40 pixels). It needs the main thread; the world is built behind the logo, before most
-     visitors get that far (home.ts, startSite). */
-  .intro-near { position: absolute; inset: 0; transform-origin: calc(50% - var(--logo-w) * 0.02462) calc(50% - var(--logo-w) * 0.01619); }
-  .intro-box { position: absolute; width: var(--logo-w); height: calc(var(--logo-w) / 7); left: calc(50% - var(--logo-w) / 2); top: calc(50% - var(--logo-w) / 14); }
-  .intro-zoom { position: absolute; width: calc(var(--logo-w) * var(--zoom)); height: calc(var(--logo-w) / 7 * var(--zoom));
-    left: calc(50% - var(--logo-w) * 0.02462 - var(--logo-w) * 0.47538 * var(--zoom));
-    top: calc(50% - var(--logo-w) * 0.01619 - var(--logo-w) * 0.05524 * var(--zoom)); }
+  /* The logo grows around the middle of the b's stem (x 99.83 of 210, y 11.6 of 30; the stem is
+     solid from x 96.95 to 102.7 and y 3.2 to about 19.5), which stays where it is on the screen.
+     The zoom ends when the stem covers the whole screen. How deep that is depends on the screen:
+     home.ts (setZoomDepth) works it out and sets the steps --z1 to --z15 and the stages' sizes --s1
+     to --s4 on the veil; the values there are for a laptop.
+     A layer moved by the compositor is drawn once and then stretched, so one layer would blur at 64
+     times. So the zoom is five stages (.intro-stage), each a layer the size of the screen with the
+     logo drawn --base times its size, stretched at most about 2.5 times before the next, sharper
+     one takes over. All five follow the same zoom, so the handover can't be seen, and the next is
+     on just before the last goes off (never a frame with neither: the page would show through). */
+  .intro-stage { position: absolute; inset: 0; overflow: hidden; contain: strict; transform-origin: calc(50% - var(--logo-w) * 0.02462) calc(50% - var(--logo-w) * 0.01619); --base: 1; }
+  .intro-stage:nth-child(2) { --base: var(--s1); }
+  .intro-stage:nth-child(3) { --base: var(--s2); }
+  .intro-stage:nth-child(4) { --base: var(--s3); }
+  .intro-stage:nth-child(5) { --base: var(--s4); }
+  .intro-box { position: absolute; width: calc(var(--logo-w) * var(--base)); height: calc(var(--logo-w) / 7 * var(--base));
+    left: calc(50% - var(--logo-w) * 0.02462 - var(--logo-w) * 0.47538 * var(--base));
+    top: calc(50% - var(--logo-w) * 0.01619 - var(--logo-w) * 0.05524 * var(--base)); }
   /* The dark with the letters cut out (homePage.ts: a rectangle far bigger than any screen, then the
      letters, with holes inside letters filled again by even-odd), and the logo in its colours over
      the cut: both drawn from the same file in the same box, so the windows and the colours line up. */
@@ -107,14 +106,16 @@ html.site body { overflow: visible; }
   html.intro-done .intro-veil { visibility: hidden; }
   html.site:not(.site-plain):not(.intro-done) .site-nav, html.site:not(.site-plain):not(.intro-done) .site-nav > * { pointer-events: none; }
 
-  .intro-near, .intro-zoom, .intro-mark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
+  .intro-stage, .intro-mark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
     animation-duration: 1s; animation-timing-function: linear; animation-fill-mode: both; animation-play-state: paused;
     animation-delay: calc(-1s * clamp(0, (var(--intro-p, 0) - var(--a)) / (var(--b) - var(--a)), 1));
   }
-  /* Here (no scroll timelines: all of it runs on the main thread anyway) the handover is by opacity. */
-  .intro-near { --a: 0; --b: 0.646; animation-name: intro-near; opacity: clamp(0, (var(--hand) - var(--intro-p, 0)) * 100000, 1); }
-  .intro-zoom { --a: 0; --b: 0.646; animation-name: intro-zoom; opacity: clamp(0, (var(--intro-p, 0) - var(--hand)) * 100000 + 1, 1); }
-  /* Once faded the logo's colours stop being drawn: they would be redrawn ever bigger for nothing.
+  .intro-stage { --a: 0; --b: 0.646; animation-name: intro-zoom, intro-stage-1; }
+  .intro-stage:nth-child(2) { animation-name: intro-zoom, intro-stage-2; }
+  .intro-stage:nth-child(3) { animation-name: intro-zoom, intro-stage-3; }
+  .intro-stage:nth-child(4) { animation-name: intro-zoom, intro-stage-4; }
+  .intro-stage:nth-child(5) { animation-name: intro-zoom, intro-stage-5; }
+  /* Once faded the logo's colours stop being drawn: they would be stretched ever bigger for nothing.
      The dark never fades: the zoom pushes it past the screen's edges, and .intro-done hides it. */
   .intro-mark { --a: 0.012; --b: 0.162; animation-name: intro-out; }
   .intro-cue { --a: 0; --b: 0.048; animation-name: intro-cue-out; }
@@ -129,35 +130,30 @@ html.site body { overflow: visible; }
   .numbers .ng:nth-child(3) { --a: 0.8; --b: 0.99; }
   html.site:not(.site-plain) .site-nav { --a: 0.8; --b: 0.97; animation-name: intro-nav; animation-timing-function: cubic-bezier(.2,.7,.2,1); }
   @supports (animation-timeline: scroll()) {
-    .intro-near, .intro-zoom, .intro-mark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
+    .intro-stage, .intro-mark, .intro-cue, .hero::before, .hero-copy > *, .hero-live, .hero .scroll-cue, .numbers .ng, html.site:not(.site-plain) .site-nav {
       animation-play-state: running; animation-delay: 0s; animation-duration: auto;
       animation-timeline: scroll(root block);
       animation-range: calc(var(--intro-run) * var(--a)) calc(var(--intro-run) * var(--b));
     }
-    /* The handover, both sides on the main thread so they change in the same frame (never a frame
-       with neither: the page would show through). */
-    .intro-near { opacity: 1; animation-name: intro-near, intro-hide;
-      animation-range: 0 calc(var(--intro-run) * 0.646), calc(var(--intro-run) * var(--hand)) calc(var(--intro-run) * (var(--hand) + 0.001)); }
-    .intro-zoom { opacity: 1; animation-name: intro-zoom, intro-show;
-      animation-range: 0 calc(var(--intro-run) * 0.646), calc(var(--intro-run) * (var(--hand) - 0.001)) calc(var(--intro-run) * var(--hand)); }
   }
 }
-/* Growing faster and faster, as if you ride up to it: step n is the full depth to the power (its place)^1.7. */
+/* Growing faster and faster, as if you ride up to it: step n is the full depth to the power (its place)^1.7.
+   The same zoom for every stage, less what its logo is drawn bigger. The cap is past where a stage
+   is off (it only keeps the browser from drawing the first ones 64 times their size). */
 @keyframes intro-zoom {
-  0% { --zoom: 1; } 10% { --zoom: var(--z1); } 20% { --zoom: var(--z2); } 30% { --zoom: var(--z3); } 40% { --zoom: var(--z4); }
-  50% { --zoom: var(--z5); } 55% { --zoom: var(--z6); } 60% { --zoom: var(--z7); } 65% { --zoom: var(--z8); } 70% { --zoom: var(--z9); }
-  75% { --zoom: var(--z10); } 80% { --zoom: var(--z11); } 85% { --zoom: var(--z12); } 90% { --zoom: var(--z13); } 95% { --zoom: var(--z14); } 100% { --zoom: var(--z15); }
+  0% { transform: scale(min(calc(1 / var(--base)), 4)); } 10% { transform: scale(min(calc(var(--z1) / var(--base)), 4)); } 20% { transform: scale(min(calc(var(--z2) / var(--base)), 4)); } 30% { transform: scale(min(calc(var(--z3) / var(--base)), 4)); } 40% { transform: scale(min(calc(var(--z4) / var(--base)), 4)); }
+  50% { transform: scale(min(calc(var(--z5) / var(--base)), 4)); } 55% { transform: scale(min(calc(var(--z6) / var(--base)), 4)); } 60% { transform: scale(min(calc(var(--z7) / var(--base)), 4)); } 65% { transform: scale(min(calc(var(--z8) / var(--base)), 4)); } 70% { transform: scale(min(calc(var(--z9) / var(--base)), 4)); }
+  75% { transform: scale(min(calc(var(--z10) / var(--base)), 4)); } 80% { transform: scale(min(calc(var(--z11) / var(--base)), 4)); } 85% { transform: scale(min(calc(var(--z12) / var(--base)), 4)); } 90% { transform: scale(min(calc(var(--z13) / var(--base)), 4)); } 95% { transform: scale(min(calc(var(--z14) / var(--base)), 4)); }
+  100% { transform: scale(min(calc(var(--z15) / var(--base)), 4)); }
 }
+/* When each stage shows. Stage n+1 is drawn at the full depth to the power n/5, which the zoom
+   reaches at (n/5)^(1/1.7) of its way, on any screen: 38.8, 58.33, 74.04 and 87.7 %. */
+@keyframes intro-stage-1 { 0%, 38.8% { opacity: 1; } 38.85%, 100% { opacity: 0; } }
+@keyframes intro-stage-2 { 0%, 38.65% { opacity: 0; } 38.7%, 58.33% { opacity: 1; } 58.38%, 100% { opacity: 0; } }
+@keyframes intro-stage-3 { 0%, 58.18% { opacity: 0; } 58.23%, 74.04% { opacity: 1; } 74.09%, 100% { opacity: 0; } }
+@keyframes intro-stage-4 { 0%, 73.89% { opacity: 0; } 73.94%, 87.7% { opacity: 1; } 87.75%, 100% { opacity: 0; } }
+@keyframes intro-stage-5 { 0%, 87.55% { opacity: 0; } 87.6%, 100% { opacity: 1; } }
 @keyframes intro-out { to { opacity: 0; } }
-@keyframes intro-hide { to { visibility: hidden; } }
-@keyframes intro-show { from { visibility: hidden; } }
-/* The same zoom as a transform, up to the handover at 6 times. */
-@keyframes intro-near {
-  0% { transform: scale(1); } 10% { transform: scale(min(var(--z1), 6)); } 20% { transform: scale(min(var(--z2), 6)); } 30% { transform: scale(min(var(--z3), 6)); }
-  40% { transform: scale(min(var(--z4), 6)); } 50% { transform: scale(min(var(--z5), 6)); } 55% { transform: scale(min(var(--z6), 6)); } 60% { transform: scale(min(var(--z7), 6)); }
-  65% { transform: scale(min(var(--z8), 6)); } 70% { transform: scale(min(var(--z9), 6)); } 75% { transform: scale(min(var(--z10), 6)); } 80% { transform: scale(min(var(--z11), 6)); }
-  85% { transform: scale(min(var(--z12), 6)); } 90% { transform: scale(min(var(--z13), 6)); } 95% { transform: scale(min(var(--z14), 6)); } 100% { transform: scale(min(var(--z15), 6)); }
-}
 @keyframes intro-fade { from { opacity: 0; } }
 @keyframes intro-rise { from { opacity: 0; transform: translateY(56px); } }
 @keyframes intro-nav { from { opacity: 0; transform: translateY(-100%); } }
@@ -349,6 +345,9 @@ h2.reveal { --i: 1; }
 .price-plans { display: grid; grid-template-columns: 1fr 1.35fr; gap: 16px; margin-bottom: 16px; }
 .price-plan { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 26px 28px 28px; background: #101820; border-top: 3px solid rgba(255,255,255,0.2); }
 .price-plan.premium { border-top-color: var(--accent); background: linear-gradient(180deg, rgba(255,127,42,0.1), #101820 60%); }
+/* On the homepage the section behind the plans is the lighter of the two. */
+.site-section-alt .price-plan { background: #0c1218; }
+.site-section-alt .price-plan.premium { background: linear-gradient(180deg, rgba(255,127,42,0.1), #0c1218 60%); }
 .price-plan .mode-kicker { margin: 0; }
 .plan-price, .plan-what { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; align-self: stretch; }
 .price-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; width: 100%; }
@@ -470,7 +469,12 @@ html.site-plain #scene { display: none; }
 .legal-lead { font-size: 19px; line-height: 1.5; }
 .legal-body h2 { margin: 34px 0 10px; font-size: 24px; letter-spacing: 0.03em; }
 .legal-body p, .legal-body li { line-height: 1.6; color: rgba(243,245,247,0.86); }
+.legal-body h2 { scroll-margin-top: 90px; }
 .legal-body ul { padding-left: 20px; }
+.legal-toc { margin: 26px 0 8px; padding: 18px 0; border-top: 1px solid rgba(255,255,255,0.1); border-bottom: 1px solid rgba(255,255,255,0.1); }
+.legal-toc ol { margin: 0; padding-left: 26px; columns: 2; column-gap: 40px; font-variant-numeric: tabular-nums; }
+.legal-form { margin: 12px 0 16px; padding: 4px 18px; border-left: 3px solid rgba(255,255,255,0.2); }
+@media (max-width: 640px) { .legal-toc ol { columns: 1; } .legal-table { font-size: 14px; } .legal-table th, .legal-table td { padding: 8px 6px; overflow-wrap: anywhere; } .legal-table td:first-child { min-width: 104px; } }
 .legal-body a { color: var(--accent); }
 .legal-table { width: 100%; border-collapse: collapse; margin: 10px 0 16px; font-size: 15px; }
 .legal-table th, .legal-table td { padding: 10px 10px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: left; vertical-align: top; line-height: 1.45; }
@@ -483,9 +487,11 @@ html.site-plain #scene { display: none; }
   /* The name over the figures: beside them it would be squeezed. */
   .rp-head { grid-template-columns: minmax(0, 1fr); }
 }
-@media (max-width: 1100px) {
-  .site-links { gap: 18px; }
-  .site-links a { font-size: 12px; }
+@media (max-width: 1180px) {
+  .site-nav { gap: 18px; padding: 10px 20px; }
+  .site-nav .brand .brand-logo { height: 26px; }
+  .site-links { gap: 14px; }
+  .site-links a { font-size: 11.5px; letter-spacing: 0.04em; }
 }
 @media (max-width: 980px) {
   .site-links { display: none; }
@@ -769,3 +775,90 @@ html.site-plain #scene { display: none; }
   .tr-pick select { max-width: 100%; }
 }
 .tr-ftp-tag { position: absolute; right: 0; transform: translateY(-120%); color: rgba(255,255,255,0.6); font-family: var(--display); font-weight: 700; font-size: 11px; letter-spacing: 0.14em; pointer-events: none; }
+
+/* ---------------- Analytics: the homepage section (homePage.ts, analytics) and /analytics (analyticsPage.ts).
+   The charts and the six tabs are the game's own, styled in src/styles.css (an-*, plot, rl-*, ac-*, cal-*). */
+.an-band { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 56px; align-items: center; }
+.an-figure { margin: 0; padding: 24px 26px 18px; background: #0c1218; border-top: 3px solid var(--accent); }
+.an-figure figcaption { margin-bottom: 18px; }
+.an-figure .mode-kicker { margin: 0; }
+.an-figure .plot { --plot-h: clamp(210px, 17vw, 330px); }
+.an-now { display: flex; flex-wrap: wrap; gap: 14px 44px; margin: 14px 0 0; }
+.an-now dt { color: var(--label); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+.an-now dd { margin: 6px 0 0; font-family: var(--display); font-weight: 800; font-size: clamp(34px, 3vw, 46px); line-height: 1; }
+.an-now dd small { margin-left: 10px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.an-points { margin: 0; padding: 0; list-style: none; }
+.an-points li { padding: 22px 0; border-top: 1px solid rgba(255,255,255,0.12); }
+.an-points li:last-child { border-bottom: 1px solid rgba(255,255,255,0.12); }
+.an-points b, .an-notes b { font-family: var(--display); font-weight: 800; font-size: 19px; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1.1; }
+.an-points p, .an-notes p { margin: 8px 0 0; max-width: 46ch; color: rgba(243,245,247,0.78); line-height: 1.45; }
+.an-more { margin: 40px 0 0; }
+
+/* The real screens. The page's nav is fixed on top, so the tabs stop under it. */
+.an-intro .lede { max-width: 58ch; }
+.an-look { padding-top: 72px; }
+.an-demo { max-width: 1400px; padding: 0 28px 30px; background: #0f1720; border-top: 3px solid var(--accent); scroll-margin-top: 60px; }
+.an-demo-head { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: baseline; margin: 0; padding: 16px 0 6px; color: var(--muted); font-size: 14px; }
+.an-demo-head b { color: var(--text); font-family: var(--display); font-weight: 800; font-size: 16px; letter-spacing: 0.04em; text-transform: uppercase; }
+.an-demo .an-tabs { top: 54px; background: #0f1720; }
+.an-demo h3, .an-demo h4 { max-width: none; }
+/* Saving, deleting and backups need an account, and the example rider has no Career: not in the example. */
+.an-demo .rl-actions, .an-demo .backup-card, .an-demo [data-kind='career'] { display: none; }
+
+.an-tabs-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 0; margin: 0; padding: 0; list-style: none; }
+.an-tabs-list li { display: flex; flex-direction: column; align-items: flex-start; padding: 0 32px; border-left: 1px solid rgba(255,255,255,0.12); }
+.an-tabs-list li:nth-child(3n + 1) { padding-left: 0; border-left: 0; }
+.an-tabs-list .mode-kicker { display: flex; gap: 14px; margin: 0 0 10px; }
+.an-tabs-list .mode-kicker span { color: var(--label); }
+.an-tabs-list .mode-kicker .free { color: var(--ok); }
+.an-tabs-list h3 { margin: 0 0 10px; font-family: var(--display); font-weight: 800; font-size: 23px; line-height: 1.05; text-transform: uppercase; }
+.an-tabs-list li > p:not(.mode-kicker) { margin: 0 0 16px; max-width: 44ch; color: rgba(243,245,247,0.8); line-height: 1.45; }
+.an-tabs-list .text-link { margin-top: auto; }
+
+/* The planner: sliders on the left, what they lead to on the right. */
+.an-plan { display: grid; grid-template-columns: minmax(280px, 0.7fr) minmax(0, 1.7fr); gap: 2px; }
+.an-plan-set, .an-plan-out { padding: 28px 30px 30px; background: #101820; }
+.an-slider { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px; margin-bottom: 26px; }
+.an-slider span { font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; }
+.an-slider output { font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1; }
+.an-slider input { grid-column: 1 / -1; appearance: none; -webkit-appearance: none; width: 100%; height: 6px; margin: 8px 0; background: linear-gradient(to right, var(--accent) var(--fill, 50%), rgba(255,255,255,0.16) var(--fill, 50%)); cursor: pointer; }
+.an-slider input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border: 0; background: #fff; }
+.an-slider input::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 0; background: #fff; }
+.an-last { display: grid; gap: 2px; }
+.an-last button { display: flex; flex-direction: column; gap: 3px; padding: 13px 14px; border: 0; border-left: 3px solid transparent; background: rgba(255,255,255,0.04); color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.an-last button:hover { background: rgba(255,255,255,0.08); }
+.an-last button[aria-checked='true'] { background: #0c1218; border-left-color: var(--accent); }
+.an-last b { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; }
+.an-last span { color: var(--muted); font-size: 14px; }
+.an-plan-out .an-now { margin: 0; }
+.an-advice { min-height: 3em; margin: 14px 0 18px; max-width: 62ch; color: rgba(243,245,247,0.8); line-height: 1.45; }
+.an-sub-label { margin: 16px 0 8px; color: var(--muted); font-size: 13px; }
+
+.an-maths { margin: 0; }
+.an-maths > div { display: grid; grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.6fr); gap: 8px 40px; padding: 18px 0; border-top: 1px solid rgba(255,255,255,0.12); }
+.an-maths dt { font-family: var(--display); font-weight: 800; font-size: 19px; letter-spacing: 0.02em; text-transform: uppercase; line-height: 1.1; }
+.an-maths dt span { display: block; margin-top: 6px; color: var(--muted); font-family: var(--font); font-weight: 400; font-size: 14.5px; letter-spacing: 0; text-transform: none; line-height: 1.35; }
+.an-maths dd { margin: 0; max-width: 68ch; color: rgba(243,245,247,0.86); font-size: 16px; line-height: 1.5; }
+.an-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin: 56px 0 0; padding: 0; list-style: none; }
+
+@media (max-width: 1100px) {
+  .an-band { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .an-plan { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .an-tabs-list { grid-template-columns: 1fr 1fr; }
+  .an-tabs-list li, .an-tabs-list li:nth-child(3n + 1) { padding: 0 20px 0 0; border-left: 0; }
+  .an-notes { grid-template-columns: 1fr; gap: 28px; }
+}
+@media (max-width: 560px) {
+  .an-tabs-list { grid-template-columns: 1fr; gap: 0; }
+  .an-tabs-list li, .an-tabs-list li:nth-child(3n + 1) { padding: 22px 0; border-top: 1px solid rgba(255,255,255,0.12); }
+  .an-figure { padding: 20px 16px 14px; }
+  .an-now { gap: 14px 26px; }
+  .an-now dd small { display: block; margin: 6px 0 0; }
+  /* The screens take the whole width, as in the game on a phone. */
+  .an-demo { margin: 0 -20px; padding: 0 14px 22px; }
+  .an-demo .an-tabs { top: 48px; margin: 0 -14px 12px; }
+  .an-plan-set, .an-plan-out { padding: 22px 16px; }
+  .an-maths > div { grid-template-columns: minmax(0, 1fr); }
+}

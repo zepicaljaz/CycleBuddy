@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { REAL_CLIMBS } from '../routes/real/data';
 import { realLoopIds, realLoopRoute, realRouteIds } from '../routes/real/loops';
 import { getRoute } from '../routes/route';
-import { climbKindOf, ensureHillClimbRoads, HILL_CLIMB_MIN, hillClimbs, hillRoadsReady, type HillClimb } from './hillClimbs';
+import { climbKindOf, climbsOf, ensureHillClimbRoads, HILL_CLIMB_MIN, hillClimbs, hillRoadsReady, type HillClimb } from './hillClimbs';
 
 describe('hill climb races', () => {
   let list: HillClimb[] = [];
@@ -45,5 +45,22 @@ describe('hill climb races', () => {
 
   it('has one race per real climb: the same road ridden the other way is the same climb', () => {
     for (const c of REAL_CLIMBS) expect(list.filter((item) => item.route.def.id === c.id), c.id).toHaveLength(c.lengthKm * 1000 >= HILL_CLIMB_MIN ? 1 : 0);
+  });
+
+  it('keeps the reversed climbs in lists of their own, and offers none for a real climb with one side', () => {
+    const lists = (['ours', 'real'] as const).map((kind) => ({ own: climbsOf(list, kind, false), back: climbsOf(list, kind, true) }));
+    for (const { own, back } of lists) {
+      expect(own.length).toBeGreaterThan(back.length);
+      expect(back.length).toBeGreaterThan(0);
+      for (const { climb } of own) expect(climb.name, climb.id).not.toContain('Reverse side');
+      // (A climb set for the other way round alone, `RouteDef.reverseSides`, has a name of its own: Carros to Coursegoules.)
+      for (const { route, climb } of back) {
+        if (!route.def.reverseSides?.some((r) => r.id === climb.id)) expect(climb.name, climb.id).toContain('Reverse side');
+      }
+    }
+    // Every race is in exactly one of the four.
+    expect(lists.reduce((sum, l) => sum + l.own.length + l.back.length, 0)).toBe(list.length);
+    const famous = new Set(REAL_CLIMBS.map((c) => c.id));
+    expect(lists[1].back.some((item) => famous.has(item.route.def.id))).toBe(false);
   });
 });

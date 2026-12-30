@@ -1,3 +1,4 @@
+import type { LookName } from '../world/houseLooks';
 import type { WallStone } from './stone';
 /** One bend of a hand-traced road. Heading 0 follows the valley line. */
 export interface TraceStep {
@@ -36,6 +37,17 @@ export interface ClimbDef {
   startFrac?: number;
   /** How far through `toSection` the timed climb ends, 0..1, where the finish line stands before the road's top. */
   endFrac?: number;
+  /** Start and finish in metres of the lap, in place of the sections' ends: a second climb on one section, one before the first mapped climb. */
+  at?: [number, number];
+}
+
+/** A climb ridden only against the lap that is no single climb's far side: its foot and top in metres of the lap (`from` is the larger). */
+export interface ReverseClimbDef {
+  id: string;
+  name: string;
+  inspiredBy: string;
+  from: number;
+  to: number;
 }
 
 export type Difficulty = 'flat' | 'hilly' | 'medium' | 'mountain' | 'epic';
@@ -69,10 +81,11 @@ export interface CragSpec {
    * Faces where the survey and the map say rock stands (scripts/real-track/crags.mjs, routes/real/crags.json):
    * from `from` metres along the route, on `side` (-1 left of travel, 1 right), a height every `step` metres.
    */
-  faces?: { from: number; side: number; h: number[] }[];
+  /** `town`: also inside a town, whose pavement stops for it (Coursegoules). */
+  faces?: { from: number; side: number; h: number[]; town?: boolean }[];
   step?: number;
-  /** Set places with rock, on both sides unless `side` says one: metres along the route, face height, gap from the asphalt, overhang. `strata`: level beds of stone, some standing out over others (sandstone). `ends`: metres over which each end rises out of the bank. */
-  gates?: { from: number; to: number; side?: -1 | 1; height: number; gap: number; overhang?: number; taper?: boolean; strata?: boolean; ends?: number; note?: string }[];
+  /** Set places with rock, on both sides unless `side` says one: metres along the route, face height, gap from the asphalt, overhang. `strata`: level beds of stone, some standing out over others (sandstone). `broken`: a rubbly cut leaning back in blocks and ledges, not a smooth wall (Vršič). `ends`: metres over which each end rises out of the bank. `heightTo`: the height at `to`, where the face gets lower (or higher) along the road. `thin`: also where the next leg of the road runs a few metres behind it. */
+  gates?: { from: number; to: number; side?: -1 | 1; height: number; heightTo?: number; gap: number; overhang?: number; taper?: boolean; strata?: boolean; broken?: boolean; thin?: boolean; ends?: number; note?: string }[];
 }
 
 /** The upper end of a road closed to cars: asphalt `half` metres wide each side of the middle, dashed centre line, no edge lines. */
@@ -105,13 +118,18 @@ export interface SurveySpan extends RoadSpan {
 export interface RoadFixes {
   /** No stone retaining wall: the bank is left a slope. */
   noWalls?: RoadSpan[];
-  /** This barrier and no other: a wooden rail, a steel or aluminium guardrail, a stone parapet, the low stone blocks, or none at all. It stands in a village too. */
-  rails?: (RoadSpan & { kind: 'wood' | 'metal' | 'stone' | 'blocks' | 'none' })[];
+  /** This barrier and no other: a wooden rail, a steel or aluminium guardrail, a stone parapet, a low concrete wall, the low stone blocks, or none at all. It stands in a village too. */
+  /** `height` (with `stone`): a dry-stone garden wall that high at the road's edge, where a village lane has no pavement. */
+  rails?: (RoadSpan & { kind: 'wood' | 'metal' | 'stone' | 'concrete' | 'blocks' | 'none'; height?: number })[];
   /** No house, farm or mill there; every other building on the road stays as it was. */
   noBuildings?: RoadSpan[];
+  /** No wooden pasture fence set back from the verge (metres of the lap: the way back down plants its own). */
+  noFences?: RoadSpan[];
   /** Houses of a real town stand alone there, at least `front` metres from the road (past a river, behind a wall): no plot, drive or hedge down to it. Every other building stays as it was. */
   setBack?: (RoadSpan & { front: number })[];
-  /** A real town starts only at this metre: its name, how far up. Its houses before that go with `noBuildings`. */
+  /** A real town's houses are these and no others, each alone at its mapped place: [metres along the route, metres to the right (left is negative)]. */
+  homes?: Record<string, [number, number][]>;
+  /** A real town starts at this metre instead: its name, how far up. Later: its houses before that go with `noBuildings`; earlier: its street runs on down to there. */
   townFrom?: Record<string, number>;
   /** A public park between the road and the water or slope behind it: lawn, big trees, a walk, a playground, a wooden rail. */
   parks?: RoadSpan[];
@@ -123,8 +141,12 @@ export interface RoadFixes {
   pavedLots?: boolean;
   /** On the route's set barrier runs (`RouteDef.roadside`) the rail stands instead of the climb's stone blocks. */
   railsFirst?: boolean;
+  /** No parked motorhome there. */
+  noMotorhomes?: RoadSpan[];
   /** No parking sign. */
   noSigns?: RoadSpan[];
+  /** Halls over the road that a lift runs into (x, z, how far round, the metre whose height counts, the ropes' height over the road): no station is drawn there. */
+  liftHalls?: { x: number; z: number; reach: number; m: number; floor: number }[];
   /** The ground beside the road laid flat (no mound or bank there) out to `reach` metres, rising or falling `slope` metres per metre. */
   flat?: (RoadSpan & { slope: number; reach: number })[];
   /**
@@ -146,7 +168,7 @@ export interface RoadFixes {
   /** A village's level ground is left out on this side: the hillside falls (or rises) there as the real one does. */
   openSides?: RoadSpan[];
   /** A stone wall at the road's edge, `height` metres, of `stone`. Its ground: a `survey` stretch with `bank`. */
-  walls?: (RoadSpan & { height: number; stone: WallStone })[];
+  walls?: (RoadSpan & { height: number; stone: WallStone; /** The rules' own wall goes on from its far end: neither steps down there. */ runsOn?: boolean })[];
   /** Car parks open onto the road: gravel right up to the asphalt, no car in the way in. */
   joinLots?: boolean;
   /** The bridge over `at` (metres along the route) is a stone wall with one round arch, its stream `clear` metres under the deck. */
@@ -200,6 +222,12 @@ export interface SceneryDef {
    * and no made bank stands higher than the real hillside: no mounds beside the road (Sella Ronda).
    */
   legGround?: boolean;
+  /** No car parks made up in the towns, so no parked cars on the grass (Els Àngels). */
+  noCars?: boolean;
+  /** How the road is painted: `us` a double yellow centre line, `fr` broken edge lines (French departmental roads). */
+  roadPaint?: 'us' | 'fr';
+  /** Where a mapped parcel's verge is a steep bank, the field starts behind it (fields.ts `levelBand`) instead of not being there. */
+  fieldBands?: boolean;
   /** Ski lift stations on a slope dig a level cutting out of it, so no cabin or chair runs through the ground (`SkiLifts`). */
   liftCuttings?: boolean;
   /** A guardrail above the drops where the rules would lay stone blocks: steel, and timber from `woodFrom` metres on (Monte Grappa). */
@@ -238,9 +266,10 @@ export interface SceneryDef {
   /**
    * How the houses of a route's real towns look, where the building style's default is wrong:
    * `slate` grey slate roofs and stone or pale render (the Pyrenees), `low` names of towns with low
-   * houses only (villages of a few hundred people), `noLights` no traffic lights or apartment blocks.
+   * houses only (villages of a few hundred people), `noLights` no traffic lights or apartment blocks,
+   * `look` the region's own house types and colours (world/houseLooks.ts), `looks` those of single towns.
    */
-  houses?: { slate?: boolean; low?: string[]; noLights?: boolean };
+  houses?: { slate?: boolean; low?: string[]; noLights?: boolean; look?: LookName; looks?: Record<string, LookName> };
   /** Stretches (metres along the route) of open country: no lone house, yard or farm beside the road. */
   noHomes?: [number, number][];
   treeline: number;
@@ -407,6 +436,9 @@ export interface River {
   w: number[];
 }
 
+/** What a mapped building is (`TrackPlaces.homes`); `row`: one house of a longer building, the last ones a model of the building itself. */
+export const HOME_KINDS = ['house', 'garage', 'barn', 'church', 'chapel', 'block', 'row', 'santalessandro', 'greychapel'] as const;
+
 /** Lakes, parking and land cover taken from OpenStreetMap and stored in the road's frame. */
 export interface TrackPlaces {
   lakes: MapPolygon[];
@@ -423,10 +455,18 @@ export interface TrackPlaces {
   banks?: { x: number[]; z: number[]; y: number[]; side: 1 | -1; height: number }[];
   /** Houses placed by hand: metres along the road and the side (+1 right going up). */
   houses?: { s: number; side: 1 | -1 }[];
+  /**
+   * Every mapped building beside a real route, from scripts/real-track/homes.mjs: [metre of the lap, side (+1 right of
+   * travel), x, z, yaw (its +x looks at the road), depth, width, index in HOME_KINDS, floors or 0]. With it nothing is
+   * made up between the towns or in them (world/mappedHomes.ts).
+   */
+  homes?: number[][];
+  /** Garden walls, hedges and fences on their own mapped lines, metres of the lap they run beside (scripts/real-track/barriers.mjs). */
+  barriers?: { kind: 'hedge' | 'wall' | 'fence'; from: number; to: number; side: number; x: number[]; z: number[] }[];
   /** Stone cabins, barns and village houses at their real outlines: centre, length along `yaw`, width; `ruin`: only the walls stand. */
   huts?: { x: number; z: number; l: number; w: number; yaw: number; ruin?: boolean; house?: boolean }[];
   /** Towns with every house at its outline: height to the eaves and its wings [x, z, length along yaw, width, yaw], the biggest first (chalets.ts). */
-  chalets?: { town: string; houses: { h: number; hotel?: boolean; parts: number[][] }[] }[];
+  chalets?: { town: string; /** The houses' look: Savoyard (left out) or Upper Carniolan, white below and dark timber above under a steep roof. */ style?: 'carniola'; /** How deep the stone goes into a steep hillside, metres. */ foot?: number; houses: { h: number; hotel?: boolean; parts: number[][] }[] }[];
   /** Where a mapped river goes under the village: each mouth's place, the way the water leaves it (`yaw` turns +z out along the open river) and the river's width. */
   culverts?: { x: number; z: number; yaw: number; w: number }[];
   /** The Pasiega cow, a stone statue (Los Machucos' summit), at its mapped place. */
@@ -493,10 +533,14 @@ export interface RoadWork {
   structure?: string;
   /** Bridges: published height of the deck over the valley floor, metres (the terrain grid misses narrow gorges). */
   height?: number;
+  /** Bridges with no published height: how deep the ground under the deck is laid, metres (ours, not a fact). */
+  gully?: number;
   /** Arch bridges: published span of the arch, metres (it springs this far apart, centred on the deck). */
   span?: number;
   /** Toll booth: +1 stands right of travel, -1 left. */
   side?: number;
+  /** Toll: no booth, a lift barrier with a payment post on `side` and the guard for its arm across the road (Vršič). */
+  barrier?: boolean;
   /** Placed by hand (not in OpenStreetMap), or an override of what OpenStreetMap says: why. */
   note?: string;
   /** Tunnels: a short one under a ski piste or a road on a bank of earth, not through a mountain (low cover, no rock face). */
@@ -541,13 +585,13 @@ export interface SideRing {
 
 /**
  * A barrier along a stretch of a real route, from the route's config (routes.mjs `roadside`):
- * metal guardrail, low stone parapet or wooden rail. `side` +1 right of travel, -1 left, 0 both;
+ * metal guardrail, low stone parapet, low concrete wall or wooden rail. `side` +1 right of travel, -1 left, 0 both;
  * `valley` puts it only where the ground falls away on that side.
  */
 export interface RoadsideRun {
   from: number;
   to: number;
-  kind: 'metal' | 'stone' | 'wood';
+  kind: 'metal' | 'stone' | 'wood' | 'concrete';
   side: -1 | 0 | 1;
   valley?: boolean;
   /** Why it is there (the source: street-level imagery, a description). */
@@ -563,6 +607,8 @@ export interface RouteDef {
   startElevation: number;
   sections: SectionDef[];
   climbs: ClimbDef[];
+  /** Climbs set by hand for riders going against the lap, besides the climbs' own far sides. */
+  reverseSides?: ReverseClimbDef[];
   scenery: SceneryDef;
   /**
    * Valley line in travel order, closed by the builder. When set, the road

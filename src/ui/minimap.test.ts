@@ -231,6 +231,28 @@ describe('nearby map drawing', () => {
     clock.mockRestore();
   });
 
+  it('draws the other riders white, also in a race up a climb\'s far side', () => {
+    const dots: string[] = [];
+    const ctx = {
+      lineWidth: 0, lineJoin: '', lineCap: '', strokeStyle: '', fillStyle: '',
+      setTransform() {}, clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
+      save() {}, restore() {}, translate() {}, rotate() {}, fill() {}, closePath() {},
+      arc() {
+        dots.push(String(ctx.fillStyle));
+      },
+    };
+    const canvas = { width: 0, height: 0, clientWidth: 420, clientHeight: 130, getContext: () => ctx };
+    const map = new Minimap(canvas as unknown as HTMLCanvasElement);
+    const me = { s: 1500, direction: -1, lat: 0, isPlayer: true };
+    map.draw({
+      route: straightOutAndBack(),
+      player: me,
+      config: { mode: 'race' },
+      sim: { facingAngle: () => 0, racers: [me, ...[1490, 1510, 1520].map((s) => ({ s, direction: -1, lat: 1, isPlayer: false }))] },
+    } as unknown as RideSession);
+    expect(dots).toEqual(['#ffffff', '#ffffff', '#ffffff']);
+  });
+
   it('keeps the rider on the plate while zooming out to the loop and back', () => {
     let now = 0;
     const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);

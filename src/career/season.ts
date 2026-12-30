@@ -1,3 +1,4 @@
+import { monthOpen } from '../game/premium';
 import type { RoadBody, RoadFeature, RoadPlan, RoadStarter } from '../ai/road';
 import { climbScoresOnStage, FIRST_YEAR, formatDate, punchyStage, raceById, RACES, reverseSideName, risesOnCourse, sharesDay, segmentFinish, segmentKind, stageCourse, type RaceDef, type RaceStage } from './calendar';
 import FIRST_TITLES from '../../data/career/champions-2027.json';
@@ -439,7 +440,7 @@ export class Career {
   setEnter(raceId: string, on: boolean): string {
     const state = this.state;
     const race = raceById(raceId);
-    if (!state || !race || state.done.includes(raceId) || state.active?.raceId === raceId) return '';
+    if (!state || !race || state.done.includes(raceId) || state.active?.raceId === raceId || !this.raceOpen(race)) return '';
     state.seenRaces = state.seenRaces ?? [];
     state.declined = state.declined ?? [];
     if (!state.seenRaces.includes(raceId)) state.seenRaces.push(raceId);
@@ -493,11 +494,34 @@ export class Career {
     return note;
   }
 
+  /** Whether a race can be ridden in the season under way (`game/premium.ts`). */
+  raceOpen(race: RaceDef): boolean {
+    return !this.state || monthOpen(race.month, this.state.year, FIRST_YEAR);
+  }
+
+  /**
+   * The season stands still here: the race that is next needs Premium, and the rider has none.
+   * Null while there is something to ride. A race under way is always ridden to its end.
+   */
+  stopped(): RaceDef | null {
+    const state = this.state;
+    if (!state || state.mustPick || state.seasonOver) return null;
+    if (state.active) {
+      const race = raceById(state.active.raceId);
+      return race && state.active.stageIndex === 0 && !this.raceOpen(race) ? race : null;
+    }
+    const left = RACES.filter((race) => !state.done.includes(race.id));
+    const next = this.nextEntered();
+    if (next) return this.raceOpen(next) ? null : next;
+    return left.length && !left.some((race) => this.raceOpen(race)) ? left[0] : null;
+  }
+
   /** Races you are not riding, up to the next one on your calendar or the end of the year. */
   simulateAhead(): string[] {
     const state = this.state;
     if (!state || state.seasonOver) return [];
-    const notes = this.simulateWhile(() => true);
+    // Without Premium the season waits where the free months end: nothing after them is ridden without you.
+    const notes = this.simulateWhile((race) => this.raceOpen(race));
     this.endSeason();
     this.save();
     return notes;
@@ -507,7 +531,7 @@ export class Career {
   leaveToSquad(raceId: string): void {
     const state = this.state;
     const index = RACES.findIndex((race) => race.id === raceId);
-    if (!state || state.active || index < 0) return;
+    if (!state || state.active || index < 0 || !this.raceOpen(RACES[index])) return;
     this.simulateWhile((race) => RACES.indexOf(race) <= index);
     this.endSeason();
     this.save();
@@ -526,7 +550,7 @@ export class Career {
 
   skipNext(): void {
     const state = this.state;
-    if (!state) return;
+    if (!state || this.stopped()) return;
     const active = state.active;
     if (active && active.stageIndex > 0) return;
     const race = active ? raceById(active.raceId) : this.nextEntered();
@@ -543,6 +567,10 @@ export class Career {
   }
 
   openBrief(): void {
+    if (this.stopped()) {
+      this.tab = 'hub';
+      return;
+    }
     const race = this.nextEntered();
     if (!race || !this.state || this.state.active) {
       this.tab = this.state?.active ? 'brief' : 'calendar';
@@ -779,7 +807,7 @@ export class Career {
   }
 
   /**
-   * Signs with a team, or stays: in August for the rest of this season (the points come along),
+   * Signs with a team, or stays: from 1 August for the rest of this season (the points come along),
    * after the season for the next one, which it starts. Only while a window is open.
    */
   signTeam(teamId: string): boolean {
@@ -789,7 +817,7 @@ export class Career {
     const open = teamById(teamId) && (teamId === state.teamId || teamNeed(teamId) <= teamProgress(state).best);
     if (!window || !open) return false;
     if (window === 'summer') {
-      // The season is in August now: races left out before it are over.
+      // The window opens in August: races left out before it are over.
       this.simulateWhile((race) => race.month < WINDOW.month);
       state.teamId = teamId;
       this.tab = 'team';

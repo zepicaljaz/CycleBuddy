@@ -157,7 +157,8 @@ describe('Passo Fedaia after its first ride', () => {
 
   it('goes on from the same random numbers as before at every house of keptDraws.json', () => {
     const kept = (keptDraws as unknown as Record<string, Record<string, number[]>>)['fedaia-caprile'];
-    for (const key of Object.keys(site.marks)) expect(kept[key], key).toBeDefined();
+    // (The lone yards are marked one by one since Vršič; here they follow from 'country'.)
+    for (const key of Object.keys(site.marks)) if (!key.startsWith('yard')) expect(kept[key], key).toBeDefined();
     // Every town the ride said nothing about ends on the draw it ended on then.
     for (const name of ['Bosco Verde', 'Pian', 'Sottoguda', 'Malga Ciapela', 'country']) expect(site.marks[name][0], name).toBe(kept[name][0]);
   });

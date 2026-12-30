@@ -61,6 +61,7 @@
  {
   "id": "alpe-dhuez-bourg-doisans",
   "name": "Alpe d'Huez",
+  "spurs": false,
   "rockTone": "grey",
   "side": "Le Bourg-d'Oisans",
   "country": "France",
@@ -101,7 +102,158 @@
    "https://www.cols-cyclisme.com/arves-et-grandes-rousses/france/station-de-l-alpe-d-huez-depuis-bourg-d-oisans-c1.htm",
    "https://profils.cols-cyclisme.com/1.svg"
   ],
-  "maxGradeNote": "cols-cyclisme published max (steepest profile segment); first 3 km after the valley are the steepest part"
+  "maxGradeNote": "cols-cyclisme published max (steepest profile segment); first 3 km after the valley are the steepest part",
+  "crags": {
+   "gates": [
+    {"from": 756, "to": 1112, "side": 1, "height": 6.2, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 1516, "to": 1572, "side": -1, "height": 4.2, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 2038, "to": 2202, "side": -1, "height": 6.6, "heightTo": 4.2, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 2196, "to": 2334, "side": 1, "height": 6.6, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 2396, "to": 2504, "side": -1, "height": 6, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 2794, "to": 2856, "side": 1, "height": 5, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 2996, "to": 3164, "side": -1, "height": 6.4, "heightTo": 4.6, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 3876, "to": 3932, "side": 1, "height": 5, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 4236, "to": 4302, "side": -1, "height": 3.6, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 4986, "to": 5052, "side": 1, "height": 6.6, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 5930, "to": 5986, "side": 1, "height": 14, "gap": 1.6, "taper": true, "ends": 10, "note": "very high rock (first ride, Dec 2026; street photos)"},
+    {"from": 6536, "to": 6674, "side": -1, "height": 10, "heightTo": 6, "gap": 1.6, "taper": true, "ends": 10, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 6876, "to": 7000, "side": -1, "height": 6.4, "heightTo": 9.5, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 7000, "to": 7040, "side": -1, "height": 7, "heightTo": 4.4, "gap": 0.9, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)", "thin": true},
+    {"from": 7074, "to": 7286, "side": 1, "height": 12, "heightTo": 3.2, "gap": 1.6, "taper": true, "ends": 10, "note": "huge rock getting lower and lower (first ride, Dec 2026; street photos)"},
+    {"from": 7666, "to": 8124, "side": -1, "height": 6.4, "heightTo": 3.4, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 9306, "to": 9404, "side": 1, "height": 5, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
+    {"from": 10276, "to": 10384, "side": 1, "height": 5, "heightTo": 3.2, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"}
+   ],
+   "openRoad": true,
+   "cutGround": true,
+   "tufts": "green",
+   "clearFoot": [
+    {"from": 2390, "to": 2510, "side": -1, "note": "ground came out in front of the rock"},
+    {"from": 2200, "to": 2240, "side": 1, "note": "the same"},
+    {"from": 6530, "to": 6680, "side": -1, "note": "the same"},
+    {"from": 6876, "to": 7042, "side": -1, "note": "the same"}
+   ]
+  },
+  "fixes": {
+   "walls": [
+    {"from": 1110, "to": 1500, "side": 1, "height": 2.4, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
+    {"from": 1570, "to": 1700, "side": -1, "height": 3.4, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
+    {"from": 1700, "to": 2040, "side": -1, "height": 2.4, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
+    {"from": 3930, "to": 3980, "side": 1, "height": 3.6, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
+    {"from": 3980, "to": 4040, "side": 1, "height": 2.6, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
+    {"from": 4300, "to": 4880, "side": -1, "height": 2.8, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
+    {"from": 5050, "to": 5310, "side": 1, "height": 3.3, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
+    {"from": 5980, "to": 6390, "side": 1, "height": 1.5, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
+    {"from": 6670, "to": 6880, "side": -1, "height": 1.4, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
+    {"from": 7020, "to": 7062, "side": -1, "height": 4.6, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
+    {"from": 7280, "to": 7500, "side": 1, "height": 1.6, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
+    {"from": 7500, "to": 7620, "side": 1, "height": 3, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"}
+   ],
+   "noWalls": [
+    {"from": 750, "to": 1118, "side": 1, "note": "rock there, not a wall"},
+    {"from": 1510, "to": 1578, "side": -1, "note": "rock there, not a wall"},
+    {"from": 2032, "to": 2208, "side": -1, "note": "rock there, not a wall"},
+    {"from": 2190, "to": 2340, "side": 1, "note": "rock there, not a wall"},
+    {"from": 2390, "to": 2510, "side": -1, "note": "rock there, not a wall"},
+    {"from": 2788, "to": 2862, "side": 1, "note": "rock there, not a wall"},
+    {"from": 2990, "to": 3170, "side": -1, "note": "rock there, not a wall"},
+    {"from": 3870, "to": 3938, "side": 1, "note": "rock there, not a wall"},
+    {"from": 4230, "to": 4308, "side": -1, "note": "rock there, not a wall"},
+    {"from": 4980, "to": 5058, "side": 1, "note": "rock there, not a wall"},
+    {"from": 5924, "to": 5992, "side": 1, "note": "rock there, not a wall"},
+    {"from": 6530, "to": 6680, "side": -1, "note": "rock there, not a wall"},
+    {"from": 6870, "to": 7006, "side": -1, "note": "rock there, not a wall"},
+    {"from": 6994, "to": 7046, "side": -1, "note": "rock there, not a wall"},
+    {"from": 7068, "to": 7292, "side": 1, "note": "rock there, not a wall"},
+    {"from": 7660, "to": 8130, "side": -1, "note": "rock there, not a wall"},
+    {"from": 9300, "to": 9410, "side": 1, "note": "rock there, not a wall"},
+    {"from": 10270, "to": 10390, "side": 1, "note": "rock there, not a wall"},
+    {"from": 3425, "to": 3860, "side": 1, "note": "an open drop behind a concrete parapet"},
+    {"from": 11930, "to": 12110, "side": 1, "note": "no wall on the real road, a grass bank"},
+    {"from": 1100, "to": 1486, "side": -1, "note": "an open drop"},
+    {"from": 1976, "to": 2190, "side": 1, "note": "an open drop behind a concrete parapet"}
+   ],
+   "survey": [
+    {"from": 1110, "to": 1500, "side": 1, "bank": 2.4, "pitch": 0.9, "note": "the bank behind the wall"},
+    {"from": 1570, "to": 1700, "side": -1, "bank": 3.4, "pitch": 0.9, "note": "the bank behind the wall"},
+    {"from": 1700, "to": 2040, "side": -1, "bank": 2.4, "pitch": 0.9, "note": "the bank behind the wall"},
+    {"from": 3930, "to": 3980, "side": 1, "bank": 3.6, "pitch": 0.9, "note": "the bank behind the wall"},
+    {"from": 3980, "to": 4040, "side": 1, "bank": 2.6, "pitch": 0.9, "note": "the bank behind the wall"},
+    {"from": 4300, "to": 4880, "side": -1, "bank": 2.8, "pitch": 0.9, "note": "the bank behind the wall"},
+    {"from": 5050, "to": 5310, "side": 1, "bank": 3.3, "pitch": 0.9, "note": "the bank behind the wall"},
+    {"from": 5980, "to": 6390, "side": 1, "bank": 1.5, "pitch": 0.9, "note": "the bank behind the wall"},
+    {"from": 6670, "to": 6880, "side": -1, "bank": 1.4, "pitch": 0.9, "note": "the bank behind the wall"},
+    {"from": 7280, "to": 7500, "side": 1, "bank": 1.6, "pitch": 0.9, "note": "the bank behind the wall"},
+    {"from": 7500, "to": 7620, "side": 1, "bank": 3, "pitch": 0.9, "note": "the bank behind the wall"},
+    {"from": 764, "to": 1104, "side": 1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 1524, "to": 1564, "side": -1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 2046, "to": 2194, "side": -1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 2204, "to": 2326, "side": 1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 2404, "to": 2496, "side": -1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 2802, "to": 2848, "side": 1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 3004, "to": 3156, "side": -1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 3884, "to": 3924, "side": 1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 4244, "to": 4294, "side": -1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 4994, "to": 5044, "side": 1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 5938, "to": 5978, "side": 1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 6544, "to": 6666, "side": -1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 6884, "to": 6992, "side": -1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 7008, "to": 7032, "side": -1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 7082, "to": 7278, "side": 1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 7674, "to": 8116, "side": -1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 9314, "to": 9396, "side": 1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 10284, "to": 10376, "side": 1, "start": 3, "note": "the hillside behind the rock"},
+    {"from": 3440, "to": 3840, "side": 1, "note": "falls from the road's edge into the valley"},
+    {"from": 11920, "to": 12110, "side": 1, "pitch": 0.45, "note": "a smooth grass bank where the wall stood"},
+    {"from": 11530, "to": 11725, "side": 1, "reach": 88, "note": "the hillside under the houses as it is, no bank against their walls (second ride, Dec 2026)"},
+    {"from": 12590, "to": 12880, "side": -1, "reach": 88, "start": 4, "note": "the same, and no hollow under them"},
+    {"from": 13000, "to": 13190, "side": -1, "reach": 88, "start": 4, "note": "the same hillside, from the road above"},
+    {"from": 8700, "to": 9120, "side": -1, "reach": 88, "note": "the hillside under the houses of Huez"}
+   ],
+   "drops": [
+    {"from": 3440, "to": 3836, "side": 1, "depth": 14, "note": "the abyss behind the parapet (first ride, Dec 2026)"},
+    {"from": 1104, "to": 1478, "side": -1, "depth": 14, "note": "an abyss, no rising ground (second ride, Dec 2026)"},
+    {"from": 1984, "to": 2178, "side": 1, "depth": 16, "note": "the same, behind a parapet"}
+   ],
+   "rails": [
+    {"from": 1108, "to": 1502, "side": 1, "kind": "none", "note": "the wall stands there"},
+    {"from": 1568, "to": 1702, "side": -1, "kind": "none", "note": "the wall stands there"},
+    {"from": 1698, "to": 2042, "side": -1, "kind": "none", "note": "the wall stands there"},
+    {"from": 3928, "to": 3982, "side": 1, "kind": "none", "note": "the wall stands there"},
+    {"from": 3978, "to": 4042, "side": 1, "kind": "none", "note": "the wall stands there"},
+    {"from": 4298, "to": 4882, "side": -1, "kind": "none", "note": "the wall stands there"},
+    {"from": 5048, "to": 5312, "side": 1, "kind": "none", "note": "the wall stands there"},
+    {"from": 5978, "to": 6392, "side": 1, "kind": "none", "note": "the wall stands there"},
+    {"from": 6668, "to": 6882, "side": -1, "kind": "none", "note": "the wall stands there"},
+    {"from": 7018, "to": 7064, "side": -1, "kind": "none", "note": "the wall stands there"},
+    {"from": 7278, "to": 7502, "side": 1, "kind": "none", "note": "the wall stands there"},
+    {"from": 7498, "to": 7622, "side": 1, "kind": "none", "note": "the wall stands there"},
+    {"from": 3430, "to": 3840, "side": 1, "kind": "concrete", "note": "plain concrete parapet above the drop (first ride, Dec 2026; street photos)"},
+    {"from": 1978, "to": 2186, "side": 1, "kind": "concrete", "note": "above the drop (second ride, Dec 2026)"},
+    {"from": 7064, "to": 7084, "side": -1, "kind": "none", "note": "flat grass inside the bend"},
+    {"from": 7084, "to": 7300, "side": -1, "kind": "concrete", "note": "one rail without a gap over the road below (second ride, Dec 2026)"}
+   ],
+   "homes": {"Bourg-d'Oisans": [[87, 42], [121, 28], [149, 49], [158, 24], [162, -55], [236, -22], [241, 31], [281, -67], [286, -42], [286, 56], [301, -22], [311, 27], [311, 56], [351, 22], [356, -26], [366, 53], [396, -37], [429, 46], [433, 18], [454, 46], [481, 50], [512, 75], [532, -52], [537, 20], [579, -28], [584, 40], [594, -14], [648, -56]]},
+   "townFrom": {"L'Alpe d'Huez": 12340},
+   "trees": [
+    {"from": 40, "to": 330, "side": 1, "count": 69, "bushes": 34, "near": 8.5, "far": 60, "broadleaf": 0.85, "note": "gardens, orchards and hedges full of trees (first ride, Dec 2026; street photos)"},
+    {"from": 330, "to": 700, "side": 1, "count": 84, "bushes": 39, "near": 8.5, "far": 60, "broadleaf": 0.85, "note": "gardens, orchards and hedges full of trees (first ride, Dec 2026; street photos)"},
+    {"from": 40, "to": 90, "side": -1, "count": 12, "bushes": 10, "near": 9, "far": 50, "broadleaf": 0.85, "note": "gardens, orchards and hedges full of trees (first ride, Dec 2026; street photos)"},
+    {"from": 90, "to": 190, "side": -1, "count": 12, "bushes": 8, "near": 26, "far": 70, "broadleaf": 0.85, "note": "gardens, orchards and hedges full of trees (first ride, Dec 2026; street photos)"},
+    {"from": 190, "to": 600, "side": -1, "count": 99, "bushes": 44, "near": 8.5, "far": 60, "broadleaf": 0.85, "note": "gardens, orchards and hedges full of trees (first ride, Dec 2026; street photos)"},
+    {"from": 640, "to": 760, "side": -1, "count": 21, "bushes": 13, "near": 8.5, "far": 45, "broadleaf": 0.85, "note": "gardens, orchards and hedges full of trees (first ride, Dec 2026; street photos)"}
+   ],
+   "liftHalls": [
+    {"x": 488.4, "z": -960.5, "reach": 14, "m": 10820, "floor": 8.4}
+   ],
+   "flat": [
+    {"from": 12570, "to": 12870, "side": 1, "slope": -0.18, "reach": 70, "note": "the ground as IGN RGE ALTI has it: it falls away (first ride, Dec 2026)"},
+    {"from": 12890, "to": 12990, "side": -1, "slope": 0.05, "reach": 46, "note": "no mound beside the hotel"}
+   ],
+   "noMotorhomes": [
+    {"from": 1600, "to": 1700, "side": 1, "note": "it stood over the drop (second ride, Dec 2026)"}
+   ]
+  }
  },
  {
   "id": "ventoux-bedoin",
@@ -443,6 +595,189 @@
   "trees": {"conifers": ["larch", "larch", "spruce_a"], "broadleaves": ["beech"]},
   "sceneryNote": "Scenery hints, not measured: the upper pass is mostly Anisian dolomite over grey limestones; \"The predominant vegetation is beech forest mixing with larch. There are also creeping pines and rhododendron.\" https://en.wikipedia.org/wiki/Vr%C5%A1i%C4%8D_Pass . Tree models: beech, larch (spruce kept as a third of the conifers), creeping pine = the mugo on scrub cells. Land cover, where a road has it, wins over these.",
   "snowline": 2450,
+  "crags": {
+   "openRoad": true,
+   "tufts": "green",
+   "gates": [
+    {
+     "from": 4600,
+     "to": 4770,
+     "side": 1,
+     "height": 4.4,
+     "gap": 2.2,
+     "taper": true,
+     "broken": true,
+     "ends": 16,
+     "note": "broken pale limestone beside the road, 3 to 6 m, checked on street-level images"
+    }
+   ]
+  },
+  "fixes": {
+   "noBuildings": [
+    {
+     "from": 2800,
+     "to": 3000,
+     "side": 1,
+     "note": "no farm, mill or tractor on the real road"
+    },
+    {
+     "from": 18400,
+     "to": 18700,
+     "side": 1,
+     "note": "the same farm set from the way back down (metres of the lap)"
+    }
+   ],
+   "noFences": [
+    {
+     "from": 1397,
+     "to": 1428.5,
+     "side": 1,
+     "note": "stood open before the river was drawn"
+    },
+    {
+     "from": 19972,
+     "to": 20004,
+     "side": -1,
+     "note": "the same, from the way back down"
+    },
+    {
+     "from": 2852.5,
+     "to": 2864.5,
+     "side": -1,
+     "note": "none where the invented farm was"
+    },
+    {
+     "from": 18535,
+     "to": 18548,
+     "side": 1,
+     "note": "the same, from the way back down"
+    }
+   ],
+   "walls": [
+    {
+     "from": 5450,
+     "to": 5472,
+     "side": -1,
+     "height": 2.6,
+     "stone": "limestone",
+     "note": "pale masonry round hairpin 8, checked on street-level images"
+    },
+    {
+     "from": 5472,
+     "to": 5490,
+     "side": -1,
+     "height": 1.5,
+     "stone": "limestone",
+     "note": "lower toward the Russian Chapel car park"
+    },
+    {
+     "from": 8860,
+     "to": 8990,
+     "side": 1,
+     "height": 2.3,
+     "stone": "limestone",
+     "runsOn": true,
+     "note": "pale masonry under the wood, checked on street-level images; OpenStreetMap way 704414693"
+    }
+   ],
+   "survey": [
+    {
+     "from": 4574,
+     "to": 4600,
+     "side": 1,
+     "pitch": 1.05,
+     "note": "up to the rock"
+    },
+    {
+     "from": 4600,
+     "to": 4770,
+     "side": 1,
+     "start": 4,
+     "note": "behind the rock"
+    },
+    {
+     "from": 4770,
+     "to": 4796,
+     "side": 1,
+     "pitch": 1.05,
+     "note": "past the rock"
+    },
+    {
+     "from": 5448,
+     "to": 5472,
+     "side": -1,
+     "reach": 24,
+     "bank": 2.6,
+     "pitch": 1.05,
+     "note": "the bank behind the wall"
+    },
+    {
+     "from": 5472,
+     "to": 5492,
+     "side": -1,
+     "reach": 24,
+     "bank": 1.5,
+     "pitch": 1.05,
+     "note": "the bank behind the lower wall"
+    },
+    {
+     "from": 8858,
+     "to": 8992,
+     "side": 1,
+     "reach": 24,
+     "bank": 2.3,
+     "pitch": 1.05,
+     "note": "the wooded slope behind the wall"
+    }
+   ],
+   "rails": [
+    {
+     "from": 4596,
+     "to": 4774,
+     "side": 1,
+     "kind": "none",
+     "note": "the rock stands there"
+    },
+    {
+     "from": 5448,
+     "to": 5492,
+     "side": -1,
+     "kind": "none",
+     "note": "the wall stands there"
+    },
+    {
+     "from": 8858,
+     "to": 8992,
+     "side": 1,
+     "kind": "none",
+     "note": "the wall stands there"
+    }
+   ],
+   "trees": [
+    {
+     "from": 8030,
+     "to": 8160,
+     "side": -1,
+     "count": 140,
+     "bushes": 24,
+     "near": 7,
+     "far": 34,
+     "broadleaf": 0,
+     "note": "dense tall spruce and larch up to the car park, checked on street-level images"
+    },
+    {
+     "from": 8030,
+     "to": 8160,
+     "side": 1,
+     "count": 140,
+     "bushes": 24,
+     "near": 7,
+     "far": 34,
+     "broadleaf": 0,
+     "note": "the same"
+    }
+   ]
+  },
   "biome": "limestone",
   "side": "Kranjska Gora",
   "country": "Slovenia",

@@ -1,7 +1,7 @@
 import { PATH_MIN_ARC, roundCorners } from './roundCorners';
 import { clamp, mulberry32 } from '../util/math';
 import { Noise2D } from '../util/noise';
-import type { ClimbDef, CoverGrid, DemGrid, RoadWork, RouteDef, SectionDef, SectionStyle, TrackDef, WidthSpan } from './types';
+import type { ClimbDef, CoverGrid, DemGrid, ReverseClimbDef, RoadWork, RouteDef, SectionDef, SectionStyle, TrackDef, WidthSpan } from './types';
 import { findRetraced, layOntoRoad } from './retrace';
 import { routeDefProblems } from './validate';
 
@@ -980,6 +980,7 @@ export class Route {
       const side = this.buildReverseSide(c);
       if (side) this.reverseClimbs.push(side);
     }
+    for (const c of def.reverseSides ?? []) this.reverseClimbs.push(this.setReverseSide(c));
     if (def.works?.length) this.markWorks(def.works, total);
     if (def.track?.concrete?.length) this.concrete = this.markConcrete(def.track.concrete, total);
   }
@@ -1078,6 +1079,44 @@ export class Route {
     const moved = lat - Math.sign(dir || 1) * Math.max(0, RIDE_FILE - most);
     // Eased with the taper, so nobody steps sideways where the path begins.
     return Math.abs(moved) <= most ? moved : Math.sign(moved) * most;
+  }
+
+  /** How far `place` presses an offset in at a distance along the lap: 1 on a full road. */
+  private squeeze(s: number): number {
+    if (this.trim) return (FULL_HALF_WIDTH - this.trimAt(s)) / FULL_HALF_WIDTH;
+    return this.lane ? this.lane[Math.floor(this.wrap(s) / ROUTE_DS) % this.count] / FULL_HALF_WIDTH : 1;
+  }
+
+  /** Half the asphalt the riders have at a distance along the lap, before `place` presses it in. */
+  private rideHalf(s: number): number {
+    return this.trim ? FULL_HALF_WIDTH - this.trimAt(s) : this.halfWidth(Math.floor(this.wrap(s) / ROUTE_DS) % this.count);
+  }
+
+  /** Metres from the road's middle a rider at `lat` is really drawn at (`rideLat`). */
+  rideOffset(s: number, lat: number, dir: number): number {
+    return this.rideLat(s, lat, dir) * this.squeeze(s);
+  }
+
+  /** Half the asphalt as it is drawn at a distance along the lap, metres. */
+  drawnHalf(s: number): number {
+    return this.rideHalf(s) * (this.trim ? 1 : this.squeeze(s));
+  }
+
+  /** The furthest from the road's middle a rider can be drawn at, metres. */
+  rideReach(s: number): number {
+    return (this.rideHalf(s) - RIDE_EDGE) * (this.trim ? 1 : this.squeeze(s));
+  }
+
+  /** The `lat` that draws a rider `offset` metres from the road's middle: `rideOffset` the other way round. */
+  latForOffset(s: number, offset: number, dir: number): number {
+    const half = this.rideHalf(s);
+    const wide = this.trim ? offset : offset / this.squeeze(s);
+    if (FULL_HALF_WIDTH - half < 1e-3) return wide;
+    const most = half - RIDE_EDGE;
+    let moved = Math.min(Math.abs(wide), most * 0.99);
+    const k = most * 0.55;
+    if (this.trim && moved > k) moved = k - (most - k) * Math.log(1 - (moved - k) / (most - k));
+    return Math.sign(offset) * moved + Math.sign(dir || 1) * Math.max(0, RIDE_FILE - most);
   }
 
   /**
@@ -1334,6 +1373,10 @@ export class Route {
 
   private buildClimb(c: ClimbDef): Climb {
     const n = this.count;
+    if (c.at) {
+      const [first, last] = c.at.map((m) => Math.min(n - 1, Math.round(m / ROUTE_DS)));
+      return { id: c.id, name: c.name, inspiredBy: c.inspiredBy, start: first * ROUTE_DS, foot: first * ROUTE_DS, end: last * ROUTE_DS, ...this.uphill(first, last, 1) };
+    }
     const inClimb = (i: number) => {
       const section = this.section[i];
       return section >= c.fromSection && section <= c.toSection;
@@ -1375,6 +1418,24 @@ export class Route {
       startElevation: this.y[first],
       summitElevation: this.y[endIndex],
     };
+  }
+
+  /** Length, gain and grades of the way up from sample `first` to `last`, along the lap or against it. */
+  private uphill(first: number, last: number, dir: 1 | -1): Pick<Climb, 'length' | 'gain' | 'avgGrade' | 'maxGrade' | 'startElevation' | 'summitElevation'> {
+    const w = 50;
+    const steps = (last - first) * dir;
+    const at = (k: number) => this.y[first + k * dir];
+    let maxGrade = 0;
+    for (let k = 0; k + w <= steps; k += 5) maxGrade = Math.max(maxGrade, (at(k + w) - at(k)) / (w * ROUTE_DS));
+    const gain = this.y[last] - this.y[first];
+    return { length: steps * ROUTE_DS, gain, avgGrade: gain / (steps * ROUTE_DS), maxGrade, startElevation: this.y[first], summitElevation: this.y[last] };
+  }
+
+  /** A climb ridden against the lap from a set foot to a set top (RouteDef.reverseSides). */
+  private setReverseSide(c: ReverseClimbDef): Climb {
+    const first = Math.round(c.from / ROUTE_DS);
+    const last = Math.round(c.to / ROUTE_DS);
+    return { id: c.id, name: c.name, inspiredBy: c.inspiredBy, start: first * ROUTE_DS, foot: first * ROUTE_DS, end: last * ROUTE_DS, ...this.uphill(first, last, -1), reverse: true };
   }
 
   /**

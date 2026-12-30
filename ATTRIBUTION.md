@@ -7,6 +7,8 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
 - **Road lines (Vršič, Alpe d'Huez, the Stelvio from Prato, the D 974 up Mont Ventoux from Bédoin, the D 918 up the Tourmalet from Luz-Saint-Sauveur, the RI-2 and Carretera a L'Angliru from La Vega, the D 902 up the Galibier from Valloire, the SP 638 up Passo Giau from Selva di Cadore, the streets of Ponte di Legno and the SS 300 up the Passo di Gavia, the D 213 up the Col de la Madeleine from La Chambre, road 639 from Dvorje through Grad and on to Plaža on Krvavec, the SP 49 from Misurina and the Strada per il Rifugio Auronzo to Tre Cime di Lavaredo, road 203 from Log pod Mangartom over the Predel viaduct and the Mangart road (Cesta na Mangart) to Mangart Saddle), Lake Jasna, the Vršič parking lots, the Angliru summit parking, the meadows and woods along the Angliru, the Galibier summit parking, the Passo Giau parking, Lago Nero, Lago Bianco and the parking on the Passo di Gavia, the parking on the Col de la Madeleine, and Lago di Misurina, Lago d'Antorno and the parking along the road to Rifugio Auronzo, and the parking on the Mangart road, and the road up the Gamoniteiro from Pola de Lena with its streams and summit masts, and the road up Los Machucos from Bustablado with its river:** © OpenStreetMap contributors,
   available under the Open Database License (ODbL). The track files are derived
   databases and are shared under the same licence. Raw extracts are in `data/osm/`.
+- **Vršič's houses and river** (`data/osm/vrsic-jasna-houses.json`, `data/osm/vrsic-streams.json`): the houses of Jasna
+  and the Pišnica, © OpenStreetMap contributors, ODbL. House heights are our own estimates.
 - **Land cover** (`src/assets/terrain/*.cover.bin`, built by `scripts/real-track/cover.mjs`):
   forests, meadows, scrub, rock, scree, cliffs, glaciers, water and built-up areas from
   © OpenStreetMap contributors (ODbL, as above; derived data under the same licence), with
@@ -26,6 +28,10 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   `scripts/real-track/buildings.mjs`; Overpass answers in `data/osm/buildings-<id>.json`):
   how many buildings each real town has, where its street begins and ends, and where along
   the road its houses stand. © OpenStreetMap contributors, ODbL.
+- **Houses, garden walls, hedges, fences and rivers beside eight real routes** (`track.places` in
+  `src/routes/real/routes/*.json`; answers in `data/osm/homes-`, `barriers-` and `water-<id>.json`, from the
+  Overpass and Nominatim services): © OpenStreetMap contributors, ODbL. The models were drawn by hand after
+  photographs on Wikimedia Commons; no photograph is included.
 - **Real loops** (`src/routes/real/loops/*.json`, `src/assets/terrain/<id>.bin`, built by
   `scripts/real-track/build-loop.mjs`): the road line is OpenStreetMap road, routed through
   the loop's via points with **BRouter** (brouter.de, open-source router over OpenStreetMap
@@ -66,6 +72,11 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   Licence Ouverte 2.0. The houses of Le Chandon and Méribel (outlines and heights)
   from BD TOPO, © IGN, Licence Ouverte 2.0; side roads, roundabouts, hotels and the pole line from
   OpenStreetMap. Profile read from the cols-cyclisme chart.
+- **Alpe d'Huez** (`tracks/alpe-dhuez-bourg-doisans.json`, `objects/`): the houses of
+  Bourg-d'Oisans, La Garde, Huez and the resort (outlines and heights) from BD TOPO, ground heights at
+  the passage from RGE ALTI, © IGN, Licence Ouverte 2.0; ski lifts and hotels
+  © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*alpe*`). The inn, the churches, the
+  hall, the passage and the hotel are our own models; no picture of them is in the game.
 - **Bola del Mundo** (`tracks/bola-del-mundo-navacerrada.json`, its `.bin`, `towns/`, `objects/`): the
   road, car parks, reservoirs, houses, ski lifts, power lines, railway and the summit station's
   outlines, © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*bola-del-mundo*`). The road's

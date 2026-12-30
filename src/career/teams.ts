@@ -64,12 +64,12 @@ export interface TeamLevel {
   teams: string[];
 }
 
-/** Which teams take you, and for how many points in one season. Set by the owner, 2026-12-27. */
+/** Which teams take you, and for how many points in one season. Set by the owner, 2026-12-29 (they were 800, 1800 and 3000: one season is not enough for 3000). */
 export const TEAM_LEVELS: TeamLevel[] = [
   { need: 0, title: 'Open now', text: 'Smaller teams. You are the leader from the first race.', teams: ['astera', 'pinkedu', 'loire', 'jayline', 'lottosun', 'creditrouge', 'dutchwind', 'nordicjet'] },
-  { need: 800, title: 'From 800 points', text: 'Stronger teammates. Score 800 points in one season to open these.', teams: ['cobalt', 'iberiasun', 'alpinepost', 'goldhour', 'pearl', 'northfuel'] },
-  { need: 1800, title: 'From 1800 points', text: 'Five teams that fight for the big races. Score 1800 points in one season.', teams: ['crimson', 'grenat', 'marine', 'ivory', 'movara'] },
-  { need: 3000, title: 'From 3000 points', text: 'The three best teams in the world. Score 3000 points in one season.', teams: ['atlas', 'hive', 'bullion'] },
+  { need: 500, title: 'From 500 points', text: 'Stronger teammates. Score 500 points in one season to open these.', teams: ['cobalt', 'iberiasun', 'alpinepost', 'goldhour', 'pearl', 'northfuel'] },
+  { need: 1000, title: 'From 1000 points', text: 'Five teams that fight for the big races. Score 1000 points in one season.', teams: ['crimson', 'grenat', 'marine', 'ivory', 'movara'] },
+  { need: 2000, title: 'From 2000 points', text: 'The three best teams in the world. Score 2000 points in one season.', teams: ['atlas', 'hive', 'bullion'] },
 ];
 
 /** Points in one season that open this team. */

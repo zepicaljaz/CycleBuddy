@@ -3,8 +3,9 @@ import { cornerTable, CORNER_FREE_ENDS_M, CORNER_SLACK } from '../routes/corners
 import { ROUTE_DS, type Route } from '../routes/route';
 import { clamp, mulberry32, randRange, smoothstep } from '../util/math';
 import type { RiderColors } from '../world/riders';
-import { assignWindSlots, awardRoadFeatures, climbDrain, climbPeers, climbRating, decideRoad, descentEffortShare, FILE_SPACING, FILE_WIDTH, isProtectedRider, overTheTop, prepareCrests, ROAD_GROUP_M, sealGroupTimes, shapeRoad, stageStrength, staminaPlace, teamTempoRank, terrainWkg, tickEnergy, tickRoadReserve, trialFactor, TT_GAP, ttStartOrder, type EnergyPlace, type RoadBody, type RoadOrders, type RoadPlan, type RoadStarter, type WindSlot } from './road';
-import { climbEffortWatts, fadeFactor, hillClimbFades, hillClimbWattsPerKilo, type Fade } from './climbers';
+import { assignWindSlots, awardRoadFeatures, climbDrain, climbPeers, climbRating, decideRoad, descentEffortShare, FILE_SPACING, FILE_WIDTH, isProtectedRider, OUTSIDE_LANE, overTheTop, prepareCrests, ROAD_GROUP_M, sealGroupTimes, shapeRoad, stageStrength, staminaPlace, teamTempoRank, terrainWkg, tickEnergy, tickRoadReserve, trialFactor, TT_GAP, ttStartOrder, type EnergyPlace, type RoadBody, type RoadOrders, type RoadPlan, type RoadStarter, type WindSlot } from './road';
+import { climbEffortWatts, fadeFactor, hillClimbFades, hillClimbSprints, hillClimbWattsPerKilo, SPRINT_M, type Fade } from './climbers';
+import { Spacing } from './spacing';
 import { NATIONS } from './names';
 import { bestClimbers, riderName } from '../career/roster';
 import { teamById, teamKit } from '../career/teams';
@@ -68,6 +69,10 @@ export interface Racer {
   open: number;
   /** Hill-climbs only: this rider loses power near the top. Undefined for one who holds their effort. */
   fade?: Fade;
+  /** Hill-climbs only: how much harder this rider goes in the last metres (1.2 is 20 %). Undefined for one who does not sprint. */
+  sprint?: number;
+  /** Hill-climbs only: kept to the speed of the wheel ahead (spacing.ts). */
+  held?: boolean;
   /** Free-ride pacer who stays just ahead of the player. */
   buddy: boolean;
   /** Road-race ratings. Null on a hill-climb or a free ride. */
@@ -84,6 +89,11 @@ export interface Racer {
   reserve: number;
   /** W/kg it costs to hold the group this step. Set by the road shaping; undefined out of a group. */
   effort?: number;
+  /** Road races: coming up the outside of the bunch to this place, and held in by riders alongside. See RoadActor. */
+  moveUpTo?: number;
+  boxed?: boolean;
+  /** Race clock when that started. */
+  boxedAt?: number;
   /** Race-clock second this rider is allowed to leave the line. 0 in a road race. */
   ttStart: number;
 }
@@ -111,6 +121,14 @@ export interface RaceOptions {
 }
 
 const LANE_LIMIT = 3.0;
+/** Lanes the player rides in a road race, on the right of the road: the one with the best shelter. */
+const PLAYER_LANES = [0.75, 1.05, 1.35, 1.65, 1.95];
+/** Sideways step of a rider who works across the bunch a lane at a time. */
+const LANE_STEP = 0.6;
+/** Nobody alongside: a bike's length each way. */
+const BIKE_M = 1.7;
+/** A rider held in by the riders alongside goes through them after this long (s). */
+const BOXED_S = 4;
 /** Right-hand file, just inside the white line. */
 const RIGHT_FILE = 2.3;
 /** A pair rides this far apart, left file then right file. */
@@ -252,6 +270,8 @@ export class RideSim {
   private peerAt: ((grade: number) => number) | null = null;
   /** Hill-climbs only: the race time (from GO) at which each rider passed every SPLIT_M past the start line. */
   private splits = new Map<Racer, number[]>();
+  /** Hill-climbs only: keeps the riders clear of each other. */
+  private spacing: Spacing | null = null;
   paceOn = false;
   paceWkg = 3.5;
   waitOn = false;
@@ -283,6 +303,8 @@ export class RideSim {
     } else {
       this.createField(opts.aiCount);
       this.placeOnGrid();
+      const dir = this.raceDir();
+      if (isFinite(opts.finishS)) this.spacing = new Spacing(route, dir, opts.startS, (opts.finishS - opts.startS) * dir);
     }
     this.order = [...this.racers];
     if (isFinite(opts.finishS)) {
@@ -374,9 +396,14 @@ export class RideSim {
       racer.pace = 1;
       this.racers.push(racer);
     });
-    // Drawn after the field, so the start list and its efforts do not depend on who fades.
+    // Drawn after the field, so the start list and its efforts do not depend on who fades or sprints.
     const fades = hillClimbFades(field.length, rng);
-    for (const racer of this.racers) if (!racer.isPlayer) racer.fade = fades[racer.id - 1];
+    const sprints = hillClimbSprints(field.length, rng);
+    for (const racer of this.racers) {
+      if (racer.isPlayer) continue;
+      racer.fade = fades[racer.id - 1];
+      racer.sprint = sprints[racer.id - 1];
+    }
   }
 
   /**
@@ -540,33 +567,92 @@ export class RideSim {
     const along = (s: number) => (s - this.opts.startS) * dir;
     const active = this.racers.filter((r) => r.finishTime == null);
     active.sort((a, b) => along(b.s) - along(a.s));
-    const groups: Racer[][] = [];
-    for (const r of active) {
-      const group = groups[groups.length - 1];
-      if (!group || along(group[group.length - 1].s) - along(r.s) > ROAD_GROUP_M) groups.push([r]);
-      else group.push(r);
-    }
-    for (const group of groups) {
-      group.forEach((r, index) => {
-        const want = this.packLat(r.id, index) * dir;
-        // Lanes are sticky: move across only when nobody is alongside on the way over.
-        if (Math.abs(want - r.homeLat) > 0.05 && this.laneClear(r, want, active)) r.homeLat = want;
-        r.latTarget = r.homeLat;
-      });
+    let index = 0;
+    for (let i = 0; i < active.length; i++) {
+      const r = active[i];
+      index = i > 0 && along(active[i - 1].s) - along(r.s) <= ROAD_GROUP_M ? index + 1 : 0;
+      if (r.moveUpTo !== undefined) {
+        this.goOutside(r, i, active);
+        continue;
+      }
+      r.boxed = false;
+      const want = r.isPlayer ? this.playerLane(i, active) * dir : this.packLat(r.id, index) * dir;
+      // Lanes are sticky: move across only when nobody is alongside on the way over.
+      if (Math.abs(want - r.homeLat) > 0.05) {
+        if (this.laneClear(r, want, active, i)) r.homeLat = want;
+        // The player, and a rider coming in from the outside, take it one lane at a time.
+        else if (r.isPlayer || Math.abs(r.homeLat) > 2.2) {
+          const step = r.homeLat + clamp(want - r.homeLat, -LANE_STEP, LANE_STEP);
+          const clear = this.laneClear(r, step, active, i, r.isPlayer ? FILE_SPACING : BIKE_M);
+          if (clear || r.isPlayer) r.boxedAt = undefined;
+          if (clear || (!r.isPlayer && (r.boxedAt ??= this.time) < this.time - BOXED_S)) r.homeLat = step;
+        }
+      }
+      r.latTarget = r.homeLat;
     }
   }
 
-  /** No rider within FILE_SPACING along the road sits between `r` and the lane at `lat`, or in that lane. */
-  private laneClear(r: Racer, lat: number, bySDesc: Racer[]): boolean {
+  /**
+   * The player's lane in a road race: on the right, behind the wheel that shelters them most. It used to
+   * be the scattered lane of rider number 0, which is the far left edge, so they rode next to the bunch
+   * instead of in it. Looked at once a second; a small gain does not move them.
+   */
+  private playerLane(i: number, bySDesc: Racer[]): number {
+    if (this.time < this.playerLaneAt) return this.playerLaneLat;
+    this.playerLaneAt = this.time + 1;
+    const dir = this.raceDir();
+    const me = bySDesc[i];
+    const shelter = (lane: number) => {
+      let best = 0;
+      let wheels = 0;
+      for (let j = i - 1; j >= 0; j--) {
+        const gap = (bySDesc[j].s - me.s) * dir;
+        if (gap > 12) break;
+        // Where they are heading, not where they are on the way there.
+        const d = draftFromGap(gap, bySDesc[j].latTarget - lane * dir);
+        if (d > 0) wheels++;
+        best = Math.max(best, d);
+      }
+      return best + Math.max(0, wheels - 1) * 0.03;
+    };
+    let score = shelter(this.playerLaneLat) + 0.03;
+    for (const lane of PLAYER_LANES) {
+      const s = shelter(lane);
+      if (s > score) {
+        score = s;
+        this.playerLaneLat = lane;
+      }
+    }
+    return this.playerLaneLat;
+  }
+  private playerLaneLat = 1.35;
+  private playerLaneAt = 0;
+
+  /** Coming up through the bunch: out to the nearest side, then past everybody. Waits for a hole when riders are alongside. */
+  private goOutside(r: Racer, i: number, bySDesc: Racer[]): void {
+    const lane = r.lat < 0 ? -OUTSIDE_LANE : OUTSIDE_LANE;
+    if (Math.abs(lane - r.lat) < 0.05) {
+      r.boxed = false;
+      r.homeLat = r.latTarget = lane;
+      return;
+    }
+    const step = r.lat + clamp(lane - r.lat, -LANE_STEP, LANE_STEP);
+    r.boxed = !this.laneClear(r, step, bySDesc, i, BIKE_M);
+    // Riders at the same speed stay alongside for as long as they like: after a few seconds they let this one through.
+    if (!r.boxed) r.boxedAt = undefined;
+    else if ((r.boxedAt ??= this.time) < this.time - BOXED_S) r.boxed = false;
+    r.homeLat = r.latTarget = r.boxed ? r.lat : step;
+  }
+
+  /** No rider within `room` metres along the road sits between `r` and the lane at `lat`, or in that lane. */
+  private laneClear(r: Racer, lat: number, bySDesc: Racer[], i: number, room = FILE_SPACING): boolean {
     const lo = lat > r.lat ? r.lat + FILE_WIDTH / 2 : lat - FILE_WIDTH;
     const hi = lat > r.lat ? lat + FILE_WIDTH : r.lat - FILE_WIDTH / 2;
-    const i = bySDesc.indexOf(r);
     for (const step of [-1, 1]) {
       for (let j = i + step; j >= 0 && j < bySDesc.length; j += step) {
         const o = bySDesc[j];
-        if (Math.abs(o.s - r.s) >= FILE_SPACING) break;
-        const at = [o.lat, o.latTarget];
-        if (at.some((x) => x > lo && x < hi)) return false;
+        if (Math.abs(o.s - r.s) >= room) break;
+        if ((o.lat > lo && o.lat < hi) || (o.latTarget > lo && o.latTarget < hi)) return false;
       }
     }
     return true;
@@ -585,7 +671,9 @@ export class RideSim {
       const col = i % perRow;
       r.direction = dir;
       r.s = this.opts.startS - dir * (1 + row * 2.0);
-      r.lat = (0.55 + col * 0.7) * dir;
+      // Four abreast up to the right-hand edge, further over to the left where the road is narrow.
+      const right = Math.min(2.65, this.route.rideReach(r.s) * 0.98);
+      r.lat = this.route.latForOffset(r.s, (right - (perRow - 1 - col) * 0.7) * dir, dir);
       r.latTarget = r.lat;
       r.homeLat = r.lat;
     });
@@ -967,6 +1055,7 @@ export class RideSim {
       }
     }
     this.brakeForBends();
+    this.spacing?.step(this.order, dt, !this.fastForward);
     for (const r of this.racers) {
       const held = holding && (r.isPlayer || r.buddy);
       const parked = this.holdingStart(r);
@@ -997,7 +1086,7 @@ export class RideSim {
         if (!this.opts.road) r.officialTime = r.finishTime;
       }
       if (!this.opts.road && isFinite(this.opts.finishS)) this.noteSplits(r, prevAlong, along, finishAlong, dt);
-      if (!(holding && (r.isPlayer || r.buddy))) this.steer(r, dt);
+      if (!this.spacing && !(holding && (r.isPlayer || r.buddy))) this.steer(r, dt);
     }
     if (this.opts.road) {
       awardRoadFeatures(this.racers, this.opts.road, this.events);
@@ -1290,14 +1379,14 @@ export class RideSim {
       r.targetPower = r.ftp * 0.35;
       return;
     }
-    const remaining = this.opts.finishS - r.s;
+    const remaining = (this.opts.finishS - r.s) * r.direction;
     // Hold the chosen effort the whole climb, unless the legs go near the top. Easing off
     // to sit in a wheel is what bunched the field at the slow end and left a gap to the
     // few riders up the road.
     const effort = r.ftp * fadeFactor(r.fade, (r.s - this.opts.startS) / (this.opts.finishS - this.opts.startS));
-    if (remaining < 100 && remaining > 0) {
+    if (r.sprint && remaining < SPRINT_M && remaining > 0) {
       r.mode = 'sprint';
-      r.targetPower = effort * 1.15;
+      r.targetPower = effort * r.sprint;
       return;
     }
     r.mode = 'steady';

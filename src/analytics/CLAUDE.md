@@ -14,7 +14,7 @@ Wired from `game/app.ts` (`loadAnalytics`, `paintAnalytics`, `loadRangePower`).
 
 ## Rules
 - A climb's reverse side is its own segment (`<id>-reverse`, "<climb> – Reverse side"), sorted next to the climb by name. A real climb's way back down is the same segment as the climb. `RideSummary.reverse` marks a ride that set off against the lap.
-- The page is a lazy chunk: `app.ts` loads it with `import('../analytics/view')` and `import('../analytics/model')` on first open. Outside this folder use `import type` only; a value import from here pulls the whole page into the game bundle.
+- The page is a lazy chunk: `app.ts` loads it with `import('../analytics/view')` and `import('../analytics/model')` on first open. Outside this folder use `import type` only; a value import from here pulls the whole page into the game bundle. The public site is the exception: `/analytics` (`site/analyticsPage.ts`) shows these six tabs with an example rider and repeats the clicks of `app.ts` (`bindAnalytics`), so a new `data-*` control has to be handled in both; the homepage imports only `charts.ts` and `metrics.ts`.
 - Pure functions. Pass `now: Date` in (it is on `AnalyticsState`); no `new Date()` or `Date.now()` inside metrics, model or view, so tests and screens stay deterministic.
 - Zones come from `ZONES` in `training/workout.ts`. Don't define a second zone table.
 - FTP for a ride is the FTP on that day (`ftpTimeline`): a new FTP test must not rewrite older rides' load.
@@ -28,7 +28,7 @@ Wired from `game/app.ts` (`loadAnalytics`, `paintAnalytics`, `loadRangePower`).
 Add a metric:
 1. Write the maths in `metrics.ts` with a test in `metrics.test.ts` (known input, known number).
 2. Show it in `view.ts`; add the explanation to the page's folded "What these numbers mean" text.
-3. Add how it is worked out (and the source) to `docs/ANALYTICS.md`.
+3. Add how it is worked out (and the source) to `docs/ANALYTICS.md`, and to `MATHS` in `site/analyticsPage.ts` if riders should read it on the website.
 4. Run the tests below, including `screens.test.ts`.
 
 Add a chart: build it on `plot()` in `charts.ts` so axes, grid and sizing match the others; give it an `aria` label and an `empty` text.

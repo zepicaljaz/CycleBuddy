@@ -144,6 +144,7 @@ export function planRouteSigns(site: Site, towns: TownSpan[], spurs: Junction[],
   const { route, field } = site;
   const out: SignSpot[] = [];
   const retrace = !!route.retraceOf;
+  const setWalls = route.def.scenery.fixes?.walls ?? [];
   const leftHand = rules.signs === 'uk';
   const speedFace = (v: number) => (rules.signs === 'us' ? `us-speed:${v}` : rules.signs === 'uk' && v === rules.rural ? 'nsl' : `speed:${v}`);
   const warn = (k: string) => (rules.signs === 'us' ? `us-${k}` : k);
@@ -162,7 +163,8 @@ export function planRouteSigns(site: Site, towns: TownSpan[], spurs: Junction[],
       if (nearWork(route, i, 15)) continue;
       let p = site.at(s, side * lat);
       // Where rock stands at the road's edge, the sign stands on the verge in front of it.
-      const walled = !width && field.inCrag(p.x, p.z);
+      // On the verge in front of a rock face or of a wall set there by hand (`fixes.walls`), not inside it.
+      const walled = !width && (field.inCrag(p.x, p.z) || setWalls.some((w) => w.side === side && s >= w.from - 2 && s <= w.to + 2));
       if (walled) p = site.at(s, side * (EDGE + 0.55));
       if (field.inCrag(p.x, p.z) || field.onLake(p.x, p.z) || field.overWater(p.x, p.z) || field.onSideRoad(p.x, p.z, 1 + width / 2)) continue;
       if (field.roadDistance(p.x, p.z) < EDGE + 1 + (width ? width / 2 - 0.6 : 0)) continue;

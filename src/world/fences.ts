@@ -194,6 +194,54 @@ export function stoneParapet(variant = 0): THREE.BufferGeometry {
 }
 
 /**
+ * A two-metre bay of the rubble wall along an English village lane, 1.5 m high (scale Y for another
+ * height): flat stones of uneven length in the look's own stone, and the row of upright copers on top.
+ */
+export const LANE_WALL = 1.5;
+export function laneWall(variant = 0, tones: readonly number[] = MASONRY): THREE.BufferGeometry {
+  const rng = mulberry32(9100 + variant * 71);
+  const parts: THREE.BufferGeometry[] = [];
+  const pick = () => tones[Math.floor(rng() * tones.length)];
+  let y = 0;
+  for (let c = 0; y < LANE_WALL - 0.3; c++) {
+    const h = Math.min(LANE_WALL - 0.2 - y, 0.17 + rng() * 0.12);
+    let x = -1;
+    while (x < 1 - 1e-6) {
+      let w = 0.32 + rng() * 0.42;
+      if (1 - x - w < 0.28) w = 1 - x;
+      parts.push(colored(new THREE.BoxGeometry(w, h, 0.4 + rng() * 0.07).translate(x + w / 2, y + h / 2, 0), pick(), 0.07, 300 + parts.length + variant * 37));
+      x += w;
+    }
+    y += h;
+  }
+  for (let x = -1; x < 1 - 1e-6; ) {
+    const w = Math.min(1 - x, 0.16 + rng() * 0.12);
+    parts.push(colored(new THREE.BoxGeometry(w * 0.92, 0.2 + rng() * 0.12, 0.36).translate(x + w / 2, y + 0.11, 0), pick(), 0.07, 300 + parts.length + variant * 37));
+    x += w;
+  }
+  return merge(parts);
+}
+
+/**
+ * A two-metre bay of the low concrete wall French mountain roads stand above a drop (Col de Vence, Alpe d'Huez): smooth, its
+ * faces leaning in, a joint at each end. Scale X like `stoneWall`.
+ */
+export function concreteParapet(variant = 0): THREE.BufferGeometry {
+  const tone = [0xb9b5ab, 0xb2aea4, 0xbeb9ae, 0xaba79d][((variant % 4) + 4) % 4];
+  const body = new THREE.BoxGeometry(1.97, 0.72, 0.4).translate(0, 0.36, 0);
+  const p = body.getAttribute('position');
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.5) p.setZ(i, p.getZ(i) * 0.7);
+  // The joint: a thinner strip between two bays, so the wall reads as cast in lengths.
+  const joint = new THREE.BoxGeometry(0.05, 0.68, 0.24).translate(1, 0.34, 0);
+  return merge([colored(body, tone, 0.03, 110 + variant), colored(joint, 0x8b877e, 0.02, 114)]);
+}
+
+/** Under a bay of the concrete wall: down to the ground, 1 m tall below y = 0 (scale Y by the drop). */
+export function concreteFooting(): THREE.BufferGeometry {
+  return colored(new THREE.BoxGeometry(2.02, 1, 0.42).translate(0, -0.5, 0), 0xa39f95, 0.03, 73);
+}
+
+/**
  * Timber road rail (the wooden crash barrier of scenic roads, Mallorca's Tramuntana): round
  * posts with one thick half-log along the road face. Post at the origin, +Z to the road.
  */

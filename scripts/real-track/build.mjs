@@ -28,7 +28,7 @@
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
 import fs from 'node:fs';
 import path from 'node:path';
-import { areaOf, centre, distanceTo, wings } from './outlines.mjs';
+import { ALPE_CHALETS, chaletTowns } from './chalets.mjs';
 import { fileURLToPath } from 'node:url';
 import { demSampler } from './dem.mjs';
 import { ROAD_HEIGHT_SOURCES, roadHeights } from './roadheight.mjs';
@@ -241,6 +241,20 @@ const CONFIGS = {
     // The published profile stays on section 1, from the bridge, and is the timed climb.
     // No generated town. The ride starts where the road has already left Kranjska Gora.
     towns: [],
+    // The Pišnica: along the lake, under the first bridge and under Eriški most (ridden 28 Dec 2026).
+    streams: 'data/osm/vrsic-streams.json',
+    streamReach: 260,
+    // At the first bridge the mapped line runs along under the deck and into the game's abutment (the road's
+    // corners are rounded there): it goes under the middle of the span instead. [metres, metres to the right].
+    streamVia: [{ osm: 706597805, from: 126, to: 131, via: [[206, 15], [192, 16], [178, 13], [169, 6], [163, -1], [157, -8], [146, -15]] }],
+    // Above the bridge the river lies in its own gorge; only what shows from the road is kept.
+    noStreams: [{ from: 1900, to: 12000, reach: 400 }],
+    // The houses of Jasna, each at its mapped outline.
+    chalets: {
+      file: 'data/osm/vrsic-jasna-houses.json',
+      hotels: 'data/osm/vrsic-jasna-houses.json',
+      towns: [{ name: 'Jasna', style: 'carniola', fromM: 200, toM: 1000, reach: 160, keep: 0, minArea: 18 }],
+    },
   },
   alpe: {
     id: 'alpe-dhuez-bourg-doisans',
@@ -263,6 +277,9 @@ const CONFIGS = {
       { name: "Bourg-d'Oisans", fromM: 0, toM: 500 },
       { name: "L'Alpe d'Huez", fromM: 14040, toM: 14570 },
     ],
+    // Huez and the resort at their real outlines, drawn as at Méribel. `node chalets.mjs <id>` writes
+    // them into the committed track without building the road and its ground again.
+    chalets: ALPE_CHALETS,
   },
   stelvio: {
     id: 'stelvio-prato',
@@ -2137,7 +2154,16 @@ if (cfg.streams) {
   const dry = (p) => !!onStretch(cfg.noStreams, p);
   // `streamBanks`: there the water follows a bank laid at `slope` down to the verge.
   const bank = (p) => onStretch(cfg.streamBanks, p)?.slope ?? 0;
-  places.rivers = buildRivers(src.elements.filter((e) => !culverts.includes(e)), { toXZ, grid: fine, reach: cfg.streamReach, streamWidth: cfg.streamWidth, lakes: places.lakes, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0), dry, bank });
+  // `streamVia`: between two of a stream's points it goes by these places beside the road instead.
+  const beside = ([m, lat]) => {
+    const i = Math.max(1, along.findIndex((s) => s >= m)), a = line[i - 1], b = line[i], l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    return { x: b.x - ((b.z - a.z) / l) * lat, z: b.z + ((b.x - a.x) / l) * lat };
+  };
+  for (const v of cfg.streamVia ?? []) {
+    const e = src.elements.find((q) => q.id === v.osm);
+    e.geometry = [...e.geometry.slice(0, v.from + 1), ...v.via.map(beside), ...e.geometry.slice(v.to)];
+  }
+  places.rivers = buildRivers(src.elements.filter((e) => !culverts.includes(e)), { toXZ: (q) => ('x' in q ? q : toXZ(q)), grid: fine, reach: cfg.streamReach, streamWidth: cfg.streamWidth, lakes: places.lakes, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0), dry, bank });
   console.log(`rivers: ${places.rivers.length} stretches, ${places.rivers.reduce((a, r) => a + r.x.length, 0)} points`);
 }
 
@@ -2193,37 +2219,7 @@ if (cfg.huts) {
 // several wings (outlines.mjs). Sheds and churches are left out.
 if (cfg.chalets) {
   if (!places) places = { lakes: [], lots: [] };
-  const { buildings } = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.chalets.file), 'utf8'));
-  const { hotels } = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.chalets.hotels), 'utf8'));
-  const spots = hotels.map((q) => toXZ(q));
-  const r1 = (v) => Math.round(v * 10) / 10;
-  const taken = new Set();
-  places.chalets = cfg.chalets.towns.map((t) => {
-    const houses = [];
-    for (const b of buildings) {
-      if (taken.has(b.id) || b.light || b.use === 'Religieux') continue;
-      if (t.dwellings && b.use !== 'Résidentiel') continue;
-      const p = b.outline.slice(0, -1).map(([lat, lon]) => toXZ({ lat, lon }));
-      const c = centre(p);
-      let bd = Infinity, bi = 0;
-      for (let i = 0; i < line.length; i++) { const q = Math.hypot(line[i].x - c.x, line[i].z - c.z); if (q < bd) { bd = q; bi = i; } }
-      if (cum[bi] < t.fromM || cum[bi] > t.toM || bd > t.reach || bd < t.keep) continue;
-      // Far from the road only what shows: no garages.
-      if (areaOf(p) < (bd > 180 ? Math.max(70, t.minArea) : t.minArea)) continue;
-      const parts = wings(p);
-      if (!parts.length) continue;
-      taken.add(b.id);
-      houses.push({ id: b.id, p, area: areaOf(p), s: cum[bi], out: { h: r1(b.h ?? (b.floors ?? 2) * 3), parts: parts.map((q) => [r1(q.x), r1(q.z), r1(q.l), r1(q.w), Math.round(q.yaw * 1000) / 1000]) } });
-    }
-    // A hotel is the biggest building within 12 m of where the map has it.
-    for (const q of spots) {
-      const near = houses.filter((g) => distanceTo(g.p, q) < 12).sort((g, k) => k.area - g.area);
-      if (near.length) near[0].out.hotel = true;
-    }
-    houses.sort((g, k) => g.s - k.s || (g.id < k.id ? -1 : 1));
-    console.log(`chalets ${t.name}: ${houses.length} houses, ${houses.reduce((n, g) => n + g.out.parts.length, 0)} wings, ${houses.filter((g) => g.out.hotel).length} hotels`);
-    return { town: t.name, houses: houses.map((g) => g.out) };
-  });
+  places.chalets = chaletTowns(cfg.chalets, { line, cum, toXZ, root: ROOT });
 }
 
 // `cow`: the Pasiega cow statue and the fence round it (OpenStreetMap node and way).

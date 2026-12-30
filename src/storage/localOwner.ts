@@ -3,7 +3,7 @@ import type { StorageProvider } from './types';
 /** The account id whose rides, rider and career this browser holds. */
 export const OWNER_KEY = 'cb-owner';
 /** localStorage keys that belong to one account. */
-const ACCOUNT_KEYS = ['cb-synced-ride-ids', 'cyclebuddy-career'];
+const ACCOUNT_KEYS = ['cb-synced-ride-ids', 'cyclebuddy-career', 'cb-tutorial'];
 
 type LocalData = Pick<StorageProvider, 'clearRideHistory' | 'clearProfile'>;
 

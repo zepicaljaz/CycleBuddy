@@ -10,16 +10,6 @@
    ],
    "name": "Route de l'Alpe d'Huez",
    "length": 20
-  },
-  {
-   "kind": "tunnel",
-   "from": 12879.9,
-   "to": 12928.9,
-   "osm": [
-    93975010
-   ],
-   "name": "Route du Signal",
-   "length": 49
   }
  ]
 }
