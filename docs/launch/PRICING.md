@@ -34,6 +34,9 @@ The free plan was decided by the owner on 2026-12-30. `src/site/offer.ts` holds 
 exactly the rest, checked on the server. Every workout in the game belongs to a plan, so "single
 workouts" are no longer listed as free on their own.
 
+Reverse is Premium (decided 2026-12-30): riding the free loops the other way round, and the far sides of
+Larchensattel and Mesa Grade in Hill climb race.
+
 ### Career paywall moment
 
 The free part ends at the end of March in the first season. It should land just before something the
@@ -46,8 +49,7 @@ player wants: the first big stage race, or the team's goal race. The screen at t
 
 ### Open decisions
 
-1. Whether the five free loops can also be ridden in reverse (the website says both directions are Premium). The far sides of Larchensattel and Mesa Grade in Hill climb race go with it: Premium for now.
-2. What happens to a jersey or bike a rider already wears that is not in the free plan.
+1. What happens to a jersey or bike a rider already wears that is not in the free plan.
 
 ## Prices
 
