@@ -2345,7 +2345,8 @@ export class TerrainField {
             best = dx * dx + dz * dz;
             lat = dx * pts[k + 2] + dz * pts[k + 3];
           }
-          if (lat < 0) continue;
+          // ...and the way back down this very road (a real climb's lap) is no other leg: it has the same brink.
+          if (lat < 0 || best < 9) continue;
         }
         const keep = smoothstep(0, DROP_END, past);
         roads.push(this.rx[i], this.rz[i], this.ry[i], ROAD_HALF_WIDTH + lerp(DROP_EDGE, DROP_KEEP, keep), lerp(DROP_PITCH, DROP_KEEP_PITCH, keep));

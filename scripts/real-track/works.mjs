@@ -85,6 +85,7 @@ const BRIDGE_GULLIES = new Map([
 const NOT_TUNNELS = new Map([
   [210883369, 'GIV-6701 under the railway bridge at Bordils'],
   [988885694, 'AS-230 under the Venta de Baños-Gijón railway in Pola de Lena'],
+  [93975010, "D 211 at Alpe d'Huez's old village: a covered passage under a square on stilts, not a bore (world/alpeDHuez.ts draws it)"],
   [667742888, 'Ma-2141 on Sa Calobra: OSM tags a tunnel there, but the road is open to the sky'],
 ]);
 

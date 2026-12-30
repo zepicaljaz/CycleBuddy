@@ -223,7 +223,7 @@ export function laneWall(variant = 0, tones: readonly number[] = MASONRY): THREE
 }
 
 /**
- * A two-metre bay of the low concrete wall French mountain roads stand above a drop: smooth, its
+ * A two-metre bay of the low concrete wall French mountain roads stand above a drop (Col de Vence, Alpe d'Huez): smooth, its
  * faces leaning in, a joint at each end. Scale X like `stoneWall`.
  */
 export function concreteParapet(variant = 0): THREE.BufferGeometry {

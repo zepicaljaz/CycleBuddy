@@ -84,8 +84,8 @@ export interface CragSpec {
   /** `town`: also inside a town, whose pavement stops for it (Coursegoules). */
   faces?: { from: number; side: number; h: number[]; town?: boolean }[];
   step?: number;
-  /** Set places with rock, on both sides unless `side` says one: metres along the route, face height, gap from the asphalt, overhang. `strata`: level beds of stone, some standing out over others (sandstone). `broken`: a rubbly cut leaning back in blocks and ledges, not a smooth wall (Vršič). `ends`: metres over which each end rises out of the bank. */
-  gates?: { from: number; to: number; side?: -1 | 1; height: number; gap: number; overhang?: number; taper?: boolean; strata?: boolean; broken?: boolean; ends?: number; note?: string }[];
+  /** Set places with rock, on both sides unless `side` says one: metres along the route, face height, gap from the asphalt, overhang. `strata`: level beds of stone, some standing out over others (sandstone). `broken`: a rubbly cut leaning back in blocks and ledges, not a smooth wall (Vršič). `ends`: metres over which each end rises out of the bank. `heightTo`: the height at `to`, where the face gets lower (or higher) along the road. `thin`: also where the next leg of the road runs a few metres behind it. */
+  gates?: { from: number; to: number; side?: -1 | 1; height: number; heightTo?: number; gap: number; overhang?: number; taper?: boolean; strata?: boolean; broken?: boolean; thin?: boolean; ends?: number; note?: string }[];
 }
 
 /** The upper end of a road closed to cars: asphalt `half` metres wide each side of the middle, dashed centre line, no edge lines. */
@@ -127,7 +127,9 @@ export interface RoadFixes {
   noFences?: RoadSpan[];
   /** Houses of a real town stand alone there, at least `front` metres from the road (past a river, behind a wall): no plot, drive or hedge down to it. Every other building stays as it was. */
   setBack?: (RoadSpan & { front: number })[];
-  /** A real town starts only at this metre: its name, how far up. Its houses before that go with `noBuildings`. */
+  /** A real town's houses are these and no others, each alone at its mapped place: [metres along the route, metres to the right (left is negative)]. */
+  homes?: Record<string, [number, number][]>;
+  /** A real town starts at this metre instead: its name, how far up. Later: its houses before that go with `noBuildings`; earlier: its street runs on down to there. */
   townFrom?: Record<string, number>;
   /** A public park between the road and the water or slope behind it: lawn, big trees, a walk, a playground, a wooden rail. */
   parks?: RoadSpan[];
@@ -139,8 +141,12 @@ export interface RoadFixes {
   pavedLots?: boolean;
   /** On the route's set barrier runs (`RouteDef.roadside`) the rail stands instead of the climb's stone blocks. */
   railsFirst?: boolean;
+  /** No parked motorhome there. */
+  noMotorhomes?: RoadSpan[];
   /** No parking sign. */
   noSigns?: RoadSpan[];
+  /** Halls over the road that a lift runs into (x, z, how far round, the metre whose height counts, the ropes' height over the road): no station is drawn there. */
+  liftHalls?: { x: number; z: number; reach: number; m: number; floor: number }[];
   /** The ground beside the road laid flat (no mound or bank there) out to `reach` metres, rising or falling `slope` metres per metre. */
   flat?: (RoadSpan & { slope: number; reach: number })[];
   /**
@@ -460,7 +466,7 @@ export interface TrackPlaces {
   /** Stone cabins, barns and village houses at their real outlines: centre, length along `yaw`, width; `ruin`: only the walls stand. */
   huts?: { x: number; z: number; l: number; w: number; yaw: number; ruin?: boolean; house?: boolean }[];
   /** Towns with every house at its outline: height to the eaves and its wings [x, z, length along yaw, width, yaw], the biggest first (chalets.ts). */
-  chalets?: { town: string; /** The houses' look: Savoyard (left out) or Upper Carniolan, white below and dark timber above under a steep roof. */ style?: 'carniola'; houses: { h: number; hotel?: boolean; parts: number[][] }[] }[];
+  chalets?: { town: string; /** The houses' look: Savoyard (left out) or Upper Carniolan, white below and dark timber above under a steep roof. */ style?: 'carniola'; /** How deep the stone goes into a steep hillside, metres. */ foot?: number; houses: { h: number; hotel?: boolean; parts: number[][] }[] }[];
   /** Where a mapped river goes under the village: each mouth's place, the way the water leaves it (`yaw` turns +z out along the open river) and the river's width. */
   culverts?: { x: number; z: number; yaw: number; w: number }[];
   /** The Pasiega cow, a stone statue (Los Machucos' summit), at its mapped place. */

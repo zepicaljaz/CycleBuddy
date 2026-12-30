@@ -28,7 +28,7 @@
 // src/assets/terrain/<id>.cover.bin (land cover on the same grids). See ATTRIBUTION.md.
 import fs from 'node:fs';
 import path from 'node:path';
-import { areaOf, centre, distanceTo, wings } from './outlines.mjs';
+import { ALPE_CHALETS, chaletTowns } from './chalets.mjs';
 import { fileURLToPath } from 'node:url';
 import { demSampler } from './dem.mjs';
 import { ROAD_HEIGHT_SOURCES, roadHeights } from './roadheight.mjs';
@@ -277,6 +277,9 @@ const CONFIGS = {
       { name: "Bourg-d'Oisans", fromM: 0, toM: 500 },
       { name: "L'Alpe d'Huez", fromM: 14040, toM: 14570 },
     ],
+    // Huez and the resort at their real outlines, drawn as at Méribel. `node chalets.mjs <id>` writes
+    // them into the committed track without building the road and its ground again.
+    chalets: ALPE_CHALETS,
   },
   stelvio: {
     id: 'stelvio-prato',
@@ -2216,37 +2219,7 @@ if (cfg.huts) {
 // several wings (outlines.mjs). Sheds and churches are left out.
 if (cfg.chalets) {
   if (!places) places = { lakes: [], lots: [] };
-  const { buildings } = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.chalets.file), 'utf8'));
-  const { hotels } = JSON.parse(fs.readFileSync(path.join(ROOT, cfg.chalets.hotels), 'utf8'));
-  const spots = hotels.map((q) => toXZ(q));
-  const r1 = (v) => Math.round(v * 10) / 10;
-  const taken = new Set();
-  places.chalets = cfg.chalets.towns.map((t) => {
-    const houses = [];
-    for (const b of buildings) {
-      if (taken.has(b.id) || b.light || b.use === 'Religieux') continue;
-      if (t.dwellings && b.use !== 'Résidentiel') continue;
-      const p = b.outline.slice(0, -1).map(([lat, lon]) => toXZ({ lat, lon }));
-      const c = centre(p);
-      let bd = Infinity, bi = 0;
-      for (let i = 0; i < line.length; i++) { const q = Math.hypot(line[i].x - c.x, line[i].z - c.z); if (q < bd) { bd = q; bi = i; } }
-      if (cum[bi] < t.fromM || cum[bi] > t.toM || bd > t.reach || bd < t.keep) continue;
-      // Far from the road only what shows: no garages.
-      if (areaOf(p) < (bd > 180 ? Math.max(70, t.minArea) : t.minArea)) continue;
-      const parts = wings(p);
-      if (!parts.length) continue;
-      taken.add(b.id);
-      houses.push({ id: b.id, p, area: areaOf(p), s: cum[bi], out: { h: r1(b.h ?? (b.floors ?? 2) * 3), parts: parts.map((q) => [r1(q.x), r1(q.z), r1(q.l), r1(q.w), Math.round(q.yaw * 1000) / 1000]) } });
-    }
-    // A hotel is the biggest building within 12 m of where the map has it.
-    for (const q of spots) {
-      const near = houses.filter((g) => distanceTo(g.p, q) < 12).sort((g, k) => k.area - g.area);
-      if (near.length) near[0].out.hotel = true;
-    }
-    houses.sort((g, k) => g.s - k.s || (g.id < k.id ? -1 : 1));
-    console.log(`chalets ${t.name}: ${houses.length} houses, ${houses.reduce((n, g) => n + g.out.parts.length, 0)} wings, ${houses.filter((g) => g.out.hotel).length} hotels`);
-    return { town: t.name, ...(t.style ? { style: t.style } : {}), houses: houses.map((g) => g.out) };
-  });
+  places.chalets = chaletTowns(cfg.chalets, { line, cum, toXZ, root: ROOT });
 }
 
 // `cow`: the Pasiega cow statue and the fence round it (OpenStreetMap node and way).

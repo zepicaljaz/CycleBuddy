@@ -239,7 +239,7 @@ function board(site: Site, x: number, y: number, z: number, yaw: number, w: numb
 function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Lights, signals: Signal[], railGaps: Record<number, [number, number][]> = { [-1]: [], [1]: [] }): void {
   const { route, rng } = site;
   // A real hamlet or village is houses and yards, no lights, pavements or side street.
-  if (town.real && (outlined(site.route) || town.real.rural || town.real.front.length < REAL_VILLAGE)) {
+  if (town.real && (outlined(site.route) || site.route.def.scenery.fixes?.homes?.[town.name] || town.real.rural || town.real.front.length < REAL_VILLAGE)) {
     buildRealVillage(site, town);
     return;
   }
@@ -577,6 +577,13 @@ function buildRealVillage(site: Site, town: TownSpan): void {
     return;
   }
   if (outlined(site.route)) {
+    nameBoards(site, town);
+    return;
+  }
+  // Only the houses the real street has, in the open among the trees (Bourg-d'Oisans below Alpe d'Huez).
+  const single = site.route.def.scenery.fixes?.homes?.[town.name];
+  if (single) {
+    for (const [m, lat] of single) loneHouse(site, m, lat > 0 ? 1 : -1, Math.max(EDGE + 2, Math.abs(lat) - 6));
     nameBoards(site, town);
     return;
   }

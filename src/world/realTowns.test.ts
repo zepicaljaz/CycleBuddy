@@ -130,6 +130,13 @@ describe('real towns from OpenStreetMap', () => {
           expect(after[i], real.name).toBeGreaterThanOrEqual(Math.floor(own * 0.7));
           return;
         }
+        // A town of single houses set by hand (`fixes.homes`) has those and no others.
+        const single = route.def.scenery.fixes?.homes?.[real.name];
+        if (single) {
+          expect(after[i], real.name).toBeLessThanOrEqual(single.length);
+          expect(after[i], real.name).toBeGreaterThan(single.length * 0.8);
+          return;
+        }
         // No more buildings than OpenStreetMap maps there (garages count), and most of its houses stand.
         expect(after[i], real.name).toBeLessThanOrEqual(Math.max(real.osm.all * past * 1.25, real.osm.all * past + (MAX_EXTRA[real.name] ?? 6)));
         // (A town thinned out after a ride, `FEWER` in buildings.mjs: most of the houses left on its list.)

@@ -190,7 +190,16 @@ export function planLift(points: [number, number][], kind: LiftKind, ground: Lif
       i++;
       continue;
     }
-    const u = Math.min(1 - 20 / span, Math.max(20 / span, t));
+    // Never on the road: the nearest place along the span that is clear of it, or no extra tower.
+    const lo = 20 / span;
+    const want = Math.min(1 - lo, Math.max(lo, t));
+    const clear = (u: number) => u >= lo && u <= 1 - lo && ground.roadDistance(a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u) >= ROAD_CLEAR;
+    let u = clear(want) ? want : NaN;
+    for (let d = 2; Number.isNaN(u) && d < span; d += 2) u = clear(want + d / span) ? want + d / span : clear(want - d / span) ? want - d / span : NaN;
+    if (Number.isNaN(u)) {
+      i++;
+      continue;
+    }
     nodes.splice(i + 1, 0, node(a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u, 'tower'));
     lower();
   }
@@ -348,6 +357,10 @@ export class SkiLifts {
 
   add(lift: NonNullable<RealObjects['lifts']>[number], stations: NonNullable<RealObjects['liftStations']> = []): void {
     const spec = LIFT_SPECS[lift.kind];
+    // Ends inside a hall over the road (SceneryDef.fixes.liftHalls): the ropes run in at its floor, no station of our own.
+    const halls = this.site.route.def.scenery.fixes?.liftHalls ?? [];
+    const hall = (x: number, z: number) => halls.find((h) => Math.hypot(h.x - x, h.z - z) < h.reach);
+    if (halls.length && lift.points.every(([x, z]) => hall(x, z))) return;
     if (lift.points.length < 2 || !LodInstances.has(spec.tower)) return;
     const site = this.site;
     const mid = (x: number, z: number) => stations.some((s) => Math.hypot(s.x - x, s.z - z) < s.length / 2 + 4);
@@ -361,6 +374,11 @@ export class SkiLifts {
       const flip = i === last && n.type === 'end' ? -1 : 1;
       const yaw = Math.atan2(-(next.z - prev.z) * flip, (next.x - prev.x) * flip);
       this.towers.block(n.x, n.z);
+      const inHall = n.type === 'end' ? hall(n.x, n.z) : undefined;
+      if (inHall) {
+        n.y = site.route.elevationAt(inHall.m) + inHall.floor - spec.station;
+        return;
+      }
       if (n.type === 'end' && lift.kind !== 'drag') {
         // The ropes enter the station at the height it stands at.
         n.y = this.footing(n, yaw);

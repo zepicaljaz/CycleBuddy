@@ -14,6 +14,7 @@ import { placePorchChapel } from './porchChapel';
 import { summitMastGroup } from './summitMasts';
 import { placeAlpineRestaurants } from './alpineRestaurant';
 import { placeBolaDelMundo } from './bolaDelMundo';
+import { placeAlpeDHuez } from './alpeDHuez';
 import { placeBonette } from './bonette';
 import { placeBelvedere } from './belvedere';
 import { placeChalets } from './chalets';
@@ -189,13 +190,16 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     placeSanPellegrinoValles(site);
     placeValleRestaurant(site);
     placeSkiJumps(site);
+    // Before the lift stations claim their ground: the Maison de l'Alpe stands right beside one.
+    const passage = placeAlpeDHuez(site);
     if (real?.lifts) keepOffStations(props, real.lifts);
     const gaps = railways.roadGaps();
     // Before the towns: the street is built around a chapel that spans the road.
     const porch = placePorchChapel(site);
     if (porch) for (const side of [-1, 1]) gaps[side].push(porch);
+    if (passage) for (const side of [-1, 1]) gaps[side].push(passage);
     signals = buildSettlements(site, towns, junctions, undefined, gaps);
-    // Mapped houses that stand apart from any town of the route (Jasna on Vršič); a town's own are placed with it.
+    // Mapped houses that stand apart from any town of the route (Jasna on Vršič, Huez below the resort); a town's own are placed with it.
     // After the country houses, so those stay where they were.
     for (const t of route.def.track?.places?.chalets ?? []) if (!towns.some((q) => q.name === t.town)) placeChalets(site, t.town);
     const fields = new Fields(site);
@@ -652,7 +656,7 @@ function townSpans(route: Route, named: { section: number; along: number; length
     }
     // A village set to start further up (SceneryDef.fixes.townFrom): its houses keep their places round the same middle.
     const from = route.def.scenery.fixes?.townFrom?.[t.name];
-    if (from !== undefined && from > s0 && from < s1) s0 = from;
+    if (from !== undefined && from < s1) s0 = from;
     return t.real ? { s0, s1, name: t.name, real: t.real, mid: centre } : { s0, s1, name: t.name, ...(t.village ? { village: true } : {}) };
   });
   for (const a of spans) if (a.s0 < 1) for (const b of spans) if (b !== a && b.name === a.name && b.s1 > route.length - 1) a.joined = b.joined = true;
@@ -1121,7 +1125,7 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
       const drop = (x: number, z: number) => route.y[i] - field.heightAt(x, z);
       const set = (mark[i] & SET) !== 0;
       const blocked = configured
-        ? field.roadDistance(ox, oz) < ROAD_HALF_WIDTH + 1.2 || (!set && drop(p.x, p.z) > 1.6)
+        ? field.roadDistance(ox, oz) < ROAD_HALF_WIDTH + (set ? 0.8 : 1.2) || (!set && drop(p.x, p.z) > 1.6)
         : drop(p.x, p.z) > 1.2 || drop(ox, oz) > 1.2;
       const rock = placeOnRoute(route, i, side * (ROAD_HALF_WIDTH + 1.8));
       // (A set rail also stands where the back of another bend's rock reaches it.)
