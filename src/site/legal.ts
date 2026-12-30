@@ -241,6 +241,7 @@ export const LEGAL_PAGES: LegalPage[] = [
           <tr><td>cyclebuddy-career</td><td>Your Career season. It is kept only here</td><td>Until you sign out</td></tr>
           <tr><td>cb-owner, cb-synced-ride-ids</td><td>Which account the rides belong to, and which are already saved on it</td><td>Until you sign out</td></tr>
           <tr><td>cb-sound, cb-pro-race</td><td>Your sound settings and your last Pro race choices</td><td>Until you clear them</td></tr>
+          <tr><td>cb-tutorial</td><td>How far you are in the tutorial, so it goes on after a reload</td><td>Until the tutorial ends, or you sign out</td></tr>
           <tr><td>cb-local-rides-cleared, cb-descent-efforts-cleared</td><td>Remember that a one-time clean-up of old data is done</td><td>Until you clear them</td></tr>
           <tr><td>cb-plan</td><td>Opens the training plan you picked on the website</td><td>Until the game opens it, or you close the tab</td></tr>
         </tbody>

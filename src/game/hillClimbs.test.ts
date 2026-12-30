@@ -53,7 +53,10 @@ describe('hill climb races', () => {
       expect(own.length).toBeGreaterThan(back.length);
       expect(back.length).toBeGreaterThan(0);
       for (const { climb } of own) expect(climb.name, climb.id).not.toContain('Reverse side');
-      for (const { climb } of back) expect(climb.name, climb.id).toContain('Reverse side');
+      // (A climb set for the other way round alone, `RouteDef.reverseSides`, has a name of its own: Carros to Coursegoules.)
+      for (const { route, climb } of back) {
+        if (!route.def.reverseSides?.some((r) => r.id === climb.id)) expect(climb.name, climb.id).toContain('Reverse side');
+      }
     }
     // Every race is in exactly one of the four.
     expect(lists.reduce((sum, l) => sum + l.own.length + l.back.length, 0)).toBe(list.length);

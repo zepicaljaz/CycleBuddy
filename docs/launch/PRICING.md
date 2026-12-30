@@ -24,7 +24,7 @@ Decisions are marked **Decided**; proposals still to confirm are marked **Propos
 | Career mode | **Decided:** every race in **January, February and March of the first season** | The whole season, future seasons |
 | Training | **Decided:** four plans: First Pedal Strokes, Back to Fitness, FTP Builder, Sweet Spot Block. The FTP test stays free | All training plans |
 | Analytics | **Decided:** the Rides, Climbs and Calendar tabs | Overview, Fitness and Power too |
-| Bike and kit | **Decided:** the Aero Club and Melon jerseys, Montvar and Corsano frames and wheels | Every jersey, frame and wheelset |
+| Bike and kit | **Decided:** the CycleBuddy (every new rider's), Aero Club and Melon jerseys, Montvar and Corsano frames and wheels | Every jersey, frame and wheelset |
 | Trainer, ERG, HR strap, FIT export, account sync | Free | Free |
 | Climb splits vs your best ride | **Proposed:** on the free climbs | Everywhere |
 

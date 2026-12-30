@@ -66,7 +66,7 @@ export const FREE_RACES = ['alpe-dhuez-bourg-doisans', 'hollow-lake-1', 'larch-g
 /** Training plans open to every account (src/training/plans.ts). The FTP test is free too. */
 export const FREE_PLANS = ['first-pedals', 'back-to-fitness', 'ftp-builder', 'sweet-spot'] as const;
 /** Jerseys (src/game/playerKits.ts), and the makers whose frame and wheels are free (src/world/bikes.ts). */
-export const FREE_KITS = ['aero', 'melon'] as const;
+export const FREE_KITS = ['starter', 'aero', 'melon'] as const;
 export const FREE_BIKES = ['montvar', 'corsano'] as const;
 /** Analytics tabs open to every account (src/analytics/view.ts, AnalyticsPage; 'segments' is Climbs). */
 export const FREE_ANALYTICS = ['rides', 'segments', 'calendar'] as const;
@@ -110,7 +110,7 @@ export const PLAN_FEATURES: { group: string; rows: { what: string; free: Include
   {
     group: 'Bike and kit',
     rows: [
-      { what: 'Jerseys', free: 'Aero Club and Melon', premium: 'Every jersey' },
+      { what: 'Jerseys', free: 'CycleBuddy, Aero Club and Melon', premium: 'Every jersey' },
       { what: 'Frames and wheels', free: 'Montvar and Corsano', premium: 'Every frame and wheelset' },
     ],
   },
