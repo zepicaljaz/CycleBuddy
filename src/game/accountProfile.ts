@@ -2,7 +2,7 @@ import type { Profile, RideCamera, RideMap } from '../storage/types';
 import type { TimeOfDay } from '../world/atmosphere';
 import type { GraphicsQuality } from '../world/graphics';
 import { DEFAULT_COLORS, type RiderColors } from '../world/riders';
-import { DEFAULT_KIT, settleLook } from './playerKits';
+import { isFirstJersey, settleLook } from './playerKits';
 
 /** The rider record stored on the account: the rider, the look and the preferences. */
 export interface AccountProfile {
@@ -59,7 +59,7 @@ const STARTER_WEIGHT_KG = 72;
 const STARTER_FTP = 230;
 
 function starterLook(colors: RiderColors): boolean {
-  return (colors.kit ?? DEFAULT_KIT.id) === DEFAULT_KIT.id && colors.bike === 'montvar' && (colors.wheelBrand ?? colors.bike) === 'montvar';
+  return isFirstJersey(colors.kit) && colors.bike === 'montvar' && (colors.wheelBrand ?? colors.bike) === 'montvar';
 }
 
 /**

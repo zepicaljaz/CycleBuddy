@@ -12,14 +12,15 @@ import { NATURE_KITS } from './playerKitArt';
 import { CLUB_KITS } from './playerKitArtClub';
 import { CRAFT_KITS } from './playerKitArtCraft';
 import { PATTERN_KITS } from './playerKitArtMore';
+import { STARTER_KITS } from './playerKitArtStarter';
 import { DEFAULT_KIT, jerseyNote, PLAYER_KITS, playerKitById, playerKitPicture, playerKitsHtml, settleLook, strangerLook, wearPlayerKit } from './playerKits';
 
 const ids = PLAYER_KITS.map((k) => k.id);
 
 describe('the player\'s drawn jerseys', () => {
-  it('has a drawing, a baked cloth and a picture for the same eighteen', () => {
-    expect(new Set(ids).size).toBe(18);
-    expect([...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS, ...CLUB_KITS].map((k) => k.id).sort()).toEqual([...ids].sort());
+  it('has a drawing, a baked cloth and a picture for the same nineteen', () => {
+    expect(new Set(ids).size).toBe(19);
+    expect([...STARTER_KITS, ...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS, ...CLUB_KITS].map((k) => k.id).sort()).toEqual([...ids].sort());
     expect([...OWN_KIT_IDS]).toEqual([...ids].sort());
     for (const id of ids) expect(playerKitPicture(id)).toContain(id);
   });
@@ -35,14 +36,14 @@ describe('the player\'s drawn jerseys', () => {
   it('uses no sponsor or name of a Career team', () => {
     const career = JSON.stringify(TEAMS).toLowerCase() + [...WORLD_KITS, ...MORE_KITS].map((k) => k.draw.toString()).join(' ').toLowerCase();
     for (const kit of PLAYER_KITS) {
-      // A club kit carries the club's own name, which is the jersey's.
-      const names = CLUB_KITS.some((c) => c.id === kit.id) ? [kit.name] : kit.sponsors.split(' · ').map((s) => s.split(' ')[0]);
+      // A club kit carries the club's own name, which is the jersey's, and the starter jersey ours.
+      const names = [...STARTER_KITS, ...CLUB_KITS].some((c) => c.id === kit.id) ? [kit.name] : kit.sponsors.split(' · ').map((s) => s.split(' ')[0]);
       for (const name of names) expect(career).not.toContain(name.toLowerCase());
     }
   });
 
   it('gives every jersey its own colours', () => {
-    expect(new Set(PLAYER_KITS.map((k) => k.outfit.jersey)).size).toBe(18);
+    expect(new Set(PLAYER_KITS.map((k) => k.outfit.jersey)).size).toBe(19);
     for (const kit of PLAYER_KITS) for (const color of Object.values(kit.outfit)) expect(color).toMatch(/^#[0-9a-f]{6}$/);
   });
 
@@ -53,16 +54,18 @@ describe('the player\'s drawn jerseys', () => {
     expect(wearPlayerKit(before, 'nobody')).toBe(before);
   });
 
-  it('starts everybody in Aero Club, with nothing on without a drawn jersey', () => {
-    expect(DEFAULT_KIT.id).toBe('aero');
+  it('starts everybody in the CycleBuddy jersey, with nothing on without a drawn jersey', () => {
+    expect(DEFAULT_KIT.id).toBe('starter');
     // Never touched: the whole outfit. A removed jersey: the same, its paint matched that jersey.
-    const fresh = wearPlayerKit(DEFAULT_COLORS, 'aero');
+    const fresh = wearPlayerKit(DEFAULT_COLORS, 'starter');
     expect(settleLook({ ...DEFAULT_COLORS })).toEqual(fresh);
     expect(settleLook({ ...DEFAULT_COLORS, helmet: '#123456', kit: 'comic' })).toEqual(fresh);
     // Plain colours from before: the jersey changes, the helmet, bike and shoes they chose stay.
     const old = settleLook({ ...DEFAULT_COLORS, jersey: '#ff6fae', frame: '#ff6fae', helmet: '#ffffff', bike: 'zentra', wheelBrand: undefined });
-    expect(old).toMatchObject({ kit: 'aero', jersey: fresh.jersey, shorts: fresh.shorts, frame: '#ff6fae', helmet: '#ffffff', bike: 'zentra', wheelBrand: 'zentra' });
-    // A drawn jersey stays as it is, own colours included.
+    expect(old).toMatchObject({ kit: 'starter', jersey: fresh.jersey, shorts: fresh.shorts, frame: '#ff6fae', helmet: '#ffffff', bike: 'zentra', wheelBrand: 'zentra' });
+    // A drawn jersey stays as it is, own colours included, and so does the first jersey of before.
+    const aero = wearPlayerKit(DEFAULT_COLORS, 'aero');
+    expect(settleLook(aero)).toEqual(aero);
     const koi = { ...wearPlayerKit(DEFAULT_COLORS, 'koi'), helmet: '#000000', frameText: '#abcdef' };
     expect(settleLook(koi)).toEqual(koi);
   });
@@ -75,7 +78,7 @@ describe('the player\'s drawn jerseys', () => {
   it('dresses the riders of a Free ride, every jersey among them', () => {
     const rng = mulberry32(7);
     const looks = Array.from({ length: 400 }, () => strangerLook(rng));
-    expect(new Set(looks.map((l) => l.kit)).size).toBe(18);
+    expect(new Set(looks.map((l) => l.kit)).size).toBe(19);
     expect(new Set(looks.map((l) => l.bike)).size).toBe(5);
     for (const look of looks) expect(look).toMatchObject(playerKitById(look.kit)!.outfit);
     const ride = new RideSim(new Route(getRouteDef('alpine')), {
@@ -86,14 +89,14 @@ describe('the player\'s drawn jerseys', () => {
     for (const r of ride.racers) expect(ids).toContain(r.colors.kit);
   });
 
-  it('shows all eighteen to choose from, with the worn one marked', () => {
+  it('shows all nineteen to choose from, with the worn one marked', () => {
     const html = playerKitsHtml('dazzle');
-    expect(html.match(/data-jersey=/g)).toHaveLength(18);
+    expect(html.match(/data-jersey=/g)).toHaveLength(19);
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(html).toContain('data-jersey="dazzle" aria-pressed="true"');
     expect(html).toContain(jerseyNote('dazzle'));
     expect(playerKitsHtml(undefined)).not.toContain('aria-pressed="true"');
-    expect(html.indexOf('data-jersey="aero"')).toBe(html.indexOf('data-jersey='));
+    expect(html.indexOf('data-jersey="starter"')).toBe(html.indexOf('data-jersey='));
     expect(html).not.toMatch(/undefined|NaN/);
     // The note is plain text: the screen sets it as text when another jersey is picked.
     expect(jerseyNote('roast')).toContain('Roast & Ride');

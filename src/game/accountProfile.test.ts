@@ -75,7 +75,7 @@ describe('account profile', () => {
   it('puts the first jersey on an account from before the drawn ones, without saving it unasked', () => {
     const remote = account({ colors: { frame: '#abcdef' }, updatedAt: '2026-02-01T00:00:00.000Z' });
     const merged = mergeAccountProfile(profile({ colors: { frame: '#abcdef' } }), remote, true);
-    expect(merged.profile.colors).toMatchObject({ kit: 'aero', frame: '#abcdef' });
+    expect(merged.profile.colors).toMatchObject({ kit: 'starter', frame: '#abcdef' });
     expect(merged.upload).toBe(false);
   });
 
@@ -97,6 +97,15 @@ describe('account profile', () => {
     expect(merged.profile.weightKg).toBe(56);
     expect(merged.profile.ftp).toBe(200);
     expect(merged.profile.name).toBe('AljazZ');
+  });
+
+  it('knows an untouched install in either first jersey, today\'s and the one of before', () => {
+    const remote = account({ weightKg: 56, ftp: 200, updatedAt: '2026-02-01T00:00:00.000Z' });
+    for (const kit of ['starter', 'aero']) {
+      const merged = mergeAccountProfile(profile({ weightKg: 72, ftp: 230, colors: { kit }, updatedAt: '2026-08-01T00:00:00.000Z' }), remote, true);
+      expect(merged.upload).toBe(false);
+      expect(merged.profile.weightKg).toBe(56);
+    }
   });
 
   it('loads height from the account with weight, and sends it back', () => {

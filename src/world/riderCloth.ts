@@ -116,7 +116,8 @@ function jersey(detail: Detail): THREE.BufferGeometry {
   for (const side of [-1, 1]) {
     const j = armJoints(side);
     const n = j.e.clone().sub(j.s0).normalize().multiplyScalar(0.45).add(v3(0, 0, side * 0.9)).normalize();
-    const off = (x: number, y: number, z: number) => (x - j.s0.x) * n.x + (y - j.s0.y) * n.y + (z - j.s0.z) * n.z - 0.016;
+    // Only near the shoulder: the same plane also cuts the corner of the hip, which is body cloth.
+    const off = (x: number, y: number, z: number) => Math.min((x - j.s0.x) * n.x + (y - j.s0.y) * n.y + (z - j.s0.z) * n.z - 0.016, x - j.s0.x + 0.16);
     const arm = clip(rest, (x, y, z) => -off(x, y, z));
     rest = clip(rest, off);
     g.add(arm, side < 0 ? ATLAS.sleeveR : ATLAS.sleeveL, sleeveCloth(side), 25);
