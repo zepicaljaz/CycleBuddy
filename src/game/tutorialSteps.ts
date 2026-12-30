@@ -23,9 +23,10 @@ export const TUTORIAL_PARTS: { id: TutorialPart; title: string; line: string }[]
   { id: 'rest', title: 'Everything else', line: 'Analytics, your jersey, settings and help' },
 ];
 
-/** The road of the practice ride: the one behind the menus on every start, so it is already built. */
+/** The road of the practice ride, and the landscape it is listed in. */
 export const PRACTICE_REGION = 'green';
-export const PRACTICE_ROAD = 'lombardy-lakes';
+/** In the free plan (docs/launch/PRICING.md), so the tutorial never sends a new rider to a locked road. */
+export const PRACTICE_ROAD = 'larch-gorge';
 
 export type Link = 'off' | 'connecting' | 'on';
 
@@ -188,8 +189,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     id: 'road', part: 'ride', at: 'free-list', target: [`[data-road="${PRACTICE_ROAD}"]`], go: 'click',
     view: () => ({
       title: 'Choose your road',
-      body: '<p>Lombardy Lakes has flat roads by the water, and two climbs further on. A good one to begin with.</p>',
-      act: 'Click <b>Lombardy Lakes</b>',
+      body: '<p>Larch Valley has long, easy valley roads and one real climb further on. A good one to begin with.</p>',
+      act: 'Click <b>Larch Valley</b>',
     }),
   },
   {
@@ -407,7 +408,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   back('analytics-back', 'rest', 'history', '<p>Next, how you look on the road.</p>'),
   {
     id: 'open-garage', part: 'rest', at: 'home', target: ['.hm-quiet[data-go="garage"]'], go: 'click',
-    view: () => ({ title: 'Make the rider yours', body: '<p>Jerseys, frames, wheels and colours. All of it is free.</p>', act: 'Click <b>Bike and kit</b>' }),
+    view: () => ({ title: 'Make the rider yours', body: '<p>Jerseys, frames, wheels and colours.</p>', act: 'Click <b>Bike and kit</b>' }),
   },
   {
     id: 'jersey', part: 'rest', at: 'garage', target: ['#panel .panel-body'], go: 'click', clickOn: '[data-jersey]', linger: 1700,
