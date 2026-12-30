@@ -4,8 +4,8 @@ import {
   archWindow, bays, body, box, chimney, corners, face, faceLen, fenestrate, finish, flatRoof, FLOOR, FRAME, frontDoor, gableRoof, GLASS, GLASS_LIT, hipRoof, Kit, METAL,
   STEP, STONE, STOREY, win, WOOD, type Building, type Side,
 } from './houseKit';
-import { boardChurch, chapel, englishChurch, santAlessandro, southChurch } from './regionalChurches';
-import { bastide, brickHouse, clapboard, comasco, halfTimber, masia, perched, plainHouse, ranch, savoyard, stoneCottage } from './regionalHouses';
+import { boardChurch, chapel, englishChurch, greyChapel, santAlessandro, southChurch } from './regionalChurches';
+import { aure, bastide, brickHouse, clapboard, comasco, dolomite, halfTimber, masia, perched, plainHouse, ranch, savoyard, stoneCottage, tabia } from './regionalHouses';
 
 export type { Building } from './houseKit';
 
@@ -48,15 +48,28 @@ export type BuildingKind =
   | 'masia'
   | 'stonemasia'
   | 'savoyard'
+  | 'aure'
+  | 'stoneaure'
+  | 'auretown'
+  | 'stoneauretown'
+  | 'fiemme'
+  | 'fiemmetall'
+  | 'ladinhouse'
+  | 'ladintall'
+  | 'alpinn'
+  | 'alpshop'
+  | 'tabia'
   | 'ranch'
   | 'clapboard'
   | 'southchurch'
   | 'stonechurch'
   | 'spirechurch'
+  | 'onionchurch'
   | 'englishchurch'
   | 'boardchurch'
   | 'chapel'
   | 'stonechapel'
+  | 'greychapel'
   | 'santalessandro'
   | 'plainlow'
   | 'plainsteep'
@@ -558,6 +571,18 @@ const BUILDERS: Record<BuildingKind, (r: () => number) => Building> = {
   whitecottage: (r) => stoneCottage(r, false),
   terrace: (r) => stoneCottage(r, true, 3),
   brickhouse: brickHouse,
+  aure: (r) => aure(r, false, 2),
+  stoneaure: (r) => aure(r, true, 2),
+  auretown: (r) => aure(r, false, 3),
+  stoneauretown: (r) => aure(r, true, 3),
+  fiemme: (r) => dolomite(r, { floors: 2, timber: false }),
+  fiemmetall: (r) => dolomite(r, { floors: 3, timber: false }),
+  ladinhouse: (r) => dolomite(r, { floors: 2, timber: true }),
+  ladintall: (r) => dolomite(r, { floors: 3, timber: true }),
+  alpinn: (r) => dolomite(r, { floors: 4, timber: r() < 0.6, hotel: true }),
+  alpshop: (r) => dolomite(r, { floors: 3, timber: r() < 0.4, shop: true }),
+  tabia,
+  greychapel: greyChapel,
   halftimber: halfTimber,
   bastide: (r) => bastide(r, false),
   stonebastide: (r) => bastide(r, true),
@@ -573,6 +598,7 @@ const BUILDERS: Record<BuildingKind, (r: () => number) => Building> = {
   southchurch: (r) => southChurch(r, false),
   stonechurch: (r) => southChurch(r, true),
   spirechurch: (r) => southChurch(r, false, true),
+  onionchurch: (r) => southChurch(r, false, 'onion'),
   englishchurch: englishChurch,
   boardchurch: boardChurch,
   chapel: (r) => chapel(r, false),

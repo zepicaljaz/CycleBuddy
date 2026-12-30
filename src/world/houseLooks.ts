@@ -4,9 +4,10 @@ import type { BuildingKind, BuildingPalette } from './buildings';
  * How the houses of a real route look (`scenery.houses.look`, one town's own in `looks`): which house types
  * stand in the street, behind it and between the towns, and their colours. A few shared types per region
  * (regionalHouses.ts), mixed with the general ones. What the photographs of each village show is written in
- * docs/REAL_ROUTES_DETAILS.md. A route without a look keeps its building style's own mix (settlement.ts).
+ * docs/REAL_ROUTES_DETAILS.md. A route without a look keeps its building style's own mix (settlement.ts); one with a
+ * look but without mapped outlines (Aspin, San Pellegrino, Sella Ronda) keeps its houses' places and takes the types.
  */
-export const LOOKS = ['somerset', 'limburg', 'provence', 'provence-stone', 'como', 'catalan', 'girona', 'savoy', 'savoy-town', 'california', 'mallorca'] as const;
+export const LOOKS = ['somerset', 'limburg', 'provence', 'provence-stone', 'como', 'catalan', 'girona', 'savoy', 'savoy-town', 'california', 'mallorca', 'aure', 'fiemme', 'ladin'] as const;
 export type LookName = (typeof LOOKS)[number];
 
 type Kinds = [BuildingKind, number][];
@@ -20,6 +21,8 @@ export interface HouseLook {
   yard: Kinds;
   /** The second row of a town. */
   back: Kinds;
+  /** A small village's street where the map gives no outlines (`scenery.houses.low`). */
+  low?: Kinds;
   /** Wall colours of one type, where the material sets them: brick, bare stone, white boards. */
   walls?: Partial<Record<BuildingKind, number[]>>;
   /** Round a garden. */
@@ -99,7 +102,7 @@ const SOMERSET: HouseLook = {
 const LIMBURG: HouseLook = {
   palette: {
     walls: [0xf1ede2, 0xe8e0cf, 0xf5f2ea, 0xddd2bd],
-    roofs: [0x4b4440, 0x3f3d3e, 0x5c4a42, 0x7d4632, 0x46474b],
+    roofs: [0x5a534d, 0x4f4c4b, 0x665850, 0x73594b, 0x56565a],
     accents: [0x2f4f3a, 0x37342f, 0x5a3626, 0x33445c, 0x7a2e2a],
   },
   town: [
@@ -109,11 +112,12 @@ const LIMBURG: HouseLook = {
   ],
   yard: [['brickhouse', 6], ['halftimber', 2.5], ['house', 0.8]],
   back: [['brickhouse', 6], ['halftimber', 1], ['duplex', 1]],
-  walls: { church: [0x8f4a39, 0x9a5542], brickhouse: [0x9c4f3c, 0x8d4434, 0xa75a44, 0x7f3f33, 0xa8644c], halftimber: [0xf6f3ea, 0xf1ede1], shop: [0x9c4f3c, 0x8d4434], duplex: [0x9c4f3c, 0xa75a44] },
+  // Beige and pale brick, not the full red: the houses stood out too much against the fields (owner's ride, Dec 2026).
+  walls: { church: [0xc3ab8f, 0xb89f84], brickhouse: [0xd3c0a3, 0xc9b192, 0xdbcab0, 0xcbb297, 0xcfb598], halftimber: [0xf1ebdd, 0xeae2d0], shop: [0xcfb99b, 0xcbb297], duplex: [0xd3c0a3, 0xc9b192] },
   edges: [['hedge', 7], ['wall', 1.5], ['picket', 1]],
   church: 'church',
   chapel: 'chapel',
-  stone: 0x8f5546,
+  stone: 0xb3a187,
   drive: 0x77736d,
 };
 
@@ -130,7 +134,7 @@ const COMO: HouseLook = {
   ],
   yard: [['comasco', 5], ['villa', 2.5], ['stonebastide', 1], ['house', 1]],
   back: [['comasco', 5], ['villa', 1.5], ['stoneperched', 1.5]],
-  walls: { stoneperched: [0xa9a294, 0x9a9386, 0xb5ad9c], stonebastide: [0xa9a294, 0x9a9386, 0xb5ad9c] },
+  walls: { stoneperched: [0xa9a294, 0x9a9386, 0xb5ad9c], stonebastide: [0xa9a294, 0x9a9386, 0xb5ad9c], greychapel: [0x84837f] },
   edges: [['hedge', 6], ['wall', 4]],
   church: 'southchurch',
   chapel: 'chapel',
@@ -222,6 +226,74 @@ const MALLORCA: HouseLook = {
   drive: 0xbfa985,
 };
 
+const AURE_STONE = [0xa39d91, 0x938e84, 0xaea698, 0x9a948a];
+/** Arreau, Cadéac, Ancizan and Payolle: grey render and rubble, steep slate, wooden shutters. */
+const AURE: HouseLook = {
+  palette: {
+    walls: [0xd9d1c1, 0xcac3b5, 0xe2dbca, 0xbfb9ac, 0xd2c6b0],
+    roofs: [0x4a4f57, 0x545961, 0x43474e, 0x5d6166],
+    accents: [0x7a5138, 0x5d6f79, 0x6b4030, 0x8b8a82, 0x55655a],
+  },
+  town: [
+    [['auretown', 5], ['stoneauretown', 4], ['shop', 1.2]],
+    [['auretown', 3], ['stoneauretown', 2.5], ['aure', 3], ['stoneaure', 2]],
+    [['aure', 5], ['stoneaure', 4]],
+  ],
+  yard: [['aure', 5], ['stoneaure', 5]],
+  back: [['aure', 4], ['stoneaure', 4], ['auretown', 1]],
+  low: [['aure', 5], ['stoneaure', 6]],
+  walls: { stoneaure: AURE_STONE, stoneauretown: AURE_STONE, stonechurch: AURE_STONE, stonechapel: AURE_STONE },
+  edges: [['wall', 6], ['hedge', 3], ['rail', 1]],
+  church: 'stonechurch',
+  chapel: 'stonechapel',
+  stone: 0x9a948a,
+  drive: 0x8f8a82,
+};
+
+/** Predazzo, Moena, Bellamonte and Forno: white, cream, ochre and pink render under low brown roofs, long timber balconies. */
+const FIEMME: HouseLook = {
+  palette: {
+    walls: [0xf2ece0, 0xeedfbe, 0xe4cfa2, 0xe7d0c0, 0xf4efe5, 0xdfd0b2],
+    roofs: [0x6b564b, 0x5a4d46, 0x76604f, 0x5f5b57, 0x504a46],
+    accents: [0x5b3d28, 0x6a452c, 0x4c3322, 0x4a5b44],
+  },
+  town: [
+    [['fiemmetall', 6], ['alpshop', 1.5], ['alpinn', 1]],
+    [['fiemmetall', 5], ['fiemme', 3], ['ladinhouse', 1]],
+    [['fiemme', 5], ['fiemmetall', 2], ['ladinhouse', 2]],
+  ],
+  yard: [['fiemme', 6], ['ladinhouse', 3], ['tabia', 1]],
+  back: [['fiemme', 4], ['fiemmetall', 3], ['ladinhouse', 1.5]],
+  low: [['fiemme', 6], ['ladinhouse', 3], ['tabia', 0.8]],
+  edges: [['rail', 6], ['hedge', 3], ['picket', 1]],
+  church: 'spirechurch',
+  chapel: 'chapel',
+  stone: 0xa39d92,
+  drive: 0x8e8a84,
+};
+
+/** Corvara, Colfosco, Arabba and the passes round the Sella: white below, dark boards above, and the inns. */
+const LADIN: HouseLook = {
+  palette: {
+    walls: [0xf6f3ea, 0xf1ecdf, 0xf8f5ee, 0xeee5d2],
+    roofs: [0x5d5750, 0x4f4a46, 0x6b5b4e, 0x66625c],
+    accents: [0x5b3d28, 0x6a452c, 0x4c3322, 0x41563f],
+  },
+  town: [
+    [['ladintall', 5], ['alpinn', 2], ['alpshop', 1.2], ['fiemmetall', 1.5]],
+    [['ladintall', 4], ['ladinhouse', 3], ['fiemmetall', 1.5], ['alpinn', 0.7]],
+    [['ladinhouse', 5], ['ladintall', 2], ['tabia', 1]],
+  ],
+  yard: [['ladinhouse', 6], ['fiemme', 1.5], ['tabia', 1.5]],
+  back: [['ladintall', 4], ['ladinhouse', 3], ['alpinn', 1]],
+  low: [['ladinhouse', 6], ['fiemme', 2], ['tabia', 1.5]],
+  edges: [['rail', 7], ['hedge', 1.5], [null, 1.5]],
+  church: 'onionchurch',
+  chapel: 'chapel',
+  stone: 0xa39d92,
+  drive: 0x8e8a84,
+};
+
 const ALL: Record<LookName, HouseLook> = {
   somerset: SOMERSET,
   limburg: LIMBURG,
@@ -230,11 +302,14 @@ const ALL: Record<LookName, HouseLook> = {
   como: COMO,
   catalan: CATALAN,
   // The city: taller fronts and blocks of flats in the same ochres.
-  girona: { ...CATALAN, town: [[['ironperched', 4], ['townhouse', 5], ['shop', 3]], [['townhouse', 5], ['ironperched', 3], ['shop', 1.5]], [['townhouse', 4], ['ironperched', 3], ['masia', 1]]], back: [['apartment', 4], ['townhouse', 2], ['ironperched', 2]] },
+  girona: { ...CATALAN, town: [[['ironperched', 4], ['townhouse', 5], ['alpshop', 3]], [['townhouse', 5], ['ironperched', 3], ['alpshop', 1.5]], [['townhouse', 4], ['ironperched', 3], ['masia', 1]]], back: [['apartment', 4], ['townhouse', 2], ['ironperched', 2]] },
   savoy: SAVOY,
-  'savoy-town': { ...SAVOY, town: [[['townhouse', 6], ['shop', 4]], [['townhouse', 5], ['shop', 2], ['house', 2]], [['house', 4], ['savoyard', 2], ['townhouse', 2]]], back: [['apartment', 5], ['townhouse', 2], ['house', 1]] },
+  'savoy-town': { ...SAVOY, town: [[['townhouse', 6], ['alpshop', 4]], [['townhouse', 5], ['alpshop', 2], ['house', 2]], [['house', 4], ['savoyard', 2], ['townhouse', 2]]], back: [['apartment', 5], ['townhouse', 2], ['house', 1]] },
   california: CALIFORNIA,
   mallorca: MALLORCA,
+  aure: AURE,
+  fiemme: FIEMME,
+  ladin: LADIN,
 };
 
 export const houseLook = (name: LookName | undefined): HouseLook | null => (name ? ALL[name] : null);

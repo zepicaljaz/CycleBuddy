@@ -44,7 +44,8 @@ function kindsFor(site: Site, what: (typeof HOME_KINDS)[number], town: TownSpan 
     case 'garage': return w > 5 ? [['garage2', 1]] : [['garage', 1]];
     case 'barn': return [['barn', 1]];
     case 'church': return [[look.church, 1]];
-    case 'santalessandro': return [[what, 1]];
+    case 'santalessandro':
+    case 'greychapel': return [[what, 1]];
     case 'chapel': return [[look.chapel, 1]];
     case 'block': return town && d * w > 170 && look.back.some(([k]) => k === 'apartment') ? [['apartment', 1]] : look.back;
     default: {
@@ -87,8 +88,10 @@ export function placeHomes(site: Site, towns: readonly TownSpan[], town: TownSpa
     const rng = mulberry32(route.def.seed + Math.round(h[X] * 13) + Math.round(h[Z] * 7919));
     const yaw = h[YAW];
     const c = Math.cos(yaw), sn = Math.sin(yaw);
-    let d = Math.max(4.5, h[DEPTH]);
-    const w = Math.max(3.6, h[WIDTH]);
+    // (The little grey chapel is smaller than any house.)
+    const tiny = what === 'greychapel';
+    let d = Math.max(tiny ? 2 : 4.5, h[DEPTH]);
+    const w = Math.max(tiny ? 2 : 3.6, h[WIDTH]);
     let x = h[X], z = h[Z];
     // Back from the road, straight away from it, until its walls are clear of the asphalt.
     const near = field.nearestRoad(x, z);
@@ -128,6 +131,7 @@ export function placeHomes(site: Site, towns: readonly TownSpan[], town: TownSpa
     // A plain house has the walls of the type that would stand there: stone in a stone village.
     const own = site.look.walls?.[plain ? weighted(rng(), kindsFor(site, what === 'block' ? 'house' : what, town, s, d, w)) : (b.kind as BuildingKind)];
     if (own) tints.wall = pick(rng, own);
+    if (tiny) tints.roof = 0x6f6e6b;
     const m = placement(x - c * shift, y, z + sn * shift, yaw).multiply(new THREE.Matrix4().makeScale(sx, 1, sz));
     site.props.place(b.model, m, tints);
     // Its cellar shows where the ground falls away under it.
@@ -146,7 +150,7 @@ export function placeHomes(site: Site, towns: readonly TownSpan[], town: TownSpa
     standing++;
     // Its front yard is open to the road: no wood between a house and the road it stands by.
     if (!town && g < 45 && what !== 'garage') for (let q = 0; q <= g; q += 6) site.props.clearing(x + ax * (d / 2 + q) * -1, z + az * (d / 2 + q) * -1, w / 2 + 2);
-    if ((!plain || paved) && what !== 'garage' && what !== 'barn' && !(paved && what === 'block')) garden(site, rng, h, x, z, yaw, d, w, g, paved);
+    if ((!plain || paved) && what !== 'garage' && what !== 'barn' && !tiny && !(paved && what === 'block')) garden(site, rng, h, x, z, yaw, d, w, g, paved);
   }
   return standing;
 }

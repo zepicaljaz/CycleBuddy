@@ -5,7 +5,7 @@ This file is the work list. **Read it before touching any of these routes again.
 when it is built and checked; say how it was checked. Distances are metres of the lap as built.
 
 Branch: `feature/real-routes-details` (off `main` 9e09338). Not merged until Aljaž says so.
-Leave as they are for now: **Aspin and Hourquette d'Ancizan, San Pellegrino and Valles, Sella Ronda.**
+Leave as they are for now: **Aspin and Hourquette d'Ancizan, San Pellegrino and Valles, Sella Ronda.** (Their house styles were asked for after the first ride: "After the first ride" below.)
 
 Rules that apply: the ride lists are exact (remove only what is named, at the distances named);
 low-poly look; nothing invented where a map or a picture can say; fields never on a slope.
@@ -133,7 +133,7 @@ photographs (Wikimedia Commons, by place) show, and what the looks follow:
 | Look | Villages | Seen |
 |---|---|---|
 | `somerset` | Draycott, Rodney Stoke, Westbury, Cheddar | white render and brown stone cottages, red pantiles, brick chimneys, rubble walls at the road |
-| `limburg` | Sippenaeken, Gemmenich, Epen, Vaals | red-brown brick, some half-timber; Sippenaeken's church in brick with a green copper spire |
+| `limburg` | Sippenaeken, Gemmenich, Epen, Vaals | red-brown brick in the photographs, beige and pale brick in the game since the first ride (the full red stood out too much), some half-timber; Sippenaeken's church in brick with a green copper spire |
 | `savoy`, `savoy-town` | round Lake Annecy; Annecy itself | pale render, brown roofs, chalets with balconies, hedges |
 | `catalan`, `girona` | Celrà, Bordils; Girona | orange-beige, pink-beige; Pont Major pale yellow |
 | `como` | Limonta, Civenna, Asso | ochre, orange and cream, shutters; Limonta's church with a pale front and a three-arch porch |
@@ -178,6 +178,29 @@ The Vence list already covers its steep ground.
 - **Vence 4.07 km:** the corner swings out onto a 9 m radius (`round-corner.mjs`); no later distance moved.
 - **Segments:** Ghisallo 5.93-10.17 and 13.11-14.52 km; Sóller to Deià 1.04-5.06 km is the third there;
   against the lap, Carros to Coursegoules from 43.06 to 21.96 km.
+
+### After the first ride (30 December 2026)
+What was asked, and what was done:
+- **Vaals: houses too orange, more beige.** Brick is now beige and pale brick (`limburg` in `houseLooks.ts`), with greyer roofs, chimneys and garden walls.
+- **Ghisallo 7.27 km left: houses away.** The two mapped buildings there (six houses) are out (`homes.skip`).
+- **Ghisallo 8.04 km left: the chapel turned round, grey, much smaller.** `homes.set` turns it 180° and makes it 3.8 × 3.2 m (it was 7.8 × 6.7); its model is `greychapel`, cut grey stone.
+- **Vence 28.59 km right: a river in the air, and every other map.** The water came from the raw height grid, and the ground
+  beside a road is not that grid: the abyss at 28.5-31.1 km was cut 12 m under the stream, elsewhere the channel stood on a dike or
+  over its lower bank. `npm run settle-rivers` lowers the water of all 46 roads with rivers into the ground the game draws
+  (`settleRivers.ts`); pieces that fall more than 4 m at once are left out, because they stood on the slope like walls.
+  `TerrainField` cuts the channel again after an abyss. `rivers.test.ts` holds every road to it: no water more than 0.4 m over its lower bank.
+  Old La Honda's two creeks are 3.6 m wide (2.4 before), or the ground's triangles hid a third of them.
+- **Aspin and Ancizan, San Pellegrino and Valles, Sella Ronda: houses in the style of the real ones.** These have no mapped
+  outlines, so the houses stay where they were and take the region's types (`settlement.ts` uses the look's own lists):
+
+| Look | Where | Seen in the photographs | Models |
+| --- | --- | --- | --- |
+| `aure` | Arreau, Cadéac, Ancizan, Payolle, Espiadet | grey render and rubble, steep slate with small dormers, wooden shutters, timber galleries | `aure`, `stoneaure`, `auretown`, `stoneauretown` |
+| `fiemme` | Predazzo, Forno, Moena, Bellamonte, Paneveggio | cream, ochre and pink render, brown shutters, wide low gables, long balconies with flowers | `fiemme`, `fiemmetall`, `alpinn`, `alpshop`, `tabia` |
+| `ladin` | Colfosco, Corvara, Arabba, the passes (San Pellegrino and Valles too) | white below, dark boards above, inns, hay barns; Colfosco's church with its onion dome | `ladinhouse`, `ladintall`, `onionchurch` and the ones above |
+
+  Buildings on the whole road before and after: Aspin 482 / 499, San Pellegrino 599 / 552, Sella Ronda 342 / 336 (the wide gables need more room).
+  For Cadéac and Ancizan hardly any photographs of houses were found: they follow Arreau, in the same valley.
 
 ### Guesses to check on a ride
 - Cheddar: how far the lane walls run past their mapped pieces, their heights, and the 5.5 m width.

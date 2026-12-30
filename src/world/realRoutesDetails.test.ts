@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { ensureLoop, realLoopRoute } from '../routes/real/loops';
 import { splitGrids } from '../routes/real/terrain';
 import { getRoute, ROUTE_DS, type Route } from '../routes/route';
+import { HOME_KINDS } from '../routes/types';
 import { planCrags } from './crags';
+import { houseLook } from './houseLooks';
 import { homesOf } from './mappedHomes';
 import { Props } from './props';
 import { workInput } from './roadWorks';
@@ -180,5 +182,44 @@ describe('ride lists: segments, corner, houses', () => {
       expect(route.def.scenery.houses?.look, id).toBeTruthy();
       expect(route.def.track!.places!.rivers?.length, id).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('second ride, 30 December 2026', () => {
+  it('Vaals: no house is a strong orange or red', () => {
+    const look = houseLook('limburg')!;
+    for (const c of [...look.palette.walls, ...Object.values(look.walls ?? {}).flat()]) {
+      const hsl = new THREE.Color(c).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
+      expect(hsl.l, c.toString(16)).toBeGreaterThan(0.6);
+      expect(hsl.s, c.toString(16)).toBeLessThan(0.6);
+    }
+  });
+
+  it('Ghisallo: no houses at 7.27 km on the left, a small grey chapel turned round at 8.08 km', () => {
+    const homes = homesOf(world('ghisallo').route)!;
+    expect(homes.filter((h) => h[1] === L && h[0] > 7240 && h[0] < 7310)).toHaveLength(0);
+    const chapel = homes.filter((h) => h[1] === L && h[0] > 8030 && h[0] < 8100);
+    expect(chapel).toHaveLength(1);
+    expect(HOME_KINDS[chapel[0][7]]).toBe('greychapel');
+    expect(chapel[0][4]).toBeCloseTo(-1.33 + Math.PI, 2);
+    expect(chapel[0][5] * chapel[0][6]).toBeLessThan((7.8 * 6.7) / 4);
+  });
+
+  it('Col de Vence at 28.59 km: the stream lies on the floor of the valley', () => {
+    const { route, field } = world('col-de-vence');
+    let n = 0;
+    for (const r of route.def.track!.places!.rivers!) for (let i = 0; i < r.x.length; i++) {
+      const near = field.nearestRoad(r.x[i], r.z[i]);
+      if (!near || Math.abs(near.i * ROUTE_DS - 28590) > 60 || field.roadDistance(r.x[i], r.z[i]) > 80) continue;
+      n++;
+      expect(r.y[i]).toBeLessThan(route.y[near.i] - 20);
+      expect(r.y[i] - field.heightAt(r.x[i], r.z[i])).toBeLessThan(2.4);
+    }
+    expect(n).toBeGreaterThan(3);
+  });
+
+  it.each([['aspin-ancizan', 'aure'], ['san-pellegrino-valles', 'fiemme'], ['sella-ronda', 'ladin']])('%s has its valley\'s own houses (%s)', async (id, look) => {
+    await ensureLoop(id as never);
+    expect(realLoopRoute(id as never).scenery.houses?.look).toBe(look);
   });
 });

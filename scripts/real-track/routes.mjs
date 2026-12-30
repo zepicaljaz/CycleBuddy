@@ -22,7 +22,7 @@ export const ROUTES = {
     region: 'Dolomites',
     description: 'Four Dolomite passes round the Sella massif: Gardena, Campolongo, Pordoi and Sella, with Colfosco, Corvara and Arabba between them.',
     difficulty: 'mountain',
-    scenery: { mountainHeight: 1700, treeline: 2150, snowline: 2900, waterLevel: null, forestDensity: 0.7, rockTone: 'pale', flora: 'dolomites', legGround: true, liftCuttings: true,
+    scenery: { mountainHeight: 1700, treeline: 2150, snowline: 2900, waterLevel: null, forestDensity: 0.7, rockTone: 'pale', flora: 'dolomites', legGround: true, liftCuttings: true, houses: { look: 'ladin' },
       // `legGround` (Aljaž, Dec 2026) took away the mounds beside the road, and with them the drops the
       // rules put stone blocks along: they stay where they stood on the ride ([side, from, to] in metres).
       fixes: { rails: [
@@ -159,7 +159,7 @@ export const ROUTES = {
     // tower blocks, low houses in the villages. The road
     // lies on the porphyry of the Lagorai and Cima Bocche; the pale Dolomite walls (Pale di San
     // Martino, Marmolada group) stand behind.
-    scenery: { mountainHeight: 1700, treeline: 2050, snowline: 2950, waterLevel: null, forestDensity: 0.85, rockTone: 'pale', flora: 'dolomites', tightVerge: true, broadleafBelow: 1000, houses: { noLights: true, low: ['Forno', 'Bellamonte', 'Paneveggio', 'Passo San Pellegrino', 'Passo Valles'] },
+    scenery: { mountainHeight: 1700, treeline: 2050, snowline: 2950, waterLevel: null, forestDensity: 0.85, rockTone: 'pale', flora: 'dolomites', tightVerge: true, broadleafBelow: 1000, houses: { look: 'fiemme', looks: { 'Passo San Pellegrino': 'ladin', 'Passo Valles': 'ladin' }, noLights: true, low: ['Forno', 'Bellamonte', 'Paneveggio', 'Passo San Pellegrino', 'Passo Valles'] },
       surveyGround: [[49200, 53700]],
       // From the first ride (Dec 2026): the ground as the survey has it past Moena (only as far as no
       // mapped house loses its level place), and the two stone walls that hold the slope beside Lago
@@ -579,7 +579,12 @@ export const ROUTES = {
     ],
     // The tower drawn in the road at 17.30 km stands beside it.
     movePylons: [{ osm: 224653264, from: 17150, to: 17450, clear: 16 }],
-    homes: { models: { "Chiesa di Sant'Alessandro": 7 } },
+    homes: {
+      models: { "Chiesa di Sant'Alessandro": 7 },
+      // Owner's ride, 30 Dec 2026: the houses at 7.27 km go; the chapel at 8.08 km is a little one of grey stone, turned round.
+      skip: [{ from: 7240, to: 7310, side: -1, note: 'asked for after a ride' }],
+      set: [{ at: 8084, side: -1, turn: 180, depth: 3.8, width: 3.2, kind: 8 }],
+    },
     // Lombardy's DTM 5x5: the 30 m tiles gave 12-15 % pitches on the flat lake road (cliffs and
     // the lake in one cell). Licence to confirm before release (IODL 2.0 or CC BY-NC-SA 3.0 IT).
     lidar: 'rl-it',
@@ -723,7 +728,7 @@ export const ROUTES = {
         },
       },
     ],
-    waterways: { 'La Honda Creek': 2.4, 'Bear Gulch Creek': 2.4 },
+    waterways: { 'La Honda Creek': 3.6, 'Bear Gulch Creek': 3.6 },
     towns: [
       { name: 'Sky Londa', at: [-122.26275, 37.38355], length: 250 },
       { name: 'Woodside', at: [-122.2575, 37.42852], length: 700 },
@@ -908,7 +913,7 @@ export const ROUTES = {
     // (OSM building_passage; shape from the culture ministry's record IA65000114).
     porch: [0.3485942, 42.8885268],
     // `tightVerge`: the 10 m ground is the real slope from the verge on, no rock cutting invented beside the climbs.
-    scenery: { mountainHeight: 1600, treeline: 1850, snowline: 3200, waterLevel: null, forestDensity: 0.75, houses: { slate: true, noLights: true, low: ['Cadéac', 'Ancizan', 'Payolle', 'Espiadet'] }, broadleafBelow: 1500, openPasture: 1150, tightVerge: true, noHomes: [[1650, 3200]], surveyGround: [[4500, 5180], [7600, 9040], [13850, 13920], [29850, 41400]], fixes: { noWalls: [-1, 1].map((side) => ({ from: 0, to: 43000, side, note: 'grass and wooded banks at every bend (IGN aerial photos)' })) }, rockTone: 'grey', flora: 'pyrenees' },
+    scenery: { mountainHeight: 1600, treeline: 1850, snowline: 3200, waterLevel: null, forestDensity: 0.75, houses: { slate: true, look: 'aure', noLights: true, low: ['Cadéac', 'Ancizan', 'Payolle', 'Espiadet'] }, broadleafBelow: 1500, openPasture: 1150, tightVerge: true, noHomes: [[1650, 3200]], surveyGround: [[4500, 5180], [7600, 9040], [13850, 13920], [29850, 41400]], fixes: { noWalls: [-1, 1].map((side) => ({ from: 0, to: 43000, side, note: 'grass and wooded banks at every bend (IGN aerial photos)' })) }, rockTone: 'grey', flora: 'pyrenees' },
     // OSM's `natural=heath` here is grazed grass with a shrub now and then (IGN aerial photo at the
     // Aspin and the Hourquette): the 10 m satellite classes decide those areas instead.
     heathByWorldCover: true,

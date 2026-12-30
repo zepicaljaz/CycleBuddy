@@ -429,7 +429,7 @@ export interface River {
 }
 
 /** What a mapped building is (`TrackPlaces.homes`); `row`: one house of a longer building, the last ones a model of the building itself. */
-export const HOME_KINDS = ['house', 'garage', 'barn', 'church', 'chapel', 'block', 'row', 'santalessandro'] as const;
+export const HOME_KINDS = ['house', 'garage', 'barn', 'church', 'chapel', 'block', 'row', 'santalessandro', 'greychapel'] as const;
 
 /** Lakes, parking and land cover taken from OpenStreetMap and stored in the road's frame. */
 export interface TrackPlaces {

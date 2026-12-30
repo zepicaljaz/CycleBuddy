@@ -14,16 +14,16 @@ function cross(k: Kit, x: number, y: number, z = 0): void {
 }
 
 /** Round-headed doorway with a stone surround. */
-function portal(k: Kit, f: THREE.Matrix4, w: number, h: number, u = 0, stone = 0xc9bda4): void {
+function portal(k: Kit, f: THREE.Matrix4, w: number, h: number, u = 0, stone = 0xc9bda4, step = true): void {
   k.add(box(u - w - 0.25, u + w + 0.25, 0.1, FLOOR + h, -0.03, 0.05).applyMatrix4(f), 'rough', stone);
   k.add(new THREE.CylinderGeometry(w + 0.25, w + 0.25, 0.08, 14, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(u, FLOOR + h, 0.01).applyMatrix4(f), 'rough', stone);
   k.accent(box(u - w, u + w, 0.1, FLOOR + h, 0, 0.09).applyMatrix4(f), 'rough');
   k.accent(new THREE.CylinderGeometry(w, w, 0.09, 14, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2).translate(u, FLOOR + h, 0.05).applyMatrix4(f), 'rough');
-  k.add(box(u - w - 0.8, u + w + 0.8, -0.8, FLOOR * 0.6, 0, 1.5).applyMatrix4(f), 'rough', STEP);
+  if (step) k.add(box(u - w - 0.8, u + w + 0.8, -0.8, FLOOR * 0.6, 0, 1.5).applyMatrix4(f), 'rough', STEP);
 }
 
 /** Church of the south: a gabled front, low tiled roof and a square bell tower beside the choir. */
-export function southChurch(r: () => number, stone: boolean, spire = false): Building {
+export function southChurch(r: () => number, stone: boolean, spire: boolean | 'onion' = false): Building {
   const k = new Kit();
   const w = 10 + r() * 1.5;
   const d = 20 + r() * 4;
@@ -45,7 +45,11 @@ export function southChurch(r: () => number, stone: boolean, spire = false): Bui
   const tz = -(w / 2 + tw / 2 - 0.3);
   const th = h + rise + 6 + r() * 2.5;
   tower(k, r, tx, tz, tw, th, stone, 1);
-  if (spire) k.roof(new THREE.ConeGeometry(tw / 2 + 0.3, 6.5, 8).rotateY(Math.PI / 8).translate(tx, th + 3.4, tz), 0.95);
+  if (spire === 'onion') {
+    // Alta Badia's onion dome with its little lantern (San Vigilio, Colfosco).
+    const line = [[2.7, 0], [2.5, 0.35], [1.9, 0.8], [1.75, 1.3], [2.15, 2.1], [2.2, 2.7], [1.7, 3.6], [0.8, 4.4], [0.35, 5.2], [0.12, 6.4]].map(([x, y]) => new THREE.Vector2(x, y));
+    k.roof(new THREE.LatheGeometry(line, 10).toNonIndexed().translate(tx, th + 0.1, tz), 0.9);
+  } else if (spire) k.roof(new THREE.ConeGeometry(tw / 2 + 0.3, 6.5, 8).rotateY(Math.PI / 8).translate(tx, th + 3.4, tz), 0.95);
   else k.roof(new THREE.ConeGeometry((tw / 2 + 0.4) * Math.SQRT2, 1.7, 4).rotateY(Math.PI / 4).translate(tx, th + 1, tz), 0.98);
   cross(k, tx, th + (spire ? 6.5 : 1.8), tz);
   return finish(k, d + 1, w + tw * 1.6, th + 3, 0);
@@ -142,6 +146,22 @@ export function chapel(r: () => number, stone: boolean): Building {
   k.add(new THREE.CylinderGeometry(0.16, 0.3, 0.45, 10).translate(x, y + 0.85, 0), 'metal', 0x6f5a35);
   cross(k, x, y + 1.5);
   return finish(k, d + 0.8, w + 0.7, y + 2.7, 0);
+}
+
+/** A little roadside chapel of grey cut stone, no bigger than a shed: one step, a round-headed grille, a cross on the gable. */
+export function greyChapel(r: () => number): Building {
+  const k = new Kit();
+  const w = 2.7, d = 3.3, h = 2.5;
+  body(k, d, w, h, 0x7f7d78);
+  const rise = gableRoof(k, d, w, h, 0.62, { alongX: true, eave: 0.2, verge: 0.18 });
+  clad(k, r, d, w, h, { h: 0.27, len: [0.34, 0.62], share: 0.75, shades: [0.8, 0.91, 1.12] }, rise, [0, 2]);
+  const f = face(0, d, w);
+  portal(k, f, 0.48, 1.15, 0, 0x9b9994, false);
+  k.add(box(-0.7, 0.7, -2.4, FLOOR * 0.6, 0, 0.45).applyMatrix4(f), 'rough', 0x85837e);
+  k.add(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 12).rotateX(Math.PI / 2).translate(0, h + 0.12, 0.02).applyMatrix4(f), 'glass', 0x33445a);
+  for (const side of [1, 3] as Side[]) archWindow(k, face(side, d, w), 0, 1.15, 0.36, 0.55);
+  cross(k, d / 2 - 0.1, h + rise - 0.1);
+  return finish(k, d + 0.5, w + 0.5, h + rise + 1.1, 0);
 }
 
 /**

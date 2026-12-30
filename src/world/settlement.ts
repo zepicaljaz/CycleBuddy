@@ -4,9 +4,10 @@ import type { RoadSpan, SceneryDef } from '../routes/types';
 import { lerp, mulberry32, smoothstep } from '../util/math';
 import { building, type Building, type BuildingKind } from './buildings';
 import { placeChalets } from './chalets';
+import type { GardenEdge } from './houseLooks';
 import { homesOf, placeBarriers, placeHomes } from './mappedHomes';
 import { placement, v3 } from './geometry';
-import { bench, bin, climbingFrame, fountain, gardenTree, hedge, picketFence, planter, railFence, roadStrip, roadWall, signPost, streetLamp, swings, trafficPole, UPDATE_RANGE, type Props } from './props';
+import { bench, bin, climbingFrame, fountain, gardenTree, gardenWall, hedge, picketFence, planter, railFence, roadStrip, roadWall, signPost, streetLamp, swings, trafficPole, UPDATE_RANGE, type Props } from './props';
 import type { Junction, TownSpan } from './scenery';
 import { curtain, EDGE, FRONT, Frame, KERB, patch, Site, weighted, type Style, type Weights } from './site';
 import { keepShared } from './materials';
@@ -84,6 +85,12 @@ const YARD_KINDS: Record<Style, Weights> = {
   moor: [['cottage', 5], ['house', 3], ['modern', 1.2], ['duplex', 1.2]],
   desert: [['adobe', 7], ['modern', 2.2], ['villa', 0.8]],
 };
+
+/** The region's own types where the road has a look (houseLooks.ts), else its building style's. */
+const townKinds = (site: Site): [Weights, Weights, Weights] => site.look?.town ?? TOWN_KINDS[site.style];
+const yardKinds = (site: Site): Weights => site.look?.yard ?? YARD_KINDS[site.style];
+/** Wall to wall in the street, no front garden. */
+const DENSE = new Set<BuildingKind>(['shop', 'townhouse', 'auretown', 'stoneauretown', 'alpshop']);
 
 const BACK_ROW: Record<Style, Weights> = {
   alpine: [['apartment', 3], ['house', 1], ['gablefront', 1], ['duplex', 0.8]],
@@ -380,7 +387,7 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   }
 
   // The street frontage, densest at the centre. A real town puts a house where each mapped one stands.
-  const kinds = TOWN_KINDS[site.style];
+  const kinds = townKinds(site);
   if (mappedHouses) { /* standing already */ }
   else if (town.real) realFrontage(site, town, sc, half, reserved);
   else for (const side of [-1, 1] as const) {
@@ -401,7 +408,7 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
         s = hit[1] + 0.6;
         continue;
       }
-      const dense = kind === 'shop' || kind === 'townhouse';
+      const dense = DENSE.has(kind);
       const setback = kind === 'shop' ? 0.1 : dense ? 0.3 + rng() * 0.9 : 2.6 + rng() * 2.4;
       const mid = s + b.w / 2;
       const spot = site.put(b, mid, side, FRONT + setback, { floor: top(mid) + 0.02 });
@@ -416,7 +423,7 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   }
 
   // Apartment blocks behind, and a tower in the bigger towns.
-  const back = route.def.scenery.houses?.noLights ? LOW_KINDS : BACK_ROW[site.style];
+  const back = site.look ? site.look.back : route.def.scenery.houses?.noLights ? LOW_KINDS : BACK_ROW[site.style];
   if (mappedHouses) { /* standing already */ }
   else if (town.real) realBackRow(site, town, sc, back);
   else for (let i = 0; i < Math.round(half / 40) * 2; i++) {
@@ -491,7 +498,8 @@ const VILLAGE_NUDGE = [0, 3, -3, 6, -6, 10, -10, 14, -14];
 function realFrontage(site: Site, town: TownSpan, sc: number, half: number, reserved: Record<number, [number, number][]>): void {
   const { rng } = site;
   const low = site.route.def.scenery.houses?.low?.includes(town.name);
-  const kinds = low ? [LOW_KINDS, LOW_KINDS, LOW_KINDS] : TOWN_KINDS[site.style];
+  const street = site.look?.low ?? LOW_KINDS;
+  const kinds = low ? [street, street, street] : townKinds(site);
   const top = (s: number) => site.roadY(s) + KERB;
   const town0 = site;
   for (const [k, [rel, side]] of town.real!.front.entries()) {
@@ -503,7 +511,7 @@ function realFrontage(site: Site, town: TownSpan, sc: number, half: number, rese
     const dc = Math.abs(rel) / Math.max(half, 1);
     const kind = weighted(rng(), kinds[dc < 0.45 ? 0 : dc < 0.8 ? 1 : 2]);
     const b = building(kind, Math.floor(rng() * 6));
-    const dense = kind === 'shop' || kind === 'townhouse';
+    const dense = DENSE.has(kind);
     const setback = kind === 'shop' ? 0.1 : dense ? 0.3 + rng() * 0.9 : 2.6 + rng() * 2.4;
     for (const n of NUDGE) {
       const mid = sc + rel + n;
@@ -546,7 +554,7 @@ function realBackRow(site: Site, town: TownSpan, sc: number, kinds: Weights): vo
 function loneHouse(site: Site, s: number, side: 1 | -1, front: number): void {
   const rng = mulberry32(site.route.def.seed + Math.round(s) * 7 + Math.round(front));
   const own = Object.assign(Object.create(site) as Site, { rng });
-  const b = building(weighted(rng(), YARD_KINDS[site.style]), Math.floor(rng() * 6));
+  const b = building(weighted(rng(), yardKinds(site)), Math.floor(rng() * 6));
   const tints = own.tints();
   for (const back of [0, 6, 12, 20, 30]) for (const n of VILLAGE_NUDGE) if (site.put(b, s + n, side, front + back, { bury: 1.8, minRoad: front - 2, tints })) return;
 }
@@ -577,7 +585,7 @@ function buildRealVillage(site: Site, town: TownSpan): void {
     nameBoards(site, town);
     return;
   }
-  const { rng, style } = site;
+  const { rng } = site;
   const real = town.real!;
   const sc = town.mid ?? (town.s0 + town.s1) / 2;
   // Never more buildings than the map has there: a garage only while the houses still to come
@@ -607,7 +615,7 @@ function buildRealVillage(site: Site, town: TownSpan): void {
       if (yard(site, s + n, side, front, garage)) return;
     }
     // Too steep for a yard (Trafoi, Ambrož): the house alone, a little further along or back.
-    const b = building(weighted(rng(), YARD_KINDS[style]), Math.floor(rng() * 6));
+    const b = building(weighted(rng(), yardKinds(site)), Math.floor(rng() * 6));
     for (const back of [0, 5]) for (const n of VILLAGE_NUDGE) if (site.put(b, s + n, side, front + back, { bury: 1.8 })) return;
   };
   /** Where the plan stands at house `key`: the same as before the road's fixes (Site.mark). */
@@ -629,7 +637,7 @@ function buildRealVillage(site: Site, town: TownSpan): void {
     }
     // Far from the road: the house alone, or its drive and hedges stripe the field down to the road.
     left--;
-    const b = building(weighted(rng(), YARD_KINDS[style]), Math.floor(rng() * 6));
+    const b = building(weighted(rng(), yardKinds(site)), Math.floor(rng() * 6));
     for (const n of VILLAGE_NUDGE) if (site.put(b, sc + rel + n, d > 0 ? 1 : -1, front, { bury: 1.8 })) break;
   }
   nameBoards(site, town);
@@ -773,7 +781,7 @@ function sideStreet(site: Site, s: number, side: 1 | -1, len: number, lights: Li
   }
 
   // Houses facing the street.
-  const kinds = TOWN_KINDS[site.style][1];
+  const kinds = townKinds(site)[1];
   for (const k of [-1, 1]) {
     let d = FRONT + 6;
     while (d < L - 2) {
@@ -870,7 +878,7 @@ function backLot(site: Site, s: number, side: number, front: number, b: Building
 /** Church behind a paved square with a fountain, benches and trees. Returns the span it takes along the street. */
 function churchSquare(site: Site, s: number, side: 1 | -1): [number, number] | null {
   const { rng } = site;
-  const b = building('church', Math.floor(rng() * 4));
+  const b = building(site.look?.church ?? 'church', Math.floor(rng() * 4));
   const depth = 9;
   const halfW = Math.max(12.5, b.w / 2 + 2);
   if (!site.freeStrip(s - halfW, s + halfW, FRONT, FRONT + depth, side)) return null;
@@ -969,7 +977,7 @@ function buildVillage(site: Site, town: TownSpan): void {
       for (let s = town.s0 - 30; s < town.s1 + 30 && site.buildings - before < 6; s += 11) {
         for (const side of [-1, 1] as const) {
           if (!free(side, s - 6, s + 6)) continue;
-          if (site.put(building(weighted(rng(), YARD_KINDS[site.style]), Math.floor(rng() * 6)), s, side, lat, { bury: 1.6 })) taken[side].push([s - 7, s + 7]);
+          if (site.put(building(weighted(rng(), yardKinds(site)), Math.floor(rng() * 6)), s, side, lat, { bury: 1.6 })) taken[side].push([s - 7, s + 7]);
         }
       }
     }
@@ -1169,7 +1177,7 @@ export function carPark(site: Site, a: number, side: 1 | -1): boolean {
 /** A house with its garage (unless `withGarage` is false), drive, parked car, fence and garden trees. */
 function yard(site: Site, s: number, side: 1 | -1, front: number, withGarage = true): boolean {
   const { rng, style } = site;
-  const b = building(weighted(rng(), YARD_KINDS[style]), Math.floor(rng() * 6));
+  const b = building(weighted(rng(), yardKinds(site)), Math.floor(rng() * 6));
   const rolled: BuildingKind | null = style === 'desert' ? (rng() < 0.4 ? 'garage' : null) : rng() < 0.85 ? (rng() < 0.35 ? 'garage2' : 'garage') : null;
   const garageKind = withGarage ? rolled : null;
   const g = garageKind ? building(garageKind, Math.floor(rng() * 4)) : null;
@@ -1205,7 +1213,7 @@ function yard(site: Site, s: number, side: 1 | -1, front: number, withGarage = t
     const z = f.z(d, w);
     return Math.max(site.ground(x, z) + 0.035, lerp(f.y + 0.012, endY, smoothstep(EDGE, end, d)));
   };
-  const color = site.pick(DRIVE[style]);
+  const color = site.pick(site.look ? [site.look.drive] : DRIVE[style]);
   site.add(patch(Math.max(2, Math.ceil((end - EDGE) / 2)), 2, (u, v) => {
     const d = EDGE - 0.15 + u * (end - EDGE + 0.15);
     const w = (v - 0.5) * driveW;
@@ -1234,9 +1242,10 @@ function yard(site: Site, s: number, side: 1 | -1, front: number, withGarage = t
 
   // Fence or hedge round the plot, open for the drive and the path.
   const hedges = site.route.def.scenery.hedges;
-  const kind = hedges === undefined ? weighted(rng(), FENCES[style]) : rng() < hedges ? 'hedge' : weighted(rng(), FENCES[style]);
+  const edges = (site.look?.edges ?? FENCES[style]) as [GardenEdge, number][];
+  const kind = hedges === undefined ? weighted(rng(), edges) : rng() < hedges ? 'hedge' : weighted(rng(), edges);
   if (kind) {
-    const model = kind === 'rail' ? railFence() : kind === 'picket' ? picketFence() : plotHedge(site);
+    const model = kind === 'rail' ? railFence() : kind === 'picket' ? picketFence() : kind === 'wall' ? gardenWall(site.look!.stone) : plotHedge(site);
     const bay = kind === 'hedge' ? 1 : 2;
     const centred = kind === 'hedge';
     const cuts: [number, number][] = [[sDrive - driveW / 2 - 0.4, sDrive + driveW / 2 + 0.4]];
@@ -1277,7 +1286,7 @@ function placedHouses(own: Site): void {
     const site = own.keptEmpty(s, side) ? own.ghost() : own;
     const front = EDGE + 7;
     if (NUDGE.some((n) => yard(site, s + n, side, front, false))) continue;
-    const b = building(weighted(site.rng(), YARD_KINDS[site.style]), Math.floor(site.rng() * 6));
+    const b = building(weighted(site.rng(), yardKinds(site)), Math.floor(site.rng() * 6));
     VILLAGE_NUDGE.some((n) => site.put(b, s + n, side, front, { bury: 1.8 }));
   }
 }

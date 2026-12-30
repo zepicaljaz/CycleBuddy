@@ -7,7 +7,8 @@
 //      travel), x, z, yaw (its +x looks at the road), depth, width, kind (HOME_KINDS in types.ts), floors or 0].
 //      A long or deep building becomes a row of houses, an L keeps its shape (`cells`). src/world/mappedHomes.ts
 //      stands a house of the region's own types on each (houseLooks.ts).
-//      `routes.mjs` homes: { reach, skip: [{ from, to, side, note }] } leaves out what is not wanted.
+//      `routes.mjs` homes: { reach, skip: [{ from, to, side, note }] } leaves out what is not wanted;
+//      `set: [{ at, side, turn, depth, width, kind }]` changes the one building nearest to metre `at` on that side.
 // Run it again after a rebuild of the line.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -193,6 +194,13 @@ for (const id of args.filter((a) => !a.startsWith('--'))) {
     const best = new Map();
     for (const h of homes) if (h[0] >= q.from && h[0] < q.to && (!best.has(slot(h)) || off(h) < off(best.get(slot(h))))) best.set(slot(h), h);
     for (let i = homes.length - 1; i >= 0; i--) if (homes[i][0] >= q.from && homes[i][0] < q.to && best.get(slot(homes[i])) !== homes[i]) homes.splice(i, 1);
+  }
+  for (const q of cfg.homes?.set ?? []) {
+    const h = homes.filter((g) => g[1] === q.side && Math.abs(g[0] - q.at) < 40).sort((a, b) => Math.abs(a[0] - q.at) - Math.abs(b[0] - q.at))[0];
+    if (!h) throw new Error(`${id}: no building at ${q.at}`);
+    const yaw = h[4] + ((q.turn ?? 0) * Math.PI) / 180;
+    h[4] = Math.round(Math.atan2(Math.sin(yaw), Math.cos(yaw)) * 1000) / 1000;
+    [h[5], h[6], h[7]] = [q.depth ?? h[5], q.width ?? h[6], q.kind ?? h[7]];
   }
   t.places = { ...(t.places ?? { lakes: [], lots: [] }), homes };
   delete t.places.houses;

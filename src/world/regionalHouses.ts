@@ -68,10 +68,10 @@ function balcony(k: Kit, f: THREE.Matrix4, u: number, y: number, half = 0.85): v
 }
 
 /** A timber balcony along the front, from z0 to z1 at floor height y. */
-function timberBalcony(k: Kit, x: number, z0: number, z1: number, y: number, deep: number): void {
-  k.add(box(x, x + deep, y - 0.14, y + 0.04, z0, z1), 'rough', WOOD);
-  for (let z = z0 + 0.05; z <= z1 - 0.1; z += 0.2) k.add(box(x + deep - 0.1, x + deep - 0.04, y + 0.04, y + 0.95, z, z + 0.11), 'rough', 0x6a4529);
-  k.add(box(x + deep - 0.14, x + deep, y + 0.95, y + 1.03, z0, z1), 'rough', WOOD);
+function timberBalcony(k: Kit, x: number, z0: number, z1: number, y: number, deep: number, step = 0.2, wood = WOOD, slat = 0x6a4529): void {
+  k.add(box(x, x + deep, y - 0.14, y + 0.04, z0, z1), 'rough', wood);
+  for (let z = z0 + 0.05; z <= z1 - step / 2; z += step) k.add(box(x + deep - 0.1, x + deep - 0.04, y + 0.04, y + 0.95, z, z + step * 0.55), 'rough', slat);
+  k.add(box(x + deep - 0.14, x + deep, y + 0.95, y + 1.03, z0, z1), 'rough', wood);
 }
 
 // ------------------------------------------------------------------------------------------ Somerset
@@ -129,7 +129,7 @@ export function brickHouse(r: () => number): Building {
   frontDoor(k, f, bays(w, n)[doorBay], 1.05, 2.15, false);
   const gables: Side[] = front ? [0, 2] : [1, 3];
   for (const side of gables) win(k, face(side, d, w), 0, h + rise * 0.16, 0.9, 1.05);
-  chimney(k, front ? -d * 0.3 : 0, front ? 0 : w * 0.36, h + rise * 0.5, h + rise + 0.55, 0x7d4030);
+  chimney(k, front ? -d * 0.3 : 0, front ? 0 : w * 0.36, h + rise * 0.5, h + rise + 0.55, 0x8f7a69);
   return finish(k, d + 0.8, w + 0.5, h + rise, -bays(w, n)[doorBay]);
 }
 
@@ -160,7 +160,7 @@ export function halfTimber(r: () => number): Building {
   const us = bays(w, Math.max(3, Math.floor((w - 0.8) / 3)));
   fenestrate(k, d, w, 2, { doorBay: 1, width: 0.95, height: 1.05, spacing: 3, cross: true, sill: false });
   frontDoor(k, face(0, d, w), us[1], 1.1, 2.1, false);
-  chimney(k, 0, -w * 0.38, h + rise * 0.5, h + rise + 0.5, 0x7d4030);
+  chimney(k, 0, -w * 0.38, h + rise * 0.5, h + rise + 0.5, 0x8f7a69);
   return finish(k, d + 0.9, w + 0.6, h + rise, -us[1]);
 }
 
@@ -316,6 +316,143 @@ export function savoyard(r: () => number): Building {
   fenestrate(k, d, w, 2, { sides: [1, 2, 3], shutters: true, spacing: 3.1 });
   chimney(k, -d * 0.22, w * 0.2, h + rise * 0.35, h + rise + 0.35, 0xb9b2a6);
   return finish(k, d + 2.5, w + 1.9, h + rise, -us[0], d / 2 + 1.2, d / 2 + 1.05);
+}
+
+// ------------------------------------------------------------------------------------------ The Aure valley (Pyrenees)
+
+/**
+ * House of Arreau, Cadéac and Ancizan: grey render or bare rubble under a steep slate roof with small gabled
+ * dormers, wooden shutters, pale stone lintels, thick stacks on the gables; now and then a timber gallery
+ * under the eaves. Three floors in a street, two elsewhere.
+ */
+export function aure(r: () => number, stone: boolean, floors: 2 | 3): Building {
+  const k = new Kit();
+  const w = floors === 3 ? 7 + r() * 2 : 9 + r() * 2.4;
+  const d = 7.4 + r() * 1.2;
+  const h = FLOOR + floors * STOREY - 0.25;
+  body(k, d, w, h, 0x85807a);
+  const pitch = 0.82 + r() * 0.1;
+  const rise = gableRoof(k, d, w, h, pitch, { eave: 0.32, verge: 0.12 });
+  if (stone) clad(k, r, d, w, h, RUBBLE, rise);
+  const n = Math.max(2, Math.floor((w - 0.8) / 2.6));
+  const doorBay = Math.floor(r() * n);
+  const us = bays(w, n);
+  const f = face(0, d, w);
+  fenestrate(k, d, w, floors, { shutters: true, doorBay, width: 0.95, height: 1.35, spacing: 2.6, frame: 0xe4dfd3 });
+  for (let fl = 0; fl < floors; fl++) for (const u of us) k.add(box(u - 0.62, u + 0.62, FLOOR + fl * STOREY + 2.36, FLOOR + fl * STOREY + 2.56, -0.03, 0.05).applyMatrix4(f), 'rough', 0xb5b0a5);
+  frontDoor(k, f, us[doorBay], 1.15, 2.1, false);
+  // Dormers standing on the eaves' third of the roof.
+  const tp = Math.tan(pitch);
+  const out = d / 2 - 0.85;
+  const dormers = w > 9.6 ? [-w * 0.27, w * 0.27] : r() < 0.6 ? [-w * 0.24, w * 0.24] : [0];
+  for (const z of dormers) {
+    const eaves = h + 0.85 * tp + 1.15;
+    const deep = 2.1;
+    k.wall(box(out - deep, out, h + 0.2, eaves, z - 0.62, z + 0.62), 0.94);
+    gableRoof(k, deep, 1.24, eaves, 0.8, { alongX: true, eave: 0.16, verge: 0.12, x: out - deep / 2, z });
+    win(k, face(0, out * 2, w), -z, h + 0.85 * tp + 0.12, 0.66, 0.9, { frame: 0xe4dfd3, sill: false });
+  }
+  if (r() < 0.38) {
+    const y = FLOOR + (floors - 1) * STOREY + 0.35;
+    timberBalcony(k, d / 2, -w / 2 + 0.2, w / 2 - 0.2, y, 0.95, 0.24, 0x6b4a33, 0x5c3f2c);
+    for (const z of [-w / 2 + 0.28, 0, w / 2 - 0.28]) k.add(box(d / 2 + 0.8, d / 2 + 0.92, y, h - 0.12, z - 0.06, z + 0.06), 'rough', 0x5c3f2c);
+    k.roof(box(d / 2 + 0.1, d / 2 + 1.12, h - 0.2, h - 0.08, -w / 2, w / 2), 0.95);
+  }
+  for (const s of r() < 0.5 ? [-1, 1] : [1]) chimney(k, 0, s * (w / 2 - 0.45), h + rise * 0.5, h + rise + 0.6, 0x8d877b);
+  return finish(k, d + 0.7, w + 0.3, h + rise, -us[doorBay]);
+}
+
+// ------------------------------------------------------------------------------------------ The Dolomites
+
+const ALPINE_WOOD = [0x6a4a30, 0x7a5638, 0x5a4030];
+const BLOOMS = [0xb0414a, 0xc25a78, 0xb84a3c];
+
+/**
+ * House of Fiemme, Fassa and Alta Badia: the wide gable looks at the road under a low roof with deep eaves,
+ * rendered walls, brown shutters, a long timber balcony with flowers on each upper floor. `shop`: big panes below. `timber`: the top
+ * floor and the gable are dark boards (Badia), else only the gable's peak. `hotel`: the wide pass and village inns.
+ */
+export function dolomite(r: () => number, o: { floors: number; timber: boolean; hotel?: boolean; shop?: boolean }): Building {
+  const k = new Kit();
+  const { floors, timber, hotel } = o;
+  const w = hotel ? 15 + r() * 3 : floors > 2 ? 9.2 + r() * 1.8 : 8.6 + r() * 1.5;
+  const d = hotel ? 11.5 + r() * 2 : 8.8 + r() * 1.5;
+  const h = FLOOR + floors * STOREY - 0.35;
+  body(k, d, w, h, 0x9a958c);
+  const pitch = 0.37 + r() * 0.06;
+  const tp = Math.tan(pitch);
+  const rise = gableRoof(k, d, w, h, pitch, { alongX: true, eave: 1.05, verge: 1.15 });
+  const wood = ALPINE_WOOD[Math.floor(r() * 3)];
+  const seam = 0x46321f;
+  const top = FLOOR + (floors - 1) * STOREY;
+  for (const side of [0, 2] as Side[]) {
+    const f = face(side, d, w);
+    // The boarded gable: all of it over a timber floor, its peak over a rendered one.
+    const half = timber ? w / 2 : w * 0.3;
+    const y0 = h + (w / 2 - half) * tp;
+    const tri = new THREE.BufferGeometry();
+    tri.setAttribute('position', new THREE.Float32BufferAttribute([-half, y0, -0.01, half, y0, -0.01, 0, h + (w / 2) * tp, -0.01], 3));
+    tri.computeVertexNormals();
+    k.add(tri.applyMatrix4(f), 'rough', wood);
+    if (timber) k.add(box(-w / 2, w / 2, top, h, -0.05, -0.01).applyMatrix4(f), 'rough', wood);
+    for (let u = -half + 0.4; u < half - 0.1; u += 0.8) k.add(box(u - 0.025, u + 0.025, timber ? top : y0, h + (w / 2 - Math.abs(u)) * tp - 0.05, -0.03, 0.005).applyMatrix4(f), 'rough', seam);
+  }
+  if (timber) for (const side of [1, 3] as Side[]) k.add(box(-d / 2, d / 2, top, h, -0.05, -0.01).applyMatrix4(face(side, d, w)), 'rough', wood);
+  const f = face(0, d, w);
+  const us = bays(w, Math.max(3, Math.floor((w - 0.8) / 3)));
+  const doorBay = hotel ? Math.floor(us.length / 2) : 0;
+  frontDoor(k, f, us[doorBay], hotel ? 1.9 : 1.15, 2.2, !!hotel);
+  us.forEach((u, i) => {
+    if (i === doorBay) return;
+    // A shop: big panes on the street and its board over them.
+    if (o.shop) win(k, f, u, FLOOR + 0.25, 2.2, 1.95, { sill: false, frame: 0x5b3d28 });
+    else win(k, f, u, FLOOR + 0.8, hotel ? 1.7 : 1.05, 1.35, { shutters: !hotel, cross: true });
+  });
+  if (o.shop) k.accent(box(us[doorBay] + 0.9, w / 2 - 0.3, FLOOR + 2.32, FLOOR + 2.66, -0.03, 0.1).applyMatrix4(f), 'rough', 1.1);
+  const bloom = BLOOMS[Math.floor(r() * 3)];
+  for (let fl = 1; fl < floors; fl++) {
+    const y = FLOOR + fl * STOREY;
+    // Two-floor houses and inns have one on every floor, a tall house may have plain windows on the first.
+    const rail = hotel || fl === floors - 1 || r() < 0.55;
+    for (const u of us) {
+      if (rail) win(k, f, u, y + 0.12, 1, 1.95, { sill: false, shutters: !hotel && !(timber && fl === floors - 1) });
+      else win(k, f, u, y + 0.85, 1, 1.35, { shutters: true, cross: true });
+    }
+    if (!rail) continue;
+    const half = fl === floors - 1 && !timber && !hotel ? w * 0.36 : w / 2 - 0.2;
+    timberBalcony(k, d / 2, -half, half, y, 1.05, 0.34, wood, wood);
+    if (r() < 0.7) for (let z = -half + 0.25; z < half - 0.9; z += 1.25) k.add(box(d / 2 + 1.02, d / 2 + 1.2, y + 0.74, y + 0.96, z, z + 0.85), 'rough', bloom);
+  }
+  win(k, f, 0, h + rise * 0.18, 0.95, 0.95, { sill: false });
+  fenestrate(k, d, w, floors, { sides: [1, 2, 3], shutters: !hotel, cross: true, width: 0.95, height: 1.2, spacing: 3.1 });
+  chimney(k, -d * 0.2, w * 0.18, h + rise * 0.4, h + rise + 0.45, 0xc9c2b4);
+  return finish(k, d + 1.9, w + 1.2, h + rise, -us[doorBay], d / 2 + 1.15, d / 2 + 0.75);
+}
+
+/** Hay barn of the Dolomites (tabià): a low stone foot, dark boards and a big door over it. */
+export function tabia(r: () => number): Building {
+  const k = new Kit();
+  const w = 7 + r() * 1.6;
+  const d = 6.4 + r() * 1.4;
+  const foot = 1.9;
+  const h = 5;
+  const wood = [0x5f4632, 0x6b5340, 0x54402f][Math.floor(r() * 3)];
+  k.wall(box(-d / 2, d / 2, -2.4, foot, -w / 2, w / 2), 0.92);
+  k.add(box(-d / 2 - 0.12, d / 2 + 0.12, foot, h, -w / 2 - 0.12, w / 2 + 0.12), 'rough', wood);
+  const rise = gableRoof(k, d, w, h, 0.4, { alongX: true, eave: 0.8, verge: 0.9, gable: false });
+  const f = face(0, d + 0.24, w);
+  for (const side of [0, 2] as Side[]) {
+    const g = face(side, d + 0.1, w);
+    const tri = new THREE.BufferGeometry();
+    tri.setAttribute('position', new THREE.Float32BufferAttribute([-w / 2 - 0.1, h, 0, w / 2 + 0.1, h, 0, 0, h + (w / 2) * Math.tan(0.4), 0], 3));
+    tri.computeVertexNormals();
+    k.add(tri.applyMatrix4(g), 'rough', wood);
+  }
+  for (let u = -w / 2 + 0.3; u < w / 2; u += 0.7) for (const side of [0, 1, 2, 3] as Side[]) if (Math.abs(u) < faceLen(side, d, w) / 2) k.add(box(u - 0.03, u + 0.03, foot, h, -0.03, 0.02).applyMatrix4(face(side, d + 0.24, w + 0.24)), 'rough', 0x3f2e20);
+  k.add(box(-1.15, 1.15, foot + 0.1, foot + 2.5, -0.03, 0.05).applyMatrix4(f), 'rough', 0x4a3625);
+  win(k, face(0, d, w), -w * 0.28, 0.7, 0.6, 0.6, { sill: false });
+  k.accent(box(w * 0.12, w * 0.12 + 1, 0, 1.75, -0.03, 0.03).applyMatrix4(face(0, d, w)), 'rough', 0.8);
+  return finish(k, d + 1.8, w + 1.6, h + rise, 0);
 }
 
 // ------------------------------------------------------------------------------------------ California
