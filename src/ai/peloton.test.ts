@@ -204,7 +204,7 @@ describe('AI hill-climb race', () => {
         const at = progress(r);
         if (at > 0.6 && at < 0.69) before.set(r, r.power / r.ftp);
         // Past every fade's build-up, short of the sprint.
-        if (at > 0.96 && sim.finishLine - r.s > 130) after.set(r, r.power / r.ftp);
+        if (at > 0.96 && sim.finishLine - r.s > 230) after.set(r, r.power / r.ftp);
       }
     }
     for (const r of ai) {
@@ -597,7 +597,7 @@ describe('AI hill-climb race', () => {
     expect(stillAhead).toBe(false);
   });
 
-  it('rides at the W/kg the player chose, and only sprints in the last 100 m', () => {
+  it('rides at the W/kg the player chose, and only sprints in the last 200 m', () => {
     const sim = new RideSim(route, {
       startS: climb.start,
       finishS: climb.end,
@@ -628,7 +628,7 @@ describe('AI hill-climb race', () => {
       sim.step(0.1, 288, 85);
       if (t < 15) continue;
       for (const r of ai) {
-        if (sim.finishLine - r.s <= 120) continue;
+        if (sim.finishLine - r.s <= 220) continue;
         const ratio = r.power / r.ftp;
         highest = Math.max(highest, ratio);
         lowest = Math.min(lowest, ratio);
@@ -645,20 +645,51 @@ describe('AI hill-climb race', () => {
     const leader = ai.reduce((a, b) => (a.wkg > b.wkg ? a : b));
     expect(Math.abs(leader.s - sim.player.s)).toBeLessThan(40);
 
-    for (const r of ai) {
-      r.s = sim.finishLine - 50;
+    ai.forEach((r, i) => {
+      // In file, a bike apart: nobody waits for a line to sprint on.
+      r.s = sim.finishLine - 150 - i;
       r.finishTime = null;
       r.mode = 'steady';
       r.power = r.ftp;
-    }
-    for (let i = 0; i < 30; i++) sim.step(0.1, 288, 85);
+    });
+    for (let i = 0; i < 20; i++) sim.step(0.1, 288, 85);
+    // Some of them, not all: the others ride to the line at their own pace.
+    const sprinters = ai.filter((r) => r.mode === 'sprint');
+    expect(sprinters.length).toBeGreaterThan(ai.length * 0.2);
+    expect(sprinters.length).toBeLessThan(ai.length * 0.75);
     for (const r of ai) {
-      if (r.finishTime !== null) continue;
+      expect(r.finishTime).toBeNull();
       // A rider who has faded sprints on what is left.
       const left = r.ftp * fadeFactor(r.fade, (r.s - climb.start) / (climb.end - climb.start));
-      expect(r.targetPower).toBeGreaterThan(left * 1.1);
-      expect(r.targetPower).toBeLessThan(left * 1.25);
+      const share = r.targetPower / left;
+      if (r.mode !== 'sprint') expect(share).toBeLessThan(1.01);
+      else {
+        expect(share).toBeGreaterThan(1.14);
+        expect(share).toBeLessThan(1.26);
+      }
     }
+  });
+
+  it('sprints for the line on a climb ridden from its far side too', () => {
+    // The race runs toward smaller metres, over the top of the climb's own road.
+    const sim = new RideSim(route, {
+      startS: climb.start + 400,
+      finishS: climb.start,
+      aiCount: 40,
+      topWkg: 4,
+      bottomWkg: 3,
+      seed: 11,
+      player: { name: 'Me', massKg: 72, ftp: 288, colors: DEFAULT_COLORS },
+    });
+    sim.started = true;
+    const early = new Set<string>();
+    const late = new Set<string>();
+    while (sim.time < 120) {
+      sim.step(0.1, 0, 0);
+      for (const r of sim.racers) if (r.mode === 'sprint') (r.s - climb.start > 201 ? early : late).add(r.name);
+    }
+    expect(early.size).toBe(0);
+    expect(late.size).toBeGreaterThan(5);
   });
 
   it('names hill-climb riders after the career climbers and ranks the effort by mountain rating', () => {

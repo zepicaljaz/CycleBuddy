@@ -1822,7 +1822,7 @@ export class TerrainField {
   }
 
   /** Whether this point is inside a rock face or just behind it: nothing is built or parked there. */
-  inCrag(x: number, z: number): boolean {
+  inCrag(x: number, z: number, front = 0.3): boolean {
     const list = this.cragHash.get(key(Math.floor(x / CRAG_CELL), Math.floor(z / CRAG_CELL)));
     if (!list) return false;
     const c = this.crags!;
@@ -1832,7 +1832,7 @@ export class TerrainField {
     return list.some((i) => {
       const dx = x - c[i], dz = z - c[i + 1];
       const lat = dx * c[i + 2] + dz * c[i + 3];
-      if (lat <= -0.3 || lat >= 8 || Math.abs(dx * c[i + 3] - dz * c[i + 2]) >= 1.5) return false;
+      if (lat <= -front || lat >= 8 || Math.abs(dx * c[i + 3] - dz * c[i + 2]) >= 1.5) return false;
       if (!cut) return true;
       if (own === undefined) own = this.nearestRoad(x, z);
       return !own || own.elev <= c[i + 4] + 3;

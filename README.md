@@ -175,7 +175,7 @@ cyclebuddy/
 | `game/homeView.ts` | Home menu: modes 1–4 (Pro race hidden), climb of the day, build stamp |
 | `game/tutorial.ts`, `game/tutorialSteps.ts` | The step-by-step tutorial for new riders: the dark sheet with one lit opening, the card, the clicks and keys it lets through; and its steps in four parts (what each says, lights and waits for) |
 | `game/playPath.ts` | The paths under `/play`: Career, Hill climb, Free ride (and each list) and Training (plans, a plan, its road list), and how a path opens its screen |
-| `game/hillClimbs.ts` | Hill climb list: every climb of 3 km or more on every road (loops, real-road loops, Real routes, real climbs), both sides, and the two categories (CycleBuddy climbs, Real climbs) |
+| `game/hillClimbs.ts` | Hill climb list: every climb of 3 km or more on every road (loops, real-road loops, Real routes, real climbs), both sides, and the two categories (CycleBuddy climbs, Real climbs), each with its reversed climbs apart |
 | `game/roadPicker.ts`, `game/roadDetail.ts`, `game/roadProfile.ts` | Choosing a road in Free ride, Hill climb race and Training plans: the name list with search and sorting on the left; the chosen climb or route on the right, every part in a fixed place; its side profile, measured on the ridden road in the ride's gradient colours |
 | `game/raceHistory.ts` | Hill climb → My races: the list of your races and one race in full (power every 2 minutes over the road, your figures, the AI field and finishing order) |
 | `game/quickRace.ts`, `game/proRaceView.ts` | Pro race: builds a stage launch, and its setup page |
@@ -194,7 +194,8 @@ cyclebuddy/
 | `ai/peloton.ts` | The AI field: pacing, drafting, lanes and packs, attacks, finish and time-trial clocks |
 | `ai/powerMeter.ts` | Each rider's power read from how they actually move (speed, grade, draft, acceleration), smoothed like a head unit. Feeds the W/kg tag |
 | `ai/road.ts` | Road-race plans and the road AI: terrain W/kg, each rider's move (`decideRoad`), group speeds and the chase (`shapeRoad`), team orders, time-trial start order and gaps |
-| `ai/climbers.ts`, `ai/names.ts` | Hill-climb fields and rider names |
+| `ai/climbers.ts`, `ai/names.ts` | Hill-climb fields, who sprints to the line, and rider names |
+| `ai/spacing.ts` | Hill Climb races: keeps riders a bike's length or width apart, on any road width |
 | `ai/raceBrain.ts` | Career race state and physiology: the early break, the chase director's limits, surge reserve, sprint and kick power, day form, descending skill. See `docs/CAREER_RACING.md` |
 | `ai/raceMeasure.ts` | Measuring tool for Career races: rides a stage headless and reports breaks, gaps, winners, bunch size and power. See `docs/RACE_MEASURING.md` |
 
@@ -229,6 +230,7 @@ cyclebuddy/
 | `kitAtlas.ts`, `riderCloth.ts`, `kitTextures.ts` | The drawn World Tour kits, the leaders' jerseys and the player's own on the riders: the cloth's panels, the jersey and shorts that wear them, and the images on the GPU |
 | `riderHead.ts` | The rider's head: face, ears, hair, vented helmet with straps and cradle, wraparound glasses (fit checked by `riderHead.test.ts`) |
 | `riderPick.ts` | Which rider is under the mouse, found on screen without raycasting |
+| `crowdSpace.ts` | Keeps the race crowd out of what is built beside the road: walls, rock, houses, hedges (`clearOfScenery`) |
 | `spectators.ts`, `fences.ts` | Spectator figures; hairpin fences (metal or stone by region); road rails (steel, timber-clad, stone) |
 | `sideRoads.ts` | The OpenStreetMap roads a real route meets or passes (look only), from `routes/real/sideroads/`: a height profile per road, the ground levelled under it (`TerrainField.setSideRoads`), drawn like the ridden road with junctions at its height; splitter islands, give-way lines and the ridden road's markings at junctions |
 | `sideBridges.ts` | A long bridge on a side road: deck, railings, abutments (`SideRoad.bridge`) |

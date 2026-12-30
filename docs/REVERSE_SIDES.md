@@ -61,7 +61,9 @@ the metres ridden up either kind of climb, across the start line too.
   pieces at the chart's ends. A climb joined partway up (after turning around, say) is never timed: its clock
   starts only at its foot.
 - **Hill climb:** reverse sides of 3 km or more are races of their own, run against the lap
-  (`climb.end = start - length`; the start grid faces the race direction).
+  (`climb.end = start - length`; the start grid faces the race direction). The menu lists them apart:
+  the box "Show reversed climbs" swaps each list for its reverse sides (`climbsOf`). A real climb on a
+  road of its own has none, so ticked the Real climbs list holds only the Real routes' reverse sides.
 - **Career:** a reversed stage times the reverse sides inside it, never a descent. Its card and
   mountain primes keep finding rises with `risesOnCourse` (scoring unchanged) and name them after
   the reverse side where one exists.

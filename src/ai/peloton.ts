@@ -4,7 +4,8 @@ import { ROUTE_DS, type Route } from '../routes/route';
 import { clamp, mulberry32, randRange, smoothstep } from '../util/math';
 import type { RiderColors } from '../world/riders';
 import { assignWindSlots, awardRoadFeatures, climbDrain, climbPeers, climbRating, decideRoad, descentEffortShare, FILE_SPACING, FILE_WIDTH, isProtectedRider, OUTSIDE_LANE, overTheTop, prepareCrests, ROAD_GROUP_M, sealGroupTimes, shapeRoad, stageStrength, staminaPlace, teamTempoRank, terrainWkg, tickEnergy, tickRoadReserve, trialFactor, TT_GAP, ttStartOrder, type EnergyPlace, type RoadBody, type RoadOrders, type RoadPlan, type RoadStarter, type WindSlot } from './road';
-import { climbEffortWatts, fadeFactor, hillClimbFades, hillClimbWattsPerKilo, type Fade } from './climbers';
+import { climbEffortWatts, fadeFactor, hillClimbFades, hillClimbSprints, hillClimbWattsPerKilo, SPRINT_M, type Fade } from './climbers';
+import { Spacing } from './spacing';
 import { NATIONS } from './names';
 import { bestClimbers, riderName } from '../career/roster';
 import { teamById, teamKit } from '../career/teams';
@@ -68,6 +69,10 @@ export interface Racer {
   open: number;
   /** Hill-climbs only: this rider loses power near the top. Undefined for one who holds their effort. */
   fade?: Fade;
+  /** Hill-climbs only: how much harder this rider goes in the last metres (1.2 is 20 %). Undefined for one who does not sprint. */
+  sprint?: number;
+  /** Hill-climbs only: kept to the speed of the wheel ahead (spacing.ts). */
+  held?: boolean;
   /** Free-ride pacer who stays just ahead of the player. */
   buddy: boolean;
   /** Road-race ratings. Null on a hill-climb or a free ride. */
@@ -265,6 +270,8 @@ export class RideSim {
   private peerAt: ((grade: number) => number) | null = null;
   /** Hill-climbs only: the race time (from GO) at which each rider passed every SPLIT_M past the start line. */
   private splits = new Map<Racer, number[]>();
+  /** Hill-climbs only: keeps the riders clear of each other. */
+  private spacing: Spacing | null = null;
   paceOn = false;
   paceWkg = 3.5;
   waitOn = false;
@@ -296,6 +303,8 @@ export class RideSim {
     } else {
       this.createField(opts.aiCount);
       this.placeOnGrid();
+      const dir = this.raceDir();
+      if (isFinite(opts.finishS)) this.spacing = new Spacing(route, dir, opts.startS, (opts.finishS - opts.startS) * dir);
     }
     this.order = [...this.racers];
     if (isFinite(opts.finishS)) {
@@ -387,9 +396,14 @@ export class RideSim {
       racer.pace = 1;
       this.racers.push(racer);
     });
-    // Drawn after the field, so the start list and its efforts do not depend on who fades.
+    // Drawn after the field, so the start list and its efforts do not depend on who fades or sprints.
     const fades = hillClimbFades(field.length, rng);
-    for (const racer of this.racers) if (!racer.isPlayer) racer.fade = fades[racer.id - 1];
+    const sprints = hillClimbSprints(field.length, rng);
+    for (const racer of this.racers) {
+      if (racer.isPlayer) continue;
+      racer.fade = fades[racer.id - 1];
+      racer.sprint = sprints[racer.id - 1];
+    }
   }
 
   /**
@@ -657,7 +671,9 @@ export class RideSim {
       const col = i % perRow;
       r.direction = dir;
       r.s = this.opts.startS - dir * (1 + row * 2.0);
-      r.lat = (0.55 + col * 0.7) * dir;
+      // Four abreast up to the right-hand edge, further over to the left where the road is narrow.
+      const right = Math.min(2.65, this.route.rideReach(r.s) * 0.98);
+      r.lat = this.route.latForOffset(r.s, (right - (perRow - 1 - col) * 0.7) * dir, dir);
       r.latTarget = r.lat;
       r.homeLat = r.lat;
     });
@@ -1039,6 +1055,7 @@ export class RideSim {
       }
     }
     this.brakeForBends();
+    this.spacing?.step(this.order, dt, !this.fastForward);
     for (const r of this.racers) {
       const held = holding && (r.isPlayer || r.buddy);
       const parked = this.holdingStart(r);
@@ -1069,7 +1086,7 @@ export class RideSim {
         if (!this.opts.road) r.officialTime = r.finishTime;
       }
       if (!this.opts.road && isFinite(this.opts.finishS)) this.noteSplits(r, prevAlong, along, finishAlong, dt);
-      if (!(holding && (r.isPlayer || r.buddy))) this.steer(r, dt);
+      if (!this.spacing && !(holding && (r.isPlayer || r.buddy))) this.steer(r, dt);
     }
     if (this.opts.road) {
       awardRoadFeatures(this.racers, this.opts.road, this.events);
@@ -1362,14 +1379,14 @@ export class RideSim {
       r.targetPower = r.ftp * 0.35;
       return;
     }
-    const remaining = this.opts.finishS - r.s;
+    const remaining = (this.opts.finishS - r.s) * r.direction;
     // Hold the chosen effort the whole climb, unless the legs go near the top. Easing off
     // to sit in a wheel is what bunched the field at the slow end and left a gap to the
     // few riders up the road.
     const effort = r.ftp * fadeFactor(r.fade, (r.s - this.opts.startS) / (this.opts.finishS - this.opts.startS));
-    if (remaining < 100 && remaining > 0) {
+    if (r.sprint && remaining < SPRINT_M && remaining > 0) {
       r.mode = 'sprint';
-      r.targetPower = effort * 1.15;
+      r.targetPower = effort * r.sprint;
       return;
     }
     r.mode = 'steady';

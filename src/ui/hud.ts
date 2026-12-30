@@ -46,6 +46,9 @@ export class Hud {
   private chart: ProfileChart;
   private map: Minimap;
   private lastStandings = 0;
+  /** Rows of the live list that fit, and the window size they were counted for (`nearbyRows`). */
+  private nearby = STANDINGS_LEAST;
+  private nearbyFor = '';
   /** The rider's saved best on a climb, set by the app. */
   bestTime: (climbId: string) => number | undefined = () => undefined;
   /** The rider's own brake and the bike's corner braking: the Brake light shows either (`showBrake`). */
@@ -540,6 +543,28 @@ export class Hud {
     this.style('#h-climb-delta', 'color', delta == null || Math.round(Math.abs(delta)) === 0 ? '' : delta < 0 ? 'var(--ok)' : 'var(--danger)');
   }
 
+  /**
+   * How many riders around you the live list has room for: down to the climb banner, or as far as
+   * the panel may reach. Perf: the layout is read once per window size, not on every update.
+   */
+  private nearbyRows(): number {
+    const key = `${window.innerWidth}x${window.innerHeight}|${this.node('#h-climb').hidden}`;
+    if (this.nearbyFor === key) return this.nearby;
+    const panel = this.node('#h-side-wrap');
+    const row = panel.querySelector<HTMLElement>('.row');
+    // Nothing to measure before the first list is drawn: start short, the next update fills it.
+    if (!row || !row.offsetHeight) return STANDINGS_LEAST;
+    const box = panel.getBoundingClientRect();
+    const style = getComputedStyle(panel);
+    const banner = this.node('#h-climb').getBoundingClientRect();
+    const reach = parseFloat(style.maxHeight) || window.innerHeight;
+    const space = banner.height ? Math.min(reach, banner.top - box.top - 10) : reach;
+    const head = row.getBoundingClientRect().top - box.top + panel.scrollTop + parseFloat(style.paddingBottom);
+    this.nearby = standingsRoom(space, head, row.offsetHeight, panel.querySelector<HTMLElement>('.skip')?.offsetHeight ?? 15);
+    this.nearbyFor = key;
+    return this.nearby;
+  }
+
   private updateSide(session: RideSession) {
     if (session.config.mode === 'train') {
       this.sideCoach(true);
@@ -613,9 +638,7 @@ export class Hud {
         return `<div class="energy-row"><span>${esc(r.name)}</span><span class="energy-bar ${tone}" title="${left}%"><i style="width:${left}%"></i></span></div>`;
       }).join('')}`
       : '';
-    // On a short window the climb banner sits under the list, so the list is shorter.
-    const short = window.innerHeight <= 760 && !this.node('#h-climb').hidden;
-    const board = session.config.career ? '' : standingsBoard(session.sim, st, me, short ? Math.min(3, nearbyCount()) : nearbyCount());
+    const board = session.config.career ? '' : standingsBoard(session.sim, st, me, this.nearbyRows());
     const prime = primeBoard(session);
     const still = trial ? session.sim.racers.filter((r) => r.finishTime == null).length : 0;
     const waiting = trial && session.sim.time < session.player.ttStart;
@@ -699,6 +722,8 @@ function jerseyPips(badges: string[]): string {
 
 /** Riders kept in the live classification besides the pinned leader and last place. */
 const STANDINGS_NEARBY = 11;
+/** On the smallest windows: you and the riders either side. */
+const STANDINGS_LEAST = 3;
 
 /** Leader on the first row, last place on the last row, and the riders around you between them. */
 function standingsBoard(sim: RideSim, st: Racer[], me: number, nearby: number): string {
@@ -715,13 +740,13 @@ function standingsBoard(sim: RideSim, st: Racer[], me: number, nearby: number): 
   return rows.join('');
 }
 
-function nearbyCount(): number {
-  if (window.innerWidth > 1000) return STANDINGS_NEARBY;
-  const room = window.innerHeight - 520;
-  if (room < 190) return 1;
-  if (room < 250) return 3;
-  if (room < 330) return 5;
-  return STANDINGS_NEARBY;
+/**
+ * Riders around you that fit in `space` px of panel: `head` px go to the title and padding, and the
+ * leader, the last rider and the two gaps in the list are always there.
+ */
+export function standingsRoom(space: number, head: number, row: number, skip: number): number {
+  const rows = Math.floor((space - head - 2 * row - 2 * skip) / row);
+  return Math.max(STANDINGS_LEAST, Math.min(STANDINGS_NEARBY, rows));
 }
 
 function standingRanks(count: number, me: number, nearby = STANDINGS_NEARBY): number[] {

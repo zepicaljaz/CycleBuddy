@@ -1080,6 +1080,44 @@ export class Route {
     return Math.abs(moved) <= most ? moved : Math.sign(moved) * most;
   }
 
+  /** How far `place` presses an offset in at a distance along the lap: 1 on a full road. */
+  private squeeze(s: number): number {
+    if (this.trim) return (FULL_HALF_WIDTH - this.trimAt(s)) / FULL_HALF_WIDTH;
+    return this.lane ? this.lane[Math.floor(this.wrap(s) / ROUTE_DS) % this.count] / FULL_HALF_WIDTH : 1;
+  }
+
+  /** Half the asphalt the riders have at a distance along the lap, before `place` presses it in. */
+  private rideHalf(s: number): number {
+    return this.trim ? FULL_HALF_WIDTH - this.trimAt(s) : this.halfWidth(Math.floor(this.wrap(s) / ROUTE_DS) % this.count);
+  }
+
+  /** Metres from the road's middle a rider at `lat` is really drawn at (`rideLat`). */
+  rideOffset(s: number, lat: number, dir: number): number {
+    return this.rideLat(s, lat, dir) * this.squeeze(s);
+  }
+
+  /** Half the asphalt as it is drawn at a distance along the lap, metres. */
+  drawnHalf(s: number): number {
+    return this.rideHalf(s) * (this.trim ? 1 : this.squeeze(s));
+  }
+
+  /** The furthest from the road's middle a rider can be drawn at, metres. */
+  rideReach(s: number): number {
+    return (this.rideHalf(s) - RIDE_EDGE) * (this.trim ? 1 : this.squeeze(s));
+  }
+
+  /** The `lat` that draws a rider `offset` metres from the road's middle: `rideOffset` the other way round. */
+  latForOffset(s: number, offset: number, dir: number): number {
+    const half = this.rideHalf(s);
+    const wide = this.trim ? offset : offset / this.squeeze(s);
+    if (FULL_HALF_WIDTH - half < 1e-3) return wide;
+    const most = half - RIDE_EDGE;
+    let moved = Math.min(Math.abs(wide), most * 0.99);
+    const k = most * 0.55;
+    if (this.trim && moved > k) moved = k - (most - k) * Math.log(1 - (moved - k) / (most - k));
+    return Math.sign(offset) * moved + Math.sign(dir || 1) * Math.max(0, RIDE_FILE - most);
+  }
+
   /**
    * Lays the road's structures onto the samples. A real road gives them in metres along its
    * track's own points (`total` long), the way up; a generated one ties a toll booth to a
