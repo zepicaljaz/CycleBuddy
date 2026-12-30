@@ -20,7 +20,7 @@ Decisions are marked **Decided**; proposals still to confirm are marked **Propos
 | Free ride: landscape loops | **Decided:** five loops: Mirror Lake, Larch Valley, Wall Lanes, Hollow Lake, Red Canyon | Every loop in all four landscapes, reverse direction |
 | Free ride: real climbs (1:1 roads) | **Decided:** Alpe d'Huez only | Every real climb |
 | Free ride: real routes | **Decided:** Lake Annecy | All |
-| Hill climb race | **Decided:** free on every climb the rider has unlocked | Every climb |
+| Hill climb race | **Decided:** every race on the free climb and the free loops: Alpe d'Huez, Hollow Climb, Larchensattel, Mesa Grade | Every climb |
 | Career mode | **Decided:** every race in **January, February and March of the first season** | The whole season, future seasons |
 | Training | **Decided:** four plans: First Pedal Strokes, Back to Fitness, FTP Builder, Sweet Spot Block. The FTP test stays free | All training plans |
 | Analytics | **Decided:** the Rides, Climbs and Calendar tabs | Overview, Fitness and Power too |
@@ -29,7 +29,7 @@ Decisions are marked **Decided**; proposals still to confirm are marked **Propos
 | Climb splits vs your best ride | **Proposed:** on the free climbs | Everywhere |
 
 The free plan was decided by the owner on 2026-12-30. `src/site/offer.ts` holds it by the game's ids
-(`FREE_CLIMBS`, `FREE_ROUTES`, `FREE_LOOPS`, `FREE_PLANS`, `FREE_KITS`, `FREE_BIKES`, `FREE_ANALYTICS`,
+(`FREE_CLIMBS`, `FREE_ROUTES`, `FREE_LOOPS`, `FREE_RACES`, `FREE_PLANS`, `FREE_KITS`, `FREE_BIKES`, `FREE_ANALYTICS`,
 `FREE_CAREER_MONTHS`). **Only the website says so: the game locks nothing yet.** The paywall has to lock
 exactly the rest, checked on the server. Every workout in the game belongs to a plan, so "single
 workouts" are no longer listed as free on their own.
@@ -46,9 +46,8 @@ player wants: the first big stage race, or the team's goal race. The screen at t
 
 ### Open decisions
 
-1. Whether the five free loops can also be ridden in reverse (the website says both directions are Premium).
-2. Which climbs a free rider has "unlocked" for Hill climb race: only Alpe d'Huez, or also the climbs of 3 km or more on the free loops and Lake Annecy.
-3. What happens to a jersey or bike a rider already wears that is not in the free plan.
+1. Whether the five free loops can also be ridden in reverse (the website says both directions are Premium). The far sides of Larchensattel and Mesa Grade in Hill climb race go with it: Premium for now.
+2. What happens to a jersey or bike a rider already wears that is not in the free plan.
 
 ## Prices
 

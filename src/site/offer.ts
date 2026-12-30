@@ -52,12 +52,17 @@ export function money(value: number): string {
  * (not built yet) has to lock exactly the rest. tests/site.test.js checks that every id exists and
  * that the words below name it.
  */
-/** Real climbs open to every account. Ids from src/routes/real/climbs.json. Hill climb races are free on every unlocked climb. */
+/** Real climbs open to every account. Ids from src/routes/real/climbs.json. */
 export const FREE_CLIMBS = ['alpe-dhuez-bourg-doisans'] as const;
 /** Real routes open to every account (src/routes/real/routeIndex.json). */
 export const FREE_ROUTES = ['lake-annecy'] as const;
 /** Landscape loops open to every account: Mirror Lake (src/routes/definitions.ts), and four real-road loops (src/routes/real/loopIndex.json). */
 export const FREE_LOOPS = ['lake', 'larch-gorge', 'wall-lanes', 'hollow-lake', 'red-mesa'] as const;
+/**
+ * Hill climb races open to every account: every race (3 km or more, `game/hillClimbs.ts`) on the free
+ * climbs, routes and loops above, by climb id. Far sides are Premium, as riding a loop in reverse is.
+ */
+export const FREE_RACES = ['alpe-dhuez-bourg-doisans', 'hollow-lake-1', 'larch-gorge-1', 'red-mesa-1'] as const;
 /** Training plans open to every account (src/training/plans.ts). The FTP test is free too. */
 export const FREE_PLANS = ['first-pedals', 'back-to-fitness', 'ftp-builder', 'sweet-spot'] as const;
 /** Jerseys (src/game/playerKits.ts), and the makers whose frame and wheels are free (src/world/bikes.ts). */
@@ -84,7 +89,7 @@ export const PLAN_FEATURES: { group: string; rows: { what: string; free: Include
   {
     group: 'Race',
     rows: [
-      { what: 'Hill climb races against AI riders', free: 'On every climb you have unlocked', premium: 'On every climb' },
+      { what: 'Hill climb races against AI riders', free: 'Alpe d’Huez, Hollow Climb, Larchensattel and Mesa Grade', premium: 'On every climb' },
       { what: 'Career', free: 'Every race in January, February and March of your first season', premium: 'The whole season, and every season after' },
     ],
   },
@@ -122,7 +127,7 @@ export const PLAN_FEATURES: { group: string; rows: { what: string; free: Include
 
 /** The short lists in the two price blocks (homepage and /pricing). Premium's starts "Everything in Free, and". */
 export const PLAN_HIGHLIGHTS = {
-  free: ['Alpe d’Huez, Lake Annecy and five landscape loops', 'Hill climb races on every climb you have unlocked', 'January to March of your first Career season', 'Four training plans and the FTP test', 'Analytics: Rides, Climbs and Calendar'],
+  free: ['Alpe d’Huez, Lake Annecy and five landscape loops', 'Hill climb races on Alpe d’Huez and three loop climbs', 'January to March of your first Career season', 'Four training plans and the FTP test', 'Analytics: Rides, Climbs and Calendar'],
   premium: ['Every real climb and real route', 'Every landscape loop, both directions', 'The whole Career season, and every season after', 'Every training plan and all of Analytics', 'Every jersey, frame and wheelset'],
 };
 

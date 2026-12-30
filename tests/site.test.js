@@ -16,7 +16,8 @@ import { analyticsMain, planSeries } from '../src/site/analyticsPage';
 import { EXAMPLE_LOAD, seriesOf } from '../src/site/exampleLoad';
 import { EXAMPLE_FTP, EXAMPLE_WEIGHT, exampleDays, exampleRider } from '../src/site/exampleRider';
 import { ANALYTICS_PAGES, analyticsHtml } from '../src/analytics/view';
-import { FREE_ANALYTICS, FREE_BIKES, FREE_CLIMBS, FREE_KITS, FREE_LOOPS, FREE_PLANS, FREE_ROUTES, PLAN_FEATURES, PRICE_NOTES } from '../src/site/offer';
+import { FREE_ANALYTICS, FREE_BIKES, FREE_CLIMBS, FREE_KITS, FREE_LOOPS, FREE_PLANS, FREE_RACES, FREE_ROUTES, PLAN_FEATURES, PRICE_NOTES } from '../src/site/offer';
+import { ensureHillClimbRoads, hillClimbs } from '../src/game/hillClimbs';
 import { ROUTES } from '../src/routes/definitions';
 import { loopStats, routeStats } from '../src/routes/real/loops';
 import { RETIRED_ROUTES } from '../src/routes/regions';
@@ -92,6 +93,15 @@ describe('pricing page', () => {
     for (const id of FREE_BIKES) expect(free('Frames and wheels').toUpperCase()).toContain(brandSpec(id).name);
     for (const id of FREE_ANALYTICS) expect(ANALYTICS_PAGES).toContain(id);
   });
+
+  it('names every Hill climb race on the free roads', async () => {
+    await ensureHillClimbRoads();
+    const roads = [...FREE_CLIMBS, ...FREE_ROUTES, ...FREE_LOOPS];
+    const races = hillClimbs().filter(({ route, climb }) => roads.includes(route.def.id) && !climb.sideOf).map(({ climb }) => climb);
+    expect(races.map((c) => c.id).sort()).toEqual([...FREE_RACES].sort());
+    const row = PLAN_FEATURES.flatMap((group) => group.rows).find((r) => r.what.startsWith('Hill climb races'));
+    for (const c of races) expect(String(row.free).replace(/’/g, "'")).toContain(c.name);
+  }, 60000);
 
   it('compares every feature and says how paying works', () => {
     const html = pricingMain();
