@@ -68,7 +68,14 @@ const GALLERIES = new Set([66363692, 66363702, 66363704, 255459636, 621798230]);
  * (https://en.wikipedia.org/wiki/Log_pod_Mangartom); 86 m between the pillars, "overcomes the
  * gorge at a height of 60 meters" (https://www.travel-slovenia.si/location/viaduct-predel).
  */
-const BRIDGE_FACTS = new Map([[39858272, { height: 60, span: 85 }]]);
+const BRIDGE_FACTS = new Map([
+  [39858272, { height: 60, span: 85 }],
+]);
+/** Bridges with no published height: how deep the ground under the deck is laid, metres (a choice, not a fact). */
+const BRIDGE_GULLIES = new Map([
+  // The Pišnica bridge at Lake Jasna: the deck over the river's bed in the road's own grid (839.7 m and 827 m), so the water shows.
+  [36736447, { gully: 13 }],
+]);
 
 /**
  * Ways OSM tags as a tunnel that are not one to drive through, with the reason. The GIV-6701
@@ -104,6 +111,7 @@ const NOT_BRIDGES = new Map([
  * Moena passes over the road (seen on the road, Dec 2026).
  */
 const EXTRA = {
+  'vrsic-kranjska-gora': [{ kind: 'toll', from: 1100, to: 1100, length: 0, side: 1, off: 0, barrier: true, note: 'Lift barrier in use since 15 June 2026, placed at 1.10 km from a ride of the real road. OSM node 13449637771 has it about 130 m further up and says its place is still to be determined.' }],
   'mangart-log-pod-mangartom': [{ kind: 'toll', from: 15240, to: 15240, length: 0, side: -1, off: 0, note: 'Barrier at the top parking (OSM lot at 15,206-15,232 m), placed by hand (not mapped in OSM).' }],
   'monte-grappa-semonzo': [{ kind: 'tunnel', from: 10026.2, to: 10053.2, length: 27, osm: [885491635], note: 'Second short tunnel on the shelf: OSM maps the way without a tunnel tag; seen in street-level imagery of June 2025.' }],
   'san-pellegrino-valles': [{ kind: 'tunnel', from: 11120, to: 11142, length: 22, underpass: true, note: 'Ski piste to Moena over the SS346, placed by hand: OSM maps the piste across the road (way 1473407863) but no tunnel.' }],
@@ -282,7 +290,7 @@ for (const [id, roadFiles] of [...Object.entries(ROADS), ...ROUTE_IDS.map((r) =>
         osm: [w.id],
         ...(tags.name || tags['bridge:name'] || tags['tunnel:name'] ? { name: tags['bridge:name'] || tags['tunnel:name'] || tags.name } : {}),
         ...(kind === 'bridge' && tags['bridge:structure'] ? { structure: tags['bridge:structure'] } : {}),
-        ...(kind === 'bridge' ? (BRIDGE_FACTS.get(w.id) ?? {}) : {}),
+        ...(kind === 'bridge' ? { ...BRIDGE_FACTS.get(w.id), ...BRIDGE_GULLIES.get(w.id) } : {}),
         ...(kind === 'tunnel' && UNDERPASSES.has(w.id) ? { underpass: true, note: UNDERPASSES.get(w.id) } : {}),
       });
     }

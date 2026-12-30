@@ -241,6 +241,20 @@ const CONFIGS = {
     // The published profile stays on section 1, from the bridge, and is the timed climb.
     // No generated town. The ride starts where the road has already left Kranjska Gora.
     towns: [],
+    // The Pišnica: along the lake, under the first bridge and under Eriški most (ridden 28 Dec 2026).
+    streams: 'data/osm/vrsic-streams.json',
+    streamReach: 260,
+    // At the first bridge the mapped line runs along under the deck and into the game's abutment (the road's
+    // corners are rounded there): it goes under the middle of the span instead. [metres, metres to the right].
+    streamVia: [{ osm: 706597805, from: 126, to: 131, via: [[206, 15], [192, 16], [178, 13], [169, 6], [163, -1], [157, -8], [146, -15]] }],
+    // Above the bridge the river lies in its own gorge; only what shows from the road is kept.
+    noStreams: [{ from: 1900, to: 12000, reach: 400 }],
+    // The houses of Jasna, each at its mapped outline.
+    chalets: {
+      file: 'data/osm/vrsic-jasna-houses.json',
+      hotels: 'data/osm/vrsic-jasna-houses.json',
+      towns: [{ name: 'Jasna', style: 'carniola', fromM: 200, toM: 1000, reach: 160, keep: 0, minArea: 18 }],
+    },
   },
   alpe: {
     id: 'alpe-dhuez-bourg-doisans',
@@ -2137,7 +2151,16 @@ if (cfg.streams) {
   const dry = (p) => !!onStretch(cfg.noStreams, p);
   // `streamBanks`: there the water follows a bank laid at `slope` down to the verge.
   const bank = (p) => onStretch(cfg.streamBanks, p)?.slope ?? 0;
-  places.rivers = buildRivers(src.elements.filter((e) => !culverts.includes(e)), { toXZ, grid: fine, reach: cfg.streamReach, streamWidth: cfg.streamWidth, lakes: places.lakes, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0), dry, bank });
+  // `streamVia`: between two of a stream's points it goes by these places beside the road instead.
+  const beside = ([m, lat]) => {
+    const i = Math.max(1, along.findIndex((s) => s >= m)), a = line[i - 1], b = line[i], l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+    return { x: b.x - ((b.z - a.z) / l) * lat, z: b.z + ((b.x - a.x) / l) * lat };
+  };
+  for (const v of cfg.streamVia ?? []) {
+    const e = src.elements.find((q) => q.id === v.osm);
+    e.geometry = [...e.geometry.slice(0, v.from + 1), ...v.via.map(beside), ...e.geometry.slice(v.to)];
+  }
+  places.rivers = buildRivers(src.elements.filter((e) => !culverts.includes(e)), { toXZ: (q) => ('x' in q ? q : toXZ(q)), grid: fine, reach: cfg.streamReach, streamWidth: cfg.streamWidth, lakes: places.lakes, road: line.map((p, i) => ({ x: p.x, z: p.z, y: y[i] })).filter((_, i) => i % 4 === 0), dry, bank });
   console.log(`rivers: ${places.rivers.length} stretches, ${places.rivers.reduce((a, r) => a + r.x.length, 0)} points`);
 }
 
@@ -2222,7 +2245,7 @@ if (cfg.chalets) {
     }
     houses.sort((g, k) => g.s - k.s || (g.id < k.id ? -1 : 1));
     console.log(`chalets ${t.name}: ${houses.length} houses, ${houses.reduce((n, g) => n + g.out.parts.length, 0)} wings, ${houses.filter((g) => g.out.hotel).length} hotels`);
-    return { town: t.name, houses: houses.map((g) => g.out) };
+    return { town: t.name, ...(t.style ? { style: t.style } : {}), houses: houses.map((g) => g.out) };
   });
 }
 

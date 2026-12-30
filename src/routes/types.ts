@@ -84,8 +84,8 @@ export interface CragSpec {
   /** `town`: also inside a town, whose pavement stops for it (Coursegoules). */
   faces?: { from: number; side: number; h: number[]; town?: boolean }[];
   step?: number;
-  /** Set places with rock, on both sides unless `side` says one: metres along the route, face height, gap from the asphalt, overhang. `strata`: level beds of stone, some standing out over others (sandstone). `ends`: metres over which each end rises out of the bank. */
-  gates?: { from: number; to: number; side?: -1 | 1; height: number; gap: number; overhang?: number; taper?: boolean; strata?: boolean; ends?: number; note?: string }[];
+  /** Set places with rock, on both sides unless `side` says one: metres along the route, face height, gap from the asphalt, overhang. `strata`: level beds of stone, some standing out over others (sandstone). `broken`: a rubbly cut leaning back in blocks and ledges, not a smooth wall (Vršič). `ends`: metres over which each end rises out of the bank. */
+  gates?: { from: number; to: number; side?: -1 | 1; height: number; gap: number; overhang?: number; taper?: boolean; strata?: boolean; broken?: boolean; ends?: number; note?: string }[];
 }
 
 /** The upper end of a road closed to cars: asphalt `half` metres wide each side of the middle, dashed centre line, no edge lines. */
@@ -123,6 +123,8 @@ export interface RoadFixes {
   rails?: (RoadSpan & { kind: 'wood' | 'metal' | 'stone' | 'concrete' | 'blocks' | 'none'; height?: number })[];
   /** No house, farm or mill there; every other building on the road stays as it was. */
   noBuildings?: RoadSpan[];
+  /** No wooden pasture fence set back from the verge (metres of the lap: the way back down plants its own). */
+  noFences?: RoadSpan[];
   /** Houses of a real town stand alone there, at least `front` metres from the road (past a river, behind a wall): no plot, drive or hedge down to it. Every other building stays as it was. */
   setBack?: (RoadSpan & { front: number })[];
   /** A real town starts only at this metre: its name, how far up. Its houses before that go with `noBuildings`. */
@@ -160,7 +162,7 @@ export interface RoadFixes {
   /** A village's level ground is left out on this side: the hillside falls (or rises) there as the real one does. */
   openSides?: RoadSpan[];
   /** A stone wall at the road's edge, `height` metres, of `stone`. Its ground: a `survey` stretch with `bank`. */
-  walls?: (RoadSpan & { height: number; stone: WallStone })[];
+  walls?: (RoadSpan & { height: number; stone: WallStone; /** The rules' own wall goes on from its far end: neither steps down there. */ runsOn?: boolean })[];
   /** Car parks open onto the road: gravel right up to the asphalt, no car in the way in. */
   joinLots?: boolean;
   /** The bridge over `at` (metres along the route) is a stone wall with one round arch, its stream `clear` metres under the deck. */
@@ -458,7 +460,7 @@ export interface TrackPlaces {
   /** Stone cabins, barns and village houses at their real outlines: centre, length along `yaw`, width; `ruin`: only the walls stand. */
   huts?: { x: number; z: number; l: number; w: number; yaw: number; ruin?: boolean; house?: boolean }[];
   /** Towns with every house at its outline: height to the eaves and its wings [x, z, length along yaw, width, yaw], the biggest first (chalets.ts). */
-  chalets?: { town: string; houses: { h: number; hotel?: boolean; parts: number[][] }[] }[];
+  chalets?: { town: string; /** The houses' look: Savoyard (left out) or Upper Carniolan, white below and dark timber above under a steep roof. */ style?: 'carniola'; houses: { h: number; hotel?: boolean; parts: number[][] }[] }[];
   /** Where a mapped river goes under the village: each mouth's place, the way the water leaves it (`yaw` turns +z out along the open river) and the river's width. */
   culverts?: { x: number; z: number; yaw: number; w: number }[];
   /** The Pasiega cow, a stone statue (Los Machucos' summit), at its mapped place. */
@@ -525,10 +527,14 @@ export interface RoadWork {
   structure?: string;
   /** Bridges: published height of the deck over the valley floor, metres (the terrain grid misses narrow gorges). */
   height?: number;
+  /** Bridges with no published height: how deep the ground under the deck is laid, metres (ours, not a fact). */
+  gully?: number;
   /** Arch bridges: published span of the arch, metres (it springs this far apart, centred on the deck). */
   span?: number;
   /** Toll booth: +1 stands right of travel, -1 left. */
   side?: number;
+  /** Toll: no booth, a lift barrier with a payment post on `side` and the guard for its arm across the road (Vršič). */
+  barrier?: boolean;
   /** Placed by hand (not in OpenStreetMap), or an override of what OpenStreetMap says: why. */
   note?: string;
   /** Tunnels: a short one under a ski piste or a road on a bank of earth, not through a mountain (low cover, no rock face). */

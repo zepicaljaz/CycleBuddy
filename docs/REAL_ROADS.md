@@ -16,7 +16,8 @@ add the next one.
 | Parking | OpenStreetMap ways 704414695 (Ajdovska deklica viewpoint) and 704414681 (Erjavčeva koča) | Yes |
 | Mountains around the road | Terrain Tiles (SRTM / Copernicus EU-DEM, ~30 m data) | Yes, in low-poly |
 | Hairpin signs 1–24 | The 24 sharpest bends of the real line | Positions approximate |
-| Forests, meadows, houses, Russian Chapel | Still generated | No (next step: OSM land use) |
+| Houses of Jasna, the Pišnica | OpenStreetMap (`data/osm/vrsic-jasna-houses.json`, `vrsic-streams.json`) | Outlines and line yes; house heights estimated |
+| Forests, meadows, other houses | OSM land cover; lone houses are generated | Partly |
 
 ## The pipeline
 
@@ -78,6 +79,36 @@ terrain error, loop closure and hairpin count.
 - `track.places` is carved into `TerrainField` after the road blend, and drawn by
   `src/world/mappedPlaces.ts`. The water is only the lake polygon.
 - Test: `src/routes/real/track.test.ts` (start, published length, 24 hairpins, lake and lots).
+
+## Vršič after the first ride
+
+29 Dec 2026 (Aljaž). Metres are the ride's own, from its start. Checked against street-level images.
+
+- **Jasna** (0.2-1.0 km): 111 mapped houses and two hotels as chalets with `style: 'carniola'` in the
+  build config (white render, dark timber gables, steep tiled roofs). OSM gives no heights here: they are
+  estimated from use and size. `scenery.ts` places a `places.chalets` list whose name is no town of the
+  route. A small shed on steep ground is left out: it came out as a tower.
+- **Gate** at 1.10 km: `EXTRA` in `works.mjs`, a toll with `barrier: true` (a lift arm and a post, no
+  cabin). In force since 15 June 2026. OSM has it about 130 m further up, marked "exact location to be
+  determined"; the ride's metre is used.
+- **The Pišnica** under the bridges at 0.13-0.19 and 1.48-1.53 km (`streams`, `noStreams`). At the first
+  one the mapped line ran into the abutment, since the road's corners are rounded there: `streamVia`
+  takes it under the middle of the span. Nothing is published on that bridge's height:
+  `gully` (13 m, `BRIDGE_GULLIES` in `works.mjs`) is the deck over the river bed in the road's own grid.
+- **2.80 km**: two generated farms (one from the way back down) stood there: `noBuildings`, once in the
+  lap's metres. `noFences` keeps new pasture fences from growing where a building went.
+- **Rock** right 4.60-4.77 km: a gate with `broken: true`, blocks and ledges leaning back. Its `survey`
+  stretch has no `pitch`: with one, the ground beside a 5.5 m road rose in front of the rock and showed
+  as a pleated curtain (`Road widths` moves both in).
+- **Walls** left 5.45-5.49 km (2.6 m, then 1.5 m) and right 8.86-8.99 km (2.3 m), with a `survey` bank of
+  24 m reach at the wall's own height. `runsOn: true` on the second: the rules' own wall starts right after it, and neither steps down.
+- **Trees** 8.03-8.16 km, both sides; none at the car park after it.
+- `keptDraws.json` marks each lone yard (`yard 0`...), so the houses are the ones that were ridden past.
+  The invented house at 1.41 km is gone: it stood in the river.
+- After `build.mjs vrsic`, the committed track keeps its own `terrain.cover`: a build with `NO_COVER=1`
+  leaves it out, so only `places` and `source` were taken over.
+
+Test: `src/world/vrsic.test.ts`.
 
 ## Lakes: the water and the shore
 
@@ -1317,7 +1348,7 @@ In the game:
   a structure or a portal's approach; a km stone moves just past it; buildings, car parks and
   huts keep 24 m off (`Site.reserveStrip`, trees stay).
 - Structures OSM does not map go in `EXTRA` in `works.mjs`, per road, each with a `note`
-  saying why (no OSM id): the Mangart top-parking barrier.
+  saying why (no OSM id): the Mangart top-parking barrier, Vršič's lift gate (`barrier: true`: an arm and a post, no cabin).
 - Tests: `src/routes/real/works.test.ts` (files, marks up and down, excerpts, Großglockner),
   `src/world/structureGround.test.ts` (every tunnel and gallery on every real road, see
   "Ground over tunnels and galleries")

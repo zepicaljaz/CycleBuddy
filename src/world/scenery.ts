@@ -16,6 +16,7 @@ import { placeAlpineRestaurants } from './alpineRestaurant';
 import { placeBolaDelMundo } from './bolaDelMundo';
 import { placeBonette } from './bonette';
 import { placeBelvedere } from './belvedere';
+import { placeChalets } from './chalets';
 import { placeCovadonga } from './covadonga';
 import { placeGrappa } from './grappa';
 import { placeRouteLandmarks } from './routeLandmarks';
@@ -194,6 +195,9 @@ export function buildScenery(route: Route, field: TerrainField, towns: TownSpan[
     const porch = placePorchChapel(site);
     if (porch) for (const side of [-1, 1]) gaps[side].push(porch);
     signals = buildSettlements(site, towns, junctions, undefined, gaps);
+    // Mapped houses that stand apart from any town of the route (Jasna on Vršič); a town's own are placed with it.
+    // After the country houses, so those stay where they were.
+    for (const t of route.def.track?.places?.chalets ?? []) if (!towns.some((q) => q.name === t.town)) placeChalets(site, t.town);
     const fields = new Fields(site);
     // With every real building on the map (mappedHomes.ts) its farms are among them.
     if (!homesOf(route)) buildFarms(site, towns, junctions, realRoad ? undefined : fields, cs.crops, realRoad);
@@ -728,6 +732,7 @@ function buildFences(route: Route, field: TerrainField, junctions: Junction[], t
   const rails: THREE.Matrix4[] = [];
   const treeline = route.def.scenery.treeline;
   const water = route.def.scenery.waterLevel;
+  const open = route.def.scenery.fixes?.noFences ?? [];
   const step = 1;
   for (const side of [-1, 1] as const) {
     let i = 80;
@@ -762,7 +767,7 @@ function buildFences(route: Route, field: TerrainField, junctions: Junction[], t
           prev = null;
           continue;
         }
-        if (nearJunction(junctions, k, side, 8) || coversTown(towns, k * ROUTE_DS, 14)) {
+        if (nearJunction(junctions, k, side, 8) || coversTown(towns, k * ROUTE_DS, 14) || open.some((q) => q.side === side && k * ROUTE_DS >= q.from && k * ROUTE_DS <= q.to)) {
           prev = null;
           continue;
         }
