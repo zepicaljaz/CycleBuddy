@@ -8,7 +8,7 @@
  */
 import { esc } from '../ui/dom';
 import {
-  partProgress, partStart, stepIndex, TUTORIAL_PARTS, TUTORIAL_STEPS,
+  nearestStep, partProgress, partStart, stepIndex, TUTORIAL_PARTS, TUTORIAL_STEPS,
   type StepView, type TutorialContext, type TutorialPart, type TutorialPlace, type TutorialStep,
 } from './tutorialSteps';
 
@@ -192,6 +192,7 @@ export class Tutorial {
     window.clearTimeout(this.leavingStep);
     this.leavingStep = 0;
     this.layer.classList.remove('is-watching');
+    index = nearestStep(index, 1, this.context());
     if (index >= TUTORIAL_STEPS.length) {
       this.end(true);
       return;
@@ -420,7 +421,7 @@ export class Tutorial {
 
   /** Four bars, one per part, filled as far as the rider is. */
   private barHtml(): string {
-    const { step, of } = partProgress(this.index);
+    const { step, of } = partProgress(this.index, this.context());
     const at = TUTORIAL_PARTS.findIndex((part) => part.id === this.step!.part);
     const bars = TUTORIAL_PARTS.map((_, i) => `<i><b style="width:${i < at ? 100 : i > at ? 0 : Math.round((step / of) * 100)}%"></b></i>`).join('');
     return `<div class="tu-bar" aria-hidden="true">${bars}</div>
@@ -428,7 +429,7 @@ export class Tutorial {
   }
 
   private stepHtml(step: TutorialStep, view: StepView): string {
-    const prev = TUTORIAL_STEPS[this.index - 1];
+    const prev = TUTORIAL_STEPS[nearestStep(this.index - 1, -1, this.context())];
     const canGoBack = prev && prev.part === step.part && prev.at === step.at;
     const foot = canGoBack || view.skip || view.next;
     return `${this.barHtml()}
@@ -508,7 +509,7 @@ export class Tutorial {
         this.tick();
         return;
       case 'back':
-        this.goTo(this.index - 1);
+        this.goTo(nearestStep(this.index - 1, -1, this.context()));
         return;
       case 'skip': {
         const to = step?.view(this.context()).skip?.to;
@@ -524,13 +525,13 @@ export class Tutorial {
 
   /**
    * Every click passes here first. One on the card is the card's. One on the lit control goes on to the game.
-   * Any other is stopped: the opening is on the move for a moment between steps, over other buttons.
+   * Any other is stopped, and one on something locked (premium.ts) too: the opening is on the move for a moment between steps, over other buttons.
    */
   private click(e: MouseEvent): void {
     const target = e.target instanceof Element ? e.target : null;
     if (!target || this.layer.contains(target)) return;
     const step = this.step;
-    const lit = !!step && !this.asking && !this.leavingStep && this.isOpen && !!step.target?.some((sel) => target.closest(sel));
+    const lit = !!step && !this.asking && !this.leavingStep && this.isOpen && !!step.target?.some((sel) => target.closest(sel)) && !target.closest('.locked');
     if (!lit) {
       e.preventDefault();
       e.stopImmediatePropagation();

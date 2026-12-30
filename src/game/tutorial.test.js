@@ -8,7 +8,9 @@ import { loopsInRegion } from '../routes/real/loops';
 import { rideRegion } from '../routes/regions';
 import { homeHtml } from './homeView';
 import { placeCard, sheetPath } from './tutorial';
-import { PRACTICE_REGION, PRACTICE_ROAD, partProgress, partStart, stepIndex, TUTORIAL_PARTS, TUTORIAL_STEPS } from './tutorialSteps';
+import { FREE_LOOPS } from '../site/offer';
+import { listedRoutes } from '../routes/regions';
+import { nearestStep, PRACTICE_REGION, PRACTICE_ROAD, partProgress, partStart, stepIndex, TUTORIAL_PARTS, TUTORIAL_STEPS } from './tutorialSteps';
 
 const SRC = fileURLToPath(new URL('..', import.meta.url));
 const markup = ['game', 'ui', 'career', 'analytics']
@@ -17,7 +19,7 @@ const markup = ['game', 'ui', 'career', 'analytics']
 
 const context = (extra = {}) => ({
   name: 'Test Rider', weightKg: 72, ftp: 230, trainer: 'off', trainerName: '', hr: 'off', hrName: '', deviceError: null,
-  bluetooth: true, bluetoothOn: true, tried: false, hasCareer: false, touch: false, ...extra,
+  bluetooth: true, bluetoothOn: true, tried: false, hasCareer: false, free: false, keeps: false, touch: false, ...extra,
 });
 const CONTEXTS = [
   context(),
@@ -27,6 +29,8 @@ const CONTEXTS = [
   context({ tried: true, deviceError: 'Trainer connection failed.' }),
   context({ trainer: 'connecting', hr: 'connecting', tried: true }),
   context({ trainer: 'on', trainerName: 'KICKR 1234', hr: 'on', hrName: 'HRM', hasCareer: true, touch: true }),
+  context({ free: true }),
+  context({ free: true, keeps: true, hasCareer: true }),
 ];
 
 describe('tutorial steps', () => {
@@ -40,7 +44,7 @@ describe('tutorial steps', () => {
         expect(view.title.length, step.id).toBeGreaterThan(3);
         const pairing = step.id.startsWith('pair') && [c.trainer, c.hr].includes('connecting');
         expect(!!(view.next || view.skip || step.go || step.key || pairing), `${step.id} has no way on`).toBe(true);
-        if (step.go || step.key) expect(view.act, `${step.id} says what to do`).toBeTruthy();
+        if ((step.go && view.open !== false) || step.key) expect(view.act, `${step.id} says what to do`).toBeTruthy();
       }
     }
   });
@@ -75,9 +79,11 @@ describe('tutorial steps', () => {
     const order = TUTORIAL_STEPS.map((step) => TUTORIAL_PARTS.findIndex((part) => part.id === step.part));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     for (const part of TUTORIAL_PARTS) expect(TUTORIAL_STEPS[partStart(part.id)].at).toBe('home');
-    expect(partProgress(0).step).toBe(1);
-    const last = partProgress(TUTORIAL_STEPS.length - 1);
-    expect(last.step).toBe(last.of);
+    for (const c of CONTEXTS) {
+      expect(partProgress(0, c).step).toBe(1);
+      const last = partProgress(TUTORIAL_STEPS.length - 1, c);
+      expect(last.step).toBe(last.of);
+    }
   });
 
   it('every control it lights is still in the game', () => {
@@ -91,6 +97,43 @@ describe('tutorial steps', () => {
       }
     }
     expect(home).toContain('data-tutorial');
+  });
+
+  it('explains the lock to a rider without Premium, once, and to nobody else', () => {
+    const seen = (c) => {
+      const steps = [];
+      for (let i = nearestStep(0, 1, c); TUTORIAL_STEPS[i]; i = nearestStep(i + 1, 1, c)) steps.push(TUTORIAL_STEPS[i]);
+      return steps;
+    };
+    const ids = (c) => seen(c).map((step) => step.id);
+    const words = (c) => seen(c).map((step) => { const v = step.view(c); return `${v.title} ${v.body}`; }).join(' ');
+    const rich = context();
+    const free = context({ free: true });
+    expect(ids(rich)).not.toContain('locks');
+    expect(words(rich)).not.toMatch(/Premium|\block\b|free plan| is free| are free/);
+    expect(ids(free).filter((id) => id === 'locks')).toHaveLength(1);
+    expect(ids(free).length).toBe(ids(rich).length + 1);
+    for (const part of ['Alpe d’Huez is free.', 'Free to race: Alpe d’Huez', 'January, February and March of your first season is free.', 'Rides, Climbs and Calendar are free.']) expect(words(free)).toContain(part);
+    // It never sells: no price, no trial.
+    expect(words(free)).not.toMatch(/€|trial|subscri|unlock/i);
+    // Back from the step after it lands on it, or on the one before for a rider who does not get it.
+    const road = stepIndex('road');
+    expect(TUTORIAL_STEPS[nearestStep(road - 1, -1, free)].id).toBe('locks');
+    expect(TUTORIAL_STEPS[nearestStep(road - 1, -1, rich)].id).toBe('list');
+  });
+
+  it('never makes a rider give up a Premium part they still have', () => {
+    const c = context({ free: true, keeps: true });
+    const jersey = TUTORIAL_STEPS[stepIndex('jersey')];
+    expect(jersey.view(c)).toMatchObject({ open: false, next: 'Next' });
+    expect(TUTORIAL_STEPS[nearestStep(stepIndex('jersey') + 1, 1, c)].id).toBe('garage-back');
+    expect(jersey.clickOn).toContain(':not(.locked)');
+  });
+
+  it('the practice road is free, in a landscape that has locked ones too', () => {
+    expect(FREE_LOOPS).toContain(PRACTICE_ROAD);
+    const region = rideRegion(PRACTICE_REGION);
+    expect([...listedRoutes(region), ...loopsInRegion(region)].some((id) => !FREE_LOOPS.includes(id))).toBe(true);
   });
 
   it('the practice road is in the landscape it sends you to', () => {

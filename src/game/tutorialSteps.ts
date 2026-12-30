@@ -7,6 +7,7 @@
  *
  * `tutorial.test.ts` checks that every target still exists in the game's own markup.
  */
+import { PLAN_FEATURES } from '../site/offer';
 import { esc } from '../ui/dom';
 
 /** Where the rider is. `busy`: a road is loading or a ride is being closed. */
@@ -47,6 +48,10 @@ export interface TutorialContext {
   /** Pair was clicked in this step. */
   tried: boolean;
   hasCareer: boolean;
+  /** A rider without Premium, where the locks are on (premium.ts). */
+  free: boolean;
+  /** Without Premium, but wearing or riding a Premium part from before: it is gone once changed. */
+  keeps: boolean;
   /** No keyboard to press Esc on. */
   touch: boolean;
 }
@@ -75,6 +80,8 @@ export interface TutorialStep {
   at: TutorialPlace;
   /** Selectors of what is lit: one box round all of them that are on screen. None: the card stands alone. */
   target?: string[];
+  /** The step is only for these riders. Left out: for everybody. Never on the first step of a part. */
+  when?(c: TutorialContext): boolean;
   /** A click on the lit control goes on. */
   go?: 'click';
   /** Only a click on this inside the lit area counts. */
@@ -85,6 +92,16 @@ export interface TutorialStep {
   linger?: number;
   view(c: TutorialContext): StepView;
 }
+
+/** What the free plan has of something, in the words of the pricing table, so the two never disagree. */
+const freePart = (what: string): string => {
+  const row = PLAN_FEATURES.flatMap((group) => group.rows).find((r) => r.what === what);
+  return typeof row?.free === 'string' ? row.free : '';
+};
+const freeTabs = PLAN_FEATURES.find((group) => group.group === 'Analytics')?.rows.find((row) => row.free === true)?.what ?? '';
+
+/** A line only a rider without Premium gets. */
+const ifFree = (c: TutorialContext, line: string): string => (c.free ? `<p>${line}</p>` : '');
 
 const wkg = (c: TutorialContext) => (c.ftp / Math.max(30, c.weightKg)).toFixed(2);
 
@@ -182,6 +199,15 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     view: () => ({
       title: 'The list of roads',
       body: '<p>Every road in Green Hills, with its length and its climbing. Search by name at the top, or sort by distance, elevation or type. Click the same sort again to turn it round.</p>',
+      next: 'Next',
+    }),
+  },
+  {
+    // The one step on what a lock means. It explains and never sells.
+    id: 'locks', part: 'ride', at: 'free-list', target: ['.pick-row.locked'], when: (c) => c.free,
+    view: () => ({
+      title: 'Roads with a lock',
+      body: '<p>A lock means the road is part of Premium. You can still choose it here and look at its profile, its map and its climbs.</p><p>You will see the same lock on races, plans, jerseys and bikes. Everything without a lock is free.</p>',
       next: 'Next',
     }),
   },
@@ -324,9 +350,9 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   },
   {
     id: 'race-list', part: 'modes', at: 'race', target: ['.pick-side'],
-    view: () => ({
+    view: (c) => ({
       title: 'Choose a climb',
-      body: '<p>Two lists at the top: <b>CycleBuddy climbs</b> on our own loops and <b>Real climbs</b> on real roads. Search and sort work as in Free ride.</p>',
+      body: `<p>Two lists at the top: <b>CycleBuddy climbs</b> on our own loops and <b>Real climbs</b> on real roads. Tick <b>Show reversed climbs</b> to race up the other side of them. Search and sort work as in Free ride.</p>${ifFree(c, `Free to race: ${freePart('Hill climb races against AI riders')}.`)}`,
       next: 'Next',
     }),
   },
@@ -357,9 +383,11 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   },
   {
     id: 'plan-list', part: 'modes', at: 'plans', target: ['.route-sort', '.route-grid'],
-    view: () => ({
+    view: (c) => ({
       title: 'Choose a plan',
-      body: '<p>Open a plan, select a workout, then choose any road for it. The game ticks off what you have done and shows the next one.</p>',
+      body: c.free
+        ? '<p>Open a plan, select a workout, then choose a road for it. The game ticks off what you have done and shows the next one.</p><p>The free plans come first. You can open the ones with a lock too and read every week.</p>'
+        : '<p>Open a plan, select a workout, then choose any road for it. The game ticks off what you have done and shows the next one.</p>',
       next: 'Next',
     }),
   },
@@ -373,12 +401,12 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     view: (c) => c.hasCareer
       ? {
           title: 'Your season',
-          body: '<p>Your next race is here, with the calendar, the standings, your team and transfers one click away. Good results earn points, and points open stronger teams.</p>',
+          body: '<p>Your next race is here, with the calendar, the standings, your team and transfers one click away. Good results earn points, and points open stronger teams.</p>' + ifFree(c, `${freePart('Career')} is free.`),
           next: 'Next',
         }
       : {
           title: 'Pick a team, race a year',
-          body: '<p>Choose a team and the country you ride for, then <b>Start with this team</b>. You get a calendar of races, teammates who work for you, and points for results. Points open stronger teams.</p><p>Take your time with this later.</p>',
+          body: '<p>Choose a team and the country you ride for, then <b>Start with this team</b>. You get a calendar of races, teammates who work for you, and points for results. Points open stronger teams.</p><p>Take your time with this later.</p>' + ifFree(c, `${freePart('Career')} is free.`),
           next: 'Next',
         },
   },
@@ -387,9 +415,9 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   // ------------------------------------------------------------ Everything else
   {
     id: 'today', part: 'rest', at: 'home', target: ['.hm-today'],
-    view: () => ({
+    view: (c) => ({
       title: 'Climb of the day',
-      body: '<p>A different real climb every day, with the time you would need for it. <b>Ride it now</b> takes you straight to it.</p>',
+      body: `<p>A different real climb every day, with the time you would need for it. <b>Ride it now</b> takes you straight to it.</p>${ifFree(c, `${freePart('Real climbs')} is free. You can look at the others.`)}`,
       next: 'Next',
     }),
   },
@@ -399,9 +427,9 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
   },
   {
     id: 'analytics', part: 'rest', at: 'history', target: ['.an-tabs'],
-    view: () => ({
+    view: (c) => ({
       title: 'Your progress',
-      body: '<p>Fitness, power, every ride, your times on every climb, and a calendar. It fills up from your first saved ride.</p>',
+      body: `<p>Fitness, power, every ride, your times on every climb, and a calendar. It fills up from your first saved ride.</p>${ifFree(c, `${freeTabs} are free.`)}`,
       next: 'Next',
     }),
   },
@@ -411,16 +439,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     view: () => ({ title: 'Make the rider yours', body: '<p>Jerseys, frames, wheels and colours.</p>', act: 'Click <b>Bike and kit</b>' }),
   },
   {
-    id: 'jersey', part: 'rest', at: 'garage', target: ['#panel .panel-body'], go: 'click', clickOn: '[data-jersey]', linger: 1700,
-    view: () => ({
+    id: 'jersey', part: 'rest', at: 'garage', target: ['#panel .panel-body'], go: 'click', clickOn: '[data-jersey]:not(.locked)', linger: 1700,
+    // Whoever still has a Premium part from before only looks: the tutorial never costs them it.
+    view: (c) => c.keeps ? {
+      title: 'Your look',
+      body: '<p>Jerseys at the top; frames, wheels and colours further down the same list. What you wear now is from Premium and stays yours until you change it.</p>',
+      next: 'Next',
+      open: false,
+    } : ({
       title: 'Put on a jersey',
-      body: '<p>You see it on your rider at once. Frame, wheels and colours are further down the same list.</p>',
+      body: `<p>You see it on your rider at once. Frame, wheels and colours are further down the same list.</p>${ifFree(c, 'The jerseys without a lock are free.')}`,
       act: 'Click a <b>jersey</b> you like',
       skip: { label: 'Keep the one I have', to: 'garage-back' },
     }),
   },
   {
-    id: 'save-look', part: 'rest', at: 'garage', target: ['#save-garage'], go: 'click',
+    id: 'save-look', part: 'rest', at: 'garage', target: ['#save-garage'], go: 'click', when: (c) => !c.keeps,
     view: () => ({ title: 'Keep it', body: '<p>Your look is saved on your account, so it is there on every computer you sign in on.</p>', act: 'Click <b>Save look</b>' }),
   },
   back('garage-back', 'rest', 'garage', '<p>Two more stops.</p>'),
@@ -470,8 +504,17 @@ export const stepIndex = (id: string): number => TUTORIAL_STEPS.findIndex((step)
 /** The first step of a part. */
 export const partStart = (part: TutorialPart): number => TUTORIAL_STEPS.findIndex((step) => step.part === part);
 
-/** "Step 3 of 17" of its own part. */
-export function partProgress(index: number): { step: number; of: number } {
-  const part = TUTORIAL_STEPS[index].part;
-  return { step: index - partStart(part) + 1, of: TUTORIAL_STEPS.filter((step) => step.part === part).length };
+/** Whether a rider gets this step. */
+export const stepFor = (step: TutorialStep, c: TutorialContext): boolean => step.when?.(c) ?? true;
+
+/** The nearest step this rider gets, from `index` on (`by` 1) or back (-1). Past either end when there is none. */
+export function nearestStep(index: number, by: 1 | -1, c: TutorialContext): number {
+  while (TUTORIAL_STEPS[index] && !stepFor(TUTORIAL_STEPS[index], c)) index += by;
+  return index;
+}
+
+/** "Step 3 of 17" of its own part, counting the steps this rider gets. */
+export function partProgress(index: number, c: TutorialContext): { step: number; of: number } {
+  const own = TUTORIAL_STEPS.filter((step) => step.part === TUTORIAL_STEPS[index].part && stepFor(step, c));
+  return { step: own.indexOf(TUTORIAL_STEPS[index]) + 1, of: own.length };
 }

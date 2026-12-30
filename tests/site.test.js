@@ -144,7 +144,8 @@ describe('legal pages', () => {
     const files = execFileSync('git', ['grep', '-hoE', "(KEY|STORE|cookieName|key) = '(cb[-_]|cyclebuddy-)[a-z_-]+'", '--', 'src', 'server'], { cwd: root, encoding: 'utf8' });
     const names = [...files.matchAll(/'([^']+)'/g)].map((m) => m[1]);
     expect(names.length).toBeGreaterThan(5);
-    for (const name of names) expect(body('cookies'), name).toContain(name);
+    // (`cb-play-as` is the switch on the developer's own computer: no player's browser ever has it.)
+    for (const name of names) if (name !== 'cb-play-as') expect(body('cookies'), name).toContain(name);
   });
 
   it('a long page lists its sections, each link to a heading', () => {

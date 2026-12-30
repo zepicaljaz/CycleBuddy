@@ -2946,6 +2946,13 @@ export class App {
   /** The step-by-step tutorial: on a first visit, and again from the menu or from Help. */
   private startTutorial(opening: TutorialOpening, part?: TutorialPart): void {
     if (this.tutorial || this.session || this.loading) return;
+    if (!raceOpen(this.selectedClimb)) {
+      // The step on the riders of a race needs one that can be started: the screen opens on a free climb.
+      this.selectedClimb = '';
+      this.climbKind = null;
+      this.climbReversed = false;
+      this.climbRoute = '';
+    }
     this.tutorial = new Tutorial(this.ui, {
       place: () => this.tutorialPlace(),
       open: (place) => this.openTutorialPlace(place),
@@ -2967,6 +2974,8 @@ export class App {
           deviceError: s.error,
           bluetooth: bluetoothSupported(),
           hasCareer: !!career && !career.mustPick,
+          free: !hasPremium(),
+          keeps: keptParts(this.profile.colors, this.profile.colors).length > 0,
         };
       },
       ended: () => {
