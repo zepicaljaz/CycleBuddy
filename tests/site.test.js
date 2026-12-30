@@ -12,11 +12,19 @@ import { careerMain } from '../src/site/careerPage';
 import { HERO_JERSEYS, HERO_STILL_WIDTHS, homeMain } from '../src/site/homePage';
 import { logoOutline, LOGO_OUTLINE } from '../src/site/logoOutline';
 import { LEGAL_PAGES, legalMain } from '../src/site/legal';
-import { FREE_CLIMBS, PLAN_FEATURES, PRICE_NOTES } from '../src/site/offer';
+import { analyticsMain, planSeries } from '../src/site/analyticsPage';
+import { EXAMPLE_LOAD, seriesOf } from '../src/site/exampleLoad';
+import { EXAMPLE_FTP, EXAMPLE_WEIGHT, exampleDays, exampleRider } from '../src/site/exampleRider';
+import { ANALYTICS_PAGES, analyticsHtml } from '../src/analytics/view';
+import { FREE_ANALYTICS, FREE_BIKES, FREE_CLIMBS, FREE_KITS, FREE_LOOPS, FREE_PLANS, FREE_ROUTES, PLAN_FEATURES, PRICE_NOTES } from '../src/site/offer';
+import { ROUTES } from '../src/routes/definitions';
+import { loopStats, routeStats } from '../src/routes/real/loops';
+import { RETIRED_ROUTES } from '../src/routes/regions';
+import { brandSpec } from '../src/world/bikes';
 import { pricingMain } from '../src/site/pricingPage';
 import { siteClimbs, siteRoutes } from '../src/site/roadsView';
 import { trainingMain } from '../src/site/trainingPage';
-import { PLANS } from '../src/training/plans';
+import { planById, PLANS } from '../src/training/plans';
 
 // The homepage's real climbs and routes (src/site): data in step with the game.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -57,10 +65,6 @@ describe('homepage roads', () => {
     }
   });
 
-  it('the free climbs are real climbs', () => {
-    for (const id of FREE_CLIMBS) expect(REAL_CLIMBS.some((c) => c.id === id), id).toBe(true);
-  });
-
   it('names no race or rider in its own copy', () => {
     const lines = siteClimbs().map((c) => c.line).join(' ');
     for (const word of ['Tour de France', 'Giro', 'Vuelta', 'Pantani', 'Coppi', 'Merckx', 'Zwift', 'Rouvy']) expect(lines).not.toContain(word);
@@ -68,6 +72,27 @@ describe('homepage roads', () => {
 });
 
 describe('pricing page', () => {
+  it('names everything in the free plan as the game does', () => {
+    const free = (what) => {
+      const row = PLAN_FEATURES.flatMap((group) => group.rows).find((r) => r.what === what);
+      return String(row.free).replace(/’/g, "'");
+    };
+    const loop = (id) => (RETIRED_ROUTES.has(id) ? undefined : ROUTES.find((r) => r.id === id)?.name ?? loopStats(id)?.name);
+    const lists = [
+      ['Real climbs', FREE_CLIMBS, (id) => siteClimbs().find((c) => c.id === id)?.name],
+      ['Real routes', FREE_ROUTES, (id) => routeStats(id)?.name],
+      ['Landscape loops', FREE_LOOPS, loop],
+      ['Training plans', FREE_PLANS, (id) => planById(id)?.name],
+      ['Jerseys', FREE_KITS, (id) => playerKitById(id)?.name],
+    ];
+    for (const [what, ids, name] of lists) for (const id of ids) {
+      expect(name(id), id).toBeTruthy();
+      expect(free(what), id).toContain(name(id));
+    }
+    for (const id of FREE_BIKES) expect(free('Frames and wheels').toUpperCase()).toContain(brandSpec(id).name);
+    for (const id of FREE_ANALYTICS) expect(ANALYTICS_PAGES).toContain(id);
+  });
+
   it('compares every feature and says how paying works', () => {
     const html = pricingMain();
     const rows = PLAN_FEATURES.flatMap((group) => group.rows);
@@ -219,5 +244,45 @@ describe('training page', () => {
     expect(html).toContain('id="try"');
     for (const plan of PLANS) expect(html, plan.id).toContain(`<option value="${plan.id}"`);
     expect((html.match(/data-zone="/g) ?? []).length).toBe(8);
+  });
+});
+
+describe('analytics page', () => {
+  const now = new Date(2026, 11, 30, 20);
+
+  it('exampleLoad.ts holds the load of the example rider\u2019s rides', () => {
+    // Different: copy what exampleDays() returns into EXAMPLE_LOAD.
+    expect(exampleDays(now)).toEqual(EXAMPLE_LOAD);
+  });
+
+  it('every tab opens with the example rider, whole and without a gap', () => {
+    const rider = exampleRider(now);
+    expect(rider.rides.every((ride) => new Date(ride.startedAt) <= now)).toBe(true);
+    for (const page of ANALYTICS_PAGES) {
+      const state = { page, sortKey: 'date', sortDesc: true, kind: 'all', year: 2026, month: 11, day: null, segmentId: 'all', routeId: '', range: '3m', volume: 'time', now };
+      const html = analyticsHtml(rider.rides, rider.efforts, state, { ftp: EXAMPLE_FTP, weightKg: EXAMPLE_WEIGHT, samples: new Map(), power: rider.power, profiles: rider.profiles });
+      expect(html, page).not.toMatch(/\bundefined\b|\bNaN\b|\bInfinity\b|empty-note|plot-empty/);
+    }
+    // The page says which tabs are free, from offer.ts.
+    expect((analyticsMain().match(/<span class="free">Free<\/span>/g) ?? []).length).toBe(FREE_ANALYTICS.length);
+  });
+
+  it('is on the homepage between Training and Your setup', () => {
+    const html = homeMain();
+    const at = ['training', 'analytics', 'setup'].map((id) => html.indexOf(`<section class="site-section${id === 'analytics' ? ' site-section-alt' : ''}" id="${id}">`));
+    expect(at[0]).toBeGreaterThan(-1);
+    expect(at[1]).toBeGreaterThan(at[0]);
+    expect(at[2]).toBeGreaterThan(at[1]);
+    expect(html).toContain('href="/analytics"');
+    expect(seriesOf(EXAMPLE_LOAD, now).at(-1).fitness).toBeGreaterThan(20);
+  });
+
+  it('the planner starts at the fitness you set, and easing off brings form up', () => {
+    const plan = { base: 35, rides: 4, load: 75 };
+    const eased = planSeries({ ...plan, ease: true }, now);
+    const same = planSeries({ ...plan, ease: false }, now);
+    expect(eased).toHaveLength(57);
+    expect(eased[0].fitness).toBeCloseTo(35, -1);
+    expect(eased.at(-1).form).toBeGreaterThan(same.at(-1).form + 5);
   });
 });

@@ -114,7 +114,7 @@ function calendar(): string {
       <div class="site-wrap">
         <p class="eyebrow reveal">Step 2 · Choose your races</p>
         <h2 class="reveal">${RACES.length} races from ${MONTHS[first]} to ${MONTHS[months[months.length - 1]]}</h2>
-        <p class="section-lead reveal">One-day races, week-long tours, three grand tours with their leader’s jerseys, and the European and World championships to close the season. When two races fall on the same day, you choose one. Your team’s second squad rides the Pro races, and you can join them. ${MONTHS[first]} to ${MONTHS[first + FREE_CAREER_MONTHS - 1]} is free.</p>
+        <p class="section-lead reveal">One-day races, week-long tours, three grand tours with their leader’s jerseys, and the European and World championships to close the season. When two races fall on the same day, you choose one. Your team’s second squad rides the Pro races, and you can join them. ${MONTHS[first]} to ${MONTHS[first + FREE_CAREER_MONTHS - 1]} is free in your first season.</p>
         <div class="cr-season reveal">
           <div class="cr-season-top">
             <p class="cr-open"><b>${count('world')}</b> World Tour races, <b>${count('pro')}</b> Pro races and <b>${count('champ')}</b> championships</p>
@@ -241,7 +241,7 @@ export function careerMain(): string {
         <div>
           <p class="eyebrow">Free to start</p>
           <h2>${MONTHS[first]} to ${MONTHS[first + FREE_CAREER_MONTHS - 1]} is on us</h2>
-          <p class="section-lead">Create a free account, pick your team and ride the first ${NUMBER[FREE_CAREER_MONTHS].toLowerCase()} months of a season. Premium opens the rest of it, and the seasons after.</p>
+          <p class="section-lead">Create a free account, pick your team and ride every race in the first ${NUMBER[FREE_CAREER_MONTHS].toLowerCase()} months of your first season. Premium opens the rest of it, and the seasons after.</p>
         </div>
         <div class="hero-actions" id="cta-actions"></div>
       </div>

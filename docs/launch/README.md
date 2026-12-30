@@ -19,7 +19,7 @@ the pricing page, the paywall, Stripe, the admin backend or the legal pages.**
 - **Owner:** one person, the sole creator, as a *normirani s.p.* (Slovenian sole trader on flat-rate
   expenses), **not registered for VAT**.
 - **Model:** freemium plus subscription. A free tier forever, Premium unlocks the whole game.
-- **Career:** the first **2 in-game months** of a season are free (not 2 calendar months).
+- **Career:** every race in **January, February and March of the first season** is free (in-game months). Decided 2026-12-30, with the rest of the free plan ([PRICING.md](PRICING.md)).
 - **The paywall is on from launch day.** Launch is meant as a test of whether players will pay.
   If the response is bad, the owner stops investing time and AI money for another year.
 - **Launch:** planned for the week of **2026-12-27**, in the middle of the indoor season.
@@ -42,7 +42,7 @@ the pricing page, the paywall, Stripe, the admin backend or the legal pages.**
 
 Order of work for the launch week. Tick in the pull request that does it.
 
-1. [ ] Decide the free tier exactly ([PRICING.md](PRICING.md) → "Open decisions").
+1. [x] Decide the free tier exactly ([PRICING.md](PRICING.md) → "Free vs Premium"; a few details left under "Open decisions").
 2. [ ] Legal pages and the health notice ([LEGAL.md](LEGAL.md)).
 3. [ ] Check the MongoDB Atlas tier and turn on backups ([OPERATIONS.md](OPERATIONS.md)).
 4. [ ] Email: sending service, domain records, a support address.
