@@ -110,6 +110,26 @@ the flat hole-closing rule (`docs/CAREER_RACING.md` → "The front of the bunch"
 
 The Harbour Race check (gaps over 8 m in the first 16 riders) went from 10.8% (failing, limit 10%) to 6.8%.
 
+## After changing places, earlier sprints and mid-stage attacks (2026-12-29)
+
+Four seeds per stage, before → after (`docs/CAREER_RACING.md` → "Changing places", "The sprint", "Attacks on the
+climbs in the middle of the stage").
+
+| Stage | Break forms | Groups at 90% | Last rider behind | One of the top three wins | Biggest 1 s speed change |
+|---|---|---|---|---|---|
+| Shore road (flat) | 25% → 50% | 1.0 → 1.0 | 1.6% → 1.8% | 75% → 50% | 1.9 → 2.3 km/h |
+| Autumn Classic (hilly) | 75% → 50% | 2.3 → 2.5 | 8.3% → 10.5% | 100% → 75% | 2.9 → 3.0 km/h |
+| Colle di Vino (medium) | 100% → 100% | 4.5 → 3.5 | 12.7% → 12.1% | 100% → 100% | 6.1 → 5.8 km/h |
+| Monte del Serpente (mountain) | 100% → 100% | 22.5 → 22.0 | 18.2% → 18.3% | 50% → 50% | 2.3 → 2.2 km/h |
+| South lanes (Regional Tour 1) | 25% → 75% | 10.8 → 10.5 | 11.2% → 10.5% | 50% → 50% | 2.5 → 2.3 km/h |
+| Mur de Lune (Alpine Week 4) | 100% → 100% | 28.5 → 31.8 | 17.9% → 17.8% | 100% → 75% | 10.5 → 7.1 km/h |
+| Coast Classic | 100% → 100% | 28.5 → 30.0 | 8.2% → 7.9% | 25% → 0% | 2.3 → 2.3 km/h |
+| Cote du Granit (France Tour 2) | 100% → 100% | 13.3 → 12.0 | 8.4% → 8.6% | 25% → 0% | 2.7 → 2.9 km/h |
+
+The bunch stays as compact as it was. With four races a stage, one winner is 25%, so the winner column says only
+that nothing broke. The tool has no player in the bunch, so the player's lane and the teammates' order are held by
+`src/ai/bunch.test.ts`.
+
 ## Limits
 
 - Three seeds on four stages is a first look, not a verdict. Use `MEASURE_SEEDS` for more.

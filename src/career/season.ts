@@ -779,7 +779,7 @@ export class Career {
   }
 
   /**
-   * Signs with a team, or stays: in August for the rest of this season (the points come along),
+   * Signs with a team, or stays: from 1 August for the rest of this season (the points come along),
    * after the season for the next one, which it starts. Only while a window is open.
    */
   signTeam(teamId: string): boolean {
@@ -789,7 +789,7 @@ export class Career {
     const open = teamById(teamId) && (teamId === state.teamId || teamNeed(teamId) <= teamProgress(state).best);
     if (!window || !open) return false;
     if (window === 'summer') {
-      // The season is in August now: races left out before it are over.
+      // The window opens in August: races left out before it are over.
       this.simulateWhile((race) => race.month < WINDOW.month);
       state.teamId = teamId;
       this.tab = 'team';

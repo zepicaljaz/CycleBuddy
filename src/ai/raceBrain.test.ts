@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { makeBikeParams, steadySpeed } from '../physics/cycling';
 import {
   brainFor, breakPace, catchRemaining, chaseCap, chaseSpeedNeeded, criticalRatio, dayForm, descentSkill, factorForSpeed,
-  finaleStart, gapCap, kickPeakWkg, launchDistance, reserveBudget, sprintCurve, sprintHold, sprintPeakWkg, tickReserve,
+  finaleStart, gapCap, kickHold, kickPeakWkg, launchDistance, midClimbs, reserveBudget, SPRINT_FADE, sprintCurve, sprintHold,
+  sprintPeakWkg, tickReserve,
 } from './raceBrain';
 import { isProtectedRider, leadsRace, roadPlaces, type RoadBody, type RoadPlan } from './road';
 
@@ -76,23 +77,28 @@ describe('sprint', () => {
 
   it('ramps for 3 s, holds the peak, then fades to no less than 55%', () => {
     const hold = sprintHold(80);
-    expect(hold).toBeGreaterThanOrEqual(9);
-    expect(hold).toBeLessThanOrEqual(12);
+    expect(hold).toBeGreaterThanOrEqual(12);
+    expect(hold).toBeLessThanOrEqual(16);
+    // An uphill kick is shorter than a sprint on the flat.
+    expect(kickHold(80)).toBeGreaterThanOrEqual(9);
+    expect(kickHold(80)).toBeLessThan(hold);
     expect(sprintCurve(12, 3, 0, hold)).toBe(3);
     expect(sprintCurve(12, 3, 1.5, hold)).toBeCloseTo(7.5, 10);
     expect(sprintCurve(12, 3, 3 + hold / 2, hold)).toBe(12);
     expect(sprintCurve(12, 3, 3 + hold + 2, hold)).toBeLessThan(12);
     expect(sprintCurve(12, 3, 60, hold)).toBeCloseTo(12 * 0.55, 10);
+    // On the flat the fade is gentler, because they go from further out.
+    expect(sprintCurve(12, 3, 3 + hold + 5, hold, 3, SPRINT_FADE)).toBeGreaterThan(sprintCurve(12, 3, 3 + hold + 5, hold));
   });
 
   it('jumps at a distance of its own, the same every time for the same rider and seed', () => {
     for (let i = 0; i < 200; i++) {
       const d = launchDistance(`r${i}`, 60 + (i % 30), 7);
-      expect(d).toBeGreaterThanOrEqual(120);
-      expect(d).toBeLessThanOrEqual(380);
+      expect(d).toBeGreaterThanOrEqual(230);
+      expect(d).toBeLessThanOrEqual(520);
     }
     expect(launchDistance('a', 75, 3)).toBe(launchDistance('a', 75, 3));
-    const early = Array.from({ length: 400 }, (_, i) => launchDistance(`x${i}`, 75, 1)).filter((d) => d >= 300).length;
+    const early = Array.from({ length: 400 }, (_, i) => launchDistance(`x${i}`, 75, 1)).filter((d) => d > 430).length;
     expect(early).toBeGreaterThan(20);
     expect(early).toBeLessThan(100);
   });
@@ -191,6 +197,28 @@ describe('final ascent', () => {
     const start = finaleStart(20500, walls)!;
     expect(start).toBeLessThan(18300);
     expect(start).toBeGreaterThan(17500);
+  });
+});
+
+describe('climbs in the middle of the stage', () => {
+  /** 6% from 5 to 7 km with a short dip, a 200 m ramp at 9 km, and 7% from 15 km to the line at 18 km. */
+  const grade = (a: number) => {
+    if (a >= 5000 && a < 7000) return a >= 6000 && a < 6080 ? -0.01 : 0.06;
+    if (a >= 9000 && a < 9200) return 0.06;
+    return a >= 15000 ? 0.07 : 0;
+  };
+
+  it('finds the real climb, not the ramp and not the final ascent', () => {
+    const climbs = midClimbs(18000, grade, 15000);
+    expect(climbs).toHaveLength(1);
+    expect(Math.abs(climbs[0].from - 5000)).toBeLessThanOrEqual(75);
+    expect(Math.abs(climbs[0].top - 7000)).toBeLessThanOrEqual(75);
+    expect(climbs[0].grade).toBeGreaterThan(0.05);
+  });
+
+  it('leaves out a climb at the start and one too close to a flat finish', () => {
+    expect(midClimbs(10000, (a) => (a < 1500 ? 0.06 : 0), null)).toHaveLength(0);
+    expect(midClimbs(10000, (a) => (a >= 7500 && a < 9000 ? 0.06 : 0), null)).toHaveLength(0);
   });
 });
 

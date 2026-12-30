@@ -265,7 +265,7 @@ function career(): string {
           <li class="reveal from-left" style="--i:0"><span>01</span><div><b>Pick a team</b><p>22 World Tour teams, each with its own riders and strengths.</p></div></li>
           <li class="reveal from-left" style="--i:1"><span>02</span><div><b>Choose your races</b><p>Classics, hilly days, sprints and week-long tours, with points, mountains and young rider jerseys.</p></div></li>
           <li class="reveal from-left" style="--i:2"><span>03</span><div><b>Race them</b><p>The bunch stays together until the climbs, then the strongest go. Your teammates pull when you tell them.</p></div></li>
-          <li class="reveal from-left" style="--i:3"><span>04</span><div><b>Beat the best riders</b><p>Your points open stronger teams. Sign with them in August or after the season, up to the best three in the world.</p></div></li>
+          <li class="reveal from-left" style="--i:3"><span>04</span><div><b>Beat the best riders</b><p>Your points open stronger teams. Sign with them from August to the last race, or after the season, up to the best three in the world.</p></div></li>
         </ol>
         <p class="career-more reveal"><a class="btn primary" href="/career">How Career works</a></p>
       </div>

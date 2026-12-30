@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureCareerRoads, RACES, raceById } from './calendar';
 import { cybPoints } from './classify';
-import { careerDay, careerTotals, proRaceBefore, racePayout, rankIn, ranking, seasonProgress, standingIn, teamProgress, transferWindow, winRanking } from './progress';
+import { careerDay, careerTotals, pointsRanking, proRaceBefore, racePayout, rankIn, ranking, seasonProgress, standingIn, teamProgress, transferWindow, windowDates, winRanking } from './progress';
 import { Career } from './season';
 
 function fresh(teamId = 'lottosun'): Career {
@@ -22,18 +22,18 @@ function rideOpeningClassic(career: Career, playerTime: number): void {
 beforeAll(() => ensureCareerRoads());
 
 describe('points that open teams', () => {
-  it('starts at zero, with 800 next', () => {
+  it('starts at zero, with 500 next', () => {
     const progress = teamProgress(fresh().state!);
-    expect(progress).toMatchObject({ points: 0, best: 0, scale: 3000 });
-    expect(progress.steps.map((step) => [step.at, step.opens, step.label])).toEqual([[800, 6, '6 more teams'], [1800, 5, '5 more teams'], [3000, 3, 'all 22 teams']]);
-    expect(progress.next).toMatchObject({ at: 800, left: 800, opens: 6 });
+    expect(progress).toMatchObject({ points: 0, best: 0, scale: 2000 });
+    expect(progress.steps.map((step) => [step.at, step.opens, step.label])).toEqual([[500, 6, '6 more teams'], [1000, 5, '5 more teams'], [2000, 3, 'all 22 teams']]);
+    expect(progress.next).toMatchObject({ at: 500, left: 500, opens: 6 });
   });
 
   it('counts down to the next mark, and has nothing left past the last', () => {
     const state = fresh().state!;
-    state.cyb.player = 1123;
-    expect(teamProgress(state).next).toMatchObject({ at: 1800, left: 677 });
-    state.cyb.player = 3000;
+    state.cyb.player = 623;
+    expect(teamProgress(state).next).toMatchObject({ at: 1000, left: 377 });
+    state.cyb.player = 2000;
     expect(teamProgress(state).next).toBeNull();
   });
 
@@ -42,7 +42,7 @@ describe('points that open teams', () => {
     state.bestPoints = 900;
     state.cyb.player = 100;
     expect(teamProgress(state)).toMatchObject({ points: 100, best: 900 });
-    expect(teamProgress(state).next).toMatchObject({ at: 1800, left: 1700 });
+    expect(teamProgress(state).next).toMatchObject({ at: 1000, left: 900 });
   });
 });
 
@@ -59,15 +59,16 @@ describe('race payout', () => {
 });
 
 describe('the day in the season', () => {
-  it('opens the transfer window in August and after the season, and not before', () => {
+  it('opens the transfer window from August to the last race and after the season, and not before', () => {
     const career = fresh();
     const state = career.state!;
     expect(transferWindow(state)).toBeNull();
     while (career.nextEntered()!.month < 8) career.skipNext();
     expect(careerDay(state).month).toBe(8);
     expect(transferWindow(state)).toBe('summer');
-    while (career.nextEntered()!.month < 9) career.skipNext();
-    expect(transferWindow(state)).toBeNull();
+    while (career.nextEntered()!.id !== 'world-road') career.skipNext();
+    expect(transferWindow(state)).toBe('summer');
+    expect(windowDates(state.year)).toBe('1 August to 11 October');
     while (career.nextEntered()) career.skipNext();
     career.simulateAhead();
     expect(state.seasonOver).toBe(true);
@@ -176,6 +177,14 @@ describe('standings', () => {
   it('lists you without points too, last and without a place', () => {
     const list = ranking({ a: 10, b: 5 }, ['player']);
     expect(list.map((row) => [row.id, row.place])).toEqual([['a', 1], ['b', 2], ['player', null]]);
+  });
+
+  it('lists nobody, you included, until the first points and wins of the season', () => {
+    const state = fresh().state!;
+    expect(pointsRanking(state)).toEqual([]);
+    expect(winRanking(state)).toEqual([]);
+    state.cyb = { a: 10 };
+    expect(pointsRanking(state).map((row) => row.id)).toEqual(['a', 'player']);
   });
 
   it('gives tied riders the same place', () => {

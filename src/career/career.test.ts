@@ -86,7 +86,7 @@ describe('career season', () => {
   });
 
   it('puts every team in one level, the best three last', () => {
-    expect(TEAM_LEVELS.map((level) => [level.need, level.teams.length])).toEqual([[0, 8], [800, 6], [1800, 5], [3000, 3]]);
+    expect(TEAM_LEVELS.map((level) => [level.need, level.teams.length])).toEqual([[0, 8], [500, 6], [1000, 5], [2000, 3]]);
     expect(TEAM_LEVELS.flatMap((level) => level.teams).sort()).toEqual(TEAMS.map((team) => team.id).sort());
     expect(TEAM_LEVELS[3].teams).toEqual(['atlas', 'hive', 'bullion']);
   });
@@ -734,13 +734,14 @@ describe('career season', () => {
       startS: 0, finishS: 18200, lastClimbS: null, finishKind: 'sprint', tactic: 'sprint', features: [],
     };
     const hill: RoadPlan = { ...sprint, finishKind: 'hill', finishS: 21000, lastClimbS: 18000 };
-    // Lead-out from 13% of the stage (2.4 km here): 1.15, the last kilometre 1.28, the last 500 m 1.38.
+    // Lead-out from 18% of the stage (3.3 km here): 1.15, the last 1.6 km 1.28, the last 800 m 1.38.
     // A break up the road no longer changes it; the chase of a break is the chase director's.
     expect(flatRunIn(sprint, 7000, 0, 0)).toBe(1);
     expect(flatRunIn(sprint, 7000, 20, 0)).toBe(1);
-    expect(flatRunIn(sprint, 3000, 0, 0)).toBe(1);
-    expect(flatRunIn(sprint, 2000, 0, 0)).toBe(1.15);
-    expect(flatRunIn(sprint, 900, 0, 0)).toBe(1.28);
+    expect(flatRunIn(sprint, 3400, 0, 0)).toBe(1);
+    expect(flatRunIn(sprint, 3000, 0, 0)).toBe(1.15);
+    expect(flatRunIn(sprint, 1500, 0, 0)).toBe(1.28);
+    expect(flatRunIn(sprint, 800, 0, 0)).toBe(1.38);
     expect(flatRunIn(sprint, 500, 30, 0)).toBe(1.38);
     expect(flatRunIn(sprint, 500, 30, 0.04)).toBe(1);
     expect(flatRunIn(hill, 500, 30, 0)).toBe(1);

@@ -6,7 +6,7 @@ import { calendarHtml, clock, placeWord, raceKind, rowTone, stageProfile } from 
 import { formatDate, raceDays, RACES, stageWindow, terrainBand, terrainLabel, type RaceDef } from './calendar';
 import { NATIONS, nationName } from './flags';
 import { chosenTeam, cols, esc, kitFigure, kitMini, opensAt, riderTable, stars, teamIdByName, teamLeads, teamTable, teamTitles, teamWall, titles } from './lists';
-import { careerDay, careerTotals, proRaceBefore, racePayout, ranking, seasonProgress, standingIn, teamProgress, transferWindow, winRanking, type SeasonRaceStatus, type SeasonUpdate, type TeamProgress } from './progress';
+import { careerDay, careerTotals, pointsRanking, proRaceBefore, racePayout, ranking, seasonProgress, standingIn, teamProgress, transferWindow, WINDOW, windowDates, winRanking, type SeasonRaceStatus, type SeasonUpdate, type TeamProgress } from './progress';
 import { riderById, riderName, ridersOf } from './roster';
 import { teammatesFor, type Career, type CareerTab } from './season';
 import { aiField, eligibleMates, favoursPunch, rate, startMateCount } from './squad';
@@ -140,7 +140,7 @@ function hubTeams(state: CareerState): string {
   const open = transferWindow(state) === 'summer';
   return `<section><p class="cw-label">Teams you can join</p><div class="cw-points"><p><b>${progress.points}</b>points this season</p><p>${goalLine(progress.next)}</p></div>
     <div class="cw-meter" role="meter" aria-valuemin="0" aria-valuemax="${progress.scale}" aria-valuenow="${Math.min(progress.points, progress.scale)}" aria-label="Points this season"><i style="width:${at(progress.points)}"></i>${progress.steps.map((step) => `<div class="cw-mark ${step.at <= progress.best ? 'open' : ''}" style="left:${at(step.at)}"><span><b>${step.at}</b>${step.label}</span></div>`).join('')}</div>
-    ${open ? '<div class="cw-go"><p>The transfer window is open, 1 to 14 August.</p><button class="btn" type="button" data-career="tab" data-tab="transfer">Look at the teams</button></div>' : '<p class="muted">You can change teams from 1 to 14 August, or after the season.</p>'}</section>`;
+    ${open ? '<div class="cw-go"><p>The transfer window is open until the last race of the season.</p><button class="btn" type="button" data-career="tab" data-tab="transfer">Look at the teams</button></div>' : `<p class="muted">You can change teams from ${windowDates(state.year)}, or after the season.</p>`}</section>`;
 }
 
 const STATUS_WORD: Record<SeasonRaceStatus, string> = {
@@ -213,11 +213,14 @@ function standingsHtml(career: Career, playerName: string): string {
     table = `<table class="cw-table">${cols([...startCols, [80, 'cw-hide'], [80, 'cw-hide'], [80, 'cw-c3']])}<thead><tr>${startHeads}<th class="r cw-hide">Races</th><th class="r cw-hide">Stages</th><th class="r">Wins</th></tr></thead><tbody>${winRanking(state).map((row) => `<tr class="${row.id === 'player' ? 'me' : ''}">${start(row)}<td class="r cw-hide">${row.races}</td><td class="r cw-hide">${row.stages}</td><td class="r cw-avg">${row.value}</td></tr>`).join('')}</tbody></table>`;
   } else {
     // The top twelve, and the riders around you.
-    const all = ranking(state.cyb, ['player']);
+    const all = pointsRanking(state);
     const me = all.findIndex((row) => row.id === 'player');
     const shown = all.map((row, index) => ({ row, index })).filter(({ index }) => index < 12 || Math.abs(index - me) <= 2);
     table = `<table class="cw-table">${cols([...startCols, [80, 'cw-c3']])}<thead><tr>${startHeads}<th class="r">Points</th></tr></thead><tbody>${shown.map(({ row, index }, i) => `<tr class="${row.id === 'player' ? 'me' : ''} ${i && index !== shown[i - 1].index + 1 ? 'cw-gap' : ''}">${start(row)}<td class="r">${row.value}</td></tr>`).join('')}</tbody></table>`;
   }
+  // Before the first race there is nobody to list, you included.
+  const empty = career.rankTable === 'wins' ? !winRanking(state).length : career.rankTable === 'riders' && !pointsRanking(state).length;
+  if (empty) table = `<p class="muted">${career.rankTable === 'wins' ? 'No wins yet this season.' : 'No points yet this season.'} The list starts after the first race.</p>`;
   return `<h3>World Tour standings</h3><p class="cw-when">${formatDate(today.month, today.day)} ${state.year}</p><nav class="cw-links cw-sub" aria-label="Lists">${tabs}</nav>${table}`;
 }
 
@@ -247,7 +250,7 @@ function teamsHtml(career: Career): string {
     ${riderTable(riders, champions, { sort: career.riderSort })}`;
 }
 
-/** Transfers: stay, or join a team your points opened. In August, and after the season, which this page also closes. */
+/** Transfers: stay, or join a team your points opened. From 1 August to the last race, and after the season, which this page also closes. */
 function transferHtml(career: Career): string {
   const state = career.state!;
   const window = transferWindow(state);
@@ -256,12 +259,14 @@ function transferHtml(career: Career): string {
   const others = (ids: string[]) => ids.filter((id) => id !== state.teamId);
   const canJoin = (id: string) => id === state.teamId || teamNeed(id) <= best;
   const look = teamById(career.transferTeam ?? '')?.id ?? others(opened[0]?.teams ?? [])[0] ?? state.teamId;
-  const later = careerDay(state).month > 8 || state.done.includes('spanish-tour') ? 'after the season' : 'from 1 to 14 August';
+  // Closed from January to July, and in the middle of a race.
+  const dates = windowDates(state.year);
+  const later = state.active && careerDay(state).month >= WINDOW.month ? 'after this race' : `from ${dates}`;
   const over = window === 'season';
   const title = over ? `Season ${state.year} is over` : 'Transfer window';
   const line = over ? `${points} points this season. Choose your team for ${state.year + 1}.`
-    : window ? `1 to 14 August. You have ${points} points, and they come with you.`
-      : `The next window is ${later}. You have ${points} points this season.`;
+    : window ? `${dates}. You have ${points} points, and they come with you.`
+      : `The window is open ${later}. You have ${points} points this season.`;
   const groups = [
     `<section class="cw-group"><h4>Your team</h4><p>${over ? 'Stay for another season.' : 'Stay, and nothing changes.'}</p>${teamTable([state.teamId], look, 'transfer-team')}</section>`,
     ...opened.filter((level) => others(level.teams).length).map((level) => `<section class="cw-group"><h4>${level.need ? 'New teams that want you' : 'Open to everyone'}</h4><p>${level.need ? `You passed ${level.need} points, so these stay open in every later season too.` : 'The smaller teams always have a place for you.'}</p>${teamTable(others(level.teams), look, 'transfer-team')}</section>`),
@@ -269,7 +274,7 @@ function transferHtml(career: Career): string {
   ].join('');
   const stay = look === state.teamId;
   const text = !canJoin(look) ? opensAt(look) : !window ? 'The window is closed' : stay ? 'Stay with this team' : 'Sign with this team';
-  const note = over ? `This starts season ${state.year + 1}.` : !window ? `You can change teams ${later}.` : stay ? 'The next window is after the season.' : 'You ride for them from the next race.';
+  const note = over ? `This starts season ${state.year + 1}.` : !window ? `You can change teams ${later}.` : stay ? 'You can still change until the last race of the season.' : 'You ride for them from the next race.';
   return `<h3>${title}</h3><p class="cw-when">${line}</p>${over ? reviewHtml(state) : ''}
     <div class="cw-pick"><div>${groups}</div>${chosenTeam(look, { act: 'sign', text, open: !!window && canJoin(look) }, '', note)}</div>`;
 }

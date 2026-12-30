@@ -148,7 +148,7 @@ describe('career screens render', () => {
     expect(html).toContain('<details class="pick-pace">');
     career.draftTeam = 'atlas';
     html = careerHtml(career);
-    expect(html).toContain('Opens at 3000 points');
+    expect(html).toContain('Opens at 2000 points');
     expect(html).toMatch(/data-career="create" data-team="atlas" disabled/);
   });
 
@@ -168,7 +168,7 @@ describe('career screens render', () => {
     expectClean(html, 'career season review');
     expect(html).toContain('Season 2027 is over');
     expect(html).toContain('New teams that want you');
-    expect(html).toContain('677 points short');
+    expect(html).toContain('877 points short');
     expect(html).toContain('This starts season 2028.');
     expect((html.match(/data-career="transfer-team"/g) ?? []).length).toBe(TEAMS.length);
   });
@@ -259,7 +259,7 @@ describe('career screens render', () => {
     expectClean(html, 'career season page');
     expect(html).toContain('Next race');
     expect(html).toContain('role="meter"');
-    expect(html).toContain('<strong>680 more</strong> opens 6 teams');
+    expect(html).toContain('<strong>380 more</strong> opens 6 teams');
     expect(html).toContain('Opening Classic, 24 January: you were 2nd');
     expect(html).not.toContain('menu-card');
 
@@ -399,12 +399,12 @@ describe('career screens render', () => {
   });
 
   it('the season line on the race results', () => {
-    const update = { gained: 27, points: 117, rankBefore: 41, rankAfter: 18, next: { at: 800, opens: 6, label: '6 more teams', left: 683 }, from: 0.03, to: 0.04 };
+    const update = { gained: 27, points: 117, rankBefore: 41, rankAfter: 18, next: { at: 500, opens: 6, label: '6 more teams', left: 383 }, from: 0.03, to: 0.04 };
     const html = seasonUpdateHtml(update, 'Next race: Harbour Race, 28 February');
     expectClean(html, 'season update');
     expect(html).toContain('+27');
     expect(html).toContain('<b>41</b> → <b>18</b>');
-    expect(html).toContain('683 more</strong> opens 6 teams');
+    expect(html).toContain('383 more</strong> opens 6 teams');
     const first = seasonUpdateHtml({ ...update, rankBefore: null, next: null });
     expectClean(first, 'season update, first points');
     expect(first).toContain('18th in the standings');

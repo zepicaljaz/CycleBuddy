@@ -6,7 +6,7 @@ World Tour only since 2026-12-27: 22 teams with their 2027 riders. The season: c
 - `season.ts`: `Career` class (state, `load`/`save`, `launch()` builds a ride, `commit()` takes the result rows), `adoptCalendar`, `adoptWorldTour` (moves a save from before World Tour only into a new season, once: `edition`), `signTeam`, `leaveToSquad`, `mergeTime`, `stagePrimes`, rankings, palmarès.
 - `types.ts`: `CareerState` (saved, `version: 1`), race levels (`world`, `pro`, championships) and profiles.
 - `calendar.ts`: `RACES` (every race and its stages), stage km, terrain bands, `stageWindow`, `punchyStage`, race days and clashes. `stageRoute(world)` builds a stage's road (a real loop or a generated world); `ensureCareerRoads()` fetches the real loops the calendar rides, `careerRoadsReady()` says they are in.
-- `teams.ts`: the 22 teams and `TEAM_LEVELS` (points that open them: 0, 800, 1800, 3000). `roster.ts`: `RIDERS`, read from `data/career/riders-2027.json` (built by `scripts/career/build-roster.mjs` from the names and facts beside it: edit those, never the result), team averages of the three best (`teamSkill`) and stars. `proRaces` marks a team's bottom twelve.
+- `teams.ts`: the 22 teams and `TEAM_LEVELS` (points that open them: 0, 500, 1000, 2000). `roster.ts`: `RIDERS`, read from `data/career/riders-2027.json` (built by `scripts/career/build-roster.mjs` from the names and facts beside it: edit those, never the result), team averages of the three best (`teamSkill`) and stars. `proRaces` marks a team's bottom twelve.
 - `programme.ts`: the season plan of every team, seeded by the career (`state.seed`) and the year: who rests, who starts, never two races on one day. Pass the career's state (a `Season`) to `aiField`, `squadFor` and `eligibleMates` in Career; without it (Pro race, `raceMeasure.ts`) every team sends its best.
 - `squad.ts`: who starts a race: all 22 teams (eight riders, seven of the bottom twelve in a Pro race), `aiField`, `champField`, the player's teammates. A leader for the big tours (mountain 89 and up) sits out the sprint races, and the classics too unless his hills rating is 88 or more: Pogacnik rides them (the owner's wish, 2026-12-27).
 - `simulate.ts`: races the player does not ride, scored from ratings (seeded by the career's seed + year + race id).
@@ -64,7 +64,7 @@ Change points or the marks that open teams: edit `classify.ts` or `TEAM_LEVELS` 
 
 ## Traps
 - `RIDERS` is read at import time. Rebuilding the roster changes every rider in existing saves (ids stay unless a name or team changes, ratings move). Keep ids that saves and `champions-2027.json` point at.
-- The transfer window goes by the next race's date, not a real clock (`careerDay` in `progress.ts`).
+- The transfer window (1 August to the last race, closed during a race) goes by the next race's date, not a real clock (`transferWindow` in `progress.ts`).
 - Saved results are not re-simulated: a save from an older build keeps its old results (see "Races you do not ride" in `docs/CAREER_UI.md`).
 - `calendar.ts` imports `routes/route.ts` and `routes/definitions.ts`; `stageKm` reads section lengths (or `loopIndex.json` for a real loop) without building the road, keep it that way in loops over `RACES`.
 - A stage on a real loop throws until its loop is fetched (`realLoopRoute`). `stageWindow`, `stageCourse`, `simulateRace`, `aiField` and the screens all build roads: await `ensureCareerRoads()` first.
