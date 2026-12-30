@@ -6,8 +6,10 @@ const CAMERAS = ['chase', 'close', 'aerial', 'heli', 'first'];
 const MAPS = ['ahead', 'wide', 'loop'];
 const PAINT = ['jersey', 'jerseyAccent', 'shorts', 'helmet', 'frame', 'wheels', 'shoes', 'skin'];
 /** The player's drawn jerseys (src/game/playerKits.ts). The first is a new rider's. */
-const JERSEYS = ['aero', 'melon', 'koi', 'seventies', 'contour', 'mintchip', 'azulejo', 'terrazzo', 'sunset', 'dazzle', 'aurora', 'kintsugi',
+const JERSEYS = ['starter', 'aero', 'melon', 'koi', 'seventies', 'contour', 'mintchip', 'azulejo', 'terrazzo', 'sunset', 'dazzle', 'aurora', 'kintsugi',
   'roast', 'nordic', 'summit', 'metro', 'coastal', 'strada'];
+/** What a new rider wears, now and before: installs nobody touched since still have the old one. */
+const FIRST_JERSEYS = ['starter', 'aero'];
 /**
  * What accounts kept while bikes were bought with Coins. The game no longer reads them, but a save leaves
  * them as they are: a version from before that still can, and nobody's balance is thrown away.
@@ -30,7 +32,7 @@ function time(profile) {
 }
 
 function starterLook(colors) {
-  return (colors.kit ?? JERSEYS[0]) === JERSEYS[0] && colors.bike === BRANDS[0] && colors.wheelBrand === BRANDS[0];
+  return (!colors.kit || FIRST_JERSEYS.includes(colors.kit)) && colors.bike === BRANDS[0] && colors.wheelBrand === BRANDS[0];
 }
 
 /**

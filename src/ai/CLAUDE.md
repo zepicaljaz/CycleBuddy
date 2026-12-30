@@ -16,7 +16,7 @@ How the racing is meant to look, and the tuning knobs: [docs/CAREER_RACING.md](.
 `outOfSaddle` (`road.ts`) says which AI riders ride out of the saddle; `game/outOfSaddle.ts` draws it. It goes by the surge under way (`surgesIn(field)`, `raceBrain.ts`), not by the mode: `attack` stays on for minutes in a break or alone off the front, and those riders sit. A descent attack stands only for its first 120 m, a `counter` (going with somebody else's attack) for 60 m, so the rider still standing is the one who attacked (`KICK_M`). A new `SurgeKind` stands for its whole length unless it is listed there. It only reads the race and changes nothing in it.
 
 ## Free ride riders
-They wear the eighteen drawn jerseys on mixed bikes (`strangerLook`, `game/playerKits.ts`), in Training too; `Racer.team` is the jersey's name.
+They wear the nineteen drawn jerseys on mixed bikes (`strangerLook`, `game/playerKits.ts`), in Training too; `Racer.team` is the jersey's name.
 Their number (`freeRiderCount`, game/session.ts) does not grow with the loop: they are all within `FREE_WINDOW_M` of the player, and `recycleFreeRiders` moves a group that rides out of one end to the other. It happens far beyond the draw range, so keep `FREE_WINDOW_M` well above `VISIBLE_RANGE`.
 
 ## Descents, in every mode

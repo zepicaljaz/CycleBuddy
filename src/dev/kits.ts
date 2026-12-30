@@ -11,6 +11,7 @@ import { NATURE_KITS } from '../game/playerKitArt';
 import { CLUB_KITS } from '../game/playerKitArtClub';
 import { CRAFT_KITS } from '../game/playerKitArtCraft';
 import { PATTERN_KITS } from '../game/playerKitArtMore';
+import { STARTER_KITS } from '../game/playerKitArtStarter';
 import { PLAYER_KITS, wearPlayerKit } from '../game/playerKits';
 import { KIT_SIZE } from '../world/kitTextures';
 import { DEFAULT_COLORS, type RiderColors } from '../world/riders';
@@ -34,7 +35,7 @@ const page = new URLSearchParams((window as unknown as { KIT_PAGE?: string }).KI
 const own = page.has('own');
 const leaders = page.has('leaders');
 const champions = page.has('champions');
-const OWN_ART = [...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS, ...CLUB_KITS];
+const OWN_ART = [...STARTER_KITS, ...NATURE_KITS, ...PATTERN_KITS, ...CRAFT_KITS, ...CLUB_KITS];
 const KITS: Shown[] = champions
   ? CHAMPION_KITS.map((k) => ({ id: k.id, name: k.name, after: k.worn, colors: wearLead(DEFAULT_COLORS, k.id), draw: k.draw }))
   : leaders

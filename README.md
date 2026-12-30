@@ -54,7 +54,7 @@ npm start               # production server (after a build)
 |---|---|
 | `/play?perf` | fps, frame and CPU time, draw calls, triangles, render resolution, memory |
 | `/kits.html` | The 22 drawn World Tour kits, on a hanger and on the game's rider |
-| `/kits.html?own` | The player's own eighteen drawn jerseys, the same way |
+| `/kits.html?own` | The player's own nineteen drawn jerseys, the same way |
 | `/kits.html?leaders` | The five leaders' jerseys (yellow, pink, red, green, polka dots), the same way |
 | `/kits.html?champions` | The world and European champion's jerseys, the same way |
 | `/preview.html?scene=kits` | The team kits as the game draws them, from the baked images: `&team=hive` one team, `&lod=1` or `2` the far models, `&own` the player's own jerseys, `&leaders` the leaders' and champions' jerseys |
@@ -181,7 +181,7 @@ cyclebuddy/
 | `game/recorder.ts` | One sample per second of riding, ride statistics |
 | `game/garageView.ts` | The Bike and kit screen: jerseys, frames, wheels and colours |
 | `game/accountProfile.ts`, `climbRecord.ts`, `estimates.ts` | The rider record on the account, climb segments, lap-time estimates |
-| `game/playerKits.ts`, `playerKitArt.ts`, `playerKitArtMore.ts`, `playerKitArtCraft.ts`, `playerKitArtClub.ts`, `playerKitTools.ts` | The eighteen drawn jerseys, worn by the player in every mode but Career and by the riders of a Free ride: the list and the choice in Bike and kit, the drawings, and the drawing tools |
+| `game/playerKits.ts`, `playerKitArt.ts`, `playerKitArtMore.ts`, `playerKitArtCraft.ts`, `playerKitArtClub.ts`, `playerKitArtStarter.ts`, `playerKitTools.ts` | The nineteen drawn jerseys, worn by the player in every mode but Career and by the riders of a Free ride: the list and the choice in Bike and kit, the drawings, and the drawing tools |
 | `game/descentEfforts.ts` | Finds climb times that were ridden downhill (old reversed Career stages) and deletes them, here and on the account |
 
 **Riding: devices, physics, AI**

@@ -7,8 +7,8 @@ import { DEFAULT_COLORS, type RiderColors } from '../world/riders';
  * The player's own drawn jerseys, for every mode but Career (there you ride in your team's kit).
  * The other riders in Free ride and Training wear them too.
  * Picked in Bike and kit. The drawings are in playerKitArt.ts, playerKitArtMore.ts,
- * playerKitArtCraft.ts and playerKitArtClub.ts; the game loads the images baked from them (src/assets/kits/own/, scripts/kits/bake.mjs).
- * Every name on them is invented, and none is a sponsor of a Career team.
+ * playerKitArtCraft.ts, playerKitArtClub.ts and playerKitArtStarter.ts; the game loads the images baked from them (src/assets/kits/own/, scripts/kits/bake.mjs).
+ * Every name on them is invented or CycleBuddy's own, and none is a sponsor of a Career team.
  */
 
 /** The colours a drawn jersey brings along: what is not on the drawing, and what shows until it has loaded. */
@@ -30,6 +30,7 @@ const kit = (
 // server/profile.js keeps the same list of ids: a new jersey goes there too, or the account drops it.
 export const PLAYER_KITS: readonly PlayerKit[] = [
   // The first one is what a new rider wears.
+  kit('starter', 'CycleBuddy', 'Starter jersey', '#f07a2c', '#2d2f32', '#2d2f32', '#f3f2f0', '#f07a2c', '#232528', '#f3f2f0'),
   kit('aero', 'Aero Club', 'Monochrome', '#e5e4df', '#18191b', '#151617', '#e5e4df', '#18191b', '#17181a', '#f6f6f3'),
   kit('melon', 'Melon', 'Zumello juices · Rindaro', '#f9564b', '#1d6b3e', '#123f2a', '#f9564b', '#1d6b3e', '#20232a', '#f3f8df'),
   kit('koi', 'Koi', 'Tanshiro garden pumps · Ponderly', '#f4f0e8', '#e8431f', '#1d2230', '#f4f0e8', '#e8431f', '#1d2230', '#f4f0e8'),
@@ -55,6 +56,9 @@ export const playerKitById = (id: string | undefined): PlayerKit | undefined => 
 
 /** What a new rider wears, and one whose saved look has no drawn jersey. */
 export const DEFAULT_KIT = PLAYER_KITS[0];
+/** What a new rider wore before: installs nobody touched since still have it. */
+const OLD_DEFAULT = 'aero';
+export const isFirstJersey = (id: string | undefined): boolean => !id || id === DEFAULT_KIT.id || id === OLD_DEFAULT;
 
 /** Puts a drawn jersey on, with its shorts, helmet, shoes and paint. Skin and the bike's brand stay. */
 export function wearPlayerKit(colors: RiderColors, id: string): RiderColors {

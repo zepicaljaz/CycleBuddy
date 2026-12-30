@@ -90,6 +90,11 @@ describe('account profile record', () => {
     expect(saved.weightKg).toBe(56);
     expect(saved.ftp).toBe(200);
     expect(saved.colors.bike).toBe('corsano');
+    // The same in either first jersey: today's, and the one new riders wore before.
+    for (const kit of ['starter', 'aero']) {
+      const fresh = body({ weightKg: 72, ftp: 230, colors: { ...DEFAULT_COLORS, kit }, updatedAt: '2026-08-01T00:00:00.000Z' });
+      expect(mergeProfiles(body({ weightKg: 56, ftp: 200 }), fresh).weightKg).toBe(56);
+    }
     // The other way round, the real rider replaces a starter saved later.
     const real = body({ weightKg: 56, ftp: 200 });
     expect(mergeProfiles(body({ colors: { ...DEFAULT_COLORS }, updatedAt: '2026-08-01T00:00:00.000Z' }), real).weightKg).toBe(56);
