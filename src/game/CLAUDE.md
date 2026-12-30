@@ -63,6 +63,7 @@
 - `app.ts` has no direct tests, and `session.ts` only that one: start a ride and look.
 
 ## Traps
+- New installs start at 100% trainer difficulty (`defaultProfile`); a saved profile or the account's keeps its own.
 - New installs default to the Medium preset (`defaultProfile`); a saved profile keeps its own, and one saved without a quality stays on High (the old default). The preset is the ceiling for the auto step-down in `world/graphics.ts`.
 - `advanceSession` resets the clock (returns without stepping) on the first call for a new session; the first frame of a ride steps nothing.
 - In `countdown` the sim does not step but the trainer already gets the grade; in `finished` the rider keeps rolling (`rollOn`) but nothing is recorded.
