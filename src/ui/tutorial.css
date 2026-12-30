@@ -1,0 +1,153 @@
+/* The tutorial (game/tutorial.ts): a dark sheet with one opening, a frame round the opening, and the card.
+   Above the pause dialog (#overlay, 1000), under the notices in the corner. */
+#app > #tutorial { position: fixed; inset: 0; z-index: 1100; pointer-events: none; }
+#tutorial.is-away { display: none; }
+#tutorial [hidden] { display: none; }
+
+/* The opening is cut out of the sheet, so clicks go through it and nowhere else. */
+.tu-sheet {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 7, 11, 0.78);
+  pointer-events: auto;
+  transition: clip-path 0.32s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.25s;
+}
+.tu-ring {
+  position: absolute;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 4px;
+  pointer-events: auto;
+  transition: left 0.32s cubic-bezier(0.3, 0.7, 0.2, 1), top 0.32s cubic-bezier(0.3, 0.7, 0.2, 1), width 0.32s cubic-bezier(0.3, 0.7, 0.2, 1), height 0.32s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.25s;
+}
+/* Something to click: orange, breathing, and clicks pass through to the button. */
+.tu-ring.is-open { border: 3px solid var(--accent); pointer-events: none; }
+.tu-ring.is-open::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 3px solid var(--accent);
+  border-radius: 5px;
+  animation: tu-breathe 1.7s ease-out infinite;
+}
+@keyframes tu-breathe {
+  0% { inset: -3px; opacity: 0.9; }
+  70%, 100% { inset: -15px; opacity: 0; }
+}
+.tu-ring.is-nudged { animation: tu-flash 0.45s ease-out; }
+@keyframes tu-flash {
+  0%, 100% { background: transparent; }
+  30% { background: rgba(255, 127, 42, 0.32); }
+}
+
+/* Between a click and the next step the light goes up, to see what the click did. Clicks stay off. */
+#tutorial.is-watching .tu-sheet { clip-path: none !important; opacity: 0; transition: opacity 0.25s; }
+#tutorial.is-watching .tu-ring, #tutorial.is-watching .tu-card { opacity: 0; pointer-events: none; }
+
+.tu-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(420px, calc(100vw - 28px));
+  max-height: calc(100vh - 28px);
+  overflow-y: auto;
+  padding: 20px 24px 18px;
+  background: #0d131b;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+  outline: none;
+  transition: transform 0.32s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.2s;
+}
+/* The first time it shows it is simply there; from then on it travels with the light. */
+.tu-card.is-placed { transition: none; opacity: 0; }
+.tu-card.is-nudged { animation: tu-look 0.4s ease-out; }
+@keyframes tu-look {
+  0%, 100% { border-color: rgba(255, 255, 255, 0.14); }
+  35% { border-color: var(--accent); }
+}
+
+.tu-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 12px; }
+.tu-bar i { height: 4px; overflow: hidden; border-radius: 1px; background: rgba(255, 255, 255, 0.16); }
+.tu-bar b { display: block; height: 100%; background: var(--accent); }
+.tu-where { display: flex; align-items: baseline; gap: 16px; margin: 0; font-size: 14px; color: var(--muted); }
+.tu-count { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
+.tu-card h2 { margin: 12px 0 8px; font-size: 27px; line-height: 1.1; letter-spacing: 0.01em; text-wrap: balance; overflow-wrap: anywhere; }
+.tu-body, .tu-lead { font-size: 17px; line-height: 1.5; text-wrap: pretty; color: rgba(243, 245, 247, 0.88); }
+.tu-body p, .tu-lead { margin: 0 0 10px; }
+.tu-body b { color: #fff; }
+.tu-body ol { margin: 0 0 10px; padding-left: 22px; }
+.tu-body li { margin: 0 0 6px; padding-left: 4px; }
+.tu-body li::marker { color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 15px; }
+.tu-card kbd { padding: 1px 7px; font-size: 0.85em; font-weight: 700; color: #fff; }
+
+/* What to do now, the one line that has to be read. */
+.tu-act { display: flex; align-items: center; gap: 12px; margin: 14px 0 2px; padding: 12px 14px; background: rgba(255, 127, 42, 0.14); border-radius: 3px; font-size: 19px; font-weight: 500; line-height: 1.3; color: #fff; }
+.tu-act b { color: #ffa365; }
+.tu-act .tu-key { padding: 5px 14px; font-size: 20px; }
+.tu-mark { flex: none; width: 24px; height: 24px; color: var(--accent); }
+
+.tu-live { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 0; font-size: 16px; line-height: 1.4; font-weight: 500; }
+.tu-live i { flex: none; width: 9px; height: 9px; background: var(--accent); }
+.tu-live.is-wait i { animation: pulse 1s infinite; }
+.tu-live.is-ok i { background: var(--ok); }
+.tu-live.is-bad { color: #ffb0a9; }
+.tu-live.is-bad i { background: var(--danger); }
+
+.tu-where .tu-quiet { flex: none; padding: 2px 0; font-size: 14px; }
+
+.tu-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin-top: 18px; }
+.tu-quiet {
+  appearance: none;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: rgba(243, 245, 247, 0.78);
+  font: 500 15px var(--font);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.28);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.tu-quiet:hover { color: #fff; text-decoration-color: var(--accent); }
+.tu-go { margin-left: auto; padding: 13px 24px; font-size: 16px; letter-spacing: 0.03em; color: #1c1208; }
+.tu-foot-stack { flex-direction: column; align-items: stretch; }
+.tu-foot-stack .tu-go { margin: 0 0 6px; }
+#tutorial button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* The first card. */
+.tu-card.is-opening { width: min(560px, calc(100vw - 28px)); padding: 30px 34px 26px; }
+.is-opening h2 { margin-top: 0; font-size: clamp(28px, 4.4vw, 38px); }
+.tu-lead { margin-bottom: 16px; }
+.tu-parts { margin: 0 0 22px; padding: 0; list-style: none; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.tu-parts li { border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.tu-parts li, .tu-parts button { display: flex; align-items: center; gap: 18px; }
+.tu-parts li:not(:has(button)), .tu-parts button { padding: 11px 4px; }
+.tu-parts button { appearance: none; width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tu-parts button:hover, .tu-parts button.is-here { background: rgba(255, 255, 255, 0.06); }
+.tu-parts button:hover strong { color: var(--accent); }
+.tu-parts b { flex: none; width: 24px; text-align: center; font-family: var(--display); font-size: 24px; font-weight: 800; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.tu-parts strong { display: block; font-family: var(--display); font-size: 18px; font-weight: 700; line-height: 1.25; }
+.tu-parts small { font-size: 15px; color: var(--muted); }
+
+@media (max-width: 760px), (max-height: 640px) {
+  .tu-card { width: min(380px, calc(100vw - 28px)); padding: 14px 18px 12px; }
+  .tu-card h2 { margin: 8px 0 6px; font-size: 22px; }
+  .tu-body, .tu-lead { font-size: 15.5px; line-height: 1.42; }
+  .tu-act { margin-top: 10px; padding: 9px 12px; font-size: 17px; }
+  .tu-foot { margin-top: 12px; }
+  .tu-card.is-opening { padding: 20px 20px 16px; }
+  .tu-parts li:not(:has(button)), .tu-parts button { padding: 8px 2px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tu-sheet, .tu-ring, .tu-card { transition: none; }
+  .tu-ring.is-open::after { animation: none; }
+}
+
+/* The bike pedals itself in the practice ride, so the virtual trainer's arrow keys are not mentioned. */
+#app:has(#tutorial) .hud-hint { display: none; }
+
+/* Help: the way back into the tutorial. */
+.help-tutorial { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0 0 16px; font-size: 15.5px; }

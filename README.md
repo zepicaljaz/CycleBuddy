@@ -77,7 +77,7 @@ npm start               # production server (after a build)
 Pro race (six stages modelled on real ones, at 25, 50 or 100 % of the day) is built, and off the play menu for now.
 
 Also on the home screen: **Analytics** (overview, fitness, power, rides, climbs, calendar),
-**Bike and kit**, **Settings**, **Trainer setup** (help) and **Credits** (map, terrain and land-cover data and their licences).
+**Bike and kit**, **Settings**, **Trainer setup** (help), **Tutorial** (the step-by-step tour every new rider gets the first time, to repeat whole or in parts) and **Credits** (map, terrain and land-cover data and their licences).
 
 - **Real climbs:** `src/routes/real/climbs.json` holds the 26 climbs that have a real road (Stelvio, Alpe d'Huez,
   Ventoux, Tourmalet, Vršič, Mangart, Krvavec, Sa Calobra, Bonette, Bola del Mundo, Hautacam, Furkapass, Los Machucos, Fedaia…; Izoard, Großglockner,
@@ -173,6 +173,7 @@ cyclebuddy/
 | `game/outOfSaddle.ts` | Who rides out of the saddle: the player from 110 % of FTP, AI riders in road races when they attack or sprint for the win |
 | `game/boot.ts`, `game/playBoot.ts` | Startup: which account owns local data, the loading screen while `/play` builds |
 | `game/homeView.ts` | Home menu: modes 1–4 (Pro race hidden), climb of the day, build stamp |
+| `game/tutorial.ts`, `game/tutorialSteps.ts` | The step-by-step tutorial for new riders: the dark sheet with one lit opening, the card, the clicks and keys it lets through; and its steps in four parts (what each says, lights and waits for) |
 | `game/playPath.ts` | The paths under `/play`: Career, Hill climb, Free ride (and each list) and Training (plans, a plan, its road list), and how a path opens its screen |
 | `game/hillClimbs.ts` | Hill climb list: every climb of 3 km or more on every road (loops, real-road loops, Real routes, real climbs), both sides, and the two categories (CycleBuddy climbs, Real climbs) |
 | `game/roadPicker.ts`, `game/roadDetail.ts`, `game/roadProfile.ts` | Choosing a road in Free ride, Hill climb race and Training plans: the name list with search and sorting on the left; the chosen climb or route on the right, every part in a fixed place; its side profile, measured on the ridden road in the ride's gradient colours |
@@ -269,6 +270,7 @@ cyclebuddy/
 | `helpContent.ts` | Trainer setup and help text, and the data Credits (home menu → Credits) |
 | `dom.ts` | Small DOM helpers (`$`, `esc`) and the gradient colours |
 | `menus.css` | Home menu styles |
+| `tutorial.css` | The tutorial: dark sheet, light, card |
 
 **Modes, data and the rest**
 

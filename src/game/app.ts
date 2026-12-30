@@ -70,7 +70,10 @@ import { raceDetailHtml, raceListHtml, raceRows, type RaceRow } from './raceHist
 import { RoadAhead } from '../ui/roadAhead';
 import { RiderTag, tagLines, type TagMode } from '../ui/riderTag';
 import { pickRider } from '../world/riderPick';
+import { rememberNewRider, Tutorial, tutorialLeftOpen, type TutorialOpening } from './tutorial';
+import { PRACTICE_REGION, PRACTICE_ROAD, type Link, type TutorialPart, type TutorialPlace } from './tutorialSteps';
 import '../ui/menus.css';
+import '../ui/tutorial.css';
 import '../ui/roadPanel.css';
 import '../career/career.css';
 
@@ -332,6 +335,12 @@ export class App {
   /** The part of the bike changed last in Bike and kit: the screen says what it is. */
   private pickedPart: BikePart | null = null;
   private loading = false;
+  /** The step-by-step tutorial, while it runs (tutorial.ts). */
+  private tutorial: Tutorial | null = null;
+  /** The ride in progress is the tutorial's: nothing of it is saved. */
+  private practiceRide = false;
+  /** The practice ride was started with no trainer: the virtual one pedals, and goes when the ride ends. */
+  private practiceStandIn = false;
   /** Hill climb screen: set up a race, or look back at the ones ridden. */
   private raceTab: 'new' | 'history' = 'new';
   /** The race open in full, by ride id. Null shows the list. */
@@ -545,10 +554,13 @@ export class App {
     } finally {
       hidePlayBoot(!menuReady);
     }
-    if (!saved && !fromAccount) this.showOnboarding();
+    // A first visit fills in the rider and then gets the tutorial. Closed half way, the next visit goes on from there.
+    const leftOpen = tutorialLeftOpen();
+    if ((!saved && !fromAccount) || leftOpen === 'new') this.showOnboarding();
     else {
       if (this.pendingPlan) this.go('plan');
       await this.checkRecovery();
+      if (leftOpen && !this.overlay.firstChild) this.startTutorial('resume', leftOpen);
     }
   }
 
@@ -983,6 +995,7 @@ export class App {
       } else rider.hidden = true;
     }
     $$('[data-go]', this.panel).forEach((b) => b.addEventListener('click', () => this.go(b.dataset.go as Screen)));
+    $$('[data-tutorial]', this.panel).forEach((b) => b.addEventListener('click', () => this.startTutorial('again')));
     const binders: Partial<Record<Screen, () => void>> = {
       free: () => this.bindFree(),
       career: () => this.bindCareer(),
@@ -2178,6 +2191,7 @@ export class App {
     return `
       ${this.header('Help & Setup')}
       <div class="panel-body help">
+        <p class="help-tutorial"><span>The tutorial shows you the whole game, one button at a time.</span><button class="btn" type="button" data-tutorial>Start the tutorial</button></p>
         <div class="tabs">${HELP_SECTIONS.map((s) => `<button class="tab ${s.id === open ? 'active' : ''}" data-tab="${s.id}">${s.title}</button>`).join('')}</div>
         ${HELP_SECTIONS.map((s) => `<article class="help-section ${s.id === open ? '' : 'hidden'}" data-section="${s.id}">${s.html}</article>`).join('')}
       </div>`;
@@ -2608,6 +2622,7 @@ export class App {
   // ---------------------------------------------------------------- onboarding & recovery
 
   private showOnboarding() {
+    rememberNewRider();
     this.overlay.innerHTML = `
       <div class="modal glass">
         <h2>Welcome to CycleBuddy</h2>
@@ -2623,7 +2638,7 @@ export class App {
           </div>
           <p class="muted small">FTP is the power you can hold for about an hour. Not sure? 2.5-3.0 W/kg &times; your weight is a good start. You can measure it later with the 20-minute FTP test in Training Plans.</p>
         </div>
-        <div class="modal-actions"><button class="btn primary" id="o-save">Let's ride</button></div>
+        <div class="modal-actions"><button class="btn primary" id="o-save">Continue</button></div>
       </div>`;
     $('#o-save', this.overlay).addEventListener('click', async () => {
       const weight = Number($<HTMLInputElement>('#o-weight', this.overlay).value);
@@ -2644,12 +2659,75 @@ export class App {
       this.profile.ftp = Math.round(ftp);
       await this.saveProfile();
       this.overlay.innerHTML = '';
-      if (this.pendingPlan) this.go('plan');
-      else {
-        this.go('help');
-        toast('Next: connect your trainer using the guide below.', 'info', 6000);
-      }
+      this.go('home');
+      this.startTutorial('first');
     });
+  }
+
+  /** The step-by-step tutorial: on a first visit, and again from the menu or from Help. */
+  private startTutorial(opening: TutorialOpening, part?: TutorialPart): void {
+    if (this.tutorial || this.session || this.loading) return;
+    this.tutorial = new Tutorial(this.ui, {
+      place: () => this.tutorialPlace(),
+      open: (place) => this.openTutorialPlace(place),
+      pause: () => this.showPause(),
+      endRide: () => this.endSession(),
+      context: () => {
+        const s = this.devices.status;
+        const link = (state: DeviceStatus['trainer']): Link => (state === 'connected' ? 'on' : state === 'disconnected' ? 'off' : 'connecting');
+        const career = this.career.state;
+        return {
+          name: this.profile.name,
+          weightKg: this.profile.weightKg,
+          ftp: this.profile.ftp,
+          // The virtual trainer is nobody's trainer: the tutorial still offers to connect a real one.
+          trainer: this.devices.isVirtual ? 'off' : link(s.trainer),
+          trainerName: s.trainerName,
+          hr: link(s.hr),
+          hrName: s.hrName,
+          deviceError: s.error,
+          bluetooth: bluetoothSupported(),
+          hasCareer: !!career && !career.mustPick,
+        };
+      },
+      ended: () => {
+        this.tutorial = null;
+        // A plan chosen on the website waited for the tutorial.
+        if (this.pendingPlan) this.go('plan');
+        this.pendingPlan = '';
+      },
+    }, opening, part);
+  }
+
+  private tutorialPlace(): TutorialPlace {
+    if (this.session) {
+      if (this.overlay.querySelector('#res-done')) return 'results';
+      if (this.loading || this.finishing) return 'busy';
+      return this.overlay.querySelector('.modal.pause') ? 'pause' : 'ride';
+    }
+    if (this.loading) return 'busy';
+    if (this.screen === 'free') return this.freeRegion ? 'free-list' : 'free';
+    const places: Partial<Record<Screen, TutorialPlace>> = { home: 'home', race: 'race', plans: 'plans', career: 'career', history: 'history', garage: 'garage', settings: 'settings', help: 'help' };
+    return places[this.screen] ?? 'other';
+  }
+
+  /** Puts the menu where a step of the tutorial needs it. */
+  private openTutorialPlace(place: TutorialPlace): void {
+    if (place === 'free-list') {
+      this.freePick.query = '';
+      this.selectedRoute = PRACTICE_ROAD;
+      this.startIndex = 0;
+      if (this.screen === 'free') this.go('home');
+      this.go('free', PRACTICE_REGION);
+      return;
+    }
+    if (place === 'free') {
+      this.freeRegion = null;
+      this.go('free');
+      return;
+    }
+    if (place === 'race') this.enterHillClimb();
+    if (place === 'home' || place === 'race' || place === 'plans' || place === 'career' || place === 'history' || place === 'garage' || place === 'settings' || place === 'help') this.go(place);
   }
 
   /** Rides saved before accounts lived only in this browser. Drop that history once. */
@@ -2836,6 +2914,11 @@ export class App {
   private async startRide(mode: SessionMode) {
     if (this.loading) return;
     const launch = mode === 'race' ? this.pendingLaunch : null;
+    this.practiceRide = mode === 'free' && !!this.tutorial?.practising;
+    if (this.practiceRide && !this.devices.hasTrainer) {
+      this.devices.useVirtualTrainer(Math.round(this.profile.ftp * 0.7));
+      this.practiceStandIn = true;
+    }
     if (!this.devices.hasTrainer) {
       this.overlay.innerHTML = `
         <div class="modal glass">
@@ -3076,6 +3159,8 @@ export class App {
    */
   private onOverlayPointer(e: Event): void {
     if (!this.overlay.innerHTML) return;
+    // The tutorial lies over the dialog: a press on its card or in its dark is not one on the button under it.
+    if (e.target instanceof Element && e.target.closest('#tutorial')) return;
     if (e.type === 'pointerup' && (e as PointerEvent).button !== 0) return;
     const button = this.overlayButtonAt(e);
     if (!button) return;
@@ -3271,7 +3356,7 @@ export class App {
     if (summary.race && hillRecord) summary.race.hill = hillRecord;
     const samples = s.recorder.samples;
     let saved: 'account' | 'local' | false = false;
-    if (samples.length >= 10) {
+    if (samples.length >= 10 && !this.practiceRide) {
       const fit = await encodeFitLazy(summary, samples);
       await this.storage.saveRide(summary, samples, fit);
       this.raceRides = null;
@@ -3397,7 +3482,7 @@ export class App {
     const raceStats = `<div class="race-stats">${stat('Time', formatDuration(summary.durationSec))}${stat('Distance', km, 'km')}${stat('Elevation', `+${Math.round(summary.ascentM)}`, 'm')}${stat('Avg power', String(Math.round(summary.avgPower)), 'W')}${stat('Avg speed', summary.avgSpeedKmh.toFixed(1), 'km/h')}${stat('Norm. power', summary.normalizedPower > 0 ? String(Math.round(summary.normalizedPower)) : '--', summary.normalizedPower > 0 ? 'W' : '')}${stat('Avg HR', summary.avgHeartRate ? String(Math.round(summary.avgHeartRate)) : '--', summary.avgHeartRate ? 'bpm' : '')}</div>`;
     const newPbs = s.newEfforts.length ? `<p>Segments: ${s.newEfforts.map((e) => `${esc(e.climbName)} ${formatDuration(e.timeSec)}`).join(', ')}</p>` : '';
     const workoutLine = train && workout ? `<p>${workout.compliance == null ? 'Workout saved.' : `You held the target on <b>${Math.round(workout.compliance)}%</b> of the steady efforts.`} ${workout.completed ? 'It is ticked off on the plan.' : 'It stays unticked, because the ride ended early.'}</p>` : '';
-    const savedLine = saved === 'account' ? 'Saved to your account.' : saved === 'local' ? 'Saved on this computer. It will be added to your account the next time you open the game online.' : 'Ride too short to save.';
+    const savedLine = saved === 'account' ? 'Saved to your account.' : saved === 'local' ? 'Saved on this computer. It will be added to your account the next time you open the game online.' : this.practiceRide ? 'Practice ride: not saved.' : 'Ride too short to save.';
     const notes = `${climbLine}${workoutLine}${this.ftpResultNote(workout, saved !== false, s.stoppedTheRamp)}${newPbs}<p class="muted small">${savedLine}</p>`;
     const body = `
         <div class="summary-grid">
@@ -3791,6 +3876,9 @@ export class App {
     this.wakeLock = null;
     this.finishing = false;
     this.devices.releaseToFlat();
+    if (this.practiceStandIn && this.devices.isVirtual) this.devices.disconnectTrainer();
+    this.practiceStandIn = false;
+    this.practiceRide = false;
     this.world?.setTrafficEnabled(true);
     this.world?.setRaceClimb(null);
     this.world?.setPrimeArches([]);
