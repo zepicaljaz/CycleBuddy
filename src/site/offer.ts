@@ -19,6 +19,11 @@ export const BUSINESS = {
   vat: 'Not registered for VAT',
   register: 'AJPES, Business Register of Slovenia',
   domain: 'yourcyclebuddy.com',
+  /** The out-of-court dispute body the Terms name (Slovenian consumer law asks for one, or for saying there is none). */
+  disputeBody: '[Name of the dispute body, or “none”]',
+  /** Where the database and the email service keep data (Privacy Policy). */
+  dataRegion: '[Region of the database]',
+  emailService: '[Name and country of the email service]',
 };
 
 /**
@@ -42,11 +47,30 @@ export function money(value: number): string {
   return `${PRICE.currency}${Number.isInteger(value) ? value : value.toFixed(2)}`;
 }
 
+/*
+ * What the free plan holds, by the game's own ids, decided by the owner on 2026-12-30. The paywall
+ * (not built yet) has to lock exactly the rest. tests/site.test.js checks that every id exists and
+ * that the words below name it.
+ */
 /** Real climbs open to every account. Ids from src/routes/real/climbs.json. */
-export const FREE_CLIMBS = ['vrsic-kranjska-gora', 'alpe-dhuez-bourg-doisans'] as const;
-/** The Free ride landscape open to every account (src/routes/regions.ts). */
-export const FREE_LANDSCAPE = 'green';
-/** Career: the first in-game months of a season are free. The season opens in January. */
+export const FREE_CLIMBS = ['alpe-dhuez-bourg-doisans'] as const;
+/** Real routes open to every account (src/routes/real/routeIndex.json). */
+export const FREE_ROUTES = ['lake-annecy'] as const;
+/** Landscape loops open to every account: Mirror Lake (src/routes/definitions.ts), and four real-road loops (src/routes/real/loopIndex.json). */
+export const FREE_LOOPS = ['lake', 'larch-gorge', 'wall-lanes', 'hollow-lake', 'red-mesa'] as const;
+/**
+ * Hill climb races open to every account: every race (3 km or more, `game/hillClimbs.ts`) on the free
+ * climbs, routes and loops above, by climb id. Far sides are Premium, as riding a loop in reverse is.
+ */
+export const FREE_RACES = ['alpe-dhuez-bourg-doisans', 'hollow-lake-1', 'larch-gorge-1', 'red-mesa-1'] as const;
+/** Training plans open to every account (src/training/plans.ts). The FTP test is free too. */
+export const FREE_PLANS = ['first-pedals', 'back-to-fitness', 'ftp-builder', 'sweet-spot'] as const;
+/** Jerseys (src/game/playerKits.ts), and the makers whose frame and wheels are free (src/world/bikes.ts). */
+export const FREE_KITS = ['aero', 'melon'] as const;
+export const FREE_BIKES = ['montvar', 'corsano'] as const;
+/** Analytics tabs open to every account (src/analytics/view.ts, AnalyticsPage; 'segments' is Climbs). */
+export const FREE_ANALYTICS = ['rides', 'segments', 'calendar'] as const;
+/** Career: the first in-game months are free, in a rider's first season only. The season opens in January. */
 export const FREE_CAREER_MONTHS = 3;
 
 /** What a plan includes: true (a tick), false (not in it), or words when it is only a part. */
@@ -57,31 +81,37 @@ export const PLAN_FEATURES: { group: string; rows: { what: string; free: Include
   {
     group: 'Ride',
     rows: [
-      { what: 'Real climbs', free: 'Vršič and Alpe d’Huez', premium: 'Every climb' },
-      { what: 'Real routes', free: false, premium: 'Every route' },
-      { what: 'Landscape loops', free: 'Green Hills', premium: 'All four landscapes, both directions' },
+      { what: 'Real climbs', free: 'Alpe d’Huez', premium: 'Every climb' },
+      { what: 'Real routes', free: 'Lake Annecy', premium: 'Every route' },
+      { what: 'Landscape loops', free: 'Mirror Lake, Larch Valley, Wall Lanes, Hollow Lake and Red Canyon', premium: 'Every loop in all four landscapes, both directions' },
     ],
   },
   {
     group: 'Race',
     rows: [
-      { what: 'Hill climb races against AI riders', free: 'On the free climbs', premium: 'On every climb' },
-      { what: 'Career', free: 'January to March of a season', premium: 'The whole season, and the next' },
+      { what: 'Hill climb races against AI riders', free: 'Alpe d’Huez, Hollow Climb, Larchensattel and Mesa Grade', premium: 'On every climb' },
+      { what: 'Career', free: 'Every race in January, February and March of your first season', premium: 'The whole season, and every season after' },
     ],
   },
   {
     group: 'Train',
     rows: [
       { what: 'FTP test', free: true, premium: true },
-      { what: 'Single workouts', free: true, premium: true },
-      { what: 'Training plans', free: false, premium: 'Every plan' },
+      { what: 'Training plans', free: 'First Pedal Strokes, Back to Fitness, FTP Builder and Sweet Spot Block', premium: 'Every plan' },
     ],
   },
   {
     group: 'Analytics',
     rows: [
-      { what: 'Rides, overview and climb times', free: true, premium: true },
-      { what: 'Fitness, power curve and calendar', free: false, premium: true },
+      { what: 'Rides, Climbs and Calendar', free: true, premium: true },
+      { what: 'Overview, Fitness and Power', free: false, premium: true },
+    ],
+  },
+  {
+    group: 'Bike and kit',
+    rows: [
+      { what: 'Jerseys', free: 'Aero Club and Melon', premium: 'Every jersey' },
+      { what: 'Frames and wheels', free: 'Montvar and Corsano', premium: 'Every frame and wheelset' },
     ],
   },
   {
@@ -97,8 +127,8 @@ export const PLAN_FEATURES: { group: string; rows: { what: string; free: Include
 
 /** The short lists in the two price blocks (homepage and /pricing). Premium's starts "Everything in Free, and". */
 export const PLAN_HIGHLIGHTS = {
-  free: ['Vršič and Alpe d’Huez', 'The Green Hills loops', 'January to March of a Career season', 'The FTP test and single workouts'],
-  premium: ['Every real climb and real route', 'All four landscapes, both directions', 'The whole Career season, and the next', 'Every training plan and all of Analytics'],
+  free: ['Alpe d’Huez, Lake Annecy and five landscape loops', 'Hill climb races on Alpe d’Huez and three loop climbs', 'January to March of your first Career season', 'Four training plans and the FTP test', 'Analytics: Rides, Climbs and Calendar'],
+  premium: ['Every real climb and real route', 'Every landscape loop, both directions', 'The whole Career season, and every season after', 'Every training plan and all of Analytics', 'Every jersey, frame and wheelset'],
 };
 
 /** How paying works, on /pricing under the comparison. */

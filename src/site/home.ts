@@ -21,7 +21,7 @@ interface GoogleIdentity {
   };
 }
 
-export type SiteKind = 'home' | 'training' | 'pricing' | 'career' | 'legal';
+export type SiteKind = 'home' | 'training' | 'pricing' | 'career' | 'analytics' | 'legal';
 
 export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Promise<void> {
   if (kind === 'training') {
@@ -33,6 +33,9 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   } else if (kind === 'career') {
     document.title = 'Career · CycleBuddy';
     setDescription('Race a CycleBuddy Career season as team leader: 22 World Tour teams, a calendar of one-day races, stage races and grand tours, team orders, and points that open stronger teams.');
+  } else if (kind === 'analytics') {
+    document.title = 'Analytics · CycleBuddy';
+    setDescription('CycleBuddy Analytics: fitness, fatigue and form, your power curve, every ride and every climb timed against your best. Try the real screens with an example rider.');
   } else if (kind === 'legal' && legal) {
     document.title = `${legal.title} · CycleBuddy`;
     setDescription(legal.summary);
@@ -47,9 +50,12 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   const canvas = document.getElementById('scene') as HTMLCanvasElement;
   // The Career page needs the career calendar, which pulls in the route builder: only /career loads it.
   const careerPage = kind === 'career' ? await import('./careerPage') : null;
-  root.innerHTML = pageHtml(kind, legal, careerPage?.careerMain());
+  // The game's Analytics screens and the example rider: only /analytics loads them.
+  const analyticsPage = kind === 'analytics' ? await import('./analyticsPage') : null;
+  root.innerHTML = pageHtml(kind, legal, careerPage?.careerMain() ?? analyticsPage?.analyticsMain());
   bindTrainingCatalog(root);
   careerPage?.bindCareerPage(root);
+  analyticsPage?.bindAnalyticsPage(root);
   // Settles once the visitor is past the way in (at once without it).
   const introPassed = kind === 'home' ? bindIntro(root) : Promise.resolve();
   if (kind === 'home') bindHome(root);
@@ -88,7 +94,7 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
       nav.innerHTML = `<button class="btn ghost" type="button" data-auth="signin">Sign in</button><button class="btn primary" type="button" data-auth="signup">Start free</button>`;
       for (const el of actions) {
         el.innerHTML = el.id === 'hero-actions'
-          ? `<button class="btn primary big" type="button" data-auth="signup">Start free</button><a class="btn ghost big" href="#climbs">See the climbs</a>`
+          ? `<button class="btn primary big" type="button" data-auth="signup">Start free</button>${document.getElementById('look') ? '<a class="btn ghost big" href="#look">See the screens</a>' : `<a class="btn ghost big" href="${document.getElementById('climbs') ? '' : '/'}#climbs">See the climbs</a>`}`
           : `<button class="btn primary big" type="button" data-auth="signup">Start free</button>`;
       }
     }
@@ -222,9 +228,10 @@ export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Pro
   const stillTo = import.meta.env.DEV ? new URLSearchParams(location.search).get('hero-still') : null;
   if (kind === 'home' && (wantsLiveHero() || stillTo)) {
     // Its code and data load at once. Building it (new World) then holds the page's main thread for
-    // about two seconds in one piece, and the way in's zoom is redrawn on that thread every frame:
-    // so it is built once the logo is on screen (its fade-in runs on beside the build) and the
-    // page is not being scrolled, or once the visitor is past the way in, whichever comes first.
+    // about two seconds in one piece. The way in runs beside it (site.css: transform and opacity
+    // only), but clicks and the rest wait, so it is built once the logo is on screen (its fade-in
+    // runs on beside the build) and the page is not being scrolled, or once the visitor is past the
+    // way in, whichever comes first.
     const buildWhen = firstScreenShown().then(() => Promise.race([scrollPause(300), introPassed]));
     afterFirstPaint(() => {
       loadWorld(canvas, stillTo, buildWhen).catch((err: unknown) => console.error('The live hero could not load', err));
@@ -312,14 +319,12 @@ function bindIntro(root: HTMLElement): Promise<void> {
 }
 
 // The b's stem in the logo's own units (viewBox 210 x 30): solid from x 96.95 to 102.7 and from
-// y 3.2 down to about 19.5. The zoom aims at its middle (site.css, .intro-zoom transform-origin).
+// y 3.2 down to about 19.5. The zoom aims at its middle (site.css, .intro-stage transform-origin).
 const STEM = { left: 96.95, right: 102.7, top: 3.2, bottom: 19.5, x: 99.83, y: 11.6 };
 // Where the zoom steps sit in the zoom (site.css, @keyframes intro-zoom, --z1 to --z15).
-// The zoom takes the first ZOOM_END of the run (site.css, .intro-zoom --b); the transform layer
-// hands over to the sharp one at HANDOVER times (site.css, @keyframes intro-near).
-const ZOOM_END = 0.646;
-const HANDOVER = 6;
 const ZOOM_STEPS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1];
+// The zoom is drawn in this many stages, each sharper than the last (site.css, .intro-stage).
+const ZOOM_STAGES = 5;
 
 /**
  * How deep the way in zooms: far enough that the b's stem covers the whole screen, with a little
@@ -344,9 +349,8 @@ function setZoomDepth(veil: HTMLElement): void {
     (h - oy) / ((STEM.bottom - STEM.y) * unit),
   );
   ZOOM_STEPS.forEach((place, i) => veil.style.setProperty(`--z${i + 1}`, (depth ** (place ** 1.7)).toFixed(3)));
-  // Where in the run the zoom reaches HANDOVER times: depth^(place^1.7) = HANDOVER.
-  const place = (Math.log(HANDOVER) / Math.log(depth)) ** (1 / 1.7);
-  veil.style.setProperty('--hand', (place * ZOOM_END).toFixed(4));
+  // How big each later stage draws the logo: even steps of the depth.
+  for (let n = 1; n < ZOOM_STAGES; n++) veil.style.setProperty(`--s${n}`, (depth ** (n / ZOOM_STAGES)).toFixed(3));
 }
 
 function watchReveal(root: ParentNode): void {
@@ -509,10 +513,11 @@ function bindPicker(el: HTMLElement, reduce: boolean): void {
   update();
 }
 
-function pageHtml(kind: SiteKind, legal?: LegalPage, careerHtml?: string): string {
-  const here = (path: string) => ((kind === 'training' && path === '/training-plans') || (kind === 'pricing' && path === '/pricing') || (kind === 'career' && path === '/career') ? ' aria-current="page"' : '');
+/** `lazyHtml`: the page of a kind that loads its own module (career, analytics). */
+function pageHtml(kind: SiteKind, legal?: LegalPage, lazyHtml?: string): string {
+  const here = (path: string) => ((kind === 'training' && path === '/training-plans') || (kind === 'pricing' && path === '/pricing') || (kind === 'career' && path === '/career') || (kind === 'analytics' && path === '/analytics') ? ' aria-current="page"' : '');
   const anchor = (hash: string) => (kind === 'home' ? hash : `/${hash}`);
-  const main = kind === 'training' ? trainingMain() : kind === 'pricing' ? pricingMain() : kind === 'career' && careerHtml ? careerHtml : kind === 'legal' && legal ? legalMain(legal) : homeMain();
+  const main = kind === 'training' ? trainingMain() : kind === 'pricing' ? pricingMain() : (kind === 'career' || kind === 'analytics') && lazyHtml ? lazyHtml : kind === 'legal' && legal ? legalMain(legal) : homeMain();
   return `
     <a class="skip-link" href="#main">Skip to the content</a>
     <div class="site-page">
@@ -523,6 +528,7 @@ function pageHtml(kind: SiteKind, legal?: LegalPage, careerHtml?: string): strin
           <a href="${anchor('#routes')}">Real routes</a>
           <a href="/career"${here('/career')}>Career</a>
           <a href="/training-plans"${here('/training-plans')}>Training</a>
+          <a href="/analytics"${here('/analytics')}>Analytics</a>
           <a href="${kind === 'home' ? '#pricing' : '/pricing'}"${here('/pricing')}>Pricing</a>
           <a href="${anchor('#faq')}">FAQ</a>
         </nav>
@@ -567,7 +573,7 @@ function footerHtml(): string {
         </div>
         <nav aria-label="The game"><p>The game</p><ul>
           <li><a href="/#climbs">Real climbs</a></li><li><a href="/#routes">Real routes</a></li><li><a href="/career">Career</a></li>
-          <li><a href="/training-plans">Training plans</a></li><li><a href="/pricing">Pricing</a></li><li><a href="/#faq">FAQ</a></li>
+          <li><a href="/training-plans">Training plans</a></li><li><a href="/analytics">Analytics</a></li><li><a href="/pricing">Pricing</a></li><li><a href="/#faq">FAQ</a></li>
         </ul></nav>
         <nav aria-label="Legal"><p>Legal</p><ul>${legal}</ul></nav>
         <div><p>Contact</p><ul><li><a href="mailto:${BUSINESS.email}">${BUSINESS.email}</a></li></ul></div>

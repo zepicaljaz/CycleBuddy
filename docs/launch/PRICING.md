@@ -17,33 +17,41 @@ Decisions are marked **Decided**; proposals still to confirm are marked **Propos
 
 | Area | Free (forever) | Premium |
 |---|---|---|
-| Free ride: landscape loops | **Proposed:** one landscape (Green Hills) | All four landscapes, reverse direction |
-| Free ride: real climbs (1:1 roads) | **Proposed:** 2 climbs, one of them a headline climb (Vršič and Alpe d'Huez) | All 18 real climbs |
-| Free ride: real routes | **Proposed:** none, or one | All |
-| Hill climb race | **Proposed:** on the free climbs only | Every climb |
-| Career mode | **Decided:** the first **2 in-game months** of a season | The whole season, future seasons |
-| Training | **Proposed:** FTP test and a handful of single workouts | All training plans and workouts |
-| Analytics | **Proposed:** rides list, overview, climb times | Fitness, power curve, calendar, full history views |
-| Bike and kit | Free | (Premium-only kit later, if ever) |
+| Free ride: landscape loops | **Decided:** five loops: Mirror Lake, Larch Valley, Wall Lanes, Hollow Lake, Red Canyon | Every loop in all four landscapes, reverse direction |
+| Free ride: real climbs (1:1 roads) | **Decided:** Alpe d'Huez only | Every real climb |
+| Free ride: real routes | **Decided:** Lake Annecy | All |
+| Hill climb race | **Decided:** every race on the free climb and the free loops: Alpe d'Huez, Hollow Climb, Larchensattel, Mesa Grade | Every climb |
+| Career mode | **Decided:** every race in **January, February and March of the first season** | The whole season, future seasons |
+| Training | **Decided:** four plans: First Pedal Strokes, Back to Fitness, FTP Builder, Sweet Spot Block. The FTP test stays free | All training plans |
+| Analytics | **Decided:** the Rides, Climbs and Calendar tabs | Overview, Fitness and Power too |
+| Bike and kit | **Decided:** the Aero Club and Melon jerseys, Montvar and Corsano frames and wheels | Every jersey, frame and wheelset |
 | Trainer, ERG, HR strap, FIT export, account sync | Free | Free |
 | Climb splits vs your best ride | **Proposed:** on the free climbs | Everywhere |
 
+The free plan was decided by the owner on 2026-12-30. `src/site/offer.ts` holds it by the game's ids
+(`FREE_CLIMBS`, `FREE_ROUTES`, `FREE_LOOPS`, `FREE_RACES`, `FREE_PLANS`, `FREE_KITS`, `FREE_BIKES`, `FREE_ANALYTICS`,
+`FREE_CAREER_MONTHS`). **Only the website says so: the game locks nothing yet.** The paywall has to lock
+exactly the rest, checked on the server. Every workout in the game belongs to a plan, so "single
+workouts" are no longer listed as free on their own.
+
+Reverse is Premium (decided 2026-12-30): riding the free loops the other way round, and the far sides of
+Larchensattel and Mesa Grade in Hill climb race.
+
 ### Career paywall moment
 
-The free part ends at the end of in-game month 2. It should land just before something the
+The free part ends at the end of March in the first season. It should land just before something the
 player wants: the first big stage race, or the team's goal race. The screen at that moment:
 
-- says plainly what happened ("Your season continues in March: the first stage race").
+- says plainly what happened ("Your season continues in April").
 - shows the player's standing so far.
 - offers Premium (launch price) and the trial.
 - says the season is **saved and frozen**, not lost, if they don't pay now.
 
-### Open decisions
+### A jersey or bike that is not in the free plan
 
-1. Exactly which loops, climbs and routes are free.
-2. Which workouts are free; whether any training plan is free (a short 2-week plan could be a good taster).
-3. Which Analytics views are Premium.
-4. Whether Hill climb race on the free climbs counts as free.
+Decided 2026-12-30: a rider without Premium who already wears or rides one keeps it until they change
+it. Once changed, they cannot pick it again without Premium. The server has to allow the saved choice
+to stay and refuse a new choice outside the free plan.
 
 ## Prices
 

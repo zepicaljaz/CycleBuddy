@@ -59,7 +59,7 @@ Counted on the server from events, no tracker in the browser ([LEGAL.md](LEGAL.m
 - Today / 7 days / 30 days: visits, sign-ups, active riders, paying riders, trials,
   monthly revenue (from Stripe events), cancellations.
 - **The funnel** (the pay test): visit → sign-up → first ride with a trainer → reached the
-  paywall (Career month 2 end, or a Premium route) → trial → paid. Counts and percentages
+  paywall (Career, end of March, or a Premium route) → trial → paid. Counts and percentages
   between steps.
 - Weekly groups by sign-up week: how many still ride 1, 2, 4 weeks later.
 - The pass/fail numbers from [MARKETING.md](MARKETING.md), shown next to the real ones.

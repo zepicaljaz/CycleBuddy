@@ -68,20 +68,21 @@ price, and the climb and route profiles and the workout bars grow taller.
 | # | Section | What it does |
 |---|---|---|
 | 0 | **The way in** | The page opens dark with the CycleBuddy logo in the middle and "Scroll" under it (a thin line with light running down it). Scrolling holds the first screen in place for about two and a half screens of scrolling while the logo comes at you: it grows, its colours fade so the letters become windows onto the climb behind, and it flies on into the stem of the "b" until the letter fills the screen (the dark never fades), then the hero's words, the numbers and the nav come in. Clicking "Scroll" rides through it. See "The way in" below |
-| 1 | **Nav** | Logo · Real climbs · Real routes · Career (the `/career` page) · Training · Pricing · FAQ · Sign in · **Start free** |
+| 1 | **Nav** | Logo · Real climbs · Real routes · Career (the `/career` page) · Training · Analytics (the `/analytics` page) · Pricing · FAQ · Sign in · **Start free** |
 | 2 | **Hero** | "One trainer. Endless ways to ride." One line under it names all of the game: real climbs and routes, hill climb races, a Career season, training plans. **Start free** / See the climbs, and a "Scroll" cue with a line at the bottom right on a desktop. Nothing else: the hero is short (title at most 80 px) so the numbers strip below shows on the first screen, on a laptop and on a phone. Behind it a still at once, then the live 3D world of a real climb with riders in eight of the game's drawn jerseys (`HERO_JERSEYS`, `src/site/homePage.ts`: light files that differ from far off), captioned with the road's real name ("Live in your browser: Passo Giau"). The still is the live world's first frame, from the same camera with the riders where they start, rendered at 3780 × 1400 and laid out exactly like the world's canvas, so the fade from one to the other can't be seen. The world waits for its whole ground before the fade and holds still until the fade is over. Remake it with `scripts/hero-still.mjs` when the look, the camera or the first four jerseys change |
 | 3 | **Numbers strip** | Five numbers from the game's data, each with an orange rule, grouped under the way to ride they belong to (a small label with a line over the group, a link to its section): real climbs, real routes and landscape loops under "Free ride and hill climb races", races a season under "Career", training plans under "Training" |
-| 4 | **Ways to ride** | "Game modes: Four ways to ride", one plain line, then Free ride, Hill climb race, Career, Training in four columns divided by thin rules (no card grid), each with a small line drawing: a road over hills, riders racing to a summit, the season's months, a workout's intervals |
+| 4 | **Ways to ride** | "Game modes: How do you want to ride today?" (no count: the hero says "Endless ways to ride"), one plain line, then Free ride, Hill climb race, Career, Training in four columns divided by thin rules (no card grid), each with a small line drawing: a road over hills, riders racing to a summit, the season's months, a workout's intervals |
 | 5 | **Real climbs** (the main section) | A climb explorer: the climbs in one row that scrolls sideways ("Scroll" with a short line and two small arrows at the right, grouped by country), so more can be added without the section growing; above it a line, "New climbs and routes every week", with a green dot and a link to the weekly email; the chosen one, full width under the row, shows its length, climbing, average and steepest gradient, hairpins and summit height, one line about the road, the road from above (foot to summit), its kilometre-by-kilometre profile in the gradient colours, and **where the profile comes from** (the sources, named). A climb timed from 2 km or more up its road (Covadonga) is shown from the timed start. No Free marks on the climbs: this section shows them all alike, and what is free is on the pricing. A rider dot rides up the profile and along the road from above at the same time; pointing at either shows that kilometre |
 | 6 | **Real routes** | The famous loops in the same sideways row, shown the same way: country, length, climbing, the road from above, its profile with the passes marked, and the dot riding round both. The same "New climbs and routes every week" line |
 | 7 | **Career** | "Career mode: Your single-player pro career", saying at once it is you against an AI peloton, no other players needed. The calendar January to October as a strip, races per month, the free months marked. Team orders, jerseys, contracts. **How Career works** opens `/career` |
 | 8 | **Training** | "18 training plans, built on your FTP", saying plainly what ERG does (the trainer sets each interval's power). Short: plans in ERG, FTP test, one workout drawn as power bars. Link to the full plans page |
-| 9 | **Your setup** | What you need: smart trainer (Bluetooth FTMS, or FE-C), Chrome or Edge on Mac or Windows. Trainer brands. No virtual trainer: it is switched off for players at launch. Rides to Strava or Garmin as FIT files |
-| 10 | **Pricing** | The two plans only: launch price with the regular price and its date, monthly / yearly, four ticked lines each. A link to **/pricing** for the rest |
-| 11 | **FAQ** | 9 questions (none about riding without a trainer: the virtual trainer is off at launch), true for the game as it is, in one centred column, each question centred in its row, rows divided by thin rules (no boxes); a line to write to us under them |
-| 12 | **Final call** | Start free |
-| 13 | **Weekly email** | "What's new, every week": the new climbs and routes, what changed, what is coming. An email field and **Sign me up**, a line under it (one email a week, one-click unsubscribe, never shared, Privacy Policy). Saved by `POST /api/newsletter`; sending is not built yet ([OPERATIONS.md](OPERATIONS.md) → Email) |
-| 14 | **Footer** | Business details, Terms, Privacy, Cookies, Refunds, Health and safety, Credits, contact |
+| 9 | **Analytics** | "See what your rides add up to": the game's own fitness chart for an example rider (last 12 weeks, with fitness, fatigue and form today), beside it three questions Analytics answers. Marked as an example. **Look inside Analytics** opens `/analytics` |
+| 10 | **Your setup** | What you need: smart trainer (Bluetooth FTMS, or FE-C), Chrome or Edge on Mac or Windows. Trainer brands. No virtual trainer: it is switched off for players at launch. Rides to Strava or Garmin as FIT files |
+| 11 | **Pricing** | The two plans only: launch price with the regular price and its date, monthly / yearly, four ticked lines each. A link to **/pricing** for the rest |
+| 12 | **FAQ** | 9 questions (none about riding without a trainer: the virtual trainer is off at launch), true for the game as it is, in one centred column, each question centred in its row, rows divided by thin rules (no boxes); a line to write to us under them |
+| 13 | **Final call** | Start free |
+| 14 | **Weekly email** | "What's new, every week": the new climbs and routes, what changed, what is coming. An email field and **Sign me up**, a line under it (one email a week, one-click unsubscribe, never shared, Privacy Policy). Saved by `POST /api/newsletter`; sending is not built yet ([OPERATIONS.md](OPERATIONS.md) → Email) |
+| 15 | **Footer** | Business details, Terms, Privacy, Cookies, Refunds, Health and safety, Credits, contact |
 
 **Motion as you scroll.** The sections come in as they scroll into view, tied to the scroll itself
 and slow enough to watch: each moves over 60 % of the screen's height of scrolling (or, for a
@@ -122,29 +123,21 @@ the first impression.
   2560 px wide about 100, a phone about 50): `bindIntro` (`setZoomDepth`) works it out with 6 %
   to spare and sets the steps `--z1` to `--z15`, each the full depth to the power (its place)^1.7,
   slow at first, then faster and faster. Then the hero's words, the numbers and the nav come in.
-- **Two layers, handed over at 6 times:** a zooming layer is drawn once and then stretched, so at
-  40 times its size the stem's edge blurred over 40 pixels (with the logo file as a CSS mask it
-  blurred even standing still: the file is drawn at a capped size). So the deep part animates
-  one number, `--zoom`, that sizes the logo's box (`.intro-zoom`), redrawn from the outlines at
-  its true size every frame, sharp at any depth. That redraw needs the page's main thread, which
-  the world's build holds for about 2 s: the first part, 1 to 6 times (about the first screen
-  of scrolling), is a transform on its own layer (`.intro-near`, with the logo's colours), run by
-  the compositor, so it moves at once even while the world is being built; its edges soften a
-  little by 6 times. `bindIntro` sets where in the run 6 times falls (`--hand`); both layers
-  switch there by visibility, in the same frame. The veil is its own layer (`contain: strict`) so
-  the redraw touches nothing else.
-- **Why it stays smooth:** every other step animates only `transform` and `opacity` (a test
-  checks the keyframes), so Chrome and Edge, and Safari from 26, run them on the compositor
-  beside the scrolling. The zoom's redraw needs the page's main thread, and building the 3D
-  world (`new World`) holds that thread for about two seconds in one piece (measured 2026-12-21
-  on the dev server: scenery 1.2 s, terrain field 0.24 s, the rest about 0.6 s; downloading and
-  preparing its data only about 0.2 s). So the world's code and data load at once, and it is
-  built as soon as the logo is on screen and the page has not been scrolled for 0.3 s, or once
-  the visitor is past the way in, whichever comes first (`home.ts`, `startSite`). Most visitors
-  look at the logo for a moment, so it is usually built behind the logo's fade-in, which runs on
-  the compositor meanwhile; someone already scrolling is never frozen mid-zoom. Until it is
-  built the letters show the still (the world's own first frame). Nothing listens to the wheel or to touch, so scrolling never waits
-  for the page.
+- **Five stages:** a layer moved by the browser's compositor is drawn once and then stretched, so
+  one layer at 40 times its size blurred the stem's edge over 40 pixels. The zoom is five layers
+  the size of the screen (`.intro-stage`), each with the logo drawn bigger than in the last (the
+  full depth to the power n/5, `--s1` to `--s4`, set by `setZoomDepth`). All follow the same zoom,
+  and each is stretched at most about 2.5 times before the next takes over. The next is on just
+  before the last goes off, by opacity, so the page never shows through.
+- **Why it stays smooth:** every step animates only `transform` and `opacity` (a test checks the
+  keyframes), so Chrome and Edge, and Safari from 26, run all of it on the compositor beside the
+  scrolling. Building the 3D world (`new World`) holds the page's main thread for about two
+  seconds in one piece (measured 2026-12-21 on the dev server). Until 2026-12-30 the zoom from 6
+  times on was redrawn on that thread: when it was held, the logo froze and the page scrolled on
+  behind its letters. **Never put a step of the way in on the main thread again.** The world's
+  code and data load at once, and it is built when the logo is on screen and the page has not been
+  scrolled for 0.3 s, or once the visitor is past the way in, whichever comes first (`home.ts`,
+  `startSite`). Until it is built the letters show the still (the world's own first frame).
 - **Browsers without scroll timelines** (Firefox today): the same animations, paused, moved by
   `--intro-p` that `bindIntro` sets from the scroll once a frame; the sections come in once as they
   scroll into view, played over 1.8 s.
@@ -158,7 +151,7 @@ the first impression.
 ## The pricing page
 
 `/pricing` (`src/site/pricingPage.ts`): the same two plans, then Free and Premium side by side
-in groups (Ride, Race, Train, Analytics, Trainer and data) with ticks and dashes, then "How
+in groups (Ride, Race, Train, Analytics, Bike and kit, Trainer and data) with ticks and dashes, then "How
 paying works": trial, launch price kept, cancel any time, refund, nothing lost, VAT and Stripe.
 Every line comes from `src/site/offer.ts` (`PLAN_FEATURES`, `PLAN_HIGHLIGHTS`, `PRICE_NOTES`).
 
@@ -180,8 +173,7 @@ launch season prices €4.99 a month or €49 a year, kept for as long as the ri
 One change from PRICING.md: the page shows **one launch price per billing period** instead of a
 separate founder offer. Shown beside €4.99 a month, a €69 year (€5.75 a month) would cost more
 than paying monthly, and "the first 200 riders" is a promise only a server-side count can keep.
-If the founder offer comes back, it needs that count on the page (PRICING.md, Pricing page layout). Free: Vršič and Alpe d'Huez, the Green Hills loops, the first two
-months of a Career season (January to March), the FTP test and single workouts.
+If the founder offer comes back, it needs that count on the page (PRICING.md, Pricing page layout). The free plan is decided (2026-12-30): PRICING.md, Free vs Premium.
 
 ## Climbs and routes: shape and profile, no pictures
 
@@ -205,7 +197,7 @@ two frames stack.
 
 ## Before publishing
 
-- [ ] Owner confirms prices and the free tier (`src/site/offer.ts`).
+- [ ] Owner confirms the prices (`src/site/offer.ts`). The free tier is decided.
 - [ ] Business details filled in, Terms and Privacy read by a lawyer, `LEGAL_DRAFT` off.
 - [ ] Payments and the paywall are live, or the pricing section says when Premium opens.
 - [ ] The domain is final (the page says yourcyclebuddy.com).
@@ -239,3 +231,20 @@ Above the plans, **Your FTP, your watts**: type an FTP and the eight zones show 
 it a workout explorer: any plan, any week, any workout, drawn in zone colours with FTP dashed.
 Moving along the chart (or tapping it, or the arrow keys) shows the minute, the target in watts,
 the zone, the cadence and the step's words. It opens on the main set of the plan's first hard day.
+
+## The Analytics page (/analytics)
+
+What the game's Analytics shows, with the real screens (`src/site/analyticsPage.ts`):
+
+1. **Look around.** The game's own six tabs, all working: open a ride, pick a climb, change the range.
+   The rider is an example and the page says so. Their half year of rides is invented, then ridden by
+   the game's physics on real roads and measured by the game's formulas (`src/site/exampleRider.ts`), so
+   every number agrees with every other. Saving, deleting and backups are left out.
+2. **Six tabs, one question each.** What each tab answers, and whether it is Free or Premium (from
+   `FREE_ANALYTICS`).
+3. **Try it.** Eight weeks of training: fitness today, rides a week, load per ride, and whether the last
+   week is easy. The chart and the form on race day come from the game's formula.
+4. **The numbers.** How each one is worked out, in step with `docs/ANALYTICS.md`.
+
+The page does not say Analytics works on a phone: the FAQ says phones are not supported yet, and nobody
+has tried the signed-in game on one for this.

@@ -12,9 +12,12 @@ import { BRAND_LOGO_URL } from '../brand';
 import { LOGO_OUTLINE } from './logoOutline';
 import { listedRoutes, RIDE_REGIONS } from '../routes/regions';
 import { loopsInRegion } from '../routes/real/loops';
+import { loadChart } from '../analytics/charts';
+import { formBand } from '../analytics/metrics';
 import { PLANS, planById } from '../training/plans';
 import { barsHtml, expandBlocks, formatSession } from '../training/workout';
 import { BUSINESS, FREE_CAREER_MONTHS, PLAN_HIGHLIGHTS, PRICE, money } from './offer';
+import { EXAMPLE_LOAD, seriesOf } from './exampleLoad';
 import { roadPanel } from '../ui/roadPanel';
 import { climbProfileSvg, escapeHtml as esc, fmtInt, fmtOne, routeProfileSvg, siteClimbs, siteRoutes, type SiteClimb, type SiteRoute } from './roadsView';
 
@@ -37,7 +40,7 @@ export const HERO_STILL_WIDTHS = [1900, 2800, 3780];
 export const HERO_JERSEYS = ['aero', 'melon', 'koi', 'sunset', 'strada', 'coastal', 'metro', 'roast'];
 
 export function homeMain(): string {
-  return [intro(hero() + numbers()), modes(), climbsSection(), routesSection(), career(), training(), setup(), pricing(), faq(), finalCall(), newsletter()].join('');
+  return [intro(hero() + numbers()), modes(), climbsSection(), routesSection(), career(), training(), analytics(), setup(), pricing(), faq(), finalCall(), newsletter()].join('');
 }
 
 /**
@@ -54,12 +57,12 @@ function intro(firstScreen: string): string {
       <div class="intro-pin">
         ${firstScreen}
         <div class="intro-veil">
-          <div class="intro-near" aria-hidden="true"><div class="intro-box">
-            <svg class="intro-dark" viewBox="0 0 210 30" preserveAspectRatio="none" focusable="false"><path id="intro-cut" d="M-1000-1000H1210V1030H-1000Z ${LOGO_OUTLINE}"/></svg>
-            <i class="intro-mark"></i>
-          </div></div>
-          <div class="intro-zoom" aria-hidden="true">
-            <svg class="intro-dark" viewBox="0 0 210 30" preserveAspectRatio="none" focusable="false"><use href="#intro-cut"/></svg>
+          <div class="intro-stages" aria-hidden="true">
+            <div class="intro-stage"><div class="intro-box">
+              <svg class="intro-dark" viewBox="0 0 210 30" preserveAspectRatio="none" focusable="false"><path id="intro-cut" d="M-1000-1000H1210V1030H-1000Z ${LOGO_OUTLINE}"/></svg>
+              <i class="intro-mark"></i>
+            </div></div>
+            ${'<div class="intro-stage"><div class="intro-box"><svg class="intro-dark" viewBox="0 0 210 30" preserveAspectRatio="none" focusable="false"><use href="#intro-cut"/></svg></div></div>'.repeat(4)}
           </div>
           <i class="intro-cover" aria-hidden="true"></i>
           <button class="intro-cue" type="button" data-intro-skip><span>Scroll</span><i aria-hidden="true"></i></button>
@@ -216,9 +219,9 @@ function routesSection(): string {
 }
 
 /**
- * The four ways to ride, side by side, each with a small line drawing of what it is: a road over
- * hills, riders racing to a summit, a season of races, a workout's intervals. Drawn in SVG, in the
- * page's colours; no pictures, no icons font.
+ * The game modes, side by side, each with a small line drawing of what it is: a road over hills,
+ * riders racing to a summit, a season of races, a workout's intervals. Drawn in SVG, in the page's
+ * colours; no pictures, no icons font. The headline gives no count: the hero says "Endless ways to ride".
  */
 function modes(): string {
   const glyph = (body: string) => `<svg class="mode-glyph" viewBox="0 0 120 48" aria-hidden="true">${body}</svg>`;
@@ -239,7 +242,7 @@ function modes(): string {
     <section class="site-section" id="modes">
       <div class="site-wrap">
         <p class="eyebrow reveal">Game modes</p>
-        <h2 class="reveal">Four ways to ride</h2>
+        <h2 class="reveal">How do you want to ride today?</h2>
         <p class="section-lead reveal">Ride at your own pace, race other riders to the top of a climb, race a season with a team, or follow a training plan.</p>
         <ul class="mode-cols">
           ${rows.map(([art, kicker, title, text, href, go], i) => `<li class="reveal" style="--i:${i}">${art}<p class="mode-kicker">${kicker}</p><h3>${title}</h3><p>${text}</p><a class="text-link" href="${href}">${go}</a></li>`).join('')}
@@ -257,7 +260,7 @@ function career(): string {
         <p class="section-lead reveal">Just you against an AI peloton: no other players needed. Lead a World Tour team through a full season of one-day races and stage races, January to October. Win points, wear the leader’s jersey, and open the way to stronger teams.</p>
         <div class="season-strip reveal" id="season-strip" aria-label="The season, races per month"></div>
         <ul class="season-key reveal" aria-label="Race levels"><li><i class="lvl-world"></i>World Tour</li><li><i class="lvl-pro"></i>Pro</li><li><i class="lvl-champ"></i>Championships</li></ul>
-        <p class="season-note reveal">The first three months of every season are in the free plan.</p>
+        <p class="season-note reveal">January, February and March of your first season are in the free plan.</p>
         <ol class="career-steps">
           <li class="reveal from-left" style="--i:0"><span>01</span><div><b>Pick a team</b><p>22 World Tour teams, each with its own riders and strengths.</p></div></li>
           <li class="reveal from-left" style="--i:1"><span>02</span><div><b>Choose your races</b><p>Classics, hilly days, sprints and week-long tours, with points, mountains and young rider jerseys.</p></div></li>
@@ -304,9 +307,55 @@ function training(): string {
     </section>`;
 }
 
+/** Key of the fitness chart, on the homepage and /analytics (the game's own classes, styles.css). */
+export const LOAD_LEGEND = '<div class="an-legend" aria-hidden="true"><span><i class="key fitness"></i>Fitness</span><span><i class="key fatigue"></i>Fatigue</span><span><i class="key load"></i>Load per day</span></div>';
+
+/** A number with its sign, a real minus. */
+export function signed(value: number): string {
+  const rounded = Math.round(value);
+  return rounded > 0 ? `+${rounded}` : rounded < 0 ? `−${Math.abs(rounded)}` : '0';
+}
+
+/** What the rides add up to: the game's own fitness chart, for the example rider of /analytics. */
+function analytics(): string {
+  const series = seriesOf(EXAMPLE_LOAD, new Date());
+  const today = series[series.length - 1];
+  const points: [string, string][] = [
+    ['Am I getting fitter?', 'Fitness, fatigue and form for every day, worked out from how long and how hard you rode.'],
+    ['Where did I get stronger?', 'Your best power from a one-second sprint to two hours, against the weeks before.'],
+    ['Was that my best time?', 'Every named climb is timed on every ride, with the gap to your best.'],
+  ];
+  return `
+    <section class="site-section site-section-alt" id="analytics">
+      <div class="site-wrap">
+        <p class="eyebrow reveal">Analytics</p>
+        <h2 class="reveal">See what your rides add up to</h2>
+        <p class="section-lead reveal">Every ride is saved to your account and turned into numbers you can use. See how fresh you are, what improved, and how each climb went.</p>
+        <div class="an-band">
+          <figure class="an-figure reveal grow">
+            <figcaption>
+              <span class="mode-kicker">Example rider, last 12 weeks</span>
+              <dl class="an-now">
+                <div><dt>Fitness</dt><dd>${Math.round(today.fitness)}</dd></div>
+                <div><dt>Fatigue</dt><dd>${Math.round(today.fatigue)}</dd></div>
+                <div><dt>Form</dt><dd>${signed(today.form)}<small>${formBand(today.form).label}</small></dd></div>
+              </dl>
+            </figcaption>
+            ${LOAD_LEGEND}
+            ${loadChart(series.slice(-84))}
+          </figure>
+          <ul class="an-points">
+            ${points.map(([title, text], i) => `<li class="reveal from-right" style="--i:${i}"><b>${title}</b><p>${text}</p></li>`).join('')}
+          </ul>
+        </div>
+        <p class="an-more reveal"><a class="btn primary" href="/analytics">Look inside Analytics</a></p>
+      </div>
+    </section>`;
+}
+
 function setup(): string {
   return `
-    <section class="site-section site-section-alt" id="setup">
+    <section class="site-section" id="setup">
       <div class="site-wrap">
         <p class="eyebrow reveal">Your setup</p>
         <h2 class="reveal">You already have what you need</h2>
@@ -378,7 +427,7 @@ export function pricePlans(): string {
 
 function pricing(): string {
   return `
-    <section class="site-section" id="pricing">
+    <section class="site-section site-section-alt" id="pricing">
       <div class="site-wrap">
         <p class="eyebrow reveal">Pricing</p>
         <h2 class="reveal">Start free. Go Premium for the whole game.</h2>
@@ -391,17 +440,17 @@ function pricing(): string {
 function faq(): string {
   const items: [string, string][] = [
     ['What is CycleBuddy?', 'An indoor cycling game that runs in your browser. Connect your smart trainer and ride real climbs, real routes and landscape loops, race AI riders up a hill, follow a training plan, or race a season as a team leader.'],
-    ['Is it free?', `Yes, the free plan stays free: Vršič, Alpe d’Huez, the Green Hills loops, the first three months of a Career season, the FTP test and single workouts. Premium unlocks everything for ${money(PRICE.launchMonthly)} a month or ${money(PRICE.launchYearly)} a year at launch.`],
+    ['Is it free?', `Yes, the free plan stays free: Alpe d’Huez, the Lake Annecy route, five landscape loops, hill climb races on Alpe d’Huez and three climbs on those loops, January to March of your first Career season, four training plans, the FTP test, and your rides, climbs and calendar in Analytics. Premium unlocks everything for ${money(PRICE.launchMonthly)} a month or ${money(PRICE.launchYearly)} a year at launch.`],
     ['Are the climbs really the real roads?', 'Yes. The road follows the real road line from OpenStreetMap, and each kilometre’s gradient comes from the climb’s published profile. The sources are named for every climb. The world around the road is low-poly, so it runs on an ordinary laptop.'],
     ['What do I need?', 'A smart trainer, and Chrome or Edge on a Mac or Windows computer with Bluetooth. There is nothing to install.'],
     ['Which trainers work?', 'Trainers that speak Bluetooth FTMS, which most smart trainers from the last few years do, including Wahoo, Elite, Saris, Garmin and Tacx. Older Tacx trainers that use FE-C over Bluetooth connect too. A trainer that only speaks ANT+ will not appear.'],
     ['Does it work on a phone or tablet?', 'Not yet. CycleBuddy is made for Chrome or Edge on a Mac or Windows computer. iPhone and iPad browsers can’t connect to a trainer over Bluetooth.'],
-    ['How do I cancel, and what happens to my rides?', 'Cancel any time in your account. Premium stays until the end of the period you paid for. Your rides and analytics stay on your account and your Career season waits where you left it; only the Premium roads and modes lock until you come back.'],
+    ['How do I cancel, and what happens to my rides?', 'Cancel any time in your account. Premium stays until the end of the period you paid for. Your rides and analytics stay on your account and your Career season waits where you left it; only what is in Premium locks until you come back. You keep the jersey and bike you have on until you change them.'],
     ['Can I get a refund?', `Yes. Write to us within ${PRICE.refundDays} days of a payment and we refund it in full.`],
     ['Can I put my rides on Strava or Garmin?', 'Yes. Download any ride as a FIT file under Analytics, Rides, then upload it on Strava or Garmin Connect.'],
   ];
   return `
-    <section class="site-section site-section-alt" id="faq">
+    <section class="site-section" id="faq">
       <div class="site-wrap faq-center">
         <p class="eyebrow reveal">FAQ</p>
         <h2 class="reveal">Questions before you ride</h2>
@@ -442,7 +491,7 @@ export function finalCall(): string {
       <div class="site-wrap cta-inner">
         <div class="reveal from-left">
           <h2>Your first climb is free</h2>
-          <p class="section-lead">Create an account, pair your trainer, and ride Vršič or Alpe d’Huez tonight.</p>
+          <p class="section-lead">Create an account, pair your trainer, and ride Alpe d’Huez tonight.</p>
         </div>
         <div class="hero-actions reveal from-right" id="cta-actions"></div>
       </div>

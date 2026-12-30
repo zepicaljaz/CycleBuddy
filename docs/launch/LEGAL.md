@@ -8,6 +8,40 @@ The business: a Slovenian *normirani s.p.*, not registered for VAT. Slovenian la
 Language: English first; consider Slovenian versions, since a Slovenian business selling to
 Slovenian consumers is expected to offer Slovenian.
 
+## Where it stands (2026-12-30)
+
+Terms, Privacy, Cookies and Refunds are written in full (`src/site/legal.ts`), after checking
+which topics Rouvy's pages cover. The wording is our own. They stay marked as drafts
+(`LEGAL_DRAFT` in `src/site/offer.ts`). Before that is switched off:
+
+**Fill in** (`BUSINESS` in `offer.ts`): name, address, registration and tax number; the database
+region; the email service; the out-of-court dispute body, or "none" (Slovenian traders must name
+the one they recognise on the website and in the terms, see
+[gov.si](https://www.gov.si/en/topics/resolution-of-consumer-disputes/)).
+
+**Build**, because the pages promise it and the game does not do it yet:
+
+- Asking for consent before heart rate is first saved. Today it is saved without asking.
+- The health notice before the first ride.
+- The unsubscribe link and the confirmation email of the weekly email.
+- Deleting accounts after 3 years without a sign-in, with the warning email.
+- Premium itself: checkout wording, cancelling in the account, renewal and price emails.
+- The EU withdrawal function ("withdrawal button", Directive 2023/2673, since 2026-06-19): check
+  whether Stripe's Managed Payments, as the seller, provides it, or we must.
+
+Accounts are deleted by hand, on a request by email: the pages say so. When Settings → Account
+can do it, change Terms ("Ending your account") and Privacy ("Your rights").
+
+**Decide with the lawyer:** the liability limit (what was paid in the last 12 months), keeping
+support emails for 2 years, answering complaints within 8 days, 30 days' notice of changes.
+
+**Google:** the fonts, and the sign-in button on every public page, load from Google before a
+visitor does anything. Privacy and Cookies say so. Serving the fonts ourselves and loading the
+button only when the sign-in window opens would remove it, and make "no cookie banner" safer.
+
+**Usage events** are not built, so the pages say there are no analytics. Add them to Privacy and
+Cookies in the same pull request that builds them.
+
 ## Pages
 
 | Page | URL (proposed) | Linked from |
