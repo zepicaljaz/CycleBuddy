@@ -4,6 +4,7 @@ import type { RoadSpan, SceneryDef } from '../routes/types';
 import { lerp, mulberry32, smoothstep } from '../util/math';
 import { building, type Building, type BuildingKind } from './buildings';
 import { placeChalets } from './chalets';
+import { homesOf, placeBarriers, placeHomes } from './mappedHomes';
 import { placement, v3 } from './geometry';
 import { bench, bin, climbingFrame, fountain, gardenTree, hedge, picketFence, planter, railFence, roadStrip, roadWall, signPost, streetLamp, swings, trafficPole, UPDATE_RANGE, type Props } from './props';
 import type { Junction, TownSpan } from './scenery';
@@ -246,6 +247,15 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   for (const side of [-1, 1]) {
     for (const [g0, g1] of railGaps[side] ?? []) if (g1 >= town.s0 - 6 && g0 <= town.s1 + 6) gaps[side].push([g0, g1]);
   }
+  // Nor where rock stands at the road's edge inside the town.
+  for (const f of route.def.scenery.crags?.faces ?? []) {
+    const end = f.from + (f.h.length - 1) * (route.def.scenery.crags!.step ?? 5);
+    if (f.town && end >= town.s0 - 6 && f.from <= town.s1 + 6) gaps[f.side].push([f.from + 1, end - 1]);
+  }
+  // Nor along a wall at the edge of a village lane.
+  for (const q of route.def.scenery.fixes?.rails ?? []) if (q.height && q.to >= town.s0 - 6 && q.from <= town.s1 + 6) gaps[q.side].push([q.from - 1, q.to + 1]);
+  // Nor in a tunnel under the town, or on its portals.
+  for (const w of route.works) if (w.kind === 'tunnel' && w.to >= town.s0 - 6 && w.from <= town.s1 + 6) for (const side of [-1, 1]) gaps[side].push([w.from - 5, w.to + 5]);
   const reserved: Record<number, [number, number][]> = { [-1]: [], [1]: [] };
   const id = lights.town(rng() * CYCLE);
   const top = (s: number) => site.roadY(s) + KERB;
@@ -262,7 +272,7 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   let ss: 1 | -1 = rng() < 0.5 ? 1 : -1;
   // A real route draws its real streets (side roads): no made-up one.
   // (Monte Grappa's one mapped road joins 18 km further up: Semonzo keeps its street.)
-  const realStreets = streetsMapped(site, sc);
+  const realStreets = !!homesOf(route) || streetsMapped(site, sc);
   let street = realStreets ? 0 : streetFits(site, sc, ss);
   if (!street && !realStreets) {
     ss = -ss as 1 | -1;
@@ -283,7 +293,10 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   // Mapped on OpenStreetMap: that spot first, then a little either way along the same side.
   const mapped = town.real?.church;
   if (mapped) tries.unshift(...[0, 8, -8, 16, -16, 26, -26].map((d): [number, 1 | -1] => [sc + mapped[0] + d, mapped[1]]));
-  for (const [s, side] of tries) {
+  // With every house at its mapped place (mappedHomes.ts) the church is one of them.
+  const homes = homesOf(route);
+  if (homes) placeHomes(site, [], town, true);
+  for (const [s, side] of homes ? [] : tries) {
     if (Math.abs(s - sc) > half - 14) continue;
     const span = churchSquare(site, s, side);
     if (span) {
@@ -293,11 +306,11 @@ function buildTown(site: Site, town: TownSpan, junctions: Junction[], lights: Li
   }
 
   // A town with every house at its outline: those before anything made up takes their place.
-  const mappedHouses = chaletTown(site.route, town);
-  if (mappedHouses) placeChalets(site, town.name);
+  const mappedHouses = !!homes || chaletTown(site.route, town);
+  if (mappedHouses && !homes) placeChalets(site, town.name);
 
-  // Car park near one end of town.
-  for (const [a, side] of [[town.s0 + 6, cs], [town.s1 - 42, cs], [town.s0 + 6, ss], [town.s1 - 42, ss], [sc + 48, cs], [sc - 70, ss]] as [number, 1 | -1][]) {
+  // Car park near one end of town (none where no car may stand on the grass: `noCars`).
+  for (const [a, side] of route.def.scenery.noCars ? [] : [[town.s0 + 6, cs], [town.s1 - 42, cs], [town.s0 + 6, ss], [town.s1 - 42, ss], [sc + 48, cs], [sc - 70, ss]] as [number, 1 | -1][]) {
     if (reserved[side].some(([r0, r1]) => a + 36 > r0 && a < r1)) continue;
     if (carPark(site, a, side)) {
       reserved[side].push([a, a + 36]);
@@ -445,7 +458,7 @@ function nameBoards(site: Site, town: TownSpan): void {
   const sa = spot(town.s0, -1, EDGE + 1.3);
   if (sa === sa && !(town.joined && town.s0 < 1)) {
     // Behind a set parapet, not through it, its posts down to the falling ground.
-    const wall = site.route.def.scenery.fixes?.rails?.some((q) => q.kind === 'stone' && q.side > 0 && sa >= q.from - 2 && sa <= q.to + 2);
+    const wall = site.route.def.scenery.fixes?.rails?.some((q) => (q.kind === 'stone' || q.kind === 'concrete') && q.side > 0 && sa >= q.from - 2 && sa <= q.to + 2);
     // On top of a set retaining wall, not in it.
     const held = site.route.def.scenery.fixes?.walls?.find((q) => q.side > 0 && sa >= q.from - 2 && sa <= q.to + 2);
     const lat = EDGE + (held ? 3 : wall ? 2.3 : 1.3);
@@ -556,6 +569,11 @@ function buildRealVillage(site: Site, town: TownSpan): void {
     return;
   }
   if (outlined(site.route)) {
+    nameBoards(site, town);
+    return;
+  }
+  if (homesOf(site.route)) {
+    placeHomes(site, [], town);
     nameBoards(site, town);
     return;
   }
@@ -1323,12 +1341,20 @@ export function buildSettlements(site: Site, towns: TownSpan[], junctions: Junct
   for (const town of towns) {
     const before = site.buildings;
     site.mark(town.name);
+    site.lookOf(town.name);
     buildTown(site, town, junctions, lights, signals, railGaps);
     built?.push(site.buildings - before);
   }
   site.mark('country');
-  placedHouses(site);
-  buildYards(site, towns, junctions);
+  site.lookOf();
+  if (homesOf(site.route)) {
+    placeHomes(site, towns, null);
+    placeBarriers(site, towns);
+  }
+  else {
+    placedHouses(site);
+    buildYards(site, towns, junctions);
+  }
   lights.finish(site.props);
   return signals;
 }

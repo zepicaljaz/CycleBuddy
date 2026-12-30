@@ -98,7 +98,8 @@ visible, 72 hidden and 18 not measured.
 |  | 36.30-41.81 | 5.0 | **4.8** | Lower part of the way down |
 | **Old La Honda loop** | 4.40-9.66 | ? | **4.0** | Old La Honda Road, one lane |
 |  | 20.93-29.07 | ? | **5.5** | Kings Mountain Road, two lanes |
-| **Cheddar and the Somerset Levels** | 7.87-9.37 | ? | **4.0** | The Green, one lane |
+| **Cheddar and the Somerset Levels** | 2.70-3.01, 3.98-4.38, 6.12-6.37 | ? | **5.5** | Lanes between walls in Draycott, Rodney Stoke and Westbury (30 Dec 2026) |
+|  | 7.87-9.37 | ? | **4.0** | The Green, one lane |
 |  | 9.37-12.23 | ? | **4.0** | Knowle Moor Drove |
 | **Vaalserberg and the three-country point** | 5.82-7.73 | 3.7 | **4.0** |  |
 |  | 7.73-8.60 | 4.7 | **4.8** |  |
@@ -113,7 +114,7 @@ visible, 72 hidden and 18 not measured.
 | **Col de Vence loop** | 0.00-4.09 | 6.4 | **6.2** | M 2210 |
 |  | 4.09-9.60 | 5.5 | **5.5** | Start of the climb |
 |  | 9.60-19.47 | 6.1 | **6.2** | Over the Col de Vence |
-|  | 19.47-41.20 | 5.5 | **5.5** | D 8, D 1 and M 1 |
+|  | 19.47-41.20 | 5.5 | **6.2** | D 8, D 1 and M 1; the owner's ride: a centre line all the way (30 Dec 2026) |
 |  | 41.20-43.46 | 6.3 | **6.2** |  |
 |  | 43.46-48.55 | 5.6 | **5.5** | M 2209 |
 |  | 48.55-54.46 | 6.2 | **6.2** | M 2210 back to Vence |
@@ -135,7 +136,9 @@ visible, 72 hidden and 18 not measured.
 |  | 26.53-40.30 | 5.7 | **5.5** | Passo Valles, both sides |
 |  | 40.30-49.10 | 6.1 | **6.2** |  |
 |  | 49.80-52.00 | 5.8 | **5.5** |  |
-| **Madonna del Ghisallo loop** | 0.00-33.10 | 5.6 | **5.5** | The whole loop |
+| **Madonna del Ghisallo loop** | 0.00-5.90 | 5.6 | **5.5** | Lake road |
+|  | 5.90-23.10 | 5.6 | **6.2** | Climb and descent; the owner's ride: a centre line all the way (30 Dec 2026) |
+|  | 23.10-33.10 | 5.6 | **5.5** | Over to the lake and back |
 
 **No change:** Lake Annecy.
 
@@ -648,6 +651,8 @@ only: one lane gives 4.0 m, two lanes on Kings Mountain Road give 5.5 m. They ne
 
 ### Cheddar and the Somerset Levels
 
+**Changed on 30 December 2026** (`docs/REAL_ROUTES_DETAILS.md`); the table below is the first plan. The walled lanes at 2.70-3.01, 3.98-4.38 and 6.12-6.37 km are 5.5 m.
+
 | km | Now | Real | New | Narrower by | Photo |
 |---|---|---|---|---|---|
 | 0.00-7.87 | 7.6 | | **stays 7.6** | | |
@@ -716,6 +721,8 @@ only: one lane gives 4.0 m, two lanes on Kings Mountain Road give 5.5 m. They ne
 | 35.24-39.86 | 7.6 | | **stays 7.6** | | |
 
 ### Col de Vence loop
+
+**Changed on 30 December 2026** (`docs/REAL_ROUTES_DETAILS.md`); the table below is the first plan. 9.60-43.46 km is 6.2 m throughout.
 
 | km | Now | Real | New | Narrower by | Photo |
 |---|---|---|---|---|---|
@@ -916,6 +923,8 @@ only: one lane gives 4.0 m, two lanes on Kings Mountain Road give 5.5 m. They ne
 | 52.00-54.58 | 7.6 | | **stays 7.6** | | |
 
 ### Madonna del Ghisallo loop
+
+**Changed on 30 December 2026** (`docs/REAL_ROUTES_DETAILS.md`); the table below is the first plan. 5.90-23.10 km is 6.2 m.
 
 | km | Now | Real | New | Narrower by | Photo |
 |---|---|---|---|---|---|

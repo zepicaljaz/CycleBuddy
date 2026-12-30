@@ -116,10 +116,10 @@ export function planCrags(route: Route, field: TerrainField, spec: CragSpec, ski
     return d.w > 0.5 ? d.h : NaN;
   };
   /** The measured height at metre `m` on `side`, 0 where there is no face. */
-  const measured = (m: number, side: number) => {
+  const measured = (m: number, side: number, town = false) => {
     const step = spec.step ?? 5;
     for (const f of spec.faces ?? []) {
-      if (f.side !== side) continue;
+      if (f.side !== side || (town && !f.town)) continue;
       const k = (m - f.from) / step;
       if (k < 0 || k > f.h.length - 1) continue;
       const a = Math.floor(k);
@@ -135,7 +135,7 @@ export function planCrags(route: Route, field: TerrainField, spec: CragSpec, ski
       const gate = spec.gates?.find((g) => (!g.side || g.side === side) && s >= g.from && s <= g.to);
       let st: Station | null = null;
       // A stretch set by hand on one side runs on past a bridge (a short one over a stream).
-      if (!retraced(i) && (!structure(i) || gate?.side) && (gate || !skip(s))) {
+      if (!retraced(i) && (!structure(i) || gate?.side) && (gate || !skip(s) || measured(s, side, true) > 0)) {
         if (gate) {
           const out = at(i, side * (ROAD_HALF_WIDTH + LOOK));
           const rise = dem(out.x, out.z) - dem(route.x[i], route.z[i]);

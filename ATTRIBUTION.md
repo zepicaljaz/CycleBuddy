@@ -26,6 +26,10 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   `scripts/real-track/buildings.mjs`; Overpass answers in `data/osm/buildings-<id>.json`):
   how many buildings each real town has, where its street begins and ends, and where along
   the road its houses stand. © OpenStreetMap contributors, ODbL.
+- **Houses, garden walls, hedges, fences and rivers beside eight real routes** (`track.places` in
+  `src/routes/real/routes/*.json`; answers in `data/osm/homes-`, `barriers-` and `water-<id>.json`, from the
+  Overpass and Nominatim services): © OpenStreetMap contributors, ODbL. The models were drawn by hand after
+  photographs on Wikimedia Commons; no photograph is included.
 - **Real loops** (`src/routes/real/loops/*.json`, `src/assets/terrain/<id>.bin`, built by
   `scripts/real-track/build-loop.mjs`): the road line is OpenStreetMap road, routed through
   the loop's via points with **BRouter** (brouter.de, open-source router over OpenStreetMap

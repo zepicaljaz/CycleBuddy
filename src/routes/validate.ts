@@ -21,7 +21,12 @@ export function routeDefProblems(def: RouteDef): string[] {
       out.push(`climb ${c.id}: starts ${c.startFrac} of the way through section ${c.fromSection}, which is outside it`);
     } else if (c.endFrac !== undefined && !(c.endFrac > (c.fromSection === c.toSection ? c.startFrac ?? 0 : 0) && c.endFrac <= 1)) {
       out.push(`climb ${c.id}: ends ${c.endFrac} of the way through section ${c.toSection}, outside it or before its start`);
+    } else if (c.at && !(c.at[0] >= 0 && c.at[1] > c.at[0] && c.at[1] <= def.sections.reduce((a, s) => a + s.length, 0) + 1)) {
+      out.push(`climb ${c.id}: set from ${c.at[0]} to ${c.at[1]} m, outside the route or backwards`);
     }
+  }
+  for (const r of def.reverseSides ?? []) {
+    if (!(r.to >= 0 && r.from > r.to && r.from <= def.sections.reduce((a, s) => a + s.length, 0) + 1)) out.push(`reverse climb ${r.id}: from ${r.from} m back to ${r.to} m, outside the route or not backwards`);
   }
   return out;
 }

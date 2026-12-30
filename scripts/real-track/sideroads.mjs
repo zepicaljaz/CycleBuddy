@@ -756,6 +756,8 @@ async function build(id, fetchNew) {
     const cls = CLASSES[tags.highway];
     if (!cls || !(picked || MAIN.has(tags.highway) || w.chain)) continue;
     if (ringWays.has(w)) continue;
+    // Asked to be left out after a ride (routes.mjs `dropRoads`).
+    if ((ROUTES[id]?.dropRoads ?? []).includes(w.id)) continue;
     if (tags.area === 'yes') continue;
     if ((tags.tunnel && tags.tunnel !== 'no') || tags.covered === 'yes') continue;
     const bridge = tags.bridge && tags.bridge !== 'no';

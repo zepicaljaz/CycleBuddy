@@ -9,7 +9,7 @@ const STEP = 10;
 /** Metres from the middle of the road where a bank laid at one slope starts. */
 const VERGE = 5.9;
 
-export function buildRivers(elements, { toXZ, grid, road, reach = REACH, streamWidth = WIDTH.stream, lakes = [], dry = () => false, bank = () => 0, steepest = 0 }) {
+export function buildRivers(elements, { toXZ, grid, road, reach = REACH, streamWidth = WIDTH.stream, lakes = [], dry = () => false, bank = () => 0, steepest = 0, beside = 14 }) {
   // The map draws a stream on through a lake; its banks would cross the water as a strip of grass.
   const lakeAt = (p) => lakes.find((l) => {
     let c = false;
@@ -25,13 +25,14 @@ export function buildRivers(elements, { toXZ, grid, road, reach = REACH, streamW
     for (let k = 0; k < 12; k++) { const m = (a + b) / 2; if (lakeAt(at(m))) b = m; else a = m; }
     return at(b);
   };
-  const ground = (x, z) => {
+  // `grid.at`: a caller's own ground (the finest of several grids, water.mjs).
+  const ground = grid.at ?? ((x, z) => {
     const fx = Math.max(0, Math.min(grid.w - 1.001, (x - grid.x0) / grid.cell));
     const fz = Math.max(0, Math.min(grid.h - 1.001, (z - grid.z0) / grid.cell));
     const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j;
     const h = (a, b) => grid.data[b * grid.w + a];
     return (h(i, j) * (1 - tx) + h(i + 1, j) * tx) * (1 - tz) + (h(i, j + 1) * (1 - tx) + h(i + 1, j + 1) * tx) * tz;
-  };
+  });
   const nearRoad = (p) => {
     let d = Infinity, y = 0;
     for (const r of road) { const q = Math.hypot(r.x - p.x, r.z - p.z); if (q < d) { d = q; y = r.y; } }
@@ -82,6 +83,8 @@ export function buildRivers(elements, { toXZ, grid, road, reach = REACH, streamW
       if (slope && near.d > VERGE + 2) level = Math.min(level, near.y + slope * (near.d - VERGE) - 0.4);
       else if (slope) level = Math.min(level, near.y - 0.8);
       else if (near.d < 14) level = Math.min(level, near.y - 2);
+      // (`beside`: a coarse grid puts a river next to the road higher than it.)
+      else if (near.d < beside) level = Math.min(level, near.y - 0.8);
       run.push({ x: p.x, z: p.z, y: level, w: width });
     }
     flush();

@@ -150,6 +150,21 @@ export const FIELD_AREA_BUDGET = 600000;
 
 const _m = new THREE.Matrix4();
 
+/** Strips along the road a refused parcel is looked at in, m, and how many. */
+const STRIP = 2;
+const STRIPS = 75;
+/** The first strip free of steep cells that is deep enough for a field and starts where the rider still sees it. */
+function levelBand(bad: Uint16Array, far: number): [number, number] | null {
+  const end = Math.min(STRIPS, Math.floor(far / STRIP));
+  for (let a = Math.ceil(ROAD_CLEAR / STRIP); a * STRIP < 40; ) {
+    let b = a;
+    while (b < end && !bad[b]) b++;
+    if ((b - a) * STRIP >= 24) return [Math.max(ROAD_CLEAR, a * STRIP + 0.5), b === end ? far : b * STRIP - 0.5];
+    a = b + 1;
+  }
+  return null;
+}
+
 export class Fields {
   /** Crop clumps and hay bales of every field. */
   readonly clumps = new LodInstances('crops', { near: 95, far: 560, mat: 'foliage' });
@@ -184,7 +199,7 @@ export class Fields {
   /** Can a field cover (x, z)? Not on water, a road, a side road, a lake or a built plot. */
   private ground(x: number, z: number, road = this.site.field.roadDistance(x, z)): boolean {
     const f = this.site.field;
-    if (road < ROAD_CLEAR) return false;
+    if (road < this.front) return false;
     if (f.onLake(x, z) || f.blocksProp(x, z)) return false;
     if (this.site.water !== null && this.h(x, z) < this.site.water + 1.2) return false;
     return true;
@@ -272,6 +287,24 @@ export class Fields {
    * Returns false when too little is left to be a field.
    */
   fill(poly: [number, number][], ax: number, az: number, crop: CropKind, minCells = 24, maxRoad = Infinity): boolean {
+    this.front = ROAD_CLEAR;
+    this.band = null;
+    if (this.lay(poly, ax, az, crop, minCells, maxRoad)) return true;
+    // Only on roads that ask for it: the level strip of a parcel whose verge (or far end) is a bank.
+    const band = this.band as [number, number] | null;
+    if (!band || !this.site.route.def.scenery.fieldBands) return false;
+    this.front = band[0];
+    const laid = this.lay(poly, ax, az, crop, minCells, Math.min(maxRoad, band[1]));
+    this.front = ROAD_CLEAR;
+    return laid;
+  }
+
+  /** How far from the road a field starts, m: `ROAD_CLEAR`, or past a steep verge (`fill`). */
+  private front = ROAD_CLEAR;
+  /** The widest strip along the road without a steep cell in the parcel `lay` last refused for slope: from, to (m from the road). */
+  private band: [number, number] | null = null;
+
+  private lay(poly: [number, number][], ax: number, az: number, crop: CropKind, minCells: number, maxRoad: number): boolean {
     const site = this.site;
     this.corners.clear();
     this.steps.clear();
@@ -340,7 +373,7 @@ export class Fields {
         const d = site.field.roadDistance(x, z);
         dist[k] = d;
         if (d > maxRoad) why[k] = FAR;
-        else if (d < ROAD_CLEAR) why[k] = ROAD;
+        else if (d < this.front) why[k] = ROAD;
         else if (site.field.onSideRoad(x, z, SIDE_CLEAR)) why[k] = SIDE;
         else if (!this.ground(x, z, d)) why[k] = OTHER;
         else {
@@ -377,6 +410,8 @@ export class Fields {
     {
       let before = 0;
       let steep = 0;
+      let close = false;
+      const bad = new Uint16Array(STRIPS);
       for (let j = 0; j < nv; j++) {
         for (let i = 0; i < nu; i++) {
           const k = j * nu + i;
@@ -388,7 +423,8 @@ export class Fields {
           this.slopeHist[Math.min(20, Math.floor(slope * 50))]++;
           this.steepest = Math.max(this.steepest, slope);
           // Where the rider sees it close (the band and the 15 m behind it) a field is whole or not laid: cells dropped there left steps in its edge.
-          if (slope > FIELD_SLOPE.max && dist[k] < SLOPE_NEAR) return false;
+          if (slope > FIELD_SLOPE.max) bad[Math.min(STRIPS - 1, Math.floor(dist[k] / STRIP))]++;
+          if (slope > FIELD_SLOPE.max && dist[k] < SLOPE_NEAR) close = true;
           if (slope > FIELD_SLOPE.max) {
             inside[k] = 0;
             why[k] = OTHER;
@@ -396,9 +432,12 @@ export class Fields {
           } else this.steepestLaid = Math.max(this.steepestLaid, slope);
         }
       }
+      if (close || steep > before * FIELD_SLOPE.maxLoss) {
+        this.band = levelBand(bad, Math.min(maxRoad, STRIPS * STRIP));
+        return false;
+      }
       this.droppedCells += steep;
       this.candidateCells += before;
-      if (steep > before * FIELD_SLOPE.maxLoss) return false;
     }
     keepLargest(inside, why, nu, nv);
     cells = 0;
@@ -474,7 +513,7 @@ export class Fields {
           }
         }
         for (let c = 0; c < 2; c++) {
-          const target = c === 0 ? ROAD_CLEAR + 0.3 : maxRoad;
+          const target = c === 0 ? this.front + 0.3 : maxRoad;
           if (!(c === 0 ? road : far) || !(target < Infinity)) continue;
           // One Newton step along the road distance's gradient onto its level line.
           const d = roadD(u, v);
@@ -547,7 +586,7 @@ export class Fields {
     // The front along the road as one line: an edge vertex a little behind the clear line, next
     // to one on it, is pulled onto it too (a cell kept out by a post or a bump of the verge left
     // the front a metre back there, a ragged strip of verge). Not where something stands.
-    const front = ROAD_CLEAR + 0.3;
+    const front = this.front + 0.3;
     const pull = 1.2 * Math.max(cu, cv);
     for (let pass = 0; pass < 3; pass++) {
       for (const loop of loops) {

@@ -4,6 +4,8 @@ import { Atmosphere, ATMOSPHERES, type TimeOfDay } from '../world/atmosphere';
 import { Graphics, QUALITY } from '../world/graphics';
 import { InstancedModel, StaticBatch } from '../world/batch';
 import { building, PALETTES, type BuildingKind } from '../world/buildings';
+import { landmarkModels } from '../world/routeLandmarks';
+import { houseLook, type LookName } from '../world/houseLooks';
 import { BRANDS } from '../world/bikes';
 import { buildCar, buildCarWheel, CAR_SPECS, ESTATE_SPEC, wheelMatrices } from '../world/cars';
 import { RiderRenderer, DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/riders';
@@ -152,9 +154,29 @@ scenes.cars = () => {
   };
 };
 
+// The real routes' own landmarks in a row (routeLandmarks.ts); `n=<number>` one alone.
+scenes.landmarks = () => {
+  const batch = new StaticBatch();
+  const all = landmarkModels();
+  const list = params.has('n') ? [all[Number(params.get('n'))]] : all;
+  let x = 0, tall = 0;
+  for (const { building: b } of list) {
+    batch.add(b.model, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(x + b.w / 2, 0, -12));
+    x += b.w + 6;
+    tall = Math.max(tall, b.h);
+  }
+  scene.add(batch.build('landmarks'));
+  ground.scale.set(4, 1, 4);
+  controls.target.set(x / 2, tall * 0.42, -12);
+  camera.position.set(x / 2 + Math.max(x, tall) * 0.45, tall * 0.5, Math.max(x * 0.75, tall * 1.25));
+  return () => undefined;
+};
+
 scenes.buildings = () => {
   const kinds: BuildingKind[] = (params.get('kinds')?.split(',') as BuildingKind[]) ?? ['cottage', 'house', 'gablefront', 'modern', 'townhouse', 'shop', 'farmhouse', 'adobe', 'villa', 'duplex', 'apartment', 'tower', 'garage', 'garage2', 'barn', 'silo', 'church'];
-  const pal = PALETTES[(params.get('pal') as keyof typeof PALETTES) || 'alpine'];
+  // `look=<name>`: a region's own houses and colours (houseLooks.ts).
+  const look = houseLook(params.get('look') as LookName);
+  const pal = look?.palette ?? PALETTES[(params.get('pal') as keyof typeof PALETTES) || 'alpine'];
   const batch = new StaticBatch();
   const variant = Number(params.get('v') ?? 0);
   let x = 0;
@@ -162,10 +184,14 @@ scenes.buildings = () => {
     const b = building(kind, variant);
     const m = new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(x + b.w / 2, 0, -12);
     x += b.w + 4;
-    batch.add(b.model, m, { wall: pal.walls[i % pal.walls.length], roof: pal.roofs[i % pal.roofs.length], accent: pal.accents[i % pal.accents.length] });
+    const own = look?.walls?.[kind];
+    batch.add(b.model, m, { wall: own ? own[i % own.length] : pal.walls[i % pal.walls.length], roof: pal.roofs[i % pal.roofs.length], accent: pal.accents[i % pal.accents.length] });
   });
   scene.add(batch.build('buildings'));
   ground.scale.set(4, 1, 4);
+  // The whole row in the picture, seen from the road.
+  controls.target.set(x / 2, 4, -12);
+  camera.position.set(x / 2 + x * 0.22, 9, 6 + x * 0.55);
   return () => undefined;
 };
 

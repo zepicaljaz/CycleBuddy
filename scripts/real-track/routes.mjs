@@ -330,7 +330,102 @@ export const ROUTES = {
     difficulty: 'mountain',
     // Replaces the Col d'Èze loop (Domen, Dec 2026: most of it was Nice and the coast towns).
     // The dry limestone Préalpes: Mediterranean ground, grey rock, pine and holm oak.
-    scenery: { mountainHeight: 1300, treeline: 1900, snowline: 3200, waterLevel: null, forestDensity: 0.4, biome: 'mediterranean', rockTone: 'limestone', foliageTint: [1.02, 0.94, 0.86], flora: 'mediterranean' },
+    scenery: {
+      fieldBands: true,
+      mountainHeight: 1300, treeline: 1900, snowline: 3200, waterLevel: null, forestDensity: 0.4, biome: 'mediterranean', rockTone: 'limestone', foliageTint: [1.02, 0.94, 0.86], flora: 'mediterranean',
+      // Ochre and cream render in Vence and by the Var, bare stone in the hill villages (geotagged photos, docs/REAL_ROUTES_DETAILS.md).
+      houses: { noLights: true, look: 'provence', looks: { Coursegoules: 'provence-stone', 'Bézaudun-les-Alpes': 'provence-stone', Bouyon: 'provence-stone', 'Carros-Village': 'provence-stone' } },
+      // Everything here is the owner's ride list of 30 Dec 2026, metres of the lap; `side` -1 left of travel, 1 right.
+      fixes: {
+        drops: [
+          { from: 15105, to: 15260, side: 1, depth: 7, reach: 60 },
+          { from: 15620, to: 17090, side: 1, depth: 22 },
+          { from: 24800, to: 25050, side: -1, depth: 12 },
+          { from: 28500, to: 31130, side: 1, depth: 24 },
+          { from: 31860, to: 33500, side: -1, depth: 18 },
+          { from: 33600, to: 36600, side: -1, depth: 24 },
+          { from: 37300, to: 38100, side: -1, depth: 20 },
+          { from: 44500, to: 47400, side: -1, depth: 22 },
+          { from: 50700, to: 51540, side: -1, depth: 20 },
+          { from: 54120, to: 54460, side: -1, depth: 16 },
+          { from: 0, to: 440, side: -1, depth: 16 },
+        ],
+        rails: [
+          { from: 15095, to: 15270, side: 1, kind: 'wood' },
+          { from: 15620, to: 17090, side: 1, kind: 'stone' },
+          { from: 24790, to: 25060, side: -1, kind: 'wood' },
+          { from: 28490, to: 29140, side: 1, kind: 'wood' },
+          { from: 29140, to: 29820, side: 1, kind: 'concrete' },
+          { from: 29820, to: 30460, side: 1, kind: 'wood' },
+          { from: 30460, to: 31130, side: 1, kind: 'concrete' },
+          { from: 31130, to: 31858, side: 1, kind: 'concrete' },
+          { from: 31860, to: 32540, side: -1, kind: 'concrete' },
+          { from: 32540, to: 33020, side: -1, kind: 'wood' },
+          { from: 33020, to: 33500, side: -1, kind: 'concrete' },
+          { from: 33590, to: 36610, side: -1, kind: 'concrete' },
+          { from: 37290, to: 38110, side: -1, kind: 'concrete' },
+          { from: 44490, to: 45400, side: -1, kind: 'concrete' },
+          { from: 45400, to: 46350, side: -1, kind: 'wood' },
+          { from: 46350, to: 47410, side: -1, kind: 'concrete' },
+          { from: 50690, to: 51550, side: -1, kind: 'concrete' },
+          { from: 54110, to: 54460, side: -1, kind: 'concrete' },
+          { from: 0, to: 450, side: -1, kind: 'concrete' },
+        ],
+        walls: [
+          { from: 5160, to: 5620, side: -1, height: 2.6, stone: 'cream' },
+          { from: 20000, to: 20110, side: -1, height: 2.8, stone: 'limestone' },
+          { from: 20190, to: 20330, side: -1, height: 3.2, stone: 'limestone' },
+          { from: 20400, to: 20490, side: -1, height: 2.6, stone: 'limestone' },
+          { from: 31870, to: 32030, side: 1, height: 2.8, stone: 'limestone' },
+        ],
+        // The ground behind those walls, and Coursegoules' houses up on the real bank instead of a village terrace.
+        survey: [
+          { from: 5160, to: 5620, side: -1, bank: 2.6 },
+          { from: 19960, to: 20560, side: -1, bank: 2.8 },
+          { from: 31870, to: 32030, side: 1, bank: 2.8 },
+        ],
+        openSides: [{ from: 19900, to: 20660, side: -1 }, { from: 31100, to: 31860, side: 1 }],
+        noWalls: [
+          { from: 15100, to: 17100, side: 1 }, { from: 24780, to: 25070, side: -1 }, { from: 28480, to: 31140, side: 1 }, { from: 31850, to: 33510, side: -1 },
+          { from: 33590, to: 36610, side: -1 }, { from: 37290, to: 38110, side: -1 }, { from: 44490, to: 47410, side: -1 }, { from: 50690, to: 51550, side: -1 },
+          { from: 54100, to: 54460, side: -1 }, { from: 0, to: 450, side: -1 },
+        ],
+        // Not there in real life: two houses at 15.10 km, the mill and a house at 18.66 km, houses at 34.64 km.
+        noBuildings: [{ from: 15000, to: 15300, side: 1 }, { from: 18560, to: 18780, side: 1 }, { from: 34500, to: 34800, side: -1 }],
+      },
+    },
+    // Le Cougnet before Vence: the owner asked for about one house every 50 m, not all 266 mapped ones.
+    // At 23.80-24.22 km (about ten houses asked for) those behind the trees stand nearer the road.
+    homes: { thin: [{ from: 0, to: 2680, every: 50 }], near: [{ from: 23790, to: 24230, max: 24 }] },
+    // Rock at the road's edge on the stretches of the same list; its height is the survey's own rise there (rockfaces.mjs).
+    rocks: [
+      { from: 0, to: 440, side: 1, low: 3, high: 10 },
+      { from: 5625, to: 5820, side: -1, low: 3, high: 8 },
+      { from: 6570, to: 7050, side: 1, low: 3, high: 9 },
+      { from: 8760, to: 8820, side: -1, low: 3, high: 7 },
+      { from: 8900, to: 9630, side: 1, low: 1.6, high: 4 },
+      { from: 10070, to: 10180, side: -1, low: 3, high: 7 },
+      { from: 13200, to: 13270, side: -1, low: 2.6, high: 6 },
+      { from: 15210, to: 15270, side: -1, low: 2.6, high: 6 },
+      { from: 15620, to: 17090, side: -1, low: 3.2, high: 12 },
+      { from: 17900, to: 18100, side: -1, low: 1.6, high: 3.6 },
+      { from: 18220, to: 18540, side: -1, low: 2.8, high: 7 },
+      { from: 20110, to: 20190, side: -1, low: 2.6, high: 5, town: true },
+      { from: 20330, to: 20400, side: -1, low: 2.6, high: 5, town: true },
+      { from: 20490, to: 20560, side: -1, low: 2.6, high: 5, town: true },
+      { from: 22680, to: 23400, side: -1, low: 1.6, high: 4 },
+      { from: 24500, to: 24770, side: -1, low: 1.6, high: 3.6 },
+      { from: 25150, to: 25400, side: -1, low: 1.6, high: 3.6 },
+      { from: 25840, to: 26900, side: -1, low: 2.8, high: 9 },
+      { from: 27570, to: 28150, side: -1, low: 2.8, high: 10 },
+      { from: 28500, to: 31130, side: -1, low: 3, high: 12 },
+      { from: 32035, to: 33500, side: 1, low: 3, high: 10 },
+      { from: 33600, to: 36600, side: 1, low: 5, high: 15 },
+      { from: 37300, to: 38100, side: 1, low: 3, high: 10 },
+      { from: 44500, to: 47400, side: 1, low: 3, high: 11 },
+      { from: 50700, to: 51540, side: 1, low: 3, high: 10 },
+      { from: 54120, to: 54460, side: 1, low: 3, high: 10 },
+    ],
     lidar: 'ign-fr',
     profile: 'car-eco',
     // Start on the Route de Saint-Jeannet (M2210) above Vence. Into Vence by Avenue Henri Matisse
@@ -344,6 +439,10 @@ export const ROUTES = {
       [7.16594, 43.81157], [7.17415, 43.80317], [7.1821, 43.79811], [7.18496, 43.79055], [7.18055, 43.78089], [7.17431, 43.76758],
       [7.17753, 43.75769], [7.17236, 43.75601], [7.16657, 43.74889], [7.15693, 43.74549],
     ],
+    // The crossroads at the foot of the climb: a 130 degree turn drawn on a 2 m radius (owner's ride, Dec 2026).
+    roundCorners: [{ from: 4046, to: 4118, radius: 9 }],
+    // The other way round: up from Carros-Village by Le Broc and Bouyon to the high point beyond Coursegoules (owner, Dec 2026).
+    reverseSides: [{ id: 'col-de-vence-carros', name: 'Carros to Coursegoules', inspiredBy: 'From Carros-Village, by Le Broc, Bouyon and Bézaudun', from: 43060, to: 21960 }],
     // The published climb starts in Vence (320 m) at the crossroads of Avenue Maréchal Joffre and
     // Avenue Henri Giraud and follows the M2 to the col (963 m; OSM pass node 962 m).
     climbs: [
@@ -357,6 +456,7 @@ export const ROUTES = {
         },
       },
     ],
+    waterways: { 'La Cagne': 5, 'La Lubiane': 3, 'Le Bouyon': 3 },
     towns: [
       { name: 'Vence', at: [7.10708, 43.72461], length: 1600 },
       { name: 'Coursegoules', at: [7.044, 43.793], length: 400 },
@@ -379,7 +479,7 @@ export const ROUTES = {
     // as snow). Aleppo pine and holm oak over olive terraces; the Serra is limestone and
     // dolomite, weathered grey (Govern de les Illes Balears, geologia de Mallorca); snow on
     // these hills only in rare storms (2023), so none.
-    scenery: { mountainHeight: 900, treeline: 1800, snowline: 3200, waterLevel: null, forestDensity: 0.45, biome: 'mediterranean', rockTone: 'limestone', foliageTint: [1.04, 0.9, 0.8], flora: 'mediterranean' },
+    scenery: { fieldBands: true, mountainHeight: 900, treeline: 1800, snowline: 3200, waterLevel: null, forestDensity: 0.45, biome: 'mediterranean', rockTone: 'limestone', foliageTint: [1.04, 0.9, 0.8], flora: 'mediterranean', houses: { look: 'mallorca' } },
     lidar: 'ign-es',
     sea: 'Mediterranean Sea',
     profile: 'car-eco',
@@ -419,6 +519,12 @@ export const ROUTES = {
         },
       },
     ],
+    // Three timed climbs (owner, Dec 2026): the first one climbs from the low point outside Sóller to the top of the cliff road before Deià.
+    segments: [
+      { id: 'soller-valldemossa-3', name: 'Sóller to Deià', inspiredBy: 'From Sóller, by the Ma-10', at: [1040, 5060] },
+      { id: 'soller-valldemossa-1', name: 'Can Costa', inspiredBy: 'From Deià', at: [11816, 17998] },
+      { id: 'soller-valldemossa-2', name: 'Coll de Sóller', inspiredBy: 'From the Bunyola side', at: [36756, 41852] },
+    ],
     // What lines the road (research Dec 2026; where no source says, the Consell's programme):
     // dry-stone walls on the Ma-10 between Sóller and Deià (BOIB 2014/127, a dry-stone wall
     // contract on that stretch); the Consell's steel barriers clad in timber on the Ma-10,
@@ -434,6 +540,7 @@ export const ROUTES = {
       { climb: 'Coll de Sóller', kind: 'stone', side: 'both', note: 'Ma-11A from Bunyola: dry-stone walls both sides (cyclefiesta.com)' },
       { km: [41.85, 50.1], kind: 'wood', side: 'both', valley: true, note: 'Ma-11A down to Sóller: timber-clad barrier (Consell programme)' },
     ],
+    waterways: { 'es Torrent Major': 5, 'torrent de Biniaraix': 3, 'torrent de sa Coma': 3, 'torrent dels Cinc Ponts': 3, 'torrent de ses Llemes': 2.4 },
     towns: [
       { name: 'Llucalcari', at: [2.65356, 39.76527], length: 250 },
       { name: 'Deià', at: [2.64834, 39.74774], length: 700 },
@@ -451,7 +558,28 @@ export const ROUTES = {
     difficulty: 'mountain',
     // Hedges: most of the villa and house plots along the lake and up the climb are behind
     // laurel and privet hedges (Domen, Dec 2026).
-    scenery: { mountainHeight: 1100, treeline: 1700, snowline: 2600, waterLevel: null, forestDensity: 0.75, flora: 'alps', hedges: 0.8 },
+    scenery: {
+      fieldBands: true,
+      mountainHeight: 1100, treeline: 1700, snowline: 2600, waterLevel: null, forestDensity: 0.75, flora: 'alps', hedges: 0.8,
+      houses: { noLights: true, look: 'como' },
+      // The owner's ride list of 30 Dec 2026, metres of the lap; `side` -1 left of travel, 1 right.
+      fixes: {
+        walls: [{ from: 6300, to: 7020, side: -1, height: 2.6, stone: 'grey' }],
+        survey: [{ from: 6300, to: 7020, side: -1, bank: 2.6 }],
+      },
+    },
+    rocks: [
+      { from: 880, to: 2750, side: -1, low: 7, high: 18 },
+      { from: 4120, to: 5060, side: -1, low: 6, high: 16 },
+      { from: 7500, to: 8020, side: -1, low: 1.6, high: 4 },
+      { from: 8220, to: 8770, side: -1, low: 1.6, high: 4 },
+      // Beyond the ride list: the lake road before Onno, where the height grid rises 85-160 % from the verge (scan of 30 Dec 2026).
+      { from: 28820, to: 29250, side: -1, low: 4, high: 14 },
+      { from: 32360, to: 32620, side: -1, low: 4, high: 14 },
+    ],
+    // The tower drawn in the road at 17.30 km stands beside it.
+    movePylons: [{ osm: 224653264, from: 17150, to: 17450, clear: 16 }],
+    homes: { models: { "Chiesa di Sant'Alessandro": 7 } },
     // Lombardy's DTM 5x5: the 30 m tiles gave 12-15 % pitches on the flat lake road (cliffs and
     // the lake in one cell). Licence to confirm before release (IODL 2.0 or CC BY-NC-SA 3.0 IT).
     lidar: 'rl-it',
@@ -460,6 +588,11 @@ export const ROUTES = {
     via: [
       [9.28512, 45.9282], [9.28226, 45.93727], [9.26748, 45.9672], [9.25398, 45.96623],
       [9.26695, 45.94618], [9.26305, 45.92262], [9.26059, 45.89107], [9.27594, 45.8631], [9.3035, 45.88496], [9.29519, 45.90564],
+    ],
+    // Two timed climbs: nearly 3 km of flat and falling road by Civenna lie between them (owner, Dec 2026).
+    segments: [
+      { id: 'ghisallo-lower', name: 'Madonna del Ghisallo – Lower climb', inspiredBy: 'From above Bellagio, through Guello', at: [5932, 10170] },
+      { id: 'ghisallo-upper', name: 'Madonna del Ghisallo – Upper climb', inspiredBy: 'From Civenna to the chapel', at: [13110, 14518] },
     ],
     // The published climb starts in Bellagio (232 m). The loop does not go down into the town: the
     // only road in and out is the first 0.74 km of the climb (it would be ridden down and back
@@ -480,9 +613,10 @@ export const ROUTES = {
     // Steel guardrail wherever the ground falls away from the road: up the Ghisallo on both
     // sides, and on the lake side of the shore road and the Valbrona descent (Domen: more rails).
     roadside: [
-      { climb: 'Madonna del Ghisallo', kind: 'metal', side: 'both', valley: true, note: 'Guardrail on the falling side of the climb' },
+      { km: [5.932, 14.518], kind: 'metal', side: 'both', valley: true, note: 'Guardrail on the falling side of the climb' },
       { km: [0, 45], kind: 'metal', side: 'both', valley: true, note: 'Guardrail where the bank drops (lake side, ravines)' },
     ],
+    waterways: { Lambro: 5, 'Torrente Valle di Voglia': 2.6, 'Torrente Lambretto': 2.6, 'Torrente Rezzago': 2.6 },
     towns: [
       { name: 'Vassena', at: [9.28474, 45.93054], length: 300 },
       { name: 'Limonta', at: [9.26799, 45.95709], length: 400 },
@@ -491,7 +625,8 @@ export const ROUTES = {
       { name: 'Civenna', at: [9.27109, 45.93678], length: 700 },
       { name: 'Magreglio', at: [9.2621, 45.92075], length: 600 },
       { name: 'Barni', at: [9.26514, 45.91128], length: 400 },
-      { name: 'Asso', at: [9.26076, 45.87314], length: 600 },
+      // Both ends of the tunnel (22.09-22.16 km) and the houses out to Canzo: mapped without a gap (owner, Dec 2026).
+      { name: 'Asso', span: [20350, 23100] },
       // Valbrona itself is off the road (7 houses on it); the road passes through Osigo.
       { name: 'Osigo', at: [9.29884, 45.87738], length: 300 },
       { name: 'Onno', at: [9.29345, 45.91153], length: 400 },
@@ -504,7 +639,13 @@ export const ROUTES = {
     region: 'Haute-Savoie',
     description: 'Round the lake from Annecy: the west shore through Sévrier and Duingt to Doussard, back by Talloires, over the shoulder of the Roc de Chère and through Menthon and Veyrier.',
     difficulty: 'flat',
-    scenery: { mountainHeight: 1500, treeline: 1800, snowline: 2600, waterLevel: null, forestDensity: 0.7, rockTone: 'pale', flora: 'alps' },
+    // Where the height grid rises 85-190 % from the verge (scan of 30 Dec 2026): below the Semnoz, over the Roc de Chère, under Mont Veyrier.
+    rocks: [
+      { from: 1720, to: 1895, side: 1, low: 4, high: 14 },
+      { from: 21290, to: 21510, side: 1, low: 3, high: 10 },
+      { from: 33490, to: 33670, side: 1, low: 3, high: 10 },
+    ],
+    scenery: { fieldBands: true, roadPaint: 'fr', mountainHeight: 1500, treeline: 1800, snowline: 2600, waterLevel: null, forestDensity: 0.7, rockTone: 'pale', flora: 'alps', houses: { look: 'savoy', looks: { Annecy: 'savoy-town', 'Annecy-le-Vieux': 'savoy-town', 'Les Marquisats': 'savoy-town' } } },
     profile: 'car-eco',
     // On the D1508 all along the west shore (the router took the lanes above it, and a flight
     // of steps at Duingt), the D909a and D909 back on the east shore.
@@ -530,6 +671,7 @@ export const ROUTES = {
         },
       },
     ],
+    waterways: { 'Le Thiou': 14, 'Canal Saint-Dominique': 7, 'Le Laudon': 5, "L'Eau Morte": 7, "L'Ire": 4, "L'Aloua": 2.6, 'Canal du Vassé': 8, "Ruisseau d'Entrevernes": 2.4 },
     towns: [
       { name: 'Sévrier', at: [6.14022, 45.86416], length: 600 },
       { name: 'Saint-Jorioz', at: [6.16464, 45.83364], length: 700 },
@@ -553,7 +695,8 @@ export const ROUTES = {
     description: 'Woodside, Portola Road under the oaks, Old La Honda through the redwoods to Skyline, north along the ridge and down Kings Mountain Road back to Woodside.',
     difficulty: 'hilly',
     // Closed redwood and Douglas fir forest up the whole climb (Domen: more forest climbing).
-    scenery: { mountainHeight: 700, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.95, flora: 'redwood' },
+    scenery: { fieldBands: true, roadPaint: 'us', mountainHeight: 700, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.95, flora: 'redwood', houses: { look: 'california', noLights: true } },
+    homes: { whole: true },
     profile: 'car-eco',
     lidar: 'usgs-3dep',
     // OpenStreetMap maps Old La Honda with nodes 20 m apart on average and up to 100 m (way
@@ -580,6 +723,7 @@ export const ROUTES = {
         },
       },
     ],
+    waterways: { 'La Honda Creek': 2.4, 'Bear Gulch Creek': 2.4 },
     towns: [
       { name: 'Sky Londa', at: [-122.26275, 37.38355], length: 250 },
       { name: 'Woodside', at: [-122.2575, 37.42852], length: 700 },
@@ -592,7 +736,18 @@ export const ROUTES = {
     region: 'Somerset',
     description: "From Cheddar along the foot of the Mendips to Draycott, out across the flat Levels with their rhynes and willows to Wedmore, and back by Theale and Clewer to Cheddar.",
     difficulty: 'flat',
-    scenery: { mountainHeight: 300, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.25, rockTone: 'pale', flora: 'lowland' },
+    scenery: { fieldBands: true, mountainHeight: 300, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.25, rockTone: 'pale', flora: 'lowland', houses: { look: 'somerset' },
+      // Village lanes between rubble walls (owner, Dec 2026): the walls OpenStreetMap maps at the road's edge in Rodney Stoke
+      // (4.01-4.05, 4.20-4.24), Westbury (6.23-6.35) and Cheddar (24.26-24.34), run on as far as photographs show them, and Draycott's.
+      fixes: {
+        rails: [
+          { from: 2720, to: 2880, side: 1, kind: 'stone', height: 1.5 }, { from: 2820, to: 3000, side: -1, kind: 'stone', height: 1.3 },
+          { from: 3990, to: 4160, side: 1, kind: 'stone', height: 1.8 }, { from: 4150, to: 4370, side: -1, kind: 'stone', height: 1.7 },
+          { from: 6200, to: 6360, side: 1, kind: 'stone', height: 1.7 }, { from: 6130, to: 6290, side: -1, kind: 'stone', height: 1.4 },
+          { from: 24240, to: 24345, side: -1, kind: 'stone', height: 1.6 },
+        ],
+      },
+    },
     profile: 'car-eco',
     // The Environment Agency's 1 m LiDAR (`lidar: 'ea-uk'`) answered every request with 429 on
     // 2026-12-09 and 12-10 (not one tile served). The loop has no climb and stays within
@@ -606,6 +761,9 @@ export const ROUTES = {
     ],
     climbs: [],
     // OpenStreetMap village nodes; the build leaves out any more than 700 m off the road.
+    // Open water beside the road (rivers.mjs, water.mjs): the names drawn and their widths, metres. The unnamed drains (rhynes) stay out.
+    waterways: { 'River Axe': 8, 'Lower River Axe': 6, 'Cheddar Yeo': 7, 'Cheddar Canal': 9, 'Stoke Brook': 2.5, 'Panborough Drain': 5 },
+    reservoirs: true,
     towns: [
       { name: 'Cheddar', at: [-2.77665, 51.27534], length: 900 },
       { name: 'Draycott', at: [-2.75094, 51.25567], length: 600 },
@@ -624,7 +782,7 @@ export const ROUTES = {
     region: 'South Limburg',
     description: 'Border lanes above Gemmenich, down into the Geul valley at Epen, over the hills to Vaals and up the Vaalserberg to where the Netherlands, Belgium and Germany meet.',
     difficulty: 'hilly',
-    scenery: { mountainHeight: 350, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.45, flora: 'lowland' },
+    scenery: { fieldBands: true, mountainHeight: 350, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.45, flora: 'lowland', houses: { look: 'limburg' } },
     profile: 'car-eco',
     lidar: ['ahn-nl', 'wal-be'],
     via: [
@@ -654,6 +812,8 @@ export const ROUTES = {
         },
       },
     ],
+    waterways: { Geul: 7, Gueule: 6, Terzieterbeek: 2.4, Tergraatbeek: 2.4 },
+    reservoirs: true,
     towns: [
       { name: 'Sippenaeken', at: [5.93331, 50.75099], length: 400 },
       { name: 'Terpoorten', at: [5.91763, 50.77193], length: 250 },
@@ -668,7 +828,28 @@ export const ROUTES = {
     region: 'Catalonia',
     description: "From Sant Martí Vell across the plain to Girona, up the GIV-6703 through the oaks and pines to the Àngels pass, down to Madremanya and back through the villages of the plain.",
     difficulty: 'hilly',
-    scenery: { mountainHeight: 600, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.6, rockTone: 'pale', flora: 'mediterranean' },
+    scenery: { fieldBands: true, noCars: true, mountainHeight: 600, treeline: 3000, snowline: 5000, waterLevel: null, forestDensity: 0.6, rockTone: 'pale', flora: 'mediterranean',
+      houses: { look: 'catalan', looks: { Girona: 'girona' } },
+      // Owner's ride, 30 Dec 2026: low rock on the left and an abyss on the right at 19.42-19.82 and
+      // 20.70-21.76 km; the same at the other places where the survey rises left and falls right.
+      fixes: {
+        railsFirst: true,
+        rails: [[19400, 19840], [19860, 20350], [20690, 21770], [22610, 22870], [26290, 26510]].map(([from, to]) => ({ from, to, side: 1, kind: 'metal' })),
+        drops: [
+          { from: 19420, to: 19820, side: 1, depth: 16 }, { from: 19870, to: 20340, side: 1, depth: 10 }, { from: 20700, to: 21760, side: 1, depth: 18 },
+          { from: 22620, to: 22860, side: 1, depth: 12 }, { from: 26300, to: 26500, side: 1, depth: 14 },
+        ],
+        noWalls: [{ from: 19400, to: 20360, side: 1 }, { from: 20680, to: 21780, side: 1 }, { from: 22600, to: 22880, side: 1 }, { from: 26280, to: 26520, side: 1 }],
+      },
+    },
+    rocks: [
+      { from: 19420, to: 19820, side: -1, low: 1.6, high: 4 }, { from: 19870, to: 20340, side: -1, low: 1.6, high: 4 },
+      { from: 20700, to: 21760, side: -1, low: 1.6, high: 4.2 }, { from: 22620, to: 22860, side: -1, low: 1.6, high: 3.6 }, { from: 26300, to: 26500, side: -1, low: 1.6, high: 4 },
+    ],
+    // The C-66 over the tunnel at 8.76 km: a slab of road in the air (owner, Dec 2026).
+    dropRoads: [357522589],
+    // Bordils and Celrà keep to the street (Domen: "just some", "fewer houses"); no industrial halls.
+    homes: { towns: { Bordils: 28, 'Celrà': 38 }, max: { all: 900, Girona: 4000, Bordils: 260, 'Celrà': 500 }, far: { Girona: 130 } },
     profile: 'car-eco',
     lidar: 'ign-es',
     via: [
@@ -697,6 +878,7 @@ export const ROUTES = {
     roadside: [
       { climb: 'Els Àngels', kind: 'metal', side: 'right', note: 'Guardrail on the valley side of the GIV-6703' },
     ],
+    waterways: { 'Riu Ter': 42, Onyar: 18, 'Riera de Galligants': 5, 'El Galligants': 4, 'Riera de Palagret': 3 },
     towns: [
       // The plain road south of Bordils (its station and the houses along the road; the village
       // is 0.8 km north): only the houses beside the road (Domen: "just some").

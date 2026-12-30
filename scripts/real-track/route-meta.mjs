@@ -54,6 +54,13 @@ for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.json'))) {
     if (best > 700) { console.log(`!! ${town.name} is ${Math.round(best)} m off the road: left out`); return []; }
     return [{ name: town.name, fromM: Math.max(0, Math.round(at - town.length / 2)), toM: Math.min(Math.round(end), Math.round(at + town.length / 2)) }];
   }).sort((a, b) => a.fromM - b.fromM);
+  // Timed segments set by hand in metres of the lap: `segments` in place of the published climbs' own
+  // (a climb in two parts, one before the first), `reverseSides` for riders going the other way.
+  if (cfg.segments) {
+    const ends = loop.track.sections.map((_, k, all) => all.slice(0, k + 1).reduce((p, q) => p + q, 0));
+    loop.climbs = cfg.segments.map(({ id: key, name, inspiredBy, at }) => ({ id: key, name, inspiredBy, fromSection: ends.findIndex((e) => at[0] < e), toSection: ends.findIndex((e) => at[1] <= e + 5), at }));
+  }
+  if (cfg.reverseSides) loop.reverseSides = cfg.reverseSides;
   const out = {};
   for (const [k, v] of Object.entries(loop)) {
     if (k === 'country' || k === 'region' || k === 'roadside') continue;

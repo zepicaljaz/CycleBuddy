@@ -503,6 +503,9 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
   );
 
   let turfMaterial: THREE.MeshLambertMaterial | null = null;
+  const american = route.def.scenery.roadPaint === 'us';
+  const french = route.def.scenery.roadPaint === 'fr';
+  const YELLOW = new THREE.Color(0xe0a820);
 
   const cells = roadCells(route);
   const shoulder = shoulderReach(route, cells, beside);
@@ -767,8 +770,9 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
         else gravel(-1, l0, l1, parts);
       }
       // The bike path has a dashed centre line and no edge lines; a concrete track has no lines at all.
-      const left = slab ? ground : path || (crossing && over((farLeft + leftLine) / 2)) ? C.asphalt : C.line;
-      const right = slab ? ground : path ? C.asphaltAlt : crossing && over((rightLine + farRight) / 2) ? C.asphalt : C.line;
+      const broken = french && (i0 / STEP) % 2 > 0;
+      const left = slab ? ground : broken ? C.asphalt : path || (crossing && over((farLeft + leftLine) / 2)) ? C.asphalt : C.line;
+      const right = slab ? ground : path || broken ? C.asphaltAlt : crossing && over((rightLine + farRight) / 2) ? C.asphalt : C.line;
       const mk = marks ? marks[i0] | marks[j0] : 0;
       // Bola del Mundo's concrete slabs have no lines at any width.
       const ground0 = !route.surface ? 0 : slab ? route.surface[i0] & ~SURFACE_UNMARKED : route.surface[i0];
@@ -813,7 +817,12 @@ export function buildRoad(route: Route, marks: Uint8Array | null = null, opening
         const r = at(i, H, 0.01);
         quad(l, r, mix(l, at(j, -H, 0.01)), mix(r, at(j, H, 0.01)), C.joint);
       }
-      if (!slab && sMeters % 9 < 4 && !(ground0 & (SURFACE_CONCRETE | SURFACE_UNMARKED | SURFACE_NO_CENTRE)) && !(crossing && over(0, H)) && !(mk & MARK_NO_CENTRE)) {
+      if (american && !slab && !path) {
+        // A double yellow line all the way, on the lanes with only edge lines too.
+        if (!(ground0 & (SURFACE_CONCRETE | SURFACE_UNMARKED)) && !(crossing && over(0, H)) && !(mk & MARK_NO_CENTRE)) {
+          for (const c of [-0.11, 0.11]) quad(at(i, c - 0.05, 0.01), at(i, c + 0.05, 0.01), at(j, c - 0.05, 0.01), at(j, c + 0.05, 0.01), YELLOW);
+        }
+      } else if (!slab && sMeters % 9 < 4 && !(ground0 & (SURFACE_CONCRETE | SURFACE_UNMARKED | SURFACE_NO_CENTRE)) && !(crossing && over(0, H)) && !(mk & MARK_NO_CENTRE)) {
         if (path) quad(flat(i, -1, 0.06, 0.01), flat(i, 1, 0.06, 0.01), flat(j, -1, 0.06, 0.01), flat(j, 1, 0.06, 0.01), C.line);
         else quad(at(i, -0.07, 0.01), at(i, 0.07, 0.01), at(j, -0.07, 0.01), at(j, 0.07, 0.01), C.line);
       }

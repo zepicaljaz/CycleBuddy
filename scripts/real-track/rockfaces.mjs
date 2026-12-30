@@ -45,7 +45,7 @@ export function rockFaces(track, rocks, root) {
     const mix = (v) => v[a - 1] + (v[a] - v[a - 1]) * f;
     return { x: mix(x), z: mix(z), y: mix(y) };
   };
-  return rocks.map(({ from, to, side, low, high }) => {
+  return rocks.map(({ from, to, side, low, high, town }) => {
     const rise = [];
     for (let s = from; s <= to; s += STEP) {
       const p = at(s), a = at(s - 6), b = at(s + 6);
@@ -62,6 +62,6 @@ export function rockFaces(track, rocks, root) {
       const end = ENDS[Math.min(i, rise.length - 1 - i)] ?? 1;
       return +((top / (1 + (top / high) ** 4) ** 0.25) * end).toFixed(1);
     });
-    return { from, side, h };
+    return { from, side, h, ...(town ? { town } : {}) };
   });
 }
