@@ -191,7 +191,8 @@ function defaultProfile(): Profile {
     name: '',
     weightKg: 72,
     ftp: 230,
-    difficulty: 50,
+    // New riders feel the full gradient; Settings, the pause menu and [ ] change it.
+    difficulty: 100,
     colors: wearPlayerKit(DEFAULT_COLORS, DEFAULT_KIT.id),
     // New installs start on Medium (laptops run hot on High); saved profiles keep their own choice.
     graphics: 'medium',
