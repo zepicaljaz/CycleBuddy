@@ -42,7 +42,7 @@ the pricing page, the paywall, Stripe, the admin backend or the legal pages.**
 
 Order of work for the launch week. Tick in the pull request that does it.
 
-1. [x] Decide the free tier exactly ([PRICING.md](PRICING.md) → "Free vs Premium"; a few details left under "Open decisions").
+1. [x] Decide the free tier exactly ([PRICING.md](PRICING.md) → "Free vs Premium").
 2. [ ] Legal pages and the health notice ([LEGAL.md](LEGAL.md)).
 3. [ ] Check the MongoDB Atlas tier and turn on backups ([OPERATIONS.md](OPERATIONS.md)).
 4. [ ] Email: sending service, domain records, a support address.

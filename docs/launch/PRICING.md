@@ -47,9 +47,11 @@ player wants: the first big stage race, or the team's goal race. The screen at t
 - offers Premium (launch price) and the trial.
 - says the season is **saved and frozen**, not lost, if they don't pay now.
 
-### Open decisions
+### A jersey or bike that is not in the free plan
 
-1. What happens to a jersey or bike a rider already wears that is not in the free plan.
+Decided 2026-12-30: a rider without Premium who already wears or rides one keeps it until they change
+it. Once changed, they cannot pick it again without Premium. The server has to allow the saved choice
+to stay and refuse a new choice outside the free plan.
 
 ## Prices
 

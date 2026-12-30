@@ -445,7 +445,7 @@ function faq(): string {
     ['What do I need?', 'A smart trainer, and Chrome or Edge on a Mac or Windows computer with Bluetooth. There is nothing to install.'],
     ['Which trainers work?', 'Trainers that speak Bluetooth FTMS, which most smart trainers from the last few years do, including Wahoo, Elite, Saris, Garmin and Tacx. Older Tacx trainers that use FE-C over Bluetooth connect too. A trainer that only speaks ANT+ will not appear.'],
     ['Does it work on a phone or tablet?', 'Not yet. CycleBuddy is made for Chrome or Edge on a Mac or Windows computer. iPhone and iPad browsers can’t connect to a trainer over Bluetooth.'],
-    ['How do I cancel, and what happens to my rides?', 'Cancel any time in your account. Premium stays until the end of the period you paid for. Your rides and analytics stay on your account and your Career season waits where you left it; only what is in Premium locks until you come back.'],
+    ['How do I cancel, and what happens to my rides?', 'Cancel any time in your account. Premium stays until the end of the period you paid for. Your rides and analytics stay on your account and your Career season waits where you left it; only what is in Premium locks until you come back. You keep the jersey and bike you have on until you change them.'],
     ['Can I get a refund?', `Yes. Write to us within ${PRICE.refundDays} days of a payment and we refund it in full.`],
     ['Can I put my rides on Strava or Garmin?', 'Yes. Download any ride as a FIT file under Analytics, Rides, then upload it on Strava or Garmin Connect.'],
   ];
