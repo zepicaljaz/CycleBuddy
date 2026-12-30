@@ -12,7 +12,8 @@ import { areaOf, centre, distanceTo, wings } from './outlines.mjs';
 /**
  * Alpe d'Huez after its first ride (Dec 2026). Metres of the ride. `side`: only the houses left (-1) or
  * right (1) of the road; `low`: village houses; `only` / `skip`: ends of the buildings' ids. What src/world/alpeDHuez.ts models
- * itself (the passage, the Maison de l'Alpe) is skipped here.
+ * itself (the passage, the Maison de l'Alpe) is skipped here. `apart`: a village thinned out after a ride, no two houses
+ * closer than this, middle to middle (the biggest stay). `foot`: how deep the stone goes into a steep hillside.
  */
 export const ALPE_CHALETS = {
   file: 'data/ign/alpe-dhuez-bourg-doisans-buildings.json',
@@ -20,11 +21,11 @@ export const ALPE_CHALETS = {
   towns: [
     // The two houses over the wall below the Ribot bend.
     { name: 'Ribot', fromM: 5460, toM: 5540, reach: 40, keep: 0, minArea: 60, side: -1, only: ['01372045', '01372052'], low: true },
-    { name: 'Huez', fromM: 8680, toM: 9130, reach: 130, keep: 0, minArea: 28, side: -1, low: true },
-    { name: 'Huez, upper street', fromM: 9430, toM: 9680, reach: 110, keep: 0, minArea: 28, low: true },
+    { name: 'Huez', fromM: 8680, toM: 9130, reach: 130, keep: 0, minArea: 28, side: -1, low: true, apart: 21, foot: 3 },
+    { name: 'Huez, upper street', fromM: 9430, toM: 9680, reach: 110, keep: 0, minArea: 28, low: true, apart: 20, foot: 3 },
     { name: 'Huez, top', fromM: 9885, toM: 10025, reach: 90, keep: 0, minArea: 28, low: true },
-    { name: 'Les Bergers road', fromM: 11530, toM: 11715, reach: 90, keep: 0, minArea: 28, side: 1, low: true },
-    { name: "L'Alpe d'Huez", fromM: 12290, toM: 14650, reach: 190, keep: 0, minArea: 40, skip: ['90997017', '01375005'] },
+    { name: 'Les Bergers road', fromM: 11530, toM: 11715, reach: 90, keep: 0, minArea: 28, side: 1, low: true, foot: 3 },
+    { name: "L'Alpe d'Huez", fromM: 12290, toM: 14650, reach: 190, keep: 0, minArea: 40, skip: ['90997017', '01375005'], foot: 3 },
   ],
 };
 const TRACKS = { 'alpe-dhuez-bourg-doisans': ALPE_CHALETS };
@@ -70,6 +71,14 @@ export function chaletTowns(cfg, { line, cum, toXZ, root }) {
       taken.add(b.id);
       houses.push({ id: b.id, p, area: areaOf(p), s: cum[bi], out: { h: r1(eaves(b, areaOf(p), t.low)), parts: parts.map((q) => [r1(q.x), r1(q.z), r1(q.l), r1(q.w), Math.round(q.yaw * 1000) / 1000]) } });
     }
+    if (t.apart) {
+      const kept = [];
+      for (const g of [...houses].sort((q, k) => k.area - q.area || (q.id < k.id ? -1 : 1))) {
+        const c = centre(g.p);
+        if (kept.every((k) => Math.hypot(k.c.x - c.x, k.c.z - c.z) >= t.apart)) kept.push({ g, c });
+      }
+      houses.splice(0, houses.length, ...kept.map((k) => k.g));
+    }
     // A hotel is the biggest building within 12 m of where the map has it.
     for (const q of spots) {
       const near = houses.filter((g) => distanceTo(g.p, q) < 12).sort((g, k) => k.area - g.area);
@@ -77,7 +86,7 @@ export function chaletTowns(cfg, { line, cum, toXZ, root }) {
     }
     houses.sort((g, k) => g.s - k.s || (g.id < k.id ? -1 : 1));
     console.log(`chalets ${t.name}: ${houses.length} houses, ${houses.reduce((n, g) => n + g.out.parts.length, 0)} wings, ${houses.filter((g) => g.out.hotel).length} hotels`);
-    return { town: t.name, houses: houses.map((g) => g.out) };
+    return { town: t.name, ...(t.foot ? { foot: t.foot } : {}), houses: houses.map((g) => g.out) };
   });
 }
 

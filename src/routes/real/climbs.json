@@ -61,6 +61,7 @@
  {
   "id": "alpe-dhuez-bourg-doisans",
   "name": "Alpe d'Huez",
+  "spurs": false,
   "rockTone": "grey",
   "side": "Le Bourg-d'Oisans",
   "country": "France",
@@ -117,7 +118,7 @@
     {"from": 5930, "to": 5986, "side": 1, "height": 14, "gap": 1.6, "taper": true, "ends": 10, "note": "very high rock (first ride, Dec 2026; street photos)"},
     {"from": 6536, "to": 6674, "side": -1, "height": 10, "heightTo": 6, "gap": 1.6, "taper": true, "ends": 10, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
     {"from": 6876, "to": 7000, "side": -1, "height": 6.4, "heightTo": 9.5, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
-    {"from": 7000, "to": 7040, "side": -1, "height": 9.5, "heightTo": 5, "gap": 0.9, "taper": true, "ends": 6, "note": "rock beside the road (first ride, Dec 2026; street photos)", "thin": true},
+    {"from": 7000, "to": 7040, "side": -1, "height": 7, "heightTo": 4.4, "gap": 0.9, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)", "thin": true},
     {"from": 7074, "to": 7286, "side": 1, "height": 12, "heightTo": 3.2, "gap": 1.6, "taper": true, "ends": 10, "note": "huge rock getting lower and lower (first ride, Dec 2026; street photos)"},
     {"from": 7666, "to": 8124, "side": -1, "height": 6.4, "heightTo": 3.4, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
     {"from": 9306, "to": 9404, "side": 1, "height": 5, "gap": 1.6, "taper": true, "ends": 8, "note": "rock beside the road (first ride, Dec 2026; street photos)"},
@@ -144,6 +145,7 @@
     {"from": 5050, "to": 5310, "side": 1, "height": 3.3, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
     {"from": 5980, "to": 6390, "side": 1, "height": 1.5, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
     {"from": 6670, "to": 6880, "side": -1, "height": 1.4, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
+    {"from": 7020, "to": 7062, "side": -1, "height": 4.6, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
     {"from": 7280, "to": 7500, "side": 1, "height": 1.6, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"},
     {"from": 7500, "to": 7620, "side": 1, "height": 3, "stone": "grey", "note": "wall of mortared stone (first ride, Dec 2026; street photos)"}
    ],
@@ -167,7 +169,9 @@
     {"from": 9300, "to": 9410, "side": 1, "note": "rock there, not a wall"},
     {"from": 10270, "to": 10390, "side": 1, "note": "rock there, not a wall"},
     {"from": 3425, "to": 3860, "side": 1, "note": "an open drop behind a concrete parapet"},
-    {"from": 11930, "to": 12110, "side": 1, "note": "no wall on the real road, a grass bank"}
+    {"from": 11930, "to": 12110, "side": 1, "note": "no wall on the real road, a grass bank"},
+    {"from": 1100, "to": 1486, "side": -1, "note": "an open drop"},
+    {"from": 1976, "to": 2190, "side": 1, "note": "an open drop behind a concrete parapet"}
    ],
    "survey": [
     {"from": 1110, "to": 1500, "side": 1, "bank": 2.4, "pitch": 0.9, "note": "the bank behind the wall"},
@@ -200,10 +204,16 @@
     {"from": 9314, "to": 9396, "side": 1, "start": 3, "note": "the hillside behind the rock"},
     {"from": 10284, "to": 10376, "side": 1, "start": 3, "note": "the hillside behind the rock"},
     {"from": 3440, "to": 3840, "side": 1, "note": "falls from the road's edge into the valley"},
-    {"from": 11920, "to": 12110, "side": 1, "pitch": 0.45, "note": "a smooth grass bank where the wall stood"}
+    {"from": 11920, "to": 12110, "side": 1, "pitch": 0.45, "note": "a smooth grass bank where the wall stood"},
+    {"from": 11530, "to": 11725, "side": 1, "reach": 88, "note": "the hillside under the houses as it is, no bank against their walls (second ride, Dec 2026)"},
+    {"from": 12590, "to": 12880, "side": -1, "reach": 88, "start": 4, "note": "the same, and no hollow under them"},
+    {"from": 13000, "to": 13190, "side": -1, "reach": 88, "start": 4, "note": "the same hillside, from the road above"},
+    {"from": 8700, "to": 9120, "side": -1, "reach": 88, "note": "the hillside under the houses of Huez"}
    ],
    "drops": [
-    {"from": 3440, "to": 3836, "side": 1, "depth": 14, "note": "the abyss behind the parapet (first ride, Dec 2026)"}
+    {"from": 3440, "to": 3836, "side": 1, "depth": 14, "note": "the abyss behind the parapet (first ride, Dec 2026)"},
+    {"from": 1104, "to": 1478, "side": -1, "depth": 14, "note": "an abyss, no rising ground (second ride, Dec 2026)"},
+    {"from": 1984, "to": 2178, "side": 1, "depth": 16, "note": "the same, behind a parapet"}
    ],
    "rails": [
     {"from": 1108, "to": 1502, "side": 1, "kind": "none", "note": "the wall stands there"},
@@ -215,9 +225,13 @@
     {"from": 5048, "to": 5312, "side": 1, "kind": "none", "note": "the wall stands there"},
     {"from": 5978, "to": 6392, "side": 1, "kind": "none", "note": "the wall stands there"},
     {"from": 6668, "to": 6882, "side": -1, "kind": "none", "note": "the wall stands there"},
+    {"from": 7018, "to": 7064, "side": -1, "kind": "none", "note": "the wall stands there"},
     {"from": 7278, "to": 7502, "side": 1, "kind": "none", "note": "the wall stands there"},
     {"from": 7498, "to": 7622, "side": 1, "kind": "none", "note": "the wall stands there"},
-    {"from": 3430, "to": 3840, "side": 1, "kind": "concrete", "note": "plain concrete parapet above the drop (first ride, Dec 2026; street photos)"}
+    {"from": 3430, "to": 3840, "side": 1, "kind": "concrete", "note": "plain concrete parapet above the drop (first ride, Dec 2026; street photos)"},
+    {"from": 1978, "to": 2186, "side": 1, "kind": "concrete", "note": "above the drop (second ride, Dec 2026)"},
+    {"from": 7064, "to": 7084, "side": -1, "kind": "none", "note": "flat grass inside the bend"},
+    {"from": 7084, "to": 7300, "side": -1, "kind": "concrete", "note": "one rail without a gap over the road below (second ride, Dec 2026)"}
    ],
    "homes": {"Bourg-d'Oisans": [[87, 42], [121, 28], [149, 49], [158, 24], [162, -55], [236, -22], [241, 31], [281, -67], [286, -42], [286, 56], [301, -22], [311, 27], [311, 56], [351, 22], [356, -26], [366, 53], [396, -37], [429, 46], [433, 18], [454, 46], [481, 50], [512, 75], [532, -52], [537, 20], [579, -28], [584, 40], [594, -14], [648, -56]]},
    "townFrom": {"L'Alpe d'Huez": 12340},
@@ -233,9 +247,11 @@
     {"x": 488.4, "z": -960.5, "reach": 14, "m": 10820, "floor": 8.4}
    ],
    "flat": [
-    {"from": 12570, "to": 12890, "side": -1, "slope": 0.18, "reach": 80, "note": "the ground as IGN RGE ALTI has it: a gentle rise, no hills before the passage (first ride, Dec 2026)"},
-    {"from": 12570, "to": 12870, "side": 1, "slope": -0.18, "reach": 70, "note": "the same: it falls away"},
+    {"from": 12570, "to": 12870, "side": 1, "slope": -0.18, "reach": 70, "note": "the ground as IGN RGE ALTI has it: it falls away (first ride, Dec 2026)"},
     {"from": 12890, "to": 12990, "side": -1, "slope": 0.05, "reach": 46, "note": "no mound beside the hotel"}
+   ],
+   "noMotorhomes": [
+    {"from": 1600, "to": 1700, "side": 1, "note": "it stood over the drop (second ride, Dec 2026)"}
    ]
   }
  },

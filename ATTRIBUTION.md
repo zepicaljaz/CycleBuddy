@@ -66,9 +66,9 @@ Real roads (`src/routes/real/tracks/*.json`, `src/assets/terrain/*.bin`) are bui
   Licence Ouverte 2.0. The houses of Le Chandon and Méribel (outlines and heights)
   from BD TOPO, © IGN, Licence Ouverte 2.0; side roads, roundabouts, hotels and the pole line from
   OpenStreetMap. Profile read from the cols-cyclisme chart.
-- **Alpe d'Huez** (`tracks/alpe-dhuez-bourg-doisans.json`, `sideroads/`, `objects/`): the houses of
+- **Alpe d'Huez** (`tracks/alpe-dhuez-bourg-doisans.json`, `objects/`): the houses of
   Bourg-d'Oisans, La Garde, Huez and the resort (outlines and heights) from BD TOPO, ground heights at
-  the passage from RGE ALTI, © IGN, Licence Ouverte 2.0; ski lifts, hotels and the side road
+  the passage from RGE ALTI, © IGN, Licence Ouverte 2.0; ski lifts and hotels
   © OpenStreetMap contributors, ODbL (raw extracts `data/osm/*alpe*`). The inn, the churches, the
   hall, the passage and the hotel are our own models; no picture of them is in the game.
 - **Bola del Mundo** (`tracks/bola-del-mundo-navacerrada.json`, its `.bin`, `towns/`, `objects/`): the

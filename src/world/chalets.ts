@@ -46,6 +46,8 @@ export interface ChaletSpec {
   /** The side toward the road: 0 +z, 1 +x, 2 -z, 3 -x. */
   road: number;
   hotel?: boolean;
+  /** The stone goes this far into the ground (0.8 when omitted): more where the hillside is steep. */
+  foot?: number;
   /** Sides with room for a balcony, same order. */
   open?: boolean[];
 }
@@ -112,7 +114,7 @@ export const riseOf = (w: number): number => Math.min(w * 0.21, 4.6);
 
 /** A chalet standing on y = 0, its lowest ground, with its ridge along x. */
 export function chalet(spec: ChaletSpec): Prepared {
-  const { l, w, h, fall, hotel } = spec;
+  const { l, w, h, fall, hotel, foot = 0.8 } = spec;
   const pick = mulberry32(spec.house);
   const rng = mulberry32(spec.seed);
   const one = (list: number[]) => list[Math.floor(pick() * list.length)];
@@ -137,11 +139,11 @@ export function chalet(spec: ChaletSpec): Prepared {
     const wall = (mat: MatKind, color: number, jitter: number, u0: number, u1: number, y0: number, y1: number, y2 = y1, out = 0) =>
       s.quad(mat, color, jitter, at(u0, y0, out), at(u1, y0, out), at(u1, y2, out), at(u0, y1, out));
     // Stone: courses of blocks, staggered.
-    const rows = Math.max(1, Math.round((base + 0.8) / 0.95));
+    const rows = Math.max(1, Math.round((base + foot) / 0.95));
     const block = Math.max(1.5, (2 * half) / 18);
     for (let r = 0; r < rows; r++) {
-      const y0 = -0.8 + ((base + 0.8) * r) / rows;
-      const y1 = -0.8 + ((base + 0.8) * (r + 1)) / rows;
+      const y0 = -foot + ((base + foot) * r) / rows;
+      const y1 = -foot + ((base + foot) * (r + 1)) / rows;
       let u = -half;
       let step = r % 2 ? block * 0.55 : block;
       while (u < half - 0.01) {
@@ -226,7 +228,7 @@ export function chalet(spec: ChaletSpec): Prepared {
       for (const q of [-1.9, 1.9]) {
         const [ax, , az] = at(q - 0.28, 0, 1.5);
         const [bx, , bz] = at(q + 0.28, 0, 2.06);
-        s.box('rough', stone, 0.08, Math.min(ax, bx), Math.max(ax, bx), -0.8, 2.65, Math.min(az, bz), Math.max(az, bz));
+        s.box('rough', stone, 0.08, Math.min(ax, bx), Math.max(ax, bx), -foot, 2.65, Math.min(az, bz), Math.max(az, bz));
       }
       const [ax, , az] = at(-2.6, 0, 0);
       const [bx, , bz] = at(2.6, 0, 2.4);
@@ -238,7 +240,7 @@ export function chalet(spec: ChaletSpec): Prepared {
   if (piers && !shed) {
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
       const px = x * (l / 2 - 0.3), pz = z * (w / 2 - 0.3);
-      s.box('rough', stone, 0.1, px - 0.45, px + 0.45, -0.8, h - 0.05, pz - 0.45, pz + 0.45);
+      s.box('rough', stone, 0.1, px - 0.45, px + 0.45, -foot, h - 0.05, pz - 0.45, pz + 0.45);
     }
   }
 
@@ -308,7 +310,8 @@ function hotelSign(site: Site, m: THREE.Matrix4, side: Side, k: number, y: numbe
 /** Builds one town's mapped chalets. Returns how many houses stand. */
 export function placeChalets(site: Site, town: string): number {
   const { route, field } = site;
-  const list = route.def.track?.places?.chalets?.find((t) => t.town === town)?.houses ?? [];
+  const mapped = route.def.track?.places?.chalets?.find((t) => t.town === town);
+  const list = mapped?.houses ?? [];
   let standing = 0;
   list.forEach((house, n) => {
     const seed = route.def.seed + n * 977;
@@ -386,7 +389,7 @@ export function placeChalets(site: Site, town: string): number {
       const top = main ? main.top - 0.45 * i : Math.max(lo + Math.max(2.4, house.h), hi + 2.3);
       if (top - hi < 1.6) return;
       const sign = !!house.hotel && !signed;
-      const spec: ChaletSpec = { l, w, h: top - floor, fall: hi - floor, seed: seed + i * 31, house: seed, road, hotel: sign, open };
+      const spec: ChaletSpec = { l, w, h: top - floor, fall: hi - floor, seed: seed + i * 31, house: seed, road, hotel: sign, open, foot: mapped?.foot };
       const m = placement(x, floor, z, yaw);
       site.props.place(chalet(spec), m);
       if (sign) {

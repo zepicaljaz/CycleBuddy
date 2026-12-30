@@ -127,6 +127,20 @@ function sign(site: Site, name: string, text: string, x: number, y: number, z: n
   site.props.group.add(mesh);
 }
 
+/** The lowest and highest ground under a rectangle. */
+function groundUnder(site: Site, x: number, z: number, yaw: number, l: number, w: number): [number, number] {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  let low = Infinity, high = -Infinity;
+  for (let a = -4; a <= 4; a++) {
+    for (let b = -2; b <= 2; b++) {
+      const u = (a / 8) * l, v = (b / 4) * w, y = site.ground(x + c * u + s * v, z - s * u + c * v);
+      low = Math.min(low, y);
+      high = Math.max(high, y);
+    }
+  }
+  return [low, high];
+}
+
 /** The ground lowered to `y` over a rectangle: `along` its first axis, half sizes, and the bank round it. */
 function shelf(site: Site, x: number, z: number, yaw: number, l: number, w: number, y: number, blend: number): void {
   const had = site.field.padData();
@@ -415,6 +429,8 @@ function placeHall(site: Site): void {
 /** Metres of the ride under the square, how far its walls stand from the road's middle, and the clear height. */
 export const PASSAGE = { from: 12879, to: 12930, left: 7.4, right: 8.4, clear: 4.8 };
 const DECK = PASSAGE.clear + 1.1;
+/** The house the footbridge runs into: along the bridge and across it. */
+const BRIDGE_HOUSE = { l: 22, w: 15 };
 
 function placePassage(site: Site): void {
   const { route } = site;
@@ -507,13 +523,29 @@ function placePassage(site: Site): void {
   for (const x of [6, 20, 33]) lamp(b, x, 2.9, 0.05);
   site.props.place(b.sheets.prepared(), placement(a.x, deck, a.z, yaw));
 
+  // It runs in at an upper floor of the house on the slope below, so the square goes on to somewhere.
+  const e = BRIDGE_HOUSE, ex = a.x + ux * (len + e.l / 2 - 0.3), ez = a.z + uz * (len + e.l / 2 - 0.3);
+  const [foot] = groundUnder(site, ex, ez, yaw, e.l, e.w);
+  const rises = deck + 6.2 - foot;
+  site.props.place(chalet({ l: e.l, w: e.w, h: rises, fall: 2, seed: 12890, house: 12863, road: 1, open: [true, true, true, false], foot: 3 }), placement(ex, foot, ez, yaw));
+  site.occupy(ex, ez, yaw, e.l, e.w, 1.5);
+  site.solid(ex, ez, yaw, e.l, e.w, foot, rises + 3.5);
+  // The way in from the deck: a wide glazed door under a slate canopy.
+  const f = new Kit(48);
+  f.box('matte', TIMBER_DARK, 0.03, len - 0.5, len - 0.2, 0.06, 2.9, -2.2, 2.2);
+  f.box('glass', PANE, 0.02, len - 0.56, len - 0.5, 0.15, 2.6, -1.9, 1.9);
+  f.box('matte', TIMBER, 0.05, len - 0.6, len - 0.5, 0.15, 2.6, -0.08, 0.08);
+  f.box('rough', SLATE, 0.05, len - 2.2, len - 0.2, 3, 3.2, -3, 3);
+  for (const s of [-2.8, 2.8]) f.box('matte', TIMBER_DARK, 0.03, len - 2.1, len - 1.9, 0.06, 3, s - 0.1, s + 0.1);
+  site.props.place(f.sheets.prepared(), placement(a.x, deck, a.z, yaw));
+
   // Behind the timber front: the big chalet over the square, and the two shop gables before it.
   const put = (seed: number, x: number, z: number, turn: number, l: number, w: number, h: number, face: number, open?: boolean[]) => {
-    const g = site.ground(x, z);
-    site.props.place(chalet({ l, w, h, fall: 1, seed, house: seed, road: face, open }), placement(x, g, z, turn));
+    // The eaves stay where they are over the middle; the stone floor goes down to the lowest ground.
+    const [low, high] = groundUnder(site, x, z, turn, l, w), tall = site.ground(x, z) + h - low;
+    site.props.place(chalet({ l, w, h: tall, fall: Math.max(1, high - low), seed, house: seed, road: face, open, foot: 3 }), placement(x, low, z, turn));
     site.occupy(x, z, turn, l, w, 2);
-    site.solid(x, z, turn, l, w, g, h + 3);
-    return g;
+    site.solid(x, z, turn, l, w, low, tall + 3);
   };
   put(12861, 1007, -1394, 0, 40, 13, 15.5, 2);
   for (const [m, seed] of [[12838, 5], [12824.5, 11]]) {
@@ -578,10 +610,12 @@ function placeMaison(site: Site): void {
   sign(site, 'maison-sign', "MAISON DE L'ALPE", x + n[0] * (pz + 0.02) + r[0] * 5, y + 2.98, z + n[1] * (pz + 0.02) + r[1] * 5, yaw, 4.7, 0.56, '#3a2417', '#f2ead8');
 
   // Its white wing with curved wooden balconies further on.
-  const wx = 969.5, wz = -1420.4, turn = Math.atan2(-0.336, 0.94), wy = site.route.elevationAt(13010) - 0.3;
-  site.props.place(chalet({ l: 25, w: 12.5, h: 9.4, fall: 1, seed: 13005, house: 3, road: 2, open: [true, true, true, true] }), placement(wx, wy, wz, turn));
+  const wx = 969.5, wz = -1420.4, turn = Math.atan2(-0.336, 0.94), eaves = site.route.elevationAt(13010) + 9.1;
+  // Level with the road above; on the valley side its stone floors go down to the falling ground.
+  const [low, high] = groundUnder(site, wx, wz, turn, 25, 12.5);
+  site.props.place(chalet({ l: 25, w: 12.5, h: eaves - low, fall: Math.max(1, high - low), seed: 13005, house: 3, road: 2, open: [true, true, true, true], foot: 3 }), placement(wx, low, wz, turn));
   site.occupy(wx, wz, turn, 25, 12.5, 2);
-  site.solid(wx, wz, turn, 25, 12.5, wy, 11);
+  site.solid(wx, wz, turn, 25, 12.5, low, eaves - low + 1.9);
 }
 
 /**

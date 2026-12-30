@@ -1117,7 +1117,7 @@ function buildRoadsideFences(route: Route, field: TerrainField, junctions: Junct
       const drop = (x: number, z: number) => route.y[i] - field.heightAt(x, z);
       const set = (mark[i] & SET) !== 0;
       const blocked = configured
-        ? field.roadDistance(ox, oz) < ROAD_HALF_WIDTH + 1.2 || (!set && drop(p.x, p.z) > 1.6)
+        ? field.roadDistance(ox, oz) < ROAD_HALF_WIDTH + (set ? 0.8 : 1.2) || (!set && drop(p.x, p.z) > 1.6)
         : drop(p.x, p.z) > 1.2 || drop(ox, oz) > 1.2;
       const rock = placeOnRoute(route, i, side * (ROAD_HALF_WIDTH + 1.8));
       // (A set rail also stands where the back of another bend's rock reaches it.)

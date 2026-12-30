@@ -1,4 +1,4 @@
-// Alpe d'Huez after its first ride (Dec 2026): every spot named there, on the real height grid.
+// Alpe d'Huez after its first two rides (Dec 2026): every spot named there, on the real height grid.
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import OBJECTS from '../routes/real/objects/alpe-dhuez-bourg-doisans.json';
@@ -17,7 +17,7 @@ import { planTowns, townMask } from './scenery';
 import { buildSettlements } from './settlement';
 import { Site, styleFor } from './site';
 import { planLift } from './skiLifts';
-import { TerrainField } from './terrainField';
+import { ROAD_HALF_WIDTH, TerrainField } from './terrainField';
 
 vi.mock('./textures', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./textures')>()),
@@ -99,7 +99,7 @@ describe("Alpe d'Huez after its first ride", () => {
   });
 
   it('has a concrete rail over an abyss from 3.43 to 3.84 km', () => {
-    const rail = fixes.rails!.find((r) => r.kind === 'concrete')!;
+    const rail = fixes.rails!.find((r) => r.kind === 'concrete' && r.from > 3000)!;
     expect([rail.from, rail.to, rail.side]).toEqual([3430, 3840, 1]);
     const g = concreteParapet();
     g.computeBoundingBox();
@@ -167,20 +167,76 @@ describe("Alpe d'Huez after its first ride", () => {
   it('has no hill round the passage: open ground up to it and houses on the right after it', () => {
     expect(route.works ?? []).not.toContainEqual(expect.objectContaining({ kind: 'tunnel' }));
     for (let m = 12600; m <= 12870; m += 10) {
-      expect(over(m, -26), `${m} m left`).toBeLessThan(4.5);
+      expect(over(m, -26), `${m} m left`).toBeLessThan(7.5);
       expect(over(m, 26), `${m} m right`).toBeLessThan(0.5);
     }
     for (let m = PASSAGE.from; m <= PASSAGE.to; m += 3) for (const lat of [-5, 0, 5]) expect(over(m, lat), `${m} m`).toBeLessThan(0.3);
     expect(between(12930, 13110, 1).length).toBeGreaterThan(2);
   });
 
-  it('has the road from the right at 10.79 km', () => {
-    const road = route.def.sideRoads!;
-    expect(road).toHaveLength(1);
-    const ends = [road[0].p.slice(0, 2), road[0].p.slice(-2)].map(([x, z]) => near(x, z));
-    const join = ends.sort((a, b) => Math.abs(a[1]) - Math.abs(b[1]))[0];
-    expect(join[0]).toBeGreaterThan(10740);
-    expect(join[0]).toBeLessThan(10830);
+  // The second ride (Dec 2026).
+  it('falls away beside the road where the ride asked for an abyss, with a concrete rail on the right', () => {
+    for (let m = 1130; m <= 1450; m += 10) for (const lat of [-16, -22, -30, -40]) expect(over(m, lat), `${m} m, ${lat}`).toBeLessThan(-10);
+    for (let m = 2000; m <= 2150; m += 10) for (const lat of [16, 22, 30, 40]) expect(over(m, lat), `${m} m, ${lat}`).toBeLessThan(-10);
+    expect(fixes.rails).toContainEqual(expect.objectContaining({ from: 1978, to: 2186, side: 1, kind: 'concrete' }));
+    expect(wallNodes.filter((n) => (n.m > 1110 && n.m < 1470 && n.lat < 0 && n.lat > -12) || (n.m > 1985 && n.m < 2175 && n.lat > 0 && n.lat < 12))).toEqual([]);
+  });
+
+  it('has one rail without a gap above the road below at 7.12 km, and rock running into the wall under it', () => {
+    expect(fixes.rails).toContainEqual(expect.objectContaining({ from: 7084, to: 7300, side: -1, kind: 'concrete' }));
+    // Its posts stand clear of the road below, and nothing down there reaches up to the asphalt.
+    for (let m = 7086; m < 7298; m += 2) {
+      const p = route.place(m, -(ROAD_HALF_WIDTH + 1.7));
+      expect(field.roadDistance(p.x, p.z), `${m} m`).toBeGreaterThan(ROAD_HALF_WIDTH + 0.8);
+      expect(field.heightAt(p.x, p.z) - route.elevationAt(m), `${m} m`).toBeLessThan(0.4);
+    }
+    const rock = crags.runs.filter((r) => r.side === -1).flatMap((r) => r.st.map((q) => q.i * ROUTE_DS)).filter((m) => m > 6990 && m < 7060);
+    const wall = wallNodes.filter((n) => n.m > 7000 && n.m < 7070 && n.lat < 0 && n.lat > -7).map((n) => n.m);
+    expect(Math.min(...wall)).toBeLessThanOrEqual(Math.max(...rock));
+  });
+
+  it('has no motorhome over the drop at 1.65 km and no side road at 10.80 km', () => {
+    const b = site.boxes();
+    for (let k = 0; k < b.length; k += 8) {
+      const [m, lat] = near(b[k], b[k + 1]);
+      expect(m > 1600 && m < 1700 && lat > 0 && lat < 20, `box at ${m} m`).toBe(false);
+    }
+    expect(fixes.noMotorhomes).toContainEqual(expect.objectContaining({ from: 1600, to: 1700, side: 1 }));
+    // An empty list: the rules put no road of their own there either.
+    expect(route.def.sideRoads).toEqual([]);
+  });
+
+  it('has room between the houses of Huez', () => {
+    const huez = track!.places!.chalets!.find((t) => t.town === 'Huez')!.houses.map((h) => h.parts[0]);
+    expect(huez.length).toBeLessThan(35);
+    huez.forEach(([x, z], i) => huez.slice(i + 1).forEach(([u, v]) => expect(Math.hypot(x - u, z - v)).toBeGreaterThan(18)));
+  });
+
+  it('has the hillside, not a bank, against the houses at 11.65 km', () => {
+    for (let m = 11550; m <= 11710; m += 10) for (let lat = 10; lat < 60; lat += 4) expect(over(m, lat + 4) - over(m, lat), `${m} m, ${lat}`).toBeLessThan(2.6);
+  });
+
+  it('has no house of the resort in the air', () => {
+    const b = site.boxes();
+    for (let k = 0; k < b.length; k += 8) {
+      const [x, z, c, s, hd, hw, floor] = b.subarray(k, k + 7);
+      const [m, lat] = near(x, z);
+      if (m < 11500 || m > 13200 || Math.abs(lat) > 90 || (m > PASSAGE.from - 30 && m < PASSAGE.to + 60 && Math.abs(lat) < 40)) continue;
+      let low = Infinity;
+      for (const u of [-1, -0.5, 0, 0.5, 1]) for (const v of [-1, 0, 1]) low = Math.min(low, field.heightAt(x + c * hd * u + s * hw * v, z - s * hd * u + c * hw * v));
+      // (The stone goes 3 m into the ground.)
+      expect(floor - low, `box at ${m} m, ${lat.toFixed(0)}`).toBeLessThan(2);
+    }
+  });
+
+  it('ends the footbridge at 12.89 km in a house', () => {
+    const p = route.place(PASSAGE.from + 3.2, PASSAGE.right - 1);
+    const at = [p.x + 0.3536 * 46, p.z + 0.9354 * 46];
+    const b = site.boxes();
+    let found = 0;
+    for (let k = 0; k < b.length; k += 8) if (Math.hypot(b[k] - at[0], b[k + 1] - at[1]) < 3) found = b[k + 6] + b[k + 7] - route.elevationAt(PASSAGE.from);
+    // Its roof is a floor and more over the deck.
+    expect(found).toBeGreaterThan(5.9 + 5);
   });
 
   it('has the real ski lifts, with no tower on the road', () => {

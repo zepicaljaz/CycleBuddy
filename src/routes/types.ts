@@ -125,6 +125,8 @@ export interface RoadFixes {
   pavedLots?: boolean;
   /** On the route's set barrier runs (`RouteDef.roadside`) the rail stands instead of the climb's stone blocks. */
   railsFirst?: boolean;
+  /** No parked motorhome there. */
+  noMotorhomes?: RoadSpan[];
   /** No parking sign. */
   noSigns?: RoadSpan[];
   /** Halls over the road that a lift runs into (x, z, how far round, the metre whose height counts, the ropes' height over the road): no station is drawn there. */
@@ -430,7 +432,7 @@ export interface TrackPlaces {
   /** Stone cabins, barns and village houses at their real outlines: centre, length along `yaw`, width; `ruin`: only the walls stand. */
   huts?: { x: number; z: number; l: number; w: number; yaw: number; ruin?: boolean; house?: boolean }[];
   /** Towns with every house at its outline: height to the eaves and its wings [x, z, length along yaw, width, yaw], the biggest first (chalets.ts). */
-  chalets?: { town: string; houses: { h: number; hotel?: boolean; parts: number[][] }[] }[];
+  chalets?: { town: string; foot?: number; houses: { h: number; hotel?: boolean; parts: number[][] }[] }[];
   /** Where a mapped river goes under the village: each mouth's place, the way the water leaves it (`yaw` turns +z out along the open river) and the river's width. */
   culverts?: { x: number; z: number; yaw: number; w: number }[];
   /** The Pasiega cow, a stone statue (Los Machucos' summit), at its mapped place. */

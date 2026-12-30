@@ -169,7 +169,25 @@ in `src/world/alpeDHuez.test.ts`. What the numbers do not say:
   [Auberge de la Garde](https://www.alpes-isere.com/sit/auberge-de-la-garde-6560959/).
 - **Ski lifts:** 40 mapped lifts. `fixes.liftHalls`: a lift that ends in a hall drawn by hand gets no
   station of its own, its ropes run in at the hall's floor.
-- **Side road:** the one that joins from the right at 10.79 km (`PICKED`), look only.
+
+### After the second ride (2026-12-30)
+
+- **Abysses** (`drops`) on the left at 1.10-1.48 km and on the right at 1.98-2.18 km, the second behind a
+  concrete parapet. The ground there was a level shelf with a ridge 3 m high at 22 m out, in front of the
+  real drop.
+- **7.12 km:** the upper leg is only 10-13 m from the lower one. The rock under it is lower than its edge, one
+  concrete rail runs from 7.08 to 7.30 km, and the rock below goes on behind a stone wall (7.02-7.06 km)
+  instead of ending in a cleft.
+- **Fewer houses in Huez:** `apart` in `chalets.mjs` keeps only houses that far from each other, the biggest
+  first (21 m in the lower part, 28 of 69 stay; 20 m along the upper street, 28 of 62).
+- **Ground under the houses** at 11.53-11.73 km, 12.59-12.88 km, below the road at 13.00-13.19 km and in Huez
+  is the survey's (`survey`, reach 88), in place of banks against the walls. Houses of a town with `foot`
+  have their stone 3 m into the ground. The white wing of the Maison de l'Alpe goes down to its lowest ground.
+- **The footbridge at 12.89 km** ends in a house of our own at deck height (`BRIDGE_HOUSE`). In reality it goes on
+  to a square between the buildings.
+- **Gone:** the motorhome over the drop at 1.65 km (`noMotorhomes`; its random numbers are still drawn, so the
+  others stay) and the side road at 10.79 km. `spurs: false` keeps the rules from putting one of their own on
+  the climb.
 
 ## Passo dello Stelvio
 
