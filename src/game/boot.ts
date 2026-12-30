@@ -1,5 +1,6 @@
 import { App } from './app';
 import { hidePlayBoot } from './playBoot';
+import { setAccountPremium } from './premium';
 import { currentUser } from '../site/auth';
 import { IndexedDbStorage } from '../storage/indexedDb';
 import { claimLocalData } from '../storage/localOwner';
@@ -15,6 +16,7 @@ export async function startGame(): Promise<void> {
       location.replace('/?auth=signin');
       return;
     }
+    setAccountPremium(user.premium === true);
     // Rides, rider and career on this computer belong to one account. Another
     // account's data is cleared before the app can show it or upload it here.
     try {

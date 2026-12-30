@@ -2,6 +2,8 @@ export interface AccountUser {
   id: string;
   email: string;
   name: string;
+  /** The account has Premium (server/index.js, hasPremium). */
+  premium?: boolean;
 }
 
 export interface AuthConfig {

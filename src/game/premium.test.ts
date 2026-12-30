@@ -1,0 +1,161 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { analyticsHtml } from '../analytics/view';
+import { ensureCareerRoads, FIRST_YEAR, RACES } from '../career/calendar';
+import { careerHtml } from '../career/panel';
+import { Career } from '../career/season';
+import { FREE_BIKES, FREE_KITS, FREE_RACES } from '../site/offer';
+import { DEFAULT_COLORS } from '../world/riders';
+import { offerHtml } from '../ui/premium';
+import { garageHtml, keptParts, leavingParts, lockedParts } from './garageView';
+import { rowsHtml, type PickRow } from './roadPicker';
+import * as premium from './premium';
+
+const { analyticsOpen, brandOpen, isLocalHost, kitOpen, LOCKS_LIVE, monthOpen, planOpen, premiumFor, raceOpen, roadOpen, setPlayAs } = premium;
+
+const store = new Map<string, string>();
+vi.stubGlobal('localStorage', {
+  getItem: (key: string) => store.get(key) ?? null,
+  setItem: (key: string, value: string) => void store.set(key, value),
+  removeItem: (key: string) => void store.delete(key),
+});
+const asFree = () => {
+  vi.stubGlobal('location', { hostname: 'localhost' });
+  setPlayAs('free');
+};
+afterEach(() => {
+  setPlayAs('premium');
+  vi.stubGlobal('location', { hostname: 'localhost' });
+});
+beforeAll(() => ensureCareerRoads());
+
+describe('who has Premium', () => {
+  it('leaves the live site open to everyone while the locks are off', () => {
+    expect(LOCKS_LIVE).toBe(false);
+    vi.stubGlobal('location', { hostname: 'cyclebuddy.example' });
+    setPlayAs('free');
+    expect(premium.canSwitchPlan()).toBe(false);
+    expect(premium.hasPremium()).toBe(true);
+    expect(roadOpen('vrsic')).toBe(true);
+  });
+  it('goes by the account once the locks are on, and by the switch on localhost', () => {
+    expect(premiumFor({ local: false, playing: 'premium', live: true, account: false })).toBe(false);
+    expect(premiumFor({ local: false, playing: 'free', live: true, account: true })).toBe(true);
+    expect(premiumFor({ local: true, playing: 'free', live: false, account: true })).toBe(false);
+    expect(isLocalHost('localhost')).toBe(true);
+    expect(isLocalHost('localhost.example.com')).toBe(false);
+  });
+});
+
+describe('what a free rider can ride', () => {
+  it('opens the decided list and nothing else', () => {
+    asFree();
+    for (const id of FREE_RACES) expect(raceOpen(id)).toBe(true);
+    expect(raceOpen('alpe-du-geant-1')).toBe(false);
+    expect(roadOpen('no-such-road')).toBe(false);
+    expect(planOpen('ftp-test')).toBe(true);
+    expect(planOpen('no-such-plan')).toBe(false);
+    expect(FREE_KITS.every(kitOpen)).toBe(true);
+    expect(FREE_BIKES.every(brandOpen)).toBe(true);
+    expect(analyticsOpen('dashboard')).toBe(false);
+    expect([1, 3, 4].map((month) => monthOpen(month, FIRST_YEAR, FIRST_YEAR))).toEqual([true, true, false]);
+    expect(monthOpen(1, FIRST_YEAR + 1, FIRST_YEAR)).toBe(false);
+  });
+  it('lists free roads before Premium ones', () => {
+    const row = (id: string, name: string, locked: boolean): PickRow => ({ id, name, locked } as PickRow);
+    const html = rowsHtml([row('a', 'Aa', true), row('b', 'Bb', false)], { sort: 'distance', desc: false, query: '' }, 'b', 'road');
+    expect(html.indexOf('data-road="b"')).toBeLessThan(html.indexOf('data-road="a"'));
+    expect(html).toContain('Premium');
+    expect(html).toContain('pick-row locked');
+  });
+  it('has a Premium window that says what it costs', () => {
+    const html = offerHtml({ title: 'Ride <it>', text: 'x' }, true);
+    expect(html).toContain('Ride &lt;it&gt;');
+    expect(html).not.toMatch(/undefined|NaN/);
+  });
+});
+
+describe('bike and kit', () => {
+  const free = { ...DEFAULT_COLORS, kit: FREE_KITS[0], bike: FREE_BIKES[0], wheelBrand: FREE_BIKES[0] } as typeof DEFAULT_COLORS;
+  const rich = { ...free, kit: 'kintsugi' };
+  it('lets a free rider try on, not keep', () => {
+    asFree();
+    expect(lockedParts(rich, free)).toHaveLength(1);
+    expect(garageHtml(free, null)).toContain('jersey-pick locked');
+  });
+  it('keeps a Premium part the rider already has, until it is changed', () => {
+    asFree();
+    expect(lockedParts(rich, rich)).toEqual([]);
+    expect(keptParts(rich, rich)).toHaveLength(1);
+    expect(leavingParts(free, rich)).toHaveLength(1);
+    expect(leavingParts(rich, free)).toEqual([]);
+  });
+  it('locks nothing with Premium', () => {
+    expect(lockedParts(rich, free)).toEqual([]);
+    expect(garageHtml(free, null)).not.toContain('locked');
+  });
+});
+
+describe('Career without Premium', () => {
+  const career = () => {
+    store.delete('cyclebuddy-career');
+    const c = new Career();
+    c.create('lottosun', 'SI', 3.4, 3.8, 4.3, 7);
+    return c;
+  };
+  const toApril = (c: Career) => {
+    for (const race of RACES.filter((r) => r.month <= 3)) if (!c.state!.done.includes(race.id)) c.state!.done.push(race.id);
+  };
+  it('is open until the end of March, then waits in April', () => {
+    asFree();
+    const c = career();
+    expect(c.stopped()).toBeNull();
+    toApril(c);
+    expect(c.stopped()!.month).toBeGreaterThan(3);
+    const html = careerHtml(c);
+    expect(html).toContain('Your season continues in April');
+    expect(html).not.toMatch(/undefined|NaN/);
+  });
+  it('changes nothing in a season that waits', () => {
+    asFree();
+    const c = career();
+    toApril(c);
+    const before = JSON.stringify(c.state);
+    c.simulateAhead();
+    c.openBrief();
+    c.leaveToSquad(RACES.find((race) => race.month > 3 && race.level === 'pro')!.id);
+    c.setEnter(c.nextEntered()!.id, false);
+    c.skipNext();
+    expect(JSON.stringify(c.state)).toBe(before);
+    setPlayAs('premium');
+    expect(c.stopped()).toBeNull();
+    c.openBrief();
+    expect(c.state!.active).not.toBeNull();
+  });
+  it('lets a race under way be finished', () => {
+    asFree();
+    const c = career();
+    const race = RACES.find((r) => r.month > 3 && r.stages.length > 2)!;
+    c.state!.active = { raceId: race.id, stageIndex: 1, gc: [], sprint: [], kom: [], stageWinners: [] } as never;
+    expect(c.stopped()).toBeNull();
+  });
+  it('shows a locked month and its races, without a way to enter', () => {
+    asFree();
+    const c = career();
+    c.tab = 'calendar';
+    c.calendarMonth = 5;
+    c.browseRace = RACES.find((r) => r.month === 5)!.id;
+    const html = careerHtml(c);
+    expect(html).toContain('is in Premium.');
+    expect(html).toContain('cw-profile');
+    expect(html).not.toContain('data-career="enter"');
+    setPlayAs('premium');
+    expect(careerHtml(c)).not.toContain('class="lk"');
+  });
+});
+
+it('covers a locked Analytics tab and leaves the others alone', () => {
+  const state = { page: 'dashboard', kind: 'all', year: 2026, month: 11, day: null, segmentId: '', routeId: '', range: '6w', volume: 'time', now: new Date() } as never;
+  const context = { ftp: 250, weightKg: 72, samples: new Map(), power: new Map() };
+  expect(analyticsHtml([], [], state, { ...context, locked: ['dashboard'] })).toContain('an-lock-msg');
+  expect(analyticsHtml([], [], state, context)).not.toContain('an-lock');
+});

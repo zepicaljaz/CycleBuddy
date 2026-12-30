@@ -59,6 +59,7 @@ import {
   type RouteGroup,
   type SegmentSeries,
 } from './model';
+import { LOCK } from '../ui/premium';
 import { ICONS, kindIcon } from './icons';
 import { gradeProfileSvg, powerBarsHtml, powerEvery, profileSvg, thumbSvg, type ProfileClimb, type RouteProfile } from './shape';
 
@@ -95,6 +96,8 @@ export interface AnalyticsContext {
   powerLoading?: boolean;
   /** Side profiles of routes opened on the Climbs page, read on demand. Null: this road has none to show. */
   profiles?: ReadonlyMap<string, RouteProfile | null>;
+  /** Tabs that need Premium, for a rider without it. */
+  locked?: readonly AnalyticsPage[];
 }
 
 const PAGES: { id: AnalyticsPage; label: string }[] = [
@@ -127,7 +130,22 @@ export function analyticsHtml(rides: RideSummary[], efforts: ClimbEffort[], stat
             : state.page === 'power'
               ? powerPage(rides, state, context)
               : overviewPage(rides, rows, state, context, ftpOf);
-  return `<nav class="an-tabs" aria-label="Analytics">${PAGES.map((item) => navButton(item.id, item.label, state.page)).join('')}</nav><div class="analytics-main">${page}<div class="chart-tip" hidden></div></div>`;
+  const locked = context.locked ?? [];
+  const main = `<div class="analytics-main">${page}<div class="chart-tip" hidden></div></div>`;
+  return `<nav class="an-tabs" aria-label="Analytics">${PAGES.map((item) => navButton(item.id, item.label, state.page, locked.includes(item.id))).join('')}</nav>${locked.includes(state.page) ? lockedPage(state.page, main) : main}`;
+}
+
+/** What the tabs that can be locked answer. */
+const LOCKED_TEXT: Partial<Record<AnalyticsPage, [string, string]>> = {
+  dashboard: ['See how fresh you are today', 'Form, fitness and fatigue at a glance, and this week against the last. Your rides so far are already counted.'],
+  fitness: ['See if the training is working', 'Your fitness, fatigue and form from six weeks to all time. Your rides so far are already counted.'],
+  power: ['See where you got stronger', 'Your best power from one second to two hours, and your time in every zone. Your rides so far are already counted.'],
+};
+
+/** The rider's own page, blurred, under what it would tell them. */
+function lockedPage(page: AnalyticsPage, main: string): string {
+  const [title, text] = LOCKED_TEXT[page] ?? ['This tab is in Premium', 'Your rides so far are already counted.'];
+  return `<div class="an-lock"><div class="an-lock-msg"><span class="lock-tag">${LOCK}Premium</span><h3>${title}</h3><p>${text}</p><div class="lock-acts"><button class="btn primary big" type="button" data-unlock>Unlock with Premium</button><button class="btn" type="button" data-instead>Your rides</button></div></div>${main}</div>`;
 }
 
 /** Rides whose samples the Power page needs. */
@@ -925,9 +943,9 @@ function groupDays(rides: RideSummary[]): { key: string; label: string; rides: R
 
 // ---------- Small pieces
 
-function navButton(id: AnalyticsPage, label: string, current: AnalyticsPage): string {
+function navButton(id: AnalyticsPage, label: string, current: AnalyticsPage, locked: boolean): string {
   const on = id === current;
-  return `<button type="button" class="${on ? 'active' : ''}" data-analytics="${id}" ${on ? 'aria-current="page"' : ''}>${label}</button>`;
+  return `<button type="button" class="${on ? 'active' : ''}" data-analytics="${id}" ${on ? 'aria-current="page"' : ''}>${label}${locked ? LOCK : ''}</button>`;
 }
 
 function rangeControl(range: AnalyticsRange): string {

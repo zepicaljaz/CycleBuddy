@@ -1,9 +1,11 @@
 /** The calendar of the year, with a race's stages opening in the list (career/panel.ts puts it in the Career window). */
-import { MONTHS, raceDays, raceMonths, RACES, raceSpan, sharesDay, stageCourse, stageWindow, terrainBadge, terrainBand, terrainLabel, type RaceDef, type RaceStage } from './calendar';
+import { FIRST_YEAR, MONTHS, raceDays, raceMonths, RACES, raceSpan, sharesDay, stageCourse, stageWindow, terrainBadge, terrainBand, terrainLabel, type RaceDef, type RaceStage } from './calendar';
+import { LOCK } from '../ui/premium';
 import { cols, esc, flag, kitMini, ratingCell } from './lists';
 import { nextRace, racePayout } from './progress';
 import { riderName, type Rider } from './roster';
 import type { Career } from './season';
+import { monthOpen } from '../game/premium';
 import { aiField, champField, favoursPunch, rate, squadFor } from './squad';
 import { teamById, teamCode } from './teams';
 import type { CareerState, RaceProfile } from './types';
@@ -90,19 +92,21 @@ export function calendarHtml(career: Career): string {
     const place = placeIn(state, race);
     const box = active ? 'Now'
       : done ? (place ? `<b>${placeWord(place)}</b>` : '–')
-        : `<input type="checkbox" data-career="enter" data-race="${race.id}" aria-label="Ride ${esc(race.name)}" ${state.entered.includes(race.id) ? 'checked' : ''}>`;
+        : !career.raceOpen(race) ? LOCK
+          : `<input type="checkbox" data-career="enter" data-race="${race.id}" aria-label="Ride ${esc(race.name)}" ${state.entered.includes(race.id) ? 'checked' : ''}>`;
     const clash = done || active ? undefined : RACES.find((other) => other !== race && !state.done.includes(other.id) && sharesDay(race, other, state.year));
     const winner = done ? state.races.find((item) => item.raceId === race.id && item.year === state.year)?.winnerName : '';
     const open = career.browseRace === race.id;
     return `<tr class="cw-race ${open ? 'open' : ''}" data-career="race" data-race="${race.id}"><td>${box}</td><td><button type="button" class="cw-name" aria-expanded="${open}">${esc(race.name)}</button><small><span class="cw-kind ${race.level}">${raceKind(race)}</span>, ${raceSpan(race, state.year)}</small>${clash ? `<small class="cw-warn">Same days as ${esc(clash.name)}. You can ride one of them.</small>` : ''}${winner ? `<small>Won by ${esc(winner)}</small>` : ''}</td><td class="cw-hide">${TERRAIN[race.profile]}</td><td class="cw-hide">${stageProfile(hardest(race), 60)}</td><td class="r">${race.stages.length}</td><td class="r">${racePayout(race).win}</td><td class="r">${ARROW}</td></tr>${open ? `<tr class="cw-fold"><td colspan="7">${raceBody(career, race)}</td></tr>` : ''}`;
   }).join('');
   const at = months.indexOf(month);
+  const shut = (at: number) => !monthOpen(at, state.year, FIRST_YEAR);
   const turn = (to: number | undefined, side: string) => (to ? `<button type="button" class="cw-link" data-career="month" data-month="${to}">${side === 'back' ? `← ${MONTHS[to]}` : `${MONTHS[to]} →`}</button>` : '<span></span>');
   return `<h3>Calendar ${state.year}</h3>
     <p class="cw-hint">Click a race to see the side profile of every stage. Tick the ones you want to ride in the list below the year.</p>
     <p class="cw-key"><span><i class="cw-dot done"></i>World Tour</span><span><i class="cw-dot pro done"></i>Pro race</span><span><i class="cw-dot"></i>Outline: you skip it</span></p>
-    <div class="cw-year">${months.map((at) => `<div class="cw-mrow ${at === month ? 'on' : ''}"><button type="button" data-career="month" data-month="${at}" data-from="year" aria-label="${MONTHS[at]}">${MONTHS[at].slice(0, 3)}</button><div class="cw-lane">${inMonth(at).map((race) => bar(race, at, state)).join('')}</div></div>`).join('')}</div>
-    <section class="cw-sect"><div class="cw-turn">${turn(months[at - 1], 'back')}<h3>${MONTHS[month]} ${state.year}</h3>${turn(months[at + 1], 'on')}</div><table class="cw-table cw-races">${cols([[58], [0], [110, 'cw-hide'], [160, 'cw-hide'], [70], [60], [44]])}<thead><tr><th>Ride</th><th>Race</th><th class="cw-hide">Terrain</th><th class="cw-hide">Hardest day</th><th class="r">Stages</th><th class="r">Win</th><th></th></tr></thead><tbody>${rows}</tbody></table></section>`;
+    <div class="cw-year">${months.map((at) => `<div class="cw-mrow ${at === month ? 'on' : ''}${shut(at) ? ' locked' : ''}"><button type="button" data-career="month" data-month="${at}" data-from="year" aria-label="${MONTHS[at]}">${MONTHS[at].slice(0, 3)}${shut(at) ? LOCK : ''}</button><div class="cw-lane">${inMonth(at).map((race) => bar(race, at, state)).join('')}</div></div>`).join('')}</div>
+    <section class="cw-sect"><div class="cw-turn">${turn(months[at - 1], 'back')}<h3>${MONTHS[month]} ${state.year}</h3>${turn(months[at + 1], 'on')}</div>${shut(month) ? lockLine('You can look at every race here, and ride them with Premium.') : ''}<table class="cw-table cw-races">${cols([[58], [0], [110, 'cw-hide'], [160, 'cw-hide'], [70], [60], [44]])}<thead><tr><th>Ride</th><th>Race</th><th class="cw-hide">Terrain</th><th class="cw-hide">Hardest day</th><th class="r">Stages</th><th class="r">Win</th><th></th></tr></thead><tbody>${rows}</tbody></table></section>`;
 }
 
 function stageNote(kind: string, finish: string, climbs: { name: string }[], summitFinish: boolean): string {
@@ -195,8 +199,14 @@ function raceBody(career: Career, race: RaceDef): string {
   // The same line on top of every race still to come, whether you ride it or not.
   const names = favourites(race, state).slice(0, 6).map((rider) => `<span>${kitMini(rider.teamId)}${esc(riderName(rider))}</span>`).join('');
   const best = `<section><h4>Favourites</h4><p class="cw-favs">${names}</p></section>`;
-  const choice = race.level === 'pro' && state.active?.raceId !== race.id ? proChoice(career, race) : '';
+  const choice = !career.raceOpen(race) && state.active?.raceId !== race.id ? lockLine(`Riding ${race.name} is in Premium.`, race.id)
+    : race.level === 'pro' && state.active?.raceId !== race.id ? proChoice(career, race) : '';
   return `${best}${choice}${stages}${close}`;
+}
+
+/** A line with a lock and the way to Premium. */
+function lockLine(text: string, raceId = ''): string {
+  return `<div class="cw-lockline"><span>${LOCK}${esc(text)}</span><button class="btn primary" type="button" data-career="premium"${raceId ? ` data-race="${raceId}"` : ''}>Unlock with Premium</button></div>`;
 }
 
 /** Leave a Pro race to the second squad or ride it with them, and who starts. */

@@ -1,0 +1,83 @@
+/* What a rider without Premium sees: locks, the Premium window, the end of the free Career months. HTML: ui/premium.ts. */
+.lk { width: 1em; height: 1em; flex: none; vertical-align: -0.12em; fill: none; stroke: currentColor; stroke-width: 2; }
+.pick-row.locked .pick-name b { color: rgba(243, 245, 247, 0.72); }
+.pick-row.locked .pick-nums b { color: rgba(243, 245, 247, 0.72); }
+.pick-row .lk { margin-right: 7px; font-size: 14px; color: var(--accent); }
+.region-card .region-free { color: #7fdc9a; }
+.lock-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; flex-wrap: wrap; width: 100%; }
+.lock-foot p { margin: 0; font-size: 16px; line-height: 1.4; }
+.lock-foot p b { display: block; font-family: var(--display); font-weight: 800; font-size: 20px; text-transform: uppercase; letter-spacing: 0.02em; }
+.lock-foot p b .lk { color: var(--accent); margin-right: 8px; }
+.lock-foot p span { color: var(--muted); }
+.lock-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.lock-tag { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.route-card.locked > :not(.route-card-head) { opacity: 0.62; }
+.plan-split { display: flex; align-items: baseline; gap: 12px; margin: 22px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 18px; }
+.plan-split small { font-family: var(--font); font-weight: 400; font-size: 14px; color: var(--muted); text-transform: none; letter-spacing: 0; }
+.an-tabs button .lk { margin-left: 7px; font-size: 13px; color: var(--accent); }
+.an-lock { position: relative; }
+.an-lock > .analytics-main { max-height: 560px; overflow: hidden; filter: blur(9px); opacity: 0.3; pointer-events: none; user-select: none; }
+.an-lock-msg { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; max-width: 620px; padding: 48px 20px; }
+.an-lock-msg h3 { margin: 0; font-size: clamp(26px, 4vw, 40px); line-height: 1.08; }
+.an-lock-msg p { margin: 0; font-size: 17px; line-height: 1.5; }
+.jersey-pick { position: relative; }
+.jersey-pick .lk { position: absolute; top: 6px; right: 6px; font-size: 16px; color: var(--accent); }
+.jersey-pick.locked img { opacity: 0.6; }
+.jersey-pick.locked[aria-pressed='true'] img { opacity: 1; }
+.part-row.locked b, .part-row.locked span { opacity: 0.66; }
+.part-row em .lk { color: var(--accent); font-size: 15px; }
+.cw-mrow.locked { opacity: 0.5; }
+.cw-mrow.locked:hover, .cw-mrow.locked.on { opacity: 0.8; }
+.cw-mrow.locked > button { white-space: nowrap; }
+.cw-mrow.locked > button .lk { margin-left: 5px; font-size: 12px; color: var(--accent); }
+.cw-lockline { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; margin: 4px 0 14px; padding: 14px 0; border-block: 1px solid var(--line); font-size: 16px; }
+.cw-lockline .lk { color: var(--accent); margin-right: 8px; }
+.cw-races td .lk { font-size: 17px; color: var(--accent); }
+.season-stop { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 34px 48px; padding: 10px 0; }
+.cw .season-stop h2 { margin: 6px 0 14px; font-size: clamp(32px, 4.6vw, 56px); line-height: 1.02; }
+.cw .season-stop p { margin: 0; font-size: 17px; line-height: 1.5; }
+.season-stop .kick { color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
+.season-stop .lock-acts { margin: 24px 0 16px; }
+.cw .season-stop table + h3 { margin-top: 26px; }
+.cw .season-stop h3 { margin: 0 0 4px; font-size: 18px; }
+.season-stop table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+.season-stop td { padding: 11px 0; border-bottom: 1px solid var(--line); }
+.season-stop td:last-child { text-align: right; color: var(--muted); }
+.season-figs { display: flex; gap: 34px; margin: 0 0 26px; }
+.season-figs b { display: block; font-family: var(--display); font-weight: 800; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.season-figs span { color: var(--muted); font-size: 14px; }
+.modal.premium { width: min(600px, calc(100vw - 24px)); padding: 28px; border-top: 3px solid var(--accent); }
+.premium .kick { margin: 0; color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; }
+.premium h2 { margin: 6px 0 10px; font-size: clamp(26px, 5vw, 34px); line-height: 1.08; }
+.premium ul { list-style: none; margin: 16px 0 20px; padding: 0; }
+.premium li { display: flex; gap: 10px; padding: 5px 0; font-size: 16px; line-height: 1.4; }
+.premium li svg { flex: none; width: 18px; height: 18px; margin-top: 2px; fill: none; stroke: var(--accent); stroke-width: 2.4; }
+.premium-price { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding-top: 16px; border-top: 1px solid var(--line); }
+.premium-price > b { font-family: var(--display); font-weight: 800; font-size: 36px; line-height: 1; font-variant-numeric: tabular-nums; }
+.premium-price > b small { font-size: 18px; color: var(--muted); }
+.bill { display: flex; border: 1px solid var(--line); }
+.bill button { appearance: none; border: 0; padding: 10px 14px; background: none; color: var(--muted); font-family: var(--display); font-weight: 700; font-size: 13px; text-transform: uppercase; cursor: pointer; }
+.bill button[aria-pressed='true'] { background: #fff; color: #1c1208; }
+.premium .fine { margin: 8px 0 20px; color: var(--muted); font-size: 14px; }
+.premium .lock-acts { margin-top: 20px; }
+.premium .lock-acts .btn { flex: 1 1 200px; }
+.premium .lock-acts .btn.primary { flex: 1 0 100%; padding: 15px 20px; font-size: 16px; }
+.premium .lock-acts .btn:not(.primary), .lock-foot .btn:not(.primary) { font-size: 14px; padding: 12px 16px; }
+/* A road or race that is locked: the lock line takes the place of everything that starts it. */
+.lock-slot:empty { display: none; }
+.panel-foot.is-locked > :not(.lock-slot) { display: none; }
+.lock-slot { width: 100%; }
+.garage-lock p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
+/* The switch on localhost. */
+.play-as b { margin-left: 6px; color: var(--accent); }
+
+
+@media (max-width: 760px) {
+  .season-stop { grid-template-columns: 1fr; padding: 4px 0; }
+  .lock-foot .lock-acts, .lock-foot .lock-acts .btn { width: 100%; }
+  .lock-foot p span { display: none; }
+  .an-lock-msg { padding: 28px 8px; }
+  .modal.premium { padding: 20px; }
+  .play-as { font-size: 0; }
+  .play-as b { margin: 0; font-size: 12px; }
+}

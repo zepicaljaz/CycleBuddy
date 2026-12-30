@@ -30,8 +30,8 @@ Decisions are marked **Decided**; proposals still to confirm are marked **Propos
 
 The free plan was decided by the owner on 2026-12-30. `src/site/offer.ts` holds it by the game's ids
 (`FREE_CLIMBS`, `FREE_ROUTES`, `FREE_LOOPS`, `FREE_RACES`, `FREE_PLANS`, `FREE_KITS`, `FREE_BIKES`, `FREE_ANALYTICS`,
-`FREE_CAREER_MONTHS`). **Only the website says so: the game locks nothing yet.** The paywall has to lock
-exactly the rest, checked on the server. Every workout in the game belongs to a plan, so "single
+`FREE_CAREER_MONTHS`). **The game has the locks since 2026-12-30, switched off for real players**
+(`LOCKS_LIVE` in `src/game/premium.ts`): see "Locks in the game" below. Every workout in the game belongs to a plan, so "single
 workouts" are no longer listed as free on their own.
 
 Reverse is Premium (decided 2026-12-30): riding the free loops the other way round, and the far sides of
@@ -46,6 +46,29 @@ player wants: the first big stage race, or the team's goal race. The screen at t
 - shows the player's standing so far.
 - offers Premium (launch price) and the trial.
 - says the season is **saved and frozen**, not lost, if they don't pay now.
+
+### How locked content looks
+
+Approved 2026-12-30 and built into the game. The preview it came from: `docs/previews/locked/` (run Vite,
+open `/docs/previews/locked/index.html`).
+
+Decided 2026-12-30: locked Career months keep their lock, but a free rider can open every race in them
+and look at its stages, profiles and favourites. Only riding it is Premium.
+
+### Locks in the game
+
+- Off for everyone on the live site while `LOCKS_LIVE` is false. On localhost only, "Playing as Free /
+  Premium" in the top bar shows the game as either rider.
+- A lock only stops a rider from starting something. Rides, results, analytics data and the Career save are
+  never changed by it, and a race under way can always be finished.
+- A rider without Premium opens Analytics on Rides, because Overview is locked.
+- Free Premium accounts (owner, testers; no payment, no end date): `npm run premium -- add <email>`, also
+  `remove <email>` and `list`. Stored on the account (`premiumGrant`), sent as `premium` by `/api/auth/me`.
+
+**Before `LOCKS_LIVE` goes true:** give our own accounts Premium on the live database; build payments and
+set `premium` from them; check Premium on the server too (the locks run in the browser and can be got
+round there), including a new jersey or bike outside the free plan; decide whether a free rider may turn
+round during a ride on a free loop (today they can).
 
 ### A jersey or bike that is not in the free plan
 

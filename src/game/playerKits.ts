@@ -1,3 +1,4 @@
+import { LOCK } from '../ui/premium';
 import { esc } from '../ui/dom';
 import { SKINS } from '../ai/names';
 import { BRAND_IDS, brandSpec } from '../world/bikes';
@@ -95,12 +96,12 @@ export function strangerLook(rng: () => number, jersey?: PlayerKit): RiderColors
 const FIGURES = import.meta.glob('../assets/kits/own/figures/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const playerKitPicture = (id: string | undefined): string | undefined => (playerKitById(id) ? FIGURES[`../assets/kits/own/figures/${id}.webp`] : undefined);
 
-/** The jerseys on the Bike and kit screen. `worn` is the drawn jersey the rider has on, if any. */
-export function playerKitsHtml(worn: string | undefined): string {
+/** The jerseys on the Bike and kit screen. `worn` is the drawn jersey the rider has on, if any; `locked` the ones that need Premium. */
+export function playerKitsHtml(worn: string | undefined, locked: (id: string) => boolean = () => false): string {
   const now = playerKitById(worn);
   return `
     <div class="jersey-rail">
-      ${PLAYER_KITS.map((k) => `<button type="button" class="jersey-pick" data-jersey="${k.id}" aria-pressed="${k === now}"><img src="${playerKitPicture(k.id) ?? ''}" alt="" width="216" height="288" decoding="async"><span>${esc(k.name)}</span></button>`).join('')}
+      ${PLAYER_KITS.map((k) => `<button type="button" class="jersey-pick${locked(k.id) ? ' locked' : ''}" data-jersey="${k.id}" aria-pressed="${k === now}"><img src="${playerKitPicture(k.id) ?? ''}" alt="" width="216" height="288" decoding="async"><span>${esc(k.name)}</span>${locked(k.id) ? LOCK : ''}</button>`).join('')}
     </div>
     <p class="muted small" id="jersey-note">${esc(jerseyNote(worn))}</p>`;
 }
