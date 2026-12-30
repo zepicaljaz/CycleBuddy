@@ -214,7 +214,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       title: 'Ready to roll',
       body: c.trainer === 'on'
         ? '<p>The road loads first, then a short countdown, and you are off. Get on the bike.</p>'
-        : '<p>The road loads first, then a short countdown, and you are off. You have no trainer connected, so in this practice ride the bike pedals for you.</p>',
+        : '<p>The road loads first, then a short countdown, and you are off. With no trainer connected the bike moves by itself this once, only to show you the ride screen. Your own rides need a smart trainer.</p>',
       act: 'Click <b>Start ride</b>',
     }),
   },

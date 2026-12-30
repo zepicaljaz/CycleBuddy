@@ -827,11 +827,17 @@ export class App {
   private renderDevices(s: DeviceStatus) {
     const el = document.getElementById('devices');
     if (!el) return;
-    el.innerHTML = devicesHtml(s, this.devices.isVirtual);
+    el.innerHTML = this.devicesView(s);
     const paused = this.overlay.querySelector('.pause-devices');
-    if (paused) paused.innerHTML = devicesHtml(s, this.devices.isVirtual);
+    if (paused) paused.innerHTML = this.devicesView(s);
     $$('[data-act]', el).forEach((b) => b.addEventListener('click', () => this.onDeviceAction(b.dataset.act!)));
     if (s.error) toast(s.error, 'error', 7000);
+  }
+
+  /** While the tutorial runs, the virtual trainer is not shown: published versions have none. */
+  private devicesView(s: DeviceStatus): string {
+    const hide = !!this.tutorial && this.devices.isVirtual;
+    return devicesHtml(hide ? { ...s, trainer: 'disconnected' } : s, this.devices.isVirtual && !hide);
   }
 
   private onDeviceAction(act: string) {
@@ -3106,7 +3112,7 @@ export class App {
           <b id="p-diff-label">${s.config.profile.difficulty}%</b>
         </label>
         ${s.config.mode === 'train' ? `<label class="pause-erg"><input type="checkbox" id="p-erg" ${s.erg ? 'checked' : ''}/><span><b>ERG mode</b> The trainer holds the target. Bias ${Math.round(s.ergBias * 100)}%, arrow keys change it by 1%. Difficulty applies when ERG is off.</span></label>` : ''}
-        <div class="pause-devices">${devicesHtml(this.devices.status, this.devices.isVirtual)}</div>
+        <div class="pause-devices">${this.devicesView(this.devices.status)}</div>
         <div class="pause-actions">
           <button class="pause-discard" type="button" id="p-discard">Discard ride</button>
           <button class="btn" type="button" id="p-finish">${s.config.mode === 'race' ? 'Abandon & save' : 'Finish & save'}</button>

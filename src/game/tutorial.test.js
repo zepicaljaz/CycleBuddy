@@ -45,6 +45,12 @@ describe('tutorial steps', () => {
     }
   });
 
+  it('never mentions the virtual trainer: published versions have none', () => {
+    for (const step of TUTORIAL_STEPS) {
+      for (const c of CONTEXTS) expect(JSON.stringify(step.view(c)), step.id).not.toMatch(/virtual|arrow key|keyboard-controlled/i);
+    }
+  });
+
   it('the trainer and the heart rate strap can both be skipped', () => {
     const at = (id) => TUTORIAL_STEPS[stepIndex(id)];
     expect(at('wake').view(context()).skip?.to).toBe('pair-hr');

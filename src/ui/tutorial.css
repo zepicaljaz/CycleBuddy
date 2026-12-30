@@ -146,8 +146,8 @@
   .tu-ring.is-open::after { animation: none; }
 }
 
-/* The bike pedals itself in the practice ride, so the virtual trainer's arrow keys are not mentioned. */
-#app:has(#tutorial) .hud-hint { display: none; }
+/* Published versions have no virtual trainer, so the tutorial shows neither its button nor its arrow keys. */
+#app:has(#tutorial) :is(.hud-hint, [data-act="virtual"]) { display: none; }
 
 /* Help: the way back into the tutorial. */
 .help-tutorial { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0 0 16px; font-size: 15.5px; }
