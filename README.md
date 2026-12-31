@@ -148,6 +148,7 @@ cyclebuddy/
 ├── docs/CAREER_UI_PLAN.md     Career screens: the original audit and redesign plan
 ├── docs/career/ROSTERS_2027.html  Every rider of the 22 teams for 2027 with ratings, to read in a browser (built by scripts/career/build-roster.mjs)
 ├── docs/previews/locked/     The approved preview of what a rider without Premium sees; built into the game (docs/launch/PRICING.md)
+├── docs/previews/helmets/    Preview of five new road helmets on the rider, waiting for a yes (`npx vite`, then `/docs/previews/helmets/index.html`)
 ├── docs/previews/career-world-tour.html  The approved preview of Career with World Tour teams only; the game is built from it (docs/CAREER_UI.md)
 ├── docs/PERFORMANCE.md        Budgets, how to measure, rules for hot paths, log of every perf change
 ├── docs/launch/              Going paid: pricing, Stripe payments, legal pages, admin backend, player data, marketing, hosting (start at its README.md)
@@ -234,6 +235,7 @@ cyclebuddy/
 | `riderHead.ts` | The rider's head: face, ears, hair, vented helmet with straps and cradle (fit checked by `riderHead.test.ts`) |
 | `glasses.ts`, `riderGlasses.ts` | The five pairs of glasses: names (no 3D, the website reads them too) and models |
 | `riderShoe.ts` | The road shoe with its pedal, a left and a right one |
+| `riderHelmet.ts` | Five new road helmets, **preview only**, not in the game yet |
 | `riderPick.ts` | Which rider is under the mouse, found on screen without raycasting |
 | `crowdSpace.ts` | Keeps the race crowd out of what is built beside the road: walls, rock, houses, hedges (`clearOfScenery`) |
 | `spectators.ts`, `fences.ts` | Spectator figures; hairpin fences (metal or stone by region); road rails (steel, timber-clad, stone) |
