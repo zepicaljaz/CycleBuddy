@@ -94,12 +94,11 @@ describe('the player\'s drawn jerseys', () => {
     expect(html.match(/data-jersey=/g)).toHaveLength(19);
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(html).toContain('data-jersey="dazzle" aria-pressed="true"');
-    expect(html).toContain(jerseyNote('dazzle'));
     expect(playerKitsHtml(undefined)).not.toContain('aria-pressed="true"');
     expect(html.indexOf('data-jersey="starter"')).toBe(html.indexOf('data-jersey='));
     expect(html).not.toMatch(/undefined|NaN/);
-    // The note is plain text: the screen sets it as text when another jersey is picked.
-    expect(jerseyNote('roast')).toContain('Roast & Ride');
+    expect(jerseyNote('dazzle')).toContain('Flimmra · Skewlab');
+    expect(playerKitsHtml('roast')).toContain('Roast &amp; Ride');
     expect(playerKitsHtml('roast')).not.toMatch(/&(?!amp;|#39;)/);
   });
 });

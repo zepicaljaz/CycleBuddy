@@ -80,7 +80,13 @@ describe('bike and kit', () => {
   it('lets a free rider try on, not keep', () => {
     asFree();
     expect(lockedParts(rich, free)).toHaveLength(1);
-    expect(garageHtml(free, null)).toContain('jersey-pick locked');
+    expect(garageHtml(free, 'jersey')).toContain('jersey-pick locked');
+    expect(garageHtml(free, 'frame')).toContain('bk-row locked');
+    // Tried on: the way to Premium and the way back take the place of Save.
+    const trying = garageHtml(rich, 'jersey', free);
+    expect(trying).toContain('Premium lets you ride with');
+    expect(trying).toContain('data-undo');
+    expect(trying).not.toContain('save-garage');
   });
   it('keeps a Premium part the rider already has, until it is changed', () => {
     asFree();
@@ -88,10 +94,12 @@ describe('bike and kit', () => {
     expect(keptParts(rich, rich)).toHaveLength(1);
     expect(leavingParts(free, rich)).toHaveLength(1);
     expect(leavingParts(rich, free)).toEqual([]);
+    expect(garageHtml(rich, 'jersey', rich)).toContain('yours until you change');
+    expect(garageHtml(rich, 'jersey', rich)).toContain('save-garage');
   });
   it('locks nothing with Premium', () => {
     expect(lockedParts(rich, free)).toEqual([]);
-    expect(garageHtml(free, null)).not.toContain('locked');
+    for (const part of ['jersey', 'frame', 'wheels'] as const) expect(garageHtml(free, part)).not.toContain('locked');
   });
 });
 

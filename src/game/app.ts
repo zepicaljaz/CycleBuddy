@@ -23,10 +23,11 @@ import { formatDuration, uuid } from '../util/math';
 import { ATMOSPHERES, type TimeOfDay } from '../world/atmosphere';
 import type { BikeBrand } from '../world/bikes';
 import { fetchAccountProfile, mergeAccountProfile, pushAccountProfile, riderRecordKey } from './accountProfile';
-import { garageHtml, keptParts, leavingParts, lockedParts, paintOf, type BikePart, type PaintKey } from './garageView';
+import { FIRST_PART, GARAGE_PARTS, type GaragePart } from './garageParts';
+import { garageHtml, keptParts, leavingParts, listOf, lockedParts, PALETTE, sameLook, type BikePart, type PaintKey } from './garageView';
 import { Graphics, QUALITY, type GraphicsQuality } from '../world/graphics';
 import { KIT_IDS, loadKits, OWN_KIT_IDS } from '../world/kitTextures';
-import { DEFAULT_KIT, jerseyNote, playerKitPicture, settleLook, wearPlayerKit } from './playerKits';
+import { DEFAULT_KIT, playerKitPicture, settleLook, wearPlayerKit } from './playerKits';
 import { DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/riders';
 import type { RoadWriting } from '../world/climbs';
 import { CAMERA_LABEL, RIDE_CAMERAS, World, type CameraMode } from '../world/world';
@@ -79,6 +80,7 @@ import '../ui/tutorial.css';
 import '../ui/roadPanel.css';
 import '../career/career.css';
 import '../ui/premium.css';
+import '../ui/garage.css';
 
 type Screen = 'home' | 'free' | 'race' | 'pro' | 'plans' | 'plan' | 'train-route' | 'garage' | 'history' | 'settings' | 'help' | 'credits' | 'career';
 type PlanFilter = PlanGroup | 'all';
@@ -228,7 +230,6 @@ function sameRoadWriting(a: RoadWriting | undefined, b: RoadWriting | undefined)
 }
 
 /** "Koi jersey, ZENTRA frame and ZENTRA wheels". */
-const listOf = (parts: string[]): string => parts.join(', ').replace(/, ([^,]*)$/, ' and $1');
 
 const REVERSE_OFFER: Offer = { title: 'Both directions are in Premium', text: 'Riding a loop the other way round turns every descent into a climb.' };
 
@@ -315,6 +316,8 @@ export class App {
   private selectedClimb = '';
   /** The look the rider opened Bike and kit with, or saved there last. Null outside that screen. */
   private garageFrom: RiderColors | null = null;
+  /** The look as last saved. Null until Bike and kit first opens: nothing else changes the look. */
+  private savedLook: RiderColors | null = null;
   /** Every saved climb time, for the best on the climb shown. */
   private climbEfforts: ClimbEffort[] = [];
   private startIndex = 0;
@@ -345,8 +348,10 @@ export class App {
   private careerSeason: SeasonUpdate | null = null;
   private careerListening = false;
   private garagePose: RiderPose = { x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0, crank: 0, wheel: 0, effort: 0, visible: true };
-  /** The part of the bike changed last in Bike and kit: the screen says what it is. */
-  private pickedPart: BikePart | null = null;
+  /** The part that is open in Bike and kit. */
+  private garagePart: GaragePart = FIRST_PART;
+  /** Where the pointer was while it turns the rider there. Null: not held. */
+  private garageDrag: number | null = null;
   private loading = false;
   /** The step-by-step tutorial, while it runs (tutorial.ts). */
   private tutorial: Tutorial | null = null;
@@ -399,6 +404,7 @@ export class App {
         </div>
       </header>
       <main id="panel"></main>
+      <p class="garage-hint" aria-hidden="true">Drag to turn the rider</p>
       <div id="overlay"></div>
       <div id="loading" class="hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Loading the map">
         <div class="load-stage">
@@ -485,9 +491,13 @@ export class App {
     // never reached the button. While a dialog is open, the press is handled
     // here, before the canvas can take it.
     window.addEventListener('pointerup', (e) => this.onOverlayPointer(e), true);
-    this.canvas.addEventListener('pointerdown', (e) => this.onLookDown(e));
+    this.canvas.addEventListener('pointerdown', (e) => {
+      this.onLookDown(e);
+      if (e.button === 0 && this.screen === 'garage' && !this.session) this.garageDrag = e.clientX;
+    });
     window.addEventListener('pointermove', (e) => {
       this.onLookMove(e);
+      this.onGarageMove(e);
       this.onHover(e);
     });
     document.addEventListener('pointerleave', () => {
@@ -495,10 +505,12 @@ export class App {
     });
     window.addEventListener('pointerup', (e) => {
       if (e.button !== 0) return;
+      this.garageDrag = null;
       this.draggingLook = false;
       if (this.lookPointer === e.pointerId) this.lookPointer = -1;
     });
     window.addEventListener('pointercancel', () => {
+      this.garageDrag = null;
       this.draggingLook = false;
       this.lookPointer = -1;
     });
@@ -980,13 +992,21 @@ export class App {
       this.panel.innerHTML = '';
       return;
     }
-    if (this.screen === 'garage') this.garageFrom ??= this.profile.colors;
-    else {
+    if (this.screen === 'garage') {
+      this.garageFrom ??= this.profile.colors;
+      this.savedLook ??= this.profile.colors;
+    } else {
       this.leaveGarage();
-      this.pickedPart = null;
+      this.garagePart = FIRST_PART;
+      this.garageDrag = null;
       this.world?.setRiderColors([this.profile.colors]);
     }
-    if (this.world) this.world.cameraMode = this.screen === 'garage' ? 'garage' : 'flyover';
+    if (this.world) {
+      this.world.cameraMode = this.screen === 'garage' ? 'garage' : 'flyover';
+      // Nothing drives past the rider while they look at the bike.
+      this.world.setTrafficEnabled(this.screen !== 'garage');
+      this.world.setGarageShot(GARAGE_PARTS[this.garagePart].shot);
+    }
     const views: Record<Screen, () => string> = {
       home: () => this.viewHome(),
       // Perf: many stages ride real loops, fetched on demand; the screens measure every stage, so they wait (bindCareer).
@@ -2239,8 +2259,7 @@ export class App {
   }
 
   private viewGarage(): string {
-    return `
-      ${this.header('Equipment', 'Make the rider yours. Changes show live on the bike.')}${garageHtml(this.profile.colors, this.pickedPart, this.garageFrom ?? undefined)}`;
+    return garageHtml(this.profile.colors, this.garagePart, this.garageFrom ?? undefined, this.savedLook ?? undefined);
   }
 
   /**
@@ -2254,30 +2273,9 @@ export class App {
     if (lockedParts(this.profile.colors, from).length || leavingParts(this.profile.colors, from).length) this.profile.colors = from;
   }
 
-  /** The line over Save: what is tried on and needs Premium, or what the rider keeps from before. */
-  private paintGarageLock(): void {
-    const slot = this.panel.querySelector<HTMLElement>('.lock-slot');
-    const from = this.garageFrom;
-    if (!slot || !from) return;
-    const look = this.profile.colors;
-    const locked = lockedParts(look, from);
-    const kept = keptParts(look, from);
-    slot.closest('.panel-foot')?.classList.toggle('is-locked', locked.length > 0);
-    if (!locked.length) {
-      slot.innerHTML = kept.length ? `<div class="garage-lock"><p>${kept.length > 1 ? 'These are' : 'This is'} from Premium: your ${esc(listOf(kept))}. ${kept.length > 1 ? 'They stay' : 'It stays'} yours until you change ${kept.length > 1 ? 'them' : 'it'}.</p></div>` : '';
-      return;
-    }
-    slot.innerHTML = `<div class="garage-lock"><p>You are trying on the ${esc(listOf(locked))}. Premium lets you ride with ${locked.length > 1 ? 'them' : 'it'}.</p><div class="part-actions"><button class="btn" type="button" data-undo>Take off</button><button class="btn primary" type="button" data-unlock>Unlock with Premium</button></div></div>`;
-    const undo = () => this.resetGarage();
-    slot.querySelector('[data-undo]')!.addEventListener('click', undo);
-    slot.querySelector('[data-unlock]')!.addEventListener('click', () =>
-      this.offerPremium({ title: 'Ride in the look you picked', text: 'Premium opens every jersey, frame and wheelset.', instead: { label: 'Keep my look', go: undo } }));
-  }
-
   /** Back to the look the rider came in with. */
   private resetGarage(): void {
     if (this.garageFrom) this.profile.colors = this.garageFrom;
-    this.pickedPart = null;
     this.refreshGarage();
   }
 
@@ -2303,41 +2301,54 @@ export class App {
     this.overlay.querySelector<HTMLElement>('[data-keep]')!.focus();
   }
 
+  /** Draws the page and the rider again. */
   private refreshGarage() {
-    const body = this.panel.querySelector('.panel-body');
-    const scroll = body?.scrollTop ?? 0;
-    this.render();
-    const next = this.panel.querySelector('.panel-body');
-    if (next) next.scrollTop = scroll;
+    this.redrawGarage();
     this.paintBike();
   }
 
-  /** Brings the colour fields and the row of jerseys in line with the look. */
-  private syncLook() {
-    const colors = this.profile.colors;
-    $$<HTMLInputElement>('[data-color]', this.panel).forEach((input) => {
-      const value = paintOf(colors, input.dataset.color as PaintKey);
-      if (input.value !== value) input.value = value;
-    });
-    $$('[data-jersey]', this.panel).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.jersey === colors.kit)));
-    $('#jersey-note', this.panel).textContent = jerseyNote(colors.kit);
-    this.paintGarageLock();
+  /** Draws the page again as it was scrolled, with the focus on the same control. */
+  private redrawGarage(top = this.panel.querySelector('.bk-body')?.scrollTop ?? 0) {
+    const nameOf = (el: Element | null) => (el instanceof HTMLElement && this.panel.contains(el) ? el.id + JSON.stringify(el.dataset) : '');
+    const focused = nameOf(document.activeElement);
+    this.render();
+    const body = this.panel.querySelector('.bk-body');
+    if (body) body.scrollTop = top;
+    if (focused) $$('button, input', this.panel).find((el) => nameOf(el) === focused)?.focus({ preventScroll: true });
   }
 
   private bindGarage() {
-    this.paintGarageLock();
-    $$<HTMLInputElement>('[data-color]', this.panel).forEach((input) =>
-      input.addEventListener('input', () => {
-        this.profile.colors = { ...this.profile.colors, [input.dataset.color as PaintKey]: input.value };
-        this.paintBike();
-        this.syncLook();
+    const look = (next: RiderColors) => {
+      this.profile.colors = next;
+      this.refreshGarage();
+    };
+    $$('[data-open]', this.panel).forEach((b) =>
+      b.addEventListener('click', () => {
+        const part = b.dataset.open as GaragePart;
+        if (part === this.garagePart) return;
+        this.garagePart = part;
+        this.redrawGarage(0);
       }),
     );
+    $$('[data-paint]', this.panel).forEach((b) => b.addEventListener('click', () => look({ ...this.profile.colors, [b.dataset.paint as PaintKey]: b.dataset.value! })));
+    $$<HTMLInputElement>('[data-color]', this.panel).forEach((input) => {
+      const key = input.dataset.color as PaintKey;
+      // Drawing the page again would close the browser's colour window, so that waits until it is closed.
+      input.addEventListener('input', () => {
+        this.profile.colors = { ...this.profile.colors, [key]: input.value };
+        const dot = this.panel.querySelector<HTMLElement>(`[data-dot="${key}"]`);
+        if (dot) dot.style.background = input.value;
+        const state = this.panel.querySelector('#look-state');
+        if (state && this.savedLook) state.textContent = sameLook(this.profile.colors, this.savedLook) ? '' : 'Not saved yet';
+        this.paintBike();
+      });
+      input.addEventListener('change', () => this.refreshGarage());
+    });
     $$('[data-jersey]', this.panel).forEach((b) =>
       b.addEventListener('click', () => {
         const id = b.dataset.jersey!;
         this.profile.colors = wearPlayerKit(this.profile.colors, id);
-        this.syncLook();
+        this.redrawGarage();
         // The old jersey stays on until the new one can be drawn. A ride that started meanwhile has its own riders.
         void loadKits([id]).then(() => {
           if (this.profile.colors.kit === id && !this.session) this.paintBike();
@@ -2346,23 +2357,26 @@ export class App {
     );
     $$('[data-part]', this.panel).forEach((b) =>
       b.addEventListener('click', () => {
-        const part = b.dataset.part as BikePart;
         const id = b.dataset.id as BikeBrand;
         // Wheels nobody chose follow the frame, so name them before the frame changes.
         const { bike, wheelBrand = bike } = this.profile.colors;
-        this.profile.colors = { ...this.profile.colors, ...(part === 'frame' ? { bike: id, wheelBrand } : { wheelBrand: id }) };
-        this.pickedPart = part;
-        this.refreshGarage();
+        look({ ...this.profile.colors, ...((b.dataset.part as BikePart) === 'frame' ? { bike: id, wheelBrand } : { wheelBrand: id }) });
       }),
     );
-    $('#random-colors', this.panel).addEventListener('click', () => {
-      const rnd = () => `#${Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0')}`;
-      const { frameText: _, ...look } = this.profile.colors;
-      this.profile.colors = { ...look, helmet: rnd(), frame: rnd(), shoes: rnd() };
-      this.paintBike();
-      this.syncLook();
+    this.panel.querySelector('[data-auto]')?.addEventListener('click', () => {
+      const { frameText: _, ...rest } = this.profile.colors;
+      look(rest);
     });
-    $('#save-garage', this.panel).addEventListener('click', () => {
+    this.panel.querySelector('#random-colors')?.addEventListener('click', () => {
+      const any = () => PALETTE[Math.floor(Math.random() * PALETTE.length)];
+      const { frameText: _, ...rest } = this.profile.colors;
+      look({ ...rest, helmet: any(), frame: any(), shoes: any() });
+    });
+    const undo = () => this.resetGarage();
+    this.panel.querySelector('[data-undo]')?.addEventListener('click', undo);
+    this.panel.querySelector('[data-unlock]')?.addEventListener('click', () =>
+      this.offerPremium({ title: 'Ride in the look you picked', text: 'Premium opens every jersey, frame and wheelset.', instead: { label: 'Keep my look', go: undo } }));
+    this.panel.querySelector('#save-garage')?.addEventListener('click', () => {
       const leaving = this.garageFrom ? leavingParts(this.profile.colors, this.garageFrom) : [];
       if (leaving.length) this.confirmLeaving(leaving);
       else void this.saveLook();
@@ -3089,6 +3103,7 @@ export class App {
 
   private async saveProfile() {
     this.profile.updatedAt = new Date().toISOString();
+    this.savedLook = this.profile.colors;
     await this.storage.saveProfile(this.profile);
     this.devices.riderWeightKg = this.profile.weightKg;
     await this.publishProfile();
@@ -3101,6 +3116,7 @@ export class App {
     const merged = mergeAccountProfile(this.profile, stored, true);
     if (riderRecordKey(merged.profile) === riderRecordKey(this.profile)) return;
     this.profile = merged.profile;
+    this.savedLook = this.profile.colors;
     await this.storage.saveProfile(this.profile);
     this.devices.riderWeightKg = this.profile.weightKg;
     this.world?.setRiderColors([this.profile.colors]);
@@ -3119,6 +3135,7 @@ export class App {
     const merged = mergeAccountProfile(this.profile, remote.profile, hadLocal);
     const before = riderRecordKey(this.profile);
     this.profile = merged.profile;
+    this.savedLook = null;
     if (riderRecordKey(this.profile) !== before) await this.storage.saveProfile(this.profile);
     if (merged.upload) await this.publishProfile();
     return remote.profile != null;
@@ -4183,6 +4200,13 @@ export class App {
     const back = this.afterRide;
     this.afterRide = 'home';
     this.go(back);
+  }
+
+  /** Bike and kit: a drag on the picture turns the rider. */
+  private onGarageMove(e: PointerEvent): void {
+    if (this.garageDrag === null || this.screen !== 'garage' || this.session) return;
+    this.world?.turnGarage((e.clientX - this.garageDrag) * 0.009);
+    this.garageDrag = e.clientX;
   }
 
   private onLookDown(e: PointerEvent): void {

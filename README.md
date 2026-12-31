@@ -176,14 +176,14 @@ cyclebuddy/
 | `game/boot.ts`, `game/playBoot.ts` | Startup: which account owns local data, the loading screen while `/play` builds |
 | `game/homeView.ts` | Home menu: modes 1–4 (Pro race hidden), climb of the day, build stamp |
 | `game/tutorial.ts`, `game/tutorialSteps.ts` | The step-by-step tutorial for new riders: the dark sheet with one lit opening, the card, the clicks and keys it lets through; and its steps in four parts (what each says, lights and waits for) |
-| `game/playPath.ts` | The paths under `/play`: Career, Hill climb, Free ride (and each list) and Training (plans, a plan, its road list), and how a path opens its screen |
+| `game/playPath.ts` | The paths under `/play`: Career, Hill climb, Free ride (and each list), Training (plans, a plan, its road list) and Bike and kit, and how a path opens its screen |
 | `game/hillClimbs.ts` | Hill climb list: every climb of 3 km or more on every road (loops, real-road loops, Real routes, real climbs), both sides, and the two categories (CycleBuddy climbs, Real climbs), each with its reversed climbs apart |
 | `game/premium.ts`, `ui/premium.ts`, `ui/premium.css` | Free and Premium in the game: what is locked (off for real players, `LOCKS_LIVE`), the switch on localhost, the lock line and the Premium window |
 | `game/roadPicker.ts`, `game/roadDetail.ts`, `game/roadProfile.ts` | Choosing a road in Free ride, Hill climb race and Training plans: the name list with search and sorting on the left; the chosen climb or route on the right, every part in a fixed place; its side profile, measured on the ridden road in the ride's gradient colours |
 | `game/raceHistory.ts` | Hill climb → My races: the list of your races and one race in full (power every 2 minutes over the road, your figures, the AI field and finishing order) |
 | `game/quickRace.ts`, `game/proRaceView.ts` | Pro race: builds a stage launch, and its setup page |
 | `game/recorder.ts` | One sample per second of riding, ride statistics |
-| `game/garageView.ts` | The Bike and kit screen: jerseys, frames, wheels and colours |
+| `game/garageView.ts`, `game/garageParts.ts`, `ui/garage.css` | The Bike and kit page: the list of parts (jersey, helmet, shoes, skin tone, frame, wheels), the choices and colours of the open one, and where the camera stands for each |
 | `game/accountProfile.ts`, `climbRecord.ts`, `estimates.ts` | The rider record on the account, climb segments, lap-time estimates |
 | `game/playerKits.ts`, `playerKitArt.ts`, `playerKitArtMore.ts`, `playerKitArtCraft.ts`, `playerKitArtClub.ts`, `playerKitArtStarter.ts`, `playerKitTools.ts` | The nineteen drawn jerseys, worn by the player in every mode but Career and by the riders of a Free ride: the list and the choice in Bike and kit, the drawings, and the drawing tools |
 | `game/descentEfforts.ts` | Finds climb times that were ridden downhill (old reversed Career stages) and deletes them, here and on the account |

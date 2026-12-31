@@ -12,10 +12,17 @@ describe('play paths', () => {
   });
 
   it('puts every other screen on /play', () => {
-    for (const screen of ['home', 'garage', 'history', 'settings', 'pro']) expect(playPath({ screen })).toBe('/play');
+    for (const screen of ['home', 'history', 'settings', 'pro']) expect(playPath({ screen })).toBe('/play');
     expect(parsePlayPath('/play').screen).toBe('home');
     expect(parsePlayPath('/play/nonsense').screen).toBe('home');
     expect(parsePlayPath('/other').screen).toBe('home');
+  });
+
+  it('gives Bike and kit one path of its own, whichever part is open', () => {
+    expect(playPath({ screen: 'garage' })).toBe('/play/bike-and-kit');
+    expect(parsePlayPath('/play/bike-and-kit').screen).toBe('garage');
+    expect(parsePlayPath('/play/bike-and-kit/').screen).toBe('garage');
+    expect(parsePlayPath('/play/bike-and-kit/frame').screen).toBe('home');
   });
 
   it('gives Free ride a path for the cards and for every category, and reads it back', () => {

@@ -8,8 +8,10 @@ export type BikeBrand = 'falcora' | 'montvar' | 'corsano' | 'nordvik' | 'zentra'
 export interface BrandSpec {
   id: BikeBrand;
   name: string;
-  /** Shown in the garage. */
   model: string;
+  /** What kind of frame it is, in a few words: its row on the Bike and kit page. */
+  line: string;
+  /** The longer text, on hover. */
   blurb: string;
   /** Canvas font for the down-tube logo. */
   font: string;
@@ -47,7 +49,7 @@ export interface BrandSpec {
 
 export const BRANDS: BrandSpec[] = [
   {
-    id: 'montvar', name: 'MONTVAR', model: 'Montvar Ascent SL', blurb: 'Featherweight climber. Slim round tubes, compact frame, shallow rims.',
+    id: 'montvar', name: 'MONTVAR', model: 'Montvar Ascent SL', line: 'Light climber', blurb: 'Featherweight climber. Slim round tubes, compact frame, shallow rims.',
     font: '800 104px Poppins, sans-serif', spacing: 14,
     clusterY: 0.68, stayY: 0.68, down: [0.018, 0.018], top: [0.0135, 0.0135], seat: [0.0135, 0.0135], head: [0.018, 0.018],
     chainstay: [0.0085, 0.011], seatstay: [0.007, 0.007], fork: [0.0095, 0.0115], exp: 2, wave: false, hug: false,
@@ -55,7 +57,7 @@ export const BRANDS: BrandSpec[] = [
     tape: '#16171a', saddle: '#16171a', crank: '#25262b',
   },
   {
-    id: 'corsano', name: 'CORSANO', model: 'Corsano Onda Corsa', blurb: 'Italian racer. Wave fork and stays, gumwall tyres, white tape.',
+    id: 'corsano', name: 'CORSANO', model: 'Corsano Onda Corsa', line: 'Italian racer', blurb: 'Italian racer. Wave fork and stays, gumwall tyres, white tape.',
     font: 'italic 800 112px Poppins, sans-serif', spacing: 3,
     clusterY: 0.8, stayY: 0.8, down: [0.018, 0.026], top: [0.0145, 0.02], seat: [0.015, 0.019], head: [0.02, 0.025],
     chainstay: [0.01, 0.014], seatstay: [0.008, 0.01], fork: [0.011, 0.017], exp: 3.2, wave: true, hug: false,
@@ -63,7 +65,7 @@ export const BRANDS: BrandSpec[] = [
     tape: '#f2f0ea', saddle: '#f2f0ea', crank: '#b9bcc2',
   },
   {
-    id: 'nordvik', name: 'NORDVIK', model: 'Nordvik Fjell Endurance', blurb: 'Endurance road bike. Chunky square tubes, relaxed stack, 32 mm tyres.',
+    id: 'nordvik', name: 'NORDVIK', model: 'Nordvik Fjell Endurance', line: 'Endurance', blurb: 'Endurance road bike. Chunky square tubes, relaxed stack, 32 mm tyres.',
     font: '900 100px Poppins, sans-serif', spacing: 8,
     clusterY: 0.73, stayY: 0.66, down: [0.026, 0.028], top: [0.019, 0.018], seat: [0.019, 0.02], head: [0.024, 0.027],
     chainstay: [0.013, 0.016], seatstay: [0.01, 0.011], fork: [0.014, 0.017], exp: 3.8, wave: false, hug: false,
@@ -71,7 +73,7 @@ export const BRANDS: BrandSpec[] = [
     tape: '#2b2d33', saddle: '#16171a', crank: '#2b2d33',
   },
   {
-    id: 'falcora', name: 'FALCORA', model: 'Falcora Aerofoil', blurb: 'Aero race bike. Kammtail tubes, dropped stays, 60 mm rims.',
+    id: 'falcora', name: 'FALCORA', model: 'Falcora Aerofoil', line: 'Aero race bike', blurb: 'Aero race bike. Kammtail tubes, dropped stays, 60 mm rims.',
     font: 'italic 900 112px Poppins, sans-serif', spacing: 6,
     clusterY: 0.75, stayY: 0.58, down: [0.015, 0.042], top: [0.014, 0.026], seat: [0.014, 0.034], head: [0.02, 0.036],
     chainstay: [0.01, 0.018], seatstay: [0.007, 0.016], fork: [0.01, 0.026], exp: 2.15, wave: false, hug: false,
@@ -79,7 +81,7 @@ export const BRANDS: BrandSpec[] = [
     tape: '#16171a', saddle: '#16171a', crank: '#1d1e22',
   },
   {
-    id: 'zentra', name: 'ZENTRA', model: 'Zentra Vortex SLR', blurb: 'Superbike. Seat tube hugs the wheel, truncated airfoils, 70 mm rims.',
+    id: 'zentra', name: 'ZENTRA', model: 'Zentra Vortex SLR', line: 'Superbike', blurb: 'Superbike. Seat tube hugs the wheel, truncated airfoils, 70 mm rims.',
     font: 'italic 800 108px Poppins, sans-serif', spacing: 10,
     clusterY: 0.77, stayY: 0.5, down: [0.014, 0.046], top: [0.013, 0.028], seat: [0.013, 0.04], head: [0.018, 0.04],
     chainstay: [0.01, 0.02], seatstay: [0.0065, 0.018], fork: [0.009, 0.03], exp: 2.05, wave: false, hug: true,

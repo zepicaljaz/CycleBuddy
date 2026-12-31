@@ -112,7 +112,6 @@ kbd { background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.2
 #panel:empty { display: none; }
 #panel:not(.screen-home) { background: var(--glass-strong); backdrop-filter: blur(16px); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; box-shadow: 0 18px 50px rgba(0,0,0,0.35); }
 #panel.screen-home { top: 50%; bottom: auto; transform: translate(-50%, -50%); width: min(1320px, calc(100vw - 40px)); max-height: calc(100vh - 36px); overflow: auto; }
-#panel.screen-garage { left: 20px; right: auto; transform: none; width: min(400px, 46vw); }
 #panel.screen-history { width: min(1280px, calc(100vw - 24px)); }
 #panel.screen-history .panel-body { min-height: 0; padding-top: 2px; }
 .btn:disabled { opacity: 0.45; cursor: default; }
@@ -287,33 +286,6 @@ input, select { font: inherit; color: var(--text); background: rgba(255,255,255,
 select option { background: #1b2430; }
 input[type=range] { padding: 0; accent-color: var(--accent); width: 100%; }
 input[type=color] { width: 100%; height: 38px; padding: 2px; cursor: pointer; }
-
-/* Garage */
-.jersey-rail { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 6px; }
-.jersey-pick { appearance: none; margin: 0; padding: 0 0 5px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.jersey-pick img { display: block; width: 100%; height: auto; }
-.jersey-pick:hover, .jersey-pick[aria-pressed="true"] { color: var(--text); }
-.jersey-pick[aria-pressed="true"] { border-bottom-color: var(--accent-2); }
-.jersey-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.color-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.color-field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--muted); }
-.bike-brands { display: grid; gap: 8px; }
-.bike-brand { text-align: left; font-family: inherit; color: var(--text); background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-left: 4px solid rgba(255,255,255,0.14); border-radius: 3px; padding: 9px 12px; cursor: pointer; display: grid; gap: 3px; transition: background .12s; }
-.bike-brand:hover { background: rgba(255,255,255,0.11); }
-.bike-brand.selected { background: rgba(255, 127, 42, 0.16); border-color: var(--accent-2); }
-.bike-brand b { line-height: 1.05; color: #fff; }
-.bike-brand span { font-weight: 600; font-size: 13px; }
-.bike-brand small { color: var(--muted); font-size: 12px; line-height: 1.35; }
-.part-list { display: flex; flex-direction: column; gap: 6px; }
-.part-row { text-align: left; font-family: inherit; color: var(--text); background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-left: 4px solid rgba(255,255,255,0.14); border-radius: 3px; padding: 7px 10px; cursor: pointer; display: grid; grid-template-columns: minmax(108px, 150px) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
-.part-row:hover { background: rgba(255,255,255,0.11); }
-.part-row[aria-pressed="true"] { background: rgba(255, 127, 42, 0.16); border-color: var(--accent-2); }
-.part-row b { line-height: 1; color: #fff; }
-.part-row span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.part-row em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--accent-2); }
-.part-note { display: flex; flex-direction: column; gap: 2px; }
-.part-note b { font-size: 15px; }
-.part-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 /* Help */
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; position: sticky; top: -8px; padding: 8px 0; background: rgba(14, 20, 28, 0.95); z-index: 1; }

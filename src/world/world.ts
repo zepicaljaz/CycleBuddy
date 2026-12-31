@@ -27,6 +27,20 @@ import { buildRoadWorks, setLamp, workInput } from './roadWorks';
 /** Metres past a tunnel's exit the camera stays in first person. */
 const TUNNEL_AFTER = 18;
 
+/**
+ * Where the camera stands for one part of the Bike and kit page: the angle from straight ahead of the
+ * rider (90 is the right side, degrees), the height of the eye and of the point it looks at, the width
+ * and height that must fit beside the panel, and how far ahead of the middle of the bike it looks (metres).
+ */
+export interface GarageShot {
+  angle: number;
+  eye: number;
+  y: number;
+  w: number;
+  h: number;
+  ahead?: number;
+}
+
 export type CameraMode = 'chase' | 'close' | 'aerial' | 'heli' | 'first' | 'flyover' | 'garage' | 'showcase';
 export const RIDE_CAMERAS = ['chase', 'close', 'aerial', 'heli', 'first'] as const satisfies readonly CameraMode[];
 export const CAMERA_LABEL: Record<(typeof RIDE_CAMERAS)[number], string> = {
@@ -98,7 +112,12 @@ export class World {
   /** Road distance the homepage camera stays on, while a rider loops through the view. */
   private showcaseS = 0;
   private showcaseTime = 0;
-  private garageAngle = 0.6;
+  private garageShot: GarageShot = { angle: 56, eye: 1.4, y: 0.84, w: 1.75, h: 1.75 };
+  /** The shot as it is now, easing toward `garageShot`. Null outside the garage. */
+  private garageNow: { angle: number; eye: number; y: number; dist: number; ahead: number } | null = null;
+  /** How far the player has turned the rider by hand, radians. */
+  private garageTurn = 0;
+  private garageTime = 0;
   /** Helicopter orbit. It drifts on its own; the mouse does not steer it. */
   private heliYaw = 0.6;
   private heliYawRate = 0.07;
@@ -419,14 +438,7 @@ export class World {
       const look = this.poseAt(r.wrap(anchor + 64 + sway * 12), side * 0.25, this.tmpPose3);
       this.desiredLook.set(look.x, look.y + 2.1 + lift * 0.9, look.z);
     } else if (mode === 'garage') {
-      this.garageAngle += dt * 0.25;
-      const fwdX = pose.tx;
-      const fwdZ = pose.tz;
-      const a = this.garageAngle;
-      const dx = Math.cos(a) * fwdX - Math.sin(a) * fwdZ;
-      const dz = Math.sin(a) * fwdX + Math.cos(a) * fwdZ;
-      this.desiredPos.set(pose.x + dx * 3.2, pose.y + 1.4, pose.z + dz * 3.2);
-      this.desiredLook.set(pose.x, pose.y + 0.85, pose.z);
+      this.placeGarage(dt, pose);
     } else if (mode === 'heli') {
       this.flyHelicopter(dt, pose);
     } else if (mode === 'first') {
@@ -446,7 +458,7 @@ export class World {
     }
     // keep the camera above the terrain
     const ground = this.groundAt(this.desiredPos.x, this.desiredPos.z);
-    this.desiredPos.y = Math.max(this.desiredPos.y, ground + (mode === 'first' ? 0.35 : 1.2));
+    this.desiredPos.y = Math.max(this.desiredPos.y, ground + (mode === 'first' || mode === 'garage' ? 0.35 : 1.2));
 
     if (!this.camInit || mode === 'first') {
       this.camPos.copy(this.desiredPos);
@@ -604,18 +616,73 @@ export class World {
 
   private keepAboveGround(mode: CameraMode): void {
     const ground = this.groundAt(this.camPos.x, this.camPos.z);
-    const clearance = mode === 'first' ? 0.35 : mode === 'flyover' ? 14 : 1.2;
+    const clearance = mode === 'first' || mode === 'garage' ? 0.35 : mode === 'flyover' ? 14 : 1.2;
     if (this.camPos.y < ground + clearance) this.camPos.y = ground + clearance;
   }
 
-  /** Slide the garage view right so the rider sits clear of the side menu. */
-  private frameGarage(on: boolean): void {
+  /** Bike and kit: the part the camera goes to. A turn by hand ends when another part opens. */
+  setGarageShot(shot: GarageShot): void {
+    if (shot === this.garageShot) return;
+    this.garageShot = shot;
+    this.garageTurn = 0;
+  }
+
+  /** Bike and kit: the player turns the rider, by radians. */
+  turnGarage(by: number): void {
+    this.garageTurn += by;
+  }
+
+  private garageRoom = { w: 1, h: 1, x: 0, y: 0 };
+  /** The part of the window the panel leaves free (`w`, `h`), and how far its middle is from the window's. */
+  private measureGarage(): { w: number; h: number; x: number; y: number } {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    const panel = document.getElementById('panel');
-    const shift = on && panel ? panel.getBoundingClientRect().width / 2 : 0;
-    if (shift > 1) this.camera.setViewOffset(w, h, -shift, 0, w, h);
-    else if (this.camera.view) this.camera.clearViewOffset();
+    const box = document.getElementById('panel')?.getBoundingClientRect();
+    const room = this.garageRoom;
+    // On a phone the panel is as wide as the window, and the rider is above it.
+    const under = !!box && box.width > w * 0.9;
+    room.w = !box || under ? w : Math.max(80, w - box.right);
+    room.h = under ? Math.max(80, box.top) : h;
+    room.x = (w - room.w) / 2;
+    room.y = (h - room.h) / 2;
+    return room;
+  }
+
+  private placeGarage(dt: number, pose: RiderPose): void {
+    const shot = this.garageShot;
+    const room = this.measureGarage();
+    this.garageTime += dt;
+    // Far enough back for the part to fit in the free part of the window.
+    const perMetre = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / window.innerHeight;
+    const dist = Math.max((shot.h * 1.12) / (perMetre * room.h), (shot.w * 1.08) / (perMetre * room.w));
+    // A slow sway, until the player turns the rider.
+    const angle = (shot.angle * Math.PI) / 180 + (this.garageTurn || Math.sin(this.garageTime * 0.35) * 0.16);
+    const ahead = shot.ahead ?? 0;
+    const now = (this.garageNow ??= { angle, eye: shot.eye, y: shot.y, dist, ahead });
+    const k = 1 - Math.exp(-dt * 6);
+    now.angle += (angle - now.angle) * k;
+    now.eye += (shot.eye - now.eye) * k;
+    now.y += (shot.y - now.y) * k;
+    now.dist += (dist - now.dist) * k;
+    now.ahead += (ahead - now.ahead) * k;
+    const x = pose.x + pose.tx * now.ahead;
+    const z = pose.z + pose.tz * now.ahead;
+    const cos = Math.cos(now.angle);
+    const sin = Math.sin(now.angle);
+    this.desiredPos.set(x + (cos * pose.tx - sin * pose.tz) * now.dist, pose.y + now.eye, z + (sin * pose.tx + cos * pose.tz) * now.dist);
+    this.desiredLook.set(x, pose.y + now.y, z);
+  }
+
+  /** Slide the garage view to the middle of the free part of the window, so the rider sits clear of the panel. */
+  private frameGarage(on: boolean): void {
+    if (!on) {
+      this.garageNow = null;
+      this.garageTurn = 0;
+      if (this.camera.view) this.camera.clearViewOffset();
+      return;
+    }
+    const { x, y } = this.garageRoom;
+    this.camera.setViewOffset(window.innerWidth, window.innerHeight, -x, y, window.innerWidth, window.innerHeight);
   }
 
   private aimed = new THREE.Vector3();

@@ -96,7 +96,7 @@ export const HELP_SECTIONS: HelpSection[] = [
 </ul>
 
 <h3>Bike and kit</h3>
-<p>Choose one of nineteen jerseys, a frame and a set of wheels. Everything is free and there from the start. A jersey brings a helmet, bike and shoes in its own colours; change those after, along with the text on the frame, the wheels and your skin tone. You wear your jersey in every mode except Career, where you ride in your team's. Press Save look to keep it: it is saved with your account, so it is there when you sign in on another computer.</p>
+<p>The list on the left has everything you can change: jersey, helmet, shoes and skin tone, then the frame and the wheels. Click one to see its choices, and drag the picture to turn the rider. There are nineteen jerseys. Everything is free and there from the start. A jersey brings a helmet, bike and shoes in its own colours; change those after, along with the text on the frame, the wheels and your skin tone. You wear your jersey in every mode except Career, where you ride in your team's. Press Save look to keep it: it is saved with your account, so it is there when you sign in on another computer.</p>
 `,
   },
   {

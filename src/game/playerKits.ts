@@ -101,15 +101,14 @@ export function playerKitsHtml(worn: string | undefined, locked: (id: string) =>
   const now = playerKitById(worn);
   return `
     <div class="jersey-rail">
-      ${PLAYER_KITS.map((k) => `<button type="button" class="jersey-pick${locked(k.id) ? ' locked' : ''}" data-jersey="${k.id}" aria-pressed="${k === now}"><img src="${playerKitPicture(k.id) ?? ''}" alt="" width="216" height="288" decoding="async"><span>${esc(k.name)}</span>${locked(k.id) ? LOCK : ''}</button>`).join('')}
-    </div>
-    <p class="muted small" id="jersey-note">${esc(jerseyNote(worn))}</p>`;
+      ${PLAYER_KITS.map((k) => `<button type="button" class="jersey-pick${locked(k.id) ? ' locked' : ''}" data-jersey="${k.id}" aria-pressed="${k === now}"><img src="${playerKitPicture(k.id) ?? ''}" alt="" width="216" height="288"><span>${esc(k.name)}</span>${locked(k.id) ? LOCK : ''}</button>`).join('')}
+    </div>`;
 }
 
-/** The line under the jerseys, as plain text. */
+/** What is on the jersey and what it brings along, as plain text. */
 export function jerseyNote(worn: string | undefined): string {
   const now = playerKitById(worn);
   return now
-    ? `${now.name}: ${now.sponsors}. Choose it again for its own helmet, bike and shoe colours.`
+    ? `${now.sponsors}. A jersey also sets the helmet, shoe and bike colours that go with it. You can change those after.`
     : 'You wear these in every mode but Career, where you ride in your team\'s jersey.';
 }

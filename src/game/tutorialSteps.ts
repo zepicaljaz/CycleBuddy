@@ -443,12 +443,12 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     // Whoever still has a Premium part from before only looks: the tutorial never costs them it.
     view: (c) => c.keeps ? {
       title: 'Your look',
-      body: '<p>Jerseys at the top; frames, wheels and colours further down the same list. What you wear now is from Premium and stays yours until you change it.</p>',
+      body: '<p>The list on the left has it all: jersey, helmet, shoes, frame, wheels and their colours. What you wear now is from Premium and stays yours until you change it.</p>',
       next: 'Next',
       open: false,
     } : ({
       title: 'Put on a jersey',
-      body: `<p>You see it on your rider at once. Frame, wheels and colours are further down the same list.</p>${ifFree(c, 'The jerseys without a lock are free.')}`,
+      body: `<p>You see it on your rider at once. Helmet, shoes, frame and wheels are in the list on the left.</p>${ifFree(c, 'The jerseys without a lock are free.')}`,
       act: 'Click a <b>jersey</b> you like',
       skip: { label: 'Keep the one I have', to: 'garage-back' },
     }),

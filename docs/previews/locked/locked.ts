@@ -9,9 +9,11 @@ import { ensureCareerRoads, raceById, RACES, stageRoute, stageWindow } from '../
 import { careerHtml } from '../../../src/career/panel';
 import { Career, stagePrimes } from '../../../src/career/season';
 import { estimateLap, estimateTime } from '../../../src/game/estimates';
+import '../../../src/ui/garage.css';
+import { FIRST_PART, type GaragePart } from '../../../src/game/garageParts';
 import { garageHtml, partOn, type BikePart } from '../../../src/game/garageView';
 import { climbKindOf, ensureHillClimbRoads, hillClimbs, type ClimbKind, type HillClimb } from '../../../src/game/hillClimbs';
-import { jerseyNote, playerKitById, wearPlayerKit } from '../../../src/game/playerKits';
+import { playerKitById, wearPlayerKit } from '../../../src/game/playerKits';
 import { DIFFICULTY_LABEL, type RoadDetail } from '../../../src/game/roadDetail';
 import { bindRoadPicker, roadPickerHtml, sortRows, type PickerView, type PickRow, type PickState, type RoadPicker } from '../../../src/game/roadPicker';
 import { climbDifficulty, ensureTrack, realClimbRoute, realRoadClimbs, realRoadDifficulty, realRoadStats, trackReady } from '../../../src/routes/real/build';
@@ -457,7 +459,7 @@ function analytics(): void {
 /** This rider still has a Premium frame from before: they keep it until they change it. */
 let saved: RiderColors = { ...wearPlayerKit({ ...DEFAULT_COLORS }, 'aero'), bike: 'falcora', wheelBrand: 'montvar' };
 let look: RiderColors = saved;
-let part: BikePart | null = null;
+let part: GaragePart = FIRST_PART;
 
 const kitFree = (id: string) => premium || has(FREE_KITS, id);
 const bikeFree = (id: string) => premium || has(FREE_BIKES, id);
@@ -465,7 +467,7 @@ const bikeFree = (id: string) => premium || has(FREE_BIKES, id);
 function garage(): void {
   const body = panel.querySelector('.panel-body');
   const top = body?.scrollTop ?? 0;
-  panel.innerHTML = `${head('Equipment', 'Make the rider yours. Changes show live on the bike.')}${garageHtml(look, part)}`;
+  panel.innerHTML = `${garageHtml(look, part)}`;
   panel.querySelector('.panel-body')!.scrollTop = top;
   if (!premium) {
     panel.querySelectorAll<HTMLElement>('[data-jersey]').forEach((b) => { if (!kitFree(b.dataset.jersey!)) { b.classList.add('locked'); b.insertAdjacentHTML('beforeend', LOCK); } });
@@ -486,12 +488,13 @@ function garage(): void {
   if (locked.length) {
     const list = locked.join(' and ');
     foot.innerHTML = `<p style="margin:0">You are trying on ${esc(list)}. Premium lets you ride with ${locked.length > 1 ? 'them' : 'it'}.</p><div class="part-actions"><button class="btn" type="button" data-undo>Take off</button><button class="btn primary" type="button" data-unlock>Unlock with Premium</button></div>`;
-    foot.querySelector('[data-undo]')!.addEventListener('click', () => { look = saved; part = null; garage(); });
-    foot.querySelector('[data-unlock]')!.addEventListener('click', () => offer('Ride in the look you picked', 'Premium opens every jersey, frame and wheelset.', { label: 'Keep my look', go: () => { look = saved; part = null; garage(); } }));
+    foot.querySelector('[data-undo]')!.addEventListener('click', () => { look = saved; garage(); });
+    foot.querySelector('[data-unlock]')!.addEventListener('click', () => offer('Ride in the look you picked', 'Premium opens every jersey, frame and wheelset.', { label: 'Keep my look', go: () => { look = saved; garage(); } }));
   } else if (keep && keep.length) {
     foot.insertAdjacentHTML('afterbegin', `<p style="margin:0">Your ${esc(brandSpec(partOn(saved, keep[0])).name)} ${keep.length > 1 ? 'frame and wheels are' : `${keep[0]} is`} from Premium. ${keep.length > 1 ? 'They stay' : 'It stays'} yours until you change ${keep.length > 1 ? 'them' : 'it'}.</p>`);
   }
-  panel.querySelectorAll<HTMLElement>('[data-jersey]').forEach((b) => b.addEventListener('click', () => { look = { ...wearPlayerKit(look, b.dataset.jersey!) }; garage(); panel.querySelector('#jersey-note')!.textContent = jerseyNote(look.kit); }));
+  panel.querySelectorAll<HTMLElement>('[data-jersey]').forEach((b) => b.addEventListener('click', () => { look = { ...wearPlayerKit(look, b.dataset.jersey!) }; garage(); }));
+  panel.querySelectorAll<HTMLElement>('[data-open]').forEach((b) => b.addEventListener('click', () => { part = b.dataset.open as GaragePart; garage(); }));
   panel.querySelectorAll<HTMLElement>('[data-part]').forEach((b) => b.addEventListener('click', () => {
     part = b.dataset.part as BikePart;
     const id = b.dataset.id as RiderColors['bike'];
@@ -499,11 +502,11 @@ function garage(): void {
     garage();
   }));
   panel.querySelector('#save-garage')?.addEventListener('click', () => {
-    const save = () => { saved = look; part = null; closeOverlay(); garage(); toast('Look saved.'); };
+    const save = () => { saved = look; closeOverlay(); garage(); toast('Look saved.'); };
     if (premium || !leaving.length) return save();
     const what = leaving.map((p) => `${brandSpec(partOn(saved, p)).name} ${p}`).join(' and ');
     overlay.innerHTML = `<div class="modal glass premium" role="alertdialog" aria-modal="true" aria-labelledby="lv"><h2 id="lv">Leave your ${esc(what)}?</h2><p>It is from Premium. Once you change it, you can only pick it again with Premium.</p><div class="lock-acts" style="margin-top:22px"><button class="btn primary" type="button" data-keep>Keep it</button><button class="btn" type="button" data-leave>Change anyway</button></div></div>`;
-    overlay.querySelector('[data-keep]')!.addEventListener('click', () => { look = saved; part = null; closeOverlay(); garage(); });
+    overlay.querySelector('[data-keep]')!.addEventListener('click', () => { look = saved; closeOverlay(); garage(); });
     overlay.querySelector('[data-leave]')!.addEventListener('click', save);
   });
 }
