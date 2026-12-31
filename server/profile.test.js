@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PLAYER_KITS } from '../src/game/playerKits';
 import { BRAND_IDS } from '../src/world/bikes';
 import { GLASSES } from '../src/world/glasses';
+import { HELMETS } from '../src/world/helmets';
 import { DEFAULT_COLORS } from '../src/world/riders';
 import { cleanProfile, mergeProfiles } from './profile.js';
 
@@ -37,6 +38,12 @@ describe('account profile record', () => {
     const wearing = (glasses) => cleanProfile(body({ colors: { ...body().colors, glasses } })).colors;
     for (const { id } of GLASSES) expect(wearing(id).glasses).toBe(id);
     for (const glasses of ['goggles', '', null, undefined, ['vento']]) expect(wearing(glasses)).not.toHaveProperty('glasses');
+  });
+
+  it('keeps every helmet the game has, and drops an unknown one', () => {
+    const wearing = (helmetModel) => cleanProfile(body({ colors: { ...body().colors, helmetModel } })).colors;
+    for (const { id } of HELMETS) expect(wearing(id).helmetModel).toBe(id);
+    for (const helmetModel of ['bowler', '', null, undefined, ['nido']]) expect(wearing(helmetModel)).not.toHaveProperty('helmetModel');
   });
 
   it('keeps every drawn jersey the game has, and drops an unknown one', () => {

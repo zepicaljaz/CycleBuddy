@@ -46,14 +46,14 @@ body:has(#panel.screen-garage) #scene:active { cursor: grabbing; }
 .bk-row em { white-space: nowrap; font-style: normal; font-weight: 700; font-size: 14px; color: var(--accent); }
 .bk-row[aria-pressed='true'] { border-left-color: var(--accent); background: rgba(255, 127, 42, 0.16); }
 .bk-row.locked b, .bk-row.locked span { opacity: 0.66; }
-/* Glasses: a picture, the name and what kind they are. */
-.is-glasses .bk-row { grid-template-columns: 132px minmax(0, 1fr) auto; height: 84px; }
-.is-glasses .bk-row img { display: block; width: 132px; height: 74px; }
-/* The frames are nearly black: a lighter ground behind them, or they are lost on the dark panel. */
-.is-glasses .bk-row img, .bk-part img.bk-pair { border-radius: 3px; background: rgba(255, 255, 255, 0.17); }
-.is-glasses .bk-row span { white-space: normal; line-height: 1.3; }
-.is-glasses .bk-row b { display: block; color: var(--text); font-family: var(--display); font-weight: 800; font-size: 21px; line-height: 1.1; text-transform: uppercase; }
-.is-glasses .bk-row.locked span b { opacity: 1; }
+/* Helmets and glasses: a picture, the name and what kind it is. */
+.is-pictures .bk-row { grid-template-columns: 132px minmax(0, 1fr) auto; height: 84px; }
+.is-pictures .bk-row img { display: block; width: 132px; height: 74px; }
+/* The glasses' frames are nearly black: a lighter ground behind them, or they are lost on the dark panel. */
+.is-pictures .bk-row img, .bk-part img.bk-pair { border-radius: 3px; background: rgba(255, 255, 255, 0.17); }
+.is-pictures .bk-row span { white-space: normal; line-height: 1.3; }
+.is-pictures .bk-row b { display: block; color: var(--text); font-family: var(--display); font-weight: 800; font-size: 21px; line-height: 1.1; text-transform: uppercase; }
+.is-pictures .bk-row.locked span b { opacity: 1; }
 .bk-row em .lk { font-size: 15px; }
 .bk-sub { display: flex; align-items: baseline; justify-content: space-between; }
 .bk-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -82,8 +82,8 @@ body:has(#panel.screen-garage) #scene:active { cursor: grabbing; }
   .bk-body { padding: 16px; }
   .bk-row { grid-template-columns: 122px minmax(0, 1fr) auto; gap: 8px; padding: 0 8px 0 10px; }
   .bk-row span { font-size: 14px; }
-  .is-glasses .bk-row { grid-template-columns: 104px minmax(0, 1fr) auto; height: 68px; }
-  .is-glasses .bk-row img { width: 104px; height: 58px; }
+  .is-pictures .bk-row { grid-template-columns: 104px minmax(0, 1fr) auto; height: 68px; }
+  .is-pictures .bk-row img { width: 104px; height: 58px; }
   .bk-foot { padding: 10px 16px 12px; }
   .bk-foot p:empty { display: none; }
   #panel.screen-garage ~ .garage-hint { display: none; }
@@ -99,22 +99,22 @@ body:has(#panel.screen-garage) #scene:active { cursor: grabbing; }
   .bk-foot { gap: 8px; padding-left: 18px; padding-right: 18px; }
   .bk-foot p { flex-basis: 60px; }
   .bk-row { grid-template-columns: 128px minmax(0, 1fr) auto; }
-  .is-glasses .bk-row { grid-template-columns: 112px minmax(0, 1fr) auto; }
-  .is-glasses .bk-row img { width: 112px; height: 63px; }
+  .is-pictures .bk-row { grid-template-columns: 112px minmax(0, 1fr) auto; }
+  .is-pictures .bk-row img { width: 112px; height: 63px; }
 }
 
-/* Frame has two colours to choose under its list: smaller squares, so both are in view. */
-.is-frame .bk-swatches { gap: 6px; }
-.is-frame .bk-swatch { width: 33px; height: 33px; }
-.is-frame .bk-any { margin-top: 9px; }
-.is-frame .bk-any input { width: 60px; height: 33px; }
-.is-frame .bk-own { display: flex; align-items: center; gap: 12px; margin-bottom: 7px; }
-.is-frame .bk-own .bk-from { margin: 0; }
+/* Frame and helmet have colours to choose under a long list: smaller squares, so all are in view. */
+:is(.is-frame, .is-helmet) .bk-swatches { gap: 6px; }
+:is(.is-frame, .is-helmet) .bk-swatch { width: 33px; height: 33px; }
+:is(.is-frame, .is-helmet) .bk-any { margin-top: 9px; }
+:is(.is-frame, .is-helmet) .bk-any input { width: 60px; height: 33px; }
+:is(.is-frame, .is-helmet) .bk-own { display: flex; align-items: center; gap: 12px; margin-bottom: 7px; }
+:is(.is-frame, .is-helmet) .bk-own .bk-from { margin: 0; }
 
 @media (min-width: 901px) {
   /* All twelve on one line, however narrow the panel. */
-  .bk-body.is-frame > .bk-swatches { display: grid; grid-template-columns: repeat(12, minmax(0, 33px)); }
-  .bk-body.is-frame > .bk-swatches .bk-swatch { width: 100%; }
+  .bk-body:is(.is-frame, .is-helmet) > .bk-swatches { display: grid; grid-template-columns: repeat(12, minmax(0, 33px)); }
+  .bk-body:is(.is-frame, .is-helmet) > .bk-swatches .bk-swatch { width: 100%; }
 }
 
 /* A low laptop window. */
@@ -124,10 +124,12 @@ body:has(#panel.screen-garage) #scene:active { cursor: grabbing; }
   .bk-lead { margin: 4px 0 8px; font-size: 14px; }
   .bk-row { height: 36px; }
   .is-frame .bk-row { height: 33px; }
-  .is-glasses .bk-row { height: 72px; }
-  .is-glasses .bk-row img { width: 112px; height: 63px; }
+  .is-pictures .bk-row { height: 72px; }
+  .is-pictures .bk-row img { width: 112px; height: 63px; }
+  .is-helmet .bk-row { grid-template-columns: 89px minmax(0, 1fr) auto; height: 55px; }
+  .is-helmet .bk-row img { width: 89px; height: 50px; }
   .bk-body h3 { margin: 10px 0 5px; }
-  .is-frame .bk-from { margin-bottom: 4px; font-size: 13px; }
-  .is-frame .bk-any input { height: 28px; }
+  :is(.is-frame, .is-helmet) .bk-from { margin-bottom: 4px; font-size: 13px; }
+  :is(.is-frame, .is-helmet) .bk-any input { height: 28px; }
   .bk-foot { padding-top: 9px; padding-bottom: 11px; }
 }

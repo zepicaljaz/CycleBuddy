@@ -3,6 +3,7 @@ import { esc } from '../ui/dom';
 import { SKINS } from '../ai/names';
 import { BRAND_IDS, brandSpec } from '../world/bikes';
 import { GLASSES } from '../world/glasses';
+import { HELMETS } from '../world/helmets';
 import { DEFAULT_COLORS, type RiderColors } from '../world/riders';
 
 /*
@@ -80,6 +81,7 @@ export function settleLook(colors: RiderColors): RiderColors {
   const bike = brandSpec(colors.bike).id;
   const look = { ...colors, bike, wheelBrand: colors.wheelBrand ? brandSpec(colors.wheelBrand).id : bike };
   if (!GLASSES.some((g) => g.id === look.glasses)) delete look.glasses;
+  if (!HELMETS.some((h) => h.id === look.helmetModel)) delete look.helmetModel;
   if (playerKitById(look.kit)) return look;
   const chosen = !look.kit && (['helmet', 'frame', 'wheels', 'shoes'] as const).some((key) => look[key] !== DEFAULT_COLORS[key]);
   if (!chosen) return wearPlayerKit(look, DEFAULT_KIT.id);
@@ -87,14 +89,18 @@ export function settleLook(colors: RiderColors): RiderColors {
   return { ...look, jersey, jerseyAccent, shorts, kit: DEFAULT_KIT.id };
 }
 
-/** Another rider out on the road: one of the same jerseys (any, or the one given), on any bike, in any glasses. */
+/** Another rider out on the road: one of the same jerseys (any, or the one given), on any bike, in any helmet and glasses. */
 export function strangerLook(rng: () => number, jersey?: PlayerKit): RiderColors {
   const pick = <T>(list: readonly T[]): T => list[Math.floor(rng() * list.length)];
   const kit = jersey ?? pick(PLAYER_KITS);
   const [bike, wheelBrand] = [pick(BRAND_IDS), pick(BRAND_IDS)];
   // Out of what is already drawn: one more number would change every rider after this one.
-  const pair = PLAYER_KITS.indexOf(kit) + 2 * BRAND_IDS.indexOf(bike) + BRAND_IDS.indexOf(wheelBrand);
-  return { ...kit.outfit, kit: kit.id, bike, wheelBrand, skin: pick(SKINS), glasses: GLASSES[pair % GLASSES.length].id };
+  const [k, b, w] = [PLAYER_KITS.indexOf(kit), BRAND_IDS.indexOf(bike), BRAND_IDS.indexOf(wheelBrand)];
+  return {
+    ...kit.outfit, kit: kit.id, bike, wheelBrand, skin: pick(SKINS),
+    glasses: GLASSES[(k + 2 * b + w) % GLASSES.length].id,
+    helmetModel: HELMETS[(k + b + 3 * w) % HELMETS.length].id,
+  };
 }
 
 /** Pictures of the jerseys, front view (baked by scripts/kits/bake.mjs). */

@@ -7,6 +7,7 @@ import { getRouteDef } from '../routes/definitions';
 import { Route } from '../routes/route';
 import { mulberry32 } from '../util/math';
 import { GLASSES } from '../world/glasses';
+import { HELMETS } from '../world/helmets';
 import { KIT_IDS, OWN_KIT_IDS } from '../world/kitTextures';
 import { DEFAULT_COLORS } from '../world/riders';
 import { NATURE_KITS } from './playerKitArt';
@@ -72,6 +73,8 @@ describe('the player\'s drawn jerseys', () => {
     // Glasses stay with any jersey; a pair the game does not have comes off, and the first one is worn.
     expect(settleLook(wearPlayerKit({ ...koi, glasses: 'arco' }, 'melon')).glasses).toBe('arco');
     expect(settleLook({ ...koi, glasses: 'goggles' as 'arco' })).toEqual(koi);
+    expect(settleLook(wearPlayerKit({ ...koi, helmetModel: 'nido' }, 'melon')).helmetModel).toBe('nido');
+    expect(settleLook({ ...koi, helmetModel: 'bowler' as 'nido' })).toEqual(koi);
   });
 
   it('goes back to its own colours when chosen again', () => {
@@ -84,7 +87,8 @@ describe('the player\'s drawn jerseys', () => {
     const looks = Array.from({ length: 400 }, () => strangerLook(rng));
     expect(new Set(looks.map((l) => l.kit)).size).toBe(19);
     expect(new Set(looks.map((l) => l.bike)).size).toBe(5);
-    // Every pair of glasses too, none much rarer than the others.
+    // Every helmet and pair of glasses too, none much rarer than the others.
+    for (const { id } of HELMETS) expect(looks.filter((l) => l.helmetModel === id).length).toBeGreaterThan(40);
     for (const { id } of GLASSES) expect(looks.filter((l) => l.glasses === id).length).toBeGreaterThan(50);
     for (const look of looks) expect(look).toMatchObject(playerKitById(look.kit)!.outfit);
     const ride = new RideSim(new Route(getRouteDef('alpine')), {

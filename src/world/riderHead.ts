@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import { curve, loft, merge, outline, paint, v3, type Detail } from './geometry';
 
 /*
- * The rider's head: face, ears and hair; a vented road helmet with its retention cradle and
- * straps. The glasses are in riderGlasses.ts. Built once per detail level in the head frame and
- * placed on the body by riderBody.ts with the head's tilt.
+ * The rider's head: face, ears, hair, and the straps and retention cradle every helmet has; and
+ * the first helmet, `classicHelmet`. The other helmets are in riderHelmet.ts, the glasses in
+ * riderGlasses.ts. Built once per detail level in the head frame and placed on the body by
+ * riderBody.ts with the head's tilt.
  *
  * Head frame: origin in the middle of the cranium, +x forward (the face), +y up, +z right. Metres.
  *
@@ -512,13 +513,12 @@ class Faces {
 interface HelmetParts {
   /** Outer shell and the top of its edge: the helmet colour. */
   shell: THREE.BufferGeometry;
-  /** Underside of the edge, inside of the shell, vent walls and floors, cradle: dark. */
+  /** Underside of the edge, inside of the shell, vent walls and floors: dark. */
   liner: THREE.BufferGeometry;
-  /** Straps, strap dividers and buckle. */
-  straps: THREE.BufferGeometry[];
 }
 
-function helmet(detail: Detail): HelmetParts {
+/** The helmet every rider starts with. */
+export function classicHelmet(detail: Detail): HelmetParts {
   const us = U_LINES[detail];
   const vs = [...V_HALF[detail].slice(1).reverse().map((v) => -v), ...V_HALF[detail]];
   const isVent = (u: number, v: number) => inVent(VENTS_AT[detail], u, v);
@@ -596,17 +596,14 @@ function helmet(detail: Detail): HelmetParts {
     }
   }
 
-  const lining: THREE.BufferGeometry[] = [liner.geometry()];
-  if (detail === 0) lining.push(...cradle());
   return {
     shell: paint(shell.geometry(), WHITE, { crease: 0.75 }),
-    liner: merge([...lining.map((g) => paint(g, 0x1d1e21, { crease: 0.75 })), paint(pit.geometry(), 0x0d0e10, { crease: 0.75 })]),
-    straps: detail === 0 ? chinStraps() : [],
+    liner: merge([paint(liner.geometry(), 0x1d1e21, { crease: 0.75 }), paint(pit.geometry(), 0x0d0e10, { crease: 0.75 })]),
   };
 }
 
 /** Retention cradle round the back of the skull below the shell, with its dial. */
-export function cradle(): THREE.BufferGeometry[] {
+function cradle(): THREE.BufferGeometry[] {
   const path: [number, number][] = [];
   for (const a of [-128, -142, -156, -168, 180, 168, 156, 142, 128]) {
     const t = Math.abs(a) / 180;
@@ -626,7 +623,7 @@ export function cradle(): THREE.BufferGeometry[] {
 
 /** Front and rear strap each side, joined in a divider under the ear lobe, then along the jaw
  *  to a buckle under the chin. */
-export function chinStraps(): THREE.BufferGeometry[] {
+function chinStraps(): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [];
   const W = 0.0058;
   const H = 0.0007;
@@ -670,15 +667,11 @@ export interface HeadModels {
   /** Ears; white for the skin tint. Empty far away. */
   ears: THREE.BufferGeometry;
   hair: THREE.BufferGeometry;
-  /** Helmet shell; white for the helmet tint. */
-  shell: THREE.BufferGeometry;
-  /** Inside, edge underside, vents and cradle of the helmet. */
-  liner: THREE.BufferGeometry;
-  /** Strap webbing. Empty far away. */
+  /** Strap webbing and the cradle at the back, the same under every helmet. Empty far away. */
   straps: THREE.BufferGeometry;
 }
 
-/** The whole head at a detail level, painted, in the head frame. */
+/** The head at a detail level, without a helmet, painted, in the head frame. */
 export function buildHead(detail: Detail): HeadModels {
   const ears: THREE.BufferGeometry[] = [];
   if (detail === 0) {
@@ -687,13 +680,11 @@ export function buildHead(detail: Detail): HeadModels {
       ears.push(paint(e.body, WHITE, { crease: 1.2 }), paint(e.bowl, new THREE.Color(0.78, 0.66, 0.64), { crease: 1.2 }));
     }
   }
-  const h = helmet(detail);
+  const straps = detail === 0 ? [...cradle().map((g) => paint(g, 0x1d1e21, { crease: 0.75 })), ...chinStraps().map((g) => paint(g, 0x17181a, { crease: 0.9 }))] : [];
   return {
     skin: skin(detail),
     ears: merge(ears),
     hair: hair(detail),
-    shell: h.shell,
-    liner: h.liner,
-    straps: merge(h.straps.map((s) => paint(s, 0x17181a, { crease: 0.9 }))),
+    straps: merge(straps),
   };
 }

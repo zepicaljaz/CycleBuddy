@@ -33,6 +33,8 @@ export interface Shot {
 
 /** A pair of glasses in the head frame, from the front right. */
 export const GLASSES_SHOT: Shot = { from: new THREE.Vector3(0.42, 0.075, 0.3), to: new THREE.Vector3(0.012, -0.002, 0), fov: 14.5, w: 132, h: 74 };
+/** A helmet in the head frame without its straps, from the front right and a little above. */
+export const HELMET_SHOT: Shot = { from: new THREE.Vector3(0.72, 0.36, 0.62), to: new THREE.Vector3(-0.018, 0.048, 0), fov: 13, w: 132, h: 74 };
 
 /** A model on a clear background, in the light of `world`. */
 export function modelPicture(renderer: THREE.WebGLRenderer, world: THREE.Scene, model: THREE.Object3D, { from, to, fov, w, h }: Shot): HTMLCanvasElement {

@@ -1,5 +1,6 @@
 import type { BikeBrand } from '../world/bikes';
 import { GLASSES } from '../world/glasses';
+import { HELMETS } from '../world/helmets';
 import type { RiderColors } from '../world/riders';
 import type { Focus } from './types';
 
@@ -85,6 +86,7 @@ export const DRAWN_KITS: ReadonlySet<string> = new Set([
 ]);
 
 export function teamKit(team: TeamDef, skin = '#e0b48f'): RiderColors {
+  const place = Math.max(0, TEAMS.indexOf(team));
   return {
     ...(DRAWN_KITS.has(team.id) && { kit: team.id }),
     jersey: team.kit.jersey,
@@ -96,8 +98,9 @@ export function teamKit(team: TeamDef, skin = '#e0b48f'): RiderColors {
     shoes: '#f4f4f4',
     skin,
     bike: team.kit.bike,
-    // A whole team rides in one pair, as teams with an eyewear sponsor do.
-    glasses: GLASSES[Math.max(0, TEAMS.indexOf(team)) % GLASSES.length].id,
+    // A whole team rides in one pair and one helmet, as teams with a sponsor for them do.
+    glasses: GLASSES[place % GLASSES.length].id,
+    helmetModel: HELMETS[place % HELMETS.length].id,
   };
 }
 

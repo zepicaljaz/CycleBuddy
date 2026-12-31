@@ -6,6 +6,7 @@
 //   node scripts/kits/bake.mjs own      the player's own
 //   node scripts/kits/bake.mjs leaders  the leaders' jerseys (src/career/kitArtLeaders.ts), to src/assets/kits/lead/, no figures
 //   node scripts/kits/bake.mjs glasses  the small pictures of the glasses (src/world/riderGlasses.ts), to src/assets/glasses/
+//   node scripts/kits/bake.mjs helmets  the same of the helmets (src/world/riderHelmet.ts), to src/assets/helmets/
 //   node scripts/kits/bake.mjs champions  the champions' jerseys (src/career/kitArtChampions.ts), to the same folder
 //
 // The browser draws them, because the lettering uses macOS fonts (Avenir Next, Futura, Rockwell):
@@ -20,13 +21,14 @@ import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const glasses = process.argv[2] === 'glasses';
-const out = path.join(root, glasses ? 'src/assets/glasses' : 'src/assets/kits');
+/** Pictures of things to wear: the folder and the scene of the preview page have the same name. */
+const worn = ['glasses', 'helmets'].find((name) => name === process.argv[2]);
+const out = path.join(root, 'src/assets', worn ?? 'kits');
 const own = process.argv[2] === 'own';
 const champions = process.argv[2] === 'champions';
 const leaders = champions || process.argv[2] === 'leaders';
 const port = Number(process.env.PORT ?? 5373);
-mkdirSync(path.join(out, glasses ? '' : own ? 'own/figures' : leaders ? 'lead' : 'figures'), { recursive: true });
+mkdirSync(path.join(out, worn ? '' : own ? 'own/figures' : leaders ? 'lead' : 'figures'), { recursive: true });
 
 const server = await createServer({
   root,
@@ -59,4 +61,4 @@ const server = await createServer({
   ],
 });
 await server.listen();
-console.log(glasses ? `Open http://localhost:${port}/preview.html?scene=glasses&bake` : `Open http://localhost:${port}/kits.html?${own ? 'own&' : champions ? 'champions&' : leaders ? 'leaders&' : ''}bake`);
+console.log(worn ? `Open http://localhost:${port}/preview.html?scene=${worn}&bake` : `Open http://localhost:${port}/kits.html?${own ? 'own&' : champions ? 'champions&' : leaders ? 'leaders&' : ''}bake`);

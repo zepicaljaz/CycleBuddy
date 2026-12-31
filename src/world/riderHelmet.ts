@@ -1,14 +1,16 @@
 import * as THREE from 'three';
-import { atDetail, merge, paint, type Detail } from './geometry';
+import { atDetail, merge, paint } from './geometry';
+import type { HelmetId } from './helmets';
 import type { Model } from './materials';
-import { chinStraps, cradle, CRANIUM, helmetInner, rimHeight, shellAngles } from './riderHead';
+import { classicHelmet, CRANIUM, helmetInner, rimHeight, shellAngles } from './riderHead';
 
 /*
  * Road helmets in the head frame of riderHead.ts (origin in the cranium, +x out of the face, +y up,
- * +z right). Metres. One of each kind the professionals race in; no time trial helmets. All shapes
- * and names are our own; nothing is copied from a make.
+ * +z right). Metres. `classico` is the first one, from riderHead.ts. The other five are one of each
+ * kind the professionals race in; no time trial helmets. All shapes and names (helmets.ts) are our
+ * own; nothing is copied from a make.
  *
- * A helmet is a surface over the head: every direction from the cranium's centre has one distance to
+ * Each of the five is a surface over the head: every direction from the cranium's centre has one distance to
  * the outside. A direction is (phi, psi) in degrees: phi in the middle plane from the brow (19) over
  * the top (90) to the nape (198), psi out to the side (0 middle, 75 over the ear); one degree is
  * about 2.2 mm on the shell. The body is a stretched egg, cut off by planes at the back where the
@@ -16,22 +18,6 @@ import { chinStraps, cradle, CRANIUM, helmetInner, rimHeight, shellAngles } from
  * along their real edge (`Cutter`), with a rounded lip, a wall and a floor. The inside is the padded
  * skull (`helmetInner`), so every helmet fits the same head, straps, ears and glasses.
  */
-
-export type HelmetId = 'scafo' | 'cresta' | 'brezza' | 'nido' | 'alveo';
-
-export interface HelmetInfo {
-  id: HelmetId;
-  name: string;
-  blurb: string;
-}
-
-export const HELMETS: readonly HelmetInfo[] = [
-  { id: 'scafo', name: 'Scafo', blurb: 'Aero, smooth shell with a cut-off back' },
-  { id: 'cresta', name: 'Cresta', blurb: 'Climbing, open channels from front to back' },
-  { id: 'brezza', name: 'Brezza', blurb: 'All-round, medium vents and a round back' },
-  { id: 'nido', name: 'Nido', blurb: 'Light, many small vents' },
-  { id: 'alveo', name: 'Alveo', blurb: 'Half aero, closed top with side scoops' },
-];
 
 const DEG = Math.PI / 180;
 const C = new THREE.Vector3(CRANIUM.x, CRANIUM.y, 0);
@@ -42,11 +28,16 @@ type Pt = readonly [number, number];
 interface Vent {
   at: readonly Pt[];
   round: number;
+  /** Least and most phi, least and most psi. */
+  box: readonly [number, number, number, number];
   /** Depth at its front and back end: 0 on the surface, 1 on the head. */
   floor: readonly [number, number];
-  /** Left out from this detail level on. */
-  until?: Detail;
+  /** Too small to see from a few metres away. */
+  small?: boolean;
 }
+
+/** Close up, and from 15 m on. Far away everybody has the same one (`farHelmet`). */
+type Near = 0 | 1;
 
 interface Shape {
   /** Half axes of the egg from the cranium's centre, how square it is, and how far back its widest part sits. */
@@ -85,8 +76,11 @@ function outlineDistance(at: readonly Pt[], x: number, y: number): number {
   return inside ? -d : d;
 }
 
-/** The outline is what the eye sees: its corners are rounded inside it. */
-const ventDistance = (v: Vent, phi: number, psi: number): number => Math.min(outlineDistance(v.at, phi, psi), outlineDistance(v.at, phi, -psi)) - v.round;
+/** The outline is what the eye sees: its corners are rounded inside it. Left and right are the same. */
+const ventDistance = (v: Vent, phi: number, psi: number): number => outlineDistance(v.at, phi, Math.abs(psi)) - v.round;
+/** Not nearer than this: distance to the box round the outline. */
+const boxDistance = ({ box, round }: Vent, phi: number, psi: number): number =>
+  Math.hypot(Math.max(box[0] - phi, 0, phi - box[1]), Math.max(box[2] - Math.abs(psi), 0, Math.abs(psi) - box[3])) - round;
 
 /** Smaller of two, eased over `k`. */
 const softMin = (a: number, b: number, k: number): number => {
@@ -104,18 +98,18 @@ const direction = (phi: number, psi: number, out: THREE.Vector3): THREE.Vector3 
 /** Distance from the cranium's centre to the outside of the shell. */
 function outside(shape: Shape, phi: number, psi: number): number {
   const d = direction(phi, psi, _d);
-  const inside = (r: number): number => {
-    const x = d.x * r - shape.shift;
-    return (Math.abs(x) / (x > 0 ? shape.front - shape.shift : shape.back + shape.shift)) ** shape.square + (Math.abs(d.y * r) / shape.up) ** shape.square + (Math.abs(d.z * r) / shape.side) ** shape.square;
-  };
-  let lo = 0.05;
-  let hi = 0.3;
-  for (let i = 0; i < 18; i++) {
-    const r = (lo + hi) / 2;
-    if (inside(r) < 1) lo = r;
-    else hi = r;
+  const { square: e, shift } = shape;
+  const [ax, ay, az] = [d.x > 0 ? shape.front - shift : shape.back + shift, Math.abs(d.y) / shape.up, Math.abs(d.z) / shape.side];
+  const yz = ay ** e + az ** e;
+  // Newton on the egg's own equation, from just outside it.
+  let r = 0.18;
+  for (let i = 0; i < 6; i++) {
+    const x = d.x * r - shift;
+    const px = (Math.abs(x) / ax) ** e;
+    const step = (px + yz * r ** e - 1) / (e * ((x === 0 ? 0 : (px / x) * d.x) + yz * r ** (e - 1)));
+    r -= step;
+    if (Math.abs(step) < 1e-6) break;
   }
-  let r = lo;
   for (const cut of shape.cuts ?? []) {
     const l = Math.hypot(cut.n[0], cut.n[1]);
     const facing = (d.x * cut.n[0] + d.y * cut.n[1]) / l;
@@ -178,8 +172,12 @@ const FOAM = new THREE.Color(0x222428);
 const DEEP = new THREE.Color(0x0b0c0e);
 const EDGE = new THREE.Color(0x1d1e21);
 
-/** Rows front to back and columns side to side of the mesh. */
-const GRID: Record<Detail, readonly [number, number]> = { 0: [54, 44], 1: [18, 16], 2: [8, 8] };
+/**
+ * Rows front to back and columns side to side of the mesh. Not any number: where a cell spans two small
+ * openings its lip turns inside out. These have no such place on any helmet (riderHelmet.test.ts).
+ * The far one has more columns than rows because the openings run front to back.
+ */
+const GRID: Record<Near, readonly [number, number]> = { 0: [50, 42], 1: [16, 28] };
 /** Rounded lip of an opening, degrees. */
 const LIP = 0.75;
 
@@ -198,9 +196,13 @@ interface Corner {
   shade?: THREE.Color;
 }
 
-function shell(shape: Shape, detail: Detail): { colour: THREE.BufferGeometry; black: THREE.BufferGeometry; dark: THREE.BufferGeometry } {
-  const vents = shape.vents.filter((v) => detail < (v.until ?? 2));
-  const cut = (phi: number, psi: number): number => vents.reduce((d, v) => Math.min(d, ventDistance(v, phi, psi)), 90);
+function shell(shape: Shape, detail: Near): { colour: THREE.BufferGeometry; black: THREE.BufferGeometry; dark: THREE.BufferGeometry } {
+  const vents = shape.vents.filter((v) => detail === 0 || !v.small);
+  const cut = (phi: number, psi: number): number => {
+    let d = 90;
+    for (const v of vents) if (boxDistance(v, phi, psi) < d) d = Math.min(d, ventDistance(v, phi, psi));
+    return d;
+  };
   const p = new THREE.Vector3();
   const black = (phi: number, psi: number): number => {
     let d = shape.black?.(phi, Math.abs(psi)) ?? 1;
@@ -223,11 +225,10 @@ function shell(shape: Shape, detail: Detail): { colour: THREE.BufferGeometry; bl
     let best = vents[0];
     let d = Infinity;
     for (const v of vents) {
-      const e = ventDistance(v, phi, psi);
+      const e = boxDistance(v, phi, psi) < d ? ventDistance(v, phi, psi) : d;
       if (e < d) [best, d] = [v, e];
     }
-    const phis = best.at.map((p) => p[0]);
-    return lerp(best.floor[0], best.floor[1], clamp((phi - Math.min(...phis)) / (Math.max(...phis) - Math.min(...phis)), 0, 1));
+    return lerp(best.floor[0], best.floor[1], clamp((phi - best.box[0]) / (best.box[1] - best.box[0]), 0, 1));
   };
   const top = (c: Corner) => (c.top ??= surface(shape, c.phi, c.psi));
   const norm = (c: Corner) => (c.n ??= normalAt(shape, c.phi, c.psi));
@@ -257,7 +258,7 @@ function shell(shape: Shape, detail: Detail): { colour: THREE.BufferGeometry; bl
     grid.push([]);
     for (let j = 0; j <= cols; j++) {
       const [phi, psi] = shellAngles(i / rows, (2 * j) / cols - 1).map((a) => a / DEG);
-      const f = vents.length ? cut(phi, psi) : 90;
+      const f = cut(phi, psi);
       grid[i].push({ phi, psi, f: f === 0 ? 1e-6 : f });
     }
   }
@@ -358,7 +359,7 @@ function shell(shape: Shape, detail: Detail): { colour: THREE.BufferGeometry; bl
     ...grid[rows].slice(0, -1).reverse(),
     ...grid.slice(1, -1).reverse().map((r) => r[0]),
   ];
-  const steps = detail === 0 ? 5 : 2;
+  const steps = detail === 0 ? 4 : 2;
   const rim = loop.map((c) => {
     const inner = direction(c.phi, c.psi, new THREE.Vector3()).multiplyScalar(helmetInner(direction(c.phi, c.psi, _d))).add(C);
     const across = inner.clone().sub(top(c));
@@ -383,19 +384,17 @@ function shell(shape: Shape, detail: Detail): { colour: THREE.BufferGeometry; bl
     }
   });
   // The inside of the shell, facing the head: a low view past the edge must not see through it.
-  const every = detail === 0 ? 4 : detail === 1 ? 4 : 2;
+  const every = detail === 0 ? 5 : 4;
   const lining = (i: number, j: number) => {
     const c = grid[i][j];
     const d = direction(c.phi, c.psi, new THREE.Vector3());
     return { p: d.clone().multiplyScalar(helmetInner(d)).add(C), n: d.clone().negate() };
   };
-  if (detail < 2) {
-    for (let i = 0; i < rows; i += every) {
-      for (let j = 0; j < cols; j += every) {
-        const [i2, j2] = [Math.min(rows, i + every), Math.min(cols, j + every)];
-        const q = [lining(i, j), lining(i2, j), lining(i2, j2), lining(i, j2)];
-        dark.quad(q.map((x) => x.p), q.map((x) => x.n), [EDGE, EDGE, EDGE, EDGE]);
-      }
+  for (let i = 0; i < rows; i += every) {
+    for (let j = 0; j < cols; j += every) {
+      const [i2, j2] = [Math.min(rows, i + every), Math.min(cols, j + every)];
+      const q = [lining(i, j), lining(i2, j), lining(i2, j2), lining(i, j2)];
+      dark.quad(q.map((x) => x.p), q.map((x) => x.n), [EDGE, EDGE, EDGE, EDGE]);
     }
   }
   return { colour: colour.geometry(), black: second.geometry(), dark: dark.geometry() };
@@ -430,9 +429,13 @@ const eased = (at: readonly Pt[], k = 0.17): Pt[] =>
     return [[x + (px - x) * k, y + (py - y) * k], [x + (nx - x) * k, y + (ny - y) * k]];
   });
 
-const v = (at: readonly Pt[], round: number, front: number, back = front, until?: Detail): Vent => ({ at: eased(at), round, floor: [front, back], until });
+const v = (outline: readonly Pt[], round: number, front: number, back = front, small = false): Vent => {
+  const at = eased(outline);
+  const [phi, psi] = [at.map((p) => p[0]), at.map((p) => p[1])];
+  return { at, box: [Math.min(...phi), Math.max(...phi), Math.min(...psi), Math.max(...psi)], round, floor: [front, back], small };
+};
 
-const SHAPES: Record<HelmetId, Shape> = {
+const SHAPES: Record<Exclude<HelmetId, 'classico'>, Shape> = {
   // Long and smooth. Three tall mouths in front, a slot low on each side, and the back cut off square
   // with two wide exhausts in a black frame.
   scafo: (() => {
@@ -444,7 +447,7 @@ const SHAPES: Record<HelmetId, Shape> = {
       vents: [
         v([[31, 1.2], [33, 7], [62, 9], [67, 6], [64, 1.2]], 1.2, 0.95, 0.75),
         v([[33, 18], [38, 30], [60, 34], [84, 30], [66, 21]], 1.6, 0.95, 0.35),
-        v([[42, 50], [58, 54], [88, 55.5], [64, 50.5]], 0.9, 0.8, 0.2, 1),
+        v([[42, 50], [58, 54], [88, 55.5], [64, 50.5]], 0.9, 0.8, 0.2, true),
         v(exhaust, 1.6, 0.8),
       ],
     };
@@ -459,10 +462,10 @@ const SHAPES: Record<HelmetId, Shape> = {
     vents: [
       v([[28, 4.6], [30, 12], [90, 13.2], [146, 11], [148, 4.2], [90, 4]], 1.2, 0.95),
       v([[31, 20], [36, 30], [92, 31.5], [140, 28.5], [142, 21.5], [90, 21.2]], 1.4, 0.95),
-      v([[41, 42], [52, 50], [84, 51.5], [106, 47], [86, 42.5]], 1.2, 0.9, 0.7, 1),
+      v([[41, 42], [52, 50], [84, 51.5], [106, 47], [86, 42.5]], 1.2, 0.9, 0.7, true),
       v([[122, 41], [118, 55], [146, 50], [152, 38]], 1.6, 0.9, 0.9),
       v([[160, 4.6], [159, 14], [181, 11], [183, 4.6]], 1.4, 0.9, 0.8),
-      v([[158, 22], [155, 31], [172, 27], [177, 19]], 1.4, 0.9, 0.8, 1),
+      v([[158, 22], [155, 31], [172, 27], [177, 19]], 1.4, 0.9, 0.8, true),
     ],
     struts: [[62, 3, 14, 0.42], [62, 20, 33, 0.42], [92, 3, 14, 0.42], [92, 20, 33, 0.42], [120, 3, 13, 0.42], [120, 20, 31, 0.42]],
   },
@@ -477,11 +480,11 @@ const SHAPES: Record<HelmetId, Shape> = {
       v([[36, 33], [44, 44], [66, 47], [78, 40], [62, 34.5]], 1.4, 0.95, 0.8),
       v([[78, 6], [73, 13.5], [106, 17], [114, 8]], 1.3, 0.9, 0.8),
       v([[84, 25.5], [78, 33.5], [106, 38.5], [118, 28.5]], 1.4, 0.9, 0.8),
-      v([[92, 47], [80, 54], [104, 57], [116, 48]], 1.1, 0.85, 0.6, 1),
+      v([[92, 47], [80, 54], [104, 57], [116, 48]], 1.1, 0.85, 0.6, true),
       v([[127, 5], [120, 15], [150, 18], [155, 6]], 1.4, 0.9, 0.8),
       v([[131, 28], [124, 40], [146, 42], [154, 28]], 1.5, 0.9, 0.8),
-      v([[167, 4], [164, 13], [184, 11], [186, 4]], 1.2, 0.85, 0.85, 1),
-      v([[163, 22], [159, 32], [177, 26], [180, 19]], 1.3, 0.85, 0.85, 1),
+      v([[167, 4], [164, 13], [184, 11], [186, 4]], 1.2, 0.85, 0.85, true),
+      v([[163, 22], [159, 32], [177, 26], [180, 19]], 1.3, 0.85, 0.85, true),
     ],
   },
   // Thin ribs and many small openings, staggered from row to row.
@@ -493,8 +496,8 @@ const SHAPES: Record<HelmetId, Shape> = {
       ...([[29, 52], [60, 86], [94, 120], [128, 153], [163, 184]] as const).map(([a, b]) => v([[a, 0], [a + 5, 2.6], [b - 5, 2.6], [b, 0]], 1.5, 0.92)),
       ...([[31, 60], [68, 97], [105, 134], [142, 170]] as const).map(([a, b]) => v([[a, 11.6], [a + 3, 15.6], [b - 3, 15.6], [b, 13], [b - 6, 11]], 1.5, 0.92)),
       ...([[33, 55], [63, 89], [97, 122], [130, 154], [163, 181]] as const).map(([a, b]) => v([[a, 25], [a + 3, 29], [b - 3, 29], [b, 26], [b - 6, 24.6]], 1.5, 0.92)),
-      ...([[38, 64], [73, 100], [109, 135], [143, 164]] as const).map(([a, b]) => v([[a, 38.4], [a + 4, 42.4], [b - 3, 42], [b, 39], [b - 6, 37.8]], 1.4, 0.92, 0.92, 1)),
-      ...([[52, 80], [90, 118]] as const).map(([a, b]) => v([[a, 50], [a + 6, 54], [b - 4, 54.5], [b, 51], [b - 8, 49.6]], 1.2, 0.85, 0.6, 1)),
+      ...([[38, 64], [73, 100], [109, 135], [143, 164]] as const).map(([a, b]) => v([[a, 38.4], [a + 4, 42.4], [b - 3, 42], [b, 39], [b - 6, 37.8]], 1.4, 0.92, 0.92, true)),
+      ...([[52, 80], [90, 118]] as const).map(([a, b]) => v([[a, 50], [a + 6, 54], [b - 4, 54.5], [b, 51], [b - 8, 49.6]], 1.2, 0.85, 0.6, true)),
     ],
   },
   // A closed crown in the picked colour over a black lower shell; air goes in at the brow and through
@@ -508,31 +511,41 @@ const SHAPES: Record<HelmetId, Shape> = {
       v([[29, 16], [33, 30], [52, 35], [57, 25], [48, 17.5]], 1.4, 0.95, 0.55),
       v([[68, 36], [66, 45], [104, 47.5], [128, 41], [108, 36.5]], 1.3, 0.12, 0.95),
       v([[171, 0], [171, 8.5], [184, 7.5], [185, 0]], 1.3, 0.85),
-      v([[169, 14.5], [165, 27], [177, 22.5], [182, 13.5]], 1.3, 0.85, 0.85, 1),
+      v([[169, 14.5], [165, 27], [177, 22.5], [182, 13.5]], 1.3, 0.85, 0.85, true),
     ],
     black: (phi, psi) => 40.5 + 7 * smoothstep(phi, 20, 60) - 9 * smoothstep(phi, 95, 150) - psi - 60 * smoothstep(phi, 160, 172),
   },
 };
 
-/** One helmet with its straps and cradle, in the head frame. */
-export function buildHelmet(id: HelmetId, detail: Detail): Model {
+const satin = (parts: THREE.BufferGeometry[]): Model => [{ geom: merge(parts), mat: 'satin', tint: 'helmet' }];
+
+/**
+ * A helmet without its straps (those are on the head), in the head frame. From 15 m on it is one mesh:
+ * the dark parts are so dark that the picked colour does not show on them.
+ */
+export function buildHelmet(id: HelmetId, detail: Near): Model {
   return atDetail(detail, () => {
-    const shape = SHAPES[id];
-    const { colour, black, dark } = shell(shape, detail);
-    const soft = [dark];
-    if (detail === 0) {
-      soft.push(...struts(shape), ...cradle().map((g) => paint(g, 0x1d1e21, { crease: 0.75 })), ...chinStraps().map((g) => paint(g, 0x17181a, { crease: 0.9 })));
+    if (id === 'classico') {
+      const { shell: top, liner } = classicHelmet(detail);
+      return detail === 0 ? [...satin([top]), { geom: liner, mat: 'matte' }] : satin([top, liner]);
     }
-    const model: Model = [
-      { geom: colour, mat: 'satin', tint: 'helmet' },
-      { geom: merge(soft), mat: 'matte' },
-    ];
+    const { colour, black, dark } = shell(SHAPES[id], detail);
+    if (detail === 1) return satin([colour, black, dark]);
+    const model: Model = [...satin([colour]), { geom: merge([dark, ...struts(SHAPES[id])]), mat: 'matte' }];
     if (black.getAttribute('position').count) model.push({ geom: black, mat: 'gloss' });
     return model;
   });
 }
 
+/** One for everybody far away, whatever they wear. */
+export function farHelmet(): Model {
+  return atDetail(2, () => {
+    const { shell: top, liner } = classicHelmet(2);
+    return satin([top, liner]);
+  });
+}
+
 /** How many openings a helmet has, both sides counted. */
-export function helmetVents(id: HelmetId): number {
+export function helmetVents(id: Exclude<HelmetId, 'classico'>): number {
   return SHAPES[id].vents.reduce((n, vent) => n + (vent.at.some((p) => p[1] === 0) ? 1 : 2), 0);
 }

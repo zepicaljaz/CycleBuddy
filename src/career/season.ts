@@ -673,6 +673,8 @@ export class Career {
         bike: profile.bike.bike,
         wheelBrand: profile.bike.wheelBrand ?? profile.bike.bike,
         glasses: profile.bike.glasses,
+        // In the team's colour.
+        helmetModel: profile.bike.helmetModel,
       };
     }
     field.forEach((rider, i) => {

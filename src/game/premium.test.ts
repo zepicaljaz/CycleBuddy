@@ -3,15 +3,16 @@ import { analyticsHtml } from '../analytics/view';
 import { ensureCareerRoads, FIRST_YEAR, RACES } from '../career/calendar';
 import { careerHtml } from '../career/panel';
 import { Career } from '../career/season';
-import { FREE_BIKES, FREE_GLASSES, FREE_KITS, FREE_RACES } from '../site/offer';
+import { FREE_BIKES, FREE_GLASSES, FREE_HELMETS, FREE_KITS, FREE_RACES } from '../site/offer';
 import { DEFAULT_COLORS } from '../world/riders';
 import { offerHtml } from '../ui/premium';
 import { FIRST_GLASSES, GLASSES } from '../world/glasses';
+import { FIRST_HELMET, HELMETS } from '../world/helmets';
 import { garageHtml, keptParts, leavingParts, lockedParts } from './garageView';
 import { rowsHtml, type PickRow } from './roadPicker';
 import * as premium from './premium';
 
-const { analyticsOpen, brandOpen, glassesOpen, isLocalHost, kitOpen, LOCKS_LIVE, monthOpen, planOpen, premiumFor, raceOpen, roadOpen, setPlayAs } = premium;
+const { analyticsOpen, brandOpen, glassesOpen, helmetOpen, isLocalHost, kitOpen, LOCKS_LIVE, monthOpen, planOpen, premiumFor, raceOpen, roadOpen, setPlayAs } = premium;
 
 const store = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -101,6 +102,19 @@ describe('bike and kit', () => {
     expect(lockedParts({ ...free, glasses: 'cornice' }, free)).toEqual([]);
     expect(keptParts(arco, arco)).toEqual(['Arco glasses']);
     expect(leavingParts(free, arco)).toEqual(['Arco glasses']);
+  });
+  it('has the first helmet free; the other five can be tried on, and one from before stays', () => {
+    asFree();
+    expect(HELMETS.filter((h) => helmetOpen(h.id)).map((h) => h.id)).toEqual(['classico']);
+    expect(FREE_HELMETS).toContain(FIRST_HELMET);
+    const nido = { ...free, helmetModel: 'nido' } as const;
+    expect(garageHtml(free, 'helmet').match(/bk-row locked/g)).toHaveLength(5);
+    expect(lockedParts(nido, free)).toEqual(['Nido helmet']);
+    expect(garageHtml(nido, 'helmet', free)).toContain('Nido helmet. Premium lets you ride with it.');
+    // Its colour is free, whichever it is.
+    expect(lockedParts({ ...free, helmet: '#123456', helmetModel: 'classico' }, free)).toEqual([]);
+    expect(keptParts(nido, nido)).toEqual(['Nido helmet']);
+    expect(leavingParts(free, nido)).toEqual(['Nido helmet']);
   });
   it('keeps a Premium part the rider already has, until it is changed', () => {
     asFree();

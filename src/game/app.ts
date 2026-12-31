@@ -29,6 +29,7 @@ import { Graphics, QUALITY, type GraphicsQuality } from '../world/graphics';
 import { KIT_IDS, loadKits, OWN_KIT_IDS } from '../world/kitTextures';
 import { DEFAULT_KIT, playerKitPicture, settleLook, wearPlayerKit } from './playerKits';
 import type { GlassesId } from '../world/glasses';
+import type { HelmetId } from '../world/helmets';
 import { DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/riders';
 import type { RoadWriting } from '../world/climbs';
 import { CAMERA_LABEL, RIDE_CAMERAS, World, type CameraMode } from '../world/world';
@@ -2365,6 +2366,7 @@ export class App {
       }),
     );
     $$('[data-glasses]', this.panel).forEach((b) => b.addEventListener('click', () => look({ ...this.profile.colors, glasses: b.dataset.glasses as GlassesId })));
+    $$('[data-helmet]', this.panel).forEach((b) => b.addEventListener('click', () => look({ ...this.profile.colors, helmetModel: b.dataset.helmet as HelmetId })));
     this.panel.querySelector('[data-auto]')?.addEventListener('click', () => {
       const { frameText: _, ...rest } = this.profile.colors;
       look(rest);
@@ -2377,7 +2379,7 @@ export class App {
     const undo = () => this.resetGarage();
     this.panel.querySelector('[data-undo]')?.addEventListener('click', undo);
     this.panel.querySelector('[data-unlock]')?.addEventListener('click', () =>
-      this.offerPremium({ title: 'Ride in the look you picked', text: 'Premium opens every jersey, frame, wheelset and pair of glasses.', instead: { label: 'Keep my look', go: undo } }));
+      this.offerPremium({ title: 'Ride in the look you picked', text: 'Premium opens every jersey, helmet, frame, wheelset and pair of glasses.', instead: { label: 'Keep my look', go: undo } }));
     this.panel.querySelector('#save-garage')?.addEventListener('click', () => {
       const leaving = this.garageFrom ? leavingParts(this.profile.colors, this.garageFrom) : [];
       if (leaving.length) this.confirmLeaving(leaving);

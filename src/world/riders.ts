@@ -3,9 +3,11 @@ import { InstancedModel, markRange, prepare, type Prepared } from './batch';
 import { BB, BRANDS, brandAtlas, brandSpec, buildBike, crankModel, CRANK, decalColor, FRONT_AXLE, REAR_AXLE, type BikeBrand } from './bikes';
 import { kitLayer, kitMaterials, kitVersion, wearKits } from './kitTextures';
 import { GLASSES, wornGlasses, type GlassesId } from './glasses';
+import { HELMETS, wornHelmet, type HelmetId } from './helmets';
 import { buildBody, FOOT_Z, headTransform, HIP, LEG_Z, SHIN, THIGH } from './riderBody';
 import { buildKitJersey, buildKitShorts } from './riderCloth';
 import { buildGlasses, farLens, lensColor } from './riderGlasses';
+import { buildHelmet, farHelmet } from './riderHelmet';
 import { buildHips, hipMaterials, HipPose, THIGH_REST } from './riderHips';
 import { buildShoe } from './riderShoe';
 import type { Model } from './materials';
@@ -15,6 +17,7 @@ export interface RiderColors {
   jersey: string;
   jerseyAccent: string;
   shorts: string;
+  /** Its colour. Which helmet it is: `helmetModel`. */
   helmet: string;
   frame: string;
   wheels: string;
@@ -32,6 +35,8 @@ export interface RiderColors {
   wheelBrand?: BikeBrand;
   /** Which glasses. Unset: the first pair (`wornGlasses`). */
   glasses?: GlassesId;
+  /** Which helmet. Unset: the first one (`wornHelmet`). */
+  helmetModel?: HelmetId;
 }
 
 export const DEFAULT_COLORS: RiderColors = {
@@ -88,6 +93,8 @@ interface Look {
   wheel: number;
   /** Index in GLASSES. */
   glasses: number;
+  /** Index in HELMETS. */
+  helmet: number;
   /** Wears a drawn kit; its layer is in `tint.kit`. */
   kit: boolean;
   tint: Record<string, THREE.Color>;
@@ -103,6 +110,7 @@ function lookFor(rc: RiderColors): Look {
   return {
     kit: layer >= 0,
     glasses: GLASSES.indexOf(glasses),
+    helmet: HELMETS.indexOf(wornHelmet(rc.helmetModel)),
     brand: Math.max(0, BRANDS.indexOf(spec)),
     wheel: Math.max(0, BRANDS.indexOf(wheels)),
     tint: {
@@ -256,12 +264,28 @@ interface LodSet {
   foot: [Layer, Layer];
   /** Per pair, on the head whether the rider sits or stands. Far away one lens for all. */
   glasses: Layer[];
+  /** Per helmet, on the head like the glasses, made when somebody first wears it (`fetchHelmets`). Far away one for all. */
+  helmets: (Layer | undefined)[];
   crank: Layer;
   /** Per brand. */
   frame: Layer[];
   wheel: Layer[];
   /** Every layer above. */
   all: Layer[];
+}
+
+/** Helmets already built, at both near levels: the next world and the next pick have them at once. */
+const helmetModels = new Map<string, Prepared>();
+function helmetModel(k: number, detail: 0 | 1): Prepared {
+  const key = `${HELMETS[k].id}${detail}`;
+  let model = helmetModels.get(key);
+  if (!model) helmetModels.set(key, (model = prepare(onRider(buildHelmet(HELMETS[k].id, detail)))));
+  return model;
+}
+/** A model made in the head's own frame, moved to where the head is on the rider. */
+function onRider(model: Model): Model {
+  for (const part of model) part.geom.applyMatrix4(headTransform());
+  return model;
 }
 
 /**
@@ -320,8 +344,7 @@ export class RiderRenderer {
       const standLayer = (model: Prepared, materials = standMaterials().surfaces) => new StandLayer(instanced(skinned(model, detail), cap, materials));
       // Glasses throw no shadow of their own: it falls on the face or into the helmet's.
       const glasses = (model: Model) => {
-        for (const part of model) part.geom.applyMatrix4(headTransform());
-        const l = layer(model);
+        const l = layer(onRider(model));
         for (const m of l.model.meshes) m.mesh.castShadow = false;
         return l;
       };
@@ -344,6 +367,7 @@ export class RiderRenderer {
         shin: layer(body.shin, cap * 2),
         foot: [layer(buildShoe(detail, -1)), layer(buildShoe(detail, 1))],
         glasses: detail === 2 ? [glasses(farLens())] : GLASSES.map((g) => glasses(buildGlasses(g.id, detail))),
+        helmets: detail === 2 ? [layer(onRider(farHelmet()))] : [],
         crank: layer(crankModel(detail)),
         frame: [],
         wheel: [],
@@ -358,7 +382,7 @@ export class RiderRenderer {
           this.group.add(d.mesh);
         }
       });
-      this.lods.push({ ...set, all: [set.body, set.jersey, set.shorts, set.kitJersey, set.kitShorts, set.polka, ...Object.values(set.standing), set.thighs, set.shin, ...set.foot, ...set.glasses, set.crank, ...set.frame, ...set.wheel] });
+      this.lods.push({ ...set, all: [set.body, set.jersey, set.shorts, set.kitJersey, set.kitShorts, set.polka, ...Object.values(set.standing), set.thighs, set.shin, ...set.foot, ...set.glasses, ...(detail === 2 ? (set.helmets as Layer[]) : []), set.crank, ...set.frame, ...set.wheel] });
     }
 
     const ringGeom = new THREE.TorusGeometry(0.95, 0.07, 8, 40);
@@ -431,8 +455,26 @@ export class RiderRenderer {
   private dress(): void {
     this.kitsSeen = kitVersion();
     this.looks = this.colors.map(lookFor);
+    this.fetchHelmets();
     for (const set of this.lods) for (const l of set.all) l.invalidate();
     for (const d of this.decals) d.invalidate();
+  }
+
+  /** Layers for the helmets somebody wears now. A helmet takes up to 40 ms to build, so not all six for every ride. */
+  private fetchHelmets(): void {
+    for (const { helmet } of this.looks) {
+      for (const lod of [0, 1] as const) {
+        const set = this.lods[lod];
+        if (set.helmets[helmet]) continue;
+        const model = helmetModel(helmet, lod);
+        const l = new Layer(new InstancedModel(model, lod === 0 ? Math.min(this.capacity, NEAR_MAX) : this.capacity, { shadows: true, receive: false }));
+        // The inside throws no shadow the shell does not.
+        model.groups.forEach((g, i) => (l.model.meshes[i].mesh.castShadow = g.mat !== 'matte'));
+        this.group.add(l.model.group);
+        set.helmets[helmet] = l;
+        set.all.push(l);
+      }
+    }
   }
 
   setRiderColors(index: number, rc: RiderColors): void {
@@ -535,6 +577,7 @@ export class RiderRenderer {
       if (!cockpit) {
         const on = up ? this.tmp.multiplyMatrices(this.base, up.headMatrix(this.local)) : this.base;
         set.glasses[lod === 2 ? 0 : look.glasses].put(i, on, look);
+        set.helmets[lod === 2 ? 0 : look.helmet]!.put(i, on, look);
       }
       set.frame[look.brand].put(i, this.base, look);
       if (lod === 0) this.decals[look.brand].put(i, this.base, look);

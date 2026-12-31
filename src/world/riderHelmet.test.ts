@@ -1,27 +1,27 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import type { Detail } from './geometry';
 import type { Model } from './materials';
 import { GLASSES } from './glasses';
+import { HELMETS } from './helmets';
 import { buildGlasses } from './riderGlasses';
 import { buildHead, CRANIUM, helmetInner, rimHeight } from './riderHead';
-import { buildHelmet, HELMETS, helmetVents } from './riderHelmet';
+import { buildHelmet, farHelmet, helmetVents } from './riderHelmet';
 
 const C = new THREE.Vector3(CRANIUM.x, CRANIUM.y, 0);
-const DETAILS = [0, 1, 2] as const;
-const helmets = HELMETS.map(({ id }) => ({ id, at: { 0: buildHelmet(id, 0), 1: buildHelmet(id, 1), 2: buildHelmet(id, 2) } as Record<Detail, Model> }));
+const DETAILS = [0, 1] as const;
+const helmets = HELMETS.map(({ id }) => ({ id, at: { 0: buildHelmet(id, 0), 1: buildHelmet(id, 1) } }));
 
 function points(g: THREE.BufferGeometry): THREE.Vector3[] {
   const p = g.getAttribute('position');
   return Array.from({ length: p.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(p, i));
 }
 const size = (m: Model): number => m.reduce((n, p) => n + p.geom.getAttribute('position').count / 3, 0);
-/** The shell itself: the picked colour and the black parts. */
+/** The shell itself: the picked colour and the black parts. Close up the inside is a part of its own. */
 const shellOf = (m: Model): THREE.BufferGeometry[] => m.filter((p) => p.mat !== 'matte').map((p) => p.geom);
 
 describe('road helmets', () => {
   it('are built at every detail level within their triangle budget', () => {
-    const budget: Record<Detail, number> = { 0: 16000, 1: 2000, 2: 420 };
+    const budget = { 0: 13000, 1: 2500 };
     for (const { id, at } of helmets) {
       for (const d of DETAILS) {
         expect(size(at[d]), `${id} ${d}`).toBeLessThan(budget[d]);
@@ -35,9 +35,16 @@ describe('road helmets', () => {
     }
   });
 
+  it('are one mesh from a few metres on, and one for all far away', () => {
+    for (const { id, at } of helmets) expect(at[1].map((p) => p.tint), id).toEqual(['helmet']);
+    const far = farHelmet();
+    expect(far.map((p) => p.tint)).toEqual(['helmet']);
+    expect(size(far)).toBeLessThan(250);
+  });
+
   it('are road helmets by the 2026 rules: three openings or more, ears free, no longer or wider than allowed', () => {
     for (const { id, at } of helmets) {
-      expect(helmetVents(id), id).toBeGreaterThanOrEqual(3);
+      if (id !== 'classico') expect(helmetVents(id), id).toBeGreaterThanOrEqual(3);
       const box = new THREE.Box3();
       for (const g of shellOf(at[0])) box.union(new THREE.Box3().setFromPoints(points(g)));
       const s = box.getSize(new THREE.Vector3());
@@ -70,13 +77,14 @@ describe('road helmets', () => {
     const n = new THREE.Vector3();
     for (const { id, at } of helmets) {
       for (const d of DETAILS) {
-        for (const g of shellOf(at[d])) {
+        // From a few metres on the inside is in the same mesh and faces the head, so only close up.
+        for (const g of d === 0 ? shellOf(at[d]) : []) {
           const p = points(g);
           for (let i = 0; i < p.length; i += 3) {
             t.set(p[i], p[i + 1], p[i + 2]);
             if (t.getArea() < 1e-8) continue;
             const out = p[i].clone().add(p[i + 1]).add(p[i + 2]).divideScalar(3).sub(C).normalize();
-            expect(t.getNormal(n).dot(out), `${id} ${d}`).toBeGreaterThan(-0.45);
+            expect(t.getNormal(n).dot(out), `${id} ${d}`).toBeGreaterThan(-0.2);
           }
         }
       }

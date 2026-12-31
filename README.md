@@ -117,7 +117,7 @@ cyclebuddy/
 ├── vercel.json                Vercel: build, page routes, asset caching
 ├── scripts/real-track/        Offline builder for real roads (OSM + elevation) and their mapped landmarks (landmarks.mjs), town houses (buildings.mjs; Spain's land registry: catastro.mjs, `data/catastro/`; France's BD TOPO outlines: bdtopo.mjs, outlines.mjs, chalets.mjs, `data/ign/`), tunnels, bridges and toll booths (works.mjs); real loops: build-loop.mjs + loops.mjs (planned height profiles in design/); real routes (list A): routes.mjs configs, roadheight.mjs (national 1-10 m terrain models), sea.mjs (coastline to sea), check-loop.mjs (turn-by-turn check), sideroads.mjs (the OSM roads beside a route, look only), rockfaces.mjs (rock at set places beside a route, as high as the survey's slope), homes.mjs (every mapped building beside a route), barriers.mjs (mapped garden walls, hedges and fences), water.mjs (named rivers and streams), round-corner.mjs (opens a corner drawn too tight), objects.mjs (power lines, railways, wind turbines, vineyards, farmland, hayracks and speed limits beside every real road), route-meta.mjs (region, towns, barrier runs and scenery from the config into a built route without routing it again)
 ├── scripts/blender/           Blender scripts that build the low-poly tree, rock, landmark, desert rock, vineyard, field crop, farm-building, pylon, railway, wind turbine and ski lift models (GLB)
-├── scripts/kits/bake.mjs      Bakes the drawn team kits, or with `own` the player's jerseys, `leaders` the leaders' jerseys, `champions` the champions', to the images the riders wear, or `glasses` the glasses' pictures for Bike and kit (opens a page, needs a Mac's fonts)
+├── scripts/kits/bake.mjs      Bakes the drawn team kits, or with `own` the player's jerseys, `leaders` the leaders' jerseys, `champions` the champions', to the images the riders wear, or `glasses` and `helmets` their pictures for Bike and kit (opens a page, needs a Mac's fonts)
 ├── scripts/career/            2027 rosters: build-roster.mjs (names + facts in `data/career/` to ratings and the roster page), roster-page.mjs. The game reads the result, `data/career/riders-2027.json`
 ├── scripts/smoke.mjs          After a build: checks the production server serves the game
 ├── scripts/track-index.mjs    `npm run track-index`: regenerates the real-road length/climbing index
@@ -148,7 +148,6 @@ cyclebuddy/
 ├── docs/CAREER_UI_PLAN.md     Career screens: the original audit and redesign plan
 ├── docs/career/ROSTERS_2027.html  Every rider of the 22 teams for 2027 with ratings, to read in a browser (built by scripts/career/build-roster.mjs)
 ├── docs/previews/locked/     The approved preview of what a rider without Premium sees; built into the game (docs/launch/PRICING.md)
-├── docs/previews/helmets/    Preview of five new road helmets on the rider, waiting for a yes (`npx vite`, then `/docs/previews/helmets/index.html`)
 ├── docs/previews/career-world-tour.html  The approved preview of Career with World Tour teams only; the game is built from it (docs/CAREER_UI.md)
 ├── docs/PERFORMANCE.md        Budgets, how to measure, rules for hot paths, log of every perf change
 ├── docs/launch/              Going paid: pricing, Stripe payments, legal pages, admin backend, player data, marketing, hosting (start at its README.md)
@@ -235,7 +234,7 @@ cyclebuddy/
 | `riderHead.ts` | The rider's head: face, ears, hair, vented helmet with straps and cradle (fit checked by `riderHead.test.ts`) |
 | `glasses.ts`, `riderGlasses.ts` | The five pairs of glasses: names (no 3D, the website reads them too) and models |
 | `riderShoe.ts` | The road shoe with its pedal, a left and a right one |
-| `riderHelmet.ts` | Five new road helmets, **preview only**, not in the game yet |
+| `helmets.ts`, `riderHelmet.ts` | The six helmets: names (no 3D, the website reads them too) and models; the first one's shape is in `riderHead.ts` |
 | `riderPick.ts` | Which rider is under the mouse, found on screen without raycasting |
 | `crowdSpace.ts` | Keeps the race crowd out of what is built beside the road: walls, rock, houses, hedges (`clearOfScenery`) |
 | `spectators.ts`, `fences.ts` | Spectator figures; hairpin fences (metal or stone by region); road rails (steel, timber-clad, stone) |

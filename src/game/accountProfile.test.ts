@@ -64,6 +64,13 @@ describe('account profile', () => {
     expect(mergeAccountProfile(profile({ colors: { glasses: 'cornice' }, updatedAt: '2026-02-01T00:00:00.000Z' }), account(), true).upload).toBe(false);
   });
 
+  it('carries the helmet too, and does not count the first one as a change', () => {
+    const local = profile({ colors: { helmetModel: 'scafo' }, updatedAt: '2026-02-01T00:00:00.000Z' });
+    expect(mergeAccountProfile(local, account(), true)).toMatchObject({ upload: true, profile: { colors: { helmetModel: 'scafo' } } });
+    expect(mergeAccountProfile(profile(), account({ colors: { helmetModel: 'scafo' } }), false).profile.colors.helmetModel).toBe('scafo');
+    expect(mergeAccountProfile(profile({ colors: { helmetModel: 'classico' }, updatedAt: '2026-02-01T00:00:00.000Z' }), account(), true).upload).toBe(false);
+  });
+
   it('does not upload a brand new computer over an empty account', () => {
     const merged = mergeAccountProfile(profile(), null, false);
     expect(merged.upload).toBe(false);

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { BRANDS } from '../world/bikes';
 import { GLASSES } from '../world/glasses';
+import { HELMETS } from '../world/helmets';
 import { DEFAULT_COLORS } from '../world/riders';
 import { GARAGE_PART_IDS, GARAGE_PARTS } from './garageParts';
-import { garageHtml, glassesPicture, isPlural, PALETTE, PART_PAINTS, paintOf, sameLook } from './garageView';
+import { garageHtml, glassesPicture, helmetPicture, isPlural, PALETTE, PART_PAINTS, paintOf, sameLook } from './garageView';
 import { DEFAULT_KIT, PLAYER_KITS, wearPlayerKit } from './playerKits';
 
 const look = wearPlayerKit(DEFAULT_COLORS, DEFAULT_KIT.id);
@@ -75,6 +76,19 @@ describe('Bike and kit', () => {
     expect(sameLook(colors, look)).toBe(false);
     expect(sameLook({ ...look, glasses: 'cornice' }, look)).toBe(true);
     expect([isPlural(['Lama glasses']), isPlural(['Koi jersey']), isPlural(['a', 'b'])]).toEqual([true, false, true]);
+  });
+
+  it('has a picture of every helmet, the first one on until one is chosen, and its colours under them', () => {
+    for (const h of HELMETS) expect(helmetPicture(h.id)).toContain(h.id);
+    const first = garageHtml(look, 'helmet');
+    expect(first).toContain('data-helmet="classico" aria-pressed="true"');
+    expect(first).toContain('<h3>Helmet colour</h3>');
+    const colors = { ...look, helmetModel: 'cresta' } as const;
+    expect(garageHtml(colors, 'helmet')).toContain('data-helmet="cresta" aria-pressed="true"');
+    expect(garageHtml(colors, 'helmet').match(/Wearing/g)).toHaveLength(1);
+    expect(garageHtml(colors, 'jersey')).toContain('<small>Cresta, colour</small>');
+    expect(sameLook(colors, look)).toBe(false);
+    expect(sameLook({ ...look, helmetModel: 'classico' }, look)).toBe(true);
   });
 
   it('says when the look is not saved yet', () => {

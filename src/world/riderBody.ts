@@ -75,7 +75,7 @@ function bodyAt(detail: Detail): BodyModels {
       accent.push(new THREE.BoxGeometry(0.012, 0.055, 0.055).translate(-0.3, 1.07, z));
     }
   }
-  // Head and helmet (riderHead.ts), tilted with the head. Glasses and shoes are their own models (riderGlasses.ts, riderShoe.ts).
+  // The head (riderHead.ts), tilted. Helmet, glasses and shoes are their own models (riderHelmet.ts, riderGlasses.ts, riderShoe.ts).
   const head = buildHead(detail);
   const headMatrix = headTransform();
   for (const g of Object.values(head)) g.applyMatrix4(headMatrix);
@@ -86,8 +86,7 @@ function bodyAt(detail: Detail): BodyModels {
   ];
   const body: Model = [
     { geom: merge([...skin.map((g) => paint(g, WHITE, { crease: 1.2 })), head.skin, head.ears]), mat: 'matte', tint: 'skin' },
-    { geom: merge([head.hair, head.straps, head.liner]), mat: 'matte' },
-    { geom: head.shell, mat: 'satin', tint: 'helmet' },
+    { geom: merge([head.hair, head.straps]), mat: 'matte' },
   ];
 
   // Shins are built at true length along +y and posed joint to joint. Pelvis and thighs are in riderHips.

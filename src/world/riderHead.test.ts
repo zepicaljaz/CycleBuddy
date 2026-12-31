@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Detail } from './geometry';
-import { buildHead, CRANIUM, helmetInner, insideHead, rimHeight, type HeadModels } from './riderHead';
+import { buildHead, classicHelmet, CRANIUM, helmetInner, insideHead, rimHeight, type HeadModels } from './riderHead';
 
 const C = new THREE.Vector3(CRANIUM.x, CRANIUM.y, 0);
-const heads: Record<Detail, HeadModels> = { 0: buildHead(0), 1: buildHead(1), 2: buildHead(2) };
+const at = (detail: Detail) => ({ ...buildHead(detail), ...classicHelmet(detail) });
+/** The head with the first helmet on. */
+const heads: Record<Detail, HeadModels & ReturnType<typeof classicHelmet>> = { 0: at(0), 1: at(1), 2: at(2) };
 
 function points(g: THREE.BufferGeometry): THREE.Vector3[] {
   const p = g.getAttribute('position');
@@ -107,7 +109,8 @@ describe('rider head', () => {
     for (const p of straps) {
       const at = p.toArray().map((v) => v.toFixed(3)).join(', ');
       expect(insideHead(p.x, p.y, p.z), `inside the skin at ${at}`).toBe(false);
-      expect(distance(skin, p), `off the skin at ${at}`).toBeLessThan(0.01);
+      // The dial of the cradle at the back stands out a little further than the straps.
+      expect(distance(skin, p), `off the skin at ${at}`).toBeLessThan(p.x < -0.075 ? 0.0115 : 0.01);
       if (coveredByHelmet(p)) expect(insideShell(p, 0), `through the shell at ${at}`).toBe(true);
     }
     // Both sides reach the buckle under the chin.
