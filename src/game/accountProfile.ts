@@ -1,6 +1,7 @@
 import type { Profile, RideCamera, RideMap } from '../storage/types';
 import type { TimeOfDay } from '../world/atmosphere';
 import type { GraphicsQuality } from '../world/graphics';
+import { wornGlasses } from '../world/glasses';
 import { DEFAULT_COLORS, type RiderColors } from '../world/riders';
 import { isFirstJersey, settleLook } from './playerKits';
 
@@ -46,6 +47,7 @@ function kitKey(profile: Profile): string {
       bike: colors.bike,
       wheelBrand: colors.wheelBrand ?? colors.bike,
       kit: colors.kit ?? null,
+      glasses: wornGlasses(colors.glasses).id,
     },
     graphics: profile.graphics,
     timeOfDay: profile.timeOfDay,

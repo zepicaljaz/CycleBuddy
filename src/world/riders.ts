@@ -2,9 +2,13 @@ import * as THREE from 'three';
 import { InstancedModel, markRange, prepare, type Prepared } from './batch';
 import { BB, BRANDS, brandAtlas, brandSpec, buildBike, crankModel, CRANK, decalColor, FRONT_AXLE, REAR_AXLE, type BikeBrand } from './bikes';
 import { kitLayer, kitMaterials, kitVersion, wearKits } from './kitTextures';
-import { buildBody, FOOT_Z, HIP, LEG_Z, SHIN, THIGH } from './riderBody';
+import { GLASSES, wornGlasses, type GlassesId } from './glasses';
+import { buildBody, FOOT_Z, headTransform, HIP, LEG_Z, SHIN, THIGH } from './riderBody';
 import { buildKitJersey, buildKitShorts } from './riderCloth';
+import { buildGlasses, farLens, lensColor } from './riderGlasses';
 import { buildHips, hipMaterials, HipPose, THIGH_REST } from './riderHips';
+import { buildShoe } from './riderShoe';
+import type { Model } from './materials';
 import { ankleAt, BoneRows, commitBones, MAX_STANDING, skinned, standLean, standMaterials, StandPose, standToes, writeBones } from './riderStand';
 
 export interface RiderColors {
@@ -26,6 +30,8 @@ export interface RiderColors {
   bike: BikeBrand;
   /** Wheel brand. Cosmetic only, chosen apart from the frame. Defaults to the frame. */
   wheelBrand?: BikeBrand;
+  /** Which glasses. Unset: the first pair (`wornGlasses`). */
+  glasses?: GlassesId;
 }
 
 export const DEFAULT_COLORS: RiderColors = {
@@ -80,6 +86,8 @@ const MID = 70;
 interface Look {
   brand: number;
   wheel: number;
+  /** Index in GLASSES. */
+  glasses: number;
   /** Wears a drawn kit; its layer is in `tint.kit`. */
   kit: boolean;
   tint: Record<string, THREE.Color>;
@@ -91,8 +99,10 @@ function lookFor(rc: RiderColors): Look {
   const wheels = brandSpec(rc.wheelBrand ?? rc.bike);
   const c = (hex: string) => new THREE.Color(hex);
   const layer = kitLayer(rc.kit);
+  const glasses = wornGlasses(rc.glasses);
   return {
     kit: layer >= 0,
+    glasses: GLASSES.indexOf(glasses),
     brand: Math.max(0, BRANDS.indexOf(spec)),
     wheel: Math.max(0, BRANDS.indexOf(wheels)),
     tint: {
@@ -107,6 +117,7 @@ function lookFor(rc: RiderColors): Look {
       wheels: c(rc.wheels),
       bottle: c(rc.jersey),
       crank: c(spec.crank),
+      lens: new THREE.Color(lensColor(glasses.id)),
       kit: new THREE.Color(Math.max(0, layer), 0, 0),
     },
     decal: c(rc.frameText ?? decalColor(rc.frame, rc.jerseyAccent)),
@@ -241,7 +252,10 @@ interface LodSet {
   /** Bare thighs to the knee. */
   thighs: HipLayer;
   shin: Layer;
-  foot: Layer;
+  /** Left and right shoe with its pedal. */
+  foot: [Layer, Layer];
+  /** Per pair, on the head whether the rider sits or stands. Far away one lens for all. */
+  glasses: Layer[];
   crank: Layer;
   /** Per brand. */
   frame: Layer[];
@@ -304,6 +318,13 @@ export class RiderRenderer {
       const layer = (model: Parameters<typeof prepare>[0] | Prepared, n = cap, materials?: Surfaces) => new Layer(instanced(model, n, materials));
       const hipLayer = (model: Parameters<typeof prepare>[0], materials = hipMaterials().surfaces) => new HipLayer(instanced(model, cap, materials));
       const standLayer = (model: Prepared, materials = standMaterials().surfaces) => new StandLayer(instanced(skinned(model, detail), cap, materials));
+      // Glasses throw no shadow of their own: it falls on the face or into the helmet's.
+      const glasses = (model: Model) => {
+        for (const part of model) part.geom.applyMatrix4(headTransform());
+        const l = layer(model);
+        for (const m of l.model.meshes) m.mesh.castShadow = false;
+        return l;
+      };
       const hips = buildHips(detail);
       const upper = { body: prepare(body.body), jersey: prepare(body.jersey), kitJersey: prepare(buildKitJersey(detail)), polka: prepare(body.polka) };
       const set: Omit<LodSet, 'all'> = {
@@ -321,7 +342,8 @@ export class RiderRenderer {
         },
         thighs: hipLayer(hips.thighs),
         shin: layer(body.shin, cap * 2),
-        foot: layer(body.foot, cap * 2),
+        foot: [layer(buildShoe(detail, -1)), layer(buildShoe(detail, 1))],
+        glasses: detail === 2 ? [glasses(farLens())] : GLASSES.map((g) => glasses(buildGlasses(g.id, detail))),
         crank: layer(crankModel(detail)),
         frame: [],
         wheel: [],
@@ -336,7 +358,7 @@ export class RiderRenderer {
           this.group.add(d.mesh);
         }
       });
-      this.lods.push({ ...set, all: [set.body, set.jersey, set.shorts, set.kitJersey, set.kitShorts, set.polka, ...Object.values(set.standing), set.thighs, set.shin, set.foot, set.crank, ...set.frame, ...set.wheel] });
+      this.lods.push({ ...set, all: [set.body, set.jersey, set.shorts, set.kitJersey, set.kitShorts, set.polka, ...Object.values(set.standing), set.thighs, set.shin, ...set.foot, ...set.glasses, set.crank, ...set.frame, ...set.wheel] });
     }
 
     const ringGeom = new THREE.TorusGeometry(0.95, 0.07, 8, 40);
@@ -510,6 +532,10 @@ export class RiderRenderer {
         (look.kit ? set.kitJersey : set.jersey).put(i, this.base, look);
         if (this.colors[i].polka && !look.kit) set.polka.put(i, this.base, look);
       }
+      if (!cockpit) {
+        const on = up ? this.tmp.multiplyMatrices(this.base, up.headMatrix(this.local)) : this.base;
+        set.glasses[lod === 2 ? 0 : look.glasses].put(i, on, look);
+      }
       set.frame[look.brand].put(i, this.base, look);
       if (lod === 0) this.decals[look.brand].put(i, this.base, look);
 
@@ -543,7 +569,7 @@ export class RiderRenderer {
         this.thighTurn[k].setFromUnitVectors(THIGH_REST[k], this.thighDir);
         set.shin.put(i, this.tmp.multiplyMatrices(this.base, segmentMatrix(this.knee, this.ankle, this.local)), look);
         this.local.makeRotationZ(-phi).setPosition(this.pedal);
-        set.foot.put(i, this.tmp.multiplyMatrices(this.base, this.local), look);
+        set.foot[k].put(i, this.tmp.multiplyMatrices(this.base, this.local), look);
       }
       const hips = up ? this.hipBase.makeRotationFromQuaternion(up.turn[0]).setPosition(up.move[0]).premultiply(this.base) : this.base;
       set.thighs.putHips(i, hips, look, this.thighTurn[0], this.thighTurn[1]);

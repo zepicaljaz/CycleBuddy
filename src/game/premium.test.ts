@@ -3,14 +3,15 @@ import { analyticsHtml } from '../analytics/view';
 import { ensureCareerRoads, FIRST_YEAR, RACES } from '../career/calendar';
 import { careerHtml } from '../career/panel';
 import { Career } from '../career/season';
-import { FREE_BIKES, FREE_KITS, FREE_RACES } from '../site/offer';
+import { FREE_BIKES, FREE_GLASSES, FREE_KITS, FREE_RACES } from '../site/offer';
 import { DEFAULT_COLORS } from '../world/riders';
 import { offerHtml } from '../ui/premium';
+import { FIRST_GLASSES, GLASSES } from '../world/glasses';
 import { garageHtml, keptParts, leavingParts, lockedParts } from './garageView';
 import { rowsHtml, type PickRow } from './roadPicker';
 import * as premium from './premium';
 
-const { analyticsOpen, brandOpen, isLocalHost, kitOpen, LOCKS_LIVE, monthOpen, planOpen, premiumFor, raceOpen, roadOpen, setPlayAs } = premium;
+const { analyticsOpen, brandOpen, glassesOpen, isLocalHost, kitOpen, LOCKS_LIVE, monthOpen, planOpen, premiumFor, raceOpen, roadOpen, setPlayAs } = premium;
 
 const store = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -87,6 +88,19 @@ describe('bike and kit', () => {
     expect(trying).toContain('Premium lets you ride with');
     expect(trying).toContain('data-undo');
     expect(trying).not.toContain('save-garage');
+  });
+  it('has one free pair of glasses; the others can be tried on, and one from before stays', () => {
+    asFree();
+    expect(GLASSES.filter((g) => glassesOpen(g.id)).map((g) => g.id)).toEqual(['cornice']);
+    // What everybody wears who never chose has to be free.
+    expect(FREE_GLASSES).toContain(FIRST_GLASSES);
+    const arco = { ...free, glasses: 'arco' } as const;
+    expect(garageHtml(free, 'glasses').match(/bk-row locked/g)).toHaveLength(4);
+    expect(lockedParts(arco, free)).toEqual(['Arco glasses']);
+    expect(garageHtml(arco, 'glasses', free)).toContain('Arco glasses. Premium lets you ride with them.');
+    expect(lockedParts({ ...free, glasses: 'cornice' }, free)).toEqual([]);
+    expect(keptParts(arco, arco)).toEqual(['Arco glasses']);
+    expect(leavingParts(free, arco)).toEqual(['Arco glasses']);
   });
   it('keeps a Premium part the rider already has, until it is changed', () => {
     asFree();

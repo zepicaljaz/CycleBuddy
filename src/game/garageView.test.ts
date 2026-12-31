@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { BRANDS } from '../world/bikes';
+import { GLASSES } from '../world/glasses';
 import { DEFAULT_COLORS } from '../world/riders';
 import { GARAGE_PART_IDS, GARAGE_PARTS } from './garageParts';
-import { garageHtml, PALETTE, PART_PAINTS, paintOf, sameLook } from './garageView';
+import { garageHtml, glassesPicture, isPlural, PALETTE, PART_PAINTS, paintOf, sameLook } from './garageView';
 import { DEFAULT_KIT, PLAYER_KITS, wearPlayerKit } from './playerKits';
 
 const look = wearPlayerKit(DEFAULT_COLORS, DEFAULT_KIT.id);
 
 describe('Bike and kit', () => {
   it('lists every part on every page, and marks the open one', () => {
-    expect(GARAGE_PART_IDS).toEqual(['jersey', 'helmet', 'shoes', 'skin', 'frame', 'wheels']);
+    expect(GARAGE_PART_IDS).toEqual(['jersey', 'helmet', 'glasses', 'shoes', 'skin', 'frame', 'wheels']);
     for (const part of GARAGE_PART_IDS) {
       const html = garageHtml(look, part);
       for (const id of GARAGE_PART_IDS) expect(html).toContain(`data-open="${id}" aria-current="${id === part}"`);
@@ -23,6 +24,7 @@ describe('Bike and kit', () => {
     const count = (part: (typeof GARAGE_PART_IDS)[number], hook: RegExp) => (garageHtml(look, part).match(hook) ?? []).length;
     for (const part of GARAGE_PART_IDS) {
       expect(count(part, /data-jersey=/g)).toBe(part === 'jersey' ? PLAYER_KITS.length : 0);
+      expect(count(part, /data-glasses=/g)).toBe(part === 'glasses' ? GLASSES.length : 0);
       expect(count(part, /data-part=/g)).toBe(part === 'frame' || part === 'wheels' ? BRANDS.length : 0);
       expect(count(part, /type="color"/g)).toBe(PART_PAINTS[part].length);
     }
@@ -61,6 +63,18 @@ describe('Bike and kit', () => {
     expect(garageHtml(colors, 'frame').match(/On your bike/g)).toHaveLength(1);
     expect(garageHtml(colors, 'jersey')).toContain('Zentra, colours');
     expect(garageHtml(colors, 'jersey')).toContain('38 mm, colour');
+  });
+
+  it('has a picture of every pair of glasses, and the first pair on until one is chosen', () => {
+    for (const g of GLASSES) expect(glassesPicture(g.id)).toContain(g.id);
+    expect(garageHtml(look, 'glasses')).toContain('data-glasses="cornice" aria-pressed="true"');
+    const colors = { ...look, glasses: 'lama' } as const;
+    expect(garageHtml(colors, 'glasses')).toContain('data-glasses="lama" aria-pressed="true"');
+    expect(garageHtml(colors, 'glasses').match(/Wearing/g)).toHaveLength(1);
+    expect(garageHtml(colors, 'jersey')).toContain('<small>Lama</small>');
+    expect(sameLook(colors, look)).toBe(false);
+    expect(sameLook({ ...look, glasses: 'cornice' }, look)).toBe(true);
+    expect([isPlural(['Lama glasses']), isPlural(['Koi jersey']), isPlural(['a', 'b'])]).toEqual([true, false, true]);
   });
 
   it('says when the look is not saved yet', () => {

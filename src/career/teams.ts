@@ -1,4 +1,5 @@
 import type { BikeBrand } from '../world/bikes';
+import { GLASSES } from '../world/glasses';
 import type { RiderColors } from '../world/riders';
 import type { Focus } from './types';
 
@@ -95,6 +96,8 @@ export function teamKit(team: TeamDef, skin = '#e0b48f'): RiderColors {
     shoes: '#f4f4f4',
     skin,
     bike: team.kit.bike,
+    // A whole team rides in one pair, as teams with an eyewear sponsor do.
+    glasses: GLASSES[Math.max(0, TEAMS.indexOf(team)) % GLASSES.length].id,
   };
 }
 

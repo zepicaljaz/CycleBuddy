@@ -5,7 +5,7 @@
 // server has to check Premium too (docs/launch/PRICING.md): these checks run in the browser, and a
 // browser can be told anything.
 import {
-  FREE_ANALYTICS, FREE_BIKES, FREE_CAREER_MONTHS, FREE_CLIMBS, FREE_KITS, FREE_LOOPS, FREE_PLANS, FREE_RACES, FREE_ROUTES,
+  FREE_ANALYTICS, FREE_BIKES, FREE_CAREER_MONTHS, FREE_CLIMBS, FREE_GLASSES, FREE_KITS, FREE_LOOPS, FREE_PLANS, FREE_RACES, FREE_ROUTES,
 } from '../site/offer';
 import { FTP_TEST_PLAN } from '../training/plans';
 
@@ -67,6 +67,7 @@ export const raceOpen = (climbId: string): boolean => free(FREE_RACES, climbId);
 export const planOpen = (id: string): boolean => id === FTP_TEST_PLAN.id || free(FREE_PLANS, id);
 export const analyticsOpen = (page: string): boolean => free(FREE_ANALYTICS, page);
 export const kitOpen = (id: string | undefined): boolean => free(FREE_KITS, id);
+export const glassesOpen = (id: string | undefined): boolean => free(FREE_GLASSES, id);
 export const brandOpen = (id: string | undefined): boolean => free(FREE_BIKES, id);
 /** A Career month: January to March of the first season (`firstYear`) are free. */
 export const monthOpen = (month: number, year: number, firstYear: number): boolean => hasPremium() || (year === firstYear && month <= FREE_CAREER_MONTHS);

@@ -11,7 +11,10 @@ import { buildCar, buildCarWheel, CAR_SPECS, ESTATE_SPEC, wheelMatrices } from '
 import { RiderRenderer, DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/riders';
 import { LEAD_COLORS, wearLead, type LeadId } from '../career/jerseys';
 import { DRAWN_KITS, TEAMS, teamKit } from '../career/teams';
-import { PLAYER_KITS, wearPlayerKit } from '../game/playerKits';
+import { DEFAULT_KIT, PLAYER_KITS, wearPlayerKit } from '../game/playerKits';
+import { GLASSES } from '../world/glasses';
+import { buildGlasses } from '../world/riderGlasses';
+import { GLASSES_SHOT, meshes, modelPicture } from './modelPicture';
 import { uploadKits } from '../world/kitTextures';
 import { material } from '../world/materials';
 import { boat, BOAT_KINDS, pier } from '../world/boats';
@@ -122,6 +125,36 @@ scenes.kits = () => {
     riders.update(poses, far ?? camera.position);
   };
 };
+
+/**
+ * A rider in each pair of glasses, all in the shoes of the game. `&lod=1|2` far models. `&bake` sends the
+ * pictures for the Bike and kit page to `node scripts/kits/bake.mjs glasses`, which prints the address.
+ */
+scenes.glasses = () => {
+  const riders = new RiderRenderer(GLASSES.length);
+  riders.setColors(GLASSES.map((g) => ({ ...wearPlayerKit(DEFAULT_COLORS, DEFAULT_KIT.id), glasses: g.id })));
+  scene.add(riders.group);
+  const poses: RiderPose[] = GLASSES.map((_, i) => ({ x: 0, y: 0, z: (i - 2) * 0.62, tx: 1, tz: 0, grade: 0, crank: 0.4 + i, wheel: 0, effort: 0, visible: true }));
+  const lod = params.get('lod');
+  const far = lod === '1' ? new THREE.Vector3(50, 0, 0) : lod === '2' ? new THREE.Vector3(1e5, 0, 0) : undefined;
+  camera.position.set(3.4, 1.6, 0.9);
+  controls.target.set(0.2, 1.25, 0);
+  if (params.has('bake')) void bakeGlasses();
+  return () => {
+    uploadKits(graphics.renderer);
+    riders.update(poses, far ?? camera.position);
+  };
+};
+
+async function bakeGlasses(): Promise<void> {
+  for (const g of GLASSES) {
+    const picture = modelPicture(graphics.renderer, scene, meshes(buildGlasses(g.id, 0)), GLASSES_SHOT);
+    const body = await new Promise<Blob | null>((done) => picture.toBlob(done, 'image/webp', 0.92));
+    await fetch(`/kits-bake?name=${g.id}`, { method: 'POST', body });
+  }
+  await fetch('/kits-bake?name=done', { method: 'POST' });
+  document.title = 'Baked';
+}
 
 scenes.cars = () => {
   const detail = Number(params.get('lod') ?? 0) as 0 | 1 | 2;

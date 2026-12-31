@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PLAYER_KITS } from '../src/game/playerKits';
 import { BRAND_IDS } from '../src/world/bikes';
+import { GLASSES } from '../src/world/glasses';
 import { DEFAULT_COLORS } from '../src/world/riders';
 import { cleanProfile, mergeProfiles } from './profile.js';
 
@@ -30,6 +31,12 @@ describe('account profile record', () => {
 
   it('lets every rider have every bike', () => {
     for (const bike of BRAND_IDS) expect(cleanProfile(body({ colors: { ...DEFAULT_COLORS, bike, wheelBrand: bike } })).colors).toMatchObject({ bike, wheelBrand: bike });
+  });
+
+  it('keeps every pair of glasses the game has, and drops an unknown one', () => {
+    const wearing = (glasses) => cleanProfile(body({ colors: { ...body().colors, glasses } })).colors;
+    for (const { id } of GLASSES) expect(wearing(id).glasses).toBe(id);
+    for (const glasses of ['goggles', '', null, undefined, ['vento']]) expect(wearing(glasses)).not.toHaveProperty('glasses');
   });
 
   it('keeps every drawn jersey the game has, and drops an unknown one', () => {

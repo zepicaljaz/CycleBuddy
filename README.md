@@ -117,7 +117,7 @@ cyclebuddy/
 ├── vercel.json                Vercel: build, page routes, asset caching
 ├── scripts/real-track/        Offline builder for real roads (OSM + elevation) and their mapped landmarks (landmarks.mjs), town houses (buildings.mjs; Spain's land registry: catastro.mjs, `data/catastro/`; France's BD TOPO outlines: bdtopo.mjs, outlines.mjs, chalets.mjs, `data/ign/`), tunnels, bridges and toll booths (works.mjs); real loops: build-loop.mjs + loops.mjs (planned height profiles in design/); real routes (list A): routes.mjs configs, roadheight.mjs (national 1-10 m terrain models), sea.mjs (coastline to sea), check-loop.mjs (turn-by-turn check), sideroads.mjs (the OSM roads beside a route, look only), rockfaces.mjs (rock at set places beside a route, as high as the survey's slope), homes.mjs (every mapped building beside a route), barriers.mjs (mapped garden walls, hedges and fences), water.mjs (named rivers and streams), round-corner.mjs (opens a corner drawn too tight), objects.mjs (power lines, railways, wind turbines, vineyards, farmland, hayracks and speed limits beside every real road), route-meta.mjs (region, towns, barrier runs and scenery from the config into a built route without routing it again)
 ├── scripts/blender/           Blender scripts that build the low-poly tree, rock, landmark, desert rock, vineyard, field crop, farm-building, pylon, railway, wind turbine and ski lift models (GLB)
-├── scripts/kits/bake.mjs      Bakes the drawn team kits, or with `own` the player's jerseys, `leaders` the leaders' jerseys, `champions` the champions', to the images the riders wear (opens a page, needs a Mac's fonts)
+├── scripts/kits/bake.mjs      Bakes the drawn team kits, or with `own` the player's jerseys, `leaders` the leaders' jerseys, `champions` the champions', to the images the riders wear, or `glasses` the glasses' pictures for Bike and kit (opens a page, needs a Mac's fonts)
 ├── scripts/career/            2027 rosters: build-roster.mjs (names + facts in `data/career/` to ratings and the roster page), roster-page.mjs. The game reads the result, `data/career/riders-2027.json`
 ├── scripts/smoke.mjs          After a build: checks the production server serves the game
 ├── scripts/track-index.mjs    `npm run track-index`: regenerates the real-road length/climbing index
@@ -148,7 +148,6 @@ cyclebuddy/
 ├── docs/CAREER_UI_PLAN.md     Career screens: the original audit and redesign plan
 ├── docs/career/ROSTERS_2027.html  Every rider of the 22 teams for 2027 with ratings, to read in a browser (built by scripts/career/build-roster.mjs)
 ├── docs/previews/locked/     The approved preview of what a rider without Premium sees; built into the game (docs/launch/PRICING.md)
-├── docs/previews/shoes-and-glasses/  Preview of the new shoes and five glasses, not in the game yet (`npx vite`, then /docs/previews/shoes-and-glasses/index.html)
 ├── docs/previews/career-world-tour.html  The approved preview of Career with World Tour teams only; the game is built from it (docs/CAREER_UI.md)
 ├── docs/PERFORMANCE.md        Budgets, how to measure, rules for hot paths, log of every perf change
 ├── docs/launch/              Going paid: pricing, Stripe payments, legal pages, admin backend, player data, marketing, hosting (start at its README.md)
@@ -184,7 +183,7 @@ cyclebuddy/
 | `game/raceHistory.ts` | Hill climb → My races: the list of your races and one race in full (power every 2 minutes over the road, your figures, the AI field and finishing order) |
 | `game/quickRace.ts`, `game/proRaceView.ts` | Pro race: builds a stage launch, and its setup page |
 | `game/recorder.ts` | One sample per second of riding, ride statistics |
-| `game/garageView.ts`, `game/garageParts.ts`, `ui/garage.css` | The Bike and kit page: the list of parts (jersey, helmet, shoes, skin tone, frame, wheels), the choices and colours of the open one, and where the camera stands for each |
+| `game/garageView.ts`, `game/garageParts.ts`, `ui/garage.css` | The Bike and kit page: the list of parts (jersey, helmet, glasses, shoes, skin tone, frame, wheels), the choices and colours of the open one, and where the camera stands for each |
 | `game/accountProfile.ts`, `climbRecord.ts`, `estimates.ts` | The rider record on the account, climb segments, lap-time estimates |
 | `game/playerKits.ts`, `playerKitArt.ts`, `playerKitArtMore.ts`, `playerKitArtCraft.ts`, `playerKitArtClub.ts`, `playerKitArtStarter.ts`, `playerKitTools.ts` | The nineteen drawn jerseys, worn by the player in every mode but Career and by the riders of a Free ride: the list and the choice in Bike and kit, the drawings, and the drawing tools |
 | `game/descentEfforts.ts` | Finds climb times that were ridden downhill (old reversed Career stages) and deletes them, here and on the account |
@@ -232,7 +231,9 @@ cyclebuddy/
 | `climbs.ts` | Climb furniture: km bornes, hairpin numbers, stone walls, graffiti, on climbs and their reverse sides |
 | `riders.ts`, `riderBody.ts`, `riderHips.ts`, `riderArms.ts`, `riderTorso.ts`, `riderStand.ts`, `bikes.ts` | Instanced riders with three levels of detail; riding out of the saddle (`riderStand.ts`); body and bike; the skinned shorts and thighs (one piece, bent at the hips in the vertex shader); sleeves grown out of the jersey and each bare arm one piece to the fingertips; the torso the jersey is lofted from, as a distance field to blend into |
 | `kitAtlas.ts`, `riderCloth.ts`, `kitTextures.ts` | The drawn World Tour kits, the leaders' jerseys and the player's own on the riders: the cloth's panels, the jersey and shorts that wear them, and the images on the GPU |
-| `riderHead.ts` | The rider's head: face, ears, hair, vented helmet with straps and cradle, wraparound glasses (fit checked by `riderHead.test.ts`) |
+| `riderHead.ts` | The rider's head: face, ears, hair, vented helmet with straps and cradle (fit checked by `riderHead.test.ts`) |
+| `glasses.ts`, `riderGlasses.ts` | The five pairs of glasses: names (no 3D, the website reads them too) and models |
+| `riderShoe.ts` | The road shoe with its pedal, a left and a right one |
 | `riderPick.ts` | Which rider is under the mouse, found on screen without raycasting |
 | `crowdSpace.ts` | Keeps the race crowd out of what is built beside the road: walls, rock, houses, hedges (`clearOfScenery`) |
 | `spectators.ts`, `fences.ts` | Spectator figures; hairpin fences (metal or stone by region); road rails (steel, timber-clad, stone) |

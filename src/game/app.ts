@@ -24,10 +24,11 @@ import { ATMOSPHERES, type TimeOfDay } from '../world/atmosphere';
 import type { BikeBrand } from '../world/bikes';
 import { fetchAccountProfile, mergeAccountProfile, pushAccountProfile, riderRecordKey } from './accountProfile';
 import { FIRST_PART, GARAGE_PARTS, type GaragePart } from './garageParts';
-import { garageHtml, keptParts, leavingParts, listOf, lockedParts, PALETTE, sameLook, type BikePart, type PaintKey } from './garageView';
+import { garageHtml, isPlural, keptParts, leavingParts, listOf, lockedParts, PALETTE, sameLook, type BikePart, type PaintKey } from './garageView';
 import { Graphics, QUALITY, type GraphicsQuality } from '../world/graphics';
 import { KIT_IDS, loadKits, OWN_KIT_IDS } from '../world/kitTextures';
 import { DEFAULT_KIT, playerKitPicture, settleLook, wearPlayerKit } from './playerKits';
+import type { GlassesId } from '../world/glasses';
 import { DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/riders';
 import type { RoadWriting } from '../world/climbs';
 import { CAMERA_LABEL, RIDE_CAMERAS, World, type CameraMode } from '../world/world';
@@ -2291,7 +2292,7 @@ export class App {
 
   /** A Premium part that goes cannot be picked again without Premium, so say so first. */
   private confirmLeaving(parts: string[]): void {
-    const many = parts.length > 1;
+    const many = isPlural(parts);
     this.overlay.innerHTML = `<div class="modal glass premium" role="alertdialog" aria-modal="true" aria-labelledby="leave-title"><h2 id="leave-title">Leave your ${esc(listOf(parts))}?</h2><p>${many ? 'They are' : 'It is'} from Premium. Once you change ${many ? 'them' : 'it'}, you can only pick ${many ? 'them' : 'it'} again with Premium.</p><div class="lock-acts"><button class="btn primary" type="button" data-keep>Keep ${many ? 'them' : 'it'}</button><button class="btn" type="button" data-leave>Change anyway</button></div></div>`;
     this.overlay.querySelector('[data-keep]')!.addEventListener('click', () => {
       this.overlay.innerHTML = '';
@@ -2363,6 +2364,7 @@ export class App {
         look({ ...this.profile.colors, ...((b.dataset.part as BikePart) === 'frame' ? { bike: id, wheelBrand } : { wheelBrand: id }) });
       }),
     );
+    $$('[data-glasses]', this.panel).forEach((b) => b.addEventListener('click', () => look({ ...this.profile.colors, glasses: b.dataset.glasses as GlassesId })));
     this.panel.querySelector('[data-auto]')?.addEventListener('click', () => {
       const { frameText: _, ...rest } = this.profile.colors;
       look(rest);
@@ -2375,7 +2377,7 @@ export class App {
     const undo = () => this.resetGarage();
     this.panel.querySelector('[data-undo]')?.addEventListener('click', undo);
     this.panel.querySelector('[data-unlock]')?.addEventListener('click', () =>
-      this.offerPremium({ title: 'Ride in the look you picked', text: 'Premium opens every jersey, frame and wheelset.', instead: { label: 'Keep my look', go: undo } }));
+      this.offerPremium({ title: 'Ride in the look you picked', text: 'Premium opens every jersey, frame, wheelset and pair of glasses.', instead: { label: 'Keep my look', go: undo } }));
     this.panel.querySelector('#save-garage')?.addEventListener('click', () => {
       const leaving = this.garageFrom ? leavingParts(this.profile.colors, this.garageFrom) : [];
       if (leaving.length) this.confirmLeaving(leaving);

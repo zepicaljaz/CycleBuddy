@@ -196,4 +196,15 @@ describe('out of the saddle', () => {
     expect(longest).toBeLessThan(3.3);
     expect(shortest).toBeGreaterThan(0.01);
   });
+
+  it('carries the glasses with the head: seated they do not move, standing they go where the helmet goes', () => {
+    const [row] = [new THREE.Matrix4()];
+    const at = new THREE.Vector3(0.35, 1.49, 0.04);
+    pose.solve(0, 0.7, 0);
+    expect(at.clone().applyMatrix4(pose.headMatrix(row)).distanceTo(at)).toBeLessThan(1e-6);
+    pose.solve(1, 0.7, 0);
+    const up = at.clone().applyMatrix4(pose.headMatrix(row));
+    expect(up.y - at.y).toBeGreaterThan(0.05);
+    expect(up.distanceTo(at)).toBeLessThan(0.6);
+  });
 });

@@ -8,6 +8,8 @@ const PAINT = ['jersey', 'jerseyAccent', 'shorts', 'helmet', 'frame', 'wheels', 
 /** The player's drawn jerseys (src/game/playerKits.ts). The first is a new rider's. */
 const JERSEYS = ['starter', 'aero', 'melon', 'koi', 'seventies', 'contour', 'mintchip', 'azulejo', 'terrazzo', 'sunset', 'dazzle', 'aurora', 'kintsugi',
   'roast', 'nordic', 'summit', 'metro', 'coastal', 'strada'];
+/** The glasses (src/world/glasses.ts). */
+const GLASSES = ['cornice', 'vento', 'arco', 'lama', 'duetto'];
 /** What a new rider wears, now and before: installs nobody touched since still have the old one. */
 const FIRST_JERSEYS = ['starter', 'aero'];
 /**
@@ -67,6 +69,8 @@ export function cleanProfile(body) {
   colors.wheelBrand = wheel;
   // Optional. An unknown one is dropped, and the game puts the first jersey on.
   if (JERSEYS.includes(colorsIn.kit)) colors.kit = colorsIn.kit;
+  // Optional too: without them the game puts the first pair on.
+  if (GLASSES.includes(colorsIn.glasses)) colors.glasses = colorsIn.glasses;
   // Optional. Without it the name on the frame takes a colour that reads on it.
   const frameText = hex(colorsIn.frameText);
   if (frameText) colors.frameText = frameText;

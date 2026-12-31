@@ -68,6 +68,8 @@ export const FREE_PLANS = ['first-pedals', 'back-to-fitness', 'ftp-builder', 'sw
 /** Jerseys (src/game/playerKits.ts), and the makers whose frame and wheels are free (src/world/bikes.ts). */
 export const FREE_KITS = ['starter', 'aero', 'melon'] as const;
 export const FREE_BIKES = ['montvar', 'corsano'] as const;
+/** Glasses (src/world/glasses.ts). Decided 2026-12-31. */
+export const FREE_GLASSES = ['cornice'] as const;
 /** Analytics tabs open to every account (src/analytics/view.ts, AnalyticsPage; 'segments' is Climbs). */
 export const FREE_ANALYTICS = ['rides', 'segments', 'calendar'] as const;
 /** Career: the first in-game months are free, in a rider's first season only. The season opens in January. */
@@ -111,6 +113,7 @@ export const PLAN_FEATURES: { group: string; rows: { what: string; free: Include
     group: 'Bike and kit',
     rows: [
       { what: 'Jerseys', free: 'CycleBuddy, Aero Club and Melon', premium: 'Every jersey' },
+      { what: 'Glasses', free: 'Cornice', premium: 'Every pair' },
       { what: 'Frames and wheels', free: 'Montvar and Corsano', premium: 'Every frame and wheelset' },
     ],
   },
@@ -128,7 +131,7 @@ export const PLAN_FEATURES: { group: string; rows: { what: string; free: Include
 /** The short lists in the two price blocks (homepage and /pricing). Premium's starts "Everything in Free, and". */
 export const PLAN_HIGHLIGHTS = {
   free: ['Alpe d’Huez, Lake Annecy and five landscape loops', 'Hill climb races on Alpe d’Huez and three loop climbs', 'January to March of your first Career season', 'Four training plans and the FTP test', 'Analytics: Rides, Climbs and Calendar'],
-  premium: ['Every real climb and real route', 'Every landscape loop, both directions', 'The whole Career season, and every season after', 'Every training plan and all of Analytics', 'Every jersey, frame and wheelset'],
+  premium: ['Every real climb and real route', 'Every landscape loop, both directions', 'The whole Career season, and every season after', 'Every training plan and all of Analytics', 'Every jersey, frame, wheelset and pair of glasses'],
 };
 
 /** How paying works, on /pricing under the comparison. */

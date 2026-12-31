@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { buildGlasses, GLASSES } from './riderGlasses';
+import { GLASSES } from './glasses';
+import { buildGlasses, farLens, lensColor } from './riderGlasses';
 import { buildHead, CRANIUM, helmetInner, insideHead, rimHeight } from './riderHead';
 
 const C = new THREE.Vector3(CRANIUM.x, CRANIUM.y, 0);
@@ -14,6 +15,15 @@ const faces = Array.from({ length: skin.length / 3 }, (_, i) => new THREE.Triang
 const _q = new THREE.Vector3();
 const toSkin = (p: THREE.Vector3): number => faces.reduce((d, t) => Math.min(d, t.closestPointToPoint(p, _q).distanceTo(p)), Infinity);
 const where = (p: THREE.Vector3) => p.toArray().map((v) => (v * 1000).toFixed(1)).join(', ');
+
+it('has one white lens for all from afar, tinted in a colour of each pair', () => {
+  const [far, ...more] = farLens();
+  expect(more).toHaveLength(0);
+  expect(far.tint).toBe('lens');
+  expect(Array.from(far.geom.getAttribute('color').array).every((v) => v === 1)).toBe(true);
+  expect(far.geom.getAttribute('position').count / 3).toBeLessThan(100);
+  expect(new Set(GLASSES.map((g) => lensColor(g.id))).size).toBe(GLASSES.length);
+});
 
 describe.each(GLASSES.map((g) => g.id))('glasses: %s', (id) => {
   const [lens, frame] = buildGlasses(id, 0).map((p) => p.geom);

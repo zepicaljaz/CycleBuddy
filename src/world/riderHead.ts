@@ -3,8 +3,8 @@ import { curve, loft, merge, outline, paint, v3, type Detail } from './geometry'
 
 /*
  * The rider's head: face, ears and hair; a vented road helmet with its retention cradle and
- * straps; wraparound sunglasses. Built once per detail level in the head frame and placed on
- * the body by riderBody.ts with the head's tilt.
+ * straps. The glasses are in riderGlasses.ts. Built once per detail level in the head frame and
+ * placed on the body by riderBody.ts with the head's tilt.
  *
  * Head frame: origin in the middle of the cranium, +x forward (the face), +y up, +z right. Metres.
  *
@@ -376,85 +376,6 @@ function ear(side: number): { body: THREE.BufferGeometry; bowl: THREE.BufferGeom
 }
 
 // ---------------------------------------------------------------------------------------------
-// Sunglasses: one wraparound lens on an ellipse round the eyes, a half frame along its top
-// and round its ends, arms along the side of the head over the ears, pads on the nose.
-
-const LENS = { cx: -0.003, a: 0.1065, b: 0.09, span: 1.08, thick: 0.0028 } as const;
-const lensTop = (s: number): number => 0.0195 - 0.0045 * s * s;
-const LENS_BOT_S = [0, 0.1, 0.2, 0.35, 0.6, 0.85, 1];
-const LENS_BOT_Y = [-0.0012, -0.005, -0.0165, -0.021, -0.019, -0.0105, -0.0015];
-const lensBottom = (s: number): number => lin(LENS_BOT_S, LENS_BOT_Y, Math.abs(s));
-
-/** Point on the lens' middle surface at s in [-1, 1] across (+1 is the right temple). */
-function lensPoint(s: number, y: number, out = new THREE.Vector3()): THREE.Vector3 {
-  const f = s * LENS.span;
-  return out.set(LENS.cx + LENS.a * Math.cos(f), y, LENS.b * Math.sin(f));
-}
-function lensNormal(s: number): THREE.Vector3 {
-  const f = s * LENS.span;
-  return v3(Math.cos(f) / LENS.a, 0, Math.sin(f) / LENS.b).normalize();
-}
-
-function glasses(detail: Detail): { lens: THREE.BufferGeometry; frame: THREE.BufferGeometry[] } {
-  const hi = detail === 0;
-  const n = hi ? 24 : detail === 1 ? 6 : 4;
-  const rings: THREE.Vector3[][] = [];
-  for (let i = 0; i <= n; i++) {
-    const s = (2 * i) / n - 1;
-    const nrm = lensNormal(s);
-    const top = lensTop(s);
-    const bot = lensBottom(s);
-    const h = LENS.thick / 2;
-    rings.push([lensPoint(s, top).addScaledVector(nrm, h), lensPoint(s, bot).addScaledVector(nrm, h), lensPoint(s, bot).addScaledVector(nrm, -h), lensPoint(s, top).addScaledVector(nrm, -h)]);
-  }
-  const lens = loft(rings, true, true);
-  if (!hi) return { lens, frame: [] };
-
-  const frame: THREE.BufferGeometry[] = [];
-  // Brow bar along the top edge, wrapping down round each end of the lens.
-  const bar: THREE.Vector3[] = [];
-  const add = (s: number, y: number) => bar.push(lensPoint(s, y).addScaledVector(lensNormal(s), 0.0006));
-  add(-1.035, lensBottom(1) + 0.004);
-  add(-1.04, lensTop(1) - 0.004);
-  for (let i = 0; i <= 16; i++) {
-    const s = -1 + (2 * i) / 16;
-    add(s, lensTop(s) + 0.0008);
-  }
-  add(1.04, lensTop(1) - 0.004);
-  add(1.035, lensBottom(1) + 0.004);
-  const barPts = curve(bar, 28);
-  const barAx = barPts.map((p) => {
-    const s = Math.asin(THREE.MathUtils.clamp(p.z / LENS.b, -1, 1)) / LENS.span;
-    return lensNormal(s);
-  });
-  frame.push(frameTube(barPts, barAx, 0.0026, 0.0028, outline(6, 3)));
-  for (const side of [-1, 1]) {
-    // Arm: from the hinge at the end of the lens, along the head above the ear, over its root
-    // and a little down behind it.
-    const hinge = lensPoint(side * 1.04, lensTop(1) - 0.003);
-    const { points, normals } = onHead(
-      [
-        [side * 72 * DEG, 0.0155],
-        [side * 86 * DEG, 0.0165],
-        [side * 99 * DEG, 0.0175],
-        [side * 111 * DEG, 0.0145],
-        [side * 121 * DEG, 0.006],
-        [side * 127 * DEG, -0.004],
-      ],
-      10,
-      0.0034,
-    );
-    const pts = [hinge, ...points];
-    const axes = [lensNormal(side), ...normals];
-    frame.push(frameTube(pts, axes, (t) => 0.0016 + 0.0006 * (1 - t), (t) => 0.0034 - 0.0012 * t, outline(6, 3)));
-    // Pad between the lens and the side of the nose.
-    const pad = new THREE.SphereGeometry(1, 6, 4).scale(0.0052, 0.0034, 0.0018).rotateY(side * 0.35).translate(0.0966, -0.0018, side * 0.0076);
-    frame.push(pad);
-  }
-  return { lens, frame };
-}
-
-// ---------------------------------------------------------------------------------------------
 // Helmet
 
 const C = v3(CRANIUM.x, CRANIUM.y);
@@ -506,8 +427,8 @@ const edge = {
 };
 const CORNERS = { fl: edge.front(-1), fr: edge.front(1), bl: edge.back(-1), br: edge.back(1) };
 
-/** Unit direction from the cranium's centre to patch point (u, v): a Coons patch of the four edges. */
-function shellDir(u: number, v: number, out = new THREE.Vector3()): THREE.Vector3 {
+/** Angles [phi, psi] of patch point (u, v): a Coons patch of the four edges. */
+export function shellAngles(u: number, v: number): [number, number] {
   const f = edge.front(v);
   const b = edge.back(v);
   const l = edge.left(u);
@@ -516,8 +437,12 @@ function shellDir(u: number, v: number, out = new THREE.Vector3()): THREE.Vector
   const wr = (1 + v) / 2;
   const mix = (i: 0 | 1) =>
     (1 - u) * f[i] + u * b[i] + wl * l[i] + wr * r[i] - ((1 - u) * (wl * CORNERS.fl[i] + wr * CORNERS.fr[i]) + u * (wl * CORNERS.bl[i] + wr * CORNERS.br[i]));
-  const phi = mix(0);
-  const psi = mix(1);
+  return [mix(0), mix(1)];
+}
+
+/** Unit direction from the cranium's centre to patch point (u, v). */
+function shellDir(u: number, v: number, out = new THREE.Vector3()): THREE.Vector3 {
+  const [phi, psi] = shellAngles(u, v);
   return out.set(Math.cos(psi) * Math.cos(phi), Math.cos(psi) * Math.sin(phi), Math.sin(psi));
 }
 
@@ -681,7 +606,7 @@ function helmet(detail: Detail): HelmetParts {
 }
 
 /** Retention cradle round the back of the skull below the shell, with its dial. */
-function cradle(): THREE.BufferGeometry[] {
+export function cradle(): THREE.BufferGeometry[] {
   const path: [number, number][] = [];
   for (const a of [-128, -142, -156, -168, 180, 168, 156, 142, 128]) {
     const t = Math.abs(a) / 180;
@@ -701,7 +626,7 @@ function cradle(): THREE.BufferGeometry[] {
 
 /** Front and rear strap each side, joined in a divider under the ear lobe, then along the jaw
  *  to a buckle under the chin. */
-function chinStraps(): THREE.BufferGeometry[] {
+export function chinStraps(): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [];
   const W = 0.0058;
   const H = 0.0007;
@@ -751,9 +676,6 @@ export interface HeadModels {
   liner: THREE.BufferGeometry;
   /** Strap webbing. Empty far away. */
   straps: THREE.BufferGeometry;
-  lens: THREE.BufferGeometry;
-  /** Glasses' frame, arms and nose pads. Empty far away. */
-  frame: THREE.BufferGeometry;
 }
 
 /** The whole head at a detail level, painted, in the head frame. */
@@ -766,7 +688,6 @@ export function buildHead(detail: Detail): HeadModels {
     }
   }
   const h = helmet(detail);
-  const g = glasses(detail);
   return {
     skin: skin(detail),
     ears: merge(ears),
@@ -774,7 +695,5 @@ export function buildHead(detail: Detail): HeadModels {
     shell: h.shell,
     liner: h.liner,
     straps: merge(h.straps.map((s) => paint(s, 0x17181a, { crease: 0.9 }))),
-    lens: paint(g.lens, 0x1b2433, { crease: 1 }),
-    frame: merge(g.frame.map((f) => paint(f, 0x151619, { crease: 1 }))),
   };
 }

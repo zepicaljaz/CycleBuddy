@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { atDetail, loft, merge, outline, paint, v3, type Detail } from './geometry';
 import type { Model } from './materials';
+import { FIRST_GLASSES, type GlassesId } from './glasses';
 import { frameTube, headPoint, headNormal, insideHead, onHead } from './riderHead';
 
 /*
@@ -12,23 +13,8 @@ import { frameTube, headPoint, headNormal, insideHead, onHead } from './riderHea
  * edge as [s, y] corners, and how its outer edge runs), its colours, and the frame built round it.
  * The arms lie on the head over the ears and the pads on the sides of the nose, so they fit whoever
  * wears them. All shapes, names and colours are our own; nothing is copied from a make.
+ * riders.ts draws them on the head as a layer of their own, one per pair.
  */
-
-export type GlassesId = 'vento' | 'cornice' | 'arco' | 'lama' | 'duetto';
-
-export interface GlassesInfo {
-  id: GlassesId;
-  name: string;
-  blurb: string;
-}
-
-export const GLASSES: readonly GlassesInfo[] = [
-  { id: 'vento', name: 'Vento', blurb: 'Half frame, air slots over the lens' },
-  { id: 'cornice', name: 'Cornice', blurb: 'Full frame all round the lens' },
-  { id: 'arco', name: 'Arco', blurb: 'Extra tall lens under a thin bar' },
-  { id: 'lama', name: 'Lama', blurb: 'No frame, cut lens with side vents' },
-  { id: 'duetto', name: 'Duetto', blurb: 'Two lenses in a sculpted frame' },
-];
 
 type Pt = readonly [number, number];
 
@@ -459,5 +445,18 @@ export function buildGlasses(id: GlassesId, detail: Detail): Model {
     const model: Model = [{ geom: merge(panes), mat: 'mirror' }];
     if (detail === 0) model.push({ geom: merge(frame(lens)), mat: 'gloss' });
     return model;
+  });
+}
+
+/** Colour of a pair from afar. */
+export const lensColor = (id: GlassesId): number => PAIRS[id].lens.tone[0];
+
+/** One lens for every pair, for the far model: a few pixels wide there, so only its colour differs. */
+export function farLens(): Model {
+  return atDetail(2, () => {
+    const geom = lensPane(PAIRS[FIRST_GLASSES].lens, 2, 1);
+    const color = geom.getAttribute('color') as THREE.BufferAttribute;
+    for (let i = 0; i < color.count; i++) color.setXYZ(i, 1, 1, 1);
+    return [{ geom, mat: 'mirror', tint: 'lens' }];
   });
 }

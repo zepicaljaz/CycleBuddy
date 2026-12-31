@@ -1,11 +1,12 @@
 import { esc } from '../ui/dom';
 import { BRANDS, decalColor, type BikeBrand, type BrandSpec } from '../world/bikes';
+import { GLASSES, wornGlasses } from '../world/glasses';
 import type { RiderColors } from '../world/riders';
 import { LOCK } from '../ui/premium';
 import { SKINS } from '../ai/names';
 import { GARAGE_PART_IDS, GARAGE_PARTS, type GaragePart } from './garageParts';
 import { jerseyNote, playerKitById, playerKitPicture, playerKitsHtml } from './playerKits';
-import { brandOpen, kitOpen } from './premium';
+import { brandOpen, glassesOpen, kitOpen } from './premium';
 
 /**
  * The Bike and kit page: the list of everything the rider can change, always all in view, and beside
@@ -22,6 +23,7 @@ export type PaintKey = 'helmet' | 'frame' | 'frameText' | 'wheels' | 'shoes' | '
 export const PART_PAINTS: Record<GaragePart, readonly { key: PaintKey; label: string }[]> = {
   jersey: [],
   helmet: [{ key: 'helmet', label: 'Helmet colour' }],
+  glasses: [],
   shoes: [{ key: 'shoes', label: 'Shoe colour' }],
   skin: [{ key: 'skin', label: 'Skin tone' }],
   frame: [{ key: 'frame', label: 'Frame colour' }, { key: 'frameText', label: 'Text on the frame' }],
@@ -43,12 +45,15 @@ export function wheelLabel(spec: BrandSpec): string {
 export const partOn = (colors: RiderColors, part: BikePart): BikeBrand => (part === 'frame' ? colors.bike : colors.wheelBrand ?? colors.bike);
 
 const PARTS: readonly BikePart[] = ['frame', 'wheels'];
+const glassesName = (look: RiderColors): string => `${wornGlasses(look.glasses).name} glasses`;
+const sameGlasses = (a: RiderColors, b: RiderColors): boolean => wornGlasses(a.glasses) === wornGlasses(b.glasses);
 const partName = (colors: RiderColors, part: BikePart): string => `${BRANDS.find((b) => b.id === partOn(colors, part))!.name} ${part}`;
 
 /** What `look` has that needs Premium and the rider did not already have (`from`): tried on, not to be saved. */
 export function lockedParts(look: RiderColors, from: RiderColors): string[] {
   return [
     ...(look.kit !== from.kit && !kitOpen(look.kit) ? [`${playerKitById(look.kit)?.name ?? ''} jersey`] : []),
+    ...(!sameGlasses(look, from) && !glassesOpen(wornGlasses(look.glasses).id) ? [glassesName(look)] : []),
     ...PARTS.filter((part) => partOn(look, part) !== partOn(from, part) && !brandOpen(partOn(look, part))).map((part) => partName(look, part)),
   ];
 }
@@ -60,31 +65,42 @@ export const leavingParts = (look: RiderColors, from: RiderColors): string[] => 
 export function keptParts(look: RiderColors, from: RiderColors): string[] {
   return [
     ...(look.kit === from.kit && !kitOpen(from.kit) ? [`${playerKitById(from.kit)?.name ?? ''} jersey`] : []),
+    ...(sameGlasses(look, from) && !glassesOpen(wornGlasses(from.glasses).id) ? [glassesName(from)] : []),
     ...PARTS.filter((part) => partOn(look, part) === partOn(from, part) && !brandOpen(partOn(from, part))).map((part) => partName(from, part)),
   ];
 }
 
 /** "A, B and C". */
 export const listOf = (parts: string[]): string => parts.join(', ').replace(/, ([^,]*)$/, ' and $1');
+/** Whether to say "them": several parts, or a pair of glasses. */
+export const isPlural = (parts: string[]): boolean => parts.length > 1 || !!parts[0]?.endsWith('glasses');
 
-/** Whether two looks are the same on the road. Wheels nobody chose follow the frame. */
+/** Whether two looks are the same on the road. Wheels nobody chose follow the frame, and glasses nobody chose are the first pair. */
 export function sameLook(a: RiderColors, b: RiderColors): boolean {
-  if (partOn(a, 'wheels') !== partOn(b, 'wheels')) return false;
+  if (partOn(a, 'wheels') !== partOn(b, 'wheels') || !sameGlasses(a, b)) return false;
   const keys = new Set([...Object.keys(a), ...Object.keys(b)] as (keyof RiderColors)[]);
   keys.delete('wheelBrand');
+  keys.delete('glasses');
   return [...keys].every((key) => a[key] === b[key]);
 }
+
+/** Pictures of the glasses (baked by `node scripts/kits/bake.mjs glasses`). */
+const PAIRS = import.meta.glob('../assets/glasses/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const glassesPicture = (id: string): string | undefined => PAIRS[`../assets/glasses/${id}.webp`];
 
 const brandOf = (colors: RiderColors, part: BikePart): BrandSpec => BRANDS.find((b) => b.id === partOn(colors, part))!;
 
 /** One line of the list: the part, what is on now, and its picture or colours. */
 function listRow(colors: RiderColors, id: GaragePart, open: GaragePart): string {
   const brand = id === 'frame' || id === 'wheels' ? brandOf(colors, id) : null;
+  const pair = wornGlasses(colors.glasses);
   const now = id === 'jersey' ? playerKitById(colors.kit)?.name ?? ''
+    : id === 'glasses' ? pair.name
     : !brand ? 'Colour'
       : id === 'frame' ? `${brand.name[0]}${brand.name.slice(1).toLowerCase()}, colours` : `${Math.round(brand.rim * 1000)} mm, colour`;
   const mark = id === 'jersey'
     ? `<img src="${playerKitPicture(colors.kit) ?? ''}" alt="" width="39" height="52">`
+    : id === 'glasses' ? `<img class="bk-pair" src="${glassesPicture(pair.id) ?? ''}" alt="" width="70" height="39">`
     : `<span class="bk-dots">${PART_PAINTS[id].map((f) => `<i data-dot="${f.key}" style="background:${paintOf(colors, f.key)}"></i>`).join('')}</span>`;
   return `<button class="bk-part" type="button" data-open="${id}" aria-current="${id === open}"><span class="bk-now"><b>${GARAGE_PARTS[id].title}</b><small>${esc(now)}</small></span>${mark}</button>`;
 }
@@ -120,9 +136,18 @@ function brandRows(colors: RiderColors, part: BikePart, from: RiderColors): stri
   }).join('')}</div>`;
 }
 
+function glassesRows(colors: RiderColors, from: RiderColors): string {
+  const on = wornGlasses(colors.glasses);
+  return `<div class="bk-rows">${GLASSES.map((g) => {
+    const locked = !glassesOpen(g.id) && g !== wornGlasses(from.glasses);
+    return `<button type="button" class="bk-row${locked ? ' locked' : ''}" data-glasses="${g.id}" aria-pressed="${g === on}"><img src="${glassesPicture(g.id) ?? ''}" alt="" width="132" height="74"><span><b>${g.name}</b>${g.blurb}</span><em>${locked ? LOCK : g === on ? 'Wearing' : ''}</em></button>`;
+  }).join('')}</div>`;
+}
+
 const LEAD: Record<GaragePart, string> = {
   jersey: '',
   helmet: '',
+  glasses: 'You keep them on in every ride, Career too.',
   shoes: '',
   skin: 'For your face, arms and legs.',
   frame: 'Every bike rides the same. Pick the one you like.',
@@ -135,17 +160,17 @@ function choicesHtml(colors: RiderColors, part: GaragePart, from: RiderColors): 
     return `${title}<p class="bk-lead"><b>${esc(playerKitById(colors.kit)?.name ?? '')}.</b> ${esc(jerseyNote(colors.kit))}</p>${playerKitsHtml(colors.kit, (id) => !kitOpen(id) && id !== from.kit)}`;
   }
   const bike = part === 'frame' || part === 'wheels';
-  return `${title}<p class="bk-lead">${LEAD[part]}</p>${bike ? brandRows(colors, part, from) : ''}${PART_PAINTS[part].map((f) => paintHtml(colors, f.key, f.label, bike)).join('')}`;
+  return `${title}<p class="bk-lead">${LEAD[part]}</p>${bike ? brandRows(colors, part, from) : part === 'glasses' ? glassesRows(colors, from) : ''}${PART_PAINTS[part].map((f) => paintHtml(colors, f.key, f.label, bike)).join('')}`;
 }
 
 /** Save, or while something from Premium is only tried on, how to open it or take it off. */
 function footHtml(colors: RiderColors, from: RiderColors, saved: RiderColors): string {
   const locked = lockedParts(colors, from);
   if (locked.length) {
-    return `<div class="panel-foot bk-foot is-trying"><p>You are trying on the ${esc(listOf(locked))}. Premium lets you ride with ${locked.length > 1 ? 'them' : 'it'}.</p><button class="btn" type="button" data-undo>Take off</button><button class="btn primary" type="button" data-unlock>Unlock with Premium</button></div>`;
+    return `<div class="panel-foot bk-foot is-trying"><p>You are trying on the ${esc(listOf(locked))}. Premium lets you ride with ${isPlural(locked) ? 'them' : 'it'}.</p><button class="btn" type="button" data-undo>Take off</button><button class="btn primary" type="button" data-unlock>Unlock with Premium</button></div>`;
   }
   const kept = keptParts(colors, from);
-  const many = kept.length > 1;
+  const many = isPlural(kept);
   const line = kept.length ? `<p class="bk-kept">${many ? 'These are' : 'This is'} from Premium: your ${esc(listOf(kept))}. ${many ? 'They stay' : 'It stays'} yours until you change ${many ? 'them' : 'it'}.</p>` : '';
   return `<div class="panel-foot bk-foot">${line}<p id="look-state">${sameLook(colors, saved) ? '' : 'Not saved yet'}</p><button class="btn" id="random-colors" type="button">Random colours</button><button class="btn primary" id="save-garage" type="button">Save look</button></div>`;
 }
