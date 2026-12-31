@@ -10,12 +10,13 @@
  *   /play/training/<plan>                    one plan
  *   /play/training/<plan>/road               Training: the road for the chosen workout
  *   /play/training/<plan>/road/<list>        Training: the roads of one list (a landscape, real-climbs, real-routes)
+ *   /play/bike-and-kit                       Bike and kit, whichever part is open
  *
  * Pure, so `playPath.test.ts` can check it without the app. `app.ts` owns the history calls.
  */
 import { freeCategoryFromSlug, freeCategorySlug } from '../routes/regions';
 
-export type PlayScreen = 'home' | 'career' | 'race' | 'free' | 'plans' | 'plan' | 'train-route';
+export type PlayScreen = 'home' | 'career' | 'race' | 'free' | 'plans' | 'plan' | 'train-route' | 'garage';
 
 /** Where the rider is, as far as the path can say. */
 export interface PlayView {
@@ -51,6 +52,8 @@ export function playPath(view: { screen: string; freeRegion?: string | null; pla
       const slug = view.trainRegion ? freeCategorySlug(view.trainRegion) : null;
       return slug ? `${base}/${slug}` : base;
     }
+    case 'garage':
+      return '/play/bike-and-kit';
     default:
       return '/play';
   }
@@ -63,6 +66,7 @@ export function parsePlayPath(pathname: string): PlayView {
   const [, section, a, b, c] = parts;
   if (section === 'career' && !a) return { ...HOME, screen: 'career' };
   if (section === 'hill-climb' && !a) return { ...HOME, screen: 'race' };
+  if (section === 'bike-and-kit' && !a) return { ...HOME, screen: 'garage' };
   if (section === 'free-ride' && !b) {
     if (!a) return { ...HOME, screen: 'free' };
     const id = freeCategoryFromSlug(a);

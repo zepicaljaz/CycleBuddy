@@ -8,6 +8,10 @@ const PAINT = ['jersey', 'jerseyAccent', 'shorts', 'helmet', 'frame', 'wheels', 
 /** The player's drawn jerseys (src/game/playerKits.ts). The first is a new rider's. */
 const JERSEYS = ['starter', 'aero', 'melon', 'koi', 'seventies', 'contour', 'mintchip', 'azulejo', 'terrazzo', 'sunset', 'dazzle', 'aurora', 'kintsugi',
   'roast', 'nordic', 'summit', 'metro', 'coastal', 'strada'];
+/** The glasses (src/world/glasses.ts). */
+const GLASSES = ['cornice', 'vento', 'arco', 'lama', 'duetto'];
+/** The helmets (src/world/helmets.ts). */
+const HELMETS = ['classico', 'scafo', 'cresta', 'brezza', 'nido', 'alveo'];
 /** What a new rider wears, now and before: installs nobody touched since still have the old one. */
 const FIRST_JERSEYS = ['starter', 'aero'];
 /**
@@ -67,9 +71,14 @@ export function cleanProfile(body) {
   colors.wheelBrand = wheel;
   // Optional. An unknown one is dropped, and the game puts the first jersey on.
   if (JERSEYS.includes(colorsIn.kit)) colors.kit = colorsIn.kit;
-  // Optional. Without it the name on the frame takes a colour that reads on it.
-  const frameText = hex(colorsIn.frameText);
-  if (frameText) colors.frameText = frameText;
+  // Optional too: without them the game puts the first pair and the first helmet on.
+  if (GLASSES.includes(colorsIn.glasses)) colors.glasses = colorsIn.glasses;
+  if (HELMETS.includes(colorsIn.helmetModel)) colors.helmetModel = colorsIn.helmetModel;
+  // Optional. Without them the name on the frame takes a colour that reads on it, and glasses keep their own.
+  for (const key of ['frameText', 'glassesFrame', 'glassesLens']) {
+    const paint = hex(colorsIn[key]);
+    if (paint) colors[key] = paint;
+  }
   const weight = Number(body.weightKg);
   // Optional. Anything outside 120-220 cm is stored as unset, so an old client never loses its save.
   const heightIn = body.heightCm == null || body.heightCm === '' ? NaN : Number(body.heightCm);

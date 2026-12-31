@@ -144,6 +144,11 @@ export class StandPose {
     return out.copy(rest).applyQuaternion(this.turn[bone]).add(this.move[bone]);
   }
 
+  /** Where the head and all on it goes: for what is drawn on its own, the helmet and the glasses. */
+  headMatrix(out: THREE.Matrix4): THREE.Matrix4 {
+    return out.makeRotationFromQuaternion(this.turn[HEAD]).setPosition(this.move[HEAD]);
+  }
+
   /** @param stand 0 seated .. 1 out of the saddle @param lean the bike's lean to the right, `standLean` */
   solve(stand: number, crank: number, lean: number): this {
     const s = ease(stand);
@@ -405,7 +410,7 @@ export function rigged<T extends THREE.Material>(m: T): T {
   return keepShared(m);
 }
 
-const KINDS: MatKind[] = ['cloth', 'matte', 'satin', 'gloss', 'glass'];
+const KINDS: MatKind[] = ['cloth', 'matte'];
 let mats: { surfaces: Partial<Record<MatKind, THREE.Material>>; depth: THREE.MeshDepthMaterial } | null = null;
 
 /** Surfaces of the upper body, and the shadow pass's material, that follow the skeleton. Built once. */

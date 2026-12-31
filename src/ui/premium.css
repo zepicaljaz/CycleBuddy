@@ -24,8 +24,6 @@
 .jersey-pick .lk { position: absolute; top: 6px; right: 6px; font-size: 16px; color: var(--accent); }
 .jersey-pick.locked img { opacity: 0.6; }
 .jersey-pick.locked[aria-pressed='true'] img { opacity: 1; }
-.part-row.locked b, .part-row.locked span { opacity: 0.66; }
-.part-row em .lk { color: var(--accent); font-size: 15px; }
 .cw-mrow.locked { opacity: 0.5; }
 .cw-mrow.locked:hover, .cw-mrow.locked.on { opacity: 0.8; }
 .cw-mrow.locked > button { white-space: nowrap; }
@@ -67,7 +65,6 @@
 .lock-slot:empty { display: none; }
 .panel-foot.is-locked > :not(.lock-slot) { display: none; }
 .lock-slot { width: 100%; }
-.garage-lock p { margin: 0 0 10px; font-size: 15px; line-height: 1.4; }
 /* The switch on localhost. */
 .play-as b { margin-left: 6px; color: var(--accent); }
 

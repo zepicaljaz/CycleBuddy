@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { atDetail, curve, limb, loft, merge, outline, paint, q, sweep, tube, v3, type Detail } from './geometry';
+import { atDetail, limb, loft, merge, outline, paint, q, tube, v3, type Detail } from './geometry';
 import type { Model } from './materials';
 import { armJoints, buildArms, SLEEVE_SCALE, upperArmR } from './riderArms';
 import { JERSEY_HEM, SPINE, table, TH, TN, torsoRings, torsoSides, TT, TW } from './riderTorso';
@@ -40,7 +40,8 @@ function torso(from: number, to: number, scale: number, hi: boolean): THREE.Buff
   return loft(rings, true, true);
 }
 
-function headTransform(): THREE.Matrix4 {
+/** From the head's own frame to the rider's. */
+export function headTransform(): THREE.Matrix4 {
   return new THREE.Matrix4().makeRotationZ(HEAD_TILT).setPosition(HEAD);
 }
 
@@ -50,7 +51,6 @@ export interface BodyModels {
   /** The plain jersey: one colour with a stripe. A drawn team kit wears `buildKitJersey` (riderCloth.ts) instead. */
   jersey: Model;
   shin: Model;
-  foot: Model;
   /** Red discs for the mountains jersey. Drawn only for the rider who wears it. */
   polka: Model;
 }
@@ -75,7 +75,7 @@ function bodyAt(detail: Detail): BodyModels {
       accent.push(new THREE.BoxGeometry(0.012, 0.055, 0.055).translate(-0.3, 1.07, z));
     }
   }
-  // Head, helmet and glasses (riderHead.ts), tilted with the head.
+  // The head (riderHead.ts), tilted. Helmet, glasses and shoes are their own models (riderHelmet.ts, riderGlasses.ts, riderShoe.ts).
   const head = buildHead(detail);
   const headMatrix = headTransform();
   for (const g of Object.values(head)) g.applyMatrix4(headMatrix);
@@ -86,10 +86,7 @@ function bodyAt(detail: Detail): BodyModels {
   ];
   const body: Model = [
     { geom: merge([...skin.map((g) => paint(g, WHITE, { crease: 1.2 })), head.skin, head.ears]), mat: 'matte', tint: 'skin' },
-    { geom: merge([head.hair, head.straps, head.liner]), mat: 'matte' },
-    { geom: head.shell, mat: 'satin', tint: 'helmet' },
-    { geom: head.frame, mat: 'gloss' },
-    { geom: head.lens, mat: 'glass' },
+    { geom: merge([head.hair, head.straps]), mat: 'matte' },
   ];
 
   // Shins are built at true length along +y and posed joint to joint. Pelvis and thighs are in riderHips.
@@ -98,7 +95,7 @@ function bodyAt(detail: Detail): BodyModels {
     { geom: paint(limb(calfR, sides, q(8, 3), 0, 0.74).scale(1, SHIN, 1), WHITE, { crease: 1.2 }), mat: 'matte', tint: 'skin' },
     { geom: paint(limb((t) => calfR(Math.min(1, t)) * 1.06, sides, q(4, 2), 0.7, 1.08).scale(1, SHIN, 1), WHITE, { crease: 1.2 }), mat: 'cloth', tint: 'socks' },
   ];
-  return { body, jersey: plain, shin, foot: shoe(hi), polka: polkaDots(hi) };
+  return { body, jersey: plain, shin, polka: polkaDots(hi) };
 }
 
 /** Small red circles on the jersey. Other kits never draw this mesh. */
@@ -152,51 +149,4 @@ function polkaDots(hi: boolean): Model {
     }
   }
   return [{ geom: paint(merge(discs), 0xd0121a, { crease: 0.4 }), mat: 'cloth' }];
-}
-
-/** Road shoe in the foot frame: origin on the pedal axle, +x to the toe. Includes cleat and pedal. */
-function shoe(hi: boolean): Model {
-  // Last stations from heel to toe. Heel is taller and narrower; the ball is the widest point.
-  const xs = [-0.186, -0.176, -0.16, -0.138, -0.11, -0.075, -0.035, 0.005, 0.04, 0.068, 0.09, 0.104, 0.114];
-  const cy = [0.062, 0.07, 0.076, 0.074, 0.068, 0.058, 0.05, 0.044, 0.039, 0.035, 0.032, 0.03, 0.028];
-  const hh = [0.04, 0.052, 0.056, 0.054, 0.048, 0.04, 0.032, 0.026, 0.021, 0.017, 0.013, 0.009, 0.005];
-  const hw = [0.022, 0.028, 0.033, 0.036, 0.039, 0.043, 0.046, 0.047, 0.044, 0.037, 0.028, 0.018, 0.009];
-  const sides = q(20, 10);
-  const shape = outline(sides, 2.4);
-  const ring = (i: number, grow = 1) =>
-    shape.map(([c, s]) => {
-      const heel = s < 0 ? 0.82 : 1;
-      const lift = xs[i] > 0.08 ? (xs[i] - 0.08) * 0.18 : 0;
-      return v3(xs[i], cy[i] + lift + s * hh[i] * heel * grow, c * hw[i] * grow);
-    });
-  const upper = loft(xs.map((_, i) => ring(i)), true, true);
-  const soleRings = xs.map((x, i) => {
-    const toe = i === xs.length - 1 ? 0.004 : 0;
-    const heel = i === 0 ? -0.006 : 0;
-    return shape.map(([c, s]) => v3(x + heel + toe, 0.016 + s * 0.009, c * (hw[i] * 1.08 + 0.002)));
-  });
-  const sole = loft(soleRings, true, true);
-  const dark: THREE.BufferGeometry[] = [sole];
-  if (hi) {
-    const mid = (r1: THREE.Vector3[], r2: THREE.Vector3[], f: number) => r1.map((p, k) => p.clone().lerp(r2[k], f));
-    for (const [a, b] of [[5, 6], [8, 9]]) {
-      const ra = ring(a, 1.035);
-      const rb = ring(b, 1.035);
-      dark.push(loft([mid(ra, rb, 0.25), mid(ra, rb, 0.7)], false, false));
-    }
-    dark.push(new THREE.CylinderGeometry(0.013, 0.015, 0.01, 14).rotateZ(-0.28).translate(-0.078, 0.122, 0.004));
-    dark.push(new THREE.CylinderGeometry(0.008, 0.008, 0.006, 10).rotateZ(-0.28).translate(-0.078, 0.128, 0.004));
-    // Heel counter, pull tab and a pair of carbon ridges under the ball.
-    dark.push(sweep(curve([v3(-0.182, 0.05), v3(-0.178, 0.09), v3(-0.16, 0.118)], 6), () => [0.028, 0.01], { sides: 8, exp: 2.8 }));
-    dark.push(new THREE.BoxGeometry(0.012, 0.032, 0.022).translate(-0.186, 0.07, 0));
-    dark.push(new THREE.BoxGeometry(0.055, 0.006, 0.038).translate(0.02, 0.012, 0));
-    dark.push(new THREE.BoxGeometry(0.04, 0.006, 0.03).translate(-0.06, 0.012, 0));
-  }
-  const pedal = [new THREE.BoxGeometry(0.078, 0.014, 0.072).translate(0.004, -0.003, 0), new THREE.BoxGeometry(0.028, 0.01, 0.058).translate(0.046, 0.002, 0)];
-  const cleat = new THREE.BoxGeometry(0.052, 0.009, 0.046).translate(0.006, 0.01, 0);
-  return [
-    { geom: paint(upper, WHITE, { crease: 1.15 }), mat: 'gloss', tint: 'shoes' },
-    { geom: merge(dark.map((g) => paint(g, 0x1b1b1e, { crease: 0.95 }))), mat: 'gloss' },
-    { geom: merge([...pedal.map((g) => paint(g, 0x222328, { crease: 0.4 })), paint(cleat, 0xb3261e, { crease: 0.4 })]), mat: 'gloss' },
-  ];
 }

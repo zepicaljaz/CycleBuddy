@@ -1,4 +1,6 @@
 import type { BikeBrand } from '../world/bikes';
+import type { GlassesId } from '../world/glasses';
+import type { HelmetId } from '../world/helmets';
 import type { RiderColors } from '../world/riders';
 import type { Focus } from './types';
 
@@ -43,6 +45,36 @@ export const TEAMS: TeamDef[] = [
   k('dutchwind', 'Dutch Wind', 'classics', 'NED', '#141c4c', '#ff7a2c', '#101634', '#1c2454', '#141c4c', 'montvar', 'Dutch Wind · Dyke'),
 ];
 
+/**
+ * What a whole team wears on its head, as teams with a sponsor for it do: helmet, glasses, and the colour
+ * of their frame and lens. No two teams have the same helmet and glasses together, and teams whose
+ * helmets are nearly the same colour have different helmets, so they can be told apart in the bunch.
+ */
+export const TEAM_GEAR: Record<string, { helmet: HelmetId; glasses: GlassesId; frame: string; lens: string }> = {
+  atlas: { helmet: 'scafo', glasses: 'cornice', frame: '#f4f4f4', lens: '#e10600' },
+  hive: { helmet: 'cresta', glasses: 'vento', frame: '#f5dc1c', lens: '#2a2d33' },
+  bullion: { helmet: 'alveo', glasses: 'duetto', frame: '#e10600', lens: '#ffc23d' },
+  marine: { helmet: 'brezza', glasses: 'lama', frame: '#ffffff', lens: '#22c4b4' },
+  northfuel: { helmet: 'nido', glasses: 'vento', frame: '#ffc31c', lens: '#e3201b' },
+  crimson: { helmet: 'scafo', glasses: 'arco', frame: '#17294f', lens: '#ffd100' },
+  pinkedu: { helmet: 'alveo', glasses: 'cornice', frame: '#1b1f27', lens: '#ef619f' },
+  astera: { helmet: 'nido', glasses: 'lama', frame: '#0a3d66', lens: '#8fd8ff' },
+  movara: { helmet: 'cresta', glasses: 'arco', frame: '#f2f4f6', lens: '#2b6fd6' },
+  ivory: { helmet: 'classico', glasses: 'duetto', frame: '#ffffff', lens: '#9aa0a6' },
+  jayline: { helmet: 'brezza', glasses: 'vento', frame: '#2a2bb0', lens: '#35b2dc' },
+  grenat: { helmet: 'scafo', glasses: 'lama', frame: '#1b2650', lens: '#ee5a28' },
+  loire: { helmet: 'nido', glasses: 'cornice', frame: '#ffffff', lens: '#2348ae' },
+  cobalt: { helmet: 'alveo', glasses: 'vento', frame: '#ffffff', lens: '#c8202f' },
+  pearl: { helmet: 'brezza', glasses: 'arco', frame: '#1a1a1a', lens: '#f2c14e' },
+  goldhour: { helmet: 'cresta', glasses: 'duetto', frame: '#18181b', lens: '#d29a45' },
+  creditrouge: { helmet: 'classico', glasses: 'cornice', frame: '#f8b91d', lens: '#6f1230' },
+  lottosun: { helmet: 'nido', glasses: 'arco', frame: '#262c5a', lens: '#c6ec1c' },
+  nordicjet: { helmet: 'scafo', glasses: 'duetto', frame: '#ff3f84', lens: '#1a54e0' },
+  iberiasun: { helmet: 'alveo', glasses: 'arco', frame: '#f79a33', lens: '#5fb4c6' },
+  alpinepost: { helmet: 'classico', glasses: 'vento', frame: '#d29a45', lens: '#4a4fa0' },
+  dutchwind: { helmet: 'brezza', glasses: 'cornice', frame: '#ff7a2c', lens: '#ff7a2c' },
+};
+
 export function teamById(id: string): TeamDef | undefined {
   return TEAMS.find((t) => t.id === id);
 }
@@ -84,6 +116,7 @@ export const DRAWN_KITS: ReadonlySet<string> = new Set([
 ]);
 
 export function teamKit(team: TeamDef, skin = '#e0b48f'): RiderColors {
+  const gear = TEAM_GEAR[team.id];
   return {
     ...(DRAWN_KITS.has(team.id) && { kit: team.id }),
     jersey: team.kit.jersey,
@@ -95,6 +128,10 @@ export function teamKit(team: TeamDef, skin = '#e0b48f'): RiderColors {
     shoes: '#f4f4f4',
     skin,
     bike: team.kit.bike,
+    helmetModel: gear?.helmet,
+    glasses: gear?.glasses,
+    glassesFrame: gear?.frame,
+    glassesLens: gear?.lens,
   };
 }
 

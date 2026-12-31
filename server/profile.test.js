@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PLAYER_KITS } from '../src/game/playerKits';
 import { BRAND_IDS } from '../src/world/bikes';
+import { GLASSES } from '../src/world/glasses';
+import { HELMETS } from '../src/world/helmets';
 import { DEFAULT_COLORS } from '../src/world/riders';
 import { cleanProfile, mergeProfiles } from './profile.js';
 
@@ -30,6 +32,29 @@ describe('account profile record', () => {
 
   it('lets every rider have every bike', () => {
     for (const bike of BRAND_IDS) expect(cleanProfile(body({ colors: { ...DEFAULT_COLORS, bike, wheelBrand: bike } })).colors).toMatchObject({ bike, wheelBrand: bike });
+  });
+
+  it('keeps every pair of glasses the game has, and drops an unknown one', () => {
+    const wearing = (glasses) => cleanProfile(body({ colors: { ...body().colors, glasses } })).colors;
+    for (const { id } of GLASSES) expect(wearing(id).glasses).toBe(id);
+    for (const glasses of ['goggles', '', null, undefined, ['vento']]) expect(wearing(glasses)).not.toHaveProperty('glasses');
+  });
+
+  it('keeps the colours of the glasses, and drops what is no colour', () => {
+    const painted = (glassesFrame, glassesLens) => cleanProfile(body({ colors: { ...body().colors, glassesFrame, glassesLens } })).colors;
+    expect(painted('#C8202F', '#ffc23d')).toMatchObject({ glassesLens: '#ffc23d' });
+    expect(painted('#c8202f', undefined).glassesFrame).toBe('#c8202f');
+    for (const bad of ['red', '#12', null, undefined, 5, 'url(x)']) {
+      const colors = painted(bad, bad);
+      expect(colors).not.toHaveProperty('glassesFrame');
+      expect(colors).not.toHaveProperty('glassesLens');
+    }
+  });
+
+  it('keeps every helmet the game has, and drops an unknown one', () => {
+    const wearing = (helmetModel) => cleanProfile(body({ colors: { ...body().colors, helmetModel } })).colors;
+    for (const { id } of HELMETS) expect(wearing(id).helmetModel).toBe(id);
+    for (const helmetModel of ['bowler', '', null, undefined, ['nido']]) expect(wearing(helmetModel)).not.toHaveProperty('helmetModel');
   });
 
   it('keeps every drawn jersey the game has, and drops an unknown one', () => {

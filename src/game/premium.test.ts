@@ -3,14 +3,16 @@ import { analyticsHtml } from '../analytics/view';
 import { ensureCareerRoads, FIRST_YEAR, RACES } from '../career/calendar';
 import { careerHtml } from '../career/panel';
 import { Career } from '../career/season';
-import { FREE_BIKES, FREE_KITS, FREE_RACES } from '../site/offer';
+import { FREE_BIKES, FREE_GLASSES, FREE_HELMETS, FREE_KITS, FREE_RACES } from '../site/offer';
 import { DEFAULT_COLORS } from '../world/riders';
 import { offerHtml } from '../ui/premium';
+import { FIRST_GLASSES, GLASSES } from '../world/glasses';
+import { FIRST_HELMET, HELMETS } from '../world/helmets';
 import { garageHtml, keptParts, leavingParts, lockedParts } from './garageView';
 import { rowsHtml, type PickRow } from './roadPicker';
 import * as premium from './premium';
 
-const { analyticsOpen, brandOpen, isLocalHost, kitOpen, LOCKS_LIVE, monthOpen, planOpen, premiumFor, raceOpen, roadOpen, setPlayAs } = premium;
+const { analyticsOpen, brandOpen, glassesOpen, helmetOpen, isLocalHost, kitOpen, LOCKS_LIVE, monthOpen, planOpen, premiumFor, raceOpen, roadOpen, setPlayAs } = premium;
 
 const store = new Map<string, string>();
 vi.stubGlobal('localStorage', {
@@ -80,7 +82,41 @@ describe('bike and kit', () => {
   it('lets a free rider try on, not keep', () => {
     asFree();
     expect(lockedParts(rich, free)).toHaveLength(1);
-    expect(garageHtml(free, null)).toContain('jersey-pick locked');
+    expect(garageHtml(free, 'jersey')).toContain('jersey-pick locked');
+    expect(garageHtml(free, 'frame')).toContain('bk-row locked');
+    // Tried on: the way to Premium and the way back take the place of Save.
+    const trying = garageHtml(rich, 'jersey', free);
+    expect(trying).toContain('Premium lets you ride with');
+    expect(trying).toContain('data-undo');
+    expect(trying).not.toContain('save-garage');
+  });
+  it('has one free pair of glasses; the others can be tried on, and one from before stays', () => {
+    asFree();
+    expect(GLASSES.filter((g) => glassesOpen(g.id)).map((g) => g.id)).toEqual(['cornice']);
+    // What everybody wears who never chose has to be free.
+    expect(FREE_GLASSES).toContain(FIRST_GLASSES);
+    const arco = { ...free, glasses: 'arco' } as const;
+    expect(garageHtml(free, 'glasses').match(/bk-row locked/g)).toHaveLength(4);
+    expect(lockedParts(arco, free)).toEqual(['Arco glasses']);
+    expect(garageHtml(arco, 'glasses', free)).toContain('Arco glasses. Premium lets you ride with them.');
+    expect(lockedParts({ ...free, glasses: 'cornice' }, free)).toEqual([]);
+    // Their colours are free, as all colours are.
+    expect(lockedParts({ ...free, glassesFrame: '#c8202f', glassesLens: '#ffc23d' }, free)).toEqual([]);
+    expect(keptParts(arco, arco)).toEqual(['Arco glasses']);
+    expect(leavingParts(free, arco)).toEqual(['Arco glasses']);
+  });
+  it('has the first helmet free; the other five can be tried on, and one from before stays', () => {
+    asFree();
+    expect(HELMETS.filter((h) => helmetOpen(h.id)).map((h) => h.id)).toEqual(['classico']);
+    expect(FREE_HELMETS).toContain(FIRST_HELMET);
+    const nido = { ...free, helmetModel: 'nido' } as const;
+    expect(garageHtml(free, 'helmet').match(/bk-row locked/g)).toHaveLength(5);
+    expect(lockedParts(nido, free)).toEqual(['Nido helmet']);
+    expect(garageHtml(nido, 'helmet', free)).toContain('Nido helmet. Premium lets you ride with it.');
+    // Its colour is free, whichever it is.
+    expect(lockedParts({ ...free, helmet: '#123456', helmetModel: 'classico' }, free)).toEqual([]);
+    expect(keptParts(nido, nido)).toEqual(['Nido helmet']);
+    expect(leavingParts(free, nido)).toEqual(['Nido helmet']);
   });
   it('keeps a Premium part the rider already has, until it is changed', () => {
     asFree();
@@ -88,10 +124,12 @@ describe('bike and kit', () => {
     expect(keptParts(rich, rich)).toHaveLength(1);
     expect(leavingParts(free, rich)).toHaveLength(1);
     expect(leavingParts(rich, free)).toEqual([]);
+    expect(garageHtml(rich, 'jersey', rich)).toContain('yours until you change');
+    expect(garageHtml(rich, 'jersey', rich)).toContain('save-garage');
   });
   it('locks nothing with Premium', () => {
     expect(lockedParts(rich, free)).toEqual([]);
-    expect(garageHtml(free, null)).not.toContain('locked');
+    for (const part of ['jersey', 'frame', 'wheels'] as const) expect(garageHtml(free, part)).not.toContain('locked');
   });
 });
 

@@ -11,7 +11,12 @@ import { buildCar, buildCarWheel, CAR_SPECS, ESTATE_SPEC, wheelMatrices } from '
 import { RiderRenderer, DEFAULT_COLORS, type RiderColors, type RiderPose } from '../world/riders';
 import { LEAD_COLORS, wearLead, type LeadId } from '../career/jerseys';
 import { DRAWN_KITS, TEAMS, teamKit } from '../career/teams';
-import { PLAYER_KITS, wearPlayerKit } from '../game/playerKits';
+import { DEFAULT_KIT, PLAYER_KITS, wearPlayerKit } from '../game/playerKits';
+import { GLASSES } from '../world/glasses';
+import { HELMETS } from '../world/helmets';
+import { buildFrame, buildLens, glassesTints } from '../world/riderGlasses';
+import { buildHelmet } from '../world/riderHelmet';
+import { GLASSES_SHOT, HELMET_SHOT, meshes, modelPicture, tint } from './modelPicture';
 import { uploadKits } from '../world/kitTextures';
 import { material } from '../world/materials';
 import { boat, BOAT_KINDS, pier } from '../world/boats';
@@ -122,6 +127,51 @@ scenes.kits = () => {
     riders.update(poses, far ?? camera.position);
   };
 };
+
+/**
+ * A rider in each of `looks`, side by side, in the shoes of the game. `&lod=1|2` far models. `&bake` sends the
+ * pictures for the Bike and kit page to `node scripts/kits/bake.mjs glasses` (or `helmets`), which prints the address.
+ */
+function lineUp(looks: Partial<RiderColors>[], pictures: () => [string, HTMLCanvasElement][]): (dt: number) => void {
+  const riders = new RiderRenderer(looks.length);
+  riders.setColors(looks.map((look) => ({ ...wearPlayerKit(DEFAULT_COLORS, DEFAULT_KIT.id), ...look })));
+  scene.add(riders.group);
+  const poses: RiderPose[] = looks.map((_, i) => ({ x: 0, y: 0, z: (i - (looks.length - 1) / 2) * 0.62, tx: 1, tz: 0, grade: 0, crank: 0.4 + i, wheel: 0, effort: 0, visible: true }));
+  const lod = params.get('lod');
+  const far = lod === '1' ? new THREE.Vector3(50, 0, 0) : lod === '2' ? new THREE.Vector3(1e5, 0, 0) : undefined;
+  camera.position.set(3.4, 1.6, 0.9);
+  controls.target.set(0.2, 1.25, 0);
+  if (params.has('bake')) void bake(pictures());
+  return () => {
+    uploadKits(graphics.renderer);
+    riders.update(poses, far ?? camera.position);
+  };
+}
+/** Each pair. `&frame=c8202f` and `&lens=2f8f4e` paint them. */
+scenes.glasses = () => {
+  const [glassesFrame, glassesLens] = ['frame', 'lens'].map((key) => (params.has(key) ? `#${params.get(key)}` : undefined));
+  return lineUp(GLASSES.map((g) => ({ glasses: g.id, glassesFrame, glassesLens })), () => GLASSES.map((g) => {
+    const model = meshes([...buildLens(g.id, 0), ...buildFrame(g.id)]);
+    for (const [slot, color] of Object.entries(glassesTints(g.id))) tint(model, slot, color);
+    return [g.id, modelPicture(graphics.renderer, scene, model, GLASSES_SHOT)];
+  }));
+};
+/** Each helmet. `&color=c8202f` paints them. */
+scenes.helmets = () =>
+  lineUp(HELMETS.map((h) => ({ helmetModel: h.id, helmet: `#${params.get('color') ?? 'f3f2f0'}` })), () => HELMETS.map((h) => {
+    const model = meshes(buildHelmet(h.id, 0));
+    tint(model, 'helmet', '#f3f2f0');
+    return [h.id, modelPicture(graphics.renderer, scene, model, HELMET_SHOT)];
+  }));
+
+async function bake(pictures: [string, HTMLCanvasElement][]): Promise<void> {
+  for (const [name, picture] of pictures) {
+    const body = await new Promise<Blob | null>((done) => picture.toBlob(done, 'image/webp', 0.92));
+    await fetch(`/kits-bake?name=${name}`, { method: 'POST', body });
+  }
+  await fetch('/kits-bake?name=done', { method: 'POST' });
+  document.title = 'Baked';
+}
 
 scenes.cars = () => {
   const detail = Number(params.get('lod') ?? 0) as 0 | 1 | 2;

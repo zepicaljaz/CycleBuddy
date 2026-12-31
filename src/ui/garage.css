@@ -1,0 +1,152 @@
+/*
+ * The Bike and kit page (game/garageView.ts): the list of parts on the left, always all in view, and
+ * the choices for the open one beside it. The frame page has the most on it; it has to fit a 730 px
+ * high window without scrolling, so nothing hides below the fold again.
+ */
+body:has(#panel.screen-garage) #scene { cursor: grab; touch-action: none; }
+body:has(#panel.screen-garage) #scene:active { cursor: grabbing; }
+#app > .garage-hint { position: absolute; right: 20px; bottom: 20px; display: none; margin: 0; color: #fff; font-size: 14px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8); pointer-events: none; }
+#panel.screen-garage ~ .garage-hint { display: block; }
+#panel.screen-garage { top: 70px; left: 20px; right: auto; bottom: 20px; transform: none; width: min(800px, 58vw); }
+.bk { display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: 100%; }
+
+/* What you can change: always all in view. */
+.bk-parts { grid-row: 1 / -1; display: flex; flex-direction: column; padding: 22px 0 18px; border-right: 1px solid var(--line); overflow-y: auto; }
+.bk-parts h2 { margin: 0 0 6px; padding: 0 20px; font-size: 25px; line-height: 1.05; }
+.bk-parts h3 { margin: 20px 0 4px; padding: 0 20px; color: var(--accent); font-size: 14px; letter-spacing: 0.08em; }
+.bk-part { appearance: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 18px 8px 16px; border: 0; border-left: 4px solid transparent; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.bk-now { flex: 1; min-width: 0; }
+.bk-part b { display: block; font-family: var(--display); font-weight: 800; font-size: 21px; line-height: 1.1; text-transform: uppercase; }
+.bk-part small { display: block; margin-top: 2px; color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-part:hover { background: rgba(255, 255, 255, 0.06); }
+.bk-part[aria-current='true'] { border-left-color: var(--accent); background: rgba(255, 127, 42, 0.16); }
+.bk-part:focus-visible, .bk-row:focus-visible, .bk-swatch:focus-visible, .bk-any:focus-within { outline: 2px solid #fff; outline-offset: -2px; }
+.bk-part img { width: 39px; height: 52px; object-fit: contain; }
+.bk-dots { display: flex; }
+.bk-dots i { width: 22px; height: 22px; border: 1px solid rgba(255, 255, 255, 0.45); }
+.bk-dots i + i { margin-left: 4px; }
+
+/* The choices for the open part. */
+.bk-body { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.35) transparent; padding: 22px 24px 24px; }
+.bk-body > h2 { margin: 0; font-size: 25px; line-height: 1.05; }
+.bk-lead { margin: 6px 0 14px; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.bk-lead b { color: var(--text); }
+.bk-body h3 { margin: 20px 0 9px; font-size: 17px; }
+.jersey-rail { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 10px; }
+.jersey-pick { appearance: none; margin: 0; padding: 0 0 5px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.jersey-pick img { display: block; width: 100%; height: auto; }
+.jersey-pick:hover, .jersey-pick[aria-pressed='true'] { color: var(--text); }
+.jersey-pick[aria-pressed='true'] { border-bottom-color: var(--accent); }
+.jersey-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bk-row { appearance: none; display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; height: 47px; padding: 0 12px 0 14px; border: 0; border-left: 4px solid transparent; border-bottom: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.bk-row:hover { background: rgba(255, 255, 255, 0.06); }
+.bk-row b { line-height: 1; }
+.bk-row span { color: var(--muted); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bk-row em { white-space: nowrap; font-style: normal; font-weight: 700; font-size: 14px; color: var(--accent); }
+.bk-row[aria-pressed='true'] { border-left-color: var(--accent); background: rgba(255, 127, 42, 0.16); }
+.bk-row.locked b, .bk-row.locked span { opacity: 0.66; }
+/* Helmets and glasses: a picture, the name and what kind it is. */
+.is-pictures .bk-row { grid-template-columns: 132px minmax(0, 1fr) auto; height: 84px; }
+.is-pictures .bk-row img { display: block; width: 132px; height: 74px; }
+/* The glasses' frames are nearly black: a lighter ground behind them, or they are lost on the dark panel. */
+.is-pictures .bk-row img { border-radius: 3px; background: rgba(255, 255, 255, 0.17); }
+.is-pictures .bk-row span { white-space: normal; line-height: 1.3; }
+.is-pictures .bk-row b { display: block; color: var(--text); font-family: var(--display); font-weight: 800; font-size: 21px; line-height: 1.1; text-transform: uppercase; }
+.is-pictures .bk-row.locked span b { opacity: 1; }
+.bk-row em .lk { font-size: 15px; }
+.bk-sub { display: flex; align-items: baseline; justify-content: space-between; }
+.bk-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.bk-swatch { appearance: none; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 3px; cursor: pointer; }
+.bk-swatch:hover { border-color: #fff; }
+.bk-swatch[aria-pressed='true'] { border: 3px solid var(--glass-strong); box-shadow: 0 0 0 3px var(--accent); }
+.bk-from { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
+.bk-own { margin-bottom: 14px; }
+.bk-any { display: flex; align-items: center; gap: 12px; width: fit-content; margin-top: 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.bk-any input { width: 72px; height: 44px; border-radius: 3px; }
+.bk-auto { appearance: none; padding: 0; border: 0; background: none; color: var(--text); font: 700 14px var(--font); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+.bk-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 24px 16px; border-top: 1px solid var(--line); }
+.bk-foot p { flex: 1 1 90px; margin: 0; font-size: 15px; line-height: 1.35; color: var(--muted); }
+.bk-foot.is-trying p, .bk-foot .bk-kept { flex-basis: 100%; color: var(--text); }
+
+/* Narrow window or phone: the rider above, the parts as rows of four, the choices under them. */
+@media (max-width: 900px) {
+  #panel.screen-garage { top: 40vh; left: 0; right: 0; bottom: 0; width: 100%; border-radius: 0; }
+  .bk { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .bk-parts { grid-row: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 0; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  .bk-parts h2, .bk-parts h3, .bk-part img, .bk-part small, .bk-dots { display: none; }
+  .bk-part { min-height: 46px; padding: 6px 4px; border-left: 0; border-bottom: 3px solid transparent; text-align: center; }
+  .bk-part b { font-size: 16px; }
+  .bk-part[aria-current='true'] { border-bottom-color: var(--accent); }
+  .bk-body { padding: 16px; }
+  .bk-row { grid-template-columns: 122px minmax(0, 1fr) auto; gap: 8px; padding: 0 8px 0 10px; }
+  .bk-row span { font-size: 14px; }
+  .is-pictures .bk-row { grid-template-columns: 104px minmax(0, 1fr) auto; height: 68px; }
+  .is-pictures .bk-row img { width: 104px; height: 58px; }
+  .bk-foot { padding: 10px 16px 12px; }
+  .bk-foot p:empty { display: none; }
+  #panel.screen-garage ~ .garage-hint { display: none; }
+}
+
+/* A small window beside the rider: a tighter list, so the choices keep their room. */
+@media (min-width: 901px) and (max-width: 1180px) {
+  #panel.screen-garage { width: 620px; }
+  .bk { grid-template-columns: 205px minmax(0, 1fr); }
+  .bk-parts h2 { font-size: 22px; }
+  .bk-part b { font-size: 18px; }
+  .bk-body { padding-left: 18px; padding-right: 18px; }
+  .bk-foot { gap: 8px; padding-left: 18px; padding-right: 18px; }
+  .bk-foot p { flex-basis: 60px; }
+  .bk-row { grid-template-columns: 128px minmax(0, 1fr) auto; }
+  .is-pictures .bk-row { grid-template-columns: 112px minmax(0, 1fr) auto; }
+  .is-pictures .bk-row img { width: 112px; height: 63px; }
+}
+
+/* Frame, helmet and glasses have colours to choose under a long list: smaller squares, so all are in view. */
+:is(.is-frame, .is-helmet, .is-glasses) .bk-swatches { gap: 6px; }
+:is(.is-frame, .is-helmet, .is-glasses) .bk-swatch { width: 33px; height: 33px; }
+:is(.is-frame, .is-helmet, .is-glasses) .bk-any { margin-top: 9px; }
+:is(.is-frame, .is-helmet, .is-glasses) .bk-any input { width: 60px; height: 33px; }
+:is(.is-frame, .is-helmet, .is-glasses) .bk-own { display: flex; align-items: center; gap: 12px; margin-bottom: 7px; }
+:is(.is-frame, .is-helmet, .is-glasses) .bk-own .bk-from { margin: 0; }
+
+@media (min-width: 901px) {
+  /* All twelve on one line, however narrow the panel. */
+  .bk-body:is(.is-frame, .is-helmet, .is-glasses) .bk-paint > .bk-swatches { display: grid; grid-template-columns: repeat(12, minmax(0, 33px)); }
+  .bk-body:is(.is-frame, .is-helmet, .is-glasses) .bk-paint > .bk-swatches .bk-swatch { width: 100%; }
+}
+
+/* A low laptop window. */
+@media (max-height: 820px) and (min-width: 901px) {
+  #panel.screen-garage { top: 64px; bottom: 12px; }
+  .bk-body { padding-top: 12px; padding-bottom: 6px; }
+  .bk-lead { margin: 4px 0 8px; font-size: 14px; }
+  .bk-row { height: 36px; }
+  .is-frame .bk-row { height: 33px; }
+  .is-pictures .bk-row { height: 72px; }
+  .is-pictures .bk-row img { width: 112px; height: 63px; }
+  .is-helmet .bk-row { grid-template-columns: 89px minmax(0, 1fr) auto; height: 55px; }
+  .is-helmet .bk-row img { width: 89px; height: 50px; }
+  .bk-body h3 { margin: 10px 0 5px; }
+  :is(.is-frame, .is-helmet, .is-glasses) .bk-from { margin-bottom: 4px; font-size: 13px; }
+  :is(.is-frame, .is-helmet, .is-glasses) .bk-any input { height: 28px; }
+  .bk-foot { padding-top: 9px; padding-bottom: 11px; }
+}
+
+/* Six helmets or five glasses and their colours, all in view in a common laptop window too. */
+@media (min-width: 901px) and (max-height: 960px) {
+  .is-glasses .bk-row { grid-template-columns: 82px minmax(0, 1fr) auto; height: 48px; }
+  .is-glasses .bk-row img { width: 82px; height: 46px; }
+  /* Two colours to choose: the box for any other goes beside the jersey's own, or they do not fit. */
+  .is-glasses .bk-paint { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .is-glasses .bk-paint > * { grid-column: 1 / -1; }
+  .is-glasses .bk-paint > .bk-own { grid-column: 1; grid-row: 2; gap: 9px; white-space: nowrap; }
+  .is-glasses .bk-own .bk-swatches { flex-wrap: nowrap; }
+  .is-glasses .bk-own .bk-swatch { width: 30px; height: 30px; }
+  .is-glasses .bk-paint > .bk-any { grid-column: 2; grid-row: 2; margin: 0 0 7px; gap: 7px; font-size: 13px; }
+  .is-glasses .bk-any input { width: 44px; height: 30px; }
+}
+@media (min-width: 901px) and (min-height: 821px) and (max-height: 960px) {
+  :is(.is-helmet, .is-glasses) .bk-row { grid-template-columns: 100px minmax(0, 1fr) auto; height: 62px; }
+  :is(.is-helmet, .is-glasses) .bk-row img { width: 100px; height: 56px; }
+}

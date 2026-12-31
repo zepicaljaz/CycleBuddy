@@ -6,6 +6,8 @@ import { MORE_KITS } from '../career/kitArtMore';
 import { getRouteDef } from '../routes/definitions';
 import { Route } from '../routes/route';
 import { mulberry32 } from '../util/math';
+import { GLASSES } from '../world/glasses';
+import { HELMETS } from '../world/helmets';
 import { KIT_IDS, OWN_KIT_IDS } from '../world/kitTextures';
 import { DEFAULT_COLORS } from '../world/riders';
 import { NATURE_KITS } from './playerKitArt';
@@ -68,6 +70,11 @@ describe('the player\'s drawn jerseys', () => {
     expect(settleLook(aero)).toEqual(aero);
     const koi = { ...wearPlayerKit(DEFAULT_COLORS, 'koi'), helmet: '#000000', frameText: '#abcdef' };
     expect(settleLook(koi)).toEqual(koi);
+    // Glasses stay with any jersey; a pair the game does not have comes off, and the first one is worn.
+    expect(settleLook(wearPlayerKit({ ...koi, glasses: 'arco', glassesLens: '#c8202f' }, 'melon'))).toMatchObject({ glasses: 'arco', glassesLens: '#c8202f' });
+    expect(settleLook({ ...koi, glasses: 'goggles' as 'arco' })).toEqual(koi);
+    expect(settleLook(wearPlayerKit({ ...koi, helmetModel: 'nido' }, 'melon')).helmetModel).toBe('nido');
+    expect(settleLook({ ...koi, helmetModel: 'bowler' as 'nido' })).toEqual(koi);
   });
 
   it('goes back to its own colours when chosen again', () => {
@@ -80,6 +87,9 @@ describe('the player\'s drawn jerseys', () => {
     const looks = Array.from({ length: 400 }, () => strangerLook(rng));
     expect(new Set(looks.map((l) => l.kit)).size).toBe(19);
     expect(new Set(looks.map((l) => l.bike)).size).toBe(5);
+    // Every helmet and pair of glasses too, none much rarer than the others.
+    for (const { id } of HELMETS) expect(looks.filter((l) => l.helmetModel === id).length).toBeGreaterThan(40);
+    for (const { id } of GLASSES) expect(looks.filter((l) => l.glasses === id).length).toBeGreaterThan(50);
     for (const look of looks) expect(look).toMatchObject(playerKitById(look.kit)!.outfit);
     const ride = new RideSim(new Route(getRouteDef('alpine')), {
       startS: 0, finishS: Infinity, aiCount: 48, seed: 3, freeRide: true,
@@ -94,12 +104,11 @@ describe('the player\'s drawn jerseys', () => {
     expect(html.match(/data-jersey=/g)).toHaveLength(19);
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     expect(html).toContain('data-jersey="dazzle" aria-pressed="true"');
-    expect(html).toContain(jerseyNote('dazzle'));
     expect(playerKitsHtml(undefined)).not.toContain('aria-pressed="true"');
     expect(html.indexOf('data-jersey="starter"')).toBe(html.indexOf('data-jersey='));
     expect(html).not.toMatch(/undefined|NaN/);
-    // The note is plain text: the screen sets it as text when another jersey is picked.
-    expect(jerseyNote('roast')).toContain('Roast & Ride');
+    expect(jerseyNote('dazzle')).toContain('Flimmra · Skewlab');
+    expect(playerKitsHtml('roast')).toContain('Roast &amp; Ride');
     expect(playerKitsHtml('roast')).not.toMatch(/&(?!amp;|#39;)/);
   });
 });

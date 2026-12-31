@@ -24,7 +24,7 @@ Decisions are marked **Decided**; proposals still to confirm are marked **Propos
 | Career mode | **Decided:** every race in **January, February and March of the first season** | The whole season, future seasons |
 | Training | **Decided:** four plans: First Pedal Strokes, Back to Fitness, FTP Builder, Sweet Spot Block. The FTP test stays free | All training plans |
 | Analytics | **Decided:** the Rides, Climbs and Calendar tabs | Overview, Fitness and Power too |
-| Bike and kit | **Decided:** the CycleBuddy (every new rider's), Aero Club and Melon jerseys, Montvar and Corsano frames and wheels | Every jersey, frame and wheelset |
+| Bike and kit | **Decided:** the CycleBuddy (every new rider's), Aero Club and Melon jerseys, Montvar and Corsano frames and wheels, the Cornice glasses and the Classico helmet, the one every rider starts with (2026-12-31) | Every jersey, helmet, frame, wheelset and pair of glasses |
 | Trainer, ERG, HR strap, FIT export, account sync | Free | Free |
 | Climb splits vs your best ride | **Proposed:** on the free climbs | Everywhere |
 
@@ -67,10 +67,10 @@ and look at its stages, profiles and favourites. Only riding it is Premium.
 
 **Before `LOCKS_LIVE` goes true:** give our own accounts Premium on the live database; build payments and
 set `premium` from them; check Premium on the server too (the locks run in the browser and can be got
-round there), including a new jersey or bike outside the free plan; decide whether a free rider may turn
+round there), including a new jersey, helmet, bike or pair of glasses outside the free plan; decide whether a free rider may turn
 round during a ride on a free loop (today they can).
 
-### A jersey or bike that is not in the free plan
+### A jersey, helmet, bike or pair of glasses that is not in the free plan
 
 Decided 2026-12-30: a rider without Premium who already wears or rides one keeps it until they change
 it. Once changed, they cannot pick it again without Premium. The server has to allow the saved choice
