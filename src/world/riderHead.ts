@@ -300,7 +300,7 @@ const FLAT: [number, number][] = [
  * Closed tube along `points` whose cross-section `shape` (unit points, e.g. `outline`) is scaled
  * by `ha` along the given `axes` (made square to the path) and by `hb` across them.
  */
-function frameTube(points: THREE.Vector3[], axes: THREE.Vector3[], ha: number | ((t: number) => number), hb: number | ((t: number) => number), shape: [number, number][]): THREE.BufferGeometry {
+export function frameTube(points: THREE.Vector3[], axes: THREE.Vector3[], ha: number | ((t: number) => number), hb: number | ((t: number) => number), shape: [number, number][]): THREE.BufferGeometry {
   const T = new THREE.Vector3();
   const A = new THREE.Vector3();
   const B = new THREE.Vector3();
@@ -320,7 +320,7 @@ function frameTube(points: THREE.Vector3[], axes: THREE.Vector3[], ha: number | 
 
 /** Points and normals on the skin along a path given as (section angle, y) pairs, lifted off the
  *  skin (and any hair) by `lift`. */
-function onHead(path: [number, number][], samples: number, lift: number): { points: THREE.Vector3[]; normals: THREE.Vector3[] } {
+export function onHead(path: [number, number][], samples: number, lift: number): { points: THREE.Vector3[]; normals: THREE.Vector3[] } {
   const smooth = curve(path.map(([t, y]) => v3(t, y)), samples);
   const points: THREE.Vector3[] = [];
   const normals: THREE.Vector3[] = [];

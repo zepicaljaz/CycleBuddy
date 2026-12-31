@@ -15,6 +15,7 @@ export type MatKind =
   | 'metal'
   | 'chrome'
   | 'glass'
+  | 'mirror'
   | 'glow'
   | 'rubber'
   | 'cloth'
@@ -70,6 +71,9 @@ function create(kind: MatKind): THREE.Material {
       return std({ roughness: 0.14, metalness: 1, envMapIntensity: 1.4 });
     case 'glass':
       return std({ roughness: 0.08, metalness: 0.1, envMapIntensity: 1.5 });
+    case 'mirror':
+      // Coated sports lens: its own colour under a sharp reflection of the sky.
+      return std({ roughness: 0.1, metalness: 0.62, envMapIntensity: 1.7 });
     case 'glow':
       return new THREE.MeshBasicMaterial({ vertexColors: true });
     case 'rubber':

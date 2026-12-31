@@ -40,7 +40,7 @@ function torso(from: number, to: number, scale: number, hi: boolean): THREE.Buff
   return loft(rings, true, true);
 }
 
-function headTransform(): THREE.Matrix4 {
+export function headTransform(): THREE.Matrix4 {
   return new THREE.Matrix4().makeRotationZ(HEAD_TILT).setPosition(HEAD);
 }
 
