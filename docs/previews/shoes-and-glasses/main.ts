@@ -86,12 +86,15 @@ function shot(): { from: THREE.Vector3; to: THREE.Vector3 } {
 }
 
 let moving = 0;
+/** The right foot in the last frame. */
+const foot = v(0, 0, 0);
 const start = { from: v(0, 0, 0), to: v(0, 0, 0) };
 let goal = { from: v(0, 0, 0), to: v(0, 0, 0) };
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 function look(jump = false): void {
   studio.alone = view === 'all' ? 'all' : view === 'alone' ? (tab === 'glasses' ? 'glasses' : 'shoe') : null;
   goal = shot();
+  studio.footAt(foot);
   start.from.copy(studio.camera.position);
   start.to.copy(studio.controls.target);
   moving = jump || still.matches || studio.alone ? 1 : 0.0001;
@@ -149,6 +152,7 @@ studio.graphics.resize();
 draw();
 studio.frame(0);
 look(true);
+const step = v(0, 0, 0);
 let last = performance.now();
 const frame = (t: number) => {
   const dt = Math.min(0.05, (t - last) / 1000);
@@ -160,6 +164,13 @@ const frame = (t: number) => {
     studio.controls.target.lerpVectors(start.to, goal.to, k);
   }
   studio.frame(dt);
+  // Close to the pedalling shoe the camera goes round with it.
+  step.copy(foot);
+  studio.footAt(foot);
+  if (studio.pedalling && view !== 'rider' && !studio.alone) {
+    step.subVectors(foot, step);
+    for (const p of [studio.camera.position, studio.controls.target, start.from, start.to, goal.from, goal.to]) p.add(step);
+  }
   for (const el of app.querySelectorAll<HTMLElement>('.name')) {
     const p = studio.label(el.dataset.name as GlassesId);
     el.style.transform = `translate(-50%, 0) translate(${p.x}px, ${p.y}px)`;
