@@ -18,13 +18,16 @@ import { brandOpen, glassesOpen, helmetOpen, kitOpen } from './premium';
 export type BikePart = 'frame' | 'wheels';
 
 /** Colours the rider can choose. The jersey, its stripe and the shorts come with the drawn jersey. */
-export type PaintKey = 'helmet' | 'frame' | 'frameText' | 'wheels' | 'shoes' | 'skin';
+export type PaintKey = 'helmet' | 'glassesFrame' | 'glassesLens' | 'frame' | 'frameText' | 'wheels' | 'shoes' | 'skin';
+
+/** Colours that are there without choosing one, and what the way back to that is called. */
+const AUTO: Partial<Record<PaintKey, string>> = { frameText: 'Automatic', glassesFrame: 'Original', glassesLens: 'Original' };
 
 /** The colours that go with each part. */
 export const PART_PAINTS: Record<GaragePart, readonly { key: PaintKey; label: string }[]> = {
   jersey: [],
   helmet: [{ key: 'helmet', label: 'Helmet colour' }],
-  glasses: [],
+  glasses: [{ key: 'glassesFrame', label: 'Frame colour' }, { key: 'glassesLens', label: 'Lens colour' }],
   shoes: [{ key: 'shoes', label: 'Shoe colour' }],
   skin: [{ key: 'skin', label: 'Skin tone' }],
   frame: [{ key: 'frame', label: 'Frame colour' }, { key: 'frameText', label: 'Text on the frame' }],
@@ -34,8 +37,11 @@ export const PART_PAINTS: Record<GaragePart, readonly { key: PaintKey; label: st
 /** Ready colours beside the jersey's own. Random colours picks from these too. */
 export const PALETTE = ['#f3f2f0', '#9aa0a6', '#18191b', '#c8202f', '#f07a2c', '#ffc23d', '#2f8f4e', '#4ff0a8', '#2b8fd6', '#1f3f9a', '#6a2f8f', '#f0447a'] as const;
 
-/** The colour as it shows on the bike. Text nobody chose a colour for takes one that reads on the frame. */
-export const paintOf = (colors: RiderColors, key: PaintKey): string => colors[key] ?? decalColor(colors.frame, colors.jerseyAccent);
+/** The colour as it shows on the bike. Text nobody chose a colour for takes one that reads on the frame, glasses have their own. */
+export function paintOf(colors: RiderColors, key: PaintKey): string {
+  const own = wornGlasses(colors.glasses);
+  return colors[key] ?? (key === 'glassesFrame' ? own.frame : key === 'glassesLens' ? own.lens : decalColor(colors.frame, colors.jerseyAccent));
+}
 
 export function wheelLabel(spec: BrandSpec): string {
   const mm = Math.round(spec.rim * 1000);
@@ -100,15 +106,13 @@ const brandOf = (colors: RiderColors, part: BikePart): BrandSpec => BRANDS.find(
 /** One line of the list: the part, what is on now, and its picture or colours. */
 function listRow(colors: RiderColors, id: GaragePart, open: GaragePart): string {
   const brand = id === 'frame' || id === 'wheels' ? brandOf(colors, id) : null;
-  const pair = wornGlasses(colors.glasses);
   const now = id === 'jersey' ? playerKitById(colors.kit)?.name ?? ''
-    : id === 'glasses' ? pair.name
+    : id === 'glasses' ? `${wornGlasses(colors.glasses).name}, colours`
     : id === 'helmet' ? `${wornHelmet(colors.helmetModel).name}, colour`
     : !brand ? 'Colour'
       : id === 'frame' ? `${brand.name[0]}${brand.name.slice(1).toLowerCase()}, colours` : `${Math.round(brand.rim * 1000)} mm, colour`;
   const mark = id === 'jersey'
     ? `<img src="${playerKitPicture(colors.kit) ?? ''}" alt="" width="39" height="52">`
-    : id === 'glasses' ? `<img class="bk-pair" src="${glassesPicture(pair.id) ?? ''}" alt="" width="70" height="39">`
     : `<span class="bk-dots">${PART_PAINTS[id].map((f) => `<i data-dot="${f.key}" style="background:${paintOf(colors, f.key)}"></i>`).join('')}</span>`;
   return `<button class="bk-part" type="button" data-open="${id}" aria-current="${id === open}"><span class="bk-now"><b>${GARAGE_PARTS[id].title}</b><small>${esc(now)}</small></span>${mark}</button>`;
 }
@@ -125,14 +129,14 @@ function swatches(colors: RiderColors, key: PaintKey, choice: readonly string[])
 
 /** The jersey's own colours, then more colours, then a box for any other. */
 function paintHtml(colors: RiderColors, key: PaintKey, label: string, titled: boolean): string {
-  const auto = key === 'frameText' && colors.frameText ? '<button class="bk-auto" type="button" data-auto>Automatic</button>' : '';
+  const auto = AUTO[key] && colors[key] ? `<button class="bk-auto" type="button" data-auto="${key}">${AUTO[key]}</button>` : '';
   const outfit = playerKitById(colors.kit)?.outfit;
   const own = outfit ? [...new Set([outfit.jersey, outfit.jerseyAccent, outfit.shorts])] : [];
   const choice = key === 'skin'
     ? swatches(colors, key, SKINS)
     : `${own.length ? `<div class="bk-own"><p class="bk-from">From your jersey</p>${swatches(colors, key, own)}</div>` : ''}<p class="bk-from">More colours</p>${swatches(colors, key, PALETTE)}`;
-  return `${titled ? `<div class="bk-sub"><h3>${label}</h3>${auto}</div>` : ''}${choice}
-    <label class="bk-any"><input type="color" data-color="${key}" value="${paintOf(colors, key)}">Any other colour</label>`;
+  return `<div class="bk-paint">${titled ? `<div class="bk-sub"><h3>${label}</h3>${auto}</div>` : ''}${choice}
+    <label class="bk-any"><input type="color" data-color="${key}" value="${paintOf(colors, key)}">Any other colour</label></div>`;
 }
 
 function brandRows(colors: RiderColors, part: BikePart, from: RiderColors): string {

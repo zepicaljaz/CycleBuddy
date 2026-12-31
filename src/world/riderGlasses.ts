@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { atDetail, loft, merge, outline, paint, v3, type Detail } from './geometry';
 import type { Model } from './materials';
-import { FIRST_GLASSES, type GlassesId } from './glasses';
+import { FIRST_GLASSES, wornGlasses, type GlassesId } from './glasses';
 import { frameTube, headPoint, headNormal, insideHead, onHead } from './riderHead';
 
 /*
@@ -11,9 +11,11 @@ import { frameTube, headPoint, headNormal, insideHead, onHead } from './riderHea
  * Every pair is laid on a cylinder round the eyes, as real shield lenses are: a place on it is
  * (s, y), s from 0 in the middle to ±1 at the temples. A pair is its lens outline (upper and lower
  * edge as [s, y] corners, and how its outer edge runs), its colours, and the frame built round it.
+ * The frame is white with dark details and takes its colour as a tint, so does the small `trim` part;
+ * the lens has its own coat (`tone`), or a plain one that shades whatever colour is chosen.
  * The arms lie on the head over the ears and the pads on the sides of the nose, so they fit whoever
  * wears them. All shapes, names and colours are our own; nothing is copied from a make.
- * riders.ts draws them on the head as a layer of their own, one per pair.
+ * riders.ts draws them on the head as layers of their own.
  */
 
 type Pt = readonly [number, number];
@@ -21,6 +23,8 @@ type Pt = readonly [number, number];
 const DEG = Math.PI / 180;
 const { smoothstep, clamp } = THREE.MathUtils;
 const RUBBER = 0x17181b;
+/** Takes the frame's colour. */
+const FRAME = 0xffffff;
 
 function lin(pts: readonly Pt[], x: number): number {
   if (x <= pts[0][0]) return pts[0][1];
@@ -58,8 +62,8 @@ interface Lens extends Cylinder {
   /** Two lenses: where the inner edge of each runs. */
   inner?: readonly Pt[];
   thick: number;
-  /** Colour in the middle, toward the temples, and along the lower edge. */
-  tone: readonly [number, number, number];
+  /** Colour toward the temples and along the lower edge. In the middle: `lens` in glasses.ts. */
+  tone: readonly [number, number];
 }
 
 const topY = (l: Lens, s: number): number => lin(l.top, Math.abs(s));
@@ -73,7 +77,14 @@ function place(l: Lens, u: number, f: number, side = 1): Pt {
   return [s * side, topY(l, k) + (botY(l, k) - topY(l, k)) * f];
 }
 
-function lensPane(l: Lens, detail: Detail, side: number): THREE.BufferGeometry {
+type Coat = readonly [THREE.Color, THREE.Color, THREE.Color];
+/**
+ * The coat for a chosen colour, times that colour: a little bluer to the sides and warmer below, as mirror
+ * coats are. Over 1 because the mirror surface swallows light: with 1 a green lens looked black.
+ */
+const PLAIN: Coat = [new THREE.Color(1.9, 1.9, 1.9), new THREE.Color(1.15, 1.05, 1.7), new THREE.Color(1.7, 1.15, 1.6)];
+
+function lensPane(l: Lens, detail: Detail, side: number, [mid, edge, low]: Coat): THREE.BufferGeometry {
   const hi = detail === 0;
   // Columns on every corner of the outline, and enough between them for the curve.
   const cols = new Set<number>();
@@ -102,7 +113,6 @@ function lensPane(l: Lens, detail: Detail, side: number): THREE.BufferGeometry {
   });
   const g = paint(loft(rings, true, true), 0xffffff, { crease: 0.8 });
   // A mirror coat changes colour toward the temples and the lower edge.
-  const [mid, edge, low] = l.tone.map((t) => new THREE.Color(t));
   const p = g.getAttribute('position');
   const col = g.getAttribute('color');
   const c = new THREE.Color();
@@ -293,6 +303,10 @@ function block(c: Cylinder, s: number, y: number, w: number, h: number, d: numbe
 interface Pair {
   lens: Lens;
   frame: (l: Lens) => THREE.BufferGeometry[];
+  /** The part in a second colour, if it has one. */
+  trim?: (l: Lens) => THREE.BufferGeometry[];
+  /** Cut into the lens: in its colour. */
+  onLens?: (l: Lens) => THREE.BufferGeometry[];
 }
 
 const mirrored = (f: (side: number) => THREE.BufferGeometry[]): THREE.BufferGeometry[] => [...f(-1), ...f(1)];
@@ -305,23 +319,23 @@ const PAIRS: Record<GlassesId, Pair> = {
       top: [[0, 0.0212], [0.13, 0.0212], [0.16, 0.0172], [0.54, 0.0158], [0.575, 0.0188], [0.82, 0.0168], [1, 0.0148]],
       bottom: [[0, -0.0028], [0.05, -0.0042], [0.085, -0.0105], [0.15, -0.0275], [0.2, -0.0335], [0.29, -0.0352], [0.62, -0.0338], [0.84, -0.0245], [1, -0.0155]],
       outer: [[0, 1.0], [0.5, 0.995], [1, 0.965]],
-      tone: [0xff7a1f, 0xe8262c, 0xa423c4],
+      tone: [0xe8262c, 0xa423c4],
     },
     frame: (l) => [
       rail(l, Array.from({ length: 27 }, (_, i) => {
         const s = -1.03 + (2.06 * i) / 26;
         return [s, 0.0232 - 0.0064 * Math.abs(s) ** 2.1] as Pt;
-      }), (t) => 0.0021 + 0.0022 * smoothstep(Math.abs(2 * t - 1), 0.7, 1), 0.0027, 0.0008, 0x141518),
-      block(l, 0, 0.0232, 0.02, 0.0062, 0.0062, 0.0008, 0x1b1c20),
-      block(l, 0, 0.0232, 0.011, 0.0022, 0.0066, 0.0008, 0xd9dde2),
+      }), (t) => 0.0021 + 0.0022 * smoothstep(Math.abs(2 * t - 1), 0.7, 1), 0.0027, 0.0008, FRAME),
+      block(l, 0, 0.0232, 0.02, 0.0062, 0.0062, 0.0008, FRAME),
       ...mirrored((k) => [
         // The post between the two slots, and the plate where the arm folds.
-        block(l, k * 0.35, 0.0188, 0.0035, 0.0048, 0.0034, 0.0004, 0x141518, k * 0.5),
-        block(l, k * 1.0, 0.0134, 0.0085, 0.0126, 0.0052, 0.0006, 0x141518),
+        block(l, k * 0.35, 0.0188, 0.0035, 0.0048, 0.0034, 0.0004, FRAME, k * 0.5),
+        block(l, k * 1.0, 0.0134, 0.0085, 0.0126, 0.0052, 0.0006, FRAME),
       ]),
-      ...arms(l, { s: 1.02, y: 0.0136, front: 0.0056, back: 0.0027, color: 0x141518, open: true }),
+      ...arms(l, { s: 1.02, y: 0.0136, front: 0.0056, back: 0.0027, color: FRAME, open: true }),
       ...nosepiece(l, -0.0035, -0.021),
     ],
+    trim: (l) => [block(l, 0, 0.0232, 0.011, 0.0022, 0.0066, 0.0008, FRAME)],
   },
 
   // Full frame: one strong rim all the way round, squared at the lower corners.
@@ -331,23 +345,23 @@ const PAIRS: Record<GlassesId, Pair> = {
       top: [[0, 0.0212], [0.35, 0.0205], [0.7, 0.0188], [1, 0.0162]],
       bottom: [[0, -0.0022], [0.055, -0.004], [0.1, -0.0135], [0.165, -0.0275], [0.23, -0.0318], [0.6, -0.0315], [0.8, -0.0285], [1, -0.0165]],
       outer: [[0, 1.0], [0.5, 1.01], [1, 0.95]],
-      tone: [0x3d93ff, 0x2743d8, 0x8a35ee],
+      tone: [0x2743d8, 0x8a35ee],
     },
     frame: (l) => {
       const path = rim(l, 1);
       const low = (i: number) => smoothstep(-path[i][1], 0.004, 0.03) * smoothstep(Math.abs(path[i][0]), 0.2, 0.5);
       const half = (i: number) => 0.0021 + 0.0011 * low(i) + 0.0008 * smoothstep(path[i][1], 0.01, 0.016);
       return [
-        loop(l, path, half, 0.003, 0.0006, 0xf1f2f4),
+        loop(l, path, half, 0.003, 0.0006, FRAME),
         // A dark line inside the rim, against the lens.
         loop(l, inset(l, path, (i) => half(i) + 0.0001), () => 0.0008, 0.0024, 0.0006, 0x202226, 4),
         block(l, 0, 0.0218, 0.017, 0.0024, 0.0072, 0.0008, 0x202226),
         ...mirrored((k) => [
-          block(l, k * 1.015, 0.0092, 0.0075, 0.0155, 0.006, 0.0006, 0xf1f2f4),
+          block(l, k * 1.015, 0.0092, 0.0075, 0.0155, 0.006, 0.0006, FRAME),
           // Cuts in the lower rim that let the damp out.
           ...[0.44, 0.52, 0.6].map((s) => block(l, k * s, -0.0322, 0.0042, 0.0018, 0.0072, 0.0006, 0x202226)),
         ]),
-        ...arms(l, { s: 1.04, y: 0.0112, front: 0.0062, back: 0.0029, color: 0xf1f2f4 }),
+        ...arms(l, { s: 1.04, y: 0.0112, front: 0.0062, back: 0.0029, color: FRAME }),
         ...mirrored((k) => [armStripe(l, k, 0.0112, 0x202226)]),
         ...nosepiece(l, -0.003, -0.02),
       ];
@@ -361,22 +375,22 @@ const PAIRS: Record<GlassesId, Pair> = {
       top: [[0, 0.0278], [0.2, 0.0276], [0.4, 0.0262], [0.6, 0.0232], [0.78, 0.0208], [0.9, 0.0184], [1, 0.0158]],
       bottom: [[0, -0.0028], [0.05, -0.0045], [0.09, -0.012], [0.15, -0.0262], [0.21, -0.0335], [0.3, -0.0375], [0.42, -0.0392], [0.58, -0.0385], [0.74, -0.0338], [0.88, -0.0255], [1, -0.0145]],
       outer: [[0, 1.0], [0.5, 1.02], [1, 0.95]],
-      tone: [0xffd042, 0x3fd06a, 0x18a894],
+      tone: [0x3fd06a, 0x18a894],
     },
     frame: (l) => [
-      rail(l, along(l, topY, -1.02, 1.02, 20, 0.0004), 0.0013, 0.0024, 0.0004, 0x16171a),
-      ...Array.from({ length: 15 }, (_, i) => ((i - 7) / 7) * 0.6).map((s) => block(l, s, topY(l, s) + 0.0016, 0.0042, 0.0028, 0.0046, 0.0004, 0x16171a)),
-      ...mirrored((k) => {
-        const guard = along(l, botY, 0.56, 0.99, 8).map(([s, y]) => [k * s * (1 - 0.05 * smoothstep(s, 0.8, 1)), y + 0.0008] as Pt);
-        return [
-          rail(l, guard, (t) => 0.0016 + 0.0022 * Math.sin(Math.PI * clamp(t * 0.8 + 0.15, 0, 1)), 0.0026, 0.0006, 0xd8ef3c),
-          block(l, k * 1.0, 0.0118, 0.009, 0.0125, 0.0052, 0.0006, 0x16171a),
-        ];
-      }),
-      ...arms(l, { s: 1.02, y: 0.0126, front: 0.0048, back: 0.0027, color: 0x16171a }),
-      ...mirrored((k) => [armStripe(l, k, 0.0126, 0xd8ef3c)]),
+      rail(l, along(l, topY, -1.02, 1.02, 20, 0.0004), 0.0013, 0.0024, 0.0004, FRAME),
+      ...Array.from({ length: 15 }, (_, i) => ((i - 7) / 7) * 0.6).map((s) => block(l, s, topY(l, s) + 0.0016, 0.0042, 0.0028, 0.0046, 0.0004, FRAME)),
+      ...mirrored((k) => [block(l, k * 1.0, 0.0118, 0.009, 0.0125, 0.0052, 0.0006, FRAME)]),
+      ...arms(l, { s: 1.02, y: 0.0126, front: 0.0048, back: 0.0027, color: FRAME }),
       ...nosepiece(l, -0.0035, -0.022),
     ],
+    trim: (l) => mirrored((k) => {
+      const guard = along(l, botY, 0.56, 0.99, 8).map(([s, y]) => [k * s * (1 - 0.05 * smoothstep(s, 0.8, 1)), y + 0.0008] as Pt);
+      return [
+        rail(l, guard, (t) => 0.0016 + 0.0022 * Math.sin(Math.PI * clamp(t * 0.8 + 0.15, 0, 1)), 0.0026, 0.0006, FRAME),
+        armStripe(l, k, 0.0126, FRAME),
+      ];
+    }),
   },
 
   // No frame: a thick cut lens, stepped at the temple, with three vents at each end.
@@ -386,21 +400,23 @@ const PAIRS: Record<GlassesId, Pair> = {
       top: [[0, 0.0208], [0.09, 0.0208], [0.14, 0.0236], [0.5, 0.0226], [0.8, 0.0198], [0.9, 0.0172], [1, 0.0162]],
       bottom: [[0, -0.0035], [0.045, -0.0048], [0.085, -0.0125], [0.15, -0.0272], [0.2, -0.0315], [0.48, -0.0318], [0.54, -0.0342], [0.78, -0.0312], [0.92, -0.0222], [1, -0.0212]],
       outer: [[0, 0.99], [0.44, 0.985], [0.54, 0.935], [0.72, 0.965], [1, 1.03]],
-      tone: [0xd7e4f0, 0x86a3c2, 0x5a6fa0],
+      tone: [0x86a3c2, 0x5a6fa0],
     },
     frame: (l) => [
-      // Bright line where the lens is cut thinner along its lower third.
       ...mirrored((k) => [
-        rail(l, [[0.2, -0.0215], [0.46, -0.0222], [0.54, -0.0248], [0.74, -0.0228], [0.88, -0.0158]].map(([s, y]) => [k * s, y] as Pt), 0.0007, 0.0006, 0.0016, 0xc3d3e6, 2, 4),
         ...[0, 1, 2].map((i) => block(l, k * (0.76 + i * 0.045), 0.0048 - i * 0.0004, 0.0017, 0.0135 - i * 0.002, 0.0008, 0.0015, 0x0c0d10, -k * 0.5)),
         // Clamp that holds the arm to the bare lens.
-        block(l, k * 0.965, 0.0118, 0.0125, 0.0074, 0.0056, 0.0004, 0x202227),
-        block(l, k * 0.965, 0.0118, 0.0045, 0.003, 0.0064, 0.0004, 0xe0522a),
+        block(l, k * 0.965, 0.0118, 0.0125, 0.0074, 0.0056, 0.0004, FRAME),
       ]),
-      block(l, 0, 0.0198, 0.0165, 0.0032, 0.0048, 0.0002, 0x202227),
-      ...arms(l, { s: 1.0, y: 0.0122, front: 0.0036, back: 0.0025, color: 0x202227 }),
-      ...nosepiece(l, -0.0042, -0.022, 0x202227),
+      block(l, 0, 0.0198, 0.0165, 0.0032, 0.0048, 0.0002, FRAME),
+      ...arms(l, { s: 1.0, y: 0.0122, front: 0.0036, back: 0.0025, color: FRAME }),
+      ...nosepiece(l, -0.0042, -0.022, FRAME),
     ],
+    trim: (l) => mirrored((k) => [block(l, k * 0.965, 0.0118, 0.0045, 0.003, 0.0064, 0.0004, FRAME)]),
+    // Bright line where the lens is cut thinner along its lower third.
+    onLens: (l) => mirrored((k) => [
+      rail(l, [[0.2, -0.0215], [0.46, -0.0222], [0.54, -0.0248], [0.74, -0.0228], [0.88, -0.0158]].map(([s, y]) => [k * s, y] as Pt), 0.0007, 0.0006, 0.0016, 0xc3d3e6, 2, 4),
+    ]),
   },
 
   // Two lenses: each in its own rim, swept up to the temples, joined over the nose.
@@ -411,22 +427,24 @@ const PAIRS: Record<GlassesId, Pair> = {
       bottom: [[0, -0.012], [0.13, -0.0235], [0.2, -0.0305], [0.3, -0.0336], [0.6, -0.0336], [0.82, -0.0252], [0.94, -0.0125], [1, -0.006]],
       inner: [[0, 0.085], [0.35, 0.105], [1, 0.2]],
       outer: [[0, 1.0], [0.6, 0.97], [1, 0.9]],
-      tone: [0xff5fa0, 0xb93be0, 0xff9a4a],
+      tone: [0xb93be0, 0xff9a4a],
     },
     frame: (l) => [
       ...mirrored((k) => {
         const path = rim(l, k);
         return [
-          loop(l, path, (i) => 0.0015 + 0.0016 * smoothstep(path[i][1], 0.006, 0.017) + 0.0009 * smoothstep(Math.abs(path[i][0]), 0.72, 0.95), 0.0027, 0.0006, 0x2b2f36),
-          // Raised blade along the brow, sweeping into the arm.
-          rail(l, [[0.14, 0.0224], [0.4, 0.0246], [0.72, 0.0234], [0.92, 0.0204], [1.05, 0.0172]].map(([s, y]) => [k * s, y] as Pt), (t) => 0.0009 + 0.0013 * t, 0.0036, 0.0012, 0x3bd0c4),
-          block(l, k * 1.0, 0.0126, 0.0085, 0.0125, 0.0055, 0.0006, 0x2b2f36),
+          loop(l, path, (i) => 0.0015 + 0.0016 * smoothstep(path[i][1], 0.006, 0.017) + 0.0009 * smoothstep(Math.abs(path[i][0]), 0.72, 0.95), 0.0027, 0.0006, FRAME),
+          block(l, k * 1.0, 0.0126, 0.0085, 0.0125, 0.0055, 0.0006, FRAME),
         ];
       }),
-      rail(l, [[-0.13, 0.0176], [-0.06, 0.0162], [0, 0.0156], [0.06, 0.0162], [0.13, 0.0176]], 0.0031, 0.0029, 0.0006, 0x2b2f36),
-      ...arms(l, { s: 1.02, y: 0.0138, front: 0.0052, back: 0.0027, color: 0x2b2f36 }),
+      rail(l, [[-0.13, 0.0176], [-0.06, 0.0162], [0, 0.0156], [0.06, 0.0162], [0.13, 0.0176]], 0.0031, 0.0029, 0.0006, FRAME),
+      ...arms(l, { s: 1.02, y: 0.0138, front: 0.0052, back: 0.0027, color: FRAME }),
       ...nosepiece(l, -0.001, -0.02, RUBBER, l),
     ],
+    // Raised blade along the brow, sweeping into the arm.
+    trim: (l) => mirrored((k) => [
+      rail(l, [[0.14, 0.0224], [0.4, 0.0246], [0.72, 0.0234], [0.92, 0.0204], [1.05, 0.0172]].map(([s, y]) => [k * s, y] as Pt), (t) => 0.0009 + 0.0013 * t, 0.0036, 0.0012, FRAME),
+    ]),
   },
 };
 
@@ -437,26 +455,41 @@ function armStripe(c: Cylinder, side: number, y: number, color: number): THREE.B
   return paint(frameTube(pts, [normal(c, side * 1.12), ...normals], 0.0005, (t) => 0.0014 - 0.0007 * t, outline(6, 3)), color, { crease: 0.7 });
 }
 
-/** One pair, in the head frame. Far away only the lens is left. */
-export function buildGlasses(id: GlassesId, detail: Detail): Model {
+/** The lens of a pair, in the head frame: in its own coat, or `plain` to take a chosen colour (slot `lens`). */
+export function buildLens(id: GlassesId, detail: Detail, plain = false): Model {
   return atDetail(detail, () => {
-    const { lens, frame } = PAIRS[id];
-    const panes = lens.inner ? [lensPane(lens, detail, -1), lensPane(lens, detail, 1)] : [lensPane(lens, detail, 1)];
-    const model: Model = [{ geom: merge(panes), mat: 'mirror' }];
-    if (detail === 0) model.push({ geom: merge(frame(lens)), mat: 'gloss' });
+    const { lens, onLens } = PAIRS[id];
+    const coat: Coat = plain ? PLAIN : [new THREE.Color(wornGlasses(id).lens), new THREE.Color(lens.tone[0]), new THREE.Color(lens.tone[1])];
+    const sides = lens.inner ? [-1, 1] : [1];
+    const geom = merge([...sides.map((side) => lensPane(lens, detail, side, coat)), ...(detail === 0 && onLens ? onLens(lens) : [])]);
+    return [plain ? { geom, mat: 'mirror', tint: 'lens' } : { geom, mat: 'mirror' }];
+  });
+}
+
+/** The frame of a pair for close up, in the head frame: slot `glasses`, and `glassesTrim` for a part in a second colour. */
+export function buildFrame(id: GlassesId): Model {
+  return atDetail(0, () => {
+    const { lens, frame, trim } = PAIRS[id];
+    const model: Model = [{ geom: merge(frame(lens)), mat: 'gloss', tint: 'glasses' }];
+    if (trim) model.push({ geom: merge(trim(lens)), mat: 'gloss', tint: 'glassesTrim' });
     return model;
   });
 }
 
-/** Colour of a pair from afar. */
-export const lensColor = (id: GlassesId): number => PAIRS[id].lens.tone[0];
+/**
+ * Colours for `glasses`, `glassesTrim` and `lens`. A trim made for the pair's own frame may clash with
+ * another, so on a chosen colour it is a lighter or darker shade of that.
+ */
+export function glassesTints(id: string | undefined, frame?: string, lens?: string): Record<'glasses' | 'glassesTrim' | 'lens', THREE.Color> {
+  const own = wornGlasses(id);
+  const color = new THREE.Color(frame ?? own.frame);
+  const light = 0.21 * color.r + 0.72 * color.g + 0.07 * color.b;
+  const trim = !frame ? new THREE.Color(own.trim) : light < 0.2 ? color.clone().lerp(new THREE.Color(1, 1, 1), 0.45) : color.clone().multiplyScalar(0.3);
+  return { glasses: color, glassesTrim: trim, lens: new THREE.Color(lens ?? own.lens) };
+}
 
 /** One lens for every pair, for the far model: a few pixels wide there, so only its colour differs. */
 export function farLens(): Model {
-  return atDetail(2, () => {
-    const geom = lensPane(PAIRS[FIRST_GLASSES].lens, 2, 1);
-    const color = geom.getAttribute('color') as THREE.BufferAttribute;
-    for (let i = 0; i < color.count; i++) color.setXYZ(i, 1, 1, 1);
-    return [{ geom, mat: 'mirror', tint: 'lens' }];
-  });
+  const white = new THREE.Color(1, 1, 1);
+  return atDetail(2, () => [{ geom: lensPane(PAIRS[FIRST_GLASSES].lens, 2, 1, [white, white, white]), mat: 'mirror', tint: 'lens' }]);
 }

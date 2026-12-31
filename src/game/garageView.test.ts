@@ -36,7 +36,7 @@ describe('Bike and kit', () => {
   });
 
   it('offers every colour that is not on the jersey, with its part', () => {
-    expect(GARAGE_PART_IDS.flatMap((part) => PART_PAINTS[part].map((f) => f.key))).toEqual(['helmet', 'shoes', 'skin', 'frame', 'frameText', 'wheels']);
+    expect(GARAGE_PART_IDS.flatMap((part) => PART_PAINTS[part].map((f) => f.key))).toEqual(['helmet', 'glassesFrame', 'glassesLens', 'shoes', 'skin', 'frame', 'frameText', 'wheels']);
     for (const part of GARAGE_PART_IDS) for (const f of PART_PAINTS[part]) expect(garageHtml(look, part)).toContain(`data-color="${f.key}" value="${paintOf(look, f.key)}"`);
   });
 
@@ -72,10 +72,27 @@ describe('Bike and kit', () => {
     const colors = { ...look, glasses: 'lama' } as const;
     expect(garageHtml(colors, 'glasses')).toContain('data-glasses="lama" aria-pressed="true"');
     expect(garageHtml(colors, 'glasses').match(/Wearing/g)).toHaveLength(1);
-    expect(garageHtml(colors, 'jersey')).toContain('<small>Lama</small>');
+    expect(garageHtml(colors, 'jersey')).toContain('<small>Lama, colours</small>');
     expect(sameLook(colors, look)).toBe(false);
     expect(sameLook({ ...look, glasses: 'cornice' }, look)).toBe(true);
     expect([isPlural(['Lama glasses']), isPlural(['Koi jersey']), isPlural(['a', 'b'])]).toEqual([true, false, true]);
+  });
+
+  it('colours the frame and the lens of the glasses, shows both in the list, and offers the way back', () => {
+    const lama = GLASSES.find((g) => g.id === 'lama')!;
+    const own = { ...look, glasses: 'lama' } as const;
+    expect([paintOf(own, 'glassesFrame'), paintOf(own, 'glassesLens')]).toEqual([lama.frame, lama.lens]);
+    // Colours in the list like every other part, not a picture.
+    expect(garageHtml(own, 'jersey')).toContain(`<i data-dot="glassesFrame" style="background:${lama.frame}"></i><i data-dot="glassesLens" style="background:${lama.lens}"></i>`);
+    expect(garageHtml(own, 'jersey')).not.toContain('assets/glasses');
+    expect(garageHtml(own, 'glasses')).not.toContain('data-auto');
+    const red = { ...own, glassesLens: '#c8202f' };
+    const html = garageHtml(red, 'glasses');
+    expect(html).toContain('data-paint="glassesLens" data-value="#c8202f" aria-label="#c8202f" aria-pressed="true"');
+    expect(html).toContain('data-auto="glassesLens">Original');
+    expect(html).not.toContain('data-auto="glassesFrame"');
+    expect(sameLook(red, own)).toBe(false);
+    expect(sameLook({ ...red, glassesLens: undefined }, own)).toBe(true);
   });
 
   it('has a picture of every helmet, the first one on until one is chosen, and its colours under them', () => {

@@ -40,6 +40,17 @@ describe('account profile record', () => {
     for (const glasses of ['goggles', '', null, undefined, ['vento']]) expect(wearing(glasses)).not.toHaveProperty('glasses');
   });
 
+  it('keeps the colours of the glasses, and drops what is no colour', () => {
+    const painted = (glassesFrame, glassesLens) => cleanProfile(body({ colors: { ...body().colors, glassesFrame, glassesLens } })).colors;
+    expect(painted('#C8202F', '#ffc23d')).toMatchObject({ glassesLens: '#ffc23d' });
+    expect(painted('#c8202f', undefined).glassesFrame).toBe('#c8202f');
+    for (const bad of ['red', '#12', null, undefined, 5, 'url(x)']) {
+      const colors = painted(bad, bad);
+      expect(colors).not.toHaveProperty('glassesFrame');
+      expect(colors).not.toHaveProperty('glassesLens');
+    }
+  });
+
   it('keeps every helmet the game has, and drops an unknown one', () => {
     const wearing = (helmetModel) => cleanProfile(body({ colors: { ...body().colors, helmetModel } })).colors;
     for (const { id } of HELMETS) expect(wearing(id).helmetModel).toBe(id);

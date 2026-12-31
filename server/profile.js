@@ -74,9 +74,11 @@ export function cleanProfile(body) {
   // Optional too: without them the game puts the first pair and the first helmet on.
   if (GLASSES.includes(colorsIn.glasses)) colors.glasses = colorsIn.glasses;
   if (HELMETS.includes(colorsIn.helmetModel)) colors.helmetModel = colorsIn.helmetModel;
-  // Optional. Without it the name on the frame takes a colour that reads on it.
-  const frameText = hex(colorsIn.frameText);
-  if (frameText) colors.frameText = frameText;
+  // Optional. Without them the name on the frame takes a colour that reads on it, and glasses keep their own.
+  for (const key of ['frameText', 'glassesFrame', 'glassesLens']) {
+    const paint = hex(colorsIn[key]);
+    if (paint) colors[key] = paint;
+  }
   const weight = Number(body.weightKg);
   // Optional. Anything outside 120-220 cm is stored as unset, so an old client never loses its save.
   const heightIn = body.heightCm == null || body.heightCm === '' ? NaN : Number(body.heightCm);

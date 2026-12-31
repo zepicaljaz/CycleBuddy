@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Model } from './materials';
 import { GLASSES } from './glasses';
 import { HELMETS } from './helmets';
-import { buildGlasses } from './riderGlasses';
+import { buildFrame, buildLens } from './riderGlasses';
 import { buildHead, CRANIUM, helmetInner, rimHeight } from './riderHead';
 import { buildHelmet, farHelmet, helmetVents } from './riderHelmet';
 
@@ -106,7 +106,7 @@ describe('road helmets', () => {
 
   it('leave room for every pair of glasses', () => {
     for (const { id: pair } of GLASSES) {
-      for (const part of buildGlasses(pair, 0)) {
+      for (const part of [...buildLens(pair, 0), ...buildFrame(pair)]) {
         for (const p of points(part.geom)) {
           if (p.y < rimHeight(Math.atan2(p.z, p.x - C.x)) + 0.004) continue;
           const dir = p.clone().sub(C);

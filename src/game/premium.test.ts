@@ -100,6 +100,8 @@ describe('bike and kit', () => {
     expect(lockedParts(arco, free)).toEqual(['Arco glasses']);
     expect(garageHtml(arco, 'glasses', free)).toContain('Arco glasses. Premium lets you ride with them.');
     expect(lockedParts({ ...free, glasses: 'cornice' }, free)).toEqual([]);
+    // Their colours are free, as all colours are.
+    expect(lockedParts({ ...free, glassesFrame: '#c8202f', glassesLens: '#ffc23d' }, free)).toEqual([]);
     expect(keptParts(arco, arco)).toEqual(['Arco glasses']);
     expect(leavingParts(free, arco)).toEqual(['Arco glasses']);
   });

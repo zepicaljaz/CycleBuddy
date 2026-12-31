@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { merge } from './geometry';
 import { GLASSES } from './glasses';
-import { buildGlasses, farLens, lensColor } from './riderGlasses';
+import { buildFrame, buildLens, farLens, glassesTints } from './riderGlasses';
 import { buildHead, CRANIUM, helmetInner, insideHead, rimHeight } from './riderHead';
 
 const C = new THREE.Vector3(CRANIUM.x, CRANIUM.y, 0);
@@ -22,15 +23,35 @@ it('has one white lens for all from afar, tinted in a colour of each pair', () =
   expect(far.tint).toBe('lens');
   expect(Array.from(far.geom.getAttribute('color').array).every((v) => v === 1)).toBe(true);
   expect(far.geom.getAttribute('position').count / 3).toBeLessThan(100);
-  expect(new Set(GLASSES.map((g) => lensColor(g.id))).size).toBe(GLASSES.length);
+  expect(new Set(GLASSES.map((g) => glassesTints(g.id).lens.getHex())).size).toBe(GLASSES.length);
+});
+
+it('takes a chosen colour for the frame and for the lens, and keeps its own until then', () => {
+  for (const g of GLASSES) {
+    const hex = (frame?: string, lens?: string) => Object.values(glassesTints(g.id, frame, lens)).map((c) => `#${c.getHexString()}`);
+    expect(hex()).toEqual([g.frame, g.trim, g.lens]);
+    const [frame, trim, lens] = hex('#c8202f', '#2f8f4e');
+    expect([frame, lens]).toEqual(['#c8202f', '#2f8f4e']);
+    // The second colour goes with the chosen one, and still shows on it.
+    expect(trim).not.toBe(g.trim);
+    for (const f of ['#000000', '#ffffff', '#c8202f']) {
+      const [a, b] = Object.values(glassesTints(g.id, f)).map((c) => c.r + c.g + c.b);
+      expect(Math.abs(a - b), `${g.id} ${f}`).toBeGreaterThan(0.2);
+    }
+    const [own, plain] = [false, true].map((p) => buildLens(g.id, 0, p)[0]);
+    expect([own.tint, plain.tint]).toEqual([undefined, 'lens']);
+    expect(plain.geom.getAttribute('position').array).toEqual(own.geom.getAttribute('position').array);
+    for (const part of buildFrame(g.id)) expect(['glasses', 'glassesTrim']).toContain(part.tint);
+  }
 });
 
 describe.each(GLASSES.map((g) => g.id))('glasses: %s', (id) => {
-  const [lens, frame] = buildGlasses(id, 0).map((p) => p.geom);
+  const lens = buildLens(id, 0)[0].geom;
+  const frame = merge(buildFrame(id).map((p) => p.geom.clone()));
 
   it('stays within its triangle budget at every detail level', () => {
     for (const [detail, most] of [[0, 3400], [1, 160], [2, 100]] as const) {
-      const n = buildGlasses(id, detail).reduce((s, p) => s + p.geom.getAttribute('position').count / 3, 0);
+      const n = [...buildLens(id, detail), ...(detail === 0 ? buildFrame(id) : [])].reduce((s, p) => s + p.geom.getAttribute('position').count / 3, 0);
       expect(n, `detail ${detail}`).toBeLessThan(most);
       expect(n).toBeGreaterThan(0);
     }

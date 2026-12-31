@@ -64,6 +64,12 @@ describe('account profile', () => {
     expect(mergeAccountProfile(profile({ colors: { glasses: 'cornice' }, updatedAt: '2026-02-01T00:00:00.000Z' }), account(), true).upload).toBe(false);
   });
 
+  it('carries the colours of the glasses', () => {
+    const local = profile({ colors: { glassesFrame: '#c8202f', glassesLens: '#ffc23d' }, updatedAt: '2026-02-01T00:00:00.000Z' });
+    expect(mergeAccountProfile(local, account(), true)).toMatchObject({ upload: true, profile: { colors: { glassesFrame: '#c8202f', glassesLens: '#ffc23d' } } });
+    expect(mergeAccountProfile(profile(), account({ colors: { glassesLens: '#ffc23d' } }), false).profile.colors.glassesLens).toBe('#ffc23d');
+  });
+
   it('carries the helmet too, and does not count the first one as a change', () => {
     const local = profile({ colors: { helmetModel: 'scafo' }, updatedAt: '2026-02-01T00:00:00.000Z' });
     expect(mergeAccountProfile(local, account(), true)).toMatchObject({ upload: true, profile: { colors: { helmetModel: 'scafo' } } });

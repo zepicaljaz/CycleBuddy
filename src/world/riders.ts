@@ -6,7 +6,7 @@ import { GLASSES, wornGlasses, type GlassesId } from './glasses';
 import { HELMETS, wornHelmet, type HelmetId } from './helmets';
 import { buildBody, FOOT_Z, headTransform, HIP, LEG_Z, SHIN, THIGH } from './riderBody';
 import { buildKitJersey, buildKitShorts } from './riderCloth';
-import { buildGlasses, farLens, lensColor } from './riderGlasses';
+import { buildFrame, buildLens, farLens, glassesTints } from './riderGlasses';
 import { buildHelmet, farHelmet } from './riderHelmet';
 import { buildHips, hipMaterials, HipPose, THIGH_REST } from './riderHips';
 import { buildShoe } from './riderShoe';
@@ -35,6 +35,9 @@ export interface RiderColors {
   wheelBrand?: BikeBrand;
   /** Which glasses. Unset: the first pair (`wornGlasses`). */
   glasses?: GlassesId;
+  /** Colours of their frame and lens. Unset: the pair's own. */
+  glassesFrame?: string;
+  glassesLens?: string;
   /** Which helmet. Unset: the first one (`wornHelmet`). */
   helmetModel?: HelmetId;
 }
@@ -93,6 +96,8 @@ interface Look {
   wheel: number;
   /** Index in GLASSES. */
   glasses: number;
+  /** Its lens in `LodSet.lenses`: in the pair's own coat, or the plain one in a chosen colour. */
+  lens: number;
   /** Index in HELMETS. */
   helmet: number;
   /** Wears a drawn kit; its layer is in `tint.kit`. */
@@ -106,10 +111,11 @@ function lookFor(rc: RiderColors): Look {
   const wheels = brandSpec(rc.wheelBrand ?? rc.bike);
   const c = (hex: string) => new THREE.Color(hex);
   const layer = kitLayer(rc.kit);
-  const glasses = wornGlasses(rc.glasses);
+  const glasses = GLASSES.indexOf(wornGlasses(rc.glasses));
   return {
     kit: layer >= 0,
-    glasses: GLASSES.indexOf(glasses),
+    glasses,
+    lens: glasses * 2 + (rc.glassesLens ? 1 : 0),
     helmet: HELMETS.indexOf(wornHelmet(rc.helmetModel)),
     brand: Math.max(0, BRANDS.indexOf(spec)),
     wheel: Math.max(0, BRANDS.indexOf(wheels)),
@@ -125,7 +131,7 @@ function lookFor(rc: RiderColors): Look {
       wheels: c(rc.wheels),
       bottle: c(rc.jersey),
       crank: c(spec.crank),
-      lens: new THREE.Color(lensColor(glasses.id)),
+      ...glassesTints(rc.glasses, rc.glassesFrame, rc.glassesLens),
       kit: new THREE.Color(Math.max(0, layer), 0, 0),
     },
     decal: c(rc.frameText ?? decalColor(rc.frame, rc.jerseyAccent)),
@@ -262,8 +268,10 @@ interface LodSet {
   shin: Layer;
   /** Left and right shoe with its pedal. */
   foot: [Layer, Layer];
-  /** Per pair, on the head whether the rider sits or stands. Far away one lens for all. */
+  /** On the head whether the rider sits or stands. Frames per pair, close up only. */
   glasses: Layer[];
+  /** Two per pair (`Look.lens`). Far away one for all. */
+  lenses: Layer[];
   /** Per helmet, on the head like the glasses, made when somebody first wears it (`fetchHelmets`). Far away one for all. */
   helmets: (Layer | undefined)[];
   crank: Layer;
@@ -366,7 +374,8 @@ export class RiderRenderer {
         thighs: hipLayer(hips.thighs),
         shin: layer(body.shin, cap * 2),
         foot: [layer(buildShoe(detail, -1)), layer(buildShoe(detail, 1))],
-        glasses: detail === 2 ? [glasses(farLens())] : GLASSES.map((g) => glasses(buildGlasses(g.id, detail))),
+        glasses: detail === 0 ? GLASSES.map((g) => glasses(buildFrame(g.id))) : [],
+        lenses: detail === 2 ? [glasses(farLens())] : GLASSES.flatMap((g) => [false, true].map((plain) => glasses(buildLens(g.id, detail, plain)))),
         helmets: detail === 2 ? [layer(onRider(farHelmet()))] : [],
         crank: layer(crankModel(detail)),
         frame: [],
@@ -382,7 +391,7 @@ export class RiderRenderer {
           this.group.add(d.mesh);
         }
       });
-      this.lods.push({ ...set, all: [set.body, set.jersey, set.shorts, set.kitJersey, set.kitShorts, set.polka, ...Object.values(set.standing), set.thighs, set.shin, ...set.foot, ...set.glasses, ...(detail === 2 ? (set.helmets as Layer[]) : []), set.crank, ...set.frame, ...set.wheel] });
+      this.lods.push({ ...set, all: [set.body, set.jersey, set.shorts, set.kitJersey, set.kitShorts, set.polka, ...Object.values(set.standing), set.thighs, set.shin, ...set.foot, ...set.glasses, ...set.lenses, ...(detail === 2 ? (set.helmets as Layer[]) : []), set.crank, ...set.frame, ...set.wheel] });
     }
 
     const ringGeom = new THREE.TorusGeometry(0.95, 0.07, 8, 40);
@@ -576,7 +585,8 @@ export class RiderRenderer {
       }
       if (!cockpit) {
         const on = up ? this.tmp.multiplyMatrices(this.base, up.headMatrix(this.local)) : this.base;
-        set.glasses[lod === 2 ? 0 : look.glasses].put(i, on, look);
+        if (lod === 0) set.glasses[look.glasses].put(i, on, look);
+        set.lenses[lod === 2 ? 0 : look.lens].put(i, on, look);
         set.helmets[lod === 2 ? 0 : look.helmet]!.put(i, on, look);
       }
       set.frame[look.brand].put(i, this.base, look);

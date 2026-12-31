@@ -14,7 +14,7 @@ import { DRAWN_KITS, TEAMS, teamKit } from '../career/teams';
 import { DEFAULT_KIT, PLAYER_KITS, wearPlayerKit } from '../game/playerKits';
 import { GLASSES } from '../world/glasses';
 import { HELMETS } from '../world/helmets';
-import { buildGlasses } from '../world/riderGlasses';
+import { buildFrame, buildLens, glassesTints } from '../world/riderGlasses';
 import { buildHelmet } from '../world/riderHelmet';
 import { GLASSES_SHOT, HELMET_SHOT, meshes, modelPicture, tint } from './modelPicture';
 import { uploadKits } from '../world/kitTextures';
@@ -147,8 +147,15 @@ function lineUp(looks: Partial<RiderColors>[], pictures: () => [string, HTMLCanv
     riders.update(poses, far ?? camera.position);
   };
 }
-scenes.glasses = () =>
-  lineUp(GLASSES.map((g) => ({ glasses: g.id })), () => GLASSES.map((g) => [g.id, modelPicture(graphics.renderer, scene, meshes(buildGlasses(g.id, 0)), GLASSES_SHOT)]));
+/** Each pair. `&frame=c8202f` and `&lens=2f8f4e` paint them. */
+scenes.glasses = () => {
+  const [glassesFrame, glassesLens] = ['frame', 'lens'].map((key) => (params.has(key) ? `#${params.get(key)}` : undefined));
+  return lineUp(GLASSES.map((g) => ({ glasses: g.id, glassesFrame, glassesLens })), () => GLASSES.map((g) => {
+    const model = meshes([...buildLens(g.id, 0), ...buildFrame(g.id)]);
+    for (const [slot, color] of Object.entries(glassesTints(g.id))) tint(model, slot, color);
+    return [g.id, modelPicture(graphics.renderer, scene, model, GLASSES_SHOT)];
+  }));
+};
 /** Each helmet. `&color=c8202f` paints them. */
 scenes.helmets = () =>
   lineUp(HELMETS.map((h) => ({ helmetModel: h.id, helmet: `#${params.get('color') ?? 'f3f2f0'}` })), () => HELMETS.map((h) => {

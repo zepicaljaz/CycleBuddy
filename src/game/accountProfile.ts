@@ -49,6 +49,8 @@ function kitKey(profile: Profile): string {
       wheelBrand: colors.wheelBrand ?? colors.bike,
       kit: colors.kit ?? null,
       glasses: wornGlasses(colors.glasses).id,
+      glassesFrame: colors.glassesFrame ?? null,
+      glassesLens: colors.glassesLens ?? null,
       helmetModel: wornHelmet(colors.helmetModel).id,
     },
     graphics: profile.graphics,

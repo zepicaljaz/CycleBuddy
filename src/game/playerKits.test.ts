@@ -71,7 +71,7 @@ describe('the player\'s drawn jerseys', () => {
     const koi = { ...wearPlayerKit(DEFAULT_COLORS, 'koi'), helmet: '#000000', frameText: '#abcdef' };
     expect(settleLook(koi)).toEqual(koi);
     // Glasses stay with any jersey; a pair the game does not have comes off, and the first one is worn.
-    expect(settleLook(wearPlayerKit({ ...koi, glasses: 'arco' }, 'melon')).glasses).toBe('arco');
+    expect(settleLook(wearPlayerKit({ ...koi, glasses: 'arco', glassesLens: '#c8202f' }, 'melon'))).toMatchObject({ glasses: 'arco', glassesLens: '#c8202f' });
     expect(settleLook({ ...koi, glasses: 'goggles' as 'arco' })).toEqual(koi);
     expect(settleLook(wearPlayerKit({ ...koi, helmetModel: 'nido' }, 'melon')).helmetModel).toBe('nido');
     expect(settleLook({ ...koi, helmetModel: 'bowler' as 'nido' })).toEqual(koi);

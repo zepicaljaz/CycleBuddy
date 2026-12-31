@@ -2367,14 +2367,17 @@ export class App {
     );
     $$('[data-glasses]', this.panel).forEach((b) => b.addEventListener('click', () => look({ ...this.profile.colors, glasses: b.dataset.glasses as GlassesId })));
     $$('[data-helmet]', this.panel).forEach((b) => b.addEventListener('click', () => look({ ...this.profile.colors, helmetModel: b.dataset.helmet as HelmetId })));
-    this.panel.querySelector('[data-auto]')?.addEventListener('click', () => {
-      const { frameText: _, ...rest } = this.profile.colors;
-      look(rest);
-    });
+    $$('[data-auto]', this.panel).forEach((b) =>
+      b.addEventListener('click', () => {
+        const colors = { ...this.profile.colors };
+        delete colors[b.dataset.auto as 'frameText' | 'glassesFrame' | 'glassesLens'];
+        look(colors);
+      }),
+    );
     this.panel.querySelector('#random-colors')?.addEventListener('click', () => {
       const any = () => PALETTE[Math.floor(Math.random() * PALETTE.length)];
       const { frameText: _, ...rest } = this.profile.colors;
-      look({ ...rest, helmet: any(), frame: any(), shoes: any() });
+      look({ ...rest, helmet: any(), glassesFrame: any(), glassesLens: any(), frame: any(), shoes: any() });
     });
     const undo = () => this.resetGarage();
     this.panel.querySelector('[data-undo]')?.addEventListener('click', undo);
