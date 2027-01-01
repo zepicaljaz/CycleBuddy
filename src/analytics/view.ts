@@ -368,7 +368,7 @@ interface WeekLoad {
   ascentM: number;
 }
 
-function weekLoads(rides: RideSummary[], now: Date, weeks: number, ftpOf: (ride: RideSummary) => number): WeekLoad[] {
+export function weekLoads(rides: RideSummary[], now: Date, weeks: number, ftpOf: (ride: RideSummary) => number): WeekLoad[] {
   const base = weeklySeries(rides, now, weeks);
   const index = new Map(base.map((week, i) => [week.key, i]));
   const extra = base.map(() => ({ seconds: 0, tss: 0 }));
@@ -504,7 +504,7 @@ function bestRow(point: CurvePoint, before: CurvePoint | null, weight: number, b
   </tr>`;
 }
 
-function zoneList(zones: number[], ftp: number, compact: boolean): string {
+export function zoneList(zones: number[], ftp: number, compact: boolean): string {
   const total = zones.reduce((a, b) => a + b, 0);
   if (!(total > 0)) return '<p class="plot-empty">No power recorded yet.</p>';
   const ranges = zoneRanges(ftp > 0 ? ftp : 200);
@@ -968,7 +968,7 @@ function formLegend(): string {
 }
 
 /** Fitness needs about six weeks of rides before form means much. */
-const LEARNING_DAYS = 42;
+export const LEARNING_DAYS = 42;
 
 function learningNote(days: number): string {
   if (days >= LEARNING_DAYS) return '';
@@ -1001,7 +1001,7 @@ const TERMS: Record<Term, [string, string]> = {
   zones: ['Zones', 'Power ranges set from your FTP, from easy Recovery to all-out Sprint. Time in zones shows how your riding was spread. Mostly Endurance and Tempo with a little hard work builds fitness well.'],
 };
 
-function glossary(terms: Term[]): string {
+export function glossary(terms: Term[]): string {
   return `<details class="an-explain">
     <summary>What these numbers mean</summary>
     <dl class="an-glossary">${terms.map((term) => `<div><dt>${TERMS[term][0]}</dt><dd>${TERMS[term][1]}</dd></div>`).join('')}</dl>

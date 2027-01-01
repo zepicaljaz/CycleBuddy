@@ -166,6 +166,8 @@ async function loadAnalytics(): Promise<AnalyticsModule> {
   }
   return analyticsModule;
 }
+/** The report after a ride shares its maths with the Analytics page and loads the same way. */
+const loadRideReport = () => import('../analytics/rideReport');
 /** Only called once the page has painted, which loads the module first. */
 function an(): AnalyticsModule {
   if (!analyticsModule) throw new Error('Analytics is not loaded yet');
@@ -3674,14 +3676,14 @@ export class App {
     if (summary.race && hillRecord) summary.race.hill = hillRecord;
     const samples = s.recorder.samples;
     let saved: 'account' | 'local' | false = false;
+    const climbs = s.newEfforts.filter((e) => !isDescentEffort(e));
     if (samples.length >= 10 && !this.practiceRide) {
       const fit = await encodeFitLazy(summary, samples);
       await this.storage.saveRide(summary, samples, fit);
       this.raceRides = null;
-      const efforts = [...s.newEfforts];
       const climb = s.config.climb;
       if (s.config.mode === 'race' && climb && s.player.finishTime !== null && !s.config.career) {
-        efforts.push({
+        climbs.push({
           id: uuid(),
           climbId: climb.id,
           climbName: climb.name,
@@ -3697,7 +3699,7 @@ export class App {
         });
       }
       // A reversed Career stage times each climb from the top down: that is no climb time.
-      for (const e of efforts) if (!isDescentEffort(e)) await this.storage.saveClimbEffort({ ...e, rideId: summary.id });
+      for (const e of climbs) await this.storage.saveClimbEffort({ ...e, rideId: summary.id });
       try {
         await publishRide(this.storage, summary.id);
         saved = 'account';
@@ -3712,7 +3714,7 @@ export class App {
       }
     }
     await this.storage.clearActiveRide();
-    this.showResults(s, summary, saved);
+    this.showResults(s, summary, saved, climbs);
   }
 
   private async discardRide() {
@@ -3738,7 +3740,7 @@ export class App {
     return `<p>${how} Estimated FTP is 75% of your best minute of power: <b>${workout.ftpEstimate} W</b>.</p>`;
   }
 
-  private showResults(s: RideSession, summary: RideSummary, saved: 'account' | 'local' | false) {
+  private showResults(s: RideSession, summary: RideSummary, saved: 'account' | 'local' | false, climbs: ClimbEffort[]) {
     this.releaseLook();
     this.overlay.classList.remove('finish-splash');
     this.hud.show(true);
@@ -3792,43 +3794,31 @@ export class App {
       }
     }
     const km = (summary.distanceM / 1000).toFixed(2);
-    const climbW = s.climbAvgPower;
-    const climbPower = climbW == null ? '--' : `${Math.round(climbW)} W`;
-    // A hill climb race is all climb, so its average power already says it.
-    const climbLine = race && !hill && climbW != null ? `<p>Average power on climbs: <b>${climbPower}</b> (${(climbW / s.config.profile.weightKg).toFixed(1)} W/kg).</p>` : '';
     const stat = (label: string, value: string, unit = '') => `<div><small>${label}</small><b>${value}${unit ? `<small>${unit}</small>` : ''}</b></div>`;
-    const raceStats = `<div class="race-stats">${stat('Time', formatDuration(summary.durationSec))}${stat('Distance', km, 'km')}${stat('Elevation', `+${Math.round(summary.ascentM)}`, 'm')}${stat('Avg power', String(Math.round(summary.avgPower)), 'W')}${stat('Avg speed', summary.avgSpeedKmh.toFixed(1), 'km/h')}${stat('Norm. power', summary.normalizedPower > 0 ? String(Math.round(summary.normalizedPower)) : '--', summary.normalizedPower > 0 ? 'W' : '')}${stat('Avg HR', summary.avgHeartRate ? String(Math.round(summary.avgHeartRate)) : '--', summary.avgHeartRate ? 'bpm' : '')}</div>`;
-    const newPbs = s.newEfforts.length ? `<p>Segments: ${s.newEfforts.map((e) => `${esc(e.climbName)} ${formatDuration(e.timeSec)}`).join(', ')}</p>` : '';
+    const raceStats = `<div class="race-stats">${stat('Time', formatDuration(summary.durationSec))}${stat('Distance', km, 'km')}${stat('Elevation', `+${Math.round(summary.ascentM)}`, 'm')}${stat('Avg power', String(Math.round(summary.avgPower)), 'W')}${stat('Avg speed', summary.avgSpeedKmh.toFixed(1), 'km/h')}${summary.normalizedPower > 0 ? stat('Norm. power', String(Math.round(summary.normalizedPower)), 'W') : ''}${summary.avgHeartRate ? stat('Avg HR', String(Math.round(summary.avgHeartRate)), 'bpm') : ''}</div>`;
     const workoutLine = train && workout ? `<p>${workout.compliance == null ? 'Workout saved.' : `You held the target on <b>${Math.round(workout.compliance)}%</b> of the steady efforts.`} ${workout.completed ? 'It is ticked off on the plan.' : 'It stays unticked, because the ride ended early.'}</p>` : '';
     const savedLine = saved === 'account' ? 'Saved to your account.' : saved === 'local' ? 'Saved on this computer. It will be added to your account the next time you open the game online.' : this.practiceRide ? 'Practice ride: not saved.' : 'Ride too short to save.';
-    const notes = `${climbLine}${workoutLine}${this.ftpResultNote(workout, saved !== false, s.stoppedTheRamp)}${newPbs}<p class="muted small">${savedLine}</p>`;
-    const body = `
-        <div class="summary-grid">
-          <div><small>Time</small><b>${formatDuration(summary.durationSec)}</b></div>
-          <div><small>Distance</small><b>${km} km</b></div>
-          <div><small>Elevation</small><b>+${Math.round(summary.ascentM)} m</b></div>
-          <div><small>Avg power</small><b>${Math.round(summary.avgPower)} W</b></div>
-          <div><small>Avg speed</small><b>${summary.avgSpeedKmh.toFixed(1)} km/h</b></div>
-          <div><small>Norm. power</small><b>${summary.normalizedPower > 0 ? `${Math.round(summary.normalizedPower)} W` : '--'}</b></div>
-          <div><small>Avg HR</small><b>${summary.avgHeartRate ? Math.round(summary.avgHeartRate) : '--'}</b></div>
-          <div><small>Climb power</small><b>${climbPower}</b></div>
-        </div>
-        ${notes}`;
+    const notes = `${workoutLine}${this.ftpResultNote(workout, saved !== false, s.stoppedTheRamp)}`;
     const fit = saved ? '<button class="btn" id="res-fit">Download .fit</button>' : '';
     const done = `<button class="btn ${s.config.career && this.careerNext ? '' : 'primary'}" id="res-done">${this.quickRide ? 'Back to races' : s.config.career ? 'Back to career' : 'Back to menu'}</button>`;
     const next = s.config.career && this.careerNext ? '<button class="btn primary" id="res-next">Next stage</button>' : '';
-    const actions = `
-        <div class="modal-actions">
-          ${saved && workout?.ftpEstimate && workout.ftpKind !== 'twenty' ? `<button class="btn" id="res-ftp">Use ${workout.ftpEstimate} W as FTP</button>` : ''}
-          ${fit}
-          ${next}
-          ${done}
-        </div>`;
-    const wideResults = hill || !!s.config.career;
+    const useFtp = saved && workout?.ftpEstimate && workout.ftpKind !== 'twenty' ? `<button class="btn" id="res-ftp">Use ${workout.ftpEstimate} W as FTP</button>` : '';
+    const analytics = saved && !race ? '<button class="btn" id="res-analytics">All analytics</button>' : '';
     const seasonLine = s.config.career && this.careerSeason ? this.careerSeasonHtml(this.careerSeason) : '';
-    this.overlay.innerHTML = wideResults
-      ? `<div class="modal glass race-results${raceClasses ? ' has-classes' : ''}"><div class="race-results-bar"><h2>Race results</h2><div class="modal-actions">${fit}${next}${done}</div></div>${raceStats}${seasonLine}<div class="race-results-main">${raceStage}${raceClasses}</div><footer class="race-results-foot">${notes}</footer></div>`
-      : `<div class="modal wide glass"><h2>${race ? 'Race results' : train ? 'Workout complete' : 'Ride complete'}</h2>${body}${actions}</div>`;
+    const title = race ? 'Race results' : train ? 'Workout complete' : 'Ride complete';
+    // The buttons stay in the bar; everything under it scrolls.
+    this.overlay.innerHTML = `<div class="modal glass race-results${race ? '' : ' ride-done'}${raceClasses ? ' has-classes' : ''}">
+      <div class="race-results-bar"><h2>${title}</h2><div class="modal-actions">${useFtp}${fit}${analytics}${next}${done}</div></div>
+      <div class="results-body" tabindex="0" role="region" aria-label="${title}">
+        <p class="results-head"><span>${esc(summary.title)}</span><b id="res-headline"></b></p>
+        ${raceStats}${seasonLine}
+        ${race ? `<div class="race-results-main">${raceStage}${raceClasses}</div>` : ''}
+        ${notes ? `<div class="results-notes">${notes}</div>` : ''}
+        <div id="res-report" class="ride-report"></div>
+        <p class="results-saved">${savedLine}</p>
+      </div>
+    </div>`;
+    void this.fillRideReport(s, summary, saved !== false, climbs);
     this.revealRaceRows();
     if (saved && workout?.ftpEstimate && workout.ftpKind !== 'twenty') {
       const estimate = workout.ftpEstimate;
@@ -3844,12 +3834,75 @@ export class App {
         });
       });
     }
+    if (analytics) {
+      this.bindOverlayButton('#res-analytics', () => {
+        this.afterRide = 'history';
+        this.analyticsPage = analyticsOpen('dashboard') ? 'dashboard' : 'rides';
+        this.endSession();
+      });
+    }
     this.bindOverlayButton('#res-done', () => this.endSession());
     if (s.config.career && this.careerNext) {
       this.bindOverlayButton('#res-next', () => {
         this.endSession();
         this.startCareerStage();
       });
+    }
+  }
+
+  /**
+   * The ride report under the totals. The first paint needs only this ride; the twelve-month bests come
+   * from every earlier ride's samples, so they are read after it and painted in.
+   */
+  private async fillRideReport(s: RideSession, summary: RideSummary, saved: boolean, climbs: ClimbEffort[]): Promise<void> {
+    const samples = s.recorder.samples;
+    if (samples.length < 10) return;
+    const box = this.overlay.querySelector<HTMLElement>('#res-report');
+    const headline = this.overlay.querySelector<HTMLElement>('#res-headline');
+    if (!box || !headline) return;
+    try {
+      const [report, , rides, efforts] = await Promise.all([loadRideReport(), loadAnalytics(), this.storage.listRides(), this.storage.listClimbEfforts()]);
+      if (!box.isConnected) return;
+      const now = new Date();
+      const all = saved && !rides.some((ride) => ride.id === summary.id) ? [...rides, summary] : rides;
+      const ftpOf = an().ftpTimeline(all, this.profile.ftp);
+      const paint = (power: Map<string, PowerData> | null) => {
+        const made = report.rideReport({
+          summary,
+          samples,
+          rides: all,
+          climbs,
+          efforts,
+          power,
+          ftp: this.profile.ftp,
+          weightKg: s.config.profile.weightKg,
+          // A hill climb race is all climb, so its average power already says it.
+          climbPower: s.config.mode === 'race' && !s.config.career ? null : s.climbAvgPower,
+          saved,
+          fitness: analyticsOpen('fitness'),
+          now,
+        });
+        box.innerHTML = made.html;
+        headline.textContent = made.headline;
+        report.bindRoadChart(box, made.points, ftpOf(summary));
+      };
+      paint(null);
+      const power = new Map<string, PowerData>();
+      for (const ride of report.comparedRides(summary, all, now)) {
+        const key = this.powerKey(ride, ftpOf);
+        let data = this.analyticsPower.get(key);
+        if (!data) {
+          data = an().powerData((await this.storage.getRideSamples(ride.id)) ?? [], ftpOf(ride));
+          // The rider may already be back in the menu.
+          if (!box.isConnected) return;
+          this.analyticsPower.set(key, data);
+        }
+        power.set(ride.id, data);
+      }
+      paint(power);
+    } catch (err) {
+      // The totals and the buttons are already on screen.
+      console.error('Ride report failed', err);
     }
   }
 

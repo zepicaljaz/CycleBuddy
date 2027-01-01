@@ -7,6 +7,7 @@ Training numbers after a ride: overview, fitness/fatigue/form, power curve and z
 - `model.ts`: ride lists and totals: ride kinds, week and month buckets, sorting, segment (climb) series, `segmentRoutes` (climbs grouped by route, route ridden last first), goals, calendar grid, number formatting. A climb's best and chart use only attempts over the latest attempt's length (`ranked`); the table lists all.
 - `view.ts`: the six pages as HTML strings (`analyticsHtml`), ride traces (`rideTraceHtml`), `powerRides`.
 - `charts.ts`: SVG charts (load, form, columns, power curve, dots, segments). One `plot()` frame: SVG body with `viewBox` + `preserveAspectRatio="none"`, axis labels as HTML so they stay readable at any width.
+- `rideReport.ts`: the report in the window after a ride, workout or race (`rideReport` gives the HTML and the headline; `bindRoadChart` is its only DOM code). `App.fillRideReport` loads it, paints it from this ride, then reads earlier rides' samples for the 12-month bests and paints again. It uses the same maths as the page, so the numbers agree. Anything not recorded is left out, never a dash. `fitness: false` (the Fitness tab is locked) drops fitness and form only: everything about the ride itself is free. Climbs compare with earlier rides and earlier laps of this ride. Classes `rr-*`.
 - `icons.ts`: the line icons (`ICONS`, `kindIcon`): 24 px grid, `currentColor`, class `ic`. Use them for what carries meaning (the kind of ride, a unit, an action), not as decoration on every row.
 - `shape.ts`: small ride sketches: elevation and grade profiles, power bars by zone. `routeProfile` (a built `Route` to heights plus where each climb lies) and `profileSvg` (grade-coloured side profile, climbs shaded) draw the Climbs page; it takes a structural `ProfileSource` and never imports `route.ts`.
 
@@ -36,6 +37,7 @@ Add a chart: build it on `plot()` in `charts.ts` so axes, grid and sizing match 
 ## Tests
 - `npx vitest run src/analytics/metrics.test.ts`: ride load, FTP over time, fitness/fatigue/form, power from samples.
 - `npx vitest run src/analytics/model.test.ts`: kinds, totals, segments and goals, calendar, formatting and charts, ride traces, every page.
+- `npx vitest run src/analytics/rideReport.test.ts`: the report after a ride.
 - `npx vitest run src/screens.test.ts`: each analytics page with rides and with none; fails on "undefined", "NaN", "Infinity" or empty output.
 
 ## Traps

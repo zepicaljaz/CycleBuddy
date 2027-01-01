@@ -327,10 +327,10 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     }),
   },
   {
-    id: 'results', part: 'ride', at: 'results', target: ['#overlay .summary-grid'],
+    id: 'results', part: 'ride', at: 'results', target: ['#overlay .race-stats'],
     view: () => ({
       title: 'Your result',
-      body: '<p>Every ride ends here. A saved ride also has a <b>Download .fit</b> button, a file you can upload to Strava or Garmin Connect.</p>',
+      body: '<p>Every ride ends here: your totals, then your power along the road, time in zones, best power and climbs as you scroll down. A saved ride also has a <b>Download .fit</b> button, a file you can upload to Strava or Garmin Connect.</p>',
       next: 'Next',
     }),
   },
