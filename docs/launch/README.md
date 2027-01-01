@@ -10,6 +10,7 @@ the pricing page, the paywall, Stripe, the admin backend or the legal pages.**
 | [PAYMENTS.md](PAYMENTS.md) | Stripe Managed Payments, products, webhooks, how Premium is decided, VAT and the s.p. |
 | [LEGAL.md](LEGAL.md) | Every legal page and notice, with what each must say |
 | [ADMIN.md](ADMIN.md) | The owner-only admin backend, manual grants, ride corrections, GDPR tools |
+| [ADMIN_GUIDE.md](ADMIN_GUIDE.md) | Detailed admin guide: decisions, login, each page, payment states, data, files |
 | [PLAYER_DATA.md](PLAYER_DATA.md) | What players can fix themselves, what happens to data when Premium ends |
 | [MARKETING.md](MARKETING.md) | Positioning, competitors, reviewers, channels, the pay test and its numbers |
 | [OPERATIONS.md](OPERATIONS.md) | Hosting (Vercel / Hostinger), database, backups, email, support, FAQ, name |

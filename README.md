@@ -151,6 +151,7 @@ cyclebuddy/
 ├── docs/previews/career-world-tour.html  The approved preview of Career with World Tour teams only; the game is built from it (docs/CAREER_UI.md)
 ├── docs/PERFORMANCE.md        Budgets, how to measure, rules for hot paths, log of every perf change
 ├── docs/launch/              Going paid: pricing, Stripe payments, legal pages, admin backend, player data, marketing, hosting (start at its README.md)
+├── public/admin.html         Live owner admin page, served at /admin and /admin.html
 ├── README.md                  This file: what is where
 ├── ARCHITECTURE.md            How the parts fit together
 ├── CONTRIBUTING.md            How we work: branches, pull requests, versions (read this first)

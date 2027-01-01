@@ -7,6 +7,10 @@ import { Binary, MongoClient } from 'mongodb';
 import { hasPremium } from './premium.js';
 import { cleanProfile, mergeProfiles } from './profile.js';
 import { createRateLimiter, dummyPasswordHash, hashPassword, hasBody, isJson, originAllowed, readBody, readCookie, staticPath, verifyPassword } from './security.js';
+import { handleAdmin } from './admin.js';
+import { handleBanner, handleEvents, recordEvent } from './events.js';
+import { makePlayerCode } from './player-code.js';
+import { handleStripeWebhook } from './stripe-webhook.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.resolve(root, 'dist');
@@ -72,6 +76,13 @@ async function connectMongo() {
     await db.collection('rides').createIndex({ userId: 1, rideId: 1 }, { unique: true });
     await db.collection('rides').createIndex({ userId: 1, 'summary.startedAt': -1 });
     await db.collection('newsletter').createIndex({ email: 1 }, { unique: true });
+    await db.collection('users').createIndex({ code: 1 }, { unique: true, sparse: true });
+    await db.collection('admin_sessions').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    await db.collection('admin_log').createIndex({ at: -1 });
+    await db.collection('events').createIndex({ createdAt: -1 });
+    await db.collection('payment_events').createIndex({ eventId: 1 }, { unique: true });
+    await db.collection('payment_events').createIndex({ createdAt: -1 });
+    await db.collection('gdpr_requests').createIndex({ createdAt: -1 });
     accountMessage = '';
     console.log(`MongoDB: connected (${dbName})`);
   } catch (err) {
@@ -91,10 +102,14 @@ const authByIp = createRateLimiter({ limit: 30, windowMs: AUTH_WINDOW_MS });
 const authByEmail = createRateLimiter({ limit: 10, windowMs: AUTH_WINDOW_MS });
 // Weekly email sign-ups: 10 per IP every 15 minutes.
 const newsByIp = createRateLimiter({ limit: 10, windowMs: AUTH_WINDOW_MS });
+const adminByIp = createRateLimiter({ limit: 5, windowMs: AUTH_WINDOW_MS });
+const adminByEmail = createRateLimiter({ limit: 5, windowMs: AUTH_WINDOW_MS });
 setInterval(() => {
   authByIp.prune();
   authByEmail.prune();
   newsByIp.prune();
+  adminByIp.prune();
+  adminByEmail.prune();
 }, 60_000).unref();
 
 /**
@@ -173,7 +188,9 @@ async function currentUser(req) {
     if (session) await db.collection('sessions').deleteOne({ _id: id });
     return null;
   }
-  return db.collection('users').findOne({ _id: session.userId });
+  const user = await db.collection('users').findOne({ _id: session.userId });
+  if (!user || user.disabled) return null;
+  return user;
 }
 
 function cleanEmail(value) {
@@ -195,6 +212,11 @@ function send(res, status, body) {
 }
 
 async function handleApi(req, res, url) {
+  if (url.pathname === '/api/stripe/webhook' && req.method === 'POST') {
+    if (!db) return send(res, 503, { error: accountMessage || 'Accounts are not available yet.' });
+    return handleStripeWebhook(req, res, db, send);
+  }
+
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     // Login CSRF and cross-site writes: a browser always sends Origin on these.
     if (!originAllowed(req, { production, appOrigin })) {
@@ -207,6 +229,19 @@ async function handleApi(req, res, url) {
     }
   }
 
+  if (url.pathname.startsWith('/api/admin')) {
+    return handleAdmin(req, res, url, {
+      db,
+      send,
+      readBody,
+      readCookie,
+      sessionSecret,
+      production,
+      clientIp,
+      rateLimit: (ip, email) => adminByIp.hit(ip) && (!email || adminByEmail.hit(email)),
+    });
+  }
+
   if (url.pathname === '/api/auth/config' && req.method === 'GET') {
     return send(res, 200, {
       ready: Boolean(db),
@@ -217,10 +252,14 @@ async function handleApi(req, res, url) {
 
   if (url.pathname === '/api/auth/me' && req.method === 'GET') {
     const user = await currentUser(req);
+    if (user && db) await db.collection('users').updateOne({ _id: user._id }, { $set: { lastSeenAt: new Date() } });
     return send(res, 200, { user: user ? publicUser(user) : null, ready: Boolean(db) });
   }
 
   if (!db) return send(res, 503, { error: accountMessage || 'Accounts are not available yet.' });
+
+  if (url.pathname === '/api/events') return handleEvents(req, res, db, send, readBody, currentUser);
+  if (url.pathname === '/api/banner') return handleBanner(req, res, db, send);
 
   if (url.pathname === '/api/auth/signout' && req.method === 'POST') {
     const id = readSessionId(req);
@@ -241,7 +280,7 @@ async function handleApi(req, res, url) {
     const existing = await db.collection('users').findOne({ email });
     if (existing) return send(res, 409, { error: 'An account with this email already exists. Sign in instead.' });
     const now = new Date();
-    const doc = { email, name, passwordHash: await hashPassword(password), createdAt: now, updatedAt: now };
+    const doc = { email, name, passwordHash: await hashPassword(password), code: makePlayerCode(), createdAt: now, updatedAt: now };
     let inserted;
     try {
       inserted = await db.collection('users').insertOne(doc);
@@ -253,6 +292,7 @@ async function handleApi(req, res, url) {
     }
     const user = { ...doc, _id: inserted.insertedId };
     await createSession(res, user._id);
+    await recordEvent(db, 'signup', user._id, '/signup');
     return send(res, 200, { user: publicUser(user) });
   }
 
@@ -299,6 +339,7 @@ async function handleApi(req, res, url) {
     if (!user?.passwordHash || tooLong || !check.ok) {
       return send(res, 401, { error: 'Email or password is wrong. If you signed up with Google, use the Google button.' });
     }
+    if (user.disabled) return send(res, 403, { error: 'This account is disabled.' });
     if (check.rehash) {
       await db.collection('users').updateOne(
         { _id: user._id, passwordHash: user.passwordHash },
@@ -337,7 +378,7 @@ async function handleApi(req, res, url) {
     const now = new Date();
     let user = await db.collection('users').findOne({ $or: [{ googleId }, { email }] });
     if (!user) {
-      const doc = { email, name, passwordHash: null, googleId, emailVerified: true, createdAt: now, updatedAt: now };
+      const doc = { email, name, passwordHash: null, googleId, emailVerified: true, code: makePlayerCode(), createdAt: now, updatedAt: now };
       const inserted = await db.collection('users').insertOne(doc);
       user = { ...doc, _id: inserted.insertedId };
     } else if (user.googleId && user.googleId !== googleId) {
@@ -600,6 +641,8 @@ async function handleRides(req, res, url) {
       },
       { upsert: true },
     );
+    await recordEvent(db, 'ride', user._id, summary.routeName || '');
+    await db.collection('users').updateOne({ _id: user._id }, { $set: { lastSeenAt: now } });
     return send(res, 200, { ok: true });
   }
 
@@ -678,6 +721,20 @@ export async function handle(req, res) {
     if (url.pathname.startsWith('/api/')) {
       await handleApi(req, res, url);
       return;
+    }
+    if (url.pathname.startsWith('/logo/')) {
+      const file = staticPath(path.join(root, 'logo'), url.pathname.slice('/logo'.length));
+      if (file && isFile(file)) {
+        sendFile(res, file, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+        return;
+      }
+    }
+    if (url.pathname === '/admin' || url.pathname === '/admin.html') {
+      const file = production ? path.join(dist, 'admin.html') : path.join(root, 'public', 'admin.html');
+      if (isFile(file)) {
+        sendFile(res, file, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+        return;
+      }
     }
     if (production) {
       serveStatic(req, res, url);

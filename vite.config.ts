@@ -43,6 +43,17 @@ export default defineConfig({
       '/api': 'http://127.0.0.1:8787',
     },
   },
+  plugins: [
+    {
+      name: 'admin-route',
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          if (req.url === '/admin' || req.url?.startsWith('/admin?')) req.url = '/admin.html';
+          next();
+        });
+      },
+    },
+  ],
   build: {
     target: 'es2022',
     rolldownOptions: {

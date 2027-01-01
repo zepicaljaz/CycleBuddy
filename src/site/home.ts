@@ -24,6 +24,15 @@ interface GoogleIdentity {
 export type SiteKind = 'home' | 'training' | 'pricing' | 'career' | 'analytics' | 'legal';
 
 export async function startSite(kind: SiteKind = 'home', legal?: LegalPage): Promise<void> {
+  void fetch('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'visit', path: location.pathname }) }).catch(() => {});
+  void fetch('/api/banner').then((res) => res.json()).then((body) => {
+    if (!body?.banner) return;
+    const bar = document.createElement('p');
+    bar.textContent = body.banner;
+    bar.setAttribute('role', 'status');
+    document.body.prepend(bar);
+  }).catch(() => {});
+
   if (kind === 'training') {
     document.title = 'Training plans · CycleBuddy';
     setDescription('CycleBuddy training plans for every kind of rider. Weeks of workouts for FTP, sweet spot, climbing, sprinting, fondos, triathlon and masters.');

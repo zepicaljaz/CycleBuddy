@@ -1,0 +1,1546 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Preview: admin backend</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c1218;
+  --panel: #101820;
+  --line: rgba(255,255,255,.14);
+  --text: #f3f5f7;
+  --muted: rgba(243,245,247,.68);
+  --accent: #ff7f2a;
+  --ok: #7fdc9a;
+  --warn: #ffd65a;
+  --bad: #ff5a4f;
+  --display: 'Poppins', 'Avenir Next', sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.45 'Roboto', 'Segoe UI', sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3 { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .02em; margin: 0; line-height: 1.08; }
+h1 { font-size: 32px; }
+h2 { font-size: 22px; }
+h3 { font-size: 13px; color: var(--accent); font-weight: 700; letter-spacing: .08em; }
+p { margin: 0; }
+.num, td, th { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.ok { color: var(--ok); font-weight: 700; }
+.warn { color: var(--warn); font-weight: 700; }
+.bad { color: var(--bad); font-weight: 700; }
+.preview { padding: 8px 28px; background: #1a120c; color: #ffd2b0; font-size: 13px; }
+.top { display: flex; align-items: center; gap: 24px; padding: 10px 28px; background: #080c12; border-bottom: 1px solid var(--line); }
+.brand { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; flex: none; }
+.brand img { display: block; height: 28px; width: auto; }
+.brand span, .who { color: var(--muted); font-family: var(--display); font-weight: 700; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.brand span { color: var(--accent); letter-spacing: .16em; font-size: 11px; }
+.login .brand { align-items: flex-start; margin-bottom: 16px; }
+.login .brand img { height: 32px; }
+.who { margin-left: auto; display: flex; align-items: center; gap: 12px; padding-left: 16px; white-space: nowrap; }
+nav { display: flex; gap: 4px 14px; overflow-x: auto; min-width: 0; }
+.navb { appearance: none; background: none; border: 0; border-bottom: 3px solid transparent; padding: 10px 0 7px; color: rgba(243,245,247,.78); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.navb:hover { color: var(--accent); }
+.navb[aria-current] { color: #fff; border-bottom-color: var(--accent); }
+main { max-width: 1120px; margin: 0 auto; padding: 28px 28px 64px; }
+.head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.head p { margin-top: 8px; color: var(--muted); max-width: 62ch; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+.grow { flex: 1; min-width: 180px; }
+label { display: block; font-size: 12px; color: var(--accent); margin: 0 0 6px; font-family: var(--display); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+input, select, textarea { width: 100%; background: #0a1016; border: 1px solid rgba(255,255,255,.2); border-radius: 3px; padding: 10px 12px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+textarea { min-height: 84px; resize: vertical; }
+.btn { appearance: none; border: 0; background: var(--accent); color: #fff; padding: 10px 16px; border-radius: 3px; font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; box-shadow: 0 3px 0 #b85b1e; }
+.btn:hover { background: #ff9448; }
+.btn.plain { background: #fff; color: #1c1208; box-shadow: 0 3px 0 rgba(0,0,0,.28); }
+.btn.plain:hover { background: #f2f2f2; }
+.btn.danger { background: #fff; color: var(--bad); box-shadow: 0 3px 0 rgba(0,0,0,.28); }
+.btn.danger:hover { background: #fff4f3; }
+.btn.text { background: none; border: 0; padding: 0; color: var(--accent); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; box-shadow: none; }
+.btn.text:hover { color: #ff9a55; }
+.btn:disabled { opacity: .45; cursor: default; }
+.links { display: flex; gap: 12px 16px; flex-wrap: wrap; justify-content: flex-end; max-width: 640px; }
+.links button { appearance: none; background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 0 2px; color: var(--muted); font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.links button[aria-pressed="true"] { color: #fff; border-bottom-color: var(--accent); }
+.links button:hover { color: var(--accent); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 12px 12px 12px 0; border-bottom: 1px solid rgba(255,255,255,.1); vertical-align: top; }
+th { color: var(--accent); font-family: var(--display); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding-top: 0; }
+tr.go { cursor: pointer; }
+tr.go:hover { background: rgba(255,127,42,.1); }
+tr.alert { background: rgba(255,90,79,.1); }
+.r { text-align: right; padding-right: 0; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 24px; margin: 0 0 26px; }
+.stats div { border-top: 3px solid var(--accent); padding-top: 10px; }
+.stats b { display: block; font-family: var(--display); font-size: 34px; font-weight: 800; line-height: 1; }
+.stats span { display: block; margin-top: 6px; color: var(--muted); font-size: 14px; }
+.split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(280px, .85fr); gap: 0 48px; }
+.block { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); }
+.split > div > .block:first-child { margin-top: 0; }
+.block h3 { margin-bottom: 12px; }
+dl { display: grid; grid-template-columns: 140px 1fr; gap: 8px 16px; margin: 0; }
+table.rides { margin-top: 8px; }
+table.rides th:nth-child(4), table.rides td:nth-child(4),
+table.rides th:nth-child(5), table.rides td:nth-child(5) { white-space: nowrap; padding-left: 16px; }
+dt { color: var(--muted); }
+dd { margin: 0; font-weight: 500; }
+.funnel { display: grid; gap: 10px; }
+.funnel > div { display: grid; grid-template-columns: 180px 1fr 128px; gap: 12px; align-items: center; }
+.bar { height: 8px; background: rgba(255,255,255,.1); }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.login { max-width: 400px; margin: 12vh auto; padding: 28px; background: var(--panel); border-top: 3px solid var(--accent); }
+.login h1 { margin-bottom: 8px; }
+.login > p { margin-bottom: 22px; color: var(--muted); }
+.login .stack { margin-top: 16px; }
+.note { margin: 8px 0 0; color: var(--muted); font-size: 14px; }
+.hidden { display: none !important; }
+dialog { border: 1px solid var(--line); border-top: 3px solid var(--accent); background: #121a22; color: var(--text); padding: 24px; width: min(460px, 92vw); }
+dialog::backdrop { background: rgba(0,0,0,.62); }
+.stack { display: grid; gap: 14px; margin-top: 18px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.flash { margin: 0 0 16px; color: var(--ok); font-weight: 700; }
+.back { margin-bottom: 16px; }
+.who-name { display: block; font-weight: 700; }
+.sub { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.pid { color: var(--accent); font-family: var(--display); font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+span.pid { margin-right: 8px; }
+.chart { display: block; width: 100%; height: auto; margin-top: 8px; }
+.chart-wrap { position: relative; margin-top: 8px; }
+.chart-wrap .chart { margin-top: 0; cursor: crosshair; }
+.chart-tip { position: absolute; z-index: 2; min-width: 148px; padding: 8px 10px; background: #121a22; border-top: 3px solid var(--accent); color: var(--text); font-size: 13px; pointer-events: none; }
+.chart-tip b { display: block; margin-bottom: 4px; font-family: var(--display); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+.chart-tip span { display: block; }
+.chart-guide { position: absolute; width: 1px; background: rgba(243,245,247,.45); pointer-events: none; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; color: var(--muted); font-size: 13px; }
+.legend i { display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: 3px; }
+.legend .v { background: var(--accent); }
+.legend .s { background: #7eb0ff; }
+.legend .r { background: #7fdc9a; }
+.stats.six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pct { display: inline-block; margin-left: 8px; color: var(--muted); font-weight: 500; font-size: 13px; font-family: 'Roboto', 'Segoe UI', sans-serif; }
+.period { max-height: 360px; overflow: auto; margin-top: 12px; }
+td .sub, .funnel .pct { font-weight: 500; }
+.delta-up { color: var(--ok); }
+.delta-down { color: var(--bad); }
+.compare { display: flex; align-items: center; gap: 8px; margin: 0 0 18px; color: var(--muted); }
+.compare input { width: auto; }
+.match-list { margin-top: 12px; max-height: 240px; overflow: auto; }
+.match-list button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 0; color: inherit; }
+.match-list button:hover, .match-list button[aria-pressed="true"] { color: var(--accent); }
+.plan-premium { color: var(--accent); font-weight: 700; }
+.plan-trial { color: #7eb0ff; font-weight: 700; }
+.plan-due { color: var(--bad); font-weight: 700; }
+.plan-free { color: var(--muted); }
+@media (max-width: 900px) {
+  .top { flex-wrap: wrap; padding: 12px 16px; gap: 8px 16px; }
+  .who { width: 100%; margin: 0; }
+  nav { width: 100%; }
+  main, .preview { padding-left: 16px; padding-right: 16px; }
+  .stats, .split, .funnel > div { grid-template-columns: 1fr; }
+  dl { grid-template-columns: 1fr; gap: 2px 0; }
+  dt { margin-top: 8px; }
+  main { overflow-x: auto; }
+  table { min-width: 640px; }
+}
+</style>
+</head>
+<body>
+<div class="preview">Preview. Example data only. Nothing here talks to the server or to Stripe.</div>
+
+<section id="login" class="login">
+  <div class="brand"><img src="/logo/cyclebuddy_logo_light.png" alt="CycleBuddy"><span>Admin</span></div>
+  <h1>Sign in</h1>
+  <p>Owner sign-in with a password and an authenticator code. The session ends after 30 minutes idle.</p>
+  <label for="email">Email</label>
+  <input id="email" value="owner@cyclebuddy.local" autocomplete="username">
+  <div class="stack">
+    <div><label for="password">Password</label><input id="password" type="password" value="preview" autocomplete="current-password"></div>
+    <div><label for="code">Authenticator code</label><input id="code" class="num" value="482193" inputmode="numeric"></div>
+    <button class="btn" id="enter" type="button">Enter</button>
+  </div>
+  <p class="note" id="login-err"></p>
+</section>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="brand"><img src="/logo/cyclebuddy_logo_light.png" alt="CycleBuddy"><span>Admin</span></div>
+    <nav id="nav">
+      <button class="navb" type="button" data-go="today">Today</button>
+      <button class="navb" type="button" data-go="players">Players</button>
+      <button class="navb" type="button" data-go="payments">Payments</button>
+      <button class="navb" type="button" data-go="numbers">Numbers</button>
+      <button class="navb" type="button" data-go="launch">Launch</button>
+      <button class="navb" type="button" data-go="requests">Requests</button>
+      <button class="navb" type="button" data-go="log">Log</button>
+      <button class="navb" type="button" data-go="later">Later</button>
+    </nav>
+    <div class="who"><span>Owner · <span class="num" id="idle">30:00</span></span><button class="btn plain" id="leave" type="button">Sign out</button></div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<dialog id="grant">
+  <h2>Give Premium</h2>
+  <p class="note">A grant is separate from Stripe. A reason is required, and the change is logged.</p>
+  <div class="stack">
+    <div><label for="until">Premium until</label><input id="until" type="date" value="2027-03-31"></div>
+    <div>
+      <label for="kind">Kind</label>
+      <select id="kind">
+        <option value="reviewer">Reviewer</option>
+        <option value="goodwill">Goodwill</option>
+        <option value="payment fix">Payment fix</option>
+        <option value="test">Test</option>
+      </select>
+    </div>
+    <div><label for="reason">Reason</label><textarea id="reason" placeholder="Required. Why this grant is given."></textarea></div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="save-grant" type="button">Save grant</button>
+    <button class="btn plain" id="close-grant" type="button">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="confirm">
+  <h2 id="confirm-title">Confirm</h2>
+  <p class="note" id="confirm-body"></p>
+  <div class="stack">
+    <div><label for="confirm-text">Type the email to confirm</label><input id="confirm-text"></div>
+  </div>
+  <div class="actions">
+    <button class="btn danger" id="confirm-yes" type="button" disabled>Delete account</button>
+    <button class="btn plain" id="confirm-no" type="button">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="match">
+  <h2>Match player</h2>
+  <p class="note">Stripe took €4.99, but the webhook could not tell which account paid. Stripe fields stay as Stripe wrote them. Matching links the customer and gives a payment-fix grant until the subscription is checked again in Stripe.</p>
+  <dl>
+    <dt>Payment</dt><dd class="num">pi_preview_4f2a · €4.99</dd>
+    <dt>Stripe customer</dt><dd class="num">cus_preview_91</dd>
+    <dt>Payer email</dt><dd>Look it up on the Stripe customer. The invoice can carry this email.</dd>
+  </dl>
+  <div class="stack">
+    <div><label for="match-q">Find player</label><input id="match-q" placeholder="ID, email or name"></div>
+    <div class="match-list" id="match-list"></div>
+    <div><label for="match-reason">Reason</label><textarea id="match-reason" placeholder="Required. Why this account is the payer."></textarea></div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="match-save" type="button" disabled>Link and give payment-fix grant</button>
+    <button class="btn plain" id="match-close" type="button">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="disable-box">
+  <h2>Disable account</h2>
+  <p class="note">The player cannot sign in. Rides stay. A reason is required, and the change is logged.</p>
+  <div class="stack">
+    <div><label for="disable-reason">Reason</label><textarea id="disable-reason" placeholder="Required. Why this account is held."></textarea></div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="disable-save" type="button">Disable account</button>
+    <button class="btn plain" id="disable-close" type="button">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="end-grant-box">
+  <h2>End grant</h2>
+  <p class="note">The grant stops. Stripe Premium, if any, stays as Stripe wrote it. A reason is required.</p>
+  <div class="stack">
+    <div><label for="end-grant-reason">Reason</label><textarea id="end-grant-reason" placeholder="Required. Why this grant ends."></textarea></div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="end-grant-save" type="button">End grant</button>
+    <button class="btn plain" id="end-grant-close" type="button">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="recover">
+  <h2>Recover ride</h2>
+  <p class="note">Ask the player to open the game first: it retries the upload. If that fails, use their backup file. Admin cannot open the copy inside their browser. The original recording is stored as sent.</p>
+  <div class="stack">
+    <div>
+      <label for="recover-from">Source</label>
+      <select id="recover-from">
+        <option value="backup">Backup file from Analytics → Rides → Export backup</option>
+        <option value="browser">Player reopened the game and the ride uploaded</option>
+      </select>
+    </div>
+    <p class="note" id="recover-ride">Example: 29 Dec 18:10 · Free ride · Mirror Lake · 0:38:04</p>
+    <div><label for="recover-reason">Reason</label><textarea id="recover-reason" placeholder="Required. Why this ride is recovered."></textarea></div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="recover-save" type="button">Recover ride</button>
+    <button class="btn plain" id="recover-close" type="button">Cancel</button>
+  </div>
+</dialog>
+
+<dialog id="fix">
+  <h2>Ride correction</h2>
+  <p class="note">The original recording stays. A correction can be undone.</p>
+  <div class="stack">
+    <p id="fix-ride" class="muted"></p>
+    <div>
+      <label for="fix-kind">Fix</label>
+      <select id="fix-kind">
+        <option value="invalidRange">Mark a time range invalid</option>
+        <option value="excludeFromRecords">Remove from climb times and bests</option>
+        <option value="hidden">Hide at the player's request</option>
+        <option value="weightFtp">Correct weight or FTP on this ride date</option>
+      </select>
+    </div>
+    <div class="row" id="fix-range">
+      <div class="grow"><label for="fix-from">From</label><input id="fix-from" class="num" value="0:41:08"></div>
+      <div class="grow"><label for="fix-to">To</label><input id="fix-to" class="num" value="0:41:09"></div>
+    </div>
+    <div class="row hidden" id="fix-values">
+      <div class="grow"><label for="fix-weight">Weight on that date, kg</label><input id="fix-weight" class="num" value="61"></div>
+      <div class="grow"><label for="fix-ftp">FTP on that date, W</label><input id="fix-ftp" class="num" value="214"></div>
+    </div>
+    <div><label for="fix-reason">Reason</label><textarea id="fix-reason" placeholder="Required."></textarea></div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="save-fix" type="button">Save correction</button>
+    <button class="btn plain" id="close-fix" type="button">Cancel</button>
+  </div>
+</dialog>
+
+<script>
+const players = [
+  {"id":"p1","name":"Maja K.","email":"maja.preview@example.com","signed":"12 Dec 2026","seen":"Today 09:14","billing":"Slovenia","browser":"Chrome on macOS","plan":"Premium","source":"Stripe monthly","period":"12 Jan 2027","grant":"","rides":18,"hours":14.2,"km":312,"ftp":214,"weight":61,"height":168,"trainer":"Kickr Core","signin":"Google","content":"Premium climbs and Career April","disabled":false,"note":"","kind":"monthly","code":"CB-GGFS-RXJF"},
+  {"id":"p2","name":"Luka P.","email":"luka.preview@example.com","signed":"18 Dec 2026","seen":"Yesterday","billing":"Not collected","browser":"Edge on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":4,"hours":3.1,"km":68,"ftp":230,"weight":78,"height":181,"trainer":"Not seen yet","signin":"Password","content":"Reached Career paywall at the end of March","disabled":false,"note":"","kind":"paywall","code":"CB-FAJ5-2SGV"},
+  {"id":"p3","name":"Reviewer A","email":"reviewer.a@example.com","signed":"20 Dec 2026","seen":"Today 11:02","billing":"Not collected","browser":"Chrome on Windows","plan":"Premium","source":"Grant","period":"—","grant":"Reviewer, until 31 Mar 2027","rides":6,"hours":5.4,"km":121,"ftp":268,"weight":72,"height":176,"trainer":"Tacx Neo","signin":"Password","content":"Full game","disabled":false,"note":"","kind":"reviewer","code":"CB-466N-K2ZS"},
+  {"id":"p4","name":"Ana S.","email":"ana.preview@example.com","signed":"1 Dec 2026","seen":"28 Dec 2026","billing":"Austria","browser":"Chrome on macOS","plan":"Past due","source":"Stripe, card failed","period":"Grace until 4 Jan 2027","grant":"","rides":11,"hours":8,"km":174,"ftp":198,"weight":66,"height":170,"trainer":"Elite Direto","signin":"Google","content":"Premium while grace lasts","disabled":false,"note":"","kind":"pastdue","code":"CB-KY8E-WVKH"},
+  {"id":"p5","name":"Jonas R.","email":"jonas.preview@example.com","signed":"20 Dec 2026","seen":"Today 08:40","billing":"Germany","browser":"Chrome on Windows","plan":"Trial","source":"Stripe trial, 12 days left","period":"12 Jan 2027","grant":"","rides":2,"hours":1.6,"km":34,"ftp":245,"weight":80,"height":184,"trainer":"Wahoo Kickr","signin":"Password","content":"Trial, full game","disabled":false,"note":"","kind":"trial","code":"CB-V3FZ-J2GG"},
+  {"id":"p6","name":"Former rider","email":"former.preview@example.com","signed":"2 Dec 2026","seen":"26 Dec 2026","billing":"Slovenia","browser":"Chrome on macOS","plan":"Free","source":"Stripe cancelled","period":"—","grant":"","rides":7,"hours":4.8,"km":96,"ftp":188,"weight":74,"height":172,"trainer":"Kickr Core","signin":"Password","content":"Free loops","disabled":false,"note":"","kind":"cancelled","code":"CB-M649-1K1W"},
+  {"id":"p7","name":"Pia B.","email":"pia.b7@example.com","signed":"27 Dec 2026","seen":"Today 07:40","billing":"Slovenia","browser":"Edge on Windows","plan":"Premium","source":"Stripe yearly","period":"28 Dec 2027","grant":"","rides":20,"hours":15.6,"km":328,"ftp":210,"weight":94,"height":171,"trainer":"Arrow keys only","signin":"Password","content":"Launch yearly price","disabled":false,"note":"","kind":"yearly","code":"CB-3DG5-1P84"},
+  {"id":"p8","name":"Katja S.","email":"katja.s8@example.com","signed":"28 Nov 2026","seen":"21 Dec 2026","billing":"France","browser":"Edge on Windows","plan":"Premium","source":"Stripe yearly","period":"30 Dec 2027","grant":"","rides":12,"hours":9.4,"km":197,"ftp":273,"weight":92,"height":174,"trainer":"Arrow keys only","signin":"Google","content":"Launch yearly price","disabled":false,"note":"","kind":"yearly","code":"CB-PAN1-6VF6"},
+  {"id":"p9","name":"Vid C.","email":"vid.c9@example.com","signed":"22 Dec 2026","seen":"Today 12:18","billing":"Austria","browser":"Safari on iPhone","plan":"Premium","source":"Stripe monthly","period":"8 Jan 2027","grant":"","rides":0,"hours":0,"km":0,"ftp":251,"weight":55,"height":168,"trainer":"Elite Direto","signin":"Password","content":"Premium routes","disabled":false,"note":"","kind":"monthly","code":"CB-95R1-9JWY"},
+  {"id":"p10","name":"Sara A.","email":"sara.a10@example.com","signed":"1 Jan 2027","seen":"Today 08:02","billing":"Croatia","browser":"Firefox on Windows","plan":"Premium","source":"Stripe monthly","period":"15 Jan 2027","grant":"","rides":18,"hours":14,"km":295,"ftp":163,"weight":67,"height":186,"trainer":"Tacx Neo","signin":"Google","content":"Career April","disabled":false,"note":"","kind":"monthly","code":"CB-QRS5-9JQZ"},
+  {"id":"p11","name":"Gal M.","email":"gal.m11@example.com","signed":"2 Nov 2026","seen":"Today 07:40","billing":"Slovenia","browser":"Chrome on macOS","plan":"Trial","source":"Stripe trial, 3 days left","period":"4 Jan 2027","grant":"","rides":13,"hours":10.1,"km":213,"ftp":224,"weight":88,"height":182,"trainer":"Not seen yet","signin":"Google","content":"Trial, full game","disabled":false,"note":"","kind":"trial","code":"CB-SEEX-JZ7A"},
+  {"id":"p12","name":"Gal C.","email":"gal.c12@example.com","signed":"22 Dec 2026","seen":"22 Dec 2026","billing":"Netherlands","browser":"Safari on macOS","plan":"Trial","source":"Stripe trial, 9 days left","period":"10 Jan 2027","grant":"","rides":13,"hours":10.1,"km":213,"ftp":189,"weight":77,"height":177,"trainer":"Elite Direto","signin":"Google","content":"Trial, full game","disabled":false,"note":"","kind":"trial","code":"CB-TYCG-8W2T"},
+  {"id":"p13","name":"Pia F.","email":"pia.f13@example.com","signed":"8 Oct 2026","seen":"3 Nov 2026","billing":"Not collected","browser":"Chrome on Windows","plan":"Free","source":"Trial ended, did not pay","period":"—","grant":"","rides":16,"hours":12.5,"km":262,"ftp":165,"weight":62,"height":180,"trainer":"Tacx Neo","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"trial-ended","code":"CB-GSE7-0H5M"},
+  {"id":"p14","name":"Hana D.","email":"hana.d14@example.com","signed":"1 Jan 2027","seen":"Today 08:02","billing":"Germany","browser":"Chrome on Android","plan":"Past due","source":"Stripe, card failed","period":"Grace until 6 Jan 2027","grant":"","rides":18,"hours":14,"km":295,"ftp":202,"weight":55,"height":174,"trainer":"Elite Direto","signin":"Password","content":"Premium while grace lasts","disabled":false,"note":"","kind":"pastdue","code":"CB-TX2N-3JX0"},
+  {"id":"p15","name":"Manca G.","email":"manca.g15@example.com","signed":"14 Dec 2026","seen":"Today 12:18","billing":"Austria","browser":"Chrome on Windows","plan":"Premium","source":"Stripe, card failed","period":"Grace until 5 Jan 2027","grant":"payment fix, until 31 Jan 2027","rides":18,"hours":14,"km":295,"ftp":180,"weight":61,"height":187,"trainer":"Kickr Core and Tacx Neo","signin":"Google","content":"Premium from grant while Stripe retries","disabled":false,"note":"","kind":"grace-grant","code":"CB-TS11-JJG9"},
+  {"id":"p16","name":"Luka Z.","email":"luka.z16@example.com","signed":"27 Dec 2026","seen":"Yesterday","billing":"Switzerland","browser":"Chrome on macOS","plan":"Premium","source":"Grant","period":"—","grant":"Goodwill, until 15 Feb 2027","rides":18,"hours":14,"km":295,"ftp":173,"weight":85,"height":173,"trainer":"Wahoo Kickr","signin":"Google","content":"Full game","disabled":false,"note":"","kind":"goodwill","code":"CB-G6KM-8J2S"},
+  {"id":"p17","name":"Brin V.","email":"brin.v17@example.com","signed":"22 Dec 2026","seen":"30 Dec 2026","billing":"Slovenia","browser":"Safari on macOS","plan":"Premium","source":"Grant","period":"—","grant":"payment fix, until 31 Jan 2027","rides":0,"hours":0,"km":0,"ftp":244,"weight":78,"height":163,"trainer":"Wahoo Kickr","signin":"Google","content":"Full game","disabled":false,"note":"","kind":"paymentfix","code":"CB-44BH-JVSA"},
+  {"id":"p18","name":"Kaja B.","email":"kaja.b18@example.com","signed":"27 Dec 2026","seen":"30 Dec 2026","billing":"Austria","browser":"Chrome on macOS","plan":"Premium","source":"Grant","period":"—","grant":"Test, until 31 Jan 2027","rides":4,"hours":3.1,"km":66,"ftp":277,"weight":56,"height":170,"trainer":"Kickr Core and Tacx Neo","signin":"Password","content":"Full game","disabled":false,"note":"","kind":"test","code":"CB-KK8Y-Z67R"},
+  {"id":"p19","name":"Hana Z.","email":"hana.z19@example.com","signed":"28 Nov 2026","seen":"Yesterday","billing":"Croatia","browser":"Edge on Windows","plan":"Premium","source":"Grant","period":"—","grant":"Reviewer, until 28 Feb 2027","rides":0,"hours":0,"km":0,"ftp":268,"weight":70,"height":167,"trainer":"Kickr Core","signin":"Password","content":"Full game","disabled":false,"note":"","kind":"reviewer2","code":"CB-C3Z3-CDT4"},
+  {"id":"p20","name":"Rok S.","email":"rok.s20@example.com","signed":"2 Nov 2026","seen":"21 Dec 2026","billing":"Netherlands","browser":"Firefox on Windows","plan":"Premium","source":"Stripe monthly","period":"20 Jan 2027","grant":"Goodwill, until 20 Feb 2027","rides":16,"hours":12.5,"km":262,"ftp":229,"weight":79,"height":169,"trainer":"Kickr Core and Tacx Neo","signin":"Password","content":"Premium, grant also on","disabled":false,"note":"","kind":"stripe-and-grant","code":"CB-2J4G-GFAH"},
+  {"id":"p21","name":"Nik J.","email":"nik.j21@example.com","signed":"28 Nov 2026","seen":"30 Dec 2026","billing":"Switzerland","browser":"Safari on iPhone","plan":"Premium","source":"Stripe monthly","period":"18 Jan 2027","grant":"","rides":9,"hours":7,"km":148,"ftp":260,"weight":76,"height":167,"trainer":"Wahoo Kickr","signin":"Google","content":"Account held","disabled":true,"note":"Held for review.","kind":"disabled","code":"CB-XW43-MMZ7"},
+  {"id":"p22","name":"Zala F.","email":"zala.f22@example.com","signed":"8 Oct 2026","seen":"21 Dec 2026","billing":"Not collected","browser":"Edge on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":3,"hours":2.3,"km":49,"ftp":200,"weight":71,"height":159,"trainer":"Arrow keys only","signin":"Google","content":"Account held","disabled":true,"note":"Held for review.","kind":"disabled-free","code":"CB-RE7J-38V5"},
+  {"id":"p23","name":"David F.","email":"david.f23@example.com","signed":"14 Dec 2026","seen":"14 Dec 2026","billing":"Not collected","browser":"Safari on macOS","plan":"Free","source":"—","period":"—","grant":"","rides":0,"hours":0,"km":0,"ftp":255,"weight":88,"height":158,"trainer":"Kickr Core and Tacx Neo","signin":"Google","content":"Signed up, no ride yet","disabled":false,"note":"","kind":"norides","code":"CB-A1GE-QJE0"},
+  {"id":"p24","name":"Kaja A.","email":"kaja.a24@example.com","signed":"14 Dec 2026","seen":"Today 12:18","billing":"Not collected","browser":"Firefox on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":18,"hours":14,"km":295,"ftp":252,"weight":65,"height":176,"trainer":"Arrow keys only","signin":"Password","content":"Free loops","disabled":false,"note":"","kind":"arrows","code":"CB-WR2R-WF81"},
+  {"id":"p25","name":"Erik H.","email":"erik.h25@example.com","signed":"2 Nov 2026","seen":"Yesterday","billing":"Not collected","browser":"Safari on macOS","plan":"Free","source":"—","period":"—","grant":"","rides":6,"hours":4.7,"km":98,"ftp":188,"weight":73,"height":189,"trainer":"Not seen yet","signin":"Google","content":"Opened the game, no trainer","disabled":false,"note":"","kind":"notrainer","code":"CB-6TCG-H7YJ"},
+  {"id":"p26","name":"Špela R.","email":"pela.r26@example.com","signed":"27 Dec 2026","seen":"Today 12:18","billing":"Not collected","browser":"Chrome on macOS","plan":"Free","source":"—","period":"—","grant":"","rides":0,"hours":0,"km":0,"ftp":167,"weight":84,"height":182,"trainer":"Kickr Core and Tacx Neo","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"google","code":"CB-DTMC-ZXEH"},
+  {"id":"p27","name":"Tilen K.","email":"tilen.k27@example.com","signed":"27 Dec 2026","seen":"27 Dec 2026","billing":"Not collected","browser":"Chrome on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":20,"hours":15.6,"km":328,"ftp":190,"weight":79,"height":null,"trainer":"Kickr Core and Tacx Neo","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"noheight","code":"CB-JNCN-AD98"},
+  {"id":"p28","name":"Tina M.","email":"tina.m28@example.com","signed":"22 Dec 2026","seen":"22 Dec 2026","billing":"Not collected","browser":"Edge on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":15,"hours":11.7,"km":246,"ftp":170,"weight":59,"height":162,"trainer":"Wahoo Kickr","signin":"Password","content":"Free loops","disabled":false,"note":"","kind":"inactive","code":"CB-NT2N-Z7ET"},
+  {"id":"p29","name":"Ajda V.","email":"ajda.v29@example.com","signed":"30 Dec 2026","seen":"Yesterday","billing":"France","browser":"Firefox on Windows","plan":"Free","source":"Stripe refunded","period":"—","grant":"","rides":8,"hours":6.2,"km":131,"ftp":202,"weight":62,"height":183,"trainer":"Kickr Core","signin":"Google","content":"Premium ended after refund","disabled":false,"note":"","kind":"refunded","code":"CB-ADN1-WJD8"},
+  {"id":"p30","name":"Žiga Z.","email":"iga.z30@example.com","signed":"28 Nov 2026","seen":"Yesterday","billing":"Austria","browser":"Firefox on Windows","plan":"Free","source":"Stripe cancelled","period":"—","grant":"","rides":4,"hours":3.1,"km":66,"ftp":197,"weight":63,"height":188,"trainer":"Wahoo Kickr","signin":"Password","content":"Premium ended","disabled":true,"note":"Held for review.","kind":"dispute","code":"CB-JSS6-12XA"},
+  {"id":"p31","name":"Ema V.","email":"ema.v31@example.com","signed":"28 Nov 2026","seen":"Yesterday","billing":"Italy","browser":"Safari on iPhone","plan":"Premium","source":"Stripe monthly, cancels at period end","period":"22 Jan 2027","grant":"","rides":17,"hours":13.3,"km":279,"ftp":250,"weight":88,"height":185,"trainer":"Wahoo Kickr","signin":"Google","content":"Premium until period end","disabled":false,"note":"","kind":"cancel-pending","code":"CB-S8AC-ZSP5"},
+  {"id":"p32","name":"Alexandra-Montenegro Verylongname","email":"alexandra.montenegro.verylongname32@example.com","signed":"2 Nov 2026","seen":"Yesterday","billing":"Not collected","browser":"Safari on iPhone","plan":"Free","source":"—","period":"—","grant":"","rides":14,"hours":10.9,"km":230,"ftp":278,"weight":68,"height":158,"trainer":"Kickr Core","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"longname","code":"CB-ZH0N-NA8C"},
+  {"id":"p33","name":"O'Neil <test>","email":"o.neil.test33@example.com","signed":"8 Oct 2026","seen":"3 Nov 2026","billing":"Not collected","browser":"Chrome on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":5,"hours":3.9,"km":82,"ftp":231,"weight":77,"height":186,"trainer":"Kickr Core and Tacx Neo","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"symbols","code":"CB-PQCP-AZ2T"},
+  {"id":"p34","name":"Jure T.","email":"jure.t34@example.com","signed":"1 Jan 2027","seen":"Today 08:02","billing":"Not collected","browser":"Safari on macOS","plan":"Free","source":"—","period":"—","grant":"","rides":1,"hours":0.8,"km":16,"ftp":163,"weight":89,"height":173,"trainer":"Wahoo Kickr","signin":"Google","content":"Signed up today","disabled":false,"note":"","kind":"today","code":"CB-0YQQ-VSFF"},
+  {"id":"p35","name":"Gal Z.","email":"gal.z35@example.com","signed":"4 Oct 2026","seen":"19 Nov 2026","billing":"Not collected","browser":"Chrome on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":19,"hours":14.8,"km":312,"ftp":275,"weight":74,"height":158,"trainer":"Tacx Neo","signin":"Google","content":"Closed test rider","disabled":false,"note":"","kind":"beta","code":"CB-JGBN-2P4Y"},
+  {"id":"p36","name":"Jan V.","email":"jan.v36@example.com","signed":"28 Nov 2026","seen":"Today 07:40","billing":"France","browser":"Chrome on Windows","plan":"Premium","source":"Stripe monthly","period":"9 Jan 2027","grant":"","rides":9,"hours":7,"km":148,"ftp":340,"weight":71,"height":185,"trainer":"Wahoo Kickr","signin":"Google","content":"Premium climbs","disabled":false,"note":"","kind":"highftp","code":"CB-03TB-BF57"},
+  {"id":"p37","name":"Matej V.","email":"rider37@example.com","signed":"16 Dec 2026","seen":"16 Dec 2026","billing":"Italy","browser":"Chrome on macOS","plan":"Trial","source":"Stripe trial, 8 days left","period":"Jan 2027","grant":"","rides":12,"hours":9.6,"km":204,"ftp":274,"weight":60,"height":168,"trainer":"Wahoo Kickr","signin":"Password","content":"Trial, full game","disabled":false,"note":"","kind":"regular","code":"CB-RNET-SFTQ"},
+  {"id":"p38","name":"Mojca N.","email":"rider38@example.com","signed":"31 Dec 2026","seen":"Yesterday","billing":"Austria","browser":"Firefox on Windows","plan":"Premium","source":"Stripe monthly","period":"6 Jan 2027","grant":"","rides":3,"hours":2.4,"km":51,"ftp":237,"weight":86,"height":162,"trainer":"Kickr Core and Tacx Neo","signin":"Google","content":"Premium routes","disabled":false,"note":"","kind":"monthly","code":"CB-GFDC-7R0Q"},
+  {"id":"p39","name":"Nik P.","email":"rider39@example.com","signed":"6 Dec 2026","seen":"6 Dec 2026","billing":"Slovenia","browser":"Edge on Windows","plan":"Premium","source":"Stripe monthly","period":"14 Jan 2027","grant":"","rides":11,"hours":8.8,"km":187,"ftp":187,"weight":70,"height":185,"trainer":"Not seen yet","signin":"Password","content":"Premium routes","disabled":false,"note":"","kind":"monthly","code":"CB-6X9N-ZQ1R"},
+  {"id":"p40","name":"Ema N.","email":"rider40@example.com","signed":"29 Dec 2026","seen":"Today 10:05","billing":"Slovenia","browser":"Firefox on Windows","plan":"Past due","source":"Stripe, card failed","period":"Grace until 7 Jan 2027","grant":"","rides":6,"hours":4.8,"km":102,"ftp":251,"weight":75,"height":168,"trainer":"Not seen yet","signin":"Google","content":"Premium while grace lasts","disabled":false,"note":"","kind":"regular","code":"CB-E18H-0QWV"},
+  {"id":"p41","name":"Jan S.","email":"rider41@example.com","signed":"31 Dec 2026","seen":"31 Dec 2026","billing":"Not collected","browser":"Safari on macOS","plan":"Free","source":"—","period":"—","grant":"","rides":4,"hours":3.2,"km":68,"ftp":249,"weight":92,"height":171,"trainer":"Not seen yet","signin":"Password","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-TPMD-3KNW"},
+  {"id":"p42","name":"Nejc P.","email":"rider42@example.com","signed":"6 Dec 2026","seen":"Yesterday","billing":"Not collected","browser":"Chrome on Android","plan":"Free","source":"—","period":"—","grant":"","rides":7,"hours":5.6,"km":119,"ftp":243,"weight":58,"height":171,"trainer":"Wahoo Kickr","signin":"Password","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-ZEDW-JE1Q"},
+  {"id":"p43","name":"Brin H.","email":"rider43@example.com","signed":"19 Nov 2026","seen":"2 Dec 2026","billing":"Slovenia","browser":"Chrome on Windows","plan":"Premium","source":"Stripe monthly","period":"14 Jan 2027","grant":"","rides":12,"hours":9.6,"km":204,"ftp":235,"weight":89,"height":178,"trainer":"Wahoo Kickr","signin":"Google","content":"Premium routes","disabled":false,"note":"","kind":"monthly","code":"CB-XR49-JCQQ"},
+  {"id":"p44","name":"Erik F.","email":"rider44@example.com","signed":"16 Dec 2026","seen":"Yesterday","billing":"Austria","browser":"Edge on Windows","plan":"Trial","source":"Stripe trial, 8 days left","period":"Jan 2027","grant":"","rides":14,"hours":11.2,"km":238,"ftp":260,"weight":76,"height":169,"trainer":"Arrow keys only","signin":"Password","content":"Trial, full game","disabled":false,"note":"","kind":"regular","code":"CB-DJVA-VJ1J"},
+  {"id":"p45","name":"Urška S.","email":"rider45@example.com","signed":"31 Dec 2026","seen":"Today 10:05","billing":"Austria","browser":"Chrome on macOS","plan":"Premium","source":"Stripe monthly","period":"6 Jan 2027","grant":"","rides":2,"hours":1.6,"km":34,"ftp":171,"weight":62,"height":169,"trainer":"Elite Direto","signin":"Password","content":"Premium routes","disabled":false,"note":"","kind":"monthly","code":"CB-N8DE-TS1C"},
+  {"id":"p46","name":"Iza K.","email":"rider46@example.com","signed":"19 Nov 2026","seen":"19 Nov 2026","billing":"France","browser":"Edge on Windows","plan":"Premium","source":"Stripe monthly","period":"14 Jan 2027","grant":"","rides":5,"hours":4,"km":85,"ftp":184,"weight":74,"height":165,"trainer":"Kickr Core and Tacx Neo","signin":"Password","content":"Premium routes","disabled":false,"note":"","kind":"monthly","code":"CB-S7YD-EFQZ"},
+  {"id":"p47","name":"Lara J.","email":"rider47@example.com","signed":"19 Nov 2026","seen":"2 Dec 2026","billing":"Not collected","browser":"Edge on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":0,"hours":0,"km":0,"ftp":282,"weight":83,"height":179,"trainer":"Kickr Core","signin":"Password","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-FBTV-DJN3"},
+  {"id":"p48","name":"Nik R.","email":"rider48@example.com","signed":"24 Dec 2026","seen":"24 Dec 2026","billing":"Not collected","browser":"Safari on macOS","plan":"Free","source":"—","period":"—","grant":"","rides":2,"hours":1.6,"km":34,"ftp":177,"weight":59,"height":172,"trainer":"Tacx Neo","signin":"Password","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-GPX4-KH4F"},
+  {"id":"p49","name":"Nejc S.","email":"rider49@example.com","signed":"6 Dec 2026","seen":"29 Dec 2026","billing":"Croatia","browser":"Chrome on Android","plan":"Trial","source":"Stripe trial, 2 days left","period":"Jan 2027","grant":"","rides":8,"hours":6.4,"km":136,"ftp":201,"weight":69,"height":164,"trainer":"Elite Direto","signin":"Google","content":"Trial, full game","disabled":false,"note":"","kind":"regular","code":"CB-DYVS-N9GD"},
+  {"id":"p50","name":"Filip N.","email":"rider50@example.com","signed":"31 Dec 2026","seen":"31 Dec 2026","billing":"Netherlands","browser":"Safari on iPhone","plan":"Trial","source":"Stripe trial, 3 days left","period":"Jan 2027","grant":"","rides":6,"hours":4.8,"km":102,"ftp":210,"weight":83,"height":165,"trainer":"Kickr Core and Tacx Neo","signin":"Password","content":"Trial, full game","disabled":false,"note":"","kind":"regular","code":"CB-HK1P-7K1P"},
+  {"id":"p51","name":"Hana A.","email":"rider51@example.com","signed":"24 Dec 2026","seen":"24 Dec 2026","billing":"Not collected","browser":"Safari on iPhone","plan":"Free","source":"—","period":"—","grant":"","rides":11,"hours":8.8,"km":187,"ftp":179,"weight":85,"height":184,"trainer":"Elite Direto","signin":"Password","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-DZJ2-SYG7"},
+  {"id":"p52","name":"Urban J.","email":"rider52@example.com","signed":"16 Dec 2026","seen":"16 Dec 2026","billing":"Germany","browser":"Chrome on Android","plan":"Premium","source":"Stripe monthly","period":"6 Jan 2027","grant":"","rides":2,"hours":1.6,"km":34,"ftp":177,"weight":74,"height":172,"trainer":"Tacx Neo","signin":"Password","content":"Premium routes","disabled":false,"note":"","kind":"monthly","code":"CB-Q9MR-NV2Y"},
+  {"id":"p53","name":"Maja P.","email":"rider53@example.com","signed":"29 Dec 2026","seen":"Yesterday","billing":"France","browser":"Chrome on Android","plan":"Premium","source":"Stripe monthly","period":"25 Jan 2027","grant":"","rides":10,"hours":8,"km":170,"ftp":216,"weight":85,"height":165,"trainer":"Kickr Core","signin":"Google","content":"Premium routes","disabled":false,"note":"","kind":"monthly","code":"CB-FC5T-04QN"},
+  {"id":"p54","name":"Jure W.","email":"rider54@example.com","signed":"31 Dec 2026","seen":"31 Dec 2026","billing":"France","browser":"Safari on macOS","plan":"Past due","source":"Stripe, card failed","period":"Grace until 7 Jan 2027","grant":"","rides":4,"hours":3.2,"km":68,"ftp":215,"weight":60,"height":183,"trainer":"Tacx Neo","signin":"Password","content":"Premium while grace lasts","disabled":false,"note":"","kind":"regular","code":"CB-5Z6Q-9HD8"},
+  {"id":"p55","name":"Luka D.","email":"rider55@example.com","signed":"31 Dec 2026","seen":"31 Dec 2026","billing":"Not collected","browser":"Chrome on macOS","plan":"Free","source":"—","period":"—","grant":"","rides":0,"hours":0,"km":0,"ftp":241,"weight":66,"height":181,"trainer":"Tacx Neo","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-YY9F-SH20"},
+  {"id":"p56","name":"Katja N.","email":"rider56@example.com","signed":"16 Dec 2026","seen":"Yesterday","billing":"Not collected","browser":"Safari on iPhone","plan":"Free","source":"—","period":"—","grant":"","rides":2,"hours":1.6,"km":34,"ftp":200,"weight":70,"height":183,"trainer":"Kickr Core and Tacx Neo","signin":"Password","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-3BE9-P5PP"},
+  {"id":"p57","name":"Matej T.","email":"rider57@example.com","signed":"29 Dec 2026","seen":"29 Dec 2026","billing":"Not collected","browser":"Safari on macOS","plan":"Free","source":"—","period":"—","grant":"","rides":15,"hours":12,"km":255,"ftp":180,"weight":58,"height":168,"trainer":"Not seen yet","signin":"Password","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-EW74-SE62"},
+  {"id":"p58","name":"Luka S.","email":"rider58@example.com","signed":"29 Dec 2026","seen":"29 Dec 2026","billing":"Switzerland","browser":"Chrome on Android","plan":"Premium","source":"Stripe monthly","period":"25 Jan 2027","grant":"","rides":13,"hours":10.4,"km":221,"ftp":192,"weight":79,"height":175,"trainer":"Arrow keys only","signin":"Password","content":"Premium routes","disabled":false,"note":"","kind":"monthly","code":"CB-PHF5-4ET7"},
+  {"id":"p59","name":"Vid N.","email":"rider59@example.com","signed":"11 Oct 2026","seen":"18 Dec 2026","billing":"Not collected","browser":"Chrome on macOS","plan":"Free","source":"—","period":"—","grant":"","rides":5,"hours":4,"km":85,"ftp":223,"weight":87,"height":174,"trainer":"Wahoo Kickr","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-7JSH-MKV5"},
+  {"id":"p60","name":"Ajda T.","email":"rider60@example.com","signed":"19 Nov 2026","seen":"Yesterday","billing":"Not collected","browser":"Edge on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":13,"hours":10.4,"km":221,"ftp":282,"weight":92,"height":163,"trainer":"Wahoo Kickr","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-1JB0-ZHM2"},
+  {"id":"p61","name":"Jure H.","email":"rider61@example.com","signed":"11 Oct 2026","seen":"Yesterday","billing":"Netherlands","browser":"Chrome on macOS","plan":"Trial","source":"Stripe trial, 11 days left","period":"Jan 2027","grant":"","rides":8,"hours":6.4,"km":136,"ftp":182,"weight":78,"height":184,"trainer":"Kickr Core and Tacx Neo","signin":"Google","content":"Trial, full game","disabled":false,"note":"","kind":"regular","code":"CB-TZP9-BQ1V"},
+  {"id":"p62","name":"Ana C.","email":"rider62@example.com","signed":"11 Oct 2026","seen":"8 Nov 2026","billing":"Not collected","browser":"Edge on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":12,"hours":9.6,"km":204,"ftp":179,"weight":84,"height":187,"trainer":"Kickr Core and Tacx Neo","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-J1EP-XAGE"},
+  {"id":"p63","name":"Špela F.","email":"rider63@example.com","signed":"24 Dec 2026","seen":"24 Dec 2026","billing":"Not collected","browser":"Safari on iPhone","plan":"Free","source":"—","period":"—","grant":"","rides":7,"hours":5.6,"km":119,"ftp":211,"weight":89,"height":184,"trainer":"Kickr Core and Tacx Neo","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-FGF4-931Z"},
+  {"id":"p64","name":"Klara M.","email":"rider64@example.com","signed":"16 Dec 2026","seen":"16 Dec 2026","billing":"Not collected","browser":"Chrome on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":15,"hours":12,"km":255,"ftp":250,"weight":80,"height":163,"trainer":"Kickr Core and Tacx Neo","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-A3ZP-5P74"},
+  {"id":"p65","name":"Jan P.","email":"rider65@example.com","signed":"29 Dec 2026","seen":"29 Dec 2026","billing":"Croatia","browser":"Chrome on Android","plan":"Past due","source":"Stripe, card failed","period":"Grace until 7 Jan 2027","grant":"","rides":10,"hours":8,"km":170,"ftp":207,"weight":68,"height":183,"trainer":"Wahoo Kickr","signin":"Password","content":"Premium while grace lasts","disabled":false,"note":"","kind":"regular","code":"CB-XXG7-47VQ"},
+  {"id":"p66","name":"Nejc V.","email":"rider66@example.com","signed":"19 Nov 2026","seen":"18 Dec 2026","billing":"Not collected","browser":"Safari on macOS","plan":"Free","source":"—","period":"—","grant":"","rides":10,"hours":8,"km":170,"ftp":173,"weight":70,"height":187,"trainer":"Elite Direto","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-NDFN-PWC4"},
+  {"id":"p67","name":"Gal L.","email":"rider67@example.com","signed":"6 Dec 2026","seen":"Today 10:05","billing":"Austria","browser":"Safari on macOS","plan":"Premium","source":"Stripe monthly","period":"6 Jan 2027","grant":"","rides":15,"hours":12,"km":255,"ftp":279,"weight":73,"height":179,"trainer":"Not seen yet","signin":"Google","content":"Premium routes","disabled":false,"note":"","kind":"monthly","code":"CB-PZVA-NHDD"},
+  {"id":"p68","name":"Nejc A.","email":"rider68@example.com","signed":"11 Oct 2026","seen":"8 Nov 2026","billing":"Italy","browser":"Chrome on Windows","plan":"Trial","source":"Stripe trial, 10 days left","period":"Jan 2027","grant":"","rides":8,"hours":6.4,"km":136,"ftp":283,"weight":69,"height":179,"trainer":"Elite Direto","signin":"Password","content":"Trial, full game","disabled":false,"note":"","kind":"regular","code":"CB-3R1S-V36S"},
+  {"id":"p69","name":"Erik L.","email":"rider69@example.com","signed":"6 Dec 2026","seen":"6 Dec 2026","billing":"Not collected","browser":"Safari on iPhone","plan":"Free","source":"—","period":"—","grant":"","rides":1,"hours":0.8,"km":17,"ftp":248,"weight":75,"height":165,"trainer":"Tacx Neo","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-A8YP-Q3KK"},
+  {"id":"p70","name":"Oskar K.","email":"rider70@example.com","signed":"6 Dec 2026","seen":"6 Dec 2026","billing":"Not collected","browser":"Firefox on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":15,"hours":12,"km":255,"ftp":173,"weight":70,"height":186,"trainer":"Arrow keys only","signin":"Password","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-TS6D-546N"},
+  {"id":"p71","name":"Oskar F.","email":"rider71@example.com","signed":"29 Dec 2026","seen":"Yesterday","billing":"Not collected","browser":"Chrome on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":5,"hours":4,"km":85,"ftp":177,"weight":85,"height":182,"trainer":"Tacx Neo","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-CGN5-51NH"},
+  {"id":"p72","name":"Tomaž J.","email":"rider72@example.com","signed":"31 Dec 2026","seen":"31 Dec 2026","billing":"Not collected","browser":"Chrome on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":4,"hours":3.2,"km":68,"ftp":225,"weight":67,"height":167,"trainer":"Arrow keys only","signin":"Password","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-V6W2-A9F1"},
+  {"id":"p73","name":"Jan L.","email":"rider73@example.com","signed":"19 Nov 2026","seen":"29 Dec 2026","billing":"Slovenia","browser":"Edge on Windows","plan":"Trial","source":"Stripe trial, 10 days left","period":"Jan 2027","grant":"","rides":3,"hours":2.4,"km":51,"ftp":204,"weight":76,"height":185,"trainer":"Kickr Core and Tacx Neo","signin":"Password","content":"Trial, full game","disabled":false,"note":"","kind":"regular","code":"CB-VZEW-H2A1"},
+  {"id":"p74","name":"Iza F.","email":"rider74@example.com","signed":"16 Dec 2026","seen":"16 Dec 2026","billing":"Austria","browser":"Edge on Windows","plan":"Trial","source":"Stripe trial, 9 days left","period":"Jan 2027","grant":"","rides":8,"hours":6.4,"km":136,"ftp":243,"weight":88,"height":171,"trainer":"Kickr Core","signin":"Google","content":"Trial, full game","disabled":false,"note":"","kind":"regular","code":"CB-Y7SQ-GY9C"},
+  {"id":"p75","name":"Nejc Z.","email":"rider75@example.com","signed":"6 Dec 2026","seen":"6 Dec 2026","billing":"Not collected","browser":"Chrome on macOS","plan":"Free","source":"—","period":"—","grant":"","rides":15,"hours":12,"km":255,"ftp":224,"weight":62,"height":166,"trainer":"Kickr Core","signin":"Password","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-WNEG-G144"},
+  {"id":"p76","name":"David M.","email":"rider76@example.com","signed":"29 Dec 2026","seen":"29 Dec 2026","billing":"Slovenia","browser":"Chrome on macOS","plan":"Trial","source":"Stripe trial, 6 days left","period":"Jan 2027","grant":"","rides":4,"hours":3.2,"km":68,"ftp":198,"weight":58,"height":185,"trainer":"Not seen yet","signin":"Google","content":"Trial, full game","disabled":false,"note":"","kind":"regular","code":"CB-XD1E-RJEH"},
+  {"id":"p77","name":"Pia R.","email":"rider77@example.com","signed":"19 Nov 2026","seen":"Today 10:05","billing":"Germany","browser":"Chrome on macOS","plan":"Trial","source":"Stripe trial, 12 days left","period":"Jan 2027","grant":"","rides":1,"hours":0.8,"km":17,"ftp":268,"weight":86,"height":183,"trainer":"Not seen yet","signin":"Google","content":"Trial, full game","disabled":false,"note":"","kind":"regular","code":"CB-SV2X-YM7C"},
+  {"id":"p78","name":"Teja H.","email":"rider78@example.com","signed":"6 Dec 2026","seen":"6 Dec 2026","billing":"Not collected","browser":"Firefox on Windows","plan":"Free","source":"—","period":"—","grant":"","rides":3,"hours":2.4,"km":51,"ftp":279,"weight":59,"height":168,"trainer":"Arrow keys only","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-7R5P-E20A"},
+  {"id":"p79","name":"Ema E.","email":"rider79@example.com","signed":"29 Dec 2026","seen":"29 Dec 2026","billing":"Slovenia","browser":"Edge on Windows","plan":"Trial","source":"Stripe trial, 7 days left","period":"Jan 2027","grant":"","rides":2,"hours":1.6,"km":34,"ftp":178,"weight":88,"height":172,"trainer":"Tacx Neo","signin":"Google","content":"Trial, full game","disabled":false,"note":"","kind":"regular","code":"CB-A43R-GWXJ"},
+  {"id":"p80","name":"Nika C.","email":"rider80@example.com","signed":"19 Nov 2026","seen":"19 Nov 2026","billing":"Not collected","browser":"Safari on macOS","plan":"Free","source":"—","period":"—","grant":"","rides":15,"hours":12,"km":255,"ftp":267,"weight":89,"height":181,"trainer":"Not seen yet","signin":"Google","content":"Free loops","disabled":false,"note":"","kind":"regular","code":"CB-HXAQ-ZMGJ"}
+];
+
+const ridesByPlayer = {
+  p1: [
+    { id: 'r1', when: '31 Dec 07:12', mode: 'Free ride', road: "Alpe d'Huez", time: '1:08:22', km: 13.9, w: 186, max: 412, np: 201, weight: null, ftp: null, note: '' },
+    { id: 'r2', when: '30 Dec 18:40', mode: 'Training', road: 'FTP Builder, week 2', time: '0:58:10', km: 27.4, w: 201, max: 338, np: 214, weight: 61, ftp: 214, note: '' },
+    { id: 'r3', when: '29 Dec 07:05', mode: 'Hill climb', road: "Alpe d'Huez", time: '1:04:11', km: 13.9, w: 214, max: 486, np: 228, weight: 61, ftp: 214, note: 'Power spike marked invalid, 0:41:08–0:41:09' },
+  ],
+  p2: [{ id: 'r4', when: '30 Dec 19:02', mode: 'Race', road: 'January stage', time: '1:12:40', km: 41.2, w: 176, max: 390, np: 188, weight: null, ftp: null, note: '' }],
+  p3: [{ id: 'r5', when: '31 Dec 11:02', mode: 'Free ride', road: 'Vršič', time: '0:52:18', km: 12.1, w: 241, max: 501, np: 256, weight: null, ftp: null, note: '' }],
+  p4: [{ id: 'r6', when: '28 Dec 07:30', mode: 'Free ride', road: 'Lake Annecy', time: '1:21:04', km: 38.6, w: 162, max: 344, np: 171, weight: null, ftp: null, note: '' }],
+  p5: [{ id: 'r7', when: '29 Dec 21:40', mode: 'Free ride', road: 'Mirror Lake', time: '0:41:12', km: 18.0, w: 198, max: 366, np: 209, weight: null, ftp: null, note: '' }],
+  p6: [{ id: 'r8', when: '26 Dec 18:02', mode: 'Free ride', road: 'Mirror Lake', time: '0:44:10', km: 19.2, w: 154, max: 301, np: 162, weight: null, ftp: null, note: '' }],
+};
+
+const payments = [
+  { when: 'Today 06:12', event: 'invoice.paid', player: 'Not matched', id: '', amount: '€4.99', state: 'Needs a grant or a link', bad: true },
+  { when: 'Today 06:11', event: 'invoice.payment_failed', player: 'Ana S.', id: 'p4', amount: '€4.99', state: 'Retrying', warn: true },
+  { when: '29 Dec 21:18', event: 'customer.subscription.created', player: 'Jonas R.', id: 'p5', amount: 'Trial', state: 'Trial' },
+  { when: '27 Dec 14:02', event: 'customer.subscription.deleted', player: 'Former rider', id: 'p6', amount: '—', state: 'Cancelled' },
+  { when: '21 Dec 08:16', event: 'charge.dispute.created', player: 'M. Novak', id: '', amount: '€4.99', state: 'Check Stripe', warn: true, act: 'stripe', todo: 'Open the dispute in Stripe. Stripe and Link handle it. Do not refund from this page. After it closes, check whether Premium should stay.' },
+  { when: '18 Dec 22:03', event: 'webhook.error', player: '—', id: '', amount: '—', state: 'Signature or timeout', bad: false, warn: true, act: 'hook', todo: 'Open Stripe webhook deliveries. See whether the event arrived and whether Premium was written. Then check again with Stripe. Grant only if the player paid and Premium is missing. Do not edit Stripe fields.' },
+  { when: '12 Dec 19:04', event: 'invoice.paid', player: 'Maja K.', id: 'p1', amount: '€4.99', state: 'Premium on', ok: true },
+];
+
+const log = [
+  { when: 'Today 11:02', who: 'owner', action: 'Opened profile', player: 'CB-466N-K2ZS · Reviewer A', detail: 'Read, logged' },
+  { when: 'Today 10:40', who: 'owner', action: 'Grant Premium', player: 'CB-466N-K2ZS · Reviewer A', detail: 'Until 31 Mar 2027, reviewer' },
+  { when: 'Yesterday 16:12', who: 'owner', action: 'Opened ride list', player: 'CB-GGFS-RXJF · Maja K.', detail: 'Power shown' },
+  { when: '29 Dec 09:18', who: 'owner', action: 'Sign-in', player: '—', detail: 'Two-factor ok' },
+];
+
+let screen = 'today';
+let openId = null;
+let rideId = null;
+let query = '';
+let planFilter = 'all';
+let payFilter = 'all';
+let range = '7';
+let compare = true;
+let page = 0;
+let situation = 'all';
+let deletedCode = '';
+let flash = '';
+let matchPick = '';
+let matchQuery = '';
+let payWhen = 'all';
+let logQuery = '';
+let idleLeft = 30 * 60;
+let idleTimer = null;
+let loginFails = 0;
+let loginLocked = false;
+let newsFound = '';
+let exportDone = false;
+
+const $ = (id) => document.getElementById(id);
+const main = () => $('main');
+const nowStamp = () => 'Today ' + new Date().toTimeString().slice(0, 5);
+
+function addLog(action, player, detail) {
+  log.unshift({ when: nowStamp(), who: 'owner', action, player, detail });
+}
+
+function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function who(p) { return p ? `${p.code} · ${p.name}` : '—'; }
+function whoHtml(p) { return p ? `${p.code} · ${esc(p.name)}` : '—'; }
+function payWho(row) {
+  const p = player(row.id);
+  return p ? whoHtml(p) : esc(row.player);
+}
+const eventLabel = {
+  'invoice.paid': 'Paid',
+  'invoice.payment_failed': 'Failed',
+  'customer.subscription.created': 'Trial started',
+  'customer.subscription.deleted': 'Cancelled',
+  'charge.refunded': 'Refunded',
+  'charge.dispute.created': 'Dispute',
+  'webhook.error': 'Webhook error',
+};
+
+function navTo(name) {
+  screen = name;
+  if (name !== 'players') { openId = null; rideId = null; }
+  document.querySelectorAll('#nav .navb').forEach((b) => {
+    if (b.dataset.go === name) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  draw();
+}
+
+function player(id) { return players.find((p) => p.id === id); }
+function whyPremium(p) {
+  if (p.disabled) return 'No. The account is disabled.';
+  if (p.grant && p.source.startsWith('Stripe')) return `Yes. Stripe is ${p.source.toLowerCase()}, and a grant is also on: ${p.grant}.`;
+  if (p.grant) return `Yes. Grant: ${p.grant}.`;
+  if (p.plan === 'Past due') return `Yes, for now. ${p.source}. ${p.period}.`;
+  if (p.source.startsWith('Stripe') && (p.plan === 'Premium' || p.plan === 'Trial')) return `Yes. ${p.source}${p.period === '—' ? '' : `, until ${p.period}`}.`;
+  return 'No. No Stripe subscription and no grant.';
+}
+
+function matchesSituation(p) {
+  if (situation === 'all') return true;
+  if (situation === 'grant') return !!p.grant;
+  if (situation === 'norides') return p.rides === 0;
+  if (situation === 'disabled') return p.disabled;
+  if (situation === 'monthly') return p.source.includes('monthly');
+  if (situation === 'yearly') return p.source.includes('yearly');
+  if (situation === 'trial') return p.plan === 'Trial';
+  if (situation === 'pastdue') return p.plan === 'Past due';
+  if (situation === 'reviewer') return p.kind === 'reviewer' || p.kind === 'reviewer2';
+  return p.kind === situation;
+}
+
+function planClass(plan) {
+  if (plan === 'Premium') return 'plan-premium';
+  if (plan === 'Trial') return 'plan-trial';
+  if (plan === 'Past due') return 'plan-due';
+  return 'plan-free';
+}
+
+function draw() {
+  if (screen === 'today') return drawToday();
+  if (screen === 'players' && rideId) return drawRide();
+  if (screen === 'players' && openId) return drawPlayer(openId);
+  if (screen === 'players') return drawPlayers();
+  if (screen === 'payments') return drawPayments();
+  if (screen === 'numbers') return drawNumbers();
+  if (screen === 'launch') return drawLaunch();
+  if (screen === 'requests') return drawRequests();
+  if (screen === 'log') return drawLog();
+  if (screen === 'later') return drawLater();
+}
+
+function flashHtml() { return flash ? `<p class="flash">${flash}</p>` : ''; }
+
+function drawToday() {
+  const unmatched = payments.filter((r) => r.bad).length;
+  const gdpr = (exportDone ? 0 : 1) + (player('p6') ? 1 : 0);
+  const attention = gdpr + unmatched + 3;
+  main().innerHTML = `
+    <div class="head"><div><h1>Today</h1><p>Items that need a person.</p></div></div>
+    ${flashHtml()}
+    <div class="stats">
+      <div><b class="num">${attention}</b><span>Need attention</span></div>
+      <div><b class="num">${gdpr}</b><span>GDPR requests open</span></div>
+      <div><b class="num">${unmatched}</b><span>Payment not matched</span></div>
+      <div><b class="num">1</b><span>Card failed</span></div>
+    </div>
+    <table>
+      <thead><tr><th>When</th><th>What</th><th>Who</th></tr></thead>
+      <tbody>
+        <tr class="go alert" data-open="p4"><td class="num">Today 06:11</td><td class="bad">Renewal failed. Premium stays on for the grace period.</td><td>${whoHtml(player('p4'))}</td></tr>
+        ${unmatched ? '<tr class="go alert" data-pay="1"><td class="num">Today 06:12</td><td class="bad">Payment succeeded in Stripe. Premium was not written.</td><td>Unknown customer</td></tr>' : ''}
+        ${exportDone ? '' : `<tr class="go" data-req="1"><td>Yesterday</td><td>Export my data. Deadline 30 Jan 2027.</td><td>${whoHtml(player('p2'))}</td></tr>`}
+        ${player('p6') ? `<tr class="go" data-req="1"><td class="num">29 Dec</td><td>Delete my account. Deadline 29 Jan 2027.</td><td>${whoHtml(player('p6'))}</td></tr>` : ''}
+        <tr class="go alert" data-pay="1"><td class="num">21 Dec</td><td class="warn">Dispute opened. Open it in Stripe. Stripe and Link handle the dispute.</td><td>M. Novak</td></tr>
+        <tr class="go alert" data-pay="1"><td class="num">18 Dec</td><td class="warn">Webhook failed. Check Stripe deliveries, then whether Premium was written.</td><td>—</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Health line, planned: last Stripe message, last ride saved, last backup, and database size. The free database plan has no backups.</p>`;
+  main().querySelectorAll('[data-open]').forEach((el) => el.onclick = () => { openId = el.dataset.open; addLog('Opened profile', who(player(openId)), 'Read, logged'); navTo('players'); });
+  main().querySelectorAll('[data-pay]').forEach((el) => el.onclick = () => navTo('payments'));
+  main().querySelectorAll('[data-req]').forEach((el) => el.onclick = () => navTo('requests'));
+}
+
+function drawPlayers() {
+  const q = query.trim().toLowerCase();
+  const rows = players.filter((p) => (!q || `${p.code} ${p.name} ${p.email}`.toLowerCase().includes(q)) && (planFilter === 'all' || p.plan === planFilter || (planFilter === 'Disabled' && p.disabled)) && matchesSituation(p));
+  const pageSize = 20;
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+  if (page >= pages) page = pages - 1;
+  const shown = rows.slice(page * pageSize, page * pageSize + pageSize);
+  main().innerHTML = `
+    <div class="head"><div><h1>Players</h1><p>Search by ID, email or name. Opening a profile is logged. Player IDs are planned: accounts have no public number yet. Example IDs are random, such as ${players[0].code}, with a check character so a typing mistake is caught. Last seen and billing country are not stored on the server yet. This preview has ${players.length} example accounts.</p></div></div>
+    ${flashHtml()}
+    <div class="row" style="margin-bottom:18px">
+      <div class="grow"><label for="q">Search</label><input id="q" value="${query.replace(/"/g, '&quot;')}" placeholder="ID, email or name"></div>
+      <div><label for="planf">Plan</label>
+        <select id="planf">
+          <option value="all">All plans</option>
+          <option value="Premium">Premium</option>
+          <option value="Trial">Trial</option>
+          <option value="Past due">Past due</option>
+          <option value="Free">Free</option>
+          <option value="Disabled">Disabled</option>
+        </select>
+      </div>
+      <div><label for="sitf">Situation</label>
+        <select id="sitf">
+          <option value="all">All situations</option>
+          <option value="monthly">Monthly</option>
+          <option value="yearly">Yearly</option>
+          <option value="trial">Trial</option>
+          <option value="trial-ended">Trial ended</option>
+          <option value="pastdue">Past due</option>
+          <option value="grant">Any grant</option>
+          <option value="reviewer">Reviewer</option>
+          <option value="goodwill">Goodwill</option>
+          <option value="paymentfix">Payment fix</option>
+          <option value="cancel-pending">Cancels at period end</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="refunded">Refunded</option>
+          <option value="norides">No rides yet</option>
+          <option value="arrows">Arrow keys only</option>
+          <option value="disabled">Disabled</option>
+        </select>
+      </div>
+    </div>
+    <p class="note" style="margin-bottom:12px">${rows.length} shown of ${players.length}.</p>
+    <table>
+      <thead><tr><th>ID</th><th>Player</th><th>Signed up</th><th>Last seen</th><th>Billing country</th><th>Plan</th><th class="r">Rides</th></tr></thead>
+      <tbody>
+        ${shown.length ? shown.map((p) => `<tr class="go" data-id="${p.id}"><td class="pid">${p.code}</td><td><span class="who-name">${esc(p.name)}</span><span class="sub">${esc(p.email)}</span></td><td class="num">${p.signed}</td><td>${p.seen}</td><td>${p.billing}</td><td class="${p.disabled ? 'bad' : planClass(p.plan)}">${p.disabled ? 'Disabled' : p.plan}</td><td class="r num">${p.rides}</td></tr>`).join('') : '<tr><td colspan="7">No player matches that search.</td></tr>'}
+      </tbody>
+    </table>
+    <div class="actions"><button class="btn plain" id="prev-page" type="button" ${page === 0 ? 'disabled' : ''}>Previous</button><button class="btn plain" id="next-page" type="button" ${page >= pages - 1 ? 'disabled' : ''}>Next</button><span class="note">Page ${page + 1} of ${pages}</span></div>`;
+  const input = $('q');
+  input.oninput = () => { query = input.value; page = 0; drawPlayers(); $('q').focus(); $('q').setSelectionRange(query.length, query.length); };
+  $('planf').value = planFilter;
+  $('planf').onchange = () => { planFilter = $('planf').value; page = 0; drawPlayers(); };
+  $('sitf').value = situation;
+  $('sitf').onchange = () => { situation = $('sitf').value; page = 0; drawPlayers(); };
+  $('prev-page').onclick = () => { page = Math.max(0, page - 1); drawPlayers(); };
+  $('next-page').onclick = () => { page += 1; drawPlayers(); };
+  main().querySelectorAll('[data-id]').forEach((el) => el.onclick = () => {
+    openId = el.dataset.id;
+    flash = '';
+    addLog('Opened profile', who(player(openId)), 'Read, logged');
+    draw();
+  });
+}
+
+function drawPlayer(id) {
+  const p = player(id);
+  const rides = ridesFor(id);
+  main().innerHTML = `
+    <p class="back"><button class="btn plain" id="back" type="button">Players</button></p>
+    <div class="head"><div><h1>${esc(p.name)}</h1><p><span class="pid">${p.code}</span>${esc(p.email)}</p></div></div>
+    ${flashHtml()}
+    <div class="split">
+      <div>
+        <div class="block">
+          <h3>Account</h3>
+          <dl>
+            <dt>Player ID</dt><dd class="pid">${p.code}</dd>
+            <dt>Sign-in</dt><dd>${p.signin === 'Google' ? 'Google' : 'Password'}</dd>
+            <dt>Signed up</dt><dd class="num">${p.signed}</dd>
+            <dt>Last seen</dt><dd>${p.seen}. Not stored on the server yet.</dd>
+            <dt>Browser</dt><dd>${p.browser}. Not stored on the server yet.</dd>
+            <dt>Billing country</dt><dd>${p.billing}. From Stripe when payments are live. Not stored yet.</dd>
+            <dt>Trainer</dt><dd>${p.trainer}. Not stored on the server yet.</dd>
+            <dt>Career</dt><dd>Not available on the server. Saved in the browser only.</dd>
+            <dt>Content used</dt><dd>${p.content}. Usage events are not stored yet.</dd>
+          </dl>
+        </div>
+        <div class="block">
+          <h3>Riding</h3>
+          <dl>
+            <dt>Rides</dt><dd class="num">${p.rides}</dd>
+            <dt>Hours</dt><dd class="num">${p.hours.toFixed(1)}</dd>
+            <dt>Distance</dt><dd class="num">${p.km} km</dd>
+            <dt>FTP / weight</dt><dd class="num">${p.ftp} W · ${p.weight} kg</dd>
+            <dt>Height</dt><dd class="num">${p.height ? p.height + ' cm. Players change this in Settings.' : 'Not given. Players can add this in Settings.'}</dd>
+          </dl>
+        </div>
+      </div>
+      <div>
+        <div class="block">
+          <h3>Premium</h3>
+          <dl>
+            <dt>Now</dt><dd class="${planClass(p.plan)}">${p.plan}</dd>
+            <dt>Why Premium</dt><dd>${whyPremium(p)}</dd>
+            <dt>Stripe</dt><dd>${p.source}${p.period === '—' ? '' : ` · ${p.period}`}</dd>
+            <dt>Grant</dt><dd>${p.grant || 'None'}</dd>
+            <dt>Dashboard</dt><dd>In the real admin this opens the customer in Stripe. This preview has no Stripe account.</dd>
+          </dl>
+          <div class="actions">
+            <button class="btn" id="give" type="button">${p.grant ? 'Extend grant' : 'Give Premium'}</button>
+            ${p.grant ? '<button class="btn plain" id="end-grant" type="button">End grant</button>' : ''}
+            <button class="btn plain" id="reset" type="button">${p.signin === 'Google' ? 'No password to reset' : 'Send reset link'}</button>
+            <p class="note">Password reset is planned. The email service is not built yet, so this preview does not send mail.</p>
+          </div>
+          <p class="note">Stripe status is read-only. Refunds, invoices, card changes and disputes stay in Stripe.</p>
+        </div>
+        <div class="block">
+          <h3>Subscription history</h3>
+          <table>
+            <thead><tr><th>When</th><th>Event</th></tr></thead>
+            <tbody>
+              ${p.grant ? `<tr><td class="num">Today</td><td>Grant: ${p.grant}</td></tr>` : ''}
+              ${p.source.startsWith('Stripe') ? `<tr><td class="num">${p.signed}</td><td>${p.source}</td></tr>` : '<tr><td>—</td><td>No Stripe events</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+        <div class="block">
+          <h3>Owner note</h3>
+          <textarea id="note" placeholder="Only the owner sees this.">${(p.note || '').replace(/</g, '&lt;')}</textarea>
+          <div class="actions"><button class="btn plain" id="save-note" type="button">Save note</button></div>
+        </div>
+        <div class="block">
+          <h3>Account actions</h3>
+          <div class="actions">
+            <button class="btn plain" id="export" type="button">Export data</button>
+            <button class="btn plain" id="disable" type="button">${p.disabled ? 'Enable account' : 'Disable account'}</button>
+            <button class="btn danger" id="del" type="button">Delete account</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="block">
+      <h3>Rides</h3>
+      <table class="rides">
+        <thead><tr><th>When</th><th>Ride</th><th>Road</th><th class="r">Time</th><th class="r">Avg W</th></tr></thead>
+        <tbody>${rides.length ? rides.map((r) => `<tr class="go" data-ride="${r.id}"><td class="num">${r.when}</td><td>${r.mode}${r.note ? `<span class="sub warn">${esc(r.note)}</span>` : ''}</td><td>${esc(r.road)}</td><td class="r num">${r.time}</td><td class="r num">${r.w}</td></tr>`).join('') : '<tr><td colspan="5">No rides saved.</td></tr>'}</tbody>
+      </table>
+      <div class="actions"><button class="btn plain" id="recover-open" type="button">Recover ride</button></div>
+      <p class="note">Ask the player to open the game first: it retries the upload. If that fails, recover from their backup file. Admin cannot open the copy inside their browser. Career month still cannot be recovered here, because it is stored only in the browser.</p>
+    </div>`;
+  $('back').onclick = () => { openId = null; rideId = null; draw(); };
+  $('give').onclick = () => { $('reason').value = ''; $('until').value = '2027-03-31'; $('grant').showModal(); };
+  if ($('end-grant')) $('end-grant').onclick = () => {
+    $('end-grant-reason').value = '';
+    $('end-grant-box').dataset.id = p.id;
+    $('end-grant-box').showModal();
+  };
+  $('reset').onclick = () => {
+    if (p.signin === 'Google') { flash = 'This account signs in with Google. There is no password to reset.'; draw(); return; }
+    flash = 'Reset link is not sent yet. Password reset needs the email service.';
+    addLog('Reset link planned', who(p), 'Password not shown. Email service not built');
+    draw();
+  };
+  $('reset').disabled = p.signin === 'Google';
+  $('save-note').onclick = () => { p.note = $('note').value; flash = 'Owner note saved.'; addLog('Saved note', who(p), 'Private note'); draw(); };
+  $('recover-open').onclick = () => { $('recover').dataset.id = p.id; $('recover-reason').value = ''; $('recover').showModal(); };
+  $('export').onclick = () => { flash = 'Export prepared for ' + p.name + ': account, profile, rides with FIT, and payment history from our side. Career is not included, because it is only in the player’s browser.'; addLog('Exported data', who(p), 'GDPR export'); draw(); };
+  $('disable').onclick = () => {
+    if (p.disabled) {
+      p.disabled = false;
+      flash = 'Account enabled.';
+      addLog('Enabled account', who(p), 'Old: disabled. New: active');
+      draw();
+      return;
+    }
+    $('disable-box').dataset.id = p.id;
+    $('disable-box').showModal();
+  };
+  $('del').onclick = () => {
+    $('confirm-title').textContent = 'Delete account';
+    $('confirm-body').textContent = 'This removes the account, profile, rides and events. If a Stripe subscription is still active, cancel it in Stripe first so the player is not charged again. Stripe keeps the payment records. Type ' + p.email + ' to confirm.';
+    $('confirm-text').value = '';
+    $('confirm-yes').disabled = true;
+    $('confirm').dataset.id = p.id;
+    $('confirm').showModal();
+  };
+  main().querySelectorAll('[data-ride]').forEach((el) => el.onclick = () => { rideId = el.dataset.ride; addLog('Opened ride', who(p), 'Power shown'); draw(); });
+}
+
+function ridesFor(id) {
+  if (ridesByPlayer[id]) return ridesByPlayer[id];
+  const p = player(id);
+  if (!p || !p.rides) return [];
+  return [{ id: id + '-sample', when: p.seen, mode: 'Free ride', road: 'Mirror Lake', time: '0:42:10', km: 18.2, w: Math.round(p.ftp * 0.75), max: p.ftp + 90, np: Math.round(p.ftp * 0.82), weight: null, ftp: null, note: '' }];
+}
+
+function currentRide() {
+  return ridesFor(openId).find((r) => r.id === rideId);
+}
+
+function drawRide() {
+  const p = player(openId);
+  const r = currentRide();
+  main().innerHTML = `
+    <p class="back"><button class="btn plain" id="back-ride" type="button">${esc(p.name)}</button></p>
+    <div class="head"><div><h1>${esc(r.road)}</h1><p><span class="pid">${p.code}</span>${esc(p.name)} · ${r.mode} · ${r.when}</p></div></div>
+    ${flashHtml()}
+    <dl>
+      <dt>Time</dt><dd class="num">${r.time}</dd>
+      <dt>Distance</dt><dd class="num">${r.km} km</dd>
+      <dt>Average power</dt><dd class="num">${r.w} W</dd>
+      <dt>Max power</dt><dd class="num">${r.max} W</dd>
+      <dt>Normalized power</dt><dd class="num">${r.np} W</dd>
+      <dt>Weight / FTP on ride</dt><dd>${r.weight ? `${r.weight} kg · ${r.ftp} W` : `Not stored on this ride. Profile today is ${p.weight} kg · ${p.ftp} W.`}</dd>
+      <dt>Correction</dt><dd>${r.note || 'None'}</dd>
+    </dl>
+    <p class="note">Players change today’s weight and FTP in Settings. A wrong value on this saved ride is corrected here, then W/kg is recalculated. The original recording stays.</p>
+    <div class="actions">
+      <button class="btn" id="correct" type="button">Add correction</button>
+      ${r.note && !r.note.startsWith('Recovered') ? '<button class="btn plain" id="undo" type="button">Undo correction</button>' : ''}
+    </div>`;
+  $('back-ride').onclick = () => { rideId = null; draw(); };
+  $('correct').onclick = () => { $('fix-ride').textContent = `${who(p)} · ${r.road} · ${r.when}`; $('fix-kind').value = 'invalidRange'; $('fix-weight').value = String(r.weight || p.weight); $('fix-ftp').value = String(r.ftp || p.ftp); $('fix-reason').value = ''; syncFixFields(); $('fix').showModal(); };
+  if (r.note && !r.note.startsWith('Recovered')) $('undo').onclick = () => {
+    if (r.prevWeight != null) { r.weight = r.prevWeight; r.ftp = r.prevFtp; r.w = r.prevW; }
+    r.note = '';
+    r.prevWeight = null;
+    flash = 'Correction removed. Original numbers are back.';
+    addLog('Undid ride correction', who(p), r.road);
+    draw();
+  };
+}
+
+function payInRange(row) {
+  if (payWhen === 'all' || payWhen === '30') return true;
+  if (payWhen === 'today') return row.when.startsWith('Today');
+  return /^(Today|Yesterday|3[01] Dec|2[6-9] Dec)/.test(row.when);
+}
+
+function drawPayments() {
+  const rows = payments.filter((r) => (payFilter === 'all' || (payFilter === 'problem' && (r.bad || r.warn)) || r.event === payFilter) && payInRange(r));
+  const linked = payments.find((r) => r.state === 'Linked, payment-fix grant');
+  main().innerHTML = `
+    <div class="head"><div><h1>Payments</h1><p>From Stripe webhooks. Match player opens a search. Pick the account by ID, then link the payment. Refunds, disputes and card changes stay in Stripe. Two yellow states need you: Signature or timeout, and Check Stripe.</p></div></div>
+    ${flashHtml()}
+    ${payments.some((r) => r.bad) ? '<div class="actions" style="margin:0 0 18px"><button class="btn" type="button" id="match-open-top">Match player</button></div>' : ''}
+    ${linked || payments.some((r) => r.act === 'hook') ? '<div class="actions" style="margin:0 0 18px"><button class="btn plain" type="button" id="replay">Check again with Stripe</button></div>' : ''}
+    <p class="note" style="margin-bottom:18px">Signature or timeout means Stripe could not deliver a webhook, or the signature did not match. Check Stripe means a dispute is open in Stripe. Open the row to see the step.</p>
+    <div class="row" style="margin-bottom:18px">
+      <div><label for="payf">Filter</label>
+        <select id="payf">
+          <option value="all">All events</option>
+          <option value="problem">Needs attention</option>
+          <option value="invoice.paid">Paid</option>
+          <option value="invoice.payment_failed">Failed</option>
+          <option value="charge.refunded">Refunds</option>
+          <option value="charge.dispute.created">Disputes</option>
+          <option value="customer.subscription.deleted">Cancellations</option>
+          <option value="webhook.error">Webhook errors</option>
+        </select>
+      </div>
+      <div><label for="payw">When</label>
+        <select id="payw">
+          <option value="all">All dates</option>
+          <option value="today">Today</option>
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+        </select>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>When</th><th>Event</th><th>Player</th><th>Amount</th><th>State</th><th></th></tr></thead>
+      <tbody>
+        ${rows.map((r) => `<tr class="${r.id || r.bad || r.act ? 'go' : ''} ${r.bad || r.warn ? 'alert' : ''}" data-id="${r.id || ''}" ${r.bad ? 'data-match="1"' : ''} ${r.act ? `data-act="${r.act}"` : ''}><td class="num">${r.when}</td><td>${eventLabel[r.event] || r.event}</td><td class="${r.bad ? 'bad' : ''}">${payWho(r)}</td><td class="num">${r.amount}</td><td class="${r.bad ? 'bad' : r.warn ? 'warn' : r.ok ? 'ok' : ''}">${r.state}${r.todo ? `<span class="sub">${r.todo}</span>` : ''}</td><td class="r">${r.bad ? '<button class="btn" type="button" id="match-open">Match player</button>' : r.act === 'stripe' ? '<button class="btn plain" type="button" data-open-stripe="1">Open in Stripe</button>' : r.act === 'hook' ? '<button class="btn plain" type="button" data-open-hook="1">Check deliveries</button>' : ''}</td></tr>`).join('')}
+      </tbody>
+    </table>`;
+  $('payf').value = payFilter;
+  $('payf').onchange = () => { payFilter = $('payf').value; drawPayments(); };
+  $('payw').value = payWhen;
+  $('payw').onchange = () => { payWhen = $('payw').value; drawPayments(); };
+  if ($('replay')) $('replay').onclick = () => {
+    const row = payments.find((r) => r.state === 'Linked, payment-fix grant');
+    const p = row && player(row.id);
+    if (row && p) {
+      row.state = 'Premium on';
+      p.source = 'Stripe monthly';
+      p.period = '31 Jan 2027';
+      flash = who(p) + ' now has Stripe Premium from the replayed webhook. The payment-fix grant can stay until that date.';
+      addLog('Checked again with Stripe', who(p), 'Old: payment-fix grant. New: Stripe monthly until 31 Jan 2027');
+      drawPayments();
+      return;
+    }
+    flash = 'Preview only. In the real admin this asks Stripe again. If the player paid and Premium is missing, match the player and give a payment-fix grant. Stripe fields stay as Stripe wrote them.';
+    addLog('Checked again with Stripe', '—', 'Webhook deliveries checked. No Stripe field was edited.');
+    drawPayments();
+  };
+  main().querySelectorAll('[data-id]').forEach((el) => {
+    if (el.dataset.match) el.onclick = () => openMatch();
+    else if (el.dataset.act === 'stripe') el.onclick = () => explainStripe('dispute');
+    else if (el.dataset.act === 'hook') el.onclick = () => explainStripe('hook');
+    else if (el.dataset.id) el.onclick = () => { openId = el.dataset.id; addLog('Opened profile', who(player(openId)), 'Read, logged'); navTo('players'); };
+  });
+  main().querySelectorAll('[data-open-stripe]').forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); explainStripe('dispute'); });
+  main().querySelectorAll('[data-open-hook]').forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); explainStripe('hook'); });
+  ['match-open', 'match-open-top'].forEach((id) => {
+    const match = $(id);
+    if (match) match.onclick = (ev) => { ev.stopPropagation(); openMatch(); };
+  });
+}
+
+function explainStripe(kind) {
+  if (kind === 'dispute') {
+    flash = 'Preview only. Open the dispute in the Stripe dashboard. With Managed Payments, Stripe and Link handle the dispute. Do not refund from this page. After Stripe closes it, check whether Premium should stay.';
+    addLog('Opened dispute in Stripe', 'M. Novak', 'Read, logged. Refunds and disputes stay in Stripe.');
+  } else {
+    flash = 'Preview only. Open Stripe → Developers → Webhooks and read the 18 Dec delivery. If the signature failed, check STRIPE_WEBHOOK_SECRET. If the server timed out, Stripe retries. Then check whether any paid player is missing Premium.';
+    addLog('Checked webhook deliveries', '—', 'Read, logged. Stripe fields were not edited.');
+  }
+  drawPayments();
+}
+
+function openMatch() {
+  matchPick = '';
+  matchQuery = '';
+  $('match-q').value = '';
+  $('match-reason').value = '';
+  $('match-save').disabled = true;
+  fillMatchList();
+  $('match').showModal();
+}
+
+function fillMatchList() {
+  const q = matchQuery.trim().toLowerCase();
+  const rows = players.filter((p) => !q || `${p.code} ${p.name} ${p.email}`.toLowerCase().includes(q));
+  $('match-list').innerHTML = rows.map((p) => `<button type="button" data-pick="${p.id}" aria-pressed="${matchPick === p.id}"><span class="pid">${p.code}</span>${esc(p.name)}<span class="sub">${esc(p.email)} · ${p.plan}</span></button>`).join('') || '<p class="note">No player matches that search.</p>';
+  $('match-list').querySelectorAll('[data-pick]').forEach((b) => b.onclick = () => {
+    matchPick = b.dataset.pick;
+    $('match-save').disabled = !$('match-reason').value.trim();
+    fillMatchList();
+  });
+}
+
+function payingNow() {
+  return players.filter((p) => !p.disabled && (p.plan === 'Premium' || p.plan === 'Past due') && p.source.startsWith('Stripe')).length;
+}
+function trialsNow() {
+  return players.filter((p) => p.plan === 'Trial').length;
+}
+function monthRevenue() {
+  const monthly = players.filter((p) => p.source.includes('monthly') && (p.plan === 'Premium' || p.plan === 'Past due')).length;
+  const yearly = players.filter((p) => p.source.includes('yearly') && p.plan === 'Premium').length;
+  return { monthly, yearly, total: (monthly * 4.99 + yearly * 49).toFixed(2) };
+}
+function delta(now, prev) {
+  if (prev == null) return '—';
+  const diff = now - prev;
+  if (!prev) return diff ? `<span class="${diff > 0 ? 'delta-up' : 'delta-down'}">${diff > 0 ? '+' : ''}${diff}</span>` : '0';
+  const pct = Math.round((diff / prev) * 100);
+  const cls = diff > 0 ? 'delta-up' : diff < 0 ? 'delta-down' : '';
+  const sign = diff > 0 ? '+' : '';
+  return `<span class="${cls}">${sign}${diff}<span class="pct">${sign}${pct}%</span></span>`;
+}
+
+const ranges = {
+  '1': { grain: 'hour', name: 'Today', prevName: 'Yesterday', visits: 22, signups: 4, trainer: 2, active: 3, cancel: 0, prev: { visits: 26, signups: 5, trainer: 3, active: 4, cancel: 0 }, labels: ['00', '04', '08', '12', '16', '20'], visitLine: [1, 1, 4, 7, 6, 3], signLine: [0, 0, 1, 1, 1, 1], prevVisitLine: [2, 1, 5, 8, 7, 3], prevSignLine: [0, 0, 1, 2, 1, 1], leftMax: 12, rightMax: 4, funnel: [22, 4, 2, 1, 1, 0] },
+  '7': { grain: 'day', name: 'Last 7 days', prevName: 'Previous 7 days', visits: 186, signups: 41, trainer: 19, active: 28, cancel: 1, prev: { visits: 154, signups: 33, trainer: 14, active: 22, cancel: 2 }, labels: ['26 Dec', '27 Dec', '28 Dec', '29 Dec', '30 Dec', '31 Dec', '1 Jan'], visitLine: [18, 22, 31, 27, 29, 37, 22], signLine: [3, 5, 7, 6, 8, 8, 4], prevVisitLine: [16, 19, 21, 24, 22, 26, 26], prevSignLine: [2, 4, 5, 5, 6, 6, 5], leftMax: 40, rightMax: 10, funnel: [186, 41, 19, 11, 6, 4] },
+  '30': { name: 'Last 30 days', prevName: 'Previous 30 days', grain: 'day', visits: 640, signups: 142, trainer: 71, active: 96, cancel: 2, prev: { visits: 210, signups: 48, trainer: 22, active: 31, cancel: 0 }, labels: ['3 Dec', '4 Dec', '5 Dec', '6 Dec', '7 Dec', '8 Dec', '9 Dec', '10 Dec', '11 Dec', '12 Dec', '13 Dec', '14 Dec', '15 Dec', '16 Dec', '17 Dec', '18 Dec', '19 Dec', '20 Dec', '21 Dec', '22 Dec', '23 Dec', '24 Dec', '25 Dec', '26 Dec', '27 Dec', '28 Dec', '29 Dec', '30 Dec', '31 Dec', '1 Jan'], visitLine: [17, 18, 20, 12, 29, 33, 13, 29, 13, 16, 31, 18, 20, 20, 24, 27, 21, 23, 28, 21, 14, 30, 31, 11, 18, 14, 25, 11, 19, 34], signLine: [3, 3, 3, 5, 4, 4, 4, 8, 3, 7, 4, 2, 2, 8, 7, 4, 8, 6, 6, 3, 2, 4, 5, 7, 5, 5, 6, 7, 5, 2], prevVisitLine: [6, 7, 5, 8, 9, 6, 7, 8, 5, 9, 7, 6, 8, 7, 6, 9, 8, 7, 6, 5, 8, 7, 6, 9, 7, 6, 8, 5, 8, 7], prevSignLine: [1, 2, 1, 2, 1, 2, 1, 2, 2, 1, 2, 1, 2, 1, 2, 1, 2, 2, 1, 2, 1, 2, 1, 2, 1, 2, 2, 1, 3, 2], leftMax: 40, rightMax: 10, funnel: [640, 142, 71, 38, 22, 14] },
+  '90': { name: 'Last 90 days', prevName: 'Previous 90 days', grain: 'week', visits: 1180, signups: 260, trainer: 124, active: 140, cancel: 3, prev: { visits: 90, signups: 12, trainer: 6, active: 8, cancel: 0 }, labels: ['9 Oct', '16 Oct', '23 Oct', '30 Oct', '6 Nov', '13 Nov', '20 Nov', '27 Nov', '4 Dec', '11 Dec', '18 Dec', '25 Dec', '1 Jan'], visitLine: [67, 51, 46, 126, 46, 125, 115, 46, 70, 79, 131, 142, 136], signLine: [13, 33, 30, 11, 25, 13, 6, 11, 16, 32, 17, 28, 25], prevVisitLine: [4, 6, 5, 8, 7, 6, 9, 5, 8, 7, 9, 8, 8], prevSignLine: [1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], leftMax: 160, rightMax: 40, funnel: [1180, 260, 124, 64, 36, 22] },
+  '180': { name: 'Last 180 days', prevName: 'Previous 180 days', grain: 'week', visits: 1420, signups: 310, trainer: 148, active: 156, cancel: 3, prev: { visits: 0, signups: 0, trainer: 0, active: 0, cancel: 0 }, labels: ['10 Jul', '17 Jul', '24 Jul', '31 Jul', '7 Aug', '14 Aug', '21 Aug', '28 Aug', '4 Sep', '11 Sep', '18 Sep', '25 Sep', '2 Oct', '9 Oct', '16 Oct', '23 Oct', '30 Oct', '6 Nov', '13 Nov', '20 Nov', '27 Nov', '4 Dec', '11 Dec', '18 Dec', '25 Dec', '1 Jan'], visitLine: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 90, 125, 71, 58, 58, 142, 130, 55, 161, 162, 65, 61, 122, 120], signLine: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 20, 37, 19, 28, 11, 34, 12, 34, 18, 26, 35, 15, 6], prevVisitLine: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], prevSignLine: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], leftMax: 180, rightMax: 40, funnel: [1420, 310, 148, 74, 42, 26] },
+  'year': { name: 'This year', prevName: 'Same days last year', grain: 'day', visits: 22, signups: 4, trainer: 2, active: 3, cancel: 0, prev: { visits: 0, signups: 0, trainer: 0, active: 0, cancel: 0 }, labels: ['1 Jan'], visitLine: [22], signLine: [4], prevVisitLine: [0], prevSignLine: [0], leftMax: 30, rightMax: 6, funnel: [22, 4, 2, 1, 1, 0] },
+  '365': { name: 'Last 365 days', prevName: 'Previous 365 days', grain: 'week', visits: 1420, signups: 310, trainer: 148, active: 156, cancel: 3, prev: { visits: 0, signups: 0, trainer: 0, active: 0, cancel: 0 }, labels: ['9 Jan', '16 Jan', '23 Jan', '30 Jan', '6 Feb', '13 Feb', '20 Feb', '27 Feb', '6 Mar', '13 Mar', '20 Mar', '27 Mar', '3 Apr', '10 Apr', '17 Apr', '24 Apr', '1 May', '8 May', '15 May', '22 May', '29 May', '5 Jun', '12 Jun', '19 Jun', '26 Jun', '3 Jul', '10 Jul', '17 Jul', '24 Jul', '31 Jul', '7 Aug', '14 Aug', '21 Aug', '28 Aug', '4 Sep', '11 Sep', '18 Sep', '25 Sep', '2 Oct', '9 Oct', '16 Oct', '23 Oct', '30 Oct', '6 Nov', '13 Nov', '20 Nov', '27 Nov', '4 Dec', '11 Dec', '18 Dec', '25 Dec', '1 Jan'], visitLine: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 90, 125, 71, 58, 58, 142, 130, 55, 161, 162, 65, 61, 122, 120], signLine: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 20, 37, 19, 28, 11, 34, 12, 34, 18, 26, 35, 15, 6], prevVisitLine: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], prevSignLine: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], leftMax: 180, rightMax: 40, funnel: [1420, 310, 148, 74, 42, 26] },
+  'all': { name: 'All time', prevName: '', grain: 'week', visits: 1420, signups: 310, trainer: 148, active: 156, cancel: 3, prev: null, labels: ['2 Oct', '9 Oct', '16 Oct', '23 Oct', '30 Oct', '6 Nov', '13 Nov', '20 Nov', '27 Nov', '4 Dec', '11 Dec', '18 Dec', '25 Dec', '1 Jan'], visitLine: [90, 125, 71, 58, 58, 142, 130, 55, 161, 162, 65, 61, 122, 120], signLine: [15, 20, 37, 19, 28, 11, 34, 12, 34, 18, 26, 35, 15, 6], prevVisitLine: [], prevSignLine: [], leftMax: 180, rightMax: 40, funnel: [1420, 310, 148, 74, 42, 26] },
+};
+
+function drawNumbers() {
+  chartStore = [];
+  const data = ranges[range];
+  const rev = monthRevenue();
+  const funnel = data.funnel;
+  const pct = (a, b) => b ? Math.round((a / b) * 100) : 0;
+  const countPct = (n, p) => `${n}<span class="pct">${p}</span>`;
+  const canCompare = !!data.prev;
+  const grainNote = data.grain === 'hour' ? 'Shown by hour.' : data.grain === 'week' ? 'Shown by week, so a rise or drop is easy to see.' : 'Shown by day, so a rise or drop is easy to see.';
+  main().innerHTML = `
+    <div class="head">
+      <div><h1>Numbers</h1><p>Counted on the server. Example figures for this preview. Visit and sign-up figures are launch-scale examples. Paying riders and trials are counted from the example accounts. This year is 1 January only. Last 365 days and all time include a closed test from October 2026.</p></div>
+      <div class="links">
+        <button type="button" data-range="1" aria-pressed="${range === '1'}">Today</button>
+        <button type="button" data-range="7" aria-pressed="${range === '7'}">7 days</button>
+        <button type="button" data-range="30" aria-pressed="${range === '30'}">30 days</button>
+        <button type="button" data-range="90" aria-pressed="${range === '90'}">90 days</button>
+        <button type="button" data-range="180" aria-pressed="${range === '180'}">180 days</button>
+        <button type="button" data-range="year" aria-pressed="${range === 'year'}">This year</button>
+        <button type="button" data-range="365" aria-pressed="${range === '365'}">Last 365 days</button>
+        <button type="button" data-range="all" aria-pressed="${range === 'all'}">All time</button>
+      </div>
+    </div>
+    ${canCompare ? `<label class="compare"><input id="compare" type="checkbox" ${compare ? 'checked' : ''}> Compare with ${data.prevName.toLowerCase()}</label>` : '<p class="note" style="margin-bottom:18px">All time has no earlier period to compare.</p>'}
+    <div class="stats six">
+      <div><b class="num">${data.visits}</b><span>Visits</span></div>
+      <div><b class="num">${data.signups}</b><span>Sign-ups</span></div>
+      <div><b class="num">${data.trainer}</b><span>Rode with a trainer</span></div>
+      <div><b class="num">${data.active}</b><span>Active riders</span></div>
+      <div><b class="num">${payingNow()}</b><span>Paying riders, now</span></div>
+      <div><b class="num">${trialsNow()}</b><span>Trials running, now</span></div>
+    </div>
+    <p class="note">Revenue this month: <span class="num">€${rev.total}</span>, from ${rev.monthly} monthly payments of €4.99 and ${rev.yearly} yearly payments of €49. Launch price is €4.99 a month or €49 a year until 1 May 2027. Paying riders and trials are current totals. Owner, tester and reviewer accounts should be left out of the real numbers.</p>
+    <p class="note" style="margin-bottom:8px">Cancellations in this range: <span class="num">${data.cancel}</span>.</p>
+    ${compare && canCompare ? `<div class="block"><h3>${data.name} compared with ${data.prevName.toLowerCase()}</h3>
+      <table>
+        <thead><tr><th>Number</th><th class="r">This period</th><th class="r">Previous period</th><th class="r">Change</th></tr></thead>
+        <tbody>
+          <tr><td>Visits</td><td class="r num">${data.visits}</td><td class="r num">${data.prev.visits}</td><td class="r">${delta(data.visits, data.prev.visits)}</td></tr>
+          <tr><td>Sign-ups</td><td class="r num">${data.signups}</td><td class="r num">${data.prev.signups}</td><td class="r">${delta(data.signups, data.prev.signups)}</td></tr>
+          <tr><td>Rode with a trainer</td><td class="r num">${data.trainer}</td><td class="r num">${data.prev.trainer}</td><td class="r">${delta(data.trainer, data.prev.trainer)}</td></tr>
+          <tr><td>Active riders</td><td class="r num">${data.active}</td><td class="r num">${data.prev.active}</td><td class="r">${delta(data.active, data.prev.active)}</td></tr>
+          <tr><td>Cancellations</td><td class="r num">${data.cancel}</td><td class="r num">${data.prev.cancel}</td><td class="r">${delta(data.cancel, data.prev.cancel)}</td></tr>
+        </tbody>
+      </table></div>` : ''}
+    <div class="block">
+      <h3>Visits and sign-ups</h3>
+      <p class="note">${grainNote} The list under the chart adds up to the totals above.</p>
+      ${weekChart()}
+      <div class="legend"><span><i class="v"></i>Visits, left scale</span><span><i class="s"></i>Sign-ups, right scale</span>${compare && canCompare ? '<span>Dashed lines are the previous period</span>' : ''}</div>
+      ${periodTable(data)}
+    </div>
+    <div class="block">
+      <h3>Funnel, ${data.name.toLowerCase()}</h3>
+      <div class="funnel">
+        <div><span>Visit</span><div class="bar"><i style="width:100%"></i></div><b class="num">${countPct(funnel[0], '100%')}</b></div>
+        <div><span>Sign-up</span><div class="bar"><i style="width:${pct(funnel[1], funnel[0])}%"></i></div><b class="num">${countPct(funnel[1], pct(funnel[1], funnel[0]) + '%')}</b></div>
+        <div><span>First trainer ride</span><div class="bar"><i style="width:${pct(funnel[2], funnel[0])}%"></i></div><b class="num">${countPct(funnel[2], pct(funnel[2], funnel[1]) + '%')}</b></div>
+        <div><span>Reached the paywall</span><div class="bar"><i style="width:${pct(funnel[3], funnel[0])}%"></i></div><b class="num">${countPct(funnel[3], pct(funnel[3], funnel[2]) + '%')}</b></div>
+        <div><span>Started a trial</span><div class="bar"><i style="width:${pct(funnel[4], funnel[0])}%"></i></div><b class="num">${countPct(funnel[4], pct(funnel[4], funnel[3]) + '%')}</b></div>
+        <div><span>Paid so far</span><div class="bar"><i style="width:${Math.max(2, pct(funnel[5], funnel[0]))}%"></i></div><b class="num">${countPct(funnel[5], 'of ' + funnel[4] + ' trials')}</b></div>
+      </div>
+      <p class="note">A trial lasts 14 days, so “paid so far” is not the finished trial-to-paid rate. The pay test below uses finished trials.</p>
+    </div>
+    <div class="block">
+      <h3>Still riding, by sign-up week</h3>
+      ${retainChart()}
+      <div class="legend"><span><i class="v"></i>After 1 week</span><span><i class="s"></i>After 2 weeks</span><span><i class="r"></i>After 4 weeks</span></div>
+      <table>
+        <thead><tr><th>Week</th><th class="r">Signed up</th><th class="r">After 1 week</th><th class="r">After 2 weeks</th><th class="r">After 4 weeks</th></tr></thead>
+        <tbody>
+          <tr><td>1–7 Dec</td><td class="r num">22</td><td class="r num">14<span class="pct">64%</span></td><td class="r num">11<span class="pct">50%</span></td><td class="r num">8<span class="pct">36%</span></td></tr>
+          <tr><td>8–14 Dec</td><td class="r num">31</td><td class="r num">18<span class="pct">58%</span></td><td class="r num">12<span class="pct">39%</span></td><td class="r num">—</td></tr>
+          <tr><td>15–21 Dec</td><td class="r num">28</td><td class="r num">15<span class="pct">54%</span></td><td class="r num">—</td><td class="r num">—</td></tr>
+          <tr><td>22–28 Dec</td><td class="r num">41</td><td class="r num">—</td><td class="r num">—</td><td class="r num">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="block">
+      <h3>Pay test</h3>
+      ${payChart()}
+      <div class="legend"><span><i class="v"></i>Still riding after 4 weeks</span><span><i class="s"></i>Trials that become paid</span><span><i class="r"></i>Free riders who start paying</span></div>
+      <table>
+        <thead><tr><th>Number</th><th>This example</th><th>Good</th><th>Bad sign</th></tr></thead>
+        <tbody>
+          <tr><td>Free riders who start paying</td><td class="num">3.1<span class="pct">%</span></td><td class="muted">2–5%</td><td class="muted">under 1%</td></tr>
+          <tr><td>Trials without a card that become paid</td><td class="num">18<span class="pct">%</span></td><td class="muted">15–25%</td><td class="muted">under 10%</td></tr>
+          <tr><td>Trials with a card that become paid</td><td class="num">—</td><td class="muted">about 50%</td><td class="muted">under 30%</td></tr>
+          <tr><td>Still riding after 4 weeks</td><td class="num">36<span class="pct">%</span></td><td class="muted">30–40%</td><td class="muted">under 20%</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Decide at the end of March 2027, on December to March numbers. A few hundred trainer riders are needed before the test means much.</p>
+    </div>`;
+  main().querySelectorAll('[data-range]').forEach((b) => b.onclick = () => { range = b.dataset.range; drawNumbers(); });
+  if ($('compare')) $('compare').onchange = () => { compare = $('compare').checked; drawNumbers(); };
+  bindCharts();
+}
+
+let chartStore = [];
+
+function lineChart({ labels, series, leftMax, rightMax, aria }) {
+  const w = 720, h = 250, L = 42, R = rightMax ? 42 : 18, T = 22, B = 34;
+  const plotW = w - L - R, plotH = h - T - B;
+  const dense = labels.length > 10;
+  const id = chartStore.length;
+  chartStore.push({ labels, series, leftMax, rightMax, L, R, T, B, w, h });
+  const x = (i) => L + (labels.length === 1 ? plotW / 2 : (i / (labels.length - 1)) * plotW);
+  const y = (v, max) => T + plotH - (max ? (v / max) * plotH : 0);
+  const ticks = [0, 0.5, 1].map((t) => {
+    const yy = T + plotH * (1 - t);
+    const right = rightMax ? `<text x="${w - R + 8}" y="${yy + 4}" fill="#7eb0ff" font-size="11">${Math.round(rightMax * t)}</text>` : '';
+    return `<line x1="${L}" y1="${yy}" x2="${w - R}" y2="${yy}" stroke="rgba(255,255,255,.1)"></line>
+      <text x="${L - 8}" y="${yy + 4}" fill="rgba(243,245,247,.68)" font-size="11" text-anchor="end">${Math.round(leftMax * t)}</text>${right}`;
+  }).join('');
+  const lines = series.map((s) => {
+    const max = s.axis === 'right' ? rightMax : leftMax;
+    const pts = s.values.map((v, i) => v == null ? null : `${x(i)},${y(v, max)}`).filter(Boolean);
+    const poly = pts.length > 1 ? `<polyline fill="none" stroke="${s.color}" stroke-width="2.5" ${s.dash ? 'stroke-dasharray="5 4" opacity="0.55"' : ''} points="${pts.join(' ')}"></polyline>` : (pts.length === 1 ? `<circle cx="${pts[0].split(',')[0]}" cy="${pts[0].split(',')[1]}" r="3.5" fill="${s.color}"></circle>` : '');
+    const lift = s.below === 2 ? 26 : (s.below || s.axis === 'right') ? 14 : -8;
+    const dots = s.dash || dense ? '' : s.values.map((v, i) => v == null ? '' : `<circle cx="${x(i)}" cy="${y(v, max)}" r="3.5" fill="${s.color}"></circle>
+      <text x="${x(i)}" y="${y(v, max) + lift}" fill="${s.color}" font-size="11" text-anchor="middle">${v}${s.suffix || ''}</text>`).join('');
+    return poly + dots;
+  }).join('');
+  const step = Math.max(1, Math.ceil(labels.length / 7));
+  const xlab = labels.map((lb, i) => {
+    if (dense && i !== 0 && i !== labels.length - 1 && i % step !== 0) return '';
+    return `<text x="${x(i)}" y="${h - 10}" fill="rgba(243,245,247,.68)" font-size="11" text-anchor="middle">${lb}</text>`;
+  }).join('');
+  return `<div class="chart-wrap" data-chart="${id}"><svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${aria}">${ticks}${lines}${xlab}<line class="chart-hover-line" x1="0" y1="${T}" x2="0" y2="${T + plotH}" stroke="rgba(243,245,247,.55)" stroke-width="1" visibility="hidden"></line></svg><div class="chart-tip hidden"></div></div>`;
+}
+
+function bindCharts() {
+  main().querySelectorAll('.chart-wrap').forEach((wrap) => {
+    const spec = chartStore[Number(wrap.dataset.chart)];
+    const svg = wrap.querySelector('svg');
+    const tip = wrap.querySelector('.chart-tip');
+    const line = wrap.querySelector('.chart-hover-line');
+    if (!spec || !svg || !tip || !line) return;
+    const plotW = spec.w - spec.L - spec.R;
+    const plotH = spec.h - spec.T - spec.B;
+    const xAt = (i) => spec.L + (spec.labels.length === 1 ? plotW / 2 : (i / (spec.labels.length - 1)) * plotW);
+    const show = (clientX) => {
+      const rect = svg.getBoundingClientRect();
+      const xView = ((clientX - rect.left) / rect.width) * spec.w;
+      let best = 0;
+      let bestDist = Infinity;
+      spec.labels.forEach((_, i) => {
+        const dist = Math.abs(xAt(i) - xView);
+        if (dist < bestDist) { bestDist = dist; best = i; }
+      });
+      const x = xAt(best);
+      line.setAttribute('x1', String(x));
+      line.setAttribute('x2', String(x));
+      line.setAttribute('visibility', 'visible');
+      const rows = spec.series.map((s) => {
+        const value = s.values[best];
+        if (value == null) return '';
+        const name = s.name || 'Value';
+        return `<span>${name}: <span class="num">${value}${s.suffix || ''}</span></span>`;
+      }).join('');
+      tip.innerHTML = `<b>${spec.labels[best]}</b>${rows}`;
+      tip.classList.remove('hidden');
+      const left = Math.min(Math.max(8, (x / spec.w) * rect.width + 12), rect.width - 168);
+      tip.style.left = left + 'px';
+      tip.style.top = '12px';
+    };
+    const hide = () => {
+      tip.classList.add('hidden');
+      line.setAttribute('visibility', 'hidden');
+    };
+    wrap.onpointermove = (ev) => show(ev.clientX);
+    wrap.onmousemove = (ev) => show(ev.clientX);
+    wrap.onpointerleave = hide;
+    wrap.onmouseleave = hide;
+    wrap.onpointerdown = (ev) => show(ev.clientX);
+  });
+}
+
+function periodTable(data) {
+  const head = data.grain === 'hour' ? 'Hour' : data.grain === 'week' ? 'Week starting' : 'Day';
+  const showPrev = compare && data.prev;
+  const rows = data.labels.map((lb, i) => ({
+    lb,
+    v: data.visitLine[i],
+    s: data.signLine[i],
+    pv: data.prevVisitLine[i],
+    ps: data.prevSignLine[i],
+  }));
+  const shown = data.labels.length > 20 ? rows.filter((r) => r.v || r.s || (showPrev && (r.pv || r.ps))) : rows;
+  const skipped = rows.length - shown.length;
+  return `
+    ${skipped ? `<p class="note">${skipped} earlier ${data.grain === 'week' ? 'weeks' : 'days'} in this range had no visits.</p>` : ''}
+    <div class="period">
+      <table>
+        <thead><tr><th>${head}</th><th class="r">Visits</th><th class="r">Sign-ups</th>${showPrev ? '<th class="r">Previous visits</th><th class="r">Previous sign-ups</th>' : ''}</tr></thead>
+        <tbody>${shown.map((r) => `<tr><td class="num">${r.lb}</td><td class="r num">${r.v}</td><td class="r num">${r.s}</td>${showPrev ? `<td class="r num">${r.pv ?? '—'}</td><td class="r num">${r.ps ?? '—'}</td>` : ''}</tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+}
+
+function weekChart() {
+  const data = ranges[range];
+  const series = [
+    { name: 'Visits', color: '#ff7f2a', axis: 'left', values: data.visitLine },
+    { name: 'Sign-ups', color: '#7eb0ff', axis: 'right', values: data.signLine },
+  ];
+  if (compare && data.prev) {
+    series.push({ name: 'Previous visits', color: '#ff7f2a', axis: 'left', values: data.prevVisitLine, dash: true });
+    series.push({ name: 'Previous sign-ups', color: '#7eb0ff', axis: 'right', values: data.prevSignLine, dash: true });
+  }
+  return lineChart({
+    labels: data.labels,
+    leftMax: data.leftMax,
+    rightMax: data.rightMax,
+    aria: 'Visits and sign-ups for ' + data.name.toLowerCase(),
+    series,
+  });
+}
+
+function retainChart() {
+  return lineChart({
+    labels: ['1–7 Dec', '8–14 Dec', '15–21 Dec', '22–28 Dec'],
+    leftMax: 80,
+    aria: 'Share still riding after 1, 2 and 4 weeks',
+    series: [
+      { name: 'After 1 week', color: '#ff7f2a', values: [64, 58, 54, null], suffix: '%' },
+      { name: 'After 2 weeks', color: '#7eb0ff', values: [50, 39, null, null], suffix: '%', below: true },
+      { name: 'After 4 weeks', color: '#7fdc9a', values: [36, null, null, null], suffix: '%', below: 2 },
+    ],
+  });
+}
+
+function payChart() {
+  const labels = ['1–7 Dec', '8–14 Dec', '15–21 Dec', '22–28 Dec'];
+  return `
+    <p class="note">Still riding after 4 weeks</p>
+    ${lineChart({ labels, leftMax: 50, aria: 'Still riding after 4 weeks', series: [{ name: 'Still riding after 4 weeks', color: '#ff7f2a', values: [36, null, null, null], suffix: '%' }] })}
+    <p class="note">Trials that become paid</p>
+    ${lineChart({ labels, leftMax: 30, aria: 'Trials that become paid', series: [{ name: 'Trials that become paid', color: '#7eb0ff', values: [12, 15, 17, 18], suffix: '%' }] })}
+    <p class="note">Free riders who start paying</p>
+    ${lineChart({ labels, leftMax: 6, aria: 'Free riders who start paying', series: [{ name: 'Free riders who start paying', color: '#7fdc9a', values: [2.4, 2.8, 3.0, 3.1], suffix: '%' }] })}`;
+}
+
+function drawLaunch() {
+  const yearly = players.filter((p) => p.source.includes('yearly'));
+  main().innerHTML = `
+    <div class="head"><div><h1>Launch price</h1><p>€4.99 a month or €49 a year until 1 May 2027, for every new rider. From 1 May the regular price is €9.99 a month or €69 a year. A rider who stays subscribed keeps the price they started on. Reviewer codes track sign-ups. Full game access for a reviewer is Give Premium, kind reviewer, on that player’s profile.</p></div></div>
+    ${flashHtml()}
+    <div class="stats">
+      <div><b class="num">€4.99</b><span>Launch monthly, until 1 May</span></div>
+      <div><b class="num">€49</b><span>Launch yearly, until 1 May</span></div>
+      <div><b class="num">€9.99</b><span>Regular monthly, from 1 May</span></div>
+      <div><b class="num">€69</b><span>Regular yearly, from 1 May</span></div>
+    </div>
+    <div class="block">
+      <h3>Reviewer codes</h3>
+      <table>
+        <thead><tr><th>Code</th><th>Belongs to</th><th class="r">Sign-ups</th><th class="r">Trials</th><th class="r">Paid</th></tr></thead>
+        <tbody>
+          <tr class="go" data-id="p3"><td>REVIEW-A</td><td>${whoHtml(player('p3'))}</td><td class="r num">9</td><td class="r num">3</td><td class="r num">1</td></tr>
+          <tr><td>REVIEW-B</td><td>Reviewer B</td><td class="r num">4</td><td class="r num">1</td><td class="r num">0</td></tr>
+        </tbody>
+      </table>
+      <p class="note">A reviewer code tracks sign-ups from that review. It does not give Premium by itself.</p>
+    </div>
+    <div class="block">
+      <h3>Yearly launch subscriptions</h3>
+      <table>
+        <thead><tr><th>Player</th><th>Until</th><th>State</th></tr></thead>
+        <tbody>
+          ${yearly.map((p) => `<tr class="go" data-id="${p.id}"><td>${whoHtml(p)}</td><td class="num">${p.period}</td><td class="${p.plan === 'Premium' ? 'ok' : 'warn'}">${p.plan}</td></tr>`).join('') || '<tr><td colspan="3">No yearly subscriptions in this example.</td></tr>'}
+        </tbody>
+      </table>
+    </div>`;
+  main().querySelectorAll('[data-id]').forEach((el) => el.onclick = () => { openId = el.dataset.id; addLog('Opened profile', who(player(openId)), 'Read, logged'); navTo('players'); });
+}
+
+function drawRequests() {
+  main().innerHTML = `
+    <div class="head"><div><h1>Requests</h1><p>GDPR export, delete, and correction. Players change today’s weight, height, and FTP in Settings. A request here is for export, delete, or a past weight on rides already saved.</p></div></div>
+    ${flashHtml()}
+    <table>
+      <thead><tr><th>Asked</th><th>Deadline</th><th>Kind</th><th>Player</th><th>State</th><th></th></tr></thead>
+      <tbody>
+        <tr class="${exportDone ? '' : 'alert'}"><td class="num">30 Dec 2026</td><td class="num">30 Jan 2027</td><td>Export</td><td>${whoHtml(player('p2'))}</td><td class="${exportDone ? 'warn' : 'warn'}">${exportDone ? 'Prepared, not sent' : 'Open'}</td><td class="r">${exportDone ? '' : '<button class="btn plain" type="button" data-done="export">Make export</button>'}</td></tr>
+        ${player('p6')
+          ? `<tr class="alert"><td class="num">29 Dec 2026</td><td class="num">29 Jan 2027</td><td>Delete</td><td>${who(player('p6'))}</td><td class="warn">Open</td><td class="r"><button class="btn danger" type="button" data-done="delete">Delete</button></td></tr>`
+          : `<tr><td class="num">29 Dec 2026</td><td class="num">29 Jan 2027</td><td>Delete</td><td>${deletedCode || 'Deleted account'}</td><td class="ok">Done</td><td></td></tr>`}
+        <tr class="go" data-open="p1"><td class="num">14 Dec 2026</td><td class="num">14 Jan 2027</td><td>Correct weight on past rides</td><td>${who(player('p1'))}</td><td class="ok">Done</td><td></td></tr>
+      </tbody>
+    </table>`;
+  main().querySelectorAll('[data-done]').forEach((b) => b.onclick = () => {
+    if (b.dataset.done === 'export') {
+      exportDone = true;
+      flash = 'Export ready for ' + who(player('p2')) + ': account, profile, rides with FIT, and payment history from our side. Career is not included, because it is only in the player’s browser.';
+      addLog('Prepared export', who(player('p2')), 'GDPR export');
+      drawRequests();
+      return;
+    }
+    const p = player('p6');
+    if (!p) { flash = 'That account is already deleted. The log keeps the player ID only.'; drawRequests(); return; }
+    $('confirm-title').textContent = 'Delete account';
+    $('confirm-body').textContent = 'This removes the account, profile, rides and events. If a Stripe subscription is still active, cancel it in Stripe first so the player is not charged again. Stripe keeps the payment records. Type ' + p.email + ' to confirm.';
+    $('confirm-text').value = '';
+    $('confirm-yes').disabled = true;
+    $('confirm').dataset.id = p.id;
+    $('confirm').showModal();
+  });
+  main().querySelectorAll('[data-open]').forEach((el) => el.onclick = () => { openId = el.dataset.open; addLog('Opened profile', who(player(openId)), 'Read, logged'); navTo('players'); });
+}
+
+function drawLater() {
+  main().innerHTML = `
+    <div class="head"><div><h1>Later</h1><p>This page is for after launch. Day-one work is Today, Players, Payments, Numbers, Launch and Requests. Here you watch errors, read feedback, see what people ride, turn on a banner, and look after the weekly email list. None of this is built yet. The rows are examples.</p></div></div>
+    ${flashHtml()}
+    <div class="block">
+      <h3>Health</h3>
+      <p class="note">A short check that the live game is still talking to us. Planned, not live.</p>
+      <table>
+        <thead><tr><th>Check</th><th>Last seen</th><th>State</th></tr></thead>
+        <tbody>
+          <tr class="go" data-pay="1"><td>Last Stripe webhook</td><td class="num">Today 06:12</td><td class="warn">A paid invoice arrived unmatched. One older webhook failed on 18 Dec.</td></tr>
+          <tr><td>Last ride saved</td><td class="num">Today 10:41</td><td class="ok">Rides are arriving.</td></tr>
+          <tr><td>Last backup</td><td>—</td><td class="warn">The free database plan has no backups.</td></tr>
+          <tr><td>Database size</td><td class="num">Example, not live</td><td>Watch this before the free plan fills up.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="block">
+      <h3>Errors</h3>
+      <p class="note">What broke for riders: trainer connection, browser errors, slow devices, and server errors. Each row shows the game version, browser, and whether it is still open.</p>
+      <table>
+        <thead><tr><th>When</th><th>Kind</th><th>Where</th><th>Version</th><th>Status</th><th class="r">Count</th></tr></thead>
+        <tbody>
+          <tr><td class="num">Today 08:12</td><td>Trainer connect failed</td><td>Kickr Core · Chrome on Windows</td><td>0.9.4</td><td class="warn">Open</td><td class="r num">4</td></tr>
+          <tr><td class="num">Yesterday</td><td>Browser error</td><td>Ride screen · Edge</td><td>0.9.4</td><td class="warn">Open</td><td class="r num">2</td></tr>
+          <tr><td class="num">30 Dec</td><td>Slow device</td><td>Average 28 fps · older laptop</td><td>0.9.3</td><td>Watching</td><td class="r num">7</td></tr>
+          <tr><td class="num">29 Dec</td><td>Server error</td><td>/api/rides · save failed</td><td>server</td><td class="warn">Open</td><td class="r num">1</td></tr>
+          <tr><td class="num">18 Dec</td><td>Webhook timeout</td><td>Stripe could not finish the delivery</td><td>server</td><td>Looked at</td><td class="r num">1</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="block">
+      <h3>Feedback</h3>
+      <p class="note">Bug reports from the game, and the one question asked when a player cancels. Open a player to read the note on their profile. Mark a report done when it is handled.</p>
+      <table>
+        <thead><tr><th>When</th><th>Kind</th><th>Player</th><th>Note</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr class="go" data-id="p2"><td class="num">Today</td><td>Bug report</td><td>${whoHtml(player('p2'))}</td><td>Trainer dropped at 18 min</td><td class="warn">Open</td></tr>
+          <tr class="go" data-id="p4"><td class="num">Today</td><td>Bug report</td><td>${whoHtml(player('p4'))}</td><td>Card failed, asked how to update it</td><td class="warn">Open</td></tr>
+          <tr><td class="num">28 Dec</td><td>Cancel survey</td><td>Former rider</td><td>Too little time to ride</td><td>Read</td></tr>
+          <tr><td class="num">19 Dec</td><td>Cancel survey</td><td>Former rider</td><td>Trainer would not connect</td><td>Read</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="block">
+      <h3>What people ride</h3>
+      <p class="note">Most-ridden roads and plans, typical ride length, and where Career stops. This tells you what to fix or add next.</p>
+      <table>
+        <thead><tr><th>Road or plan</th><th>Kind</th><th class="r">Rides</th><th class="r">Typical length</th></tr></thead>
+        <tbody>
+          <tr><td>Alpe d'Huez</td><td>Climb</td><td class="r num">46</td><td class="r num">1:06</td></tr>
+          <tr><td>Mirror Lake</td><td>Loop</td><td class="r num">31</td><td class="r num">0:44</td></tr>
+          <tr><td>Vršič</td><td>Climb</td><td class="r num">22</td><td class="r num">0:51</td></tr>
+          <tr><td>FTP Builder</td><td>Workout</td><td class="r num">18</td><td class="r num">0:58</td></tr>
+          <tr><td>January stage</td><td>Race</td><td class="r num">9</td><td class="r num">1:12</td></tr>
+        </tbody>
+      </table>
+      <table style="margin-top:18px">
+        <thead><tr><th>Career stop</th><th class="r">Riders</th></tr></thead>
+        <tbody>
+          <tr><td>Stopped before the first Career ride</td><td class="r num">8</td></tr>
+          <tr><td>Stopped at end of March, the paywall</td><td class="r num">11</td></tr>
+          <tr><td>Still in April or later</td><td class="r num">4</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Career month is still saved in the browser, so these Career rows are incomplete until Career is synced. Typical ride length across all saved rides in this example is 52 minutes.</p>
+    </div>
+    <div class="block">
+      <h3>Controls</h3>
+      <p class="note">A banner shows in the game and on the site, for maintenance or news. Feature switches would turn a part of the game on or off without a new release. This preview does not change the live game.</p>
+      <div class="stack">
+        <div><label for="banner">Banner message</label><input id="banner" placeholder="No message live"></div>
+      </div>
+      <div class="actions"><button class="btn" id="banner-save" type="button">Show banner</button><button class="btn plain" id="banner-clear" type="button">Clear banner</button></div>
+      <p class="note" id="banner-out">Banner: no message live.</p>
+      <table style="margin-top:18px">
+        <thead><tr><th>Switch</th><th>Now</th><th>What it would do</th></tr></thead>
+        <tbody>
+          <tr><td>Launch price</td><td>On until 1 May 2027</td><td>€4.99 a month or €49 a year for every new rider.</td></tr>
+          <tr><td>Trainer rides</td><td>On</td><td>Turn off only if a trainer bug is harming rides.</td></tr>
+          <tr><td>Weekly email</td><td>Waiting</td><td>Stays off until the email service can send confirmation mail.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="block">
+      <h3>Weekly email list</h3>
+      <p>Newsletter list today: 64 addresses, 0 confirmed. Addresses stay unconfirmed until the email service sends the confirmation mail.</p>
+      <div class="row" style="margin-top:12px">
+        <div class="grow"><label for="news-q">Look up address</label><input id="news-q" placeholder="name@example.com"></div>
+        <button class="btn plain" id="news-find" type="button">Find</button>
+        <button class="btn plain" id="news-remove" type="button">Remove</button>
+      </div>
+      <p class="note" id="news-out">Admin can remove an address on request. This page does not send the weekly mail. The token is never shown.</p>
+    </div>`;
+  main().querySelectorAll('[data-id]').forEach((el) => el.onclick = () => { openId = el.dataset.id; addLog('Opened profile', who(player(openId)), 'Read, logged'); navTo('players'); });
+  main().querySelectorAll('[data-pay]').forEach((el) => el.onclick = () => navTo('payments'));
+  $('banner-save').onclick = () => {
+    const text = $('banner').value.trim();
+    if (!text) { $('banner-out').textContent = 'Write a short message first.'; return; }
+    $('banner-out').textContent = 'Preview only. The live game is unchanged. Example banner: ' + text;
+    addLog('Showed banner', '—', 'Preview only. Live game unchanged.');
+  };
+  $('banner-clear').onclick = () => {
+    $('banner').value = '';
+    $('banner-out').textContent = 'Banner: no message live.';
+    addLog('Cleared banner', '—', 'Preview only. Live game unchanged.');
+  };
+  $('news-find').onclick = () => {
+    const q = $('news-q').value.trim().toLowerCase();
+    if (!q.includes('@') || !q.includes('.')) { $('news-out').textContent = 'Enter an email address.'; return; }
+    newsFound = q;
+    $('news-out').textContent = q + ': on the weekly-email list, not confirmed yet. Remove it if the person asks. Token is not shown.';
+    addLog('Looked up newsletter address', '—', 'Read, logged');
+  };
+  $('news-remove').onclick = () => {
+    const q = ($('news-q').value.trim() || newsFound).toLowerCase();
+    if (!q || !q.includes('@')) { $('news-out').textContent = 'Find an address first, then remove it.'; return; }
+    $('news-out').textContent = 'Address removed from the weekly-email list. Token is not shown.';
+    addLog('Removed newsletter address', '—', 'Address removed. The address itself is not kept in the log.');
+    newsFound = '';
+  };
+}
+
+function drawLog() {
+  const q = logQuery.trim().toLowerCase();
+  const rows = log.filter((l) => !q || `${l.action} ${l.player} ${l.detail}`.toLowerCase().includes(q));
+  main().innerHTML = `
+    <div class="head"><div><h1>Log</h1><p>Append only. Reads are logged as well as changes. Changes keep the old and new value.</p></div></div>
+    <div class="row" style="margin-bottom:18px">
+      <div class="grow"><label for="logq">Find</label><input id="logq" value="${logQuery.replace(/"/g, '&quot;')}" placeholder="Player ID, action or detail"></div>
+    </div>
+    <table>
+      <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Player</th><th>Detail</th></tr></thead>
+      <tbody>${rows.map((l) => `<tr><td class="num">${l.when}</td><td>${l.who}</td><td>${l.action}</td><td>${l.player}</td><td class="muted">${l.detail}</td></tr>`).join('')}</tbody>
+    </table>`;
+  $('logq').oninput = () => { logQuery = $('logq').value; drawLog(); $('logq').focus(); $('logq').setSelectionRange(logQuery.length, logQuery.length); };
+}
+
+function startIdle() {
+  idleLeft = 30 * 60;
+  clearInterval(idleTimer);
+  idleTimer = setInterval(() => {
+    idleLeft -= 1;
+    const m = String(Math.floor(idleLeft / 60)).padStart(2, '0');
+    const s = String(idleLeft % 60).padStart(2, '0');
+    $('idle').textContent = m + ':' + s;
+    if (idleLeft <= 0) { clearInterval(idleTimer); $('leave').click(); }
+  }, 1000);
+}
+
+$('enter').onclick = () => {
+  if (loginLocked) { $('login-err').textContent = 'Too many sign-in attempts. Please wait 15 minutes.'; return; }
+  if (!$('password').value.trim()) { $('login-err').textContent = 'Enter the owner password.'; return; }
+  if (!/^\d{6}$/.test($('code').value.trim())) { $('login-err').textContent = 'Enter the 6-digit authenticator code.'; return; }
+  if ($('password').value !== 'preview' || $('code').value.trim() !== '482193') {
+    loginFails += 1;
+    if (loginFails >= 5) {
+      loginLocked = true;
+      $('login-err').textContent = 'Too many sign-in attempts. Please wait 15 minutes.';
+    } else {
+      $('login-err').textContent = 'The password or authenticator code is wrong.';
+    }
+    return;
+  }
+  loginFails = 0;
+  $('login-err').textContent = '';
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  addLog('Sign-in', '—', 'Two-factor ok');
+  startIdle();
+  navTo('today');
+};
+$('leave').onclick = () => { clearInterval(idleTimer); $('app').classList.add('hidden'); $('login').classList.remove('hidden'); };
+$('disable-close').onclick = () => $('disable-box').close();
+$('disable-save').onclick = () => {
+  const p = player($('disable-box').dataset.id);
+  if (!p || !$('disable-reason').value.trim()) return;
+  p.disabled = true;
+  flash = 'Account disabled.';
+  addLog('Disabled account', who(p), 'Old: active. New: disabled. ' + $('disable-reason').value.trim());
+  $('disable-box').close();
+  draw();
+};
+$('close-grant').onclick = () => $('grant').close();
+$('save-grant').onclick = () => {
+  const p = player(openId);
+  if (!p) { $('grant').close(); return; }
+  if (!$('reason').value.trim()) return;
+  if ($('until').value < '2026-12-31') return;
+  const old = p.grant || 'none';
+  if (p.plan !== 'Past due') p.plan = 'Premium';
+  p.grant = `${$('kind').value}, until ${$('until').value}`;
+  flash = 'Grant saved.';
+  addLog('Grant Premium', who(p), 'Old: ' + old + '. New: ' + p.grant + '. ' + $('reason').value.trim());
+  $('grant').close();
+  draw();
+};
+$('close-fix').onclick = () => $('fix').close();
+$('save-fix').onclick = () => {
+  const r = currentRide();
+  const p = player(openId);
+  if (!r || !$('fix-reason').value.trim()) return;
+  r.note = $('fix-kind').selectedOptions[0].textContent + ($('fix-kind').value === 'invalidRange' ? ', ' + $('fix-from').value + '–' + $('fix-to').value : '') + ($('fix-kind').value === 'weightFtp' ? ', ' + $('fix-weight').value + ' kg · ' + $('fix-ftp').value + ' W' : '');
+  r.prevWeight = r.weight;
+  r.prevFtp = r.ftp;
+  r.prevW = r.w;
+  if ($('fix-kind').value === 'weightFtp') {
+    r.weight = Number($('fix-weight').value);
+    r.ftp = Number($('fix-ftp').value);
+  }
+  flash = 'Correction saved.';
+  addLog('Ride correction', who(p), r.note + '. ' + $('fix-reason').value.trim());
+  $('fix').close();
+  draw();
+};
+$('confirm-no').onclick = () => $('confirm').close();
+$('confirm-text').oninput = () => {
+  const p = player($('confirm').dataset.id);
+  $('confirm-yes').disabled = !p || $('confirm-text').value.trim() !== p.email;
+};
+$('confirm-yes').onclick = () => {
+  const p = player($('confirm').dataset.id);
+  if (!p) return;
+  const code = p.code;
+  if (p.id === 'p6') deletedCode = code;
+  const idx = players.findIndex((x) => x.id === p.id);
+  if (idx >= 0) players.splice(idx, 1);
+  delete ridesByPlayer[p.id];
+  log.forEach((entry) => { if (entry.player.includes(p.name)) entry.player = code; });
+  flash = code + ' deleted in this preview. The log keeps the player ID only.';
+  addLog('Deleted account', code, 'Player ID kept, rides removed');
+  $('confirm').close();
+  openId = null;
+  navTo('players');
+};
+$('recover-close').onclick = () => $('recover').close();
+$('recover-save').onclick = () => {
+  const p = player($('recover').dataset.id);
+  if (!p || !$('recover-reason').value.trim()) return;
+  const list = ridesByPlayer[p.id] || (ridesByPlayer[p.id] = []);
+  if (!list.some((r) => r.id === 'r-recovered')) {
+    list.unshift({ id: 'r-recovered', when: '29 Dec 18:10', mode: 'Free ride', road: 'Mirror Lake', time: '0:38:04', km: 16.4, w: 171, max: 322, np: 180, weight: null, ftp: null, note: 'Recovered from ' + ($('recover-from').value === 'backup' ? 'backup file' : 'game upload after reopen') });
+    p.rides += 1;
+  }
+  flash = 'Ride recovered. The original recording was stored as sent.';
+  addLog('Recovered ride', who(p), $('recover-from').selectedOptions[0].textContent + '. ' + $('recover-reason').value.trim());
+  $('recover').close();
+  draw();
+};
+$('match-close').onclick = () => $('match').close();
+$('match-q').oninput = () => { matchQuery = $('match-q').value; fillMatchList(); };
+$('match-reason').oninput = () => { $('match-save').disabled = !matchPick || !$('match-reason').value.trim(); };
+function bumpIdle() {
+  if ($('app').classList.contains('hidden')) return;
+  idleLeft = 30 * 60;
+}
+document.addEventListener('click', bumpIdle);
+document.addEventListener('keydown', bumpIdle);
+$('match-save').onclick = () => {
+  const p = player(matchPick);
+  const row = payments.find((r) => r.bad);
+  if (!p || !row || !$('match-reason').value.trim()) return;
+  row.id = p.id;
+  row.player = p.name;
+  row.bad = false;
+  row.ok = true;
+  row.state = 'Linked, payment-fix grant';
+  const oldGrant = p.grant || 'none';
+  if (p.plan !== 'Premium' && p.plan !== 'Past due') p.plan = 'Premium';
+  if (!p.grant) p.grant = 'payment fix, until 2027-01-31';
+  flash = who(p) + ' is linked. ' + (oldGrant === 'none' ? 'Payment-fix grant is on.' : 'Existing grant kept.') + ' Stripe fields were not edited.';
+  addLog('Matched payment', who(p), 'Old grant: ' + oldGrant + '. New: ' + (p.grant || 'none') + '. ' + $('match-reason').value.trim());
+  $('match').close();
+  drawPayments();
+};
+$('end-grant-close').onclick = () => $('end-grant-box').close();
+$('end-grant-save').onclick = () => {
+  const p = player($('end-grant-box').dataset.id);
+  if (!p || !$('end-grant-reason').value.trim()) return;
+  const old = p.grant;
+  p.grant = '';
+  if (!p.source.startsWith('Stripe')) { p.plan = 'Free'; p.source = '—'; p.period = '—'; }
+  flash = 'Grant ended.';
+  addLog('Ended grant', who(p), 'Old: ' + old + '. New: none. ' + $('end-grant-reason').value.trim());
+  $('end-grant-box').close();
+  draw();
+};
+function syncFixFields() {
+  const kind = $('fix-kind').value;
+  $('fix-range').classList.toggle('hidden', kind !== 'invalidRange');
+  $('fix-values').classList.toggle('hidden', kind !== 'weightFtp');
+}
+$('fix-kind').onchange = syncFixFields;
+document.querySelectorAll('#nav .navb').forEach((b) => b.onclick = () => { flash = ''; navTo(b.dataset.go); });
+</script>
+</body>
+</html>

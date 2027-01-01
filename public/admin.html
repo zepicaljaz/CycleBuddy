@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CycleBuddy admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg:#0c1218; --panel:#101820; --line:rgba(255,255,255,.14); --text:#f3f5f7; --muted:rgba(243,245,247,.68); --accent:#ff7f2a; --ok:#7fdc9a; --warn:#ffd65a; --bad:#ff5a4f; --display:'Poppins','Avenir Next',sans-serif; color-scheme:dark; }
+* { box-sizing:border-box; }
+html, body { margin:0; min-height:100%; background:var(--bg); color:var(--text); font:16px/1.45 'Roboto','Segoe UI',sans-serif; }
+button, input, select, textarea { font:inherit; color:inherit; }
+button { cursor:pointer; }
+h1, h2, h3 { font-family:var(--display); font-weight:800; text-transform:uppercase; letter-spacing:.02em; margin:0; line-height:1.08; }
+h1 { font-size:32px; } h2 { font-size:22px; } h3 { font-size:13px; color:var(--accent); font-weight:700; letter-spacing:.08em; }
+p { margin:0; }
+.num, td, th { font-variant-numeric:tabular-nums; }
+.muted { color:var(--muted); } .ok { color:var(--ok); font-weight:700; } .warn { color:var(--warn); font-weight:700; } .bad { color:var(--bad); font-weight:700; }
+.top { display:flex; align-items:center; gap:24px; padding:10px 28px; background:#080c12; border-bottom:1px solid var(--line); }
+.brand { display:flex; flex-direction:column; align-items:flex-start; gap:2px; }
+.brand img { display:block; height:28px; width:auto; }
+.brand span, .who { color:var(--muted); font-family:var(--display); font-weight:700; font-size:12px; letter-spacing:.06em; text-transform:uppercase; }
+.brand span { color:var(--accent); letter-spacing:.16em; font-size:11px; }
+.who { margin-left:auto; display:flex; align-items:center; gap:12px; }
+nav { display:flex; gap:4px 14px; overflow-x:auto; min-width:0; }
+.navb { appearance:none; background:none; border:0; border-bottom:3px solid transparent; padding:10px 0 7px; color:rgba(243,245,247,.78); font-family:var(--display); font-weight:700; font-size:13px; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; }
+.navb[aria-current] { color:#fff; border-bottom-color:var(--accent); }
+main { max-width:1120px; margin:0 auto; padding:28px 28px 64px; }
+.head { margin-bottom:20px; } .head p { margin-top:8px; color:var(--muted); max-width:62ch; }
+.row { display:flex; gap:12px; flex-wrap:wrap; align-items:end; } .grow { flex:1; min-width:180px; }
+label { display:block; font-size:12px; color:var(--accent); margin:0 0 6px; font-family:var(--display); font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+input, select, textarea { width:100%; background:#0a1016; border:1px solid rgba(255,255,255,.2); border-radius:3px; padding:10px 12px; }
+.btn { appearance:none; border:0; background:var(--accent); color:#fff; padding:10px 16px; border-radius:3px; font-family:var(--display); font-weight:700; font-size:13px; letter-spacing:.04em; text-transform:uppercase; box-shadow:0 3px 0 #b85b1e; }
+.btn.plain { background:#fff; color:#1c1208; box-shadow:0 3px 0 rgba(0,0,0,.28); }
+.btn.danger { background:#fff; color:var(--bad); }
+table { width:100%; border-collapse:collapse; }
+th, td { text-align:left; padding:12px 12px 12px 0; border-bottom:1px solid rgba(255,255,255,.1); vertical-align:top; }
+th { color:var(--accent); font-family:var(--display); font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding-top:0; }
+tr.go { cursor:pointer; } tr.go:hover { background:rgba(255,127,42,.1); } tr.alert { background:rgba(255,90,79,.1); }
+.r { text-align:right; padding-right:0; }
+.stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px 24px; margin:0 0 26px; }
+.stats div { border-top:3px solid var(--accent); padding-top:10px; }
+.stats b { display:block; font-family:var(--display); font-size:34px; font-weight:800; line-height:1; }
+.stats span { display:block; margin-top:6px; color:var(--muted); font-size:14px; }
+.block { margin-top:26px; padding-top:16px; border-top:1px solid var(--line); }
+.login { max-width:400px; margin:12vh auto; padding:28px; background:var(--panel); border-top:3px solid var(--accent); }
+.login .brand { margin-bottom:16px; } .login .brand img { height:32px; }
+.note { margin:8px 0 0; color:var(--muted); font-size:14px; }
+.hidden { display:none !important; }
+.stack { display:grid; gap:14px; margin-top:18px; }
+.actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
+.flash { margin:0 0 16px; color:var(--ok); font-weight:700; }
+.sub { display:block; color:var(--muted); font-size:13px; margin-top:2px; }
+.pid { color:var(--accent); font-family:var(--display); font-weight:700; }
+.pct { display:inline-block; margin-left:8px; color:var(--muted); font-weight:500; font-size:13px; }
+.chart { display:block; width:100%; height:auto; }
+.chart-wrap { position:relative; margin-top:8px; }
+.chart-tip { position:absolute; z-index:2; min-width:148px; padding:8px 10px; background:#121a22; border-top:3px solid var(--accent); font-size:13px; pointer-events:none; }
+.chart-tip b { display:block; margin-bottom:4px; font-family:var(--display); font-size:12px; letter-spacing:.04em; text-transform:uppercase; }
+.links { display:flex; gap:12px 16px; flex-wrap:wrap; margin:12px 0 18px; }
+.links button { appearance:none; background:none; border:0; border-bottom:2px solid transparent; padding:0 0 2px; color:var(--muted); font-family:var(--display); font-weight:700; font-size:13px; letter-spacing:.04em; text-transform:uppercase; }
+.links button[aria-pressed="true"] { color:#fff; border-bottom-color:var(--accent); }
+@media (max-width:900px) {
+  .top { flex-wrap:wrap; padding:12px 16px; } .who, nav { width:100%; margin:0; }
+  main { padding-left:16px; padding-right:16px; overflow-x:auto; }
+  .stats { grid-template-columns:1fr; } table { min-width:640px; }
+}
+</style>
+</head>
+<body>
+<section id="login" class="login">
+  <div class="brand"><img src="/logo/cyclebuddy_logo_light.png" alt="CycleBuddy"><span>Admin</span></div>
+  <h1>Sign in</h1>
+  <p class="note">Owner sign-in with a password and an authenticator code. The session ends after 30 minutes idle.</p>
+  <div class="stack">
+    <div><label for="email">Email</label><input id="email" autocomplete="username"></div>
+    <div><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"></div>
+    <div><label for="code">Authenticator code</label><input id="code" class="num" inputmode="numeric"></div>
+    <button class="btn" id="enter" type="button">Enter</button>
+  </div>
+  <p class="note" id="login-err"></p>
+</section>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="brand"><img src="/logo/cyclebuddy_logo_light.png" alt="CycleBuddy"><span>Admin</span></div>
+    <nav id="nav">
+      <button class="navb" type="button" data-go="today">Today</button>
+      <button class="navb" type="button" data-go="players">Players</button>
+      <button class="navb" type="button" data-go="payments">Payments</button>
+      <button class="navb" type="button" data-go="numbers">Numbers</button>
+      <button class="navb" type="button" data-go="launch">Launch</button>
+      <button class="navb" type="button" data-go="requests">Requests</button>
+      <button class="navb" type="button" data-go="log">Log</button>
+      <button class="navb" type="button" data-go="later">Later</button>
+    </nav>
+    <div class="who"><span id="who"></span><button class="btn plain" id="leave" type="button">Sign out</button></div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const main = () => $('main');
+let screen = 'today';
+let openId = '';
+let range = '7';
+let flash = '';
+let chartStore = [];
+
+async function api(method, url, body) {
+  const res = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && url !== '/api/admin/login') { showLogin(); throw new Error(data.error || 'Admin sign-in required.'); }
+  if (!res.ok) throw new Error(data.error || 'The request failed.');
+  return data;
+}
+
+function showLogin() {
+  $('app').classList.add('hidden');
+  $('login').classList.remove('hidden');
+}
+function showApp(admin) {
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('who').textContent = admin.email;
+  navTo('today');
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function when(v) { return v ? new Date(v).toLocaleString() : '—'; }
+function flashHtml() { const html = flash ? `<p class="flash">${esc(flash)}</p>` : ''; flash = ''; return html; }
+
+function navTo(name) {
+  screen = name;
+  if (name !== 'players') openId = '';
+  document.querySelectorAll('#nav .navb').forEach((b) => b.toggleAttribute('aria-current', b.dataset.go === name));
+  draw().catch((err) => { main().innerHTML = `<p class="bad">${esc(err.message)}</p>`; });
+}
+
+async function draw() {
+  if (screen === 'today') return drawToday();
+  if (screen === 'players' && openId) return drawPlayer(openId);
+  if (screen === 'players') return drawPlayers();
+  if (screen === 'payments') return drawPayments();
+  if (screen === 'numbers') return drawNumbers();
+  if (screen === 'launch') return drawLaunch();
+  if (screen === 'requests') return drawRequests();
+  if (screen === 'log') return drawLog();
+  if (screen === 'later') return drawLater();
+}
+
+async function drawToday() {
+  const data = await api('GET', '/api/admin/today');
+  main().innerHTML = `<div class="head"><h1>Today</h1><p>Items that need a person.</p></div>${flashHtml()}
+    <div class="stats"><div><b class="num">${data.items.length}</b><span>Need attention</span></div><div><b class="num">${data.requests}</b><span>GDPR requests open</span></div><div><b class="num">${data.unmatched}</b><span>Payment not matched</span></div></div>
+    <table><thead><tr><th>When</th><th>What</th><th>Who</th></tr></thead><tbody>
+    ${data.items.map((row) => `<tr class="go alert" data-page="${esc(row.page)}"><td>${when(row.when)}</td><td>${esc(row.what)}</td><td>${esc(row.who)}</td></tr>`).join('') || '<tr><td colspan="3">Nothing needs a person.</td></tr>'}
+    </tbody></table>`;
+  main().querySelectorAll('[data-page]').forEach((el) => el.onclick = () => navTo(el.dataset.page));
+}
+
+async function drawPlayers() {
+  const q = $('pq') ? $('pq').value : '';
+  const data = await api('GET', '/api/admin/players?q=' + encodeURIComponent(q));
+  main().innerHTML = `<div class="head"><h1>Players</h1><p>Search by ID, email or name. Opening a profile is logged.</p></div>${flashHtml()}
+    <div class="row" style="margin-bottom:18px"><div class="grow"><label for="pq">Find</label><input id="pq" value="${esc(q)}" placeholder="ID, email or name"></div><button class="btn" id="pfind" type="button">Find</button></div>
+    <table><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Plan</th><th class="r">Rides</th></tr></thead><tbody>
+    ${data.players.map((p) => `<tr class="go" data-id="${esc(p.code)}"><td class="pid">${esc(p.code)}</td><td>${esc(p.name)}</td><td>${esc(p.email)}</td><td>${esc(p.plan)}</td><td class="r num">${p.rides}</td></tr>`).join('') || '<tr><td colspan="5">No players yet.</td></tr>'}
+    </tbody></table><p class="note">${data.total} players.</p>`;
+  $('pfind').onclick = () => drawPlayers();
+  main().querySelectorAll('[data-id]').forEach((el) => el.onclick = () => { openId = el.dataset.id; draw(); });
+}
+
+async function drawPlayer(id) {
+  const data = await api('GET', '/api/admin/players/' + encodeURIComponent(id));
+  const p = data.player;
+  main().innerHTML = `<p><button class="btn plain" id="back" type="button">Back to players</button></p>${flashHtml()}
+    <div class="head"><h1>${esc(p.name)}</h1><p class="pid">${esc(p.code)}</p></div>
+    <p>${esc(p.email)} · ${esc(p.signin)} · ${esc(p.plan)}</p>
+    <p class="note">${esc(p.why)} ${esc(p.career)}</p>
+    <p>Billing country: ${esc(p.billing)}. FTP ${p.ftp ?? '—'}, weight ${p.weight ?? '—'}, height ${p.height ?? '—'}.</p>
+    <p>Rides ${p.rides.length}, ${p.hours} hours, ${p.km} km. Heart rate is not shown.</p>
+    <div class="stack">
+      <div><label for="until">Premium until</label><input id="until" type="date"></div>
+      <div><label for="kind">Kind</label><select id="kind"><option>reviewer</option><option>goodwill</option><option value="payment fix">payment fix</option><option>test</option></select></div>
+      <div><label for="reason">Reason</label><input id="reason" placeholder="Required"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="grant" type="button">Give Premium</button>
+      <button class="btn plain" id="endgrant" type="button">End grant</button>
+      <button class="btn plain" id="reset" type="button">Create reset link</button>
+      <button class="btn plain" id="export" type="button">Export data</button>
+      <button class="btn danger" id="disable" type="button">Disable account</button>
+      <button class="btn danger" id="delete" type="button">Delete account</button>
+    </div>
+    <div class="block"><h3>Note</h3><textarea id="note">${esc(p.note)}</textarea><div class="actions"><button class="btn plain" id="savenote" type="button">Save note</button></div></div>
+    <div class="block"><h3>Rides</h3><table><thead><tr><th>When</th><th>Road</th><th class="r">km</th><th></th></tr></thead><tbody>
+    ${p.rides.map((r) => `<tr><td>${when(r.when)}</td><td>${esc(r.road)}</td><td class="r num">${r.km}</td><td class="r"><button class="btn plain" data-ride="${esc(r.id)}" type="button">Correct</button></td></tr>`).join('') || '<tr><td colspan="4">No rides saved.</td></tr>'}
+    </tbody></table></div>`;
+  $('back').onclick = () => { openId = ''; drawPlayers(); };
+  $('grant').onclick = async () => { await api('POST', `/api/admin/players/${encodeURIComponent(id)}/grant`, { until: $('until').value, kind: $('kind').value, reason: $('reason').value }); flash = 'Grant saved.'; drawPlayer(id); };
+  $('endgrant').onclick = async () => { await api('POST', `/api/admin/players/${encodeURIComponent(id)}/grant/end`, { reason: $('reason').value || 'Grant ended' }); flash = 'Grant ended.'; drawPlayer(id); };
+  $('reset').onclick = async () => { const out = await api('POST', `/api/admin/players/${encodeURIComponent(id)}/reset-link`, {}); flash = out.note + ' ' + out.link; drawPlayer(id); };
+  $('export').onclick = async () => { const out = await api('POST', `/api/admin/players/${encodeURIComponent(id)}/export`, {}); flash = 'Export ready. ' + out.note; drawPlayer(id); };
+  $('disable').onclick = async () => { await api('POST', `/api/admin/players/${encodeURIComponent(id)}/disable`, { reason: $('reason').value || 'Disabled by owner' }); flash = 'Account disabled.'; drawPlayer(id); };
+  $('delete').onclick = async () => { const email = prompt('Type the player email to delete the account.'); if (!email) return; await api('POST', `/api/admin/players/${encodeURIComponent(id)}/delete`, { email }); flash = 'Account deleted.'; openId = ''; drawPlayers(); };
+  $('savenote').onclick = async () => { await api('POST', `/api/admin/players/${encodeURIComponent(id)}/note`, { note: $('note').value }); flash = 'Note saved.'; drawPlayer(id); };
+  main().querySelectorAll('[data-ride]').forEach((b) => b.onclick = async () => {
+    const reason = prompt('Reason for hiding this ride from records');
+    if (!reason) return;
+    await api('POST', `/api/admin/players/${encodeURIComponent(id)}/rides/${encodeURIComponent(b.dataset.ride)}/correct`, { kind: 'excludeFromRecords', reason });
+    flash = 'Ride removed from records. Original samples stay.';
+    drawPlayer(id);
+  });
+}
+
+async function drawPayments() {
+  const data = await api('GET', '/api/admin/payments');
+  main().innerHTML = `<div class="head"><h1>Payments</h1><p>From Stripe webhooks. Refunds and disputes stay in Stripe. Signature or timeout means a webhook did not verify or the server did not answer in time. Check Stripe means a dispute is open.</p></div>${flashHtml()}
+    ${data.configured ? '' : '<p class="note">Stripe webhook secret is not configured. The list stays empty until it is.</p>'}
+    <table><thead><tr><th>When</th><th>Event</th><th>Player</th><th>Amount</th><th>State</th><th></th></tr></thead><tbody>
+    ${data.payments.map((r) => `<tr class="${r.bad || r.warn ? 'alert' : ''}"><td>${when(r.when)}</td><td>${esc(r.event)}</td><td>${esc(r.player)}</td><td>${esc(r.amount)}</td><td class="${r.bad ? 'bad' : r.warn ? 'warn' : ''}">${esc(r.state)}${r.todo ? `<span class="sub">${esc(r.todo)}</span>` : ''}</td><td class="r">${r.bad ? `<button class="btn" data-match="${esc(r.id)}" type="button">Match player</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6">No payment events yet.</td></tr>'}
+    </tbody></table>`;
+  main().querySelectorAll('[data-match]').forEach((b) => b.onclick = async () => {
+    const player = prompt('Player ID, for example CB-XXXX-XXXX');
+    const reason = prompt('Reason');
+    if (!player || !reason) return;
+    await api('POST', `/api/admin/payments/${encodeURIComponent(b.dataset.match)}/match`, { player, reason });
+    flash = 'Payment linked and payment-fix grant given. Stripe fields were not edited by hand.';
+    drawPayments();
+  });
+}
+
+function lineChart(labels, visitLine, signLine) {
+  const w = 720, h = 250, L = 42, R = 42, T = 22, B = 34;
+  const plotW = w - L - R, plotH = h - T - B;
+  const leftMax = Math.max(1, ...visitLine);
+  const rightMax = Math.max(1, ...signLine);
+  const id = chartStore.length;
+  chartStore.push({ labels, visitLine, signLine });
+  const x = (i) => L + (labels.length === 1 ? plotW / 2 : (i / (labels.length - 1)) * plotW);
+  const y = (v, max) => T + plotH - (v / max) * plotH;
+  const line = (values, max, color) => `<polyline fill="none" stroke="${color}" stroke-width="2.5" points="${values.map((v, i) => `${x(i)},${y(v, max)}`).join(' ')}"></polyline>`;
+  const step = Math.max(1, Math.ceil(labels.length / 7));
+  const xlab = labels.map((lb, i) => (i === 0 || i === labels.length - 1 || i % step === 0) ? `<text x="${x(i)}" y="${h - 10}" fill="rgba(243,245,247,.68)" font-size="11" text-anchor="middle">${esc(lb)}</text>` : '').join('');
+  return `<div class="chart-wrap" data-chart="${id}"><svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="Visits and sign-ups">${line(visitLine, leftMax, '#ff7f2a')}${line(signLine, rightMax, '#7eb0ff')}${xlab}<line class="chart-hover-line" x1="0" y1="${T}" x2="0" y2="${T + plotH}" stroke="rgba(243,245,247,.55)" visibility="hidden"></line></svg><div class="chart-tip hidden"></div></div>`;
+}
+
+function bindCharts() {
+  main().querySelectorAll('.chart-wrap').forEach((wrap) => {
+    const spec = chartStore[Number(wrap.dataset.chart)];
+    const svg = wrap.querySelector('svg');
+    const tip = wrap.querySelector('.chart-tip');
+    const line = wrap.querySelector('.chart-hover-line');
+    const show = (clientX) => {
+      const rect = svg.getBoundingClientRect();
+      const xView = ((clientX - rect.left) / rect.width) * 720;
+      let best = 0, bestDist = Infinity;
+      spec.labels.forEach((_, i) => {
+        const x = 42 + (spec.labels.length === 1 ? 318 : (i / (spec.labels.length - 1)) * 636);
+        const dist = Math.abs(x - xView);
+        if (dist < bestDist) { bestDist = dist; best = i; }
+      });
+      const x = 42 + (spec.labels.length === 1 ? 318 : (best / (spec.labels.length - 1)) * 636);
+      line.setAttribute('x1', String(x)); line.setAttribute('x2', String(x)); line.setAttribute('visibility', 'visible');
+      tip.innerHTML = `<b>${esc(spec.labels[best])}</b><span>Visits: <span class="num">${spec.visitLine[best]}</span></span><span>Sign-ups: <span class="num">${spec.signLine[best]}</span></span>`;
+      tip.classList.remove('hidden');
+      tip.style.left = Math.min(Math.max(8, (x / 720) * rect.width + 12), rect.width - 168) + 'px';
+      tip.style.top = '12px';
+    };
+    wrap.onpointermove = (ev) => show(ev.clientX);
+    wrap.onmousemove = (ev) => show(ev.clientX);
+    wrap.onpointerleave = () => { tip.classList.add('hidden'); line.setAttribute('visibility', 'hidden'); };
+  });
+}
+
+async function drawNumbers() {
+  chartStore = [];
+  const data = await api('GET', '/api/admin/numbers?range=' + encodeURIComponent(range));
+  const grain = data.grain === 'hour' ? 'hour' : data.grain === 'week' ? 'week' : 'day';
+  main().innerHTML = `<div class="head"><h1>Numbers</h1><p>Counted on the server. Visits stay at zero until the site records them.</p></div>
+    <div class="links">${[['1','Today'],['7','7 days'],['30','30 days'],['90','90 days'],['180','180 days'],['year','This year'],['365','Last 365 days'],['all','All time']].map(([id, label]) => `<button type="button" data-range="${id}" aria-pressed="${range === id}">${label}</button>`).join('')}</div>
+    <div class="stats"><div><b class="num">${data.visits}</b><span>Visits</span></div><div><b class="num">${data.signups}</b><span>Sign-ups</span></div><div><b class="num">${data.trainer}</b><span>Saved a ride</span></div><div><b class="num">${data.payingNow}</b><span>Paying riders, now</span></div><div><b class="num">${data.trialsNow}</b><span>Trials running, now</span></div><div><b class="num">€${esc(data.revenue.total)}</b><span>Revenue this month</span></div></div>
+    <div class="block"><h3>Visits and sign-ups</h3><p class="note">Shown by ${grain}. Hover the line to see that ${grain}.</p>
+    ${lineChart(data.labels, data.visitLine, data.signLine)}
+    <table><thead><tr><th>${grain}</th><th class="r">Visits</th><th class="r">Sign-ups</th></tr></thead><tbody>
+    ${data.labels.map((lb, i) => `<tr><td>${esc(lb)}</td><td class="r num">${data.visitLine[i]}</td><td class="r num">${data.signLine[i]}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  main().querySelectorAll('[data-range]').forEach((b) => b.onclick = () => { range = b.dataset.range; drawNumbers(); });
+  bindCharts();
+}
+
+async function drawLaunch() {
+  const data = await api('GET', '/api/admin/launch');
+  main().innerHTML = `<div class="head"><h1>Launch</h1><p>${esc(data.price)}</p></div>
+    <table><thead><tr><th>Reviewer</th><th>Email</th><th>Until</th></tr></thead><tbody>
+    ${data.reviewers.map((r) => `<tr><td>${esc(r.code)} · ${esc(r.name)}</td><td>${esc(r.email)}</td><td>${when(r.until)}</td></tr>`).join('') || '<tr><td colspan="3">No reviewer grants.</td></tr>'}
+    </tbody></table>`;
+}
+
+async function drawRequests() {
+  const data = await api('GET', '/api/admin/requests');
+  main().innerHTML = `<div class="head"><h1>Requests</h1><p>Export and delete requests. The deadline is one month.</p></div>
+    <table><thead><tr><th>When</th><th>Kind</th><th>Player</th><th>Deadline</th><th>Status</th></tr></thead><tbody>
+    ${data.requests.map((r) => `<tr><td>${when(r.createdAt)}</td><td>${esc(r.kind)}</td><td>${esc(r.playerCode || r.email)}</td><td>${when(r.deadline)}</td><td>${esc(r.status)}</td></tr>`).join('') || '<tr><td colspan="5">No requests.</td></tr>'}
+    </tbody></table>`;
+}
+
+async function drawLog() {
+  const data = await api('GET', '/api/admin/log');
+  main().innerHTML = `<div class="head"><h1>Log</h1><p>Append only. Reads are logged as well as changes.</p></div>
+    <table><thead><tr><th>When</th><th>Action</th><th>Player</th><th>Detail</th></tr></thead><tbody>
+    ${data.log.map((r) => `<tr><td>${when(r.when)}</td><td>${esc(r.action)}</td><td>${esc(r.player)}</td><td class="muted">${esc(r.detail)}</td></tr>`).join('')}
+    </tbody></table>`;
+}
+
+async function drawLater() {
+  const data = await api('GET', '/api/admin/later');
+  main().innerHTML = `<div class="head"><h1>Later</h1><p>This page is for after launch. Day-one work is Today, Players, Payments, Numbers, Launch and Requests.</p></div>${flashHtml()}
+    <div class="block"><h3>Health</h3><p>Last webhook: ${when(data.health.lastWebhook)}. Last ride: ${when(data.health.lastRide)}. ${esc(data.health.backups)}</p></div>
+    <div class="block"><h3>Errors</h3><table><thead><tr><th>When</th><th>Kind</th><th>Where</th><th>Status</th></tr></thead><tbody>
+    ${data.errors.map((r) => `<tr><td>${when(r.when)}</td><td>${esc(r.kind)}</td><td>${esc(r.where)}</td><td>${esc(r.status)}</td></tr>`).join('') || '<tr><td colspan="4">No errors stored yet.</td></tr>'}
+    </tbody></table></div>
+    <div class="block"><h3>Feedback</h3><table><thead><tr><th>When</th><th>Kind</th><th>Player</th><th>Note</th></tr></thead><tbody>
+    ${data.feedback.map((r) => `<tr><td>${when(r.when)}</td><td>${esc(r.kind)}</td><td>${esc(r.player)}</td><td>${esc(r.note)}</td></tr>`).join('') || '<tr><td colspan="4">No feedback stored yet.</td></tr>'}
+    </tbody></table></div>
+    <div class="block"><h3>What people ride</h3><table><thead><tr><th>Road</th><th class="r">Rides</th></tr></thead><tbody>
+    ${data.roads.map((r) => `<tr><td>${esc(r.name)}</td><td class="r num">${r.rides}</td></tr>`).join('') || '<tr><td colspan="2">No rides saved yet.</td></tr>'}
+    </tbody></table><p class="note">${esc(data.careerNote)}</p></div>
+    <div class="block"><h3>Controls and weekly email</h3>
+      <div><label for="banner">Banner message</label><input id="banner" value="${esc(data.banner)}"></div>
+      <div class="actions"><button class="btn" id="banner-save" type="button">Show banner</button></div>
+      <p class="note">Newsletter list: ${data.newsletter.total} addresses, ${data.newsletter.confirmed} confirmed.</p>
+      <div class="row"><div class="grow"><label for="news-q">Look up address</label><input id="news-q"></div><button class="btn plain" id="news-find" type="button">Find</button><button class="btn plain" id="news-remove" type="button">Remove</button></div>
+      <p class="note" id="news-out"></p>
+    </div>`;
+  $('banner-save').onclick = async () => { await api('POST', '/api/admin/banner', { banner: $('banner').value }); flash = 'Banner saved.'; drawLater(); };
+  $('news-find').onclick = async () => { const out = await api('GET', '/api/admin/newsletter?email=' + encodeURIComponent($('news-q').value)); $('news-out').textContent = out.found ? 'On the list. Token is not shown.' : 'Not on the list.'; };
+  $('news-remove').onclick = async () => { await api('POST', '/api/admin/newsletter', { email: $('news-q').value }); $('news-out').textContent = 'Address removed. Token is not shown.'; };
+}
+
+$('enter').onclick = async () => {
+  $('login-err').textContent = '';
+  try {
+    const data = await api('POST', '/api/admin/login', { email: $('email').value, password: $('password').value, code: $('code').value });
+    showApp(data.admin);
+  } catch (err) {
+    $('login-err').textContent = err.message;
+  }
+};
+$('leave').onclick = async () => { await api('POST', '/api/admin/logout', {}); showLogin(); };
+document.querySelectorAll('#nav .navb').forEach((b) => b.onclick = () => navTo(b.dataset.go));
+
+api('GET', '/api/admin/me').then((data) => { if (data.admin) showApp(data.admin); }).catch(() => {});
+</script>
+</body>
+</html>

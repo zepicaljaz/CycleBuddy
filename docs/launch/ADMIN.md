@@ -4,6 +4,10 @@ An owner-only part of the site to see players, fix subscriptions and ride data, 
 numbers that judge the launch. Built on the existing server (`server/index.js`), not a
 separate app.
 
+The detailed guide for later work is [ADMIN_GUIDE.md](ADMIN_GUIDE.md). Where this short plan
+and a later owner decision disagree, the guide wins: random player IDs, launch price until
+1 May 2027 with no founder-place counter, and no heart rate in admin.
+
 ## Rules
 
 - **Owner only.** One admin account (a flag on the user, set directly in the database, never
