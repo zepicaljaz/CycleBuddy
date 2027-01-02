@@ -469,6 +469,40 @@ export function buildShoe(detail: Detail, side: 1 | -1, withPedal = true): Model
   });
 }
 
+/** A trainer on the same foot, for people who do not ride: cloth upper, laces, thick rubber sole that stands on `TRAINER_Y`. */
+export function buildTrainer(detail: Detail, side: 1 | -1): Model {
+  return atDetail(detail, () => {
+    const us = detail === 0 ? [0, 0.35, 0.8, 1.4, 2.1, 2.9, 3.7, 4.5, 5.3, 6.2, 7.1, 8, 9, 10, 11, 12, 13, 13.6] : detail === 1 ? [0, 1.1, 2.9, 5.2, 7.5, 10, 13.2] : [0, 2.9, 7.5, 13.2];
+    const n = q(24, 8);
+    const nrm = new THREE.Vector3();
+    const rings = us.map((u) => Array.from({ length: n }, (_, i) => {
+      const f = (i / n) * 2;
+      const a = f <= 1 ? f : f - 2;
+      return skinPoint(u, a).addScaledVector(skinNormal(Math.max(0.3, u), a, nrm), u < 0.5 ? 0.002 : 0.0035);
+    }));
+    const upperSkin = paint(loft(rings, true, true), WHITE, { crease: 0.9 });
+    const rows = detail === 0 ? SOLE : SOLE.filter((_, i) => i % 3 === 1 || i === 0 || i === SOLE.length - 1);
+    const sole = loft(rows.map(([x, wo, wi, zc]) => {
+      const k = x > 0.1 ? 1.16 : 1.1;
+      const lift = Math.max(0, x - 0.07) * 0.22 + Math.max(0, -0.16 - x) * 0.3;
+      const pts: [number, number][] = detail === 0 ? [[0.86, 0], [1, 0.2], [1.02, 0.62], [0.97, 1]] : [[0.94, 0], [1, 1]];
+      const at = (s: number, [w, h]: [number, number]) => v3(x * (x > 0 ? 1.03 : 1.015), TRAINER_Y + lift + (0.029 + 0.006 * smoothstep(-x, 0.02, 0.15)) * h, zc + s * (s > 0 ? wo : wi) * k * w);
+      return [...pts.map((p) => at(1, p)), ...[...pts].reverse().map((p) => at(-1, p))];
+    }), true, true);
+    const white: THREE.BufferGeometry[] = [paint(sole, 0xefece4, { crease: 0.6 })];
+    if (detail === 0) for (const u of [5.5, 6.3, 7.1, 7.9, 8.7]) white.push(paint(stand(new THREE.BoxGeometry(0.0065, 0.004, 0.042 - (u - 5.5) * 0.002), u, 1, 0.001), 0xf7f6f1, { crease: 0.5 }));
+    const model: Model = [
+      { geom: upperSkin, mat: 'matte', tint: 'shoes' },
+      { geom: merge(white), mat: 'matte' },
+      { geom: merge(ankle().map((g) => paint(g, WHITE, { crease: 1.2 }))), mat: 'cloth', tint: 'socks' },
+    ];
+    if (side < 0) for (const part of model) mirror(part.geom);
+    return model;
+  });
+}
+/** Height of the ground under a trainer, and under a race shoe's sole, in the foot frame. */
+export const TRAINER_Y = 0.006;
+
 /** Mirror image across the foot's middle plane, faces still outward. */
 function mirror(g: THREE.BufferGeometry): void {
   const p = g.getAttribute('position');

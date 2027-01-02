@@ -13,7 +13,7 @@ import { buildRoad, rightVector } from './road';
 import { FLY_SPEED, FlyPath, type FlyView } from './flyPath';
 import { writingSpans, type RoadWriting } from './climbs';
 import { clearOfScenery } from './crowdSpace';
-import { buildPrimeArches, buildRaceFinish, buildScenery, crowdTime, cullRaceCrowd, planTowns, raceCrowdCells, sharesTop, townMask, type ClearOf, type CrowdLevel, type FenceCell, type Scenery } from './scenery';
+import { buildPrimeArches, buildRaceFinish, buildScenery, planTowns, sharesTop, townMask, type ClearOf, type CrowdLevel, type Scenery } from './scenery';
 import { TerrainManager, type TerrainQuality } from './terrain';
 import { TerrainField, type FieldInput } from './terrainField';
 import { ChunkBuilder } from './terrainChunk';import { Traffic, type LaneUser } from './traffic';
@@ -21,6 +21,8 @@ import { VergeGrass } from './verge';
 import { Water } from './water';
 import { ROUTE_DS, WORK_GALLERY, WORK_TUNNEL } from '../routes/route';
 import type { RoadTrim } from './roadTrim';
+import { Crowd, peopleTime } from './people';
+import type { RoadsideRunners } from './roadsideRunners';
 import { trimScene, trimWorks } from './trimScene';
 import { buildRoadWorks, setLamp, workInput } from './roadWorks';
 
@@ -135,7 +137,8 @@ export class World {
   private raceFinish: THREE.Group | null = null;
   /** Set when this world was built with race names on the climbs. */
   readonly roadWriting: RoadWriting | undefined = undefined;
-  private raceCrowd: FenceCell[] = [];
+  private raceCrowd: Crowd | null = null;
+  private runners: RoadsideRunners | null = null;
   private hiddenForRace: THREE.Object3D[] = [];
   /** Mouse look, in radians. Yaw wraps through a full turn; zero looks down the road. */
   private lookYaw = 0;
@@ -318,7 +321,9 @@ export class World {
       this.routeGroup.remove(this.raceFinish);
       disposeObject(this.raceFinish);
       this.raceFinish = null;
-      this.raceCrowd = [];
+      this.raceCrowd = null;
+      this.runners?.dispose();
+      this.runners = null;
     }
     for (const o of this.hiddenForRace) o.visible = true;
     this.hiddenForRace = [];
@@ -328,9 +333,11 @@ export class World {
     const painted = this.roadWriting != null && writingSpans(this.route, this.roadWriting).length > 0;
     // Nobody stands in a wall, a rock, a house or a hedge: the crowd is held against what is built there.
     const clear: ClearOf = (list) => clearOfScenery(list, this.routeGroup, this.trim);
-    this.raceFinish = buildRaceFinish(this.route.wide, climb, this.field, crowd, painted, this.scenery.walls, clear);
+    const finish = buildRaceFinish(this.route.wide, climb, this.field, crowd, painted, this.scenery.walls, clear);
+    this.raceFinish = finish.group;
+    this.raceCrowd = finish.people;
+    this.runners = finish.runners;
     if (this.trim) trimScene(this.trim, this.raceFinish);
-    this.raceCrowd = raceCrowdCells(this.raceFinish);
     this.routeGroup.add(this.raceFinish);
     // A reverse side tops out under its climb's own summit arch, or its own where the road climbs on past it.
     const hide = new Set([`summit-arch:${climb.id}`, 'summit-rails']);
@@ -365,10 +372,9 @@ export class World {
   update(dt: number, focusS: number, focusLat: number, poses: RiderPose[], riders: LaneUser[] = [], spin = 0, ramp?: { s: number; dir: 1 | -1 }): void {
     const started = this.perf ? performance.now() : 0;
     this.stepLookBack(dt);
-    crowdTime.value += dt;
+    peopleTime.value += dt;
     this.traffic.update(dt, riders, this.camera.position);
     this.scenery.update(dt, this.camera.position);
-    if (this.raceCrowd.length) cullRaceCrowd(this.raceCrowd, this.camera.position);
     this.convoy.update(dt, this.route, this.field, riders, ramp);
     this.flock.update(dt, this.camera.position);
     this.viewMode = this.tunnelView(focusS);
@@ -378,6 +384,8 @@ export class World {
     const pose = this.poseAt(focusS, focusLat, this.tmpPose);
     this.focus.set(pose.x, pose.y, pose.z);
     this.updateCamera(dt, focusS, focusLat, pose, spin, poses[0]);
+    this.raceCrowd?.update(this.camera);
+    this.runners?.update(dt, focusS);
     this.lightTunnel(dt, focusS, poses[0]?.visible ? poses[0] : pose);
     this.grass?.update(this.viewMode === 'flyover' ? this.flyS : this.viewMode === 'showcase' ? this.showcaseS : focusS);
     const wide = this.viewMode === 'flyover' || this.viewMode === 'showcase';
@@ -836,6 +844,7 @@ export class World {
   }
 
   dispose(): void {
+    this.runners?.dispose();
     this.terrain.dispose();
     this.atmosphere.dispose();
     disposeObject(this.scene);

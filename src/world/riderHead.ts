@@ -286,6 +286,29 @@ function hair(detail: Detail): THREE.BufferGeometry {
   return paint(loft(rings, true, false), 0x2a1d14, { crease: 1.2 });
 }
 
+/** Cloth or hair over the head, from `edge` (height by section angle) up to the crown, `depth` off the skin. White. For people on foot (personModel.ts): longer hair, a cap. */
+export function headShell(detail: Detail, edge: (theta: number) => number, depth: (theta: number, y: number) => number, rows = detail === 0 ? 8 : detail === 1 ? 4 : 2): THREE.BufferGeometry {
+  const [n, dense] = COLUMNS[detail];
+  const cols = columns(n, Math.min(1, dense + 0.25));
+  const top = RINGS[detail][RINGS[detail].length - 1];
+  const nrm = new THREE.Vector3();
+  const rings: THREE.Vector3[][] = [];
+  for (let i = 0; i <= rows + 1; i++) {
+    const f = Math.min(1, i / rows);
+    rings.push(
+      cols.map((t) => {
+        const y = THREE.MathUtils.lerp(top, edge(t), 1 - (1 - f) * (1 - f));
+        // The last ring turns in under the edge, so it has a thickness.
+        return headPoint(t, y).addScaledVector(headNormal(t, y, nrm), i > rows ? -0.002 : depth(t, y));
+      }),
+    );
+  }
+  return paint(loft(rings, true, false), WHITE, { crease: 1.2 });
+}
+
+/** The short back and sides' hairline, by section angle. */
+export const shortHairline = (theta: number): number => hairline(theta);
+
 // ---------------------------------------------------------------------------------------------
 // Tubes and ribbons with their own frame at every point
 

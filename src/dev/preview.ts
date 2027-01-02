@@ -17,7 +17,7 @@ import { HELMETS } from '../world/helmets';
 import { buildFrame, buildLens, glassesTints } from '../world/riderGlasses';
 import { buildHelmet } from '../world/riderHelmet';
 import { GLASSES_SHOT, HELMET_SHOT, meshes, modelPicture, tint } from './modelPicture';
-import { uploadKits } from '../world/kitTextures';
+import { loadKits, uploadKits } from '../world/kitTextures';
 import { material } from '../world/materials';
 import { boat, BOAT_KINDS, pier } from '../world/boats';
 import { flume, waterWheel, windmillSails, windmillTower, WINDMILL_HUB } from '../world/mills';
@@ -25,7 +25,6 @@ import { motorcycle } from '../world/motorcycle';
 import { parkedMotorhome } from '../world/motorhome';
 import { organizerCar, organizerWheel, ORGANIZER_PAINT } from '../world/organizerCar';
 import { parkedTractor, TRACTOR_SCHEMES, TractorRig } from '../world/tractor';
-import { addCrowdMotion } from '../world/models';
 import { alpineHotel } from '../world/alpineHotel';
 import { modernHotel } from '../world/modernHotel';
 import { alpineRestaurant } from '../world/alpineRestaurant';
@@ -34,9 +33,11 @@ import { buildRetainingWalls } from '../world/retainingWallMesh';
 import { RetainingWalls, type WallRun } from '../world/retainingWalls';
 import { fencePost, fenceSpan, guardrailBeam, guardrailPost, stoneWall, woodPost, woodRails } from '../world/fences';
 import { buildSignCatalog } from '../world/roadSigns';
-import { buildSpectator, SPECTATOR_LOOKS, type SpectatorKind } from '../world/spectators';
+import { Crowd } from '../world/people';
+import { spectatorPerson, type SpectatorKind } from '../world/spectators';
 import { preloadPropAssets, propAsset, PROP_MODELS } from '../world/propAssets';
 import { skyLit } from '../world/skyLight';
+import { peopleScene } from './peopleScene';
 import { standScene } from './standScene';
 
 // Dev-only page for looking at models up close: /preview.html?scene=riders
@@ -280,29 +281,20 @@ scenes.farm = () => {
   };
 };
 
-scenes.spectators = () => {
-  const time = { value: 0 };
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, flatShading: true });
-  addCrowdMotion(mat, time, 'bob');
-  const kinds = Object.keys(SPECTATOR_LOOKS) as SpectatorKind[];
-  let x = 0;
-  for (const kind of kinds) {
-    SPECTATOR_LOOKS[kind].forEach((_, i) => {
-      const mesh = new THREE.InstancedMesh(buildSpectator(kind, i), mat, 1);
-      mesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 0, x));
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      scene.add(mesh);
-      x += kind === 'child' ? 1.05 : 1.35;
-    });
-    x += 0.35;
-  }
-  controls.target.set(0, 0.9, x / 2);
-  camera.position.set(3.4, 1.35, x / 2);
-  return (_dt, t) => {
-    time.value = t;
+/** People on foot: see peopleScene.ts for what the address can ask for. */
+scenes.people = () => {
+  const kit = params.get('kit');
+  if (kit) void loadKits([kit]);
+  const update = peopleScene(scene, camera, (x, y, z, lx, ly, lz) => {
+    camera.position.set(x, y, z);
+    controls.target.set(lx, ly, lz);
+  }, params);
+  return (dt, t) => {
+    if (kit) uploadKits(graphics.renderer);
+    update(dt, t);
   };
 };
+scenes.spectators = scenes.people;
 
 scenes.fences = () => {
   road.visible = false;
@@ -349,7 +341,6 @@ scenes.fences = () => {
   run(-5.2, 0.8, 0, 2, 'metal');
   run(2.4, 7.4, 0, 2, 'wood');
   run(9, 15, 0, 2, 'stone');
-  const crowd = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.78 });
   const people: Array<[SpectatorKind, number, number]> = [
     ['man', 0, -4.2],
     ['woman', 1, -2.4],
@@ -357,18 +348,11 @@ scenes.fences = () => {
     ['child', 1, 10],
     ['woman', 2, 12.2],
   ];
-  const face = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2);
-  for (const [kind, look, x] of people) {
-    const mesh = new THREE.InstancedMesh(buildSpectator(kind, look), crowd, 1);
-    mesh.setMatrixAt(0, new THREE.Matrix4().compose(new THREE.Vector3(x, 0, -1.25), face, new THREE.Vector3(1, 1, 1)));
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-  }
+  const crowd = new Crowd(people.map(([kind, look, x]) => ({ x, y: 0, z: -1.25, yaw: -Math.PI / 2, scale: 1, phase: 0, ...spectatorPerson(kind, look), move: 'watch' })));
+  scene.add(crowd.group);
   controls.target.set(4.6, 0.6, 0);
   camera.position.set(4.6, 1.7, 7.4);
-  return () => undefined;
+  return () => crowd.update(camera);
 };
 
 /** Every kind of retaining-wall stone (routes/stone.ts), one short wall each, two rows. */

@@ -232,7 +232,8 @@ function freeOwn(): void {
   version++;
 }
 
-function cloth(): THREE.MeshStandardMaterial {
+/** A surface that shows a drawn kit, its layer in the instance's colour. */
+export function kitCloth(): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ normalMap: facets, roughness: 0.78, side: THREE.DoubleSide });
   // The atlas counts down from the top, so the drawing's up is minus v.
   m.normalScale.y = -1;
@@ -262,5 +263,5 @@ interface KitMaterials {
 let mats: KitMaterials | null = null;
 /** The kit's surfaces. Built once. */
 export function kitMaterials(): KitMaterials {
-  return (mats ??= { jersey: cloth(), shorts: bent(cloth()), standing: rigged(cloth()) });
+  return (mats ??= { jersey: kitCloth(), shorts: bent(kitCloth()), standing: rigged(kitCloth()) });
 }

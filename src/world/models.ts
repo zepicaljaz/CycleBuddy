@@ -211,27 +211,9 @@ export function flagPole(): THREE.BufferGeometry {
   return merge([colored(new THREE.CylinderGeometry(0.035, 0.04, 2.5, 5).translate(0, 1.25, 0), 0xc5c8ce)]);
 }
 
-/**
- * Crowd motion for instanced spectators.
- * `bob` is a cheer: the body bounces, and a fist or flag out past the shoulders
- * pumps. The head stays on the bounce because it sits inside that reach.
- * `flag` waves cloth near the top of a pole.
- */
-export function addCrowdMotion(material: THREE.Material, time: { value: number }, kind: 'bob' | 'flag'): void {
-  const motion =
-    kind === 'bob'
-      ? `float w = sin(uTime * 3.2 + ph);
-  transformed.y += w * 0.028 * smoothstep(0.2, 0.85, transformed.y);
-  float reach = length(transformed.xz);
-  // Whole limb crosses this together, so a fist stays on its wrist. Body and head stay inside it.
-  float member = smoothstep(0.23, 0.28, reach) * smoothstep(0.62, 0.88, transformed.y);
-  float wave = sin(uTime * 5.2 + ph);
-  transformed.y += wave * 0.045 * member;
-  transformed.z += cos(uTime * 4.4 + ph) * 0.06 * member;
-  float cloth = smoothstep(0.5, 0.62, reach);
-  transformed.y += sin(uTime * 7.5 + ph * 1.4 + reach * 8.0) * 0.03 * cloth;
-  transformed.x += cos(uTime * 6.0 + ph) * 0.018 * cloth;`
-      : `float w = sin(uTime * 3.1 + ph);
+/** Waves the cloth of instanced flags near the top of their poles, each in its own time. */
+export function addFlagMotion(material: THREE.Material, time: { value: number }): void {
+  const motion = `float w = sin(uTime * 3.1 + ph);
   float h = smoothstep(1.5, 2.3, transformed.y);
   transformed.x += w * 0.28 * h;
   transformed.z += cos(uTime * 2.3 + ph * 1.3) * 0.1 * h;`;

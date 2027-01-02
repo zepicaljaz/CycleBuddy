@@ -11,6 +11,8 @@ import { strangerLook } from '../game/playerKits';
 import { mulberry32 } from '../util/math';
 import { preloadPropAssets } from '../world/propAssets';
 import type { RiderPose } from '../world/riders';
+import type { RoadsideRunners } from '../world/roadsideRunners';
+import type { CrowdLevel } from '../world/scenery';
 import { World } from '../world/world';
 
 /**
@@ -22,6 +24,8 @@ import { World } from '../world/world';
  *     &riders=<km,km,…> riders standing on the road at those distances
  *     &back=<m>&aim=<km>&drop=<m> an elevated camera: `back` metres down the road from km, `h` above it, looking at the
  *       road at km `aim`, `drop` metres below it (the Free ride "Real climbs" picture is back=30 h=23 aim=6.1 drop=18 on Giau km 5.55)
+ *     &race=<quiet|normal|busy|grand> a race on the first climb: crowd, finish, fans on the move; `preview.lanes` lists where they run
+ *     &ride=<m/s> a rider sets off from km, the camera `back` (default 7) metres behind, `off` to the right; `preview.at(km)` moves them
  *     &save=<url> once ready, POST the frame as a JPEG to that url (a small local server writes it to disk)
  *
  * Builds the world the way the ride does (app.ts mountWorld: realClimbRoute → loadRouteTerrain → World),
@@ -92,6 +96,14 @@ if (riderKm.length) {
   });
 }
 
+const race = params.get('race') as CrowdLevel | null;
+if (race) world.setRaceClimb(route.climbs[0], race);
+const ride = Number(params.get('ride') ?? 0);
+if (ride && !riderPoses.length) {
+  world.setRiderColors([strangerLook(mulberry32(7))]);
+  riderPoses.push({ x: 0, y: 0, z: 0, tx: 1, tz: 0, grade: 0, crank: 0, wheel: 0, effort: 0.6, visible: true });
+}
+
 let look = (params.get('look') as Look) || 'ahead';
 const km = Number(params.get('km') ?? 1);
 const h = Number(params.get('h') ?? 1.7);
@@ -147,6 +159,20 @@ aim();
 // The flyover still camera keeps 14 m above the ground (World.keepAboveGround), which is no use for a
 // rider's-eye view. Pin the camera exactly instead; camLook is what shadows and the sky follow.
 const cam = world as unknown as { updateCamera: (...a: unknown[]) => void; camLook: THREE.Vector3; camPos: THREE.Vector3 };
+let rode = s;
+const _right = new THREE.Vector3();
+/** The rider on the move, and the camera behind them. */
+function follow(dt: number): void {
+  rode = route.wrap(rode + ride * dt);
+  const pose = riderPoses[0];
+  world.poseAt(rode, 0.6, pose);
+  pose.crank += ride * dt * 1.9;
+  pose.wheel += (ride * dt) / 0.34;
+  const a = route.place(route.wrap(rode - (Number(params.get('back')) || 7)), lat);
+  pos.set(a.x, a.y + h, a.z);
+  const b = route.place(route.wrap(rode + 3), lat * 0.4);
+  target.copy(_right.set(b.x, b.y + 1, b.z));
+}
 cam.updateCamera = () => {
   cam.camPos.copy(pos);
   cam.camLook.copy(target);
@@ -162,7 +188,7 @@ const TIMEOUT_MS = Number(params.get('timeout') ?? 55_000);
 let stable = 0;
 let settled = 0;
 let readyAt = 0;
-win.preview = { world, route, pos, target };
+win.preview = { world, route, pos, target, at: (k: number) => { rode = route.wrap(k * 1000); }, lanes: (world as unknown as { runners: RoadsideRunners | null }).runners?.lanes };
 /**
  * Turn the same camera to another look without rebuilding the world (the screenshot script uses this
  * for the second look of a spot). Terrain streams by camera position, so it is already complete;
@@ -179,7 +205,8 @@ let last = performance.now();
 function frame(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  world.update(dt, s, lat, riderPoses);
+  if (ride) follow(dt);
+  world.update(dt, ride ? rode : s, lat, riderPoses);
   const elapsed = now - t0;
   const done = terrain.ready && terrain.progress >= 1 && terrain.inflight.size === 0;
   stable = done ? stable + 1 : 0;

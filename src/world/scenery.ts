@@ -27,8 +27,10 @@ import { placeSkiJumps } from './skiJumps';
 import { placeMappedLandmarks } from './landmarks';
 import { buildFarms, placeMotorhomes } from './farms';
 import { concreteFooting, concreteParapet, fencePost, fenceSpan, guardrailBeam, guardrailPost, postLeg, LANE_WALL, laneWall, stoneFooting, stoneParapet, stoneWall, timberRailBeam, timberRailPost, woodPost, woodRails } from './fences';
-import { addCrowdMotion, colored, flagPole, nationFlag } from './models';
-import { buildSpectator, pickSpectator, type SpectatorKind } from './spectators';
+import { addFlagMotion, colored, flagPole, nationFlag } from './models';
+import { Crowd, peopleTime } from './people';
+import { clearLanes, planLanes, RoadsideRunners, type Lane, type LanePoint } from './roadsideRunners';
+import { pickSpectator, spectatorPerson, type SpectatorKind } from './spectators';
 import { Props } from './props';
 import type { RealTownHouses } from '../routes/types';
 import { buildSettlements, type Signal } from './settlement';
@@ -77,9 +79,6 @@ export interface Junction {
   /** Set where a spur crosses a river: the water's stretch (m out) and the road's level deck. */
   river?: { from: number; to: number; water: number; y: (d: number) => number };
 }
-
-/** Shared clock for the crowd cheer and flag wave. */
-export const crowdTime = { value: 0 };
 
 export interface Scenery {
   group: THREE.Group;
@@ -822,7 +821,7 @@ const FENCE_CELL = 500;
 /** Fence cells further than this from the camera are hidden: a fence there is under a pixel. */
 const FENCE_RANGE = 1000;
 
-export interface FenceCell {
+interface FenceCell {
   mesh: THREE.InstancedMesh;
   cx: number;
   cz: number;
@@ -834,7 +833,8 @@ export interface FenceCell {
  * every frame. Per cell, the camera and the sun cull what is out of view, and `cullFences`
  * hides what is too far away.
  */
-function addInstances(group: THREE.Group, geom: THREE.BufferGeometry, mat: THREE.Material, matrices: THREE.Matrix4[], size = FENCE_CELL): void {
+function addInstances(group: THREE.Group, geom: THREE.BufferGeometry, mat: THREE.Material, matrices: THREE.Matrix4[]): void {
+  const size = FENCE_CELL;
   if (!matrices.length) return;
   const cells = new Map<string, THREE.Matrix4[]>();
   for (const m of matrices) {
@@ -866,8 +866,8 @@ function fenceCells(root: THREE.Object3D): FenceCell[] {
   return out;
 }
 
-function cullFences(cells: FenceCell[], eye: THREE.Vector3, range = FENCE_RANGE, size = FENCE_CELL): void {
-  const r = range + size * 0.71;
+function cullFences(cells: FenceCell[], eye: THREE.Vector3): void {
+  const r = FENCE_RANGE + FENCE_CELL * 0.71;
   const r2 = r * r;
   for (const c of cells) {
     const dx = c.cx - eye.x;
@@ -1260,43 +1260,13 @@ function buildCrowds(route: Route, junctions: Junction[], field: TerrainField, r
   return group;
 }
 
-function addPeople(group: THREE.Group, people: Spectator[]): void {
-  if (!people.length) return;
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, flatShading: true });
-  addCrowdMotion(mat, crowdTime, 'bob');
-  const groups = new Map<string, Spectator[]>();
-  for (const p of people) {
-    const key = `${p.kind}:${p.look}`;
-    const list = groups.get(key);
-    if (list) list.push(p);
-    else groups.set(key, [p]);
-  }
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
-  for (const [key, list] of groups) {
-    const [kind, look] = key.split(':') as [SpectatorKind, string];
-    const geom = buildSpectator(kind, Number(look));
-    const matrices = list.map((p) => {
-      q.setFromAxisAngle(up, p.yaw);
-      return new THREE.Matrix4().compose(new THREE.Vector3(p.x, p.y, p.z), q, new THREE.Vector3(p.scale, p.scale, p.scale));
-    });
-    // Per map cell, like the fences: a crowd along a whole climb is one bounding sphere that
-    // is always in view, so every spectator on the mountain was drawn and shadowed each frame.
-    addInstances(group, geom, mat, matrices, PEOPLE_CELL);
-  }
-}
-
-/** Spectators are split into cells this wide, and hidden beyond PEOPLE_RANGE. */
-const PEOPLE_CELL = 400;
-const PEOPLE_RANGE = 700;
-
-/** Cells of a race crowd, for `cullRaceCrowd` each frame. */
-export function raceCrowdCells(root: THREE.Object3D): FenceCell[] {
-  return fenceCells(root);
-}
-
-export function cullRaceCrowd(cells: FenceCell[], eye: THREE.Vector3): void {
-  cullFences(cells, eye, PEOPLE_RANGE, PEOPLE_CELL);
+/** The race crowd as people who move (people.ts): what each does comes from where they stand, so it is the same every time. */
+function raceCrowd(people: readonly Spectator[]): Crowd {
+  return new Crowd(people.map((p) => {
+    const r = mulberry32(Math.round(p.x * 131) ^ Math.round(p.z * 977));
+    const n = Math.floor(r() * 6);
+    return { x: p.x, y: p.y, z: p.z, yaw: p.yaw, scale: p.scale, phase: r(), tempo: 0.88 + 0.24 * r(), ...spectatorPerson(p.kind, p.look, n) };
+  }));
 }
 
 export type CrowdLevel = 'quiet' | 'normal' | 'busy' | 'grand';
@@ -1404,7 +1374,7 @@ function addFlags(group: THREE.Group, flags: { x: number; y: number; z: number; 
   }
   for (const [nation, list] of byNation) {
     const flagMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
-    addCrowdMotion(flagMat, crowdTime, 'flag');
+    addFlagMotion(flagMat, peopleTime);
     const cloths = new THREE.InstancedMesh(nationFlag(nation), flagMat, list.length);
     list.forEach((f, i) => {
       q.setFromAxisAngle(up, f.yaw);
@@ -1603,13 +1573,38 @@ function roadWriting(route: Route, climb: Climb): THREE.Group {
   return group;
 }
 
+/** A fan on the move about every so many metres of a race's climb. */
+const RUNNERS_EVERY: Record<CrowdLevel, number> = { quiet: 700, normal: 320, busy: 240, grand: 180 };
+
+/** The crowd without those a runner would brush past. */
+function besideLanes(people: readonly Spectator[], lanes: readonly Lane[]): Spectator[] {
+  const near = new Set<string>();
+  const key = (x: number, z: number): string => `${Math.round(x)},${Math.round(z)}`;
+  const at: number[] = [];
+  for (const { points } of lanes) for (let i = 0; i < points.length; i += 3) {
+    at.push(points[i], points[i + 2]);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) near.add(key(points[i] + a, points[i + 2] + b));
+  }
+  return people.filter((p) => {
+    if (!near.has(key(p.x, p.z))) return true;
+    for (let i = 0; i < at.length; i += 2) if (Math.hypot(at[i] - p.x, at[i + 1] - p.z) < 0.66) return false;
+    return true;
+  });
+}
+
 /** Leaves out whoever would stand in the scenery already built (`clearOfScenery`, given by World). */
 export type ClearOf = <T extends { x: number; y: number; z: number }>(list: readonly T[]) => T[];
 
-export function buildRaceFinish(route: Route, climb: Climb, field: TerrainField, crowd: CrowdLevel = 'normal', namesOnRoad = false, walls: RetainingWalls | null = null, clear: ClearOf = (list) => [...list]): THREE.Group {
+export function buildRaceFinish(route: Route, climb: Climb, field: TerrainField, crowd: CrowdLevel = 'normal', namesOnRoad = false, walls: RetainingWalls | null = null, clear: ClearOf = (list) => [...list]): { group: THREE.Group; people: Crowd; runners: RoadsideRunners } {
   const group = new THREE.Group();
   group.name = 'race-finish';
-  addPeople(group, clear(buildRaceCrowd(route, climb, field, crowd, walls)));
+  // Everybody is asked at once: going through the scenery is the slow part.
+  const plan = planLanes(route, climb, (x, z, roadY) => standAt(field, walls, x, z, roadY), RUNNERS_EVERY[crowd]);
+  const free = clear<{ x: number; y: number; z: number }>([...buildRaceCrowd(route, climb, field, crowd, walls), ...plan.points]);
+  const lanes = clearLanes(plan.lanes, free.filter((p): p is LanePoint => 'lane' in p));
+  const runners = new RoadsideRunners(lanes, route.length);
+  const people = raceCrowd(besideLanes(free.filter((p): p is Spectator => 'kind' in p), lanes));
+  group.add(people.group, runners.group);
   // A flag's foot takes no more room than a spectator's, and stands no more in a wall or a rock.
   addFlags(group, clear(buildRaceFlags(route, climb).filter((f) => !walls?.covers(f.x, f.z) && !field.inCrag(f.x, f.z))));
   // A race already paints the climbs. This only fills a finish that has none.
@@ -1749,5 +1744,5 @@ export function buildRaceFinish(route: Route, climb: Climb, field: TerrainField,
   flamme.add(flag);
   group.add(flamme);
 
-  return group;
+  return { group, people, runners };
 }

@@ -237,7 +237,9 @@ cyclebuddy/
 | `helmets.ts`, `riderHelmet.ts` | The six helmets: names (no 3D, the website reads them too) and models; the first one's shape is in `riderHead.ts` |
 | `riderPick.ts` | Which rider is under the mouse, found on screen without raycasting |
 | `crowdSpace.ts` | Keeps the race crowd out of what is built beside the road: walls, rock, houses, hedges (`clearOfScenery`) |
-| `spectators.ts`, `fences.ts` | Spectator figures; hairpin fences (metal or stone by region); road rails (steel, timber-clad, stone) |
+| `personPose.ts`, `personModel.ts`, `people.ts` | People on foot: how they move (walk, run, stand up, cheer), their model, the crowd's drawing |
+| `spectators.ts`, `roadsideRunners.ts` | Who stands beside a race; fans who run beside the riders or walk up the road |
+| `fences.ts` | Hairpin fences (metal or stone by region); road rails (steel, timber-clad, stone) |
 | `sideRoads.ts` | The OpenStreetMap roads a real route meets or passes (look only), from `routes/real/sideroads/`: a height profile per road, the ground levelled under it (`TerrainField.setSideRoads`), drawn like the ridden road with junctions at its height; splitter islands, give-way lines and the ridden road's markings at junctions |
 | `sideBridges.ts` | A long bridge on a side road: deck, railings, abutments (`SideRoad.bridge`) |
 | `roundabouts.ts` | A real route's roundabouts (`RouteDef.sideRings`): surface plane, ring, apron, island with planting, or a mini roundabout's painted dome |
