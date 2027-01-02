@@ -202,17 +202,21 @@ const WALK: Gait = {
   lag: 0.06,
   track: 0.062,
 };
-const RUN: Gait = {
-  duty: 0.34,
+/**
+ * Running: on the ground as in walking; in the air the leg goes by its joints, as a person's does at about 3.5 m/s.
+ * Share of the time in the air: thigh ahead of the upright, bend of the knee, heel up (degrees).
+ */
+const RUN = {
+  duty: 0.312,
   under: -0.1,
   rollT: [0, 0.1, 0.2, 0.5, 0.7, 0.86, 1],
-  roll: [-0.14, -0.05, 0, 0.02, 0.26, 0.66, 1.08],
-  airT: [0, 0.14, 0.32, 0.52, 0.72, 0.88, 1],
-  airRoll: [1.08, 1.5, 1.62, 0.86, 0.12, -0.14, -0.14],
-  airY: [0, 0.37, 0.485, 0.375, 0.235, 0.15, 0],
-  lag: 0.2,
-  track: 0.036,
-};
+  roll: [-0.14, -0.05, 0, 0.05, 0.27, 0.66, 1.06],
+  track: 0.046,
+  airT: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1],
+  thigh: [-22, -24, -15.5, -2, 14.5, 27.5, 36.5, 39, 36.5, 31, 27],
+  knee: [20, 36, 59, 80.5, 94, 95.5, 83.5, 60.5, 37, 24, 18],
+  heel: [60.7, 71, 82, 86, 79, 64, 41, 16, -5, -11, -8],
+} as const;
 
 /**
  * One foot at share `u` of its cycle (0 is where it lands), for a person who covers `stride` metres a cycle.
@@ -255,6 +259,87 @@ function step(p: Pose, k: number, g: Gait, duty: number, u: number, stride: numb
   p[o + 2] = side * (g.track + 0.012 * Math.sin(Math.PI * s));
 }
 const _ys: number[] = [];
+
+/** One running foot at share `u` of its cycle; the hips are already in the pose. */
+function stride(p: Pose, k: number, duty: number, u: number, length: number, v: number): void {
+  u -= Math.floor(u);
+  const o = P_FOOT[k];
+  const side = k ? 1 : -1;
+  const from = RUN.under + (length * duty) / 2;
+  p[o + 2] = side * RUN.track;
+  p[o + 4] = 0.1;
+  p[o + 6] = 0.04;
+  if (u < duty) {
+    const heel = along(RUN.rollT, RUN.roll, u / duty);
+    p[o] = from - length * u;
+    p[o + 1] = 0;
+    p[o + 3] = heel;
+    p[o + 5] = Math.max(0, heel);
+    return;
+  }
+  const air = 1 - duty;
+  const s = (u - duty) / air;
+  // Faster lifts the knee and the heel higher.
+  const kt = 0.72 + (0.28 * v) / 3.5;
+  const kk = 0.76 + (0.24 * v) / 3.5;
+  // The joints lead, but the foot leaves the ground and meets it again with the ground's own place and speed: no jerk at either end.
+  const E = 1e-3;
+  misfit(1, p[0], from, length, duty, k ? 0.5 : 0, kt, kk, _off);
+  misfit(1 - E, p[0], from, length, duty, k ? 0.5 : 0, kt, kk, _b);
+  const vx0 = ((_off.x - _b.x) / (E * duty)) * air;
+  const vy0 = ((_off.y - _b.y) / (E * duty)) * air;
+  misfit(0, p[0], from, length, duty, k ? 0.5 : 0, kt, kk, _on);
+  misfit(E, p[0], from, length, duty, k ? 0.5 : 0, kt, kk, _b);
+  const vx1 = ((_b.x - _on.x) / (E * duty)) * air;
+  const vy1 = ((_b.y - _on.y) / (E * duty)) * air;
+  const near = 1 - ease(s / 0.55);
+  const far = ease((s - 0.45) / 0.55);
+  const go = s < LEAVE ? s * (1 - s / LEAVE) ** 2 : 0;
+  const come = s > 1 - LAND ? (s - 1) * (1 - (1 - s) / LAND) ** 2 : 0;
+  const heel = (along(RUN.airT, RUN.heel, s) * Math.PI) / 180;
+  swingLeg(s, kt, kk, _a);
+  p[o] = p[0] + _a.x + _off.x * near + _on.x * far + vx0 * go + vx1 * come - rollX(heel);
+  p[o + 1] = Math.max(0, p[1] + _a.y + _off.y * near + _on.y * far + vy0 * go + vy1 * come - rollY(heel));
+  // A leg in the air never pulls the hips down: it bends instead.
+  const ax = p[o] + rollX(heel) - p[0];
+  const ay = p[o + 1] + rollY(heel) - p[1];
+  const away = Math.hypot(ax, ay);
+  const most = (THIGH + SHIN) * 0.972;
+  const over = away - most;
+  if (over > -0.02) {
+    const cut = over > 0.02 ? over : (over + 0.02) ** 2 / 0.08;
+    const keep = (ease(s / 0.12) * ease((1 - s) / 0.1) * cut) / away;
+    p[o] -= ax * keep;
+    p[o + 1] -= ay * keep;
+  }
+  p[o + 3] = heel;
+  p[o + 5] = Math.max(0, RUN.roll[RUN.roll.length - 1] * (1 - ease(s / 0.36)));
+  p[o + 2] = side * (RUN.track + 0.02 * Math.sin(Math.PI * s));
+}
+/** Share of the time in the air over which the foot takes up its own speed, and comes back to the ground's. */
+const LEAVE = 0.15;
+const LAND = 0.11;
+const _off = { x: 0, y: 0 };
+const _on = { x: 0, y: 0 };
+const _a = { x: 0, y: 0 };
+const _b = { x: 0, y: 0 };
+/** How far the ground's place for the ankle is from where the joints have it, at share `at` of the time on the ground (near 1 the foot leaves, near 0 it lands). */
+function misfit(at: number, hipX: number, from: number, length: number, duty: number, shift: number, kt: number, kk: number, out: { x: number; y: number }): void {
+  const w = at * duty;
+  const heel = along(RUN.rollT, RUN.roll, at);
+  swingLeg(at < 0.5 ? 1 : 0, kt, kk, out);
+  out.x = from - length * w + rollX(heel) - hipX - out.x;
+  out.y = rollY(heel) - runHip(w + shift) - out.y;
+}
+/** Height of a runner's hips. Down once into each step, up once between the two: a second dip is what makes a runner look broken. */
+const runHip = (u: number): number => HIP_Y - 0.068 - 0.029 * Math.cos(2 * TAU * (u - 0.145));
+/** Ankle from the hip for the leg's two angles in the air. */
+function swingLeg(s: number, kt: number, kk: number, out: { x: number; y: number }): void {
+  const thigh = (along(RUN.airT, RUN.thigh, s) * kt * Math.PI) / 180;
+  const shin = thigh - (along(RUN.airT, RUN.knee, s) * kk * Math.PI) / 180;
+  out.x = THIGH * Math.sin(thigh) + SHIN * Math.sin(shin);
+  out.y = -THIGH * Math.cos(thigh) - SHIN * Math.cos(shin);
+}
 
 /** Lowers the hips where a leg would not reach its foot: that is what makes a walker sink with both feet spread. */
 function within(p: Pose, soft = 0.03): void {
@@ -299,24 +384,24 @@ export function walk(p: Pose, u: number, v = 1.4): Pose {
 
 /** Running at `v` metres a second. */
 export function run(p: Pose, u: number, v = 3.5): Pose {
-  const stride = v * runCycle(v);
-  const big = Math.min(1.15, stride / 2.45);
+  const length = v * runCycle(v);
+  const big = Math.min(1.15, length / 2.45);
   const a = u * TAU;
   // Faster is shorter on the ground.
-  const duty = RUN.duty * Math.pow(3.5 / Math.max(2, v), 0.5);
+  const duty = RUN.duty * Math.pow(3.5 / Math.max(2, v), 0.8);
   const mid = a - duty * Math.PI;
   const swing = Math.cos(a - 0.1);
-  // Down into each step, up between the two.
-  body(p, -0.01, HIP_Y - 0.052 - 0.036 * Math.cos(2 * (mid - 0.12)), -0.012 * Math.cos(mid), 0.1, -0.13 * big * swing, 0.07 * Math.cos(mid - 0.3));
-  back(p, 0.07 + 0.02 * Math.cos(2 * mid), 0.27 * big * swing, -0.08 * Math.cos(mid - 0.3));
-  head(p, 0.05, 0.02 * swing, 0);
-  step(p, 0, RUN, duty, u, stride);
-  step(p, 1, RUN, duty, u + 0.5, stride);
-  within(p);
+  body(p, 0, runHip(u), -0.012 * Math.cos(mid), 0.13, -0.12 * big * swing, 0.06 * Math.cos(mid - 0.3));
+  back(p, 0.1 + 0.018 * Math.cos(2 * mid), 0.29 * big * swing, -0.07 * Math.cos(mid - 0.3));
+  head(p, 0.06 + 0.014 * Math.cos(2 * mid - 0.7), 0.03 * swing, 0.008 * Math.cos(mid));
+  stride(p, 0, duty, u, length, v);
+  stride(p, 1, duty, u + 0.5, length, v);
+  within(p, 0.006);
   for (let k = 0; k < 2; k++) {
+    // From the elbow far back and the hand at the hip to the hand before the breastbone.
     const side = k ? 1 : -1;
     const s = side * Math.cos(a - 0.3);
-    arm(p, k, -0.16 + 0.72 * big * s, 0.15 + 0.05 * s, 1.52 + 0.24 * side * Math.cos(a - 0.9), 0.26 + 0.14 * s, 0, 0, 0.8);
+    arm(p, k, -0.34 + 0.54 * big * s, 0.2 - 0.04 * s, 1.72 + 0.2 * side * Math.cos(a - 0.7), 0.42 + 0.16 * s, 0.15, 0.06 * side * Math.cos(a - 1.2), 0.86);
   }
   return p;
 }

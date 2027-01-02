@@ -139,6 +139,21 @@ describe('walking and running', () => {
     }
   });
 
+  it('runs with one even bounce a step, the hips never jerked by a leg', () => {
+    for (const v of [2.3, 2.9, 3.5, 4.2]) {
+      const n = Math.round(runCycle(v) * 240);
+      const at = Array.from({ length: n }, (_, i) => solved.solve(run(pose, i / n, v)).hip[0].clone());
+      let lows = 0;
+      for (let i = 0; i < n; i++) {
+        const [a, b, c] = [at[(i + n - 1) % n], at[i], at[(i + 1) % n]];
+        if (b.y < a.y && b.y <= c.y) lows++;
+        // Metres a second, a second: gravity is 10, a runner's push some 20.
+        expect(a.clone().add(c).addScaledVector(b, -2).length() * 240 * 240, `run ${v} at ${i}`).toBeLessThan(110);
+      }
+      expect(lows, `run ${v}`).toBe(2);
+    }
+  });
+
   it('runs off the ground between the steps, walks with a foot always down', () => {
     const air = (g: (typeof gaits)[number], v: number) => {
       let n = 0;
